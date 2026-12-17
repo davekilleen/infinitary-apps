@@ -1,4 +1,5 @@
 import { join, resolve } from "node:path";
+import { deviceLabel } from "@shared/devices";
 import { settingFrom } from "@shared/envSettings";
 import { installSshHostName, type KnownForgeHost } from "@shared/forge";
 import { speakChoice } from "@shared/i18n/start";
@@ -79,6 +80,7 @@ import { PiAuthService } from "./pi/piAuth";
 import { standInProviders } from "./pi/providerAddress";
 import { attachComputerNotices } from "./placed/computerNotices";
 import { startHomeAutomaticPlacement } from "./placed/homeAutomaticPlacement";
+import { startHomeAwake } from "./placed/homeAwake";
 import { startHomeFseventsd } from "./placed/homeFseventsd";
 import { servePlacedToCrew } from "./placed/homePlacedCrew";
 import { startHomePlacedSessions } from "./placed/homePlacedSessions";
@@ -1109,12 +1111,29 @@ export async function createServices(
   servePlacedToCrew({ placed, supervisor, workDevices, ticker });
   // Your devices, Remove and Update, and each computer's setup and update
   // cards (docs/devices.md), now that the supervisor holds the stack.
+  // Staying awake while the crew works (docs/helper.md, "Staying awake while it works").
+  let awakeComputers: { refresh(): void } | undefined;
+  const awake = startHomeAwake({
+    host,
+    tasks,
+    models: decisions,
+    directions: knowledge.directions,
+    work: workDevices,
+    nameOf: (computerId) => {
+      if (computerId === null) return devices.names.own() ?? sourceComputer;
+      const device = deviceById(computerId);
+      return device ? deviceLabel(device) : computerId;
+    },
+    changed: () => awakeComputers?.refresh(),
+  });
   const { computers, setup: deviceSetup } = homeDevices.attachCrew({
     supervisor,
     placed,
     repos,
     ticker,
+    awake: (deviceId) => awake.line(deviceId),
   });
+  awakeComputers = computers;
   // The boot sweep (R1): overdue parked decisions return, and time gates
   // that passed while the app was closed dispatch once, now.
   void supervisor.watch.sweepGates(ticker.now());
@@ -1566,6 +1585,7 @@ export async function createServices(
     corrections,
     tagging,
     stopLivenessSweep: () => {
+      awake.stop();
       stopPolicyPush();
       yesAtHome.stop();
       stopTailscalePolicy();
@@ -1623,6 +1643,7 @@ export async function createServices(
     keptFiles,
     devices,
     ownComputerName: sourceComputer,
+    ownAwakeLine: () => awake.line(null),
     settledBeforeAct,
     computers,
     inviteDevice: homeDevices.inviteDevice,
