@@ -1,4 +1,13 @@
-import { mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { randomBytes } from "node:crypto";
+import {
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import { forgeSignInStateSchema } from "@shared/forges";
 import { z } from "zod";
@@ -13,6 +22,11 @@ import { z } from "zod";
  * Google client, when they set one up, is a second file beside it,
  * `google-client.json`, so a build that knows no own client never reads it.
  * The Google binding is the one writer of both.
+ *
+ * That pair is the first account's. Each further account keeps the same two
+ * files in a folder of its own, `google-accounts/<slot>/` beside them
+ * (`googleAccountFolders`), so a build that knows one account reads the
+ * first and never sees the rest.
  */
 
 const GOOGLE_FILE = "google.json";
@@ -108,6 +122,11 @@ export class GoogleSignInStore {
 export class GoogleClientStore {
   constructor(readonly root: string) {}
 
+  /** Whether a client file is here, readable or not. */
+  present(): boolean {
+    return filePresent(join(this.root, CLIENT_FILE));
+  }
+
   /** The client, or none; an unreadable file reads as none, with a warning. */
   read(): GoogleClientRecord | undefined {
     let raw: string;
@@ -135,6 +154,63 @@ export class GoogleClientStore {
   remove(): void {
     rmSync(join(this.root, CLIENT_FILE), { force: true });
   }
+}
+
+/** The folder that holds every further Google account's own folder, in the integrations folder. */
+export const GOOGLE_ACCOUNTS_FOLDER = "google-accounts";
+/** The id the first account's connection keeps; a further account's is this, a hyphen and its slot. */
+export const GOOGLE_FIRST_ID = "google";
+/** A further account's slot: lowercase letters and digits, as `newGoogleSlot` makes them. */
+const SLOT = /^[a-z0-9]{8,40}$/;
+
+/** One account's folder: the first's is the integrations folder itself, with no slot. */
+export type GoogleAccountFolder = { id: string; folder: string; slot?: string };
+
+/** The connection id of a slot's account. */
+export function googleAccountId(slot?: string): string {
+  return slot ? `${GOOGLE_FIRST_ID}-${slot}` : GOOGLE_FIRST_ID;
+}
+
+/**
+ * A new further account's slot: its time first, so folders list in the
+ * order they were added, then random letters, so two made at once differ.
+ */
+export function newGoogleSlot(now: number): string {
+  return `${Math.max(0, Math.floor(now)).toString(36)}${randomBytes(4).toString("hex")}`;
+}
+
+/**
+ * Every Google account's folder on disk, the first first and then each
+ * further one in the order it was added. A further folder is listed
+ * whether or not it holds a sign-in yet: one with only a client is an
+ * account whose setup has not signed in.
+ */
+export function googleAccountFolders(root: string): GoogleAccountFolder[] {
+  const further = join(root, GOOGLE_ACCOUNTS_FOLDER);
+  let names: string[];
+  try {
+    names = readdirSync(further);
+  } catch {
+    names = [];
+  }
+  return [
+    { id: GOOGLE_FIRST_ID, folder: root },
+    ...names
+      .filter((name) => SLOT.test(name))
+      .sort()
+      .map((slot) => ({ id: googleAccountId(slot), folder: join(further, slot), slot })),
+  ];
+}
+
+/** The folder a further account's slot keeps its files in. */
+export function googleSlotFolder(root: string, slot: string): string {
+  return join(root, GOOGLE_ACCOUNTS_FOLDER, slot);
+}
+
+/** Remove a further account's folder whole; the first account's folder is the integrations folder and never goes. */
+export function removeGoogleSlot(root: string, slot: string): void {
+  if (!SLOT.test(slot)) return;
+  rmSync(googleSlotFolder(root, slot), { recursive: true, force: true });
 }
 
 /** Whether a file is there: true where it cannot be told, so an unreadable record is never read as none. */
