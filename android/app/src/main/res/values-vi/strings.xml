@@ -2520,6 +2520,8 @@
     <string name="integrationsConnectOfferOpen">Mở Tích hợp để đăng nhập vào %1$s.</string>
     <string name="integrationsConnectOfferTitle">Kết nối %1$s</string>
     <string name="integrationsForgeSignedIn">Đã đăng nhập vào %1$s.</string>
+    <string name="integrationsGoogleAccountGone">Tài khoản Google đó không còn được kết nối.</string>
+    <string name="integrationsGoogleAccountTaken">%1$s đã được kết nối. Trên trang của Google, hãy chọn tài khoản bạn muốn thêm.</string>
     <string name="integrationsGoogleAgentOn">Google hiện đã chấp nhận ứng dụng khách của bạn.</string>
     <string name="integrationsGoogleAgentRefused">Đánh dấu ứng dụng khách cho tác nhân</string>
     <string name="integrationsGoogleAgentRefusedDetail">Các máy chủ Gmail, Lịch và Drive của Google chỉ chấp nhận ứng dụng khách được đánh dấu cho tác nhân dùng AI. Hãy mở ứng dụng khách của bạn trong Google Cloud, đánh dấu “Use this client for an AI-powered agent” rồi lưu. Infinitary sẽ kiểm tra lại khi bạn quay về.</string>
@@ -2536,6 +2538,12 @@
         <item quantity="other">Google chưa bật xong. Việc này có thể mất vài phút sau khi nhấn Enable. Infinitary vẫn đang tiếp tục kiểm tra.</item>
     </plurals>
     <string name="integrationsGoogleOpenCloud">Mở Google Cloud</string>
+    <string name="integrationsGoogleOtherAccountAdd">Thêm %1$s</string>
+    <string name="integrationsGoogleOtherAccountGone">Lần đăng nhập đó đã hết hạn. Hãy đăng nhập lại để thêm tài khoản.</string>
+    <string name="integrationsGoogleOtherAccountLead">Bạn đã đăng nhập bằng %1$s trên trang của Google, nên %2$s vẫn giữ nguyên. Thêm %1$s làm một tài khoản Google khác?</string>
+    <string name="integrationsGoogleOtherAccountNotNow">Để sau</string>
+    <string name="integrationsGoogleRemoveCancel">Hủy</string>
+    <string name="integrationsGoogleRemoveOthers">Gỡ %1$s cũng xóa nội dung Google mà thuyền phó và thủy thủ đoàn của bạn đã đọc qua các tài khoản Google khác của bạn.</string>
     <string name="integrationsGoogleServiceCalendar">Lịch</string>
     <string name="integrationsGoogleServiceDocs">Tài liệu</string>
     <string name="integrationsGoogleServiceDrive">Drive</string>

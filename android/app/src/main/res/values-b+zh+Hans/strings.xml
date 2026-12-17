@@ -2520,6 +2520,8 @@
     <string name="integrationsConnectOfferOpen">打开“集成”登录 %1$s。</string>
     <string name="integrationsConnectOfferTitle">连接 %1$s</string>
     <string name="integrationsForgeSignedIn">已登录 %1$s。</string>
+    <string name="integrationsGoogleAccountGone">该 Google 账号已不再连接。</string>
+    <string name="integrationsGoogleAccountTaken">%1$s 已连接。请在 Google 页面上选择你要添加的账号。</string>
     <string name="integrationsGoogleAgentOn">Google 现在接受你的客户端了。</string>
     <string name="integrationsGoogleAgentRefused">请把你的客户端标记为供智能体使用</string>
     <string name="integrationsGoogleAgentRefusedDetail">Google 的 Gmail、日历和云端硬盘服务器只接受标记为 AI 代理使用的客户端。在 Google Cloud 中打开你的客户端，勾选“Use this client for an AI-powered agent”并保存。你回来时，Infinitary 会再次检查。</string>
@@ -2536,6 +2538,12 @@
         <item quantity="other">Google 还没有开启。按 Enable 后可能需要几分钟。Infinitary 会继续检查。</item>
     </plurals>
     <string name="integrationsGoogleOpenCloud">打开 Google Cloud</string>
+    <string name="integrationsGoogleOtherAccountAdd">添加 %1$s</string>
+    <string name="integrationsGoogleOtherAccountGone">该登录已结束。请重新登录以添加账号。</string>
+    <string name="integrationsGoogleOtherAccountLead">你在 Google 页面上以 %1$s 登录，因此 %2$s 保持不变。要将 %1$s 添加为另一个 Google 账号吗？</string>
+    <string name="integrationsGoogleOtherAccountNotNow">暂不</string>
+    <string name="integrationsGoogleRemoveCancel">取消</string>
+    <string name="integrationsGoogleRemoveOthers">移除 %1$s 也会删除你的大副和船员通过你的其他 Google 账号读取的 Google 内容。</string>
     <string name="integrationsGoogleServiceCalendar">日历</string>
     <string name="integrationsGoogleServiceDocs">文档</string>
     <string name="integrationsGoogleServiceDrive">云端硬盘</string>

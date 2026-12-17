@@ -88,7 +88,7 @@ function registered(): Record<IntegrationKind, IntegrationBinding> {
 
 /** What the rule refuses in one binding, or nothing when it holds. */
 function refusal(binding: IntegrationBinding): string | undefined {
-  if (binding.identity && !binding.one)
+  if (binding.identity && !binding.one && !binding.identity.several)
     return `${binding.kind} keeps a fixed identity, which holds one connection, without declaring why`;
   if (binding.one && binding.one.why.trim() === "")
     return `${binding.kind} holds one connection without a reason`;
@@ -108,7 +108,6 @@ describe("every integration takes several accounts unless its binding says why n
     // Only the inbox and the stand-in hold one for good (the approved plan's part 1).
     expect(Object.fromEntries(held)).toEqual({
       github: "code-host-accounts",
-      google: "google-accounts",
       inbox: "for good",
       "stand-in": "for good",
     });

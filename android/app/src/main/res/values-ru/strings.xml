@@ -2781,6 +2781,8 @@
     <string name="integrationsConnectOfferOpen">Откройте Интеграции, чтобы войти в %1$s.</string>
     <string name="integrationsConnectOfferTitle">Подключить %1$s</string>
     <string name="integrationsForgeSignedIn">Вход в %1$s выполнен.</string>
+    <string name="integrationsGoogleAccountGone">Этот аккаунт Google больше не подключён.</string>
+    <string name="integrationsGoogleAccountTaken">%1$s уже подключён. На странице Google выберите аккаунт, который хотите добавить.</string>
     <string name="integrationsGoogleAgentOn">Теперь Google принимает ваш клиент.</string>
     <string name="integrationsGoogleAgentRefused">Отметьте клиент для агентов</string>
     <string name="integrationsGoogleAgentRefusedDetail">Серверы Gmail, Календаря и Диска от Google принимают только клиент, отмеченный для агента на базе ИИ. Откройте свой клиент в Google Cloud, поставьте флажок «Use this client for an AI-powered agent» и сохраните. Infinitary проверит снова, когда вы вернётесь.</string>
@@ -2800,6 +2802,12 @@
         <item quantity="other">Google ещё не включил их. После нажатия «Включить» это может занять несколько минут. Infinitary продолжает проверять.</item>
     </plurals>
     <string name="integrationsGoogleOpenCloud">Открыть Google Cloud</string>
+    <string name="integrationsGoogleOtherAccountAdd">Добавить %1$s</string>
+    <string name="integrationsGoogleOtherAccountGone">Этот вход истёк. Войдите снова, чтобы добавить аккаунт.</string>
+    <string name="integrationsGoogleOtherAccountLead">Вы вошли на странице Google как %1$s, поэтому %2$s остаётся без изменений. Добавить %1$s как ещё один аккаунт Google?</string>
+    <string name="integrationsGoogleOtherAccountNotNow">Не сейчас</string>
+    <string name="integrationsGoogleRemoveCancel">Отмена</string>
+    <string name="integrationsGoogleRemoveOthers">При удалении %1$s также удаляется содержимое Google, которое ваш старпом и команда прочитали через другие ваши аккаунты Google.</string>
     <string name="integrationsGoogleServiceCalendar">Календарь</string>
     <string name="integrationsGoogleServiceDocs">Документы</string>
     <string name="integrationsGoogleServiceDrive">Диск</string>

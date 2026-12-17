@@ -290,6 +290,7 @@ export const REQUEST_COPY = {
   "inf:integrations:add": { fallback: "Could not add this server. Please try again.", prefix: "" },
   "inf:integrations:configure": { fallback: m.settingsSaveFailed(), prefix: "" },
   "inf:integrations:sign-in": INTEGRATION_SIGN_IN,
+  "inf:integrations:other-account": INTEGRATION_SIGN_IN,
   "inf:integrations:sign-in-again": INTEGRATION_SIGN_IN,
 } as const;
 

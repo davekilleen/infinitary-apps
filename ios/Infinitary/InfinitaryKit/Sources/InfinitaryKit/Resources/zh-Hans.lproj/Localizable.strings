@@ -2256,6 +2256,8 @@
 "integrationsConnectOfferOpen" = "打开“集成”登录 %1$@。";
 "integrationsConnectOfferTitle" = "连接 %1$@";
 "integrationsForgeSignedIn" = "已登录 %1$@。";
+"integrationsGoogleAccountGone" = "该 Google 账号已不再连接。";
+"integrationsGoogleAccountTaken" = "%1$@ 已连接。请在 Google 页面上选择你要添加的账号。";
 "integrationsGoogleAgentOn" = "Google 现在接受你的客户端了。";
 "integrationsGoogleAgentRefused" = "请把你的客户端标记为供智能体使用";
 "integrationsGoogleAgentRefusedDetail" = "Google 的 Gmail、日历和云端硬盘服务器只接受标记为 AI 代理使用的客户端。在 Google Cloud 中打开你的客户端，勾选“Use this client for an AI-powered agent”并保存。你回来时，Infinitary 会再次检查。";
@@ -2269,6 +2271,12 @@
 "integrationsGoogleExchangeReason" = "Infinitary 会用你自己的 Google 客户端完成你的 Google 登录。";
 "integrationsGoogleExchangeResult" = "新的 Google 登录，保存在机密和应用的内存中";
 "integrationsGoogleOpenCloud" = "打开 Google Cloud";
+"integrationsGoogleOtherAccountAdd" = "添加 %1$@";
+"integrationsGoogleOtherAccountGone" = "该登录已结束。请重新登录以添加账号。";
+"integrationsGoogleOtherAccountLead" = "你在 Google 页面上以 %1$@ 登录，因此 %2$@ 保持不变。要将 %1$@ 添加为另一个 Google 账号吗？";
+"integrationsGoogleOtherAccountNotNow" = "暂不";
+"integrationsGoogleRemoveCancel" = "取消";
+"integrationsGoogleRemoveOthers" = "移除 %1$@ 也会删除你的大副和船员通过你的其他 Google 账号读取的 Google 内容。";
 "integrationsGoogleServiceCalendar" = "日历";
 "integrationsGoogleServiceDocs" = "文档";
 "integrationsGoogleServiceDrive" = "云端硬盘";

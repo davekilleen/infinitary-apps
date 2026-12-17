@@ -2955,6 +2955,8 @@
     <string name="integrationsConnectOfferOpen">افتح التكاملات لتسجيل الدخول إلى %1$s.</string>
     <string name="integrationsConnectOfferTitle">ربط %1$s</string>
     <string name="integrationsForgeSignedIn">تم تسجيل الدخول إلى %1$s.</string>
+    <string name="integrationsGoogleAccountGone">لم يعد حساب Google هذا متصلًا.</string>
+    <string name="integrationsGoogleAccountTaken">%1$s متصل بالفعل. في صفحة Google، اختر الحساب الذي تريد إضافته.</string>
     <string name="integrationsGoogleAgentOn">صارت Google تقبل عميلك.</string>
     <string name="integrationsGoogleAgentRefused">ميّز عميلك للوكلاء</string>
     <string name="integrationsGoogleAgentRefusedDetail">لا تقبل خوادم Gmail والتقويم وDrive من Google إلا عميلًا محددًا لوكيل مدعوم بالذكاء الاصطناعي. افتح عميلك في Google Cloud، وحدّد «Use this client for an AI-powered agent» واحفظ. يتحقق Infinitary مجددًا عند عودتك.</string>
@@ -2976,6 +2978,12 @@
         <item quantity="other">لم تفعّلها Google بعد. قد يستغرق ذلك بضع دقائق بعد Enable. يواصل Infinitary التحقق.</item>
     </plurals>
     <string name="integrationsGoogleOpenCloud">فتح Google Cloud</string>
+    <string name="integrationsGoogleOtherAccountAdd">إضافة %1$s</string>
+    <string name="integrationsGoogleOtherAccountGone">انتهى تسجيل الدخول هذا. سجّل الدخول مرة أخرى لإضافة الحساب.</string>
+    <string name="integrationsGoogleOtherAccountLead">سجّلت الدخول باسم %1$s في صفحة Google، لذا يبقى %2$s كما هو. هل تريد إضافة %1$s كحساب Google آخر؟</string>
+    <string name="integrationsGoogleOtherAccountNotNow">ليس الآن</string>
+    <string name="integrationsGoogleRemoveCancel">إلغاء</string>
+    <string name="integrationsGoogleRemoveOthers">إزالة %1$s تحذف أيضًا محتوى Google الذي قرأه نائب القبطان والطاقم عبر حسابات Google الأخرى لديك.</string>
     <string name="integrationsGoogleServiceCalendar">التقويم</string>
     <string name="integrationsGoogleServiceDocs">المستندات</string>
     <string name="integrationsGoogleServiceDrive">Drive</string>

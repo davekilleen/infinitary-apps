@@ -502,6 +502,19 @@ export const integrationsViewSchema = z
       })
       .strict()
       .optional(),
+    /**
+     * A sign-in on a row that came back as another account (Google's): the
+     * row stays as it was, and the person adds `account` as a row of its
+     * own or lets it go (`inf:integrations:other-account`). Left out for a
+     * view that does not list `google-accounts`.
+     */
+    otherAccount: z
+      .strictObject({
+        kind: integrationKindSchema,
+        connection: integrationIdSchema,
+        account: z.string().min(1).max(320),
+      })
+      .optional(),
   })
   .strict();
 export type IntegrationsView = z.infer<typeof integrationsViewSchema>;
@@ -1056,6 +1069,19 @@ export const integrationSignInConsentSchema = z
   .object({ noticeAccepted: z.literal(true) })
   .strict();
 export type IntegrationSignInConsent = z.infer<typeof integrationSignInConsentSchema>;
+
+/**
+ * Which account a sign-in or a client file is for, on a kind that takes
+ * several (Google's; the `google-accounts` contract change): a signed-in
+ * row's own, by its id, or a new account. Without one, the kind's first
+ * account while it is signed in, otherwise a new one: what a view from
+ * before several accounts means.
+ */
+export const integrationSignInTargetSchema = z.union([
+  z.strictObject({ connection: integrationIdSchema }),
+  z.strictObject({ add: z.literal(true) }),
+]);
+export type IntegrationSignInTarget = z.infer<typeof integrationSignInTargetSchema>;
 
 /** What the notice's accept sends with the sign-in. */
 export const NOTICE_ACCEPTED: IntegrationSignInConsent = { noticeAccepted: true };

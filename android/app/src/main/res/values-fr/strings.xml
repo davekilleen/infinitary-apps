@@ -2694,6 +2694,8 @@
     <string name="integrationsConnectOfferOpen">Ouvrez Intégrations pour vous connecter à %1$s.</string>
     <string name="integrationsConnectOfferTitle">Connecter %1$s</string>
     <string name="integrationsForgeSignedIn">Connecté à %1$s.</string>
+    <string name="integrationsGoogleAccountGone">Ce compte Google n\'est plus connecté.</string>
+    <string name="integrationsGoogleAccountTaken">%1$s est déjà connecté. Sur la page de Google, choisissez le compte à ajouter.</string>
     <string name="integrationsGoogleAgentOn">Google accepte désormais votre client.</string>
     <string name="integrationsGoogleAgentRefused">Marquez votre client pour les agents</string>
     <string name="integrationsGoogleAgentRefusedDetail">Les serveurs Gmail, Agenda et Drive de Google n’acceptent qu’un client marqué pour un agent IA. Ouvrez votre client dans Google Cloud, cochez « Use this client for an AI-powered agent » et enregistrez. Infinitary vérifie de nouveau à votre retour.</string>
@@ -2712,6 +2714,12 @@
         <item quantity="other">Google ne les a pas encore activés. Cela peut prendre quelques minutes après Enable. Infinitary continue de vérifier.</item>
     </plurals>
     <string name="integrationsGoogleOpenCloud">Ouvrir Google Cloud</string>
+    <string name="integrationsGoogleOtherAccountAdd">Ajouter %1$s</string>
+    <string name="integrationsGoogleOtherAccountGone">Cette connexion a expiré. Connectez-vous à nouveau pour ajouter le compte.</string>
+    <string name="integrationsGoogleOtherAccountLead">Vous vous êtes connecté en tant que %1$s sur la page de Google, donc %2$s reste inchangé. Ajouter %1$s comme autre compte Google ?</string>
+    <string name="integrationsGoogleOtherAccountNotNow">Pas maintenant</string>
+    <string name="integrationsGoogleRemoveCancel">Annuler</string>
+    <string name="integrationsGoogleRemoveOthers">Retirer %1$s supprime aussi le contenu Google que votre second et votre équipage ont lu via vos autres comptes Google.</string>
     <string name="integrationsGoogleServiceCalendar">Agenda</string>
     <string name="integrationsGoogleServiceDocs">Docs</string>
     <string name="integrationsGoogleServiceDrive">Drive</string>

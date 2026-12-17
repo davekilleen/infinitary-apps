@@ -2256,6 +2256,8 @@
 "integrationsConnectOfferOpen" = "Öffne Integrationen, um dich bei %1$@ anzumelden.";
 "integrationsConnectOfferTitle" = "%1$@ verbinden";
 "integrationsForgeSignedIn" = "Bei %1$@ angemeldet.";
+"integrationsGoogleAccountGone" = "Dieses Google-Konto ist nicht mehr verbunden.";
+"integrationsGoogleAccountTaken" = "%1$@ ist bereits verbunden. Wähle auf der Google-Seite das Konto, das du hinzufügen möchtest.";
 "integrationsGoogleAgentOn" = "Google nimmt deinen Client jetzt an.";
 "integrationsGoogleAgentRefused" = "Client für Agenten kennzeichnen";
 "integrationsGoogleAgentRefusedDetail" = "Die Gmail-, Kalender- und Drive-Server von Google nehmen nur einen Client an, der für einen KI-gestützten Agenten gekennzeichnet ist. Öffne deinen Client in Google Cloud, setz das Häkchen bei „Use this client for an AI-powered agent“ und speichere. Infinitary prüft erneut, wenn du zurückkommst.";
@@ -2269,6 +2271,12 @@
 "integrationsGoogleExchangeReason" = "Infinitary schließt deine Anmeldung bei Google mit deinem eigenen Google-Client ab.";
 "integrationsGoogleExchangeResult" = "Eine neue Anmeldung bei Google, in Geheimnisse und im Speicher der App";
 "integrationsGoogleOpenCloud" = "Google Cloud öffnen";
+"integrationsGoogleOtherAccountAdd" = "%1$@ hinzufügen";
+"integrationsGoogleOtherAccountGone" = "Diese Anmeldung ist abgelaufen. Melde dich erneut an, um das Konto hinzuzufügen.";
+"integrationsGoogleOtherAccountLead" = "Du hast dich auf der Google-Seite als %1$@ angemeldet, daher bleibt %2$@ unverändert. %1$@ als weiteres Google-Konto hinzufügen?";
+"integrationsGoogleOtherAccountNotNow" = "Nicht jetzt";
+"integrationsGoogleRemoveCancel" = "Abbrechen";
+"integrationsGoogleRemoveOthers" = "Wenn du %1$@ entfernst, werden auch die Google-Inhalte gelöscht, die dein erster Offizier und deine Crew über deine anderen Google-Konten gelesen haben.";
 "integrationsGoogleServiceCalendar" = "Kalender";
 "integrationsGoogleServiceDocs" = "Docs";
 "integrationsGoogleServiceDrive" = "Drive";

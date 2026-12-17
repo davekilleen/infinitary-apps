@@ -2256,6 +2256,8 @@
 "integrationsConnectOfferOpen" = "連携を開いて %1$@ にサインインしてください。";
 "integrationsConnectOfferTitle" = "%1$@ に接続";
 "integrationsForgeSignedIn" = "%1$@ にサインインしました。";
+"integrationsGoogleAccountGone" = "その Google アカウントは接続されていません。";
+"integrationsGoogleAccountTaken" = "%1$@ はすでに接続されています。Google のページで追加したいアカウントを選んでください。";
 "integrationsGoogleAgentOn" = "Google がクライアントを受け付けるようになりました。";
 "integrationsGoogleAgentRefused" = "クライアントをエージェント用に設定してください";
 "integrationsGoogleAgentRefusedDetail" = "Google の Gmail、カレンダー、ドライブのサーバーは、AI エージェント用に設定されたクライアントしか受け付けません。Google Cloud でクライアントを開き、「Use this client for an AI-powered agent」にチェックを入れて保存してください。戻ってくると Infinitary がもう一度確認します。";
@@ -2269,6 +2271,12 @@
 "integrationsGoogleExchangeReason" = "Infinitary が自分の Google クライアントで Google へのサインインを完了します。";
 "integrationsGoogleExchangeResult" = "Google への新しいサインイン。シークレットとアプリのメモリに保持します";
 "integrationsGoogleOpenCloud" = "Google Cloud を開く";
+"integrationsGoogleOtherAccountAdd" = "%1$@ を追加";
+"integrationsGoogleOtherAccountGone" = "そのサインインは終了しました。アカウントを追加するにはもう一度サインインしてください。";
+"integrationsGoogleOtherAccountLead" = "Google のページで %1$@ としてサインインしたため、%2$@ はそのままです。%1$@ を別の Google アカウントとして追加しますか？";
+"integrationsGoogleOtherAccountNotNow" = "今はしない";
+"integrationsGoogleRemoveCancel" = "キャンセル";
+"integrationsGoogleRemoveOthers" = "%1$@ を削除すると、一等航海士と乗組員がほかの Google アカウントを通して読んだ Google のコンテンツも削除されます。";
 "integrationsGoogleServiceCalendar" = "カレンダー";
 "integrationsGoogleServiceDocs" = "ドキュメント";
 "integrationsGoogleServiceDrive" = "ドライブ";

@@ -6,6 +6,7 @@ import {
   GOOGLE_MCP_SERVICES,
   type GoogleMcpService,
   type IntegrationClientView,
+  type IntegrationSignInTarget,
   type IntegrationsView,
 } from "@shared/integrations";
 import { type FormEvent, useEffect, useId, useRef, useState } from "react";
@@ -24,11 +25,14 @@ import { messageOf } from "./automationParts";
  */
 export function GoogleClientSetup({
   refused,
+  target,
   onKept,
   onCancel,
 }: {
   /** Google refused the client kept now: the setup says so first. */
   refused: boolean;
+  /** The Google account the client is for: a row's, or one to add (`IntegrationSignInTarget`). */
+  target?: IntegrationSignInTarget;
   onKept: (view: IntegrationsView) => void;
   onCancel: () => void;
 }) {
@@ -75,7 +79,7 @@ export function GoogleClientSetup({
     setKeeping(true);
     setProblem("");
     try {
-      const view = await window.infinitary.integrations.keepClient("google", file);
+      const view = await window.infinitary.integrations.keepClient("google", file, target);
       onKept(view);
     } catch (caught) {
       setProblem(messageOf(caught));
@@ -364,8 +368,12 @@ export function useGoogleReturnCheck(
   state: GoogleClientState | undefined,
   check: () => Promise<void>,
 ): {
-  /** Call when the row's `open` or `turn-on` step was pressed. */
-  pressed: () => void;
+  /**
+   * Call when a row's `open` or `turn-on` step was pressed, with that row's
+   * state: the row checked can change in the same press, before this hook
+   * reads its state again.
+   */
+  pressed: (at?: GoogleClientState) => void;
   checking: boolean;
   /** The line under the row in place of the state's own, while Google still refuses. */
   detail: string | undefined;
@@ -415,8 +423,8 @@ export function useGoogleReturnCheck(
   }, [refused, checkedAt]);
 
   return {
-    pressed: () => {
-      watched.current = refused;
+    pressed: (at) => {
+      watched.current = at?.next === "open" || at?.next === "turn-on" ? at : refused;
       setCleared("");
       setAway(true);
     },

@@ -2256,6 +2256,8 @@
 "integrationsConnectOfferOpen" = "Open Integrations to sign in to %1$@.";
 "integrationsConnectOfferTitle" = "Connect %1$@";
 "integrationsForgeSignedIn" = "Signed in to %1$@.";
+"integrationsGoogleAccountGone" = "That Google account is no longer connected.";
+"integrationsGoogleAccountTaken" = "%1$@ is already connected. On Google's page, choose the account you want to add.";
 "integrationsGoogleAgentOn" = "Google now takes your client.";
 "integrationsGoogleAgentRefused" = "Mark your client for agents";
 "integrationsGoogleAgentRefusedDetail" = "Google's Gmail, Calendar and Drive servers only take a client marked for an AI-powered agent. Open your client in Google Cloud, tick “Use this client for an AI-powered agent” and save. Infinitary checks again when you come back.";
@@ -2269,6 +2271,12 @@
 "integrationsGoogleExchangeReason" = "Infinitary finishes your Google sign-in with your own Google client.";
 "integrationsGoogleExchangeResult" = "A new Google sign-in, kept in Secrets and the app's memory";
 "integrationsGoogleOpenCloud" = "Open Google Cloud";
+"integrationsGoogleOtherAccountAdd" = "Add %1$@";
+"integrationsGoogleOtherAccountGone" = "That sign-in has ended. Sign in again to add the account.";
+"integrationsGoogleOtherAccountLead" = "You signed in as %1$@ on Google's page, so %2$@ stays as it was. Add %1$@ as another Google account?";
+"integrationsGoogleOtherAccountNotNow" = "Not now";
+"integrationsGoogleRemoveCancel" = "Cancel";
+"integrationsGoogleRemoveOthers" = "Removing %1$@ also deletes the Google content your first mate and crew read through your other Google accounts.";
 "integrationsGoogleServiceCalendar" = "Calendar";
 "integrationsGoogleServiceDocs" = "Docs";
 "integrationsGoogleServiceDrive" = "Drive";

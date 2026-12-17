@@ -2520,6 +2520,8 @@
     <string name="integrationsConnectOfferOpen">開啟「整合」登入 %1$s。</string>
     <string name="integrationsConnectOfferTitle">連結 %1$s</string>
     <string name="integrationsForgeSignedIn">已登入 %1$s。</string>
+    <string name="integrationsGoogleAccountGone">該 Google 帳號已不再連線。</string>
+    <string name="integrationsGoogleAccountTaken">%1$s 已連線。請在 Google 頁面上選擇你要新增的帳號。</string>
     <string name="integrationsGoogleAgentOn">Google 現在接受你的用戶端了。</string>
     <string name="integrationsGoogleAgentRefused">請把你的用戶端標示為供代理程式使用</string>
     <string name="integrationsGoogleAgentRefusedDetail">Google 的 Gmail、日曆和雲端硬碟伺服器只接受標記為 AI 代理使用的用戶端。在 Google Cloud 中開啟你的用戶端，勾選「Use this client for an AI-powered agent」並儲存。你回來時，Infinitary 會再次檢查。</string>
@@ -2536,6 +2538,12 @@
         <item quantity="other">Google 還沒有開啟。按 Enable 後可能需要幾分鐘。Infinitary 會繼續檢查。</item>
     </plurals>
     <string name="integrationsGoogleOpenCloud">開啟 Google Cloud</string>
+    <string name="integrationsGoogleOtherAccountAdd">新增 %1$s</string>
+    <string name="integrationsGoogleOtherAccountGone">該登入已結束。請重新登入以新增帳號。</string>
+    <string name="integrationsGoogleOtherAccountLead">你在 Google 頁面上以 %1$s 登入，因此 %2$s 保持不變。要將 %1$s 新增為另一個 Google 帳號嗎？</string>
+    <string name="integrationsGoogleOtherAccountNotNow">暫時不要</string>
+    <string name="integrationsGoogleRemoveCancel">取消</string>
+    <string name="integrationsGoogleRemoveOthers">移除 %1$s 也會刪除你的大副和船員透過你的其他 Google 帳號讀取的 Google 內容。</string>
     <string name="integrationsGoogleServiceCalendar">日曆</string>
     <string name="integrationsGoogleServiceDocs">文件</string>
     <string name="integrationsGoogleServiceDrive">雲端硬碟</string>

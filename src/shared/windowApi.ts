@@ -112,6 +112,7 @@ import type {
   IntegrationMcpAdd,
   IntegrationPlacesView,
   IntegrationSignInConsent,
+  IntegrationSignInTarget,
   IntegrationsView,
 } from "./integrations";
 import type { AppInfo, InvokeResponse, RecordedKey } from "./ipc";
@@ -1495,10 +1496,20 @@ export type FirstmateApi = {
      * opens the page there and answers once the browser comes back. A kind
      * with a notice (`INTEGRATION_NOTICES`) needs the person's accept of it.
      */
+    /**
+     * Sign in in the person's browser; `target` names which account of a kind
+     * that takes several (Google's) and rides only beside `consent`.
+     */
     signIn: (
       kind: IntegrationKind,
       consent?: IntegrationSignInConsent,
+      target?: IntegrationSignInTarget,
     ) => Promise<{ id: string; view: IntegrationsView }>;
+    /** Add a sign-in held as another account as a row of its own, or let it go (`IntegrationsView.otherAccount`). */
+    answerOtherAccount: (
+      kind: IntegrationKind,
+      add: boolean,
+    ) => Promise<{ id?: string; view: IntegrationsView }>;
     /** End the sign-in waiting for the browser; with `attempt`, only that attempt. */
     cancelSignIn: (only?: { attempt: string }) => Promise<IntegrationsView>;
     /**
@@ -1526,7 +1537,11 @@ export type FirstmateApi = {
     /** Keep the captain's key for one slot, or forget it with null; nothing hands it back. */
     secret: (id: string, slot: string, value: string | null) => Promise<IntegrationsView>;
     /** Keep the person's own client from the file they dropped or pasted (Google's). */
-    keepClient: (kind: IntegrationKind, file: string) => Promise<IntegrationsView>;
+    keepClient: (
+      kind: IntegrationKind,
+      file: string,
+      target?: IntegrationSignInTarget,
+    ) => Promise<IntegrationsView>;
     onChange: (listener: (view: IntegrationsView) => void) => () => void;
   };
   observe: {

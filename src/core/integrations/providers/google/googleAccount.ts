@@ -17,11 +17,23 @@ import type {
   IntegrationLook,
 } from "../../binding";
 import { serverBlockedWords, toolDeniedWords } from "../../heldWords";
-import { CALENDAR_ACTIONS, CALENDAR_CHANGED_EVENT, lookForCalendar, runCalendarAction } from "./calendar";
+import { REDACTED } from "../../secrets";
+import {
+  CALENDAR_ACTIONS,
+  CALENDAR_CHANGED_EVENT,
+  lookForCalendar,
+  runCalendarAction,
+} from "./calendar";
 import { DRIVE_SCOPE, GMAIL_SCOPE, GOOGLE_REQUIRED_SCOPES, GOOGLE_SCOPES } from "./client";
 import { DOCS_ACTIONS, runDocsAction } from "./docs";
 import { DRIVE_ACTIONS, runDriveAction } from "./drive";
-import { GMAIL_ACTIONS, GMAIL_MESSAGE_EVENT, type GmailFiles, lookForMail, runGmailAction } from "./gmail";
+import {
+  GMAIL_ACTIONS,
+  GMAIL_MESSAGE_EVENT,
+  type GmailFiles,
+  lookForMail,
+  runGmailAction,
+} from "./gmail";
 import type { GoogleIntegrationOptions } from "./googleIntegration";
 import { GoogleKeptCalls } from "./keptCalls";
 import {
@@ -70,7 +82,7 @@ export const GOOGLE_BROKER = "google-sign-in";
 /** The words Secrets shows for the lasting key and for its broker. */
 export const KEY_LABEL = "Google sign-in";
 /** Google's token answers that refuse the client itself, rather than the sign-in. */
-const CLIENT_REFUSALS = ["invalid_client", "deleted_client"] as const;
+export const CLIENT_REFUSALS = ["invalid_client", "deleted_client"] as const;
 
 export const NO_SECRETS =
   "Google keeps its sign-in in Secrets, which this computer does not offer. Google is not available here.";
@@ -343,13 +355,17 @@ export function googleAccount(shared: GoogleShared, place: GoogleAccountFolder) 
     return renewing;
   };
 
+  // A function, not `access?.token`, since a narrowing on `access` does not
+  // see `renew` set it.
+  const accessToken = (): string | undefined => access?.token;
+
   /** The access key for the next request, renewed first when it is about to end. */
   const key = async (service: GoogleService, label: string): Promise<string> => {
     const held = waits.holds(service, label);
     if (held) throw new Error(held);
     if (!store.read()) throw new Error(SIGN_IN_AGAIN);
     if (!access || access.expiresAt - options.now() < GOOGLE_REQUEST_TIMEOUT_MS) await renew();
-    const token = access?.token;
+    const token = accessToken();
     if (!token) throw new Error(SIGN_IN_AGAIN);
     return token;
   };
@@ -360,7 +376,7 @@ export function googleAccount(shared: GoogleShared, place: GoogleAccountFolder) 
     if (agentRefused === refused) return undefined;
     access = undefined;
     await renew();
-    return access?.token;
+    return accessToken();
   };
 
   const heard = (service: GoogleService, said: GoogleHeard) => {
@@ -971,9 +987,9 @@ export function googleAccount(shared: GoogleShared, place: GoogleAccountFolder) 
       if (token) await forgotten;
       else void forgotten;
     },
-    redact: (text: string) => (access ? text.split(access.token).join("[redacted]") : text),
+    redact: (text: string) => (access ? text.split(access.token).join(REDACTED) : text),
     /** The access key in memory, for the binding's own redaction. */
-    accessToken: () => access?.token,
+    accessToken,
     call: async (
       action: string,
       input: unknown,

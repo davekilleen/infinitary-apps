@@ -2607,6 +2607,8 @@
     <string name="integrationsConnectOfferOpen">Open Integrations to sign in to %1$s.</string>
     <string name="integrationsConnectOfferTitle">Connect %1$s</string>
     <string name="integrationsForgeSignedIn">Signed in to %1$s.</string>
+    <string name="integrationsGoogleAccountGone">That Google account is no longer connected.</string>
+    <string name="integrationsGoogleAccountTaken">%1$s is already connected. On Google\'s page, choose the account you want to add.</string>
     <string name="integrationsGoogleAgentOn">Google now takes your client.</string>
     <string name="integrationsGoogleAgentRefused">Mark your client for agents</string>
     <string name="integrationsGoogleAgentRefusedDetail">Google\'s Gmail, Calendar and Drive servers only take a client marked for an AI-powered agent. Open your client in Google Cloud, tick “Use this client for an AI-powered agent” and save. Infinitary checks again when you come back.</string>
@@ -2624,6 +2626,12 @@
         <item quantity="other">Google has not switched them on yet. This can take a few minutes after Enable. Infinitary keeps checking.</item>
     </plurals>
     <string name="integrationsGoogleOpenCloud">Open Google Cloud</string>
+    <string name="integrationsGoogleOtherAccountAdd">Add %1$s</string>
+    <string name="integrationsGoogleOtherAccountGone">That sign-in has ended. Sign in again to add the account.</string>
+    <string name="integrationsGoogleOtherAccountLead">You signed in as %1$s on Google\'s page, so %2$s stays as it was. Add %1$s as another Google account?</string>
+    <string name="integrationsGoogleOtherAccountNotNow">Not now</string>
+    <string name="integrationsGoogleRemoveCancel">Cancel</string>
+    <string name="integrationsGoogleRemoveOthers">Removing %1$s also deletes the Google content your first mate and crew read through your other Google accounts.</string>
     <string name="integrationsGoogleServiceCalendar">Calendar</string>
     <string name="integrationsGoogleServiceDocs">Docs</string>
     <string name="integrationsGoogleServiceDrive">Drive</string>

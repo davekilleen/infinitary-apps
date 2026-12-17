@@ -2607,6 +2607,8 @@
     <string name="integrationsConnectOfferOpen">Öffne Integrationen, um dich bei %1$s anzumelden.</string>
     <string name="integrationsConnectOfferTitle">%1$s verbinden</string>
     <string name="integrationsForgeSignedIn">Bei %1$s angemeldet.</string>
+    <string name="integrationsGoogleAccountGone">Dieses Google-Konto ist nicht mehr verbunden.</string>
+    <string name="integrationsGoogleAccountTaken">%1$s ist bereits verbunden. Wähle auf der Google-Seite das Konto, das du hinzufügen möchtest.</string>
     <string name="integrationsGoogleAgentOn">Google nimmt deinen Client jetzt an.</string>
     <string name="integrationsGoogleAgentRefused">Client für Agenten kennzeichnen</string>
     <string name="integrationsGoogleAgentRefusedDetail">Die Gmail-, Kalender- und Drive-Server von Google nehmen nur einen Client an, der für einen KI-gestützten Agenten gekennzeichnet ist. Öffne deinen Client in Google Cloud, setz das Häkchen bei „Use this client for an AI-powered agent“ und speichere. Infinitary prüft erneut, wenn du zurückkommst.</string>
@@ -2624,6 +2626,12 @@
         <item quantity="other">Google hat sie noch nicht eingeschaltet. Das kann nach Enable einige Minuten dauern. Infinitary prüft weiter.</item>
     </plurals>
     <string name="integrationsGoogleOpenCloud">Google Cloud öffnen</string>
+    <string name="integrationsGoogleOtherAccountAdd">%1$s hinzufügen</string>
+    <string name="integrationsGoogleOtherAccountGone">Diese Anmeldung ist abgelaufen. Melde dich erneut an, um das Konto hinzuzufügen.</string>
+    <string name="integrationsGoogleOtherAccountLead">Du hast dich auf der Google-Seite als %1$s angemeldet, daher bleibt %2$s unverändert. %1$s als weiteres Google-Konto hinzufügen?</string>
+    <string name="integrationsGoogleOtherAccountNotNow">Nicht jetzt</string>
+    <string name="integrationsGoogleRemoveCancel">Abbrechen</string>
+    <string name="integrationsGoogleRemoveOthers">Wenn du %1$s entfernst, werden auch die Google-Inhalte gelöscht, die dein erster Offizier und deine Crew über deine anderen Google-Konten gelesen haben.</string>
     <string name="integrationsGoogleServiceCalendar">Kalender</string>
     <string name="integrationsGoogleServiceDocs">Docs</string>
     <string name="integrationsGoogleServiceDrive">Drive</string>

@@ -2256,6 +2256,8 @@
 "integrationsConnectOfferOpen" = "Abre Integraciones para iniciar sesión en %1$@.";
 "integrationsConnectOfferTitle" = "Conectar %1$@";
 "integrationsForgeSignedIn" = "Sesión iniciada en %1$@.";
+"integrationsGoogleAccountGone" = "Esa cuenta de Google ya no está conectada.";
+"integrationsGoogleAccountTaken" = "%1$@ ya está conectada. En la página de Google, elige la cuenta que quieres añadir.";
 "integrationsGoogleAgentOn" = "Google ya acepta tu cliente.";
 "integrationsGoogleAgentRefused" = "Marca tu cliente para agentes";
 "integrationsGoogleAgentRefusedDetail" = "Los servidores de Gmail, Calendar y Drive de Google solo aceptan un cliente marcado para un agente con IA. Abre tu cliente en Google Cloud, marca “Use this client for an AI-powered agent” y guarda. Infinitary vuelve a comprobarlo cuando regresas.";
@@ -2269,6 +2271,12 @@
 "integrationsGoogleExchangeReason" = "Infinitary completa tu inicio de sesión en Google con tu propio cliente de Google.";
 "integrationsGoogleExchangeResult" = "Un nuevo inicio de sesión en Google, guardado en Secretos y en la memoria de la app";
 "integrationsGoogleOpenCloud" = "Abrir Google Cloud";
+"integrationsGoogleOtherAccountAdd" = "Añadir %1$@";
+"integrationsGoogleOtherAccountGone" = "Ese inicio de sesión ha terminado. Vuelve a iniciar sesión para añadir la cuenta.";
+"integrationsGoogleOtherAccountLead" = "Iniciaste sesión como %1$@ en la página de Google, así que %2$@ sigue igual. ¿Añadir %1$@ como otra cuenta de Google?";
+"integrationsGoogleOtherAccountNotNow" = "Ahora no";
+"integrationsGoogleRemoveCancel" = "Cancelar";
+"integrationsGoogleRemoveOthers" = "Quitar %1$@ también elimina el contenido de Google que tu primer oficial y tu tripulación leyeron a través de tus otras cuentas de Google.";
 "integrationsGoogleServiceCalendar" = "Calendar";
 "integrationsGoogleServiceDocs" = "Documentos";
 "integrationsGoogleServiceDrive" = "Drive";

@@ -2520,6 +2520,8 @@
     <string name="integrationsConnectOfferOpen">連携を開いて %1$s にサインインしてください。</string>
     <string name="integrationsConnectOfferTitle">%1$s に接続</string>
     <string name="integrationsForgeSignedIn">%1$s にサインインしました。</string>
+    <string name="integrationsGoogleAccountGone">その Google アカウントは接続されていません。</string>
+    <string name="integrationsGoogleAccountTaken">%1$s はすでに接続されています。Google のページで追加したいアカウントを選んでください。</string>
     <string name="integrationsGoogleAgentOn">Google がクライアントを受け付けるようになりました。</string>
     <string name="integrationsGoogleAgentRefused">クライアントをエージェント用に設定してください</string>
     <string name="integrationsGoogleAgentRefusedDetail">Google の Gmail、カレンダー、ドライブのサーバーは、AI エージェント用に設定されたクライアントしか受け付けません。Google Cloud でクライアントを開き、「Use this client for an AI-powered agent」にチェックを入れて保存してください。戻ってくると Infinitary がもう一度確認します。</string>
@@ -2536,6 +2538,12 @@
         <item quantity="other">Google はまだオンにしていません。Enable のあと数分かかることがあります。Infinitary は確認を続けます。</item>
     </plurals>
     <string name="integrationsGoogleOpenCloud">Google Cloud を開く</string>
+    <string name="integrationsGoogleOtherAccountAdd">%1$s を追加</string>
+    <string name="integrationsGoogleOtherAccountGone">そのサインインは終了しました。アカウントを追加するにはもう一度サインインしてください。</string>
+    <string name="integrationsGoogleOtherAccountLead">Google のページで %1$s としてサインインしたため、%2$s はそのままです。%1$s を別の Google アカウントとして追加しますか？</string>
+    <string name="integrationsGoogleOtherAccountNotNow">今はしない</string>
+    <string name="integrationsGoogleRemoveCancel">キャンセル</string>
+    <string name="integrationsGoogleRemoveOthers">%1$s を削除すると、一等航海士と乗組員がほかの Google アカウントを通して読んだ Google のコンテンツも削除されます。</string>
     <string name="integrationsGoogleServiceCalendar">カレンダー</string>
     <string name="integrationsGoogleServiceDocs">ドキュメント</string>
     <string name="integrationsGoogleServiceDrive">ドライブ</string>

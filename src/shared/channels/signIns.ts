@@ -46,6 +46,7 @@ import {
   integrationSecretValueSchema,
   integrationSignInAttemptSchema,
   integrationSignInConsentSchema,
+  integrationSignInTargetSchema,
   integrationsViewSchema,
 } from "../integrations";
 import { slotSchema } from "../modelSlots";
@@ -564,8 +565,24 @@ export const signInChannels = {
     effect: "change",
     surface: "core",
     reach: "views",
-    request: z.tuple([integrationKindSchema, integrationClientFileSchema]),
+    request: z.tuple([
+      integrationKindSchema,
+      integrationClientFileSchema,
+      integrationSignInTargetSchema.optional(),
+    ]),
     response: integrationsViewSchema,
+  },
+  // The person's answer to a sign-in that came back as another account than
+  // its row (`IntegrationsView.otherAccount`): add it as a row of its own,
+  // answering its id, or let it go.
+  "inf:integrations:other-account": {
+    effect: "change",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([integrationKindSchema, z.strictObject({ add: z.boolean() })]),
+    response: z
+      .object({ id: integrationIdSchema.optional(), view: integrationsViewSchema })
+      .strict(),
   },
   "inf:integrations:add": {
     effect: "change",
@@ -599,7 +616,11 @@ export const signInChannels = {
     effect: "change",
     surface: "core",
     reach: "views",
-    request: z.tuple([integrationKindSchema, integrationSignInConsentSchema.optional()]),
+    request: z.tuple([
+      integrationKindSchema,
+      integrationSignInConsentSchema.optional(),
+      integrationSignInTargetSchema.optional(),
+    ]),
     response: z.object({ id: integrationIdSchema, view: integrationsViewSchema }).strict(),
   },
   // What the browser brought back to a sign-in's return on the computer the

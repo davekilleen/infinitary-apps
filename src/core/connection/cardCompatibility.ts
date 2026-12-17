@@ -103,6 +103,15 @@ export const MCP_COMMAND_EDIT = contractChange("mcp-command-edit");
 export const SIGN_IN_ATTEMPTS = contractChange("integration-sign-in-attempts");
 /** A view that reads where an MCP server's row runs (`integration-runs-at.md`), which an older view reads strictly. */
 export const INTEGRATION_RUNS_AT = contractChange("integration-runs-at");
+/**
+ * Several Google accounts (`google-accounts.md`): a view without the change
+ * reads one Google row, so it gets the first account's alone.
+ */
+export const GOOGLE_ACCOUNTS = contractChange("google-accounts");
+/** What `unreadLook` names for a view without `google-accounts`. */
+export const GOOGLE_ACCOUNTS_UNREAD = "googleAccounts";
+/** The first Google account's connection id, the one an older view reads. */
+const FIRST_GOOGLE = "google";
 /** The person's own app for an MCP server's sign-in (`mcp-own-app.md`). */
 export const MCP_OWN_APPS = contractChange("mcp-own-app");
 /**
@@ -408,9 +417,15 @@ export function lookFor(channel: string, value: unknown, unread: readonly string
     return unread.includes(SETTINGS_READ) ? panelsWithoutSettingsRead(value) : value;
   }
   if (integrationRowsRead(channel, unread)) {
-    type Listed = { integrations: object[]; signingIn?: object };
+    type Listed = {
+      integrations: object[];
+      signingIn?: object;
+      addable?: object[];
+      otherAccount?: object;
+    };
     const view = value as Partial<Listed> & { view?: Listed };
-    const strip = (listed: Listed): object => {
+    const strip = (whole: Listed): object => {
+      const listed = unread.includes(GOOGLE_ACCOUNTS_UNREAD) ? firstGoogleOnly(whole) : whole;
       const rowFields = ["runsRevision", "runsAt", "outOfCredits"].filter((field) =>
         unread.includes(field),
       );
@@ -497,10 +512,37 @@ function devicesRead(channel: string, unread: readonly string[]): boolean {
   );
 }
 
+/**
+ * The integrations view as a view without `google-accounts` reads it: the
+ * first Google account's row alone, no Google chip while that row stands
+ * (as before several accounts), and no held sign-in of another account.
+ */
+function firstGoogleOnly<
+  T extends { integrations: object[]; addable?: object[]; otherAccount?: object },
+>(listed: T): T {
+  const kindOf = (entry: object) => (entry as { kind?: unknown }).kind;
+  const idOf = (entry: object) => (entry as { id?: unknown }).id;
+  const integrations = listed.integrations.filter(
+    (row) => kindOf(row) !== "google" || idOf(row) === FIRST_GOOGLE,
+  );
+  const firstStands = integrations.some((row) => idOf(row) === FIRST_GOOGLE);
+  const { otherAccount: _held, ...rest } = listed;
+  return {
+    ...rest,
+    integrations,
+    ...(listed.addable
+      ? {
+          addable: listed.addable.filter((entry) => !firstStands || kindOf(entry) !== "google"),
+        }
+      : {}),
+  } as T;
+}
+
 function integrationRowsRead(channel: string, unread: readonly string[]): boolean {
   return (
     (channel === "inf:integrations" || channel.startsWith("inf:integrations:")) &&
-    (unread.includes("runsRevision") ||
+    (unread.includes(GOOGLE_ACCOUNTS_UNREAD) ||
+      unread.includes("runsRevision") ||
       unread.includes("runsAt") ||
       unread.includes("outOfCredits") ||
       unread.includes("signInAttempt") ||
