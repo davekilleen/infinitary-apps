@@ -218,8 +218,14 @@ extension PhoneJourney {
         focusForPhoneTyping(paste, in: app)
         paste.typeText(try XCTUnwrap(secondApproved["address"] as? String))
         tapOnPhone(app.buttons["google-paste-send"], repeatDiscarded: false)
-        let both = try await home("google-state", method: "GET")
-        let rows = try XCTUnwrap(both["rows"] as? [[String: Any]])
+        // The computer keeps the sign-in on its own time after the paste, so the read waits for it.
+        var rows: [[String: Any]] = []
+        let deadline = Date().addingTimeInterval(30)
+        repeat {
+            rows = try await home("google-state", method: "GET")["rows"] as? [[String: Any]] ?? []
+            if rows.count == 2 { break }
+            try await Task.sleep(for: .milliseconds(300))
+        } while Date() < deadline
         XCTAssertEqual(rows.map { $0["account"] as? String }, [who, secondWho])
         let secondId = try XCTUnwrap(rows.last?["id"] as? String)
         let secondRow = app.descendants(matching: .any)["google-row-\(secondId)"]

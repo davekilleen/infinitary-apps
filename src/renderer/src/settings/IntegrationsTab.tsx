@@ -368,10 +368,14 @@ export function IntegrationsTab() {
 
   // An older home takes no target, and with one Google account or none it
   // needs none: its first row and the next account to add are then the same.
-  const googleRowAt = (id: string): GoogleAt =>
-    googleRows.length > 1 || id !== FIRST_GOOGLE
-      ? { place: id, target: { connection: id } }
-      : { place: id };
+  const severalGoogle = googleRows.length > 1;
+  const googleRowAt = useCallback(
+    (id: string): GoogleAt =>
+      severalGoogle || id !== FIRST_GOOGLE
+        ? { place: id, target: { connection: id } }
+        : { place: id },
+    [severalGoogle],
+  );
   const googleAdd = (): GoogleAt =>
     googleRows.length > 0 ? { place: null, target: { add: true } } : GOOGLE_ADD;
   const openSetup = useCallback(() => {
@@ -559,8 +563,8 @@ export function IntegrationsTab() {
       view.integrations.find((row) => row.kind === pending)?.kind;
     // A card's Google sign-in names no account: the first row, or the next account with none.
     const first = view.integrations.find((row) => row.kind === "google");
-    if (kind) beginSignIn(kind, kind === "google" && first ? { place: first.id } : GOOGLE_ADD);
-  }, [pending, loaded, signIn, view, forges, beginSignIn]);
+    if (kind) beginSignIn(kind, kind === "google" && first ? googleRowAt(first.id) : GOOGLE_ADD);
+  }, [pending, loaded, signIn, view, forges, beginSignIn, googleRowAt]);
 
   // The inbox has nothing to wait for: it is on when the answer comes back.
   const turnOnInbox = () => {

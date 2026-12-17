@@ -90,9 +90,10 @@ describe("several Google accounts", () => {
   it("leaves the other account working when one is signed out", async () => {
     const world = await twoAccounts();
     await world.integrations.remove("google");
-    expect(world.integrations.view().integrations.map((row) => row.account)).toEqual([
-      SECOND_ACCOUNT,
-    ]);
+    // The account left keeps Google's own name and carries no renamed note.
+    expect(
+      world.integrations.view().integrations.map((row) => [row.name, row.account, row.renamed]),
+    ).toEqual([["Google", SECOND_ACCOUNT, undefined]]);
     world.clock.now += 3_600_000;
     expect((await search(world, world.second)).refused).toBeUndefined();
     expect(lastCaller(world.google)).toEqual({ account: SECOND_ACCOUNT, client: SECOND_CLIENT_ID });
@@ -156,6 +157,25 @@ describe("several Google accounts", () => {
     expect(world.integrations.view().integrations).toHaveLength(2);
     expect((await search(world, world.second)).refused).toBeUndefined();
     expect(lastCaller(world.google)).toEqual({ account: SECOND_ACCOUNT, client: SECOND_CLIENT_ID });
+  });
+
+  it("keeps another row's sign-in on the same client when an add fails before Google says whose it is", async () => {
+    // INF-15015's review of this change, F3: Google's revoke ends the account's whole grant to the client.
+    const world = await googleWorld(cleanup, undefined, false, undefined, undefined, false);
+    await world.binding.keepClient(client(OWN_CLIENT_ID, OWN_CLIENT_SECRET));
+    await world.integrations.signIn("google", NOTICE_ACCEPTED);
+    await world.binding.keepClient(client(OWN_CLIENT_ID, OWN_CLIENT_SECRET), { add: true });
+    // The person picks the first row's account on Google's page and leaves Gmail unticked.
+    world.google.knobs.consent.grant = world.google.knobs.consent.grant.filter(
+      (scope) => !scope.endsWith("/gmail.modify"),
+    );
+    await expect(
+      world.integrations.signIn("google", NOTICE_ACCEPTED, { add: true }),
+    ).rejects.toThrow("Google did not grant the Gmail permission.");
+    expect(world.google.revoked).toEqual([]);
+    allowIntegrationReads(world.integrations);
+    expect((await search(world, "google")).refused).toBeUndefined();
+    expect(lastCaller(world.google)).toEqual({ account: STAND_IN_ACCOUNT, client: OWN_CLIENT_ID });
   });
 
   it("asks only the account Google stopped to sign in again", async () => {

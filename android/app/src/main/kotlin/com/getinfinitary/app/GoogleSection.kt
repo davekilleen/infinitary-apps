@@ -120,7 +120,7 @@ private fun Standing(session: PhoneSession, google: PhoneGoogle, state: PhoneGoo
             ) { google.begin() }
         } else if (state.rows.isEmpty()) {
             SignIn(session, google, state.busy, PhoneMessages.`phoneGoogleSignIn`())
-        } else {
+        } else if (state.canAdd) {
             PhoneButton(
                 PhoneMessages.`phoneGoogleAddAccount`(), enabled = !state.busy && session.canChange, tag = "google-add-account",
             ) { google.begin() }

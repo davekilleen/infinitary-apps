@@ -148,8 +148,13 @@ export type GoogleShared = {
    * Whether an account other than `except` keeps a sign-in Google issued
    * to `account` with `client`: Google's revoke ends that whole grant, so
    * a sign-in it stands on is never revoked for another account's sake.
+   * With `account` unknown, any account's sign-in with `client` counts.
    */
-  grantKept: (account: string, client: string | undefined, except?: GoogleAccount) => boolean;
+  grantKept: (
+    account: string | undefined,
+    client: string | undefined,
+    except?: GoogleAccount,
+  ) => boolean;
   /** Whether an account other than `except` keeps its client's secret under this Secrets reference. */
   secretKept: (ref: string, except: GoogleAccount) => boolean;
 };
@@ -788,9 +793,11 @@ export function googleAccount(shared: GoogleShared, place: GoogleAccountFolder) 
       label: KEY_LABEL,
       value: Buffer.from(issued.refreshToken, "utf8"),
     });
-    /** Whether a revoke of this grant would end a sign-in an account keeps. */
-    const grantStands = (account: string | undefined) =>
-      account !== undefined && shared.grantKept(account, own?.id);
+    /**
+     * Whether a revoke of this grant would end a sign-in an account keeps;
+     * before Gmail says whose it is, any account's on the same client.
+     */
+    const grantStands = (account: string | undefined) => shared.grantKept(account, own?.id);
     // A wait that ended (Cancel, another sign-in, the time limit) undoes only
     // this attempt and keeps the sign-in it would have replaced. Google is told
     // to forget the grant only when no earlier sign-in stands on it, since
@@ -803,9 +810,11 @@ export function googleAccount(shared: GoogleShared, place: GoogleAccountFolder) 
     // A failure is final only once it takes the wait: then nothing ends the
     // wait while Google forgets the grant and the earlier sign-in goes, and
     // the failure's words are what the person reads.
+    // Before Gmail says whose account it is, the grant may be another row's
+    // on the same client, so Google is told to forget it only when none is.
     const forget = async (words: string): Promise<never> => {
       if (!settle()) return ended();
-      await shared.revoke(issued.accessToken);
+      if (!shared.grantKept(undefined, own?.id, self)) await shared.revoke(issued.accessToken);
       if (key) await options.keys.forgetHidden(key);
       // A failed sign-in leaves none, as a replaced key always did; nothing is renewed to revoke it.
       await forgetSignIn(earlier, undefined, false);

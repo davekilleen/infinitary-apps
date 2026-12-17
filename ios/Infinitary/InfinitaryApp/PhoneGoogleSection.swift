@@ -94,7 +94,7 @@ struct PhoneGoogleSection: View {
                         .accessibilityIdentifier("google-set-up")
                 } else if google.rows.isEmpty {
                     signIn(PhoneMessages.phoneGoogleSignIn())
-                } else {
+                } else if google.canAdd {
                     Button(PhoneMessages.phoneGoogleAddAccount()) { address = ""; google.begin() }
                         .buttonStyle(PhoneChoiceStyle(.secondary))
                         .disabled(google.busy || !session.canChange)

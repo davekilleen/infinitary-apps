@@ -909,7 +909,7 @@ describe("Google as an integration", () => {
   });
 
   it("keeps a request on the Google account it was asked for through a renewal and a new sign-in, never on another account (INF-947)", async () => {
-    const { google, clock, tasks, integrations } = await signedIn();
+    const { google, clock, tasks, integrations, dir } = await signedIn();
     const id = google.deliver(ARRIVING);
     const crew = integrations.forTask("task-1");
     const label = async () => {
@@ -942,13 +942,14 @@ describe("Google as an integration", () => {
     expect((await integrations.sendAsk("task-1", renewed)).outcome).toEqual({ kind: "ran" });
     expect(modified()).toHaveLength(1);
 
-    // Someone else signed in on the row's id after it was removed: the request is not theirs to send.
-    // A different account on a standing row becomes a row of its own instead (INF-14501's plan, part 2).
+    // Signed in as someone else under the same row, the request is not theirs to send. Signing in
+    // again as a different account now offers a row of its own (INF-14501's plan, part 2), so
+    // another account's sign-in reaches the row's id as an earlier build saved it.
     const asked = await label();
-    await integrations.remove("google");
-    google.knobs.account = "ada.park.studio@gmail.com";
-    await integrations.signIn("google", NOTICE_ACCEPTED);
-    allowIntegrationReads(integrations);
+    const store = new GoogleSignInStore(dir);
+    const saved = store.read();
+    if (!saved) throw new Error("the row's sign-in must be saved");
+    store.write({ ...saved, account: "ada.park.studio@gmail.com" });
     expect(integrations.view().integrations[0]).toMatchObject({
       id: "google",
       account: "ada.park.studio@gmail.com",

@@ -257,6 +257,8 @@ class PhoneGoogle(private val session: PhoneSession, private val scope: Coroutin
         val target: String? = null,
         /** The next account's client facts, from the computer's addable entry. */
         val addClient: PhoneIntegrations.Client? = null,
+        /** The computer offers Google for another account; one from before several accounts never lists it once one stands. */
+        val canAdd: Boolean = false,
         /** A sign-in that came back as another account than its row's, for the person to add or let go. */
         val other: PhoneIntegrations.OtherAccount? = null,
         /** The row whose Google Cloud step was pressed last, by id: the return check is its. */
@@ -647,6 +649,7 @@ class PhoneGoogle(private val session: PhoneSession, private val scope: Coroutin
             rows = rows,
             target = target,
             addClient = view.addable.firstOrNull { it.kind == PhoneGoogleWords.kind }?.client,
+            canAdd = view.addable.any { it.kind == PhoneGoogleWords.kind },
             other = view.otherAccount?.takeIf { it.kind == PhoneGoogleWords.kind },
             read = true,
         )

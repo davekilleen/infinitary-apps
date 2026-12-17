@@ -184,6 +184,9 @@ private struct PhoneOtherAnswered: Decodable, Sendable { let id: String?; let vi
     public private(set) var other: PhoneIntegrations.OtherAccount?
     /// The next account's client facts, from the computer's addable entry.
     @ObservationIgnored private var addClient: PhoneIntegrations.Client?
+    /// The computer offers Google for another account. A computer from before several accounts never lists Google
+    /// once one stands, and refuses an add.
+    public private(set) var canAdd = false
     /// The row whose Google Cloud step was pressed last, by id: the return check is its.
     public private(set) var returnRow: String?
     /// The computer's facts on the person's own Google client for the row the setup and sign-in are for, or the next
@@ -472,6 +475,7 @@ private struct PhoneOtherAnswered: Decodable, Sendable { let id: String?; let vi
     private func take(_ view: PhoneIntegrations) {
         rows = view.integrations.filter { $0.kind == PhoneGoogleWords.kind }
         addClient = view.addable?.first { $0.kind == PhoneGoogleWords.kind }?.client
+        canAdd = view.addable?.contains { $0.kind == PhoneGoogleWords.kind } ?? false
         other = view.otherAccount?.kind == PhoneGoogleWords.kind ? view.otherAccount : nil
         if let target, !rows.contains(where: { $0.id == target }), stage == .idle { self.target = nil }
         read = true

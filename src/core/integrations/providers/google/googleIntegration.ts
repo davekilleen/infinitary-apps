@@ -242,7 +242,7 @@ export function googleIntegration(options: GoogleIntegrationOptions): Integratio
         const record = entry.record();
         return (
           record !== undefined &&
-          record.account.toLowerCase() === account.toLowerCase() &&
+          (account === undefined || record.account.toLowerCase() === account.toLowerCase()) &&
           record.client === client
         );
       }),
