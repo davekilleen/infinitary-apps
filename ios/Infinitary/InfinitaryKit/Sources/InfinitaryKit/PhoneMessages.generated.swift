@@ -5263,6 +5263,7 @@ public enum PhoneMessages {
     public static func `settingsDevicesAwakeCannot`() -> String { PhoneWords.format("settingsDevicesAwakeCannot", []) }
     public static func `settingsDevicesAwakeKeeps`() -> String { PhoneWords.format("settingsDevicesAwakeKeeps", []) }
     public static func `settingsDevicesAwakeKeepsDirection`(`direction`: String) -> String { PhoneWords.format("settingsDevicesAwakeKeepsDirection", [`direction`]) }
+    public static func `settingsDevicesAwakeSleeps`() -> String { PhoneWords.format("settingsDevicesAwakeSleeps", []) }
     public static func `settingsDevicesAwakeSleepsDirection`(`direction`: String) -> String { PhoneWords.format("settingsDevicesAwakeSleepsDirection", [`direction`]) }
     public static func `settingsDevicesBringingWork`() -> String { PhoneWords.format("settingsDevicesBringingWork", []) }
     public static func `settingsDevicesBringingWorkOf`(`projects`: String) -> String { PhoneWords.format("settingsDevicesBringingWorkOf", [`projects`]) }
@@ -13378,6 +13379,7 @@ extension PhoneWords {
         "settingsDevicesAwakeCannot": [],
         "settingsDevicesAwakeKeeps": [],
         "settingsDevicesAwakeKeepsDirection": ["direction"],
+        "settingsDevicesAwakeSleeps": [],
         "settingsDevicesAwakeSleepsDirection": ["direction"],
         "settingsDevicesBringingWork": [],
         "settingsDevicesBringingWorkOf": ["projects"],
