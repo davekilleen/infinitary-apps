@@ -76,7 +76,7 @@ export class IntegrationConnectionNames {
       }
       if (holder.id === row.connection.id) continue;
       // A kind that takes several keeps its own name on the rows left once
-      // its first is removed, as `holder` lets a same-kind row through.
+      // its first is removed, as `holder` lets that kind's rows through.
       if (
         holder.several === row.binding.kind &&
         !rows.some((entry) => entry.connection.id === holder.id)
@@ -158,10 +158,18 @@ export class IntegrationConnectionNames {
     // The app's own event sources are named like integrations (`APP_EVENTS`).
     const app = appEventSource(name);
     if (app) return { app: app.name };
+    // A kind that takes several lets its own rows keep its name while its first is gone.
+    const all = this.rows();
+    const asking = all.find((entry) => entry.connection.id === except?.id)?.binding.kind;
     const reserved = this.reservedNames().find(
       (entry) =>
         entry.id !== except?.id &&
         entry.kind !== except?.kind &&
+        !(
+          entry.several &&
+          entry.kind === asking &&
+          !all.some((row) => row.connection.id === entry.id)
+        ) &&
         this.nameKey(entry.name) === wanted,
     );
     if (reserved)

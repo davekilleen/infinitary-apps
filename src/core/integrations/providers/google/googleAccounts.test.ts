@@ -99,6 +99,20 @@ describe("several Google accounts", () => {
     expect(lastCaller(world.google)).toEqual({ account: SECOND_ACCOUNT, client: SECOND_CLIENT_ID });
   });
 
+  it("lets the account left take back Google's name, or reset to it, once the first is removed", async () => {
+    // INF-15015's review of this change, F9: a name the app gives a row is never refused back to it.
+    const world = await twoAccounts();
+    await world.integrations.remove("google");
+    const nameOf = () => world.integrations.view().integrations.map((row) => row.name);
+    world.integrations.configure(world.second, { name: "Bo's mail" });
+    expect(nameOf()).toEqual(["Bo's mail"]);
+    world.integrations.configure(world.second, { name: "Google" });
+    expect(nameOf()).toEqual(["Google"]);
+    world.integrations.configure(world.second, { name: "Bo's mail" });
+    world.integrations.configure(world.second, { name: null });
+    expect(nameOf()).toEqual(["Google"]);
+  });
+
   it("offers a sign-in that came back as another account instead of swapping the row", async () => {
     const world = await twoAccounts();
     world.google.knobs.account = "cy.okafor@gmail.com";
