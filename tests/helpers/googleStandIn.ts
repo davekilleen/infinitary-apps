@@ -49,6 +49,10 @@ export const OWN_CLIENT_SECRET = "GOCSPX-own-desktop-secret-7Qd2";
 export const STAND_IN_PROJECT = "582093176224";
 
 export const STAND_IN_ACCOUNT = "ada.park@gmail.com";
+/** A second person's Google account, with the Desktop client they made in their own Google Cloud project. */
+export const SECOND_ACCOUNT = "bo.lindqvist@gmail.com";
+export const SECOND_CLIENT_ID = "731940258613-r4k8m2x9q1w7e5t3.apps.googleusercontent.com";
+export const SECOND_CLIENT_SECRET = "GOCSPX-second-desktop-secret-3Lp8";
 
 export type Arriving = {
   from: string;
@@ -232,6 +236,7 @@ export async function startGoogleStandIn() {
     clients: new Map([
       [STAND_IN_CLIENT_ID, STAND_IN_CLIENT_SECRET],
       [OWN_CLIENT_ID, OWN_CLIENT_SECRET],
+      [SECOND_CLIENT_ID, SECOND_CLIENT_SECRET],
     ]),
     /** Clients their owner deleted in Google Cloud: Google answers `deleted_client`. */
     deleted: new Set<string>(),
@@ -436,8 +441,9 @@ export async function startGoogleStandIn() {
       });
       const bearer = request.headers.authorization?.replace(/^Bearer /, "") ?? "";
       if (!live.has(bearer)) return json(response, 401, UNAUTHENTICATED);
+      // Each sign-in reads the account that consented to it; `knobs.account` is who signs in next.
       return json(response, 200, {
-        emailAddress: knobs.account,
+        emailAddress: grantedFor.get(live.get(bearer) ?? "") ?? knobs.account,
         messagesTotal: mail.size,
         threadsTotal: new Set([...mail.values()].map((entry) => entry.threadId)).size,
         historyId: "4812331",
@@ -618,6 +624,15 @@ export async function startGoogleStandIn() {
       grantedTo.set(refresh, client);
       return { access: issue(refresh), refresh };
     },
+    /** The account and client an access key's sign-in was granted to, as Google knows them. */
+    grantOf(
+      access: string,
+    ): { account: string | undefined; client: string | undefined } | undefined {
+      const refresh = live.get(access);
+      return refresh === undefined
+        ? undefined
+        : { account: grantedFor.get(refresh), client: grantedTo.get(refresh) };
+    },
     /** The keys Google issued and has not revoked; a test asserts none reaches a reader. */
     issued: () => [...live.keys(), ...grants.keys()],
     /** A message arrives in the inbox; answers its id. */
@@ -650,6 +665,14 @@ export async function startGoogleStandIn() {
     /** The access keys Google issued lapse, as an hour passing would. */
     lapse() {
       live.clear();
+    },
+    /** One person removes the app's access from their own Google account; other accounts keep theirs. */
+    revokeAccount(account: string) {
+      for (const [refresh, who] of grantedFor) {
+        if (who !== account) continue;
+        grants.delete(refresh);
+        for (const [access, of] of live) if (of === refresh) live.delete(access);
+      }
     },
     /** The person removes the app's access from their Google account. */
     revokeElsewhere() {

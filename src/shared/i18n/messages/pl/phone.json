@@ -208,6 +208,7 @@
   "phoneFormatMinutes": "{minutes} min",
   "phoneFormatNow": "teraz",
   "phoneFormatUnderMinute": "poniżej 1 min",
+  "phoneGoogleAddAccount": "Dodaj kolejne konto Google",
   "phoneGoogleInvite": "Pozwól swojemu pierwszemu oficerowi na komputerze {computer} czytać Gmail, Kalendarz i Dysk. Logowanie pozostaje na komputerze {computer}.",
   "phoneGoogleSetupStays": "Infinitary przechowuje sekret klienta w Sekretach na komputerze {computer}. Twój pierwszy oficer i twoja załoga nigdy go nie widzą.",
   "phoneGoogleSetupStepFile": "Wybierz plik pobrany z Google albo wklej jego zawartość.",

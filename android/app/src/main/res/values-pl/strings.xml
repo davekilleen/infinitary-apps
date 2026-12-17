@@ -4084,6 +4084,7 @@
     <string name="phoneFormatMinutes">%1$s min</string>
     <string name="phoneFormatNow">teraz</string>
     <string name="phoneFormatUnderMinute">poniżej 1 min</string>
+    <string name="phoneGoogleAddAccount">Dodaj kolejne konto Google</string>
     <string name="phoneGoogleInvite">Pozwól swojemu pierwszemu oficerowi na komputerze %1$s czytać Gmail, Kalendarz i Dysk. Logowanie pozostaje na komputerze %1$s.</string>
     <string name="phoneGoogleSetupStays">Infinitary przechowuje sekret klienta w Sekretach na komputerze %1$s. Twój pierwszy oficer i twoja załoga nigdy go nie widzą.</string>
     <string name="phoneGoogleSetupStepFile">Wybierz plik pobrany z Google albo wklej jego zawartość.</string>

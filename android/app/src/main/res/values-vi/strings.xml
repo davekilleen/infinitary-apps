@@ -3703,6 +3703,7 @@
     <string name="phoneFormatMinutes">%1$s ph</string>
     <string name="phoneFormatNow">bây giờ</string>
     <string name="phoneFormatUnderMinute">dưới 1 ph</string>
+    <string name="phoneGoogleAddAccount">Thêm tài khoản Google khác</string>
     <string name="phoneGoogleInvite">Cho phép thuyền phó của bạn trên %1$s đọc Gmail, Lịch và Drive. Tài khoản đăng nhập vẫn ở trên %1$s.</string>
     <string name="phoneGoogleSetupStays">Infinitary lưu bí mật của ứng dụng khách trong Bí mật trên %1$s. Thuyền phó và thủy thủ đoàn của bạn không bao giờ thấy bí mật này.</string>
     <string name="phoneGoogleSetupStepFile">Chọn tệp mà Google đã tải xuống, hoặc dán nội dung bên trong tệp.</string>

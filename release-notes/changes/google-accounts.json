@@ -1,0 +1,23 @@
+{
+  "entries": [
+    {
+      "id": "google-accounts",
+      "kind": "feature",
+      "title": "Connect several Google accounts",
+      "body": "Each Google account you connect is now a row of its own in Settings → Integrations, Connections, with its own setup, sign-in, rules and approvals, and your first mate and crew read and send as the account they name. Press Google again to add another account. Signing in on a row as a different account keeps the row and offers to add that account instead. The iPhone, iPad and Android apps show one Google row per account.",
+      "area": "settings",
+      "picture": {
+        "dark": "google-accounts-dark.webp",
+        "light": "google-accounts-light.webp",
+        "alt": "Settings, Integrations, Connections with two Google rows, each signed in as a different account, and the Google button still offered"
+      },
+      "docsSite": [
+        "integrations"
+      ],
+      "provenance": {
+        "origin": "change"
+      }
+    }
+  ],
+  "exclusions": []
+}

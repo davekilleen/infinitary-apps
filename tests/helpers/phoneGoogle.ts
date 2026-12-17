@@ -3,6 +3,9 @@ import {
   type GoogleStandIn,
   OWN_CLIENT_ID,
   OWN_CLIENT_SECRET,
+  SECOND_ACCOUNT,
+  SECOND_CLIENT_ID,
+  SECOND_CLIENT_SECRET,
   startGoogleStandIn,
 } from "./googleStandIn";
 
@@ -65,6 +68,7 @@ export function phoneGoogleControls(core: Core, stand: GoogleStandIn) {
    */
   const state = async (): Promise<{
     account: string | null;
+    rows: { id: string; account: string | null }[];
     pages: number;
     client: string | null;
     kept: boolean;
@@ -77,6 +81,9 @@ export function phoneGoogleControls(core: Core, stand: GoogleStandIn) {
     const page = pages.at(-1);
     return {
       account: google?.account ?? null,
+      rows: view.integrations
+        .filter((integration) => integration.kind === "google")
+        .map((integration) => ({ id: integration.id, account: integration.account ?? null })),
       pages: pages.length,
       client: page ? new URL(page.url).searchParams.get("client_id") : null,
       kept: (google?.client ?? entry?.client)?.kept === true,
@@ -135,6 +142,24 @@ export function phoneGoogleControls(core: Core, stand: GoogleStandIn) {
     stand.knobs.lasts = drive ? testingLasts : undefined;
     return { grant: stand.knobs.consent.grant };
   };
+  /**
+   * INF-14501's approved plan, part 2: a second person signs in next on
+   * Google's page, with the Desktop client they made in their own Google
+   * Cloud project, whose file the phone's person pastes.
+   */
+  const secondAccount = (): { account: string; file: string } => {
+    stand.knobs.account = SECOND_ACCOUNT;
+    return {
+      account: SECOND_ACCOUNT,
+      file: JSON.stringify({
+        installed: {
+          client_id: SECOND_CLIENT_ID,
+          client_secret: SECOND_CLIENT_SECRET,
+          redirect_uris: ["http://localhost"],
+        },
+      }),
+    };
+  };
   return {
     /**
      * Answers one of the journey's requests, named by its method and path as
@@ -158,6 +183,8 @@ export function phoneGoogleControls(core: Core, stand: GoogleStandIn) {
           return Promise.resolve(tickDrive(false));
         case "POST google-every-box":
           return Promise.resolve(tickDrive(true));
+        case "POST google-second-account":
+          return Promise.resolve(secondAccount());
         default:
           return Promise.resolve(undefined);
       }

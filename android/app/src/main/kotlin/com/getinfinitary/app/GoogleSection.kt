@@ -46,6 +46,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import com.getinfinitary.kit.PhoneGoogle
 import com.getinfinitary.kit.PhoneGoogleClientState
 import com.getinfinitary.kit.PhoneGoogleWords
+import com.getinfinitary.kit.PhoneIntegrations
 import com.getinfinitary.kit.PhoneMessages
 import com.getinfinitary.kit.PhoneSession
 import com.getinfinitary.kit.PhoneSignInPage
@@ -102,15 +103,87 @@ fun GoogleSection(session: PhoneSession, google: PhoneGoogle) {
 private fun Standing(session: PhoneSession, google: PhoneGoogle, state: PhoneGoogle.State, mac: String, browse: (String) -> Unit) {
     val palette = LocalPalette.current
     val scope = rememberCoroutineScope()
-    var confirmingSignOut by remember { mutableStateOf(false) }
-    val row = state.row
-    if (row != null) {
+    /** The account whose sign-out waits for its confirm. */
+    var signingOut by remember { mutableStateOf<PhoneIntegrations.Row?>(null) }
+    if (state.rows.isEmpty()) {
+        Text(PhoneMessages.`phoneGoogleInvite`(`computer` = mac), style = PhoneFonts.callout, color = palette.secondary)
+    }
+    // One row per Google account, the first account first (docs/android.md, "Google in Settings").
+    for (row in state.rows) {
+        Account(session, google, state, row, mac, browse) { signingOut = row }
+    }
+    if (google.homeTakesReturn) {
+        if (state.rows.isEmpty() && google.addNeedsSetup) {
+            PhoneButton(
+                PhoneMessages.`integrationsGoogleSetUp`(), primary = true, enabled = !state.busy && session.canChange,
+                tag = "google-set-up",
+            ) { google.begin() }
+        } else if (state.rows.isEmpty()) {
+            SignIn(session, google, state.busy, PhoneMessages.`phoneGoogleSignIn`())
+        } else {
+            PhoneButton(
+                PhoneMessages.`phoneGoogleAddAccount`(), enabled = !state.busy && session.canChange, tag = "google-add-account",
+            ) { google.begin() }
+        }
+    } else if (state.rows.isEmpty()) {
+        Text(
+            PhoneGoogleWords.updateThere(mac), style = PhoneFonts.callout, color = palette.secondary,
+            modifier = Modifier.testTag("google-update-there"),
+        )
+    }
+
+    signingOut?.let { row ->
+        AlertDialog(
+            modifier = Modifier.semantics { testTagsAsResourceId = true },
+            onDismissRequest = { signingOut = null },
+            containerColor = palette.panel,
+            title = { Text(PhoneMessages.`phoneGoogleSignOutAsk`(`computer` = mac), style = PhoneFonts.headline, color = palette.text) },
+            text = {
+                // Removing one account deletes the Google content read through every one, so with another standing it says so.
+                Text(
+                    if (state.rows.size > 1) {
+                        PhoneMessages.`integrationsGoogleRemoveOthers`(`account` = row.account ?: PhoneGoogleWords.name)
+                    } else {
+                        PhoneMessages.`phoneGoogleSignOutWarning`()
+                    },
+                    style = PhoneFonts.callout, color = palette.secondary,
+                )
+            },
+            dismissButton = { PhoneButton(PhoneMessages.`phoneCommonCancel`()) { signingOut = null } },
+            confirmButton = {
+                PhoneButton(PhoneMessages.`phoneGoogleSignOut`(), danger = true, tag = "google-sign-out-confirm") {
+                    signingOut = null
+                    scope.launch { google.signOut(row) }
+                }
+            },
+        )
+    }
+}
+
+/** One Google account's row: who is signed in, its client state and next step, and its sign-out. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun Account(
+    session: PhoneSession,
+    google: PhoneGoogle,
+    state: PhoneGoogle.State,
+    row: PhoneIntegrations.Row,
+    mac: String,
+    browse: (String) -> Unit,
+    signOut: () -> Unit,
+) {
+    val palette = LocalPalette.current
+    val scope = rememberCoroutineScope()
+    Column(
+        verticalArrangement = Arrangement.spacedBy(PhoneTheme.space2),
+        modifier = Modifier.testTag("google-row-${row.id}"),
+    ) {
         Text(
             row.account?.let { PhoneMessages.`phoneGoogleSignedInAs`(`account` = it, `computer` = mac) }
                 ?: PhoneMessages.`phoneGoogleSignedIn`(`computer` = mac),
             style = PhoneFonts.callout, color = palette.secondary, modifier = Modifier.testTag("google-account"),
         )
-        val clientState = google.clientState
+        val clientState = google.clientState(row)
         if (clientState != null) {
             Text(
                 clientState.words, style = PhoneFonts.callout,
@@ -122,13 +195,13 @@ private fun Standing(session: PhoneSession, google: PhoneGoogle, state: PhoneGoo
                 modifier = Modifier.testTag("google-client-state"),
             )
             Text(
-                google.waitingDetail() ?: clientState.detail, style = PhoneFonts.callout, color = palette.secondary,
+                google.waitingDetail(row) ?: clientState.detail, style = PhoneFonts.callout, color = palette.secondary,
                 modifier = Modifier.testTag("google-client-detail"),
             )
         } else if (row.health == "needs_reauth") {
             Text(PhoneMessages.`phoneGoogleSignInAgainNeeded`(), style = PhoneFonts.callout, color = palette.warning)
         }
-        if (state.cleared != null && clientState?.next?.link == null) {
+        if (state.cleared != null && state.returnRow == row.id && clientState?.next?.link == null) {
             Text(
                 state.cleared!!, style = PhoneFonts.callout, color = palette.secondary,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }.testTag("google-client-cleared"),
@@ -137,69 +210,55 @@ private fun Standing(session: PhoneSession, google: PhoneGoogle, state: PhoneGoo
         FlowRow(horizontalArrangement = Arrangement.spacedBy(PhoneTheme.space2)) {
             if (clientState != null) {
                 val link = clientState.next.link
+                val checking = state.checking && state.returnRow == row.id
                 PhoneButton(
-                    if (state.checking) PhoneMessages.`integrationsGoogleChecking`() else clientState.nextWords,
+                    if (checking) PhoneMessages.`integrationsGoogleChecking`() else clientState.nextWords,
                     primary = clientState.tone != PhoneGoogleClientState.Tone.Quiet,
                     enabled = !state.checking && (link != null || (!state.busy && session.canChange && google.homeTakesReturn)),
                     tag = "google-client-next",
                 ) {
                     when (clientState.next) {
                         is PhoneGoogleClientState.Next.Open, is PhoneGoogleClientState.Next.TurnOn -> {
-                            google.pressedGoogleCloud(); browse(link!!)
+                            google.pressedGoogleCloud(row); browse(link!!)
                         }
-                        PhoneGoogleClientState.Next.SetUpAgain -> google.beginSetup()
-                        PhoneGoogleClientState.Next.SignInAgain -> google.begin()
+                        PhoneGoogleClientState.Next.SetUpAgain -> google.beginSetup(row)
+                        PhoneGoogleClientState.Next.SignInAgain -> google.begin(row)
                     }
                 }
             } else if (row.health == "needs_reauth") {
-                SignIn(session, google, state.busy, PhoneMessages.`phoneGoogleSignInAgain`())
+                SignIn(session, google, state.busy, PhoneMessages.`phoneGoogleSignInAgain`(), row)
             }
             PhoneButton(
                 PhoneMessages.`phoneGoogleSignOut`(), enabled = !state.busy && session.canChange, tag = "google-sign-out",
-            ) { confirmingSignOut = true }
-        }
-    } else {
-        Text(PhoneMessages.`phoneGoogleInvite`(`computer` = mac), style = PhoneFonts.callout, color = palette.secondary)
-        if (google.homeTakesReturn) {
-            if (google.needsSetup) {
-                PhoneButton(
-                    PhoneMessages.`integrationsGoogleSetUp`(), primary = true, enabled = !state.busy && session.canChange,
-                    tag = "google-set-up",
-                ) { google.begin() }
-            } else {
-                SignIn(session, google, state.busy, PhoneMessages.`phoneGoogleSignIn`())
-            }
-        } else {
-            Text(
-                PhoneGoogleWords.updateThere(mac), style = PhoneFonts.callout, color = palette.secondary,
-                modifier = Modifier.testTag("google-update-there"),
+                onClick = signOut,
             )
         }
-    }
-
-    if (confirmingSignOut) {
-        AlertDialog(
-            modifier = Modifier.semantics { testTagsAsResourceId = true },
-            onDismissRequest = { confirmingSignOut = false },
-            containerColor = palette.panel,
-            title = { Text(PhoneMessages.`phoneGoogleSignOutAsk`(`computer` = mac), style = PhoneFonts.headline, color = palette.text) },
-            text = { Text(PhoneMessages.`phoneGoogleSignOutWarning`(), style = PhoneFonts.callout, color = palette.secondary) },
-            dismissButton = { PhoneButton(PhoneMessages.`phoneCommonCancel`()) { confirmingSignOut = false } },
-            confirmButton = {
-                PhoneButton(PhoneMessages.`phoneGoogleSignOut`(), danger = true, tag = "google-sign-out-confirm") {
-                    confirmingSignOut = false
-                    scope.launch { google.signOut() }
-                }
-            },
-        )
+        // A sign-in on this row came back as another account: the row stays, and the person adds that account or lets it go.
+        val other = state.other
+        if (other != null && other.connection == row.id) {
+            Text(
+                PhoneMessages.`integrationsGoogleOtherAccountLead`(`account` = other.account, `row` = row.account ?: PhoneGoogleWords.name),
+                style = PhoneFonts.callout, color = palette.text, modifier = Modifier.testTag("google-other-account"),
+            )
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(PhoneTheme.space2)) {
+                PhoneButton(
+                    PhoneMessages.`integrationsGoogleOtherAccountAdd`(`account` = other.account), primary = true,
+                    enabled = !state.busy && session.canChange, tag = "google-other-add",
+                ) { scope.launch { google.answerOther(true) } }
+                PhoneButton(
+                    PhoneMessages.`integrationsGoogleOtherAccountNotNow`(), enabled = !state.busy && session.canChange,
+                    tag = "google-other-not-now",
+                ) { scope.launch { google.answerOther(false) } }
+            }
+        }
     }
 }
 
 @Composable
-private fun SignIn(session: PhoneSession, google: PhoneGoogle, busy: Boolean, words: String) {
+private fun SignIn(session: PhoneSession, google: PhoneGoogle, busy: Boolean, words: String, row: PhoneIntegrations.Row? = null) {
     PhoneButton(
         words, primary = true, enabled = !busy && session.canChange && google.homeTakesReturn, tag = "google-sign-in",
-    ) { google.begin() }
+    ) { google.begin(row) }
 }
 
 /**

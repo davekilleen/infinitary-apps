@@ -7,7 +7,7 @@ source:
   "#github-gitlab-github-enterprise-and-bitbucket":
     "236e8b2d97cc0ee8"
   "#google-gmail-calendar-drive-docs-and-sheets":
-    "8b77b7cf6949d4c9"
+    "aa0abbcc99135b0a"
   "#mcp-servers":
     "85b4183bd4e027f3"
   "#several-accounts-of-one-service":
@@ -141,6 +141,12 @@ Infinitary 把客户端的密钥保存在大副所在的电脑的[机密](/zh-ha
 在最后这两种情况下，你仍保持登录，不需要重新设置任何东西。
 
 在 iPhone 或 iPad 上，Google 这一行的设置方式相同：你选择客户端文件，或粘贴它的内容。
+
+要连接另一个 Google 账户，请再次点击“**连接**”下方的“**Google**”，或在 iPhone、iPad 或 Android 手机上点击“**添加另一个 Google 账号**”。
+它会经过同样的设置，使用在该账户自己的 Google Cloud 项目中创建的客户端，所以每次都要在 Google 的页面上用该账户登录。
+每个账户都是单独的一行，有自己的名称、规则和批准，你的大副和船员会说出他们使用的账户。
+如果你在某一行上用另一个 Google 账户登录，这一行会保持原样，Infinitary 会提出把那个账户添加为单独的一行。
+Google 行上的“**退出登录并移除**”会删除 Infinitary 从所有 Google 账户保存的内容，所以在还连接着另一个 Google 行时，它会先问你。
 
 连接 Google 后，大副和船员可以搜索和阅读你的邮件、把附件保存到任务的文件夹中、为邮件添加标签或将其归档、起草邮件以及发送邮件。
 从 2027 年 2 月 1 日起，Google 不再允许任何 AI 代理获取邮件的附件，因此从那时起，你需要自己从 Gmail 保存附件。

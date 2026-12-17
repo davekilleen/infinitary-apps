@@ -198,6 +198,7 @@
   "phoneFormatMinutes": "{minutes}m",
   "phoneFormatNow": "now",
   "phoneFormatUnderMinute": "under 1m",
+  "phoneGoogleAddAccount": "Add another Google account",
   "phoneGoogleInvite": "Let your first mate on {computer} read Gmail, Calendar and Drive. The sign-in stays on {computer}.",
   "phoneGoogleSetupStays": "Infinitary keeps the client's secret in Secrets on {computer}. Your first mate and your crew never see it.",
   "phoneGoogleSetupStepFile": "Choose the file Google downloaded, or paste what it holds.",

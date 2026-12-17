@@ -7,7 +7,7 @@ source:
   "#github-gitlab-github-enterprise-and-bitbucket":
     "236e8b2d97cc0ee8"
   "#google-gmail-calendar-drive-docs-and-sheets":
-    "8b77b7cf6949d4c9"
+    "aa0abbcc99135b0a"
   "#mcp-servers":
     "85b4183bd4e027f3"
   "#several-accounts-of-one-service":
@@ -141,6 +141,12 @@ Die Google-Zeile sagt es, wenn die Verbindung dich braucht:
 In diesen beiden letzten Fällen bleibst du angemeldet, und nichts muss neu eingerichtet werden.
 
 Auf deinem iPhone oder iPad richtest du die Verbindung in der Google-Zeile genauso ein: Du wählst die Client-Datei aus oder fügst ihren Inhalt ein.
+
+Um ein weiteres Google-Konto zu verbinden, drück erneut **Google** unter **Verbindungen**, oder auf deinem iPhone, iPad oder Android-Telefon **Weiteres Google-Konto hinzufügen**.
+Es durchläuft dieselbe Einrichtung, mit einem Client aus dem eigenen Google-Cloud-Projekt dieses Kontos; melde dich also jedes Mal auf Googles Seite mit diesem Konto an.
+Jedes Konto ist eine eigene Zeile mit eigenem Namen, eigenen Regeln und eigenen Freigaben, und dein erster Offizier und deine Crew nennen das Konto, das sie benutzen.
+Meldest du dich in einer Zeile mit einem anderen Google-Konto an, bleibt die Zeile, wie sie war, und Infinitary bietet an, dieses Konto als eigene Zeile hinzuzufügen.
+**Abmelden und entfernen** in einer Google-Zeile löscht, was Infinitary von allen Google-Konten gespeichert hat; ist eine weitere Google-Zeile verbunden, fragt es deshalb zuerst.
 
 Mit verbundenem Google können dein erster Offizier und deine Crew deine Mails durchsuchen und lesen, einen Anhang im Ordner einer Aufgabe speichern, eine Nachricht beschriften oder archivieren, eine Nachricht entwerfen und eine senden.
 Ab dem 1. Februar 2027 lässt Google keinen KI-Agenten mehr eine an eine Nachricht angehängte Datei abrufen; von da an speicherst du sie selbst aus Gmail.

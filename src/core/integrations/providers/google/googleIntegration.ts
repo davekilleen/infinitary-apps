@@ -32,9 +32,9 @@ import {
   type LoopbackSignInOptions,
 } from "./signIn";
 import {
+  GOOGLE_FIRST_ID,
   type GoogleAccountFolder,
   type GoogleClientRecord,
-  GOOGLE_FIRST_ID,
   GoogleSignInStore,
   googleAccountFolders,
   googleAccountId,
@@ -205,7 +205,7 @@ export function googleIntegration(options: GoogleIntegrationOptions): Integratio
     return accountAt(fresh);
   };
   const freshPlace = (): GoogleAccountFolder => {
-    const slot = newGoogleSlot(options.now());
+    const slot = newGoogleSlot(options.now(), options.root);
     return { id: googleAccountId(slot), folder: googleSlotFolder(options.root, slot), slot };
   };
   /** A signed-in account by its connection id. */

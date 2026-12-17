@@ -4338,6 +4338,7 @@
     <string name="phoneFormatMinutes">%1$s د</string>
     <string name="phoneFormatNow">الآن</string>
     <string name="phoneFormatUnderMinute">أقل من 1 د</string>
+    <string name="phoneGoogleAddAccount">إضافة حساب Google آخر</string>
     <string name="phoneGoogleInvite">اسمح لنائب القبطان على %1$s بقراءة Gmail وCalendar وDrive. يبقى تسجيل الدخول على %1$s.</string>
     <string name="phoneGoogleSetupStays">يحفظ Infinitary سرّ العميل في الأسرار على %1$s. لا يراه نائب القبطان ولا الطاقم أبدًا.</string>
     <string name="phoneGoogleSetupStepFile">اختر الملف الذي نزّلته Google، أو الصق محتواه.</string>

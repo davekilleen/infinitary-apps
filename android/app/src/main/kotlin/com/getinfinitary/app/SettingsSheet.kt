@@ -330,7 +330,8 @@ fun SettingsSheet(
                                 SettingsRow(
                                     PhoneMessages.`phoneSettingsIntegrations`(),
                                     PhoneMessages.`phoneSettingsGoogleSummary`(
-                                        `account` = googleState.row?.let { it.account ?: PhoneMessages.`phoneSettingsGoogleSignedIn`() }
+                                        `account` = googleState.rows.takeIf { it.isNotEmpty() }
+                                            ?.let { rows -> PhoneFormats.list(rows.map { it.account ?: PhoneMessages.`phoneSettingsGoogleSignedIn`() }) }
                                             ?: PhoneMessages.`phoneSettingsGoogleSignedOut`(),
                                     ),
                                     null, "settings-integrations",

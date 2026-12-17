@@ -3703,6 +3703,7 @@
     <string name="phoneFormatMinutes">%1$s 分鐘</string>
     <string name="phoneFormatNow">剛剛</string>
     <string name="phoneFormatUnderMinute">不到 1 分鐘</string>
+    <string name="phoneGoogleAddAccount">新增另一個 Google 帳號</string>
     <string name="phoneGoogleInvite">讓你在 %1$s 上的大副讀取 Gmail、Google 日曆和雲端硬碟。登入資訊會留在 %1$s 上。</string>
     <string name="phoneGoogleSetupStays">Infinitary 把用戶端的密鑰保存在 %1$s 的機密中。你的大副和船員永遠看不到它。</string>
     <string name="phoneGoogleSetupStepFile">選擇 Google 下載的檔案，或貼上它的內容。</string>

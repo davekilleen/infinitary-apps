@@ -3451,6 +3451,7 @@ object PhoneMessages {
     fun `phoneFormatMinutes`(`minutes`: String): String = PhoneWords.format("phoneFormatMinutes", listOf(`minutes`))
     fun `phoneFormatNow`(): String = PhoneWords.format("phoneFormatNow", listOf())
     fun `phoneFormatUnderMinute`(): String = PhoneWords.format("phoneFormatUnderMinute", listOf())
+    fun `phoneGoogleAddAccount`(): String = PhoneWords.format("phoneGoogleAddAccount", listOf())
     fun `phoneGoogleInvite`(`computer`: String): String = PhoneWords.format("phoneGoogleInvite", listOf(`computer`))
     fun `phoneGoogleSetupStays`(`computer`: String): String = PhoneWords.format("phoneGoogleSetupStays", listOf(`computer`))
     fun `phoneGoogleSetupStepFile`(): String = PhoneWords.format("phoneGoogleSetupStepFile", listOf())

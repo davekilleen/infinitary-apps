@@ -3703,6 +3703,7 @@
     <string name="phoneFormatMinutes">%1$s分</string>
     <string name="phoneFormatNow">今</string>
     <string name="phoneFormatUnderMinute">1分未満</string>
+    <string name="phoneGoogleAddAccount">別の Google アカウントを追加</string>
     <string name="phoneGoogleInvite">%1$s の一等航海士が Gmail、カレンダー、ドライブを読めるようにします。サインイン情報は %1$s にとどまります。</string>
     <string name="phoneGoogleSetupStays">Infinitary はクライアントのシークレットを %1$s のシークレットに保管します。一等航海士と乗組員がそれを見ることはありません。</string>
     <string name="phoneGoogleSetupStepFile">Google がダウンロードしたファイルを選択するか、中身を貼り付けてください。</string>

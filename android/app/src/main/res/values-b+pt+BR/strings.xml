@@ -3957,6 +3957,7 @@
     <string name="phoneFormatMinutes">%1$s min</string>
     <string name="phoneFormatNow">agora</string>
     <string name="phoneFormatUnderMinute">menos de 1 min</string>
+    <string name="phoneGoogleAddAccount">Adicionar outra conta do Google</string>
     <string name="phoneGoogleInvite">Deixe seu imediato em %1$s ler o Gmail, o Calendário e o Drive. O login fica em %1$s.</string>
     <string name="phoneGoogleSetupStays">O Infinitary guarda a chave secreta do cliente em Segredos no %1$s. Seu imediato e sua tripulação nunca a veem.</string>
     <string name="phoneGoogleSetupStepFile">Escolha o arquivo que o Google baixou ou cole o conteúdo dele.</string>

@@ -193,6 +193,7 @@
   "phoneFormatMinutes": "{minutes} 分鐘",
   "phoneFormatNow": "剛剛",
   "phoneFormatUnderMinute": "不到 1 分鐘",
+  "phoneGoogleAddAccount": "新增另一個 Google 帳號",
   "phoneGoogleInvite": "讓你在 {computer} 上的大副讀取 Gmail、Google 日曆和雲端硬碟。登入資訊會留在 {computer} 上。",
   "phoneGoogleSetupStays": "Infinitary 把用戶端的密鑰保存在 {computer} 的機密中。你的大副和船員永遠看不到它。",
   "phoneGoogleSetupStepFile": "選擇 Google 下載的檔案，或貼上它的內容。",

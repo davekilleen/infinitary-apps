@@ -2,10 +2,10 @@ import type { ForgeSignInState } from "@shared/forges";
 import type {
   IntegrationAppChoice,
   IntegrationClientView,
-  IntegrationSignInTarget,
   IntegrationDoorView,
   IntegrationEffect,
   IntegrationKind,
+  IntegrationSignInTarget,
   IntegrationView,
 } from "@shared/integrations";
 import type { McpServerFacts } from "@shared/mcpPolicy";

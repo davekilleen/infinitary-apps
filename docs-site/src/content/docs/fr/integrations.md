@@ -7,7 +7,7 @@ source:
   "#github-gitlab-github-enterprise-and-bitbucket":
     "236e8b2d97cc0ee8"
   "#google-gmail-calendar-drive-docs-and-sheets":
-    "8b77b7cf6949d4c9"
+    "aa0abbcc99135b0a"
   "#mcp-servers":
     "85b4183bd4e027f3"
   "#several-accounts-of-one-service":
@@ -141,6 +141,12 @@ La ligne Google indique quand la connexion a besoin de vous :
 Dans ces deux derniers cas, vous restez connecté, et rien n’est à configurer de nouveau.
 
 Sur votre iPhone ou votre iPad, la ligne Google se configure de la même façon : vous choisissez le fichier de client, ou collez son contenu.
+
+Pour connecter un autre compte Google, appuyez de nouveau sur **Google** sous **Connexions**, ou sur **Ajouter un autre compte Google** sur votre iPhone, votre iPad ou votre téléphone Android.
+La configuration est la même, avec un client créé dans le propre projet Google Cloud de ce compte ; connectez-vous donc chaque fois avec ce compte sur la page de Google.
+Chaque compte est une ligne à part, avec son nom, ses règles et ses autorisations, et votre second et votre équipage nomment le compte qu’ils utilisent.
+Si vous vous connectez sur une ligne avec un autre compte Google, la ligne reste telle quelle, et Infinitary propose d’ajouter ce compte comme une ligne à part.
+**Se déconnecter et retirer** sur une ligne Google supprime ce qu’Infinitary a enregistré de tous les comptes Google ; si une autre ligne Google est connectée, il demande donc d’abord.
 
 Une fois Google connecté, votre second et votre équipage peuvent chercher dans votre courrier et le lire, enregistrer une pièce jointe dans le dossier d’une tâche, étiqueter ou archiver un message, rédiger un brouillon et envoyer un message.
 À partir du 1er février 2027, Google ne laisse plus aucun agent d’IA récupérer un fichier joint à un message ; vous l’enregistrez alors vous-même depuis Gmail.

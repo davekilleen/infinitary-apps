@@ -44,8 +44,15 @@ public struct PhoneIntegrations: Decodable, Sendable, Equatable {
         public let kind: String
         public let client: Client?
     }
+    /// A sign-in held because it came back as another account than its row's (`IntegrationsView.otherAccount`).
+    public struct OtherAccount: Decodable, Sendable, Equatable {
+        public let kind: String
+        public let connection: String
+        public let account: String
+    }
     public let integrations: [Row]
     public let addable: [Addable]?
+    public let otherAccount: OtherAccount?
 }
 
 /// What the Google row says of its client when that outranks its health, and its one next step: the computer's
@@ -150,6 +157,7 @@ public struct PhoneGoogleClientState: Equatable, Sendable {
 }
 
 private struct PhoneSignedIn: Decodable, Sendable { let id: String; let view: PhoneIntegrations }
+private struct PhoneOtherAnswered: Decodable, Sendable { let id: String?; let view: PhoneIntegrations }
 
 /// Google's row in the phone's Settings (INF-3454's phone part; docs/ios.md, "Google in Settings"). The sign-in runs
 /// on the computer, which keeps Google's keys; this phone shows its page, catches the browser's return on its own
@@ -166,10 +174,24 @@ private struct PhoneSignedIn: Decodable, Sendable { let id: String; let view: Ph
         case waiting(page: PhoneSignInPage?, caught: Bool)
     }
 
-    /// Google's connection on the computer, or nil when it has none.
-    public private(set) var row: PhoneIntegrations.Row?
-    /// The computer's facts on the person's own Google client, from its row or, with none, its addable entry.
-    public private(set) var client: PhoneIntegrations.Client?
+    /// Google's connections on the computer, one per account, the first account first.
+    public private(set) var rows: [PhoneIntegrations.Row] = []
+    /// The first Google account's connection, or nil when the computer has none.
+    public var row: PhoneIntegrations.Row? { rows.first }
+    /// The row the setup, notice and sign-in are for, by id; nil for another account to add.
+    public private(set) var target: String?
+    /// A sign-in that came back as another account than its row's, for the person to add or let go.
+    public private(set) var other: PhoneIntegrations.OtherAccount?
+    /// The next account's client facts, from the computer's addable entry.
+    @ObservationIgnored private var addClient: PhoneIntegrations.Client?
+    /// The row whose Google Cloud step was pressed last, by id: the return check is its.
+    public private(set) var returnRow: String?
+    /// The computer's facts on the person's own Google client for the row the setup and sign-in are for, or the next
+    /// account's.
+    public var client: PhoneIntegrations.Client? {
+        guard let target else { return addClient }
+        return rows.first { $0.id == target }?.client
+    }
     /// Why the computer refused the client file, under the setup's field.
     public private(set) var setupProblem: String?
     /// The computer answered its connections: the row shows only then.
@@ -221,27 +243,38 @@ private struct PhoneSignedIn: Decodable, Sendable { let id: String; let view: Ph
     }
 
     /// Google signs in only as the person's own client: with none kept, or one Google refused, a sign-in is its setup.
-    public var needsSetup: Bool {
+    public var needsSetup: Bool { Self.needsSetup(client) }
+
+    /// The next account to add has no client of the person's kept yet.
+    public var addNeedsSetup: Bool { Self.needsSetup(addClient) }
+
+    private static func needsSetup(_ client: PhoneIntegrations.Client?) -> Bool {
         guard let client else { return false }
         return (!client.kept && client.runClient != true) || client.refused != nil
     }
 
-    /// The row's client state, when it outranks the row's health.
-    public var clientState: PhoneGoogleClientState? {
-        PhoneGoogleClientState.of(client, health: row?.health, computer: session.mac.name)
+    /// A row's client state, when it outranks the row's health.
+    public func clientState(of row: PhoneIntegrations.Row) -> PhoneGoogleClientState? {
+        PhoneGoogleClientState.of(row.client, health: row.health, computer: session.mac.name)
     }
 
-    /// The row's Google Cloud step was pressed: the next return to the app checks again.
+    /// The client state of the row whose Google Cloud step was pressed last.
+    private var returnState: PhoneGoogleClientState? {
+        rows.first { $0.id == returnRow }.flatMap(clientState(of:))
+    }
+
+    /// A row's Google Cloud step was pressed: the next return to the app checks that row again.
     /// A phone that only reads cannot ask its computer to check, so nothing is armed and its row stays as it is.
-    public func pressedGoogleCloud() {
+    public func pressedGoogleCloud(_ row: PhoneIntegrations.Row) {
         guard session.canChange else { return }
-        returning = true; cleared = nil; pressedOn = clientState
+        returnRow = row.id
+        returning = true; cleared = nil; pressedOn = clientState(of: row)
     }
 
     /// Back from Google Cloud: the computer asks Google again (`inf:integrations:check`), and keeps asking for a few
     /// minutes after (docs/integrations.md, "Google").
     public func returned(now: Date = Date()) async {
-        guard returning, let row else { return }
+        guard returning, let row = rows.first(where: { $0.id == returnRow }) else { return }
         returning = false
         checking = true; checkedAt = now; defer { checking = false }
         do {
@@ -268,10 +301,10 @@ private struct PhoneSignedIn: Decodable, Sendable { let id: String; let view: Ph
         }
     }
 
-    /// The line under the row while Google still refuses services inside the computer's follow-up window.
-    public func waitingDetail(now: Date = Date()) -> String? {
-        guard let checkedAt, now.timeIntervalSince(checkedAt) < Self.followUpWindow,
-              let off = clientState?.off else { return nil }
+    /// The line under a row while Google still refuses its services inside the computer's follow-up window.
+    public func waitingDetail(of row: PhoneIntegrations.Row, now: Date = Date()) -> String? {
+        guard row.id == returnRow, let checkedAt, now.timeIntervalSince(checkedAt) < Self.followUpWindow,
+              let off = clientState(of: row)?.off else { return nil }
         return PhoneMessages.integrationsGoogleNotOnYet(count: off.count)
     }
 
@@ -279,22 +312,31 @@ private struct PhoneSignedIn: Decodable, Sendable { let id: String; let view: Ph
     public static let followUpWindow: TimeInterval = PhoneGoogleWords.followUpWaits.reduce(0, +)
 
     private func noteCleared() {
-        guard let pressedOn, pressedOn.next.link != nil, clientState?.next.link == nil else { return }
+        guard let pressedOn, pressedOn.next.link != nil, returnState?.next.link == nil else { return }
         cleared = pressedOn.off.map { PhoneMessages.integrationsGoogleServicesOn(count: $0.count, services: $0.services) }
             ?? PhoneMessages.integrationsGoogleAgentOn()
         checkedAt = nil
         self.pressedOn = nil
     }
 
-    /// Sign in: shows Google's notice first, which must be accepted before anything is asked of the computer; with no
-    /// client of the person's kept, the setup comes first.
-    public func begin() {
-        problem = nil; refused = nil; setupProblem = nil
+    /// Sign in to a row again, or with none another account: shows Google's notice first, which must be accepted before
+    /// anything is asked of the computer; with no client of the person's kept for that account, the setup comes first.
+    public func begin(_ row: PhoneIntegrations.Row? = nil) {
+        problem = nil; refused = nil; setupProblem = nil; target = row?.id
         stage = needsSetup ? .setup : .notice
     }
 
-    /// Set up (again): the setup, whatever is kept now.
-    public func beginSetup() { problem = nil; refused = nil; setupProblem = nil; stage = .setup }
+    /// Set up (again) a row's client, or with none the next account's: the setup, whatever is kept now.
+    public func beginSetup(_ row: PhoneIntegrations.Row? = nil) {
+        problem = nil; refused = nil; setupProblem = nil; target = row?.id; stage = .setup
+    }
+
+    /// Which account the computer is asked about: none while one Google account or none stands, which an older
+    /// computer also reads, since its first row and the next account are then the same.
+    private var targetArgs: [Any] {
+        if let target { return rows.count > 1 || target != PhoneGoogleWords.firstId ? [["connection": target]] : [] }
+        return rows.isEmpty ? [] : [["add": true]]
+    }
 
     public func declineNotice() { if stage == .notice { stage = .idle } }
 
@@ -306,7 +348,8 @@ private struct PhoneSignedIn: Decodable, Sendable { let id: String; let view: Ph
         guard stage == .setup, !file.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
         busy = true; setupProblem = nil; defer { busy = false }
         do {
-            let view = try await session.request(.keepClient, args: [PhoneGoogleWords.kind, file], as: PhoneIntegrations.self)
+            let view = try await session.request(.keepClient, args: [PhoneGoogleWords.kind, file] + targetArgs,
+                                                 as: PhoneIntegrations.self)
             take(view)
             if stage == .setup { stage = .notice }
         } catch { setupProblem = error.localizedDescription }
@@ -321,7 +364,7 @@ private struct PhoneSignedIn: Decodable, Sendable { let id: String; let view: Ph
         let current = asking
         Task {
             do {
-                let answer = try await session.request(.signIn, args: [PhoneGoogleWords.kind, ["noticeAccepted": true]],
+                let answer = try await session.request(.signIn, args: [PhoneGoogleWords.kind, ["noticeAccepted": true]] + targetArgs,
                                                        as: PhoneSignedIn.self, waits: false)
                 take(answer.view)
                 if current == asking { finish() }
@@ -362,13 +405,22 @@ private struct PhoneSignedIn: Decodable, Sendable { let id: String; let view: Ph
         } catch { refused = error.localizedDescription }
     }
 
-    /// Signs out: the computer forgets Google's sign-in and removes the connection.
-    public func signOut() async {
-        guard let row else { return }
+    /// Signs one account out: the computer forgets its sign-in and removes its connection.
+    public func signOut(_ row: PhoneIntegrations.Row) async {
         busy = true; problem = nil; defer { busy = false }
         do {
             let view = try await session.request(.integrationRemove, args: [row.id], as: PhoneIntegrations.self)
             take(view)
+        } catch { problem = error.localizedDescription }
+    }
+
+    /// Adds the sign-in that came back as another account as its own row, or lets it go; the row it came from stays.
+    public func answerOther(add: Bool) async {
+        busy = true; problem = nil; defer { busy = false }
+        do {
+            let answer = try await session.request(.otherAccount, args: [PhoneGoogleWords.kind, ["add": add]],
+                                                   as: PhoneOtherAnswered.self)
+            take(answer.view)
         } catch { problem = error.localizedDescription }
     }
 
@@ -418,8 +470,10 @@ private struct PhoneSignedIn: Decodable, Sendable { let id: String; let view: Ph
     }
 
     private func take(_ view: PhoneIntegrations) {
-        row = view.integrations.first { $0.kind == PhoneGoogleWords.kind }
-        client = row?.client ?? view.addable?.first { $0.kind == PhoneGoogleWords.kind }?.client
+        rows = view.integrations.filter { $0.kind == PhoneGoogleWords.kind }
+        addClient = view.addable?.first { $0.kind == PhoneGoogleWords.kind }?.client
+        other = view.otherAccount?.kind == PhoneGoogleWords.kind ? view.otherAccount : nil
+        if let target, !rows.contains(where: { $0.id == target }), stage == .idle { self.target = nil }
         read = true
     }
 

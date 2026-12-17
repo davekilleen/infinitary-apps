@@ -455,6 +455,7 @@ The listener passes only GET, as its path, to `inf:integrations:sign-in-return` 
 The browser sends the app away, so while a sign-in waits the session keeps its connection past its away wait (`holdsWhileAway`), until the computer stops waiting for the browser after 15 minutes (`SIGN_IN_WAIT_MS`, carried as `PhoneGoogleWords.signInWaitMs`); the row stops waiting then too, since a computer that restarted never says the sign-in ended.
 The row belongs to the joined session in `PhoneHome`, not to a window, so a waiting sign-in outlives a rotation or theme change that makes the window again.
 Back from Google Cloud the app's next resume asks the computer to check Google again, as the iPhone's scene does.
+Each of the computer's Google accounts is its own row, with the iPhone's Add another Google account, offer for another account and Sign out confirm (`docs/ios.md`, "Google in Settings"), and the phone lists `google-accounts` in its hello.
 
 #### Updating the computer
 

@@ -3319,6 +3319,7 @@
 "phoneFormatMinutes" = "%1$@ د";
 "phoneFormatNow" = "الآن";
 "phoneFormatUnderMinute" = "أقل من 1 د";
+"phoneGoogleAddAccount" = "إضافة حساب Google آخر";
 "phoneGoogleInvite" = "اسمح لنائب القبطان على %1$@ بقراءة Gmail وCalendar وDrive. يبقى تسجيل الدخول على %1$@.";
 "phoneGoogleSetupStays" = "يحفظ Infinitary سرّ العميل في الأسرار على %1$@. لا يراه نائب القبطان ولا الطاقم أبدًا.";
 "phoneGoogleSetupStepFile" = "اختر الملف الذي نزّلته Google، أو الصق محتواه.";

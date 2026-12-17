@@ -209,7 +209,10 @@ describe("Google as an integration", () => {
         ],
       }),
     ]);
-    expect(view.addable).toEqual([]);
+    // Google stays offered for another account (INF-14501's plan, part 2), whose own client is not set up yet.
+    expect(view.addable).toEqual([
+      { kind: "google", name: "Google", client: { kept: false, runClient: true } },
+    ]);
     // Nothing is pasted, so the row has no key fields.
     expect(view.integrations[0]?.secrets).toBeUndefined();
 
@@ -939,8 +942,10 @@ describe("Google as an integration", () => {
     expect((await integrations.sendAsk("task-1", renewed)).outcome).toEqual({ kind: "ran" });
     expect(modified()).toHaveLength(1);
 
-    // Signed in as someone else under the same row, the request is not theirs to send.
+    // Someone else signed in on the row's id after it was removed: the request is not theirs to send.
+    // A different account on a standing row becomes a row of its own instead (INF-14501's plan, part 2).
     const asked = await label();
+    await integrations.remove("google");
     google.knobs.account = "ada.park.studio@gmail.com";
     await integrations.signIn("google", NOTICE_ACCEPTED);
     allowIntegrationReads(integrations);

@@ -7,7 +7,7 @@ source:
   "#github-gitlab-github-enterprise-and-bitbucket":
     "236e8b2d97cc0ee8"
   "#google-gmail-calendar-drive-docs-and-sheets":
-    "8b77b7cf6949d4c9"
+    "aa0abbcc99135b0a"
   "#mcp-servers":
     "85b4183bd4e027f3"
   "#several-accounts-of-one-service":
@@ -141,6 +141,12 @@ La fila de Google dice cuándo la conexión te necesita:
 En esos dos últimos casos sigues con la sesión iniciada, y no hace falta volver a configurar nada.
 
 En tu iPhone o iPad, la fila de Google se configura de la misma forma: eliges el archivo de cliente, o pegas su contenido.
+
+Para conectar otra cuenta de Google, presiona de nuevo **Google** debajo de **Conexiones**, o **Añadir otra cuenta de Google** en tu iPhone, iPad o teléfono Android.
+Pasa por la misma configuración, con un cliente creado en el propio proyecto de Google Cloud de esa cuenta, así que inicia sesión en la página de Google con esa cuenta cada vez.
+Cada cuenta es una fila propia, con su nombre, sus reglas y sus aprobaciones, y tu primer oficial y tu tripulación nombran la cuenta que usan.
+Si inicias sesión en una fila con otra cuenta de Google, la fila se queda como estaba, e Infinitary ofrece añadir esa cuenta como una fila propia.
+**Cerrar sesión y quitar** en una fila de Google elimina lo que Infinitary guardó de todas las cuentas de Google, así que, con otra fila de Google conectada, pregunta primero.
 
 Con Google conectado, tu primer oficial y tu tripulación pueden buscar y leer tu correo, guardar un adjunto en la carpeta de una tarea, etiquetar o archivar un mensaje, redactar un mensaje y enviar uno.
 A partir del 1 de febrero de 2027, Google no deja que ningún agente de IA obtenga un archivo adjunto a un mensaje, así que desde entonces lo guardas tú desde Gmail.

@@ -20,7 +20,7 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
 /** What the computer says of its connections (`inf:integrations:list`), as far as Google's row reads it. */
-data class PhoneIntegrations(val integrations: List<Row>, val addable: List<Addable>) {
+data class PhoneIntegrations(val integrations: List<Row>, val addable: List<Addable>, val otherAccount: OtherAccount? = null) {
     /**
      * What the computer says of the person's own client for a row whose sign-in runs as it (`IntegrationClientView`).
      * A computer from before that change sends none, and its sign-in needs no setup.
@@ -68,6 +68,8 @@ data class PhoneIntegrations(val integrations: List<Row>, val addable: List<Adda
 
     data class Row(val id: String, val kind: String, val account: String?, val health: String, val client: Client?)
     data class Addable(val kind: String, val client: Client?)
+    /** A sign-in held because it came back as another account than its row's (`IntegrationsView.otherAccount`). */
+    data class OtherAccount(val kind: String, val connection: String, val account: String)
 
     companion object {
         fun read(value: JsonElement): PhoneIntegrations {
@@ -84,6 +86,13 @@ data class PhoneIntegrations(val integrations: List<Row>, val addable: List<Adda
                 },
                 addable = value["addable"].list.mapNotNull { entry ->
                     Addable(entry["kind"].text ?: return@mapNotNull null, Client.read(entry["client"]))
+                },
+                otherAccount = value["otherAccount"].takeUnless { it.isNull }?.let { other ->
+                    OtherAccount(
+                        kind = other["kind"].text ?: return@let null,
+                        connection = other["connection"].text ?: return@let null,
+                        account = other["account"].text ?: return@let null,
+                    )
                 },
             )
         }
@@ -242,10 +251,16 @@ class PhoneGoogle(private val session: PhoneSession, private val scope: Coroutin
 
     /** What the row draws, as one value, so the screen redraws whenever any of it changes. */
     data class State(
-        /** Google's connection on the computer, or null when it has none. */
-        val row: PhoneIntegrations.Row? = null,
-        /** The computer's facts on the person's own Google client, from its row or, with none, its addable entry. */
-        val client: PhoneIntegrations.Client? = null,
+        /** Google's connections on the computer, one per account, the first account first. */
+        val rows: List<PhoneIntegrations.Row> = emptyList(),
+        /** The row the setup, notice and sign-in are for, by id; null for another account to add. */
+        val target: String? = null,
+        /** The next account's client facts, from the computer's addable entry. */
+        val addClient: PhoneIntegrations.Client? = null,
+        /** A sign-in that came back as another account than its row's, for the person to add or let go. */
+        val other: PhoneIntegrations.OtherAccount? = null,
+        /** The row whose Google Cloud step was pressed last, by id: the return check is its. */
+        val returnRow: String? = null,
         /** Why the computer refused the client file, under the setup's field. */
         val setupProblem: String? = null,
         /** The computer answered its connections: the row shows only then. */
@@ -263,7 +278,14 @@ class PhoneGoogle(private val session: PhoneSession, private val scope: Coroutin
         val checkedAt: Long? = null,
         /** Said once when Google stops refusing after a return check. */
         val cleared: String? = null,
-    )
+    ) {
+        /** The first Google account's connection, or null when the computer has none. */
+        val row: PhoneIntegrations.Row? get() = rows.firstOrNull()
+
+        /** The person's own Google client for the row the setup and sign-in are for, or the next account's. */
+        val client: PhoneIntegrations.Client?
+            get() = if (target == null) addClient else rows.firstOrNull { it.id == target }?.client
+    }
 
     private val _state = MutableStateFlow(State())
     val state: StateFlow<State> = _state.asStateFlow()
@@ -308,24 +330,32 @@ class PhoneGoogle(private val session: PhoneSession, private val scope: Coroutin
     }
 
     /** Google signs in only as the person's own client: with none kept, or one Google refused, a sign-in is its setup. */
-    val needsSetup: Boolean
-        get() {
-            val client = current.client ?: return false
-            return (!client.kept && client.runClient != true) || client.refused != null
-        }
+    val needsSetup: Boolean get() = needsSetup(current.client)
 
-    /** The row's client state, when it outranks the row's health. */
-    val clientState: PhoneGoogleClientState?
-        get() = PhoneGoogleClientState.of(current.client, current.row?.health, session.mac.value.name)
+    /** The next account to add has no client of the person's kept yet. */
+    val addNeedsSetup: Boolean get() = needsSetup(current.addClient)
+
+    private fun needsSetup(client: PhoneIntegrations.Client?): Boolean {
+        client ?: return false
+        return (!client.kept && client.runClient != true) || client.refused != null
+    }
+
+    /** A row's client state, when it outranks the row's health. */
+    fun clientState(row: PhoneIntegrations.Row): PhoneGoogleClientState? =
+        PhoneGoogleClientState.of(row.client, row.health, session.mac.value.name)
+
+    /** The client state of the row whose Google Cloud step was pressed last. */
+    private val returnState: PhoneGoogleClientState?
+        get() = current.rows.firstOrNull { it.id == current.returnRow }?.let { clientState(it) }
 
     /**
-     * The row's Google Cloud step was pressed: the next return to the app checks again. A phone that only reads cannot
-     * ask its computer to check, so nothing is armed and its row stays as it is.
+     * A row's Google Cloud step was pressed: the next return to the app checks that row again. A phone that only reads
+     * cannot ask its computer to check, so nothing is armed and its row stays as it is.
      */
-    fun pressedGoogleCloud() {
+    fun pressedGoogleCloud(row: PhoneIntegrations.Row) {
         if (!session.canChange) return
-        returning = true; pressedOn = clientState
-        current = current.copy(cleared = null)
+        returning = true; pressedOn = clientState(row)
+        current = current.copy(cleared = null, returnRow = row.id)
     }
 
     /**
@@ -333,7 +363,7 @@ class PhoneGoogle(private val session: PhoneSession, private val scope: Coroutin
      * minutes after (docs/integrations.md, "Google").
      */
     suspend fun returned(now: Long = wall()) {
-        val row = current.row
+        val row = current.rows.firstOrNull { it.id == current.returnRow }
         if (!returning || row == null) return
         returning = false
         current = current.copy(checking = true, checkedAt = now)
@@ -367,17 +397,18 @@ class PhoneGoogle(private val session: PhoneSession, private val scope: Coroutin
         }
     }
 
-    /** The line under the row while Google still refuses services inside the computer's follow-up window. */
-    fun waitingDetail(now: Long = wall()): String? {
+    /** The line under a row while Google still refuses its services inside the computer's follow-up window. */
+    fun waitingDetail(row: PhoneIntegrations.Row, now: Long = wall()): String? {
+        if (row.id != current.returnRow) return null
         val checkedAt = current.checkedAt ?: return null
         if (now - checkedAt >= FOLLOW_UP_WINDOW_MS) return null
-        val off = clientState?.off ?: return null
+        val off = clientState(row)?.off ?: return null
         return PhoneMessages.`integrationsGoogleNotOnYet`(`count` = off.count)
     }
 
     private fun noteCleared() {
         val pressed = pressedOn ?: return
-        if (pressed.next.link == null || clientState?.next?.link != null) return
+        if (pressed.next.link == null || returnState?.next?.link != null) return
         val words = pressed.off?.let { PhoneMessages.`integrationsGoogleServicesOn`(`count` = it.count, `services` = it.services) }
             ?: PhoneMessages.`integrationsGoogleAgentOn`()
         current = current.copy(cleared = words, checkedAt = null)
@@ -385,17 +416,35 @@ class PhoneGoogle(private val session: PhoneSession, private val scope: Coroutin
     }
 
     /**
-     * Sign in: shows Google's notice first, which must be accepted before anything is asked of the computer; with no
-     * client of the person's kept, the setup comes first.
+     * Sign in to a row again, or with none another account: shows Google's notice first, which must be accepted before
+     * anything is asked of the computer; with no client of the person's kept for that account, the setup comes first.
      */
-    fun begin() {
-        current = current.copy(problem = null, refused = null, setupProblem = null, stage = if (needsSetup) Stage.Setup else Stage.Notice)
+    fun begin(row: PhoneIntegrations.Row? = null) {
+        current = current.copy(problem = null, refused = null, setupProblem = null, target = row?.id)
+        current = current.copy(stage = if (needsSetup) Stage.Setup else Stage.Notice)
     }
 
-    /** Set up (again): the setup, whatever is kept now. */
-    fun beginSetup() {
-        current = current.copy(problem = null, refused = null, setupProblem = null, stage = Stage.Setup)
+    /** Set up (again) a row's client, or with none the next account's: the setup, whatever is kept now. */
+    fun beginSetup(row: PhoneIntegrations.Row? = null) {
+        current = current.copy(problem = null, refused = null, setupProblem = null, target = row?.id, stage = Stage.Setup)
     }
+
+    /**
+     * Which account the computer is asked about: none while one Google account or none stands, which an older computer
+     * also reads, since its first row and the next account are then the same.
+     */
+    private val targetArgs: List<JsonElement>
+        get() {
+            val target = current.target
+            if (target != null) {
+                return if (current.rows.size > 1 || target != PhoneGoogleWords.firstId) {
+                    listOf(PhoneJson.obj("connection" to JsonPrimitive(target)))
+                } else {
+                    emptyList()
+                }
+            }
+            return if (current.rows.isEmpty()) emptyList() else listOf(PhoneJson.obj("add" to JsonPrimitive(true)))
+        }
 
     fun declineNotice() { if (current.stage == Stage.Notice) current = current.copy(stage = Stage.Idle) }
 
@@ -409,7 +458,7 @@ class PhoneGoogle(private val session: PhoneSession, private val scope: Coroutin
         if (current.stage != Stage.Setup || file.isBlank()) return
         current = current.copy(busy = true, setupProblem = null)
         try {
-            take(PhoneIntegrations.read(session.ask(PhoneRequest.`keepClient`, listOf(JsonPrimitive(PhoneGoogleWords.kind), JsonPrimitive(file)))))
+            take(PhoneIntegrations.read(session.ask(PhoneRequest.`keepClient`, listOf(JsonPrimitive(PhoneGoogleWords.kind), JsonPrimitive(file)) + targetArgs)))
             if (current.stage == Stage.Setup) current = current.copy(stage = Stage.Notice)
         } catch (error: CancellationException) {
             throw error
@@ -440,7 +489,7 @@ class PhoneGoogle(private val session: PhoneSession, private val scope: Coroutin
             try {
                 val answer = session.ask(
                     PhoneRequest.`signIn`,
-                    listOf(JsonPrimitive(PhoneGoogleWords.kind), PhoneJson.obj("noticeAccepted" to JsonPrimitive(true))),
+                    listOf(JsonPrimitive(PhoneGoogleWords.kind), PhoneJson.obj("noticeAccepted" to JsonPrimitive(true))) + targetArgs,
                     waits = false,
                 )
                 take(PhoneIntegrations.read(answer["view"] ?: throw PhoneError.InvalidReply))
@@ -498,12 +547,29 @@ class PhoneGoogle(private val session: PhoneSession, private val scope: Coroutin
         }
     }
 
-    /** Signs out: the computer forgets Google's sign-in and removes the connection. */
-    suspend fun signOut() {
-        val row = current.row ?: return
+    /** Signs one account out: the computer forgets its sign-in and removes its connection. */
+    suspend fun signOut(row: PhoneIntegrations.Row) {
         current = current.copy(busy = true, problem = null)
         try {
             take(PhoneIntegrations.read(session.ask(PhoneRequest.`integrationRemove`, listOf(JsonPrimitive(row.id)))))
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Exception) {
+            current = current.copy(problem = error.message)
+        } finally {
+            current = current.copy(busy = false)
+        }
+    }
+
+    /** Adds the sign-in that came back as another account as its own row, or lets it go; the row it came from stays. */
+    suspend fun answerOther(add: Boolean) {
+        current = current.copy(busy = true, problem = null)
+        try {
+            val answer = session.ask(
+                PhoneRequest.`otherAccount`,
+                listOf(JsonPrimitive(PhoneGoogleWords.kind), PhoneJson.obj("add" to JsonPrimitive(add))),
+            )
+            take(PhoneIntegrations.read(answer["view"] ?: throw PhoneError.InvalidReply))
         } catch (error: CancellationException) {
             throw error
         } catch (error: Exception) {
@@ -575,10 +641,13 @@ class PhoneGoogle(private val session: PhoneSession, private val scope: Coroutin
     }
 
     private fun take(view: PhoneIntegrations) {
-        val row = view.integrations.firstOrNull { it.kind == PhoneGoogleWords.kind }
+        val rows = view.integrations.filter { it.kind == PhoneGoogleWords.kind }
+        val target = current.target?.takeIf { id -> current.stage != Stage.Idle || rows.any { it.id == id } }
         current = current.copy(
-            row = row,
-            client = row?.client ?: view.addable.firstOrNull { it.kind == PhoneGoogleWords.kind }?.client,
+            rows = rows,
+            target = target,
+            addClient = view.addable.firstOrNull { it.kind == PhoneGoogleWords.kind }?.client,
+            other = view.otherAccount?.takeIf { it.kind == PhoneGoogleWords.kind },
             read = true,
         )
     }

@@ -38,7 +38,6 @@ import {
 } from "../yeses/integrationYeses";
 import { type ActionCover, cover, type OutsideCaller } from "../yeses/outsideYeses";
 import { markShared, SEVERAL_WORDS, sharedServiceRefusal } from "./accounts";
-import { answerOtherAccount, keepClientFile, otherAccountOf, signInRow } from "./ownAccounts";
 import { APP_EVENTS, appEventSource } from "./appEvents";
 import { AHEAD_WORDS, type AheadAnswer, askAhead } from "./askAhead";
 import type { IntegrationAskSent, IntegrationAskTaken } from "./askStore";
@@ -77,6 +76,7 @@ import { mcpRefusal, mcpToolDenied } from "./mcpLimits";
 import { assertNameFree, CONNECTION_REF, unknownName } from "./nameRefusals";
 import { keptOutsideKinds, legacyOutsideCalls } from "./outsideDataInventory";
 import { FIRSTMATE_READER } from "./outsideReads";
+import { answerOtherAccount, keepClientFile, otherAccountOf, signInRow } from "./ownAccounts";
 import { PanelGrants } from "./panelGrants";
 import { chooseAsks, placeAsks, placeAsksWords, reasonRefusal } from "./placeAsks";
 import { IntegrationPlaceKeeps } from "./placeKeeps";

@@ -123,6 +123,13 @@ type GoogleAt = { place: string | null; target?: IntegrationSignInTarget };
 const GOOGLE_ADD: GoogleAt = { place: null };
 /** The first Google account's row id, which an older home's only row has too. */
 const FIRST_GOOGLE = "google";
+
+/**
+ * Google signs in only as the person's own client: with none kept, or one
+ * Google refused, its sign-in is the setup, which goes on to the notice.
+ */
+const needsSetup = (client: IntegrationClientView | undefined) =>
+  client !== undefined && ((!client.kept && !client.runClient) || client.refused !== undefined);
 const NO_FORGES: ForgesView = { signIns: [], hosts: [], flow: null, ended: null };
 
 const NO_PLACES: IntegrationPlacesView = { places: [], tasks: [] };
@@ -177,10 +184,10 @@ export function IntegrationsTab() {
    */
   const [googleAt, setGoogleAt] = useState<GoogleAt>(GOOGLE_ADD);
   const googleAtNow = useRef<GoogleAt>(GOOGLE_ADD);
-  const aimGoogle = (at: GoogleAt) => {
+  const aimGoogle = useCallback((at: GoogleAt) => {
     googleAtNow.current = at;
     setGoogleAt(at);
-  };
+  }, []);
   /** The Google row whose remove waits for its confirm, by id. */
   const [removing, setRemoving] = useState<string | null>(null);
   /** The Google row whose open or turn-on step was pressed last, whose return is checked. */
@@ -349,8 +356,6 @@ export function IntegrationsTab() {
         : document.querySelector<HTMLElement>(`[data-forge-chip="${notice}"]`);
     back?.focus();
   };
-  // Google signs in only as the person's own client: with none kept, or one
-  // Google refused, its sign-in is the setup, which goes on to the notice.
   // Each Google account has its own client: a row's, or the next account's
   // on the addable entry.
   const googleRows = view.integrations.filter((row) => row.kind === "google");
@@ -360,8 +365,7 @@ export function IntegrationsTab() {
       ? googleAddClient
       : view.integrations.find((row) => row.id === at.place)?.client;
   const googleClient = googleClientAt(googleAt);
-  const needsSetup = (client: IntegrationClientView | undefined) =>
-    client !== undefined && ((!client.kept && !client.runClient) || client.refused !== undefined);
+
   // An older home takes no target, and with one Google account or none it
   // needs none: its first row and the next account to add are then the same.
   const googleRowAt = (id: string): GoogleAt =>
@@ -380,11 +384,15 @@ export function IntegrationsTab() {
   const beginSignIn = useCallback(
     (kind: IntegrationKind, at?: GoogleAt) => {
       if (kind === "google" && at) aimGoogle(at);
-      if (kind === "google" && needsSetup(googleClientAt(googleAtNow.current))) openSetup();
+      const place = googleAtNow.current.place;
+      const client =
+        place === null
+          ? view.addable.find((entry) => entry.kind === "google")?.client
+          : view.integrations.find((row) => row.id === place)?.client;
+      if (kind === "google" && needsSetup(client)) openSetup();
       else startBrowserSignIn(kind);
     },
-    // biome-ignore lint/correctness/useExhaustiveDependencies: googleClientAt reads only the view.
-    [view, openSetup, startBrowserSignIn],
+    [view, aimGoogle, openSetup, startBrowserSignIn],
   );
   const cancelSetup = () => {
     setSetup(false);
@@ -800,48 +808,6 @@ export function IntegrationsTab() {
             </Button>
           </p>
         )}
-        {removing === integration.id && (
-          <div
-            className="fm-connect-aside fm-forges-aside"
-            data-integration-remove={integration.id}
-          >
-            <p className="fm-integrations-notice-lead">
-              {m.integrationsGoogleRemoveOthers({
-                account: integration.account ?? integration.name,
-              })}
-            </p>
-            <div className="fm-forges-aside-actions">
-              <Button variant="danger" size="sm" onClick={() => remove(integration)}>
-                {m.settingsIntegrationsSignOutRemove()}
-              </Button>
-              <Button variant="ghost" size="sm" onClick={() => setRemoving(null)}>
-                {m.integrationsGoogleRemoveCancel()}
-              </Button>
-            </div>
-          </div>
-        )}
-        {other && (
-          <div
-            className="fm-connect-aside fm-forges-aside"
-            role="status"
-            data-integration-other-account={integration.id}
-          >
-            <p className="fm-integrations-notice-lead">
-              {m.integrationsGoogleOtherAccountLead({
-                account: other.account,
-                row: integration.account ?? integration.name,
-              })}
-            </p>
-            <div className="fm-forges-aside-actions">
-              <Button variant="secondary" size="sm" onClick={() => answerOther(true)}>
-                {m.integrationsGoogleOtherAccountAdd({ account: other.account })}
-              </Button>
-              <Button variant="ghost" size="sm" onClick={() => answerOther(false)}>
-                {m.integrationsGoogleOtherAccountNotNow()}
-              </Button>
-            </div>
-          </div>
-        )}
         {(integration.held || integration.blocked) && (
           <p className="fm-integrations-renamed" data-integration-held={integration.id}>
             {!integration.blocked
@@ -870,6 +836,60 @@ export function IntegrationsTab() {
           >
             {returning ? googleReturn.cleared : ""}
           </p>
+        )}
+        {removing === integration.id && (
+          <div
+            className="fm-connect-aside fm-forges-aside"
+            data-integration-remove={integration.id}
+          >
+            <p className="fm-integrations-notice-lead">
+              {m.integrationsGoogleRemoveOthers({
+                account: integration.account ?? integration.name,
+              })}
+            </p>
+            <div className="fm-forges-aside-actions">
+              <Button variant="danger" size="sm" onClick={() => remove(integration)}>
+                {m.settingsIntegrationsSignOutRemove()}
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                autoFocus
+                onClick={() => {
+                  setRemoving(null);
+                  document
+                    .querySelector<HTMLElement>(
+                      `[data-integration-toggle="${CSS.escape(integration.id)}"]`,
+                    )
+                    ?.focus();
+                }}
+              >
+                {m.integrationsGoogleRemoveCancel()}
+              </Button>
+            </div>
+          </div>
+        )}
+        {other && (
+          <div
+            className="fm-connect-aside fm-forges-aside"
+            role="status"
+            data-integration-other-account={integration.id}
+          >
+            <p className="fm-integrations-notice-lead">
+              {m.integrationsGoogleOtherAccountLead({
+                account: other.account,
+                row: integration.account ?? integration.name,
+              })}
+            </p>
+            <div className="fm-forges-aside-actions">
+              <Button variant="secondary" size="sm" onClick={() => answerOther(true)}>
+                {m.integrationsGoogleOtherAccountAdd({ account: other.account })}
+              </Button>
+              <Button variant="ghost" size="sm" onClick={() => answerOther(false)}>
+                {m.integrationsGoogleOtherAccountNotNow()}
+              </Button>
+            </div>
+          </div>
         )}
         {open === integration.id &&
           editing?.id === integration.id &&

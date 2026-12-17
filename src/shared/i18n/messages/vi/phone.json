@@ -193,6 +193,7 @@
   "phoneFormatMinutes": "{minutes} ph",
   "phoneFormatNow": "bây giờ",
   "phoneFormatUnderMinute": "dưới 1 ph",
+  "phoneGoogleAddAccount": "Thêm tài khoản Google khác",
   "phoneGoogleInvite": "Cho phép thuyền phó của bạn trên {computer} đọc Gmail, Lịch và Drive. Tài khoản đăng nhập vẫn ở trên {computer}.",
   "phoneGoogleSetupStays": "Infinitary lưu bí mật của ứng dụng khách trong Bí mật trên {computer}. Thuyền phó và thủy thủ đoàn của bạn không bao giờ thấy bí mật này.",
   "phoneGoogleSetupStepFile": "Chọn tệp mà Google đã tải xuống, hoặc dán nội dung bên trong tệp.",

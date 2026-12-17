@@ -3830,6 +3830,7 @@
     <string name="phoneFormatMinutes">%1$sm</string>
     <string name="phoneFormatNow">now</string>
     <string name="phoneFormatUnderMinute">under 1m</string>
+    <string name="phoneGoogleAddAccount">Add another Google account</string>
     <string name="phoneGoogleInvite">Let your first mate on %1$s read Gmail, Calendar and Drive. The sign-in stays on %1$s.</string>
     <string name="phoneGoogleSetupStays">Infinitary keeps the client\'s secret in Secrets on %1$s. Your first mate and your crew never see it.</string>
     <string name="phoneGoogleSetupStepFile">Choose the file Google downloaded, or paste what it holds.</string>

@@ -701,6 +701,8 @@ describe("ipc contract", () => {
       "inf:integrations:forget-place",
       "inf:integrations:inbox-link",
       "inf:integrations:list",
+      // INF-14501's approved plan, part 2: the answer to a sign-in that came back as another Google account.
+      "inf:integrations:other-account",
       "inf:integrations:places",
       "inf:integrations:remove",
       "inf:integrations:rule",

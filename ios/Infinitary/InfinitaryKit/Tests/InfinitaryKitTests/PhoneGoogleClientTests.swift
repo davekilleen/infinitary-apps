@@ -116,7 +116,8 @@ import PhoneTestIdentity
         let session = ReadOnlySession(mac: mac, phone: try ScratchPhone.identity())
         #expect(!session.canChange)
         let google = PhoneGoogle(session: session)
-        google.pressedGoogleCloud()
+        let shown = try view(#"{"integrations":[{"id":"google","kind":"google","name":"Google","account":"ada@example.com","health":"ok","client":{"kept":true,"mcp":{"refused":"agent","link":"https://console.cloud.google.com/auth/clients"}}}],"addable":[]}"#)
+        google.pressedGoogleCloud(try #require(shown.integrations.first))
         #expect(!google.returning)
     }
 }

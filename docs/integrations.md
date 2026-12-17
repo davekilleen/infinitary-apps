@@ -22,7 +22,7 @@ The wire shape Settings draws and the first mate reads is `src/shared/integratio
 
 ## Which connection
 
-An id names a slot, not a connection: an MCP server's id comes from its name, and Google's and GitHub's are fixed, so a connection added after another was removed can have the same id.
+An id names a slot, not a connection: an MCP server's id comes from its name, GitHub's and the first Google account's are fixed, and each further Google account's is `google-` and its folder's name, so a connection added after another was removed can have the same id.
 The service gives each connection a reference the first time it sees it (`c-` and a random id) and keeps it in `userData/integrations/connections.json` beside the account the connection first answered for (INF-947, piece 1 of the INF-946 plan).
 A rename, a renewal, a restart or signing in again as the same account keeps the reference.
 Removing the connection through the service forgets it, so whatever comes next under that id gets a new one, and so does a connection that answers for another account than the one it was first signed in as.
@@ -36,7 +36,7 @@ Discovery gives each row's reference as `connection` (the roster, `show`), and a
 A name is how the person, the first mate and the crew reach a connection, so the service is the one owner of every name and id (INF-946, piece 2; the captain's approval extends INF-882's rule to every kind).
 Within the service, `connectionNames.ts` holds pending names, repairs clashes and compares names for lookups; connection references are reconciled by `connectionRows.ts`.
 Names compare ignoring case and surrounding spaces, and one compared form belongs to one holder: a row's name, a row's id, a name or id an addition or sign-in is waiting on, or a reserved identity's names while it is signed out.
-A kind with one connection (`IntegrationBinding.one`) may declare its identity (`IntegrationBinding.identity`): GitHub and Google do, so their id, default name and saved custom name stay theirs even while signed out.
+A kind with one connection (`IntegrationBinding.one`), or one whose first account keeps a fixed id (`identity.several`), may declare its identity (`IntegrationBinding.identity`): GitHub and Google do, so that id, default name and saved custom name stay theirs even while signed out.
 Adding, signing in, renaming and restoring a default name all run the same check, and a new name that another holds is refused in words; so is a name shaped like a reference.
 An addition holds its name, and every id its binding tries (`add`'s `claim`), before it waits on the place, and a sign-in holds the name its row will take while the browser is open; each lets go when it is published, fails or is cancelled (INF-948), so two overlapping additions never publish the same name or id.
 A name that clashes anyway - saved by an older version, or a sign-in that arrived outside the service, such as GitHub's - is repaired before any view, roster or lookup escapes, the captain's automatic distinct name with an explanation.
@@ -49,7 +49,7 @@ Anything else is a name or an id, and reaches a row only when exactly one row an
 ## Several accounts
 
 Every kind takes another connection for each account the person adds, so a second Notion workspace or Slack team is one more row with its own name, reference, rules, approvals and Automation rules (INF-14501's approved plan, part 1).
-A kind holds one connection only for a reason its binding declares (`IntegrationBinding.one`), with `until` naming the planned work that lets it take several: the inbox and the stand-in hold one for good, and GitHub and Google until each account gets its own sign-in.
+A kind holds one connection only for a reason its binding declares (`IntegrationBinding.one`), with `until` naming the planned work that lets it take several: the inbox and the stand-in hold one for good, and GitHub until each account gets its own sign-in.
 Settings stops offering a kind that declares one once it is connected, and offers every other kind always.
 A new kind takes several accounts: `src/core/integrations/bindingAccounts.contract.test.ts` builds every registered binding and fails one that holds one connection without a reason, or keeps an identity without declaring one.
 
@@ -493,7 +493,7 @@ A look (`IntegrationsService.look`) answers the changes since a cursor; a cursor
 
 ## Google
 
-Google is one row that signs in once for Gmail, Calendar, Drive, Docs and Sheets, asking every permission up front (the captain's q8 on INF-775), in `src/core/integrations/providers/google/`.
+Each Google account is one row that signs in once for Gmail, Calendar, Drive, Docs and Sheets, asking every permission up front (the captain's q8 on INF-775), in `src/core/integrations/providers/google/`.
 It signs in as the person's own Google client: a new sign-in needs one kept, unless the run names a client of its own (`googleSetup`, only an unpackaged run with `INFINITARY_GOOGLE_CLIENT_ID`, for development and tests).
 Infinitary ships no client of its own: a sign-in made earlier with Infinitary's retired client has nothing to renew it, so its row reads as needing a sign-in, which asks the person to set up their own client first.
 Its permissions are Gmail's `gmail.modify`, Calendar's `calendar.events`, `calendar.calendarlist.readonly` and `calendar.events.freebusy`, and Drive's `drive`, all of Drive with its folders (the captain's answer on INF-6447), which Docs and Sheets reach too (`GOOGLE_SCOPES`, `client.ts`): an installed app cannot add a permission later, and the same sign-in reaches every service.
@@ -606,6 +606,19 @@ Docs' actions (`docs.ts`) and Sheets' (`sheets.ts`), INF-7010, make and change f
 Google's Sheets setters take no input option and both read every value as typed, so `entered: exact` gives each text cell Sheets' leading `'`, which keeps it as text unshown.
 `append_rows` is `append_values` after the last filled row of a tab's or range's table, read as typed.
 Every service shares one renewal, and each keeps its own wait: a Calendar rate limit holds Calendar alone.
+
+### Several Google accounts
+
+Each Google account is its own row with its own sign-in, client and Secrets entries (INF-14501's approved plan, part 2, `googleAccount.ts`), and the binding (`googleIntegration.ts`) routes each request to the row it was called on.
+The first account keeps its files where one account always kept them, `google.json` and `google-client.json` in `userData/integrations/`, with the id `google`, so an older build still reads it; each further account keeps the same files in a folder of its own, `userData/integrations/google-accounts/<slot>/`, with the id `google-<slot>` (`store.ts`).
+Each account goes through the own-client setup, whose first step says to sign in with the Google account that will make the client; a client file another account already uses may be dropped again, and the two accounts then share that client's secret entry, which goes only with the last account using it.
+`inf:integrations:client` and `inf:integrations:sign-in` take an optional target, `{ connection }` for one row or `{ add: true }` for another account; without one they mean the first account while it is signed in, and the next account otherwise, as before (the `google-accounts` change).
+A sign-in is bound to the client it was made with: renewal goes through the `google-sign-in` broker with the client of the row whose lasting key it carries, a refused client is marked on every row that keeps that same client, and a revoke ends only that account's grant to that client, so the app sends none while another row, or a sign-in waiting for the person's answer, holds the same account and client.
+Health, Stops on a date, Google's kept Always choices and each rule's message cursor are per row, so Automation lists the new-mail event once per account, under that row's name.
+A sign-in on a row that comes back as another account never replaces the row: its key is kept in Secrets and the app's memory for ten minutes (`GOOGLE_OTHER_ACCOUNT_WAIT_MS`), the view names it (`IntegrationsView.otherAccount`), and the row offers Add, which makes it a row of its own with a copy of that row's client record, or Not now, which revokes it unless another row holds the same grant (`inf:integrations:other-account`).
+A sign-in as an account another row already holds is refused with the account's name, keeping nothing and revoking nothing that row still uses.
+Removing one account deletes all saved Google content, as removing Google always did, so with another Google row standing Settings and the phones confirm first, saying the content read through the other accounts goes too.
+A window or phone whose hello does not list `google-accounts` is shown the first account's row alone, with no Google chip while it stands and no held sign-in (`firstGoogleOnly`, `cardCompatibility.ts`).
 
 `googleSetup` names a client only for an unpackaged run that sets `INFINITARY_GOOGLE_CLIENT_ID`; a packaged build names none.
 `googleSetup` offers Google in development and packaged builds on both stable and alpha channels, for the captain's private experimental rollout.

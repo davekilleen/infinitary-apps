@@ -4084,6 +4084,7 @@
     <string name="phoneFormatMinutes">%1$s мин</string>
     <string name="phoneFormatNow">сейчас</string>
     <string name="phoneFormatUnderMinute">меньше 1 мин</string>
+    <string name="phoneGoogleAddAccount">Добавить ещё один аккаунт Google</string>
     <string name="phoneGoogleInvite">Разрешите старпому на компьютере %1$s читать Gmail, Календарь и Диск. Вход останется на компьютере %1$s.</string>
     <string name="phoneGoogleSetupStays">Infinitary хранит секрет клиента в Секретах на компьютере %1$s. Ваш старпом и экипаж никогда его не видят.</string>
     <string name="phoneGoogleSetupStepFile">Выберите файл, скачанный из Google, или вставьте его содержимое.</string>

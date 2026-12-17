@@ -107,6 +107,12 @@ In those last two, you stay signed in, and nothing needs to be set up again.
 
 On your iPhone or iPad, the Google row sets up the same way: you choose the client file, or paste what it holds.
 
+To connect another Google account, press **Google** under **Connections** again, or **Add another Google account** on your iPhone, iPad or Android phone.
+It goes through the same setup, with a client made in that account's own Google Cloud project, so sign in on Google's page with that account each time.
+Each account is a row of its own, with its own name, rules and approvals, and your first mate and crew name the account they use.
+If you sign in on a row with a different Google account, the row stays as it was, and Infinitary offers to add that account as a row of its own.
+**Sign out and remove** on a Google row deletes what Infinitary saved from every Google account, so with another Google row connected it asks first.
+
 With Google connected, your first mate and crew can search and read your mail, save an attachment into a task's folder, label or archive a message, draft a message and send one.
 From February 1, 2027, Google lets no AI agent fetch a file attached to a message, so from then on you save one from Gmail yourself.
 In Calendar they can list your calendars and events, read an event, find times when everyone is free, and create or update an event.

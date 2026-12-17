@@ -174,9 +174,22 @@ export function googleAccountId(slot?: string): string {
 /**
  * A new further account's slot: its time first, so folders list in the
  * order they were added, then random letters, so two made at once differ.
+ * The time is past every slot already in `root`, so an account added within
+ * the same millisecond as another, or after the clock went back, still
+ * lists after it.
  */
-export function newGoogleSlot(now: number): string {
-  return `${Math.max(0, Math.floor(now)).toString(36)}${randomBytes(4).toString("hex")}`;
+export function newGoogleSlot(now: number, root?: string): string {
+  const newest = root
+    ? Math.max(
+        -1,
+        ...googleAccountFolders(root).map((place) =>
+          place.slot ? Number.parseInt(place.slot.slice(0, -8), 36) : -1,
+        ),
+      )
+    : -1;
+  const time = Math.max(0, Math.floor(now), newest + 1);
+  // Padded so that sorting the names as text sorts them by time.
+  return `${time.toString(36).padStart(9, "0")}${randomBytes(4).toString("hex")}`;
 }
 
 /**

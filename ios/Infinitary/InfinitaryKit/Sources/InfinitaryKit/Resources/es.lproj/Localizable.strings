@@ -3319,6 +3319,7 @@
 "phoneFormatMinutes" = "%1$@ min";
 "phoneFormatNow" = "ahora";
 "phoneFormatUnderMinute" = "menos de 1 min";
+"phoneGoogleAddAccount" = "Añadir otra cuenta de Google";
 "phoneGoogleInvite" = "Deja que tu primer oficial en %1$@ lea Gmail, Calendar y Drive. El inicio de sesión se queda en %1$@.";
 "phoneGoogleSetupStays" = "Infinitary guarda el secreto del cliente en Secretos en %1$@. Tu primer oficial y tu tripulación nunca lo ven.";
 "phoneGoogleSetupStepFile" = "Elige el archivo que descargó Google o pega su contenido.";

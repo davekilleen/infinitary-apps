@@ -193,6 +193,7 @@
   "phoneFormatMinutes": "{minutes}分",
   "phoneFormatNow": "今",
   "phoneFormatUnderMinute": "1分未満",
+  "phoneGoogleAddAccount": "別の Google アカウントを追加",
   "phoneGoogleInvite": "{computer} の一等航海士が Gmail、カレンダー、ドライブを読めるようにします。サインイン情報は {computer} にとどまります。",
   "phoneGoogleSetupStays": "Infinitary はクライアントのシークレットを {computer} のシークレットに保管します。一等航海士と乗組員がそれを見ることはありません。",
   "phoneGoogleSetupStepFile": "Google がダウンロードしたファイルを選択するか、中身を貼り付けてください。",

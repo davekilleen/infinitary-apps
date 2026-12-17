@@ -283,6 +283,14 @@ An older build reads a sign-in holding either field as unreadable, because its s
 Such a sign-in could not renew in an older build anyway, since only this build adds the client's secret.
 No database migration or saved-data format revision is needed.
 
+## Several Google accounts
+
+The first Google account keeps `integrations/google.json` and `integrations/google-client.json` where one account always kept them, so an older build reads and renews it unchanged (`docs/integrations.md`, "Several Google accounts").
+Each further account keeps the same two files in a folder of its own, `integrations/google-accounts/<slot>/`, which an older build never reads, so it shows the first account alone; its Secrets entries stay, and a newer build shows every account again.
+Removing the first account in a newer build while another stays leaves the root files absent, so an older build shows Google as not signed in.
+Rules, approvals and message cursors name the account's connection id, `google` or `google-<slot>`; an older build runs the ones naming `google`, and a rule naming another account waits there as for a removed integration (`docs/automation.md`).
+No database migration or saved-data format revision is needed.
+
 ## The reporting connection
 
 The reporting connection saves `<userData>/usage-connection.json` (`docs/usage-report.md`, "The person's reporting connection"): the address, its network class, the format, `protocol: "grpc"` only over gRPC, each header's name and Secrets reference, never a value, and `words: true` only while prompts and replies are on.

@@ -7,7 +7,7 @@ source:
   "#github-gitlab-github-enterprise-and-bitbucket":
     "236e8b2d97cc0ee8"
   "#google-gmail-calendar-drive-docs-and-sheets":
-    "8b77b7cf6949d4c9"
+    "aa0abbcc99135b0a"
   "#mcp-servers":
     "85b4183bd4e027f3"
   "#several-accounts-of-one-service":
@@ -141,6 +141,12 @@ Google에 로그인할 때마다 안내가 먼저 보여요.
 이 마지막 두 경우에는 로그인이 그대로 유지되고, 다시 설정할 것도 없어요.
 
 iPhone이나 iPad에서도 Google 줄은 같은 방식으로 설정해요: 클라이언트 파일을 고르거나, 파일에 담긴 내용을 붙여 넣어요.
+
+다른 Google 계정을 연결하려면 **연결** 아래의 **Google**을 다시 누르거나, iPhone, iPad 또는 Android 휴대폰에서 **다른 Google 계정 추가**를 누르세요.
+같은 설정을 거치는데, 클라이언트는 그 계정의 Google Cloud 프로젝트에서 만들므로 Google 페이지에서는 매번 그 계정으로 로그인하세요.
+계정마다 이름, 규칙, 승인이 따로 있는 별도의 줄이 되고, 일등항해사와 선원들은 사용하는 계정을 밝혀요.
+줄에서 다른 Google 계정으로 로그인하면 그 줄은 그대로 남고, Infinitary가 그 계정을 별도의 줄로 추가할지 물어봐요.
+Google 줄의 **로그아웃하고 제거**는 Infinitary가 모든 Google 계정에서 저장한 것을 삭제하므로, 다른 Google 줄이 연결되어 있으면 먼저 물어봐요.
 
 Google이 연결되면 일등항해사와 선원들은 메일을 검색하고 읽고, 첨부 파일을 작업의 폴더에 저장하고, 메시지에 라벨을 붙이거나 보관하고, 메시지 초안을 쓰고 보낼 수 있어요.
 2027년 2월 1일부터 Google은 어떤 AI 에이전트도 메시지에 첨부된 파일을 가져오지 못하게 하므로, 그때부터는 Gmail에서 직접 저장해요.

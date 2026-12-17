@@ -267,7 +267,10 @@ describe("a Google sign-in whose wait ends while an earlier one stands", () => {
     const { world, kept } = await signedIn();
     // A refused service leaves the earlier sign-in a follow-up on the clock,
     // which letting it go cancels: the wait ends at that moment, after
-    // Gmail answered whose account the new sign-in is.
+    // Gmail answered whose account the new sign-in is. Only the same account
+    // lets the earlier sign-in go; another account is offered as a row of
+    // its own (INF-14501's approved plan, part 2).
+    world.google.knobs.account = STAND_IN_ACCOUNT;
     world.google.knobs.off.add("calendar");
     await world.integrations.check("google");
     const splice = world.timers.splice.bind(world.timers);

@@ -194,6 +194,37 @@ class GoogleJourney : Journey() {
         assertEquals("Calendar is on.", wordsOf(By.res("google-client-cleared"), "The follow-up check clears the line", 60_000))
         picture("google-service-cleared")
 
+        // INF-14501's approved plan, part 2: another Google account is its own row, set up with the client its own person
+        // made; signing it out asks first, saying the other accounts' saved content goes too, and leaves the first row.
+        val second = home("google-second-account")
+        val secondWho = second.getString("account")
+        press(By.res("google-add-account"))
+        reveal(By.res("google-setup-file"), "Another account starts at its own setup")
+        typeInto(By.res("google-setup-file"), second.getString("file"), hidden = true)
+        press(By.res("google-setup-keep").enabled(true))
+        press(By.res("google-accept"))
+        awaitPage(3)
+        returnToApp()
+        reveal(By.res("google-waiting"), "The new row waits for the browser")
+        val secondApproved = home("google-approve")
+        assertEquals("The browser hears the second sign-in's own page", 200, browse(secondApproved.getString("address")))
+        if (!waitUntil(30_000) { googleState().getJSONArray("rows").length() == 2 }) fail("The second account never got its row\n${dump()}")
+        val rows = googleState().getJSONArray("rows")
+        assertEquals(listOf(who, secondWho), (0 until rows.length()).map { rows.getJSONObject(it).getString("account") })
+        val secondRow = "google-row-${rows.getJSONObject(1).getString("id")}"
+        val secondSays = wordsOf(By.res("google-account").hasAncestor(By.res(secondRow)), "The second row names its account", 30_000)
+        assertTrue(secondSays, secondSays.contains(secondWho))
+        picture("google-two-accounts")
+        press(By.res("google-sign-out").hasAncestor(By.res(secondRow)))
+        reveal(By.text("Removing $secondWho also deletes the Google content your first mate and crew read through your other Google accounts."),
+               "The confirm says the other accounts' saved content goes too")
+        picture("google-remove-others")
+        press(By.res("google-sign-out-confirm"))
+        if (!waitForGone(By.res(secondRow), 20_000)) fail("The second row stayed\n${dump()}")
+        val left = googleState().getJSONArray("rows")
+        assertEquals(listOf(who), (0 until left.length()).map { left.getJSONObject(it).getString("account") })
+        assertTrue(wordsOf(account, "The first row still names its account").contains(who))
+
         press(By.res("google-sign-out"))
         press(By.res("google-sign-out-confirm"))
         // Removing Google forgets the person's own client too (docs/integrations.md), so the row offers Set up again.

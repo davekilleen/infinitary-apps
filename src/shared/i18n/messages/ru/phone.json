@@ -208,6 +208,7 @@
   "phoneFormatMinutes": "{minutes} мин",
   "phoneFormatNow": "сейчас",
   "phoneFormatUnderMinute": "меньше 1 мин",
+  "phoneGoogleAddAccount": "Добавить ещё один аккаунт Google",
   "phoneGoogleInvite": "Разрешите старпому на компьютере {computer} читать Gmail, Календарь и Диск. Вход останется на компьютере {computer}.",
   "phoneGoogleSetupStays": "Infinitary хранит секрет клиента в Секретах на компьютере {computer}. Ваш старпом и экипаж никогда его не видят.",
   "phoneGoogleSetupStepFile": "Выберите файл, скачанный из Google, или вставьте его содержимое.",

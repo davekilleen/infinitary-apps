@@ -203,6 +203,7 @@
   "phoneFormatMinutes": "{minutes} min",
   "phoneFormatNow": "à l’instant",
   "phoneFormatUnderMinute": "moins d’1 min",
+  "phoneGoogleAddAccount": "Ajouter un autre compte Google",
   "phoneGoogleInvite": "Laissez votre second sur {computer} lire Gmail, Agenda et Drive. La connexion reste sur {computer}.",
   "phoneGoogleSetupStays": "Infinitary garde le secret du client dans Secrets sur {computer}. Votre second et votre équipage ne le voient jamais.",
   "phoneGoogleSetupStepFile": "Choisissez le fichier que Google a téléchargé ou collez son contenu.",

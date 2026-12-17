@@ -13,7 +13,8 @@ struct PhoneGoogleSection: View {
     let session: ReadOnlySession
     @Bindable var google: PhoneGoogle
     @State private var address = ""
-    @State private var confirmingSignOut = false
+    /// The account whose sign-out waits for its confirm.
+    @State private var signingOut: PhoneIntegrations.Row?
     @Environment(\.openURL) private var openURL
     @Environment(\.scenePhase) private var scenePhase
 
@@ -61,75 +62,113 @@ struct PhoneGoogleSection: View {
         .sheet(isPresented: pageUp) {
             if let url = google.showing { PhoneSignInPageView(url: url).ignoresSafeArea() }
         }
+        .confirmationDialog(PhoneMessages.phoneGoogleSignOutAsk(computer: mac), isPresented: signOutAsked, titleVisibility: .visible,
+                            presenting: signingOut) { row in
+            Button(PhoneMessages.phoneGoogleSignOut(), role: .destructive) { Task { await google.signOut(row) } }
+                .accessibilityIdentifier("google-sign-out-confirm")
+        } message: { row in
+            // Removing one account deletes the Google content read through every one, so with another standing it says so.
+            Text(google.rows.count > 1
+                 ? PhoneMessages.integrationsGoogleRemoveOthers(account: row.account ?? PhoneGoogleWords.name)
+                 : PhoneMessages.phoneGoogleSignOutWarning())
+        }
+    }
+
+    private var signOutAsked: Binding<Bool> {
+        Binding(get: { signingOut != nil }, set: { if !$0 { signingOut = nil } })
     }
 
     @ViewBuilder private var standing: some View {
-        if let row = google.row {
+        if google.rows.isEmpty {
+            Text(PhoneMessages.phoneGoogleInvite(computer: mac))
+                .font(PhoneFont.callout).foregroundStyle(PhoneTheme.secondary)
+        }
+        // One row per Google account, the first account first (docs/ios.md, "Google in Settings").
+        ForEach(google.rows, id: \.id) { row in account(row) }
+        if google.homeTakesReturn {
+            PhoneChoiceRow {
+                if google.rows.isEmpty, google.addNeedsSetup {
+                    Button(PhoneMessages.integrationsGoogleSetUp()) { address = ""; google.begin() }
+                        .buttonStyle(PhoneChoiceStyle(.primary))
+                        .disabled(google.busy || !session.canChange)
+                        .accessibilityIdentifier("google-set-up")
+                } else if google.rows.isEmpty {
+                    signIn(PhoneMessages.phoneGoogleSignIn())
+                } else {
+                    Button(PhoneMessages.phoneGoogleAddAccount()) { address = ""; google.begin() }
+                        .buttonStyle(PhoneChoiceStyle(.secondary))
+                        .disabled(google.busy || !session.canChange)
+                        .accessibilityIdentifier("google-add-account")
+                }
+            }
+        } else if google.rows.isEmpty {
+            Text(PhoneGoogleWords.updateThere(mac)).font(PhoneFont.callout).foregroundStyle(PhoneTheme.secondary)
+                .accessibilityIdentifier("google-update-there")
+        }
+    }
+
+    /// One Google account's row: who is signed in, its client state and next step, and its sign-out.
+    @ViewBuilder private func account(_ row: PhoneIntegrations.Row) -> some View {
+        let state = google.clientState(of: row)
+        VStack(alignment: .leading, spacing: PhoneTheme.space2) {
             Text(row.account.map { PhoneMessages.phoneGoogleSignedInAs(account: $0, computer: mac) } ?? PhoneMessages.phoneGoogleSignedIn(computer: mac))
                 .font(PhoneFont.callout).foregroundStyle(PhoneTheme.secondary)
                 .accessibilityIdentifier("google-account")
-            if let state = google.clientState {
+            if let state {
                 Text(state.words).font(PhoneFont.callout)
                     .foregroundStyle(state.tone == .danger ? PhoneTheme.danger
                                      : state.tone == .warning ? PhoneTheme.warning : PhoneTheme.secondary)
                     .accessibilityIdentifier("google-client-state")
-                Text(google.waitingDetail() ?? state.detail).font(PhoneFont.callout).foregroundStyle(PhoneTheme.secondary)
+                Text(google.waitingDetail(of: row) ?? state.detail).font(PhoneFont.callout).foregroundStyle(PhoneTheme.secondary)
                     .accessibilityIdentifier("google-client-detail")
             } else if row.health == "needs_reauth" {
                 Text(PhoneMessages.phoneGoogleSignInAgainNeeded()).font(PhoneFont.callout).foregroundStyle(PhoneTheme.warning)
             }
-            if let cleared = google.cleared, google.clientState?.next.link == nil {
+            if let cleared = google.cleared, google.returnRow == row.id, state?.next.link == nil {
                 Text(cleared).font(PhoneFont.callout).foregroundStyle(PhoneTheme.secondary)
                     .accessibilityIdentifier("google-client-cleared")
             }
             PhoneChoiceRow {
-                if let state = google.clientState {
-                    Button(google.checking ? PhoneMessages.integrationsGoogleChecking() : state.nextWords) {
+                if let state {
+                    Button(google.checking && google.returnRow == row.id ? PhoneMessages.integrationsGoogleChecking() : state.nextWords) {
                         address = ""
                         switch state.next {
-                        case .open(let link), .turnOn(let link): google.pressedGoogleCloud(); openURL(link)
-                        case .setUpAgain: google.beginSetup()
-                        case .signInAgain: google.begin()
+                        case .open(let link), .turnOn(let link): google.pressedGoogleCloud(row); openURL(link)
+                        case .setUpAgain: google.beginSetup(row)
+                        case .signInAgain: google.begin(row)
                         }
                     }
                     .buttonStyle(PhoneChoiceStyle(state.tone == .quiet ? .secondary : .primary))
                     .disabled(google.checking || (state.next.link == nil && (google.busy || !session.canChange || !google.homeTakesReturn)))
                     .accessibilityIdentifier("google-client-next")
-                } else if row.health == "needs_reauth" { signIn(PhoneMessages.phoneGoogleSignInAgain()) }
-                Button(PhoneMessages.phoneGoogleSignOut()) { confirmingSignOut = true }
+                } else if row.health == "needs_reauth" { signIn(PhoneMessages.phoneGoogleSignInAgain(), row: row) }
+                Button(PhoneMessages.phoneGoogleSignOut()) { signingOut = row }
                     .buttonStyle(PhoneChoiceStyle(.secondary))
                     .disabled(google.busy || !session.canChange)
                     .accessibilityIdentifier("google-sign-out")
             }
-            .confirmationDialog(PhoneMessages.phoneGoogleSignOutAsk(computer: mac), isPresented: $confirmingSignOut, titleVisibility: .visible) {
-                Button(PhoneMessages.phoneGoogleSignOut(), role: .destructive) { Task { await google.signOut() } }
-                    .accessibilityIdentifier("google-sign-out-confirm")
-            } message: {
-                Text(PhoneMessages.phoneGoogleSignOutWarning())
-            }
-        } else {
-            Text(PhoneMessages.phoneGoogleInvite(computer: mac))
-                .font(PhoneFont.callout).foregroundStyle(PhoneTheme.secondary)
-            if google.homeTakesReturn {
-                PhoneChoiceRow {
-                    if google.needsSetup {
-                        Button(PhoneMessages.integrationsGoogleSetUp()) { address = ""; google.begin() }
-                            .buttonStyle(PhoneChoiceStyle(.primary))
-                            .disabled(google.busy || !session.canChange)
-                            .accessibilityIdentifier("google-set-up")
-                    } else {
-                        signIn(PhoneMessages.phoneGoogleSignIn())
-                    }
-                }
-            } else {
-                Text(PhoneGoogleWords.updateThere(mac)).font(PhoneFont.callout).foregroundStyle(PhoneTheme.secondary)
-                    .accessibilityIdentifier("google-update-there")
-            }
+            if let other = google.other, other.connection == row.id { offer(other, row: row) }
+        }
+        .accessibilityElement(children: .contain).accessibilityIdentifier("google-row-\(row.id)")
+    }
+
+    /// A sign-in on this row came back as another account: the row stays, and the person adds that account or lets it go.
+    @ViewBuilder private func offer(_ other: PhoneIntegrations.OtherAccount, row: PhoneIntegrations.Row) -> some View {
+        Text(PhoneMessages.integrationsGoogleOtherAccountLead(account: other.account, row: row.account ?? PhoneGoogleWords.name))
+            .font(PhoneFont.callout).foregroundStyle(PhoneTheme.text)
+            .accessibilityIdentifier("google-other-account")
+        PhoneChoiceRow {
+            Button(PhoneMessages.integrationsGoogleOtherAccountAdd(account: other.account)) { Task { await google.answerOther(add: true) } }
+                .buttonStyle(PhoneChoiceStyle(.primary)).disabled(google.busy || !session.canChange)
+                .accessibilityIdentifier("google-other-add")
+            Button(PhoneMessages.integrationsGoogleOtherAccountNotNow()) { Task { await google.answerOther(add: false) } }
+                .buttonStyle(PhoneChoiceStyle(.secondary)).disabled(google.busy || !session.canChange)
+                .accessibilityIdentifier("google-other-not-now")
         }
     }
 
-    private func signIn(_ words: String) -> some View {
-        Button(words) { address = ""; google.begin() }
+    private func signIn(_ words: String, row: PhoneIntegrations.Row? = nil) -> some View {
+        Button(words) { address = ""; google.begin(row) }
             .buttonStyle(PhoneChoiceStyle(.primary))
             .disabled(google.busy || !session.canChange || !google.homeTakesReturn)
             .accessibilityIdentifier("google-sign-in")

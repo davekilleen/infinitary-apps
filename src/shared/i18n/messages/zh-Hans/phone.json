@@ -193,6 +193,7 @@
   "phoneFormatMinutes": "{minutes} 分钟",
   "phoneFormatNow": "刚刚",
   "phoneFormatUnderMinute": "不到 1 分钟",
+  "phoneGoogleAddAccount": "添加另一个 Google 账号",
   "phoneGoogleInvite": "让 {computer} 上的大副读取 Gmail、日历和云端硬盘。登录信息保留在 {computer} 上。",
   "phoneGoogleSetupStays": "Infinitary 把客户端的密钥保存在 {computer} 的机密中。你的大副和船员永远看不到它。",
   "phoneGoogleSetupStepFile": "选择 Google 下载的文件，或粘贴它的内容。",
