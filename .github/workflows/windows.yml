@@ -660,6 +660,13 @@ jobs:
       # only Node programs and ends each one.
       - name: Find a heavy run's job after the app that made it exits
         run: pnpm exec vitest run src/core/placed/windowsJobRestart.integration.test.ts
+      # The stay-awake hold in a real Electron, read from Windows' own list
+      # of what keeps it awake (docs/helper.md, "Staying awake while it
+      # works"), which only an administrator may read, as the hosted
+      # machine's account is. It changes no power setting, and the hold ends
+      # with the Electron it starts.
+      - name: Keep Windows awake while work runs
+        run: pnpm exec vitest run src/main/awakeHold.windows.integration.test.ts
 
   check:
     name: ${{ format('{0} · {1} (fresh Windows 11{2})', (inputs.trigger || 'Manual request'), (matrix.journey == 'card-overlay-windows' && 'Show the card overlay over a game' || 'Install and run the Windows app'), (needs.build.outputs.round_count != '1' && format('; round {0} of {1}', matrix.round, needs.build.outputs.round_count) || '')) }}
