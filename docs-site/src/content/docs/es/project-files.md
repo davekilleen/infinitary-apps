@@ -9,7 +9,7 @@ source:
   "#automations":
     "1138c603a2a9f618"
   "#when-a-change-takes-effect":
-    "d245630863d6f852"
+    "1c86c34310cd802f"
   "#what-stays-in-settings":
     "7f09783d1a143859"
   "#when-a-file-has-a-problem":
@@ -118,9 +118,9 @@ Para eliminarla, quita los dos archivos de la rama predeterminada.
 
 ## Cuándo surte efecto un cambio {#when-a-change-takes-effect}
 
-- Un cambio que fusionaste tú, pulsando su tarjeta de fusión, surte efecto en cuanto está en la rama predeterminada.
+- Un cambio que fusionó Infinitary surte efecto en cuanto está en la rama predeterminada, tanto si pulsaste su tarjeta de fusión como si se fusionó solo, según lo permitan los ajustes de tu proyecto o una directriz.
   Si llega a la rama predeterminada desde tu rama de trabajo en una sola confirmación combinada, espera a **Aplicar** en su lugar.
-- Cualquier otro cambio espera, como uno que fusionó otra persona o que se fusionó sin preguntarte, o uno enviado directamente a la rama predeterminada.
+- Cualquier otro cambio espera, como uno que fusionó otra persona fuera de Infinitary, o uno enviado directamente a la rama predeterminada.
   La página del proyecto, o la de la automatización, muestra **Antes**, **Después** y **Aplicar**, y conserva lo que aprobaste hasta que eliges **Aplicar**.
 - Cuando añades un repositorio cuya carpeta ya fija algo, sus ajustes esperan a **Aplicar** y sus automatizaciones llegan como borradores.
 

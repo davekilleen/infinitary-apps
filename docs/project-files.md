@@ -67,7 +67,7 @@ A key the file leaves out keeps the app's value, which stays editable in Setting
 The registry lays the applied file's values over the repository's saved row (`RepoRegistry.viewOf`, `src/core/workspace/repoFileSettings.ts`), so every reader of a repository, from a new task's rigor to the first mate's context, gets the value in effect.
 The applied settings are kept as `repos.file_settings_json` with their commit and are written only by `ProjectFileRules` through `RepoRegistry.applyFileSettings`.
 
-They take effect by the rule in "Which text runs": a read takes the file's settings only when every commit since the applied one that changed `settings.json` landed through a merge the captain clicked, and otherwise the change waits for Apply.
+They take effect by the rule in "Which text runs": a read takes the file's settings only when every commit since the applied one that changed `settings.json` landed through a merge that counts as the captain's, and otherwise the change waits for Apply.
 A repository's first read applies a file that sets nothing at once, and a file that sets something waits for Apply, as a repository joining the app brings its file as a change the captain did not merge.
 While a recorded no-checks finding would change Require pull request checks, a file that sets it keeps its value: the record is neither written nor ended.
 A faulty `settings.json` keeps the settings last applied and clears a waiting change.
@@ -99,16 +99,17 @@ A new rule arrives turned off, as a draft with no captain behind it, and runs on
 Turning it on stamps the captain's authority, as for any draft.
 A draft follows its file: each read gives it the file's text.
 
-A rule that is on, or paused, takes new text at a read only when every commit since the text it runs that changed its two files landed through a merge the captain clicked.
+A rule that is on, or paused, takes new text at a read only when every commit since the text it runs that changed its two files landed through a merge that counts as the captain's.
+Every merge the app makes counts as the captain's, whoever sent it: the captain's merge card click, his words to the first mate, the project's autonomy or a standing merge direction, as he granted each (`ChangeReceipt.approved`, `src/core/projectFiles/captainMerges.ts`).
 A merge commit lands each commit it brings in; a squash or a batch lands its one commit.
-In a project that lives only on the computer, a local merge the captain's own press of the merge card sent lands every commit between where the default branch stood and where it left it, a fast-forward included: its receipt names both commits (`TaskDelivery.landedFrom`, `landedBy`, `src/core/orchestrator/localLandReceipt.ts`).
-On a plain Git host, the push the captain's merge card click sends lands every commit between where the host's default branch stood just before the push and the head it sent: the merge approval's receipt names both commits (`MergeAnswer.from`, `MergeAuthorization.receipt.from`).
-A change merged any other way, by the project's autonomy or a direction, by the first mate's own land, by someone else on the project's host, by hand before the captain's press, or pushed straight to the default branch, waits: Settings shows Before, After and Apply, and the rule runs its last applied text until the captain applies it.
+In a project that lives only on the computer, a local merge lands every commit between where the default branch stood and where it left it, a fast-forward included: its receipt names both commits (`TaskDelivery.landedFrom`, `src/core/orchestrator/localLandReceipt.ts`).
+On a plain Git host, the merge's push lands every commit between where the host's default branch stood just before the push and the head it sent: the merge approval's receipt names both commits (`MergeAnswer.from`, `MergeAuthorization.receipt.from`).
+A change merged outside the app, by someone else on the project's host, by hand before the app's merge, or pushed straight to the default branch, waits: Settings shows Before, After and Apply, and the rule runs its last applied text until the captain applies it.
 A default branch rewritten so it no longer holds the commit a rule runs also waits for Apply.
 A change that removes a rule's files deletes a draft at once and otherwise waits for Apply, which deletes the rule.
 
 Changed text is a new revision of the rule, and a delivery not yet handed to the first mate is taken back, as for an edit in Setup.
-No read turns a rule on, pauses it or stamps the captain's authority; only the captain's merge or Apply stamps it.
+No read turns a rule on, pauses it or stamps the captain's authority; only a merge that counts as the captain's, or Apply, stamps it.
 
 ## Apply
 

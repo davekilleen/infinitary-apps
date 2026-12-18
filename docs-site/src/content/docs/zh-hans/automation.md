@@ -13,7 +13,7 @@ source:
   "#pause-change-or-delete":
     "efd7220e4a5e77e2"
   "#automations-from-a-projects-files":
-    "ae4b4e5a2b0796f5"
+    "b5be092a38a745e0"
   "#when-infinitary-is-closed":
     "75c517d6a88b9a2d"
   "#history":
@@ -114,7 +114,7 @@ description: 给你的大副一条按计划或在某事发生时运行的提示�
 项目可以把自动化和代码放在一起，放在仓库顶层的 `.infinitary` 文件夹里。
 每个自动化是 `.infinitary/rules` 里的两个文件：一个写着名称和运行时间的 `.json` 文件，一个写着提示词的 `.md` 文件。
 Infinitary 从项目的默认分支读取它们，并在这里以草稿列出，只有你打开后才会运行。
-要更改其中一个，请修改它的文件：不是你亲自合并的更改会在自动化页面上等待“**应用**”。
+要更改其中一个，请修改它的文件：不是 Infinitary 合并的更改会在自动化页面上等待“**应用**”。
 示例、所有计划类型及其限制，请参阅[项目文件](/zh-hans/project-files/#automations)。
 
 ## Infinitary 关闭时 {#when-infinitary-is-closed}

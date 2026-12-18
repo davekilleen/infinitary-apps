@@ -1,8 +1,10 @@
 /**
  * In a project that lives only on the computer, a project file change the
- * captain's merge click lands takes effect at the next read, and one landed
- * any other way waits for Apply (INF-14971; docs/project-files.md, "Which
- * text runs").
+ * app lands takes effect at the next read, whether the captain's merge
+ * click or the app on its own sent the land (INF-14971; INF-14974, the
+ * captain's words: "Autonomy merges should count the same as merges I
+ * clicked myself"), and one that reached the default branch outside the
+ * app waits for Apply (docs/project-files.md, "Which text runs").
  *
  * Real git, the real local land (`WorkspaceService.landTaskWork`), the
  * facts a settle records for it (`localLandFacts`), the task record's
@@ -192,7 +194,7 @@ function branchShapes(): boolean[][] {
 }
 
 describe("a local land's project file changes", () => {
-  it("take effect at the next read only when the captain's click landed every commit that changed the file, over every case up to two commits", {
+  it("take effect at the next read only when the app landed every commit that changed the file, whoever sent the land, over every case up to two commits", {
     timeout: 120_000,
   }, async () => {
     const shapes = branchShapes();
@@ -226,7 +228,9 @@ describe("a local land's project file changes", () => {
             await land(tasks, "tides", dir, "inf/tides", byCaptain, true);
             await read();
 
-            const applies = byCaptain && (state === "unmoved" || state === "moved");
+            // The land's sender changes nothing: only a commit that reached
+            // the default branch outside the app holds the change back.
+            const applies = state === "unmoved" || state === "moved";
             const expected = `${applies ? scope : BASE_SCOPE} / ${applies ? "nothing waits" : `waits at ${git(dir, "rev-parse", "main")}`}`;
             const pending = view().fileSettings?.pending?.commit;
             const seen = `${view().scope} / ${pending ? `waits at ${pending}` : "nothing waits"}`;
@@ -238,7 +242,7 @@ describe("a local land's project file changes", () => {
     expect(cases).toBe(4 * 4 * 2 * 2);
   });
 
-  it("take effect after each land of a change kept open only while every land so far was the captain's, over every sequence of up to three lands", {
+  it("take effect after each land of a change kept open, whoever sent each land, over every sequence of up to three lands", {
     timeout: 45_000,
   }, async () => {
     let cases = 0;
@@ -255,16 +259,11 @@ describe("a local land's project file changes", () => {
           git(dir, "checkout", "-q", "main");
           await land(tasks, "tides", dir, "inf/tides", byCaptain, i === clicks.length - 1);
           await read();
-          // A land that was not the captain's leaves its commit waiting for
-          // Apply, and a later land by the captain's click does not approve that commit.
-          const firstOther = clicks.slice(0, i + 1).indexOf(false);
-          const expected =
-            firstOther === -1 ? scopes[i] : firstOther === 0 ? BASE_SCOPE : scopes[firstOther - 1];
+          // Each land takes effect at once, so a later land never inherits
+          // an earlier one's waiting change.
           const name = `${clicks.map((click) => (click ? "captain" : "not")).join(", ")}, after land ${i}`;
-          expect(view().scope, name).toBe(expected);
-          expect(view().fileSettings?.pending?.commit, name).toBe(
-            firstOther === -1 ? undefined : git(dir, "rev-parse", "main"),
-          );
+          expect(view().scope, name).toBe(scopes[i]);
+          expect(view().fileSettings?.pending?.commit, name).toBeUndefined();
         }
         for (const cleanup of cleanups.splice(0)) cleanup();
         cases++;

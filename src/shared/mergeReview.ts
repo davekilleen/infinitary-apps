@@ -99,9 +99,11 @@ export type MergeReview = {
   at: number;
   /**
    * Set once a merge of this review is confirmed, so a repeat sends nothing;
-   * `by` names the captain when their own click sent it.
+   * `by` names the captain when their own click sent it, and `approved`
+   * marks a merge the app sent, by that click or on its own, as against
+   * one it found already merged.
    */
-  receipt?: { head: string; sha?: string; at: number; by?: "captain" };
+  receipt?: { head: string; sha?: string; at: number; by?: "captain"; approved?: true };
 };
 
 /** How many reviews a task keeps. Older ones drop; a receipt stays findable until then. */

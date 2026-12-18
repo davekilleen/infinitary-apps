@@ -1,11 +1,14 @@
 /**
- * Whose land a local merge's receipt names: only a land the captain's merge
- * card click sent counts as the captain's merge, so its project file
- * changes take effect without Apply (INF-14971; docs/project-files.md,
- * "Which text runs"). A project that lives only on the computer, its task's
- * branch two commits ahead, landed through the real settle over real git:
- * by the captain's merge card press, by the app under the project's
- * autonomy, and by the first mate's own settle.
+ * Whose land a local merge's receipt names, and that every land the app
+ * makes counts as the captain's merge for project files: only a land the
+ * captain's merge card click sent names him (INF-14971), and the app's land
+ * under autonomy and the first mate's count the same as his click
+ * (INF-14974, the captain's words: "Autonomy merges should count the same as
+ * merges I clicked myself"; docs/project-files.md, "Which text runs"). A
+ * project that lives only on the computer, its task's branch two commits
+ * ahead, landed through the real settle over real git: by the captain's
+ * merge card press, by the app under the project's autonomy, and by the
+ * first mate's own settle.
  */
 import { execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -101,7 +104,7 @@ describe("a local land's receipt", () => {
         lab.h.supervisor.settling.settle.settleTaskDetailed(lab.taskId, "land"),
     },
   ])(
-    "names every commit $who landed, and the captain only for the captain's own press",
+    "counts every commit $who landed as the captain's, and names him only for his own press",
     async ({ autonomy, clicked, land }) => {
       const lab = await twoCommitsAhead(autonomy);
 
@@ -113,9 +116,7 @@ describe("a local land's receipt", () => {
       const receipt = changes.find((change) => change.taskId === lab.taskId)?.receipt;
       expect(receipt).toMatchObject({ outcome: "merged", sha: lab.head, from: lab.from });
       expect(receipt?.by).toBe(clicked ? "captain" : undefined);
-      expect(captainMergeCommits(changes, lab.repoId)).toEqual(
-        clicked ? [{ sha: lab.head, from: lab.from }] : [],
-      );
+      expect(captainMergeCommits(changes, lab.repoId)).toEqual([{ sha: lab.head, from: lab.from }]);
     },
   );
 });

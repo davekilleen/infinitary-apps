@@ -87,7 +87,7 @@ A repeating automation your first mate makes on its own waits as a draft until y
 A project can keep automations beside its code, in a `.infinitary` folder at the top of its repository.
 Each automation is two files in `.infinitary/rules`: a `.json` file with its name and when it runs, and a `.md` file with its prompt.
 Infinitary reads them from the project's default branch and lists them here as drafts, which run only once you turn them on.
-To change one, change its files: a change you did not merge yourself waits for **Apply** on the automation's page.
+To change one, change its files: a change Infinitary did not merge waits for **Apply** on the automation's page.
 See [Project files](/project-files/#automations) for an example, every schedule and its limits.
 
 ## When Infinitary is closed

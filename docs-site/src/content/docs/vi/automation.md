@@ -13,7 +13,7 @@ source:
   "#pause-change-or-delete":
     "efd7220e4a5e77e2"
   "#automations-from-a-projects-files":
-    "ae4b4e5a2b0796f5"
+    "b5be092a38a745e0"
   "#when-infinitary-is-closed":
     "75c517d6a88b9a2d"
   "#history":
@@ -114,7 +114,7 @@ Một tự động hóa lặp lại do thuyền phó tự tạo sẽ chờ dư�
 Một dự án có thể giữ các tự động hóa bên cạnh mã của nó, trong thư mục `.infinitary` ở cấp trên cùng của kho lưu trữ.
 Mỗi tự động hóa là hai tệp trong `.infinitary/rules`: một tệp `.json` chứa tên và thời điểm chạy, và một tệp `.md` chứa yêu cầu của nó.
 Infinitary đọc chúng từ nhánh mặc định của dự án và liệt kê chúng ở đây dưới dạng bản nháp, chỉ chạy khi bạn bật chúng.
-Để thay đổi một tự động hóa, hãy thay đổi các tệp của nó: một thay đổi không do chính bạn gộp sẽ chờ **Áp dụng** trên trang của tự động hóa.
+Để thay đổi một tự động hóa, hãy thay đổi các tệp của nó: một thay đổi không do Infinitary gộp sẽ chờ **Áp dụng** trên trang của tự động hóa.
 Xem [Tệp của dự án](/vi/project-files/#automations) để có một ví dụ, mọi loại lịch và các giới hạn của chúng.
 
 ## Khi Infinitary đang đóng {#when-infinitary-is-closed}

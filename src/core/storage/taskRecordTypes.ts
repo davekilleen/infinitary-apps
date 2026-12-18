@@ -696,10 +696,11 @@ export type TaskDelivery = {
    */
   landedFrom?: string;
   /**
-   * Set when the captain's own merge card click sent a local land, so the
-   * project's file changes it brought take effect without Apply
-   * (docs/project-files.md, "Which text runs"). The app's land under
-   * autonomy or a direction, and the first mate's, leave it out.
+   * Set when the captain's own merge card click sent a local land, which
+   * the change receipt names as his (`ChangeReceipt.by`). The app's land
+   * under autonomy or a direction, and the first mate's, leave it out;
+   * project files count each of them as his too (docs/project-files.md,
+   * "Which text runs").
    */
   landedBy?: "captain";
   /** Receipt of a merge this app sent under a direction. Evidence only; never read by the merge gate. */

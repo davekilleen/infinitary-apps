@@ -26,8 +26,8 @@ import { commitsLanded, commitsTouching, readProjectFolder } from "./readFolder"
  * What a rule runs is text the captain approved: a new rule arrives turned
  * off, a rule that is off follows its file, and a rule that is on takes new
  * text only when every commit that changed its two files landed through a
- * merge the captain clicked. Anything else waits for the captain's Apply,
- * and the rule runs its last applied text meanwhile. A faulty file holds
+ * merge that counts as the captain's. Anything else waits for the captain's
+ * Apply, and the rule runs its last applied text meanwhile. A faulty file holds
  * back only what it declares, keeps its last applied version, and the
  * first mate hears once per commit.
  */
@@ -48,7 +48,7 @@ export type ProjectFileRulesOptions = {
    * brings it up to date with where the project lives, as before a run.
    */
   head: (repoDir: string, fetch: boolean) => Promise<string>;
-  /** The merges the captain clicked onto the repository's default branch, as receipts name them. */
+  /** The merges that count as the captain's on the repository's default branch, as receipts name them. */
   captainMerges: (repoId: string) => readonly CaptainMerge[];
   /** Wakes the first mate (the faults wake, once per commit). */
   notify: (wake: TypedWake) => void;
@@ -355,8 +355,8 @@ export class ProjectFileRules {
   /**
    * Which settings a read at `head` applies (docs/project-files.md, "Which
    * settings apply"), by the rules' own rule: a change every commit of which
-   * since the applied one landed through a merge the captain clicked applies
-   * now, and any other waits for Apply, returned here. A first read applies
+   * since the applied one landed through a merge that counts as the
+   * captain's applies now, and any other waits for Apply, returned here. A first read applies
    * a file that sets nothing and holds one that sets something, since no
    * merge of the captain's brought it. Settings a fault holds back keep what
    * they last applied, and nothing waits.
@@ -395,8 +395,9 @@ export class ProjectFileRules {
 
   /**
    * Whether every commit that changed a rule's or the settings' files since
-   * the version applied, `from`, landed through a merge the captain clicked. A default branch that
-   * no longer holds the applied commit approves nothing.
+   * the version applied, `from`, landed through a merge that counts as the
+   * captain's. A default branch that no longer holds the applied commit
+   * approves nothing.
    */
   private async approvedChange(
     repoDir: string,

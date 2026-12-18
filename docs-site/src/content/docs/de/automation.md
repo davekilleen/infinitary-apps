@@ -13,7 +13,7 @@ source:
   "#pause-change-or-delete":
     "efd7220e4a5e77e2"
   "#automations-from-a-projects-files":
-    "ae4b4e5a2b0796f5"
+    "b5be092a38a745e0"
   "#when-infinitary-is-closed":
     "75c517d6a88b9a2d"
   "#history":
@@ -114,7 +114,7 @@ Eine sich wiederholende Automatisierung, die dein erster Offizier von sich aus e
 Ein Projekt kann Automatisierungen neben seinem Code aufbewahren, in einem Ordner `.infinitary` ganz oben in seinem Repository.
 Jede Automatisierung besteht aus zwei Dateien in `.infinitary/rules`: einer `.json`-Datei mit ihrem Namen und wann sie läuft, und einer `.md`-Datei mit ihrer Nachricht.
 Infinitary liest sie aus dem Standard-Branch des Projekts und zeigt sie hier als Entwürfe, die erst laufen, wenn du sie einschaltest.
-Um eine zu ändern, änderst du ihre Dateien: Eine Änderung, die du nicht selbst zusammengeführt hast, wartet auf der Seite der Automatisierung auf **Übernehmen**.
+Um eine zu ändern, änderst du ihre Dateien: Eine Änderung, die Infinitary nicht zusammengeführt hat, wartet auf der Seite der Automatisierung auf **Übernehmen**.
 Unter [Projektdateien](/de/project-files/#automations) findest du ein Beispiel, jeden Zeitplan und seine Grenzen.
 
 ## Wenn Infinitary geschlossen ist {#when-infinitary-is-closed}

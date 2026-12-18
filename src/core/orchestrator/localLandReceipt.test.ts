@@ -1,7 +1,8 @@
 /**
- * Which local lands count as the captain's merge for project files: only
- * one the captain's merge card click sent (INF-14971; docs/project-files.md,
- * "Which text runs").
+ * Which local lands name the captain as their sender on the change receipt:
+ * only one the captain's merge card click sent (INF-14971). Project files
+ * count every land as his whoever sent it (INF-14974), so this decides only
+ * whose the receipt says the merge was.
  *
  * A bounded check over every case: each actor a land can run as, with and
  * without a direction behind it, and each intent a quit could have kept

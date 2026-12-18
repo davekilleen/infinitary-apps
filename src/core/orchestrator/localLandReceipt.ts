@@ -3,14 +3,14 @@ import type { LocalLanding } from "../workspace/localLand";
 import type { MergeActor } from "./settleRefusals";
 
 /**
- * Whether a local land is the captain's own merge card click, which lets
- * the project file changes it brings take effect without Apply
- * (docs/project-files.md, "Which text runs"). The app's land under
+ * Whether a local land is the captain's own merge card click, which its
+ * change receipt names as his (`ChangeReceipt.by`). The app's land under
  * autonomy or a direction is not, nor is the first mate's, even on the
- * captain's recorded words. A quit can interrupt the first mate's land while it
- * waits for its crewmate's turn, and it resumes in the captain's name
- * (`SettleService.resumePendingSettles`), so the kept intent's own actor
- * decides then.
+ * captain's recorded words; project files count each of them as his all
+ * the same (docs/project-files.md, "Which text runs"). A quit can
+ * interrupt the first mate's land while it waits for its crewmate's turn,
+ * and it resumes in the captain's name (`SettleService.resumePendingSettles`),
+ * so the kept intent's own actor decides then.
  */
 export function landClickedByCaptain(
   actor: MergeActor,

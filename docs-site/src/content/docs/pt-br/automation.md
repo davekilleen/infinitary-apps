@@ -13,7 +13,7 @@ source:
   "#pause-change-or-delete":
     "efd7220e4a5e77e2"
   "#automations-from-a-projects-files":
-    "ae4b4e5a2b0796f5"
+    "b5be092a38a745e0"
   "#when-infinitary-is-closed":
     "75c517d6a88b9a2d"
   "#history":
@@ -114,7 +114,7 @@ Uma automação que se repete e que o seu imediato cria por conta própria esper
 Um projeto pode guardar automações ao lado do código, numa pasta `.infinitary` na raiz do repositório.
 Cada automação são dois arquivos em `.infinitary/rules`: um arquivo `.json` com o nome e quando ela roda, e um arquivo `.md` com a mensagem.
 O Infinitary os lê do branch padrão do projeto e os lista aqui como rascunhos, que só rodam depois que você os ativa.
-Para mudar uma, mude os arquivos dela: uma mudança que você não mesclou espera por **Aplicar** na página da automação.
+Para mudar uma, mude os arquivos dela: uma mudança que o Infinitary não mesclou espera por **Aplicar** na página da automação.
 Veja [Arquivos do projeto](/pt-br/project-files/#automations) para um exemplo, todos os horários e os seus limites.
 
 ## Quando o Infinitary está fechado {#when-infinitary-is-closed}

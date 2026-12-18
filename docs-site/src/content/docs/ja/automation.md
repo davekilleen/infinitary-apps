@@ -13,7 +13,7 @@ source:
   "#pause-change-or-delete":
     "efd7220e4a5e77e2"
   "#automations-from-a-projects-files":
-    "ae4b4e5a2b0796f5"
+    "b5be092a38a745e0"
   "#when-infinitary-is-closed":
     "75c517d6a88b9a2d"
   "#history":
@@ -114,7 +114,7 @@ description: スケジュールどおり、または何かが起きたときに�
 プロジェクトは、リポジトリのいちばん上にある `.infinitary` フォルダーに、コードと一緒に自動化を置いておけます。
 自動化はそれぞれ `.infinitary/rules` の中の 2 つのファイルです。名前と実行するタイミングを書いた `.json` ファイルと、メッセージを書いた `.md` ファイルです。
 Infinitary はそれをプロジェクトのデフォルトブランチから読み、ここに下書きとして表示します。下書きは、あなたがオンにするまで実行されません。
-変更するにはファイルを変更します。自分でマージしていない変更は、自動化のページで**適用**を待ちます。
+変更するにはファイルを変更します。Infinitary がマージしていない変更は、自動化のページで**適用**を待ちます。
 例、すべてのスケジュール、その上限については、[プロジェクトのファイル](/ja/project-files/#automations)を参照してください。
 
 ## Infinitary が閉じているとき {#when-infinitary-is-closed}

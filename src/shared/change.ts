@@ -130,12 +130,19 @@ export const changeReceiptSchema = z.object({
   head: z.string().optional(),
   sha: z.string().optional(),
   /**
-   * For a local land, the commit its branch stood at before it: the land
-   * brought in every commit from here to `sha`, which for a fast-forward
-   * is more than `sha` alone.
+   * For a local land or a plain Git host's push, the commit the default
+   * branch stood at before it: the merge brought in every commit from here
+   * to `sha`, which for a fast-forward is more than `sha` alone.
    */
   from: z.string().optional(),
   by: z.literal("captain").optional(),
+  /**
+   * Set when the app made the merge: the captain's click or words, the
+   * project's autonomy or a standing direction. Project files read every
+   * such merge as the captain's (docs/project-files.md, "Which text runs");
+   * a merge made outside the app has none.
+   */
+  approved: z.literal(true).optional(),
   at: z.number().nullable(),
 });
 export type ChangeReceipt = z.infer<typeof changeReceiptSchema>;

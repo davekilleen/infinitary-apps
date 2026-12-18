@@ -13,7 +13,7 @@ source:
   "#pause-change-or-delete":
     "efd7220e4a5e77e2"
   "#automations-from-a-projects-files":
-    "ae4b4e5a2b0796f5"
+    "b5be092a38a745e0"
   "#when-infinitary-is-closed":
     "75c517d6a88b9a2d"
   "#history":
@@ -114,7 +114,7 @@ description: 給大副一段會依排程或在某件事發生時執行的提示�
 專案可以把自動化和程式碼放在一起，放在存放庫最上層的 `.infinitary` 資料夾裡。
 每個自動化是 `.infinitary/rules` 裡的兩個檔案：一個寫著名稱和執行時間的 `.json` 檔案，一個寫著提示詞的 `.md` 檔案。
 Infinitary 從專案的預設分支讀取它們，並在這裡以草稿列出，只有你開啟後才會執行。
-要變更其中一個，請修改它的檔案：不是你親自合併的變更會在自動化頁面上等待 **套用**。
+要變更其中一個，請修改它的檔案：不是 Infinitary 合併的變更會在自動化頁面上等待 **套用**。
 範例、所有排程類型及其限制，請看 [專案檔案](/zh-hant/project-files/#automations)。
 
 ## Infinitary 關閉時 {#when-infinitary-is-closed}

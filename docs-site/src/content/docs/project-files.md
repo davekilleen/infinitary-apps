@@ -99,9 +99,9 @@ To delete it, remove both files from the default branch.
 
 ## When a change takes effect
 
-- A change you merged yourself, by clicking its merge card, takes effect once it is on the default branch.
+- A change Infinitary merged takes effect once it is on the default branch, whether you clicked its merge card or it merged on its own, as your project's settings or a direction allow.
   If it reaches the default branch from your working branch in one squashed commit, it waits for **Apply** instead.
-- Any other change waits, such as one merged by someone else or without asking you, or pushed straight to the default branch.
+- Any other change waits, such as one merged by someone else outside Infinitary, or pushed straight to the default branch.
   The project's page, or the automation's page, shows **Before**, **After** and **Apply**, and keeps what you approved until you choose **Apply**.
 - When you add a repository whose folder already sets something, its settings wait for **Apply** and its automations arrive as drafts.
 

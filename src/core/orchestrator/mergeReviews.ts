@@ -419,14 +419,16 @@ export class MergeReviews {
 
   /**
    * The merge a review made, stored on it at the head it merged; answers the
-   * receipt. Every route a review merges by ends here.
+   * receipt. Every route a review merges by ends here. `by` is who sent a
+   * merge the app made, the captain's click or the app on its own, and is
+   * left out for one found already merged.
    */
   private storeReviewReceipt(
     taskId: string,
     reviewId: string,
     head: string,
     sha?: string,
-    by?: "captain",
+    by?: "captain" | "app",
   ): { head: string; sha?: string } {
     const receipt = { head, ...(sha ? { sha } : {}) };
     const record = this.options.tasks.get(taskId);
@@ -441,7 +443,8 @@ export class MergeReviews {
                 head: receipt.head,
                 ...(receipt.sha ? { sha: receipt.sha } : {}),
                 at: this.context.now(),
-                ...(by ? { by } : {}),
+                ...(by === "captain" ? { by } : {}),
+                ...(by ? { approved: true as const } : {}),
               },
             }
           : item,
@@ -855,6 +858,7 @@ export class MergeReviews {
           review.id,
           guard?.head ?? review.headSha,
           batched.receipt?.sha,
+          "app",
         ),
       };
     if (batched) return batched;
@@ -950,7 +954,7 @@ export class MergeReviews {
           review.id,
           newer ?? candidate.headSha,
           sha,
-          guard?.unattended ? undefined : "captain",
+          guard?.unattended ? "app" : "captain",
         ),
       };
     };

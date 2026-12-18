@@ -618,6 +618,46 @@ describe("reviewed contributor changes", () => {
     expect(forks[0]?.receipt?.outcome).toBe("merged");
     expect(at.tasks.changeFor(at.task.id)?.receipt).toBeNull();
   });
+
+  // Intent: INF-14974, the captain's words "Autonomy merges should count the
+  // same as merges I clicked myself": a reviewed pull request the app merges
+  // on its own counts for project files as his click's merge does, and only
+  // the click names him; one already merged on the host counts as neither.
+  it.each([
+    { who: "the captain's click", guard: undefined, by: "captain", approved: true },
+    {
+      who: "the app on its own",
+      guard: { unattended: true, beforeDispatch: () => undefined },
+      by: undefined,
+      approved: true,
+    },
+    { who: "nobody: merged on the host", guard: undefined, by: undefined, approved: undefined },
+  ])("marks a review merge $who sent as the app's", async ({ guard, by, approved }) => {
+    const at = await onGitHub({ delivery_ask: "queue-pr" });
+    at.host.pull = openPull({ headRepo: "contributor/y" });
+    const review = await at.prepare();
+    if (approved === undefined)
+      at.host.pull = openPull({
+        headRepo: "contributor/y",
+        state: "closed",
+        merged: true,
+        mergedSha: MERGED,
+      });
+    const outcome = await at.service.reviews.mergeReview(
+      at.task.id,
+      review.id,
+      guard && { ...guard, head: HEAD, prNumber: review.number },
+    );
+    expect(outcome, outcome.text).toMatchObject({ ok: true });
+    const stored = at.reviews().find((item) => item.id === review.id)?.receipt;
+    expect(stored?.by).toBe(by);
+    expect(stored?.approved).toBe(approved);
+    const fork = at.tasks
+      .changesFor(at.task.id)
+      .find((change) => change.handle?.number === review.number);
+    expect(fork?.receipt).toMatchObject({ outcome: "merged" });
+    expect(fork?.receipt?.approved).toBe(approved);
+  });
 });
 
 describe("check_change's own-pull absence declaration and its declarations (INF-1955, FI3-304)", () => {
