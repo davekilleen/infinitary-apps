@@ -32,6 +32,7 @@ import { renderDirections } from "../knowledge/directions";
 import { KnowledgeService } from "../knowledge/knowledgeService";
 import { crewmateHandoverDir } from "../paths";
 import type { CrewMachines } from "../placed/crewMachines";
+import { timeZoneFact } from "../prompts/timeZone";
 import { keepHandoverFiles } from "../tasks/handoverFiles";
 
 fakeCrewTimersEachTest();
@@ -486,7 +487,8 @@ describe("the captain's time zone, as a crewmate's turns carry it", () => {
     // The clock moves only seconds across it, so no other wait comes due.
     vi.setSystemTime(Date.parse("2026-11-01T08:59:50Z"));
     const crewmate = fakeCrewmate();
-    const h = setup(crewmate);
+    // As the home passes it (`startHomeCrew`).
+    const h = setup(crewmate, { captainTimeZone: (at) => timeZoneFact(at) });
     const { taskId } = await h.supervisor.intake.commission({
       title: "Fix the meter",
       intent: intentOf("Make the press meter count every press."),

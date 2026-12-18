@@ -39,6 +39,7 @@ import type { PlacedSessions } from "../placed/placedSessions";
 import { captainWords } from "../policy/actionGateService";
 import { taskPolicy } from "../policy/computerPolicies";
 import type { ProgramQuestions } from "../program/programQuestions";
+import { timeZoneFact } from "../prompts/timeZone";
 import type { HomeQuota } from "../quota/homeQuota";
 import type { QuotaService } from "../quota/quotaService";
 import type { RecordReader } from "../recordReads/recordReader";
@@ -286,6 +287,7 @@ export function startHomeCrew({
   });
   const supervisor: CrewSupervisor = new CrewSupervisor({
     captainPlaces,
+    captainTimeZone: (at) => timeZoneFact(at),
     fileRules: (repoId) => later.fileRules(repoId),
     commitName: (cwd, taskId) => {
       const task = tasks.get(taskId);

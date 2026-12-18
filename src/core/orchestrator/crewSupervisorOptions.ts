@@ -313,6 +313,13 @@ export type CrewSupervisorOptions = {
    */
   captainPlaces?: import("../devices/captainPlaces").CaptainPlaceReads;
   /**
+   * The captain's time zone with the offset in force at `at`
+   * (`timeZoneFact`), which a crewmate's turns name for the time rule
+   * (FI3-1006, `timeZoneNoteFor`). The home passes this computer's own zone;
+   * absent, no turn names one.
+   */
+  captainTimeZone?: (at: number) => string;
+  /**
    * The reader check (docs/card-authoring.md, "The reader check"): asked
    * about a crewmate's own card once it is up, its answer added to the
    * emit_card answer as facts. `on` is read before anything waits, so a

@@ -284,6 +284,10 @@ test("a crewmate's follow-up is its own task, not a child, and the Firstmate hea
     expect(brief).not.toContain("Delivery: ");
     // The focused brief tests own the wording; this proves the answer guidance reached the model.
     expect(brief).toContain(renderAnswerShapeSection());
+    // FI3-1006's time rule reads the captain's zone from the first turn, not
+    // the stamped prompt, and only the app's own home wiring passes it there
+    // (`startHomeCrew`).
+    expect(brief).toMatch(/The captain's local time zone is \S+ \(UTC[+-]\d{2}:\d{2}\)\./);
 
     // The tools agree with the brief: the change that filed it could open a
     // pull request, the answer cannot, and both can still read checks.

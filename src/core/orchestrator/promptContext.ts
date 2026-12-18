@@ -8,7 +8,6 @@ import {
   crewmateTimeZoneNote,
 } from "../pi/piResources";
 import { promptOrderArgs } from "../placed/placedSession";
-import { timeZoneFact } from "../prompts/timeZone";
 import { SESSION_COMPACTION, summaryCompaction } from "../session/compaction";
 import { LOCAL_MACHINE_ID, type SessionCompaction } from "../session/session";
 import { INBOX_ATTEMPT_MAX } from "../storage/inboxStore";
@@ -316,15 +315,17 @@ export function computersNoteFor(
  * as a turn of `task` carries it: only when its conversation does not hold
  * this very line - its first turn, a new conversation, a fold, a copy it
  * never read, or a zone or offset that changed, as at a daylight saving
- * shift. The zone is this computer's, which keeps the record, whichever
- * computer runs the task.
+ * shift. The zone is the one the home passes (`captainTimeZone`), its own,
+ * whichever computer runs the task.
  */
 export function timeZoneNoteFor(
   core: CrewCore,
   taskId: string,
   task: TaskRuntime | undefined,
 ): string | undefined {
-  const block = crewmateTimeZoneNote(timeZoneFact(core.now()));
+  const zone = core.options.captainTimeZone?.(core.now());
+  if (zone === undefined) return undefined;
+  const block = crewmateTimeZoneNote(zone);
   return servesDirections(
     task?.heldTimeZone,
     task?.session?.sessionId,
