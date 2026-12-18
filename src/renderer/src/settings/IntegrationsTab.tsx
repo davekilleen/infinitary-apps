@@ -14,7 +14,6 @@ import {
   INTEGRATIONS_SIGN_IN_HOST,
   INTEGRATIONS_WORDS,
   type IntegrationActionView,
-  type IntegrationClientView,
   type IntegrationDoorView,
   type IntegrationKind,
   type IntegrationMcpAdd,
@@ -23,7 +22,6 @@ import {
   type IntegrationRule,
   type IntegrationSettingsPatch,
   type IntegrationSignInConsent,
-  type IntegrationSignInTarget,
   type IntegrationsView,
   type IntegrationView,
   integrationRenameWords,
@@ -56,6 +54,14 @@ import { appReadExecutor } from "../plugins/reads/appExecutor";
 import { DeviceForgeRows } from "./DeviceForgeRows";
 import { ForgeSignInStep, HostChip, plusIcon, useForgeHostSignIn } from "./ForgeSection";
 import { GoogleClientSetup, googleClientState, useGoogleReturnCheck } from "./GoogleClientSetup";
+import {
+  FIRST_GOOGLE,
+  GOOGLE_ADD,
+  type GoogleAt,
+  GoogleOtherAccount,
+  GoogleRemoveConfirm,
+  needsSetup,
+} from "./GoogleRowAsides";
 import { ActionPlaceKept, ActionPlaces, DirectionYeses, TaskYeses } from "./IntegrationPlaces";
 import { ActionRule, AskerLine } from "./IntegrationRule";
 import { McpAddForm, type McpFormWait, McpSignInWait, takeMcpFormAttempt } from "./McpAddForm";
@@ -117,19 +123,6 @@ import "./forges.css";
 
 const EMPTY: IntegrationsView = { integrations: [], addable: [] };
 
-/** Where Google's setup, notice and page open, and the account the home is sent (`IntegrationSignInTarget`). */
-type GoogleAt = { place: string | null; target?: IntegrationSignInTarget };
-/** The next Google account, sent as no target, which every home reads the same. */
-const GOOGLE_ADD: GoogleAt = { place: null };
-/** The first Google account's row id, which an older home's only row has too. */
-const FIRST_GOOGLE = "google";
-
-/**
- * Google signs in only as the person's own client: with none kept, or one
- * Google refused, its sign-in is the setup, which goes on to the notice.
- */
-const needsSetup = (client: IntegrationClientView | undefined) =>
-  client !== undefined && ((!client.kept && !client.runClient) || client.refused !== undefined);
 const NO_FORGES: ForgesView = { signIns: [], hosts: [], flow: null, ended: null };
 
 const NO_PLACES: IntegrationPlacesView = { places: [], tasks: [] };
@@ -842,58 +835,14 @@ export function IntegrationsTab() {
           </p>
         )}
         {removing === integration.id && (
-          <div
-            className="fm-connect-aside fm-forges-aside"
-            data-integration-remove={integration.id}
-          >
-            <p className="fm-integrations-notice-lead">
-              {m.integrationsGoogleRemoveOthers({
-                account: integration.account ?? integration.name,
-              })}
-            </p>
-            <div className="fm-forges-aside-actions">
-              <Button variant="danger" size="sm" onClick={() => remove(integration)}>
-                {m.settingsIntegrationsSignOutRemove()}
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                autoFocus
-                onClick={() => {
-                  setRemoving(null);
-                  document
-                    .querySelector<HTMLElement>(
-                      `[data-integration-toggle="${CSS.escape(integration.id)}"]`,
-                    )
-                    ?.focus();
-                }}
-              >
-                {m.integrationsGoogleRemoveCancel()}
-              </Button>
-            </div>
-          </div>
+          <GoogleRemoveConfirm
+            integration={integration}
+            onRemove={() => remove(integration)}
+            onCancel={() => setRemoving(null)}
+          />
         )}
         {other && (
-          <div
-            className="fm-connect-aside fm-forges-aside"
-            role="status"
-            data-integration-other-account={integration.id}
-          >
-            <p className="fm-integrations-notice-lead">
-              {m.integrationsGoogleOtherAccountLead({
-                account: other.account,
-                row: integration.account ?? integration.name,
-              })}
-            </p>
-            <div className="fm-forges-aside-actions">
-              <Button variant="secondary" size="sm" onClick={() => answerOther(true)}>
-                {m.integrationsGoogleOtherAccountAdd({ account: other.account })}
-              </Button>
-              <Button variant="ghost" size="sm" onClick={() => answerOther(false)}>
-                {m.integrationsGoogleOtherAccountNotNow()}
-              </Button>
-            </div>
-          </div>
+          <GoogleOtherAccount integration={integration} other={other} onAnswer={answerOther} />
         )}
         {open === integration.id &&
           editing?.id === integration.id &&
