@@ -62492,6 +62492,10 @@
                       "type": "string",
                       "minLength": 1,
                       "maxLength": 64
+                    },
+                    "outOfCredits": {
+                      "type": "boolean",
+                      "const": true
                     }
                   },
                   "required": [

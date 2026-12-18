@@ -85778,6 +85778,73 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Signed in to ${name}.`;
   }
+  function integrationsGoogleAccountGone() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لم يعد حساب Google هذا متصلًا.`;
+      case "de":
+        return `Dieses Google-Konto ist nicht mehr verbunden.`;
+      case "es":
+        return `Esa cuenta de Google ya no está conectada.`;
+      case "fr":
+        return `Ce compte Google n'est plus connecté.`;
+      case "ja":
+        return `その Google アカウントは接続されていません。`;
+      case "ko":
+        return `해당 Google 계정은 더 이상 연결되어 있지 않습니다.`;
+      case "pl":
+        return `To konto Google nie jest już połączone.`;
+      case "pt-BR":
+        return `Essa conta do Google não está mais conectada.`;
+      case "ru":
+        return `Этот аккаунт Google больше не подключён.`;
+      case "vi":
+        return `Tài khoản Google đó không còn được kết nối.`;
+      case "zh-Hans":
+        return `该 Google 账号已不再连接。`;
+      case "zh-Hant":
+        return `該 Google 帳號已不再連線。`;
+      case "en-XA":
+        return `[Ţĥáţ Ĝööĝļé áççöûñţ îš ñö ļöñĝéŕ çöññéçţéð. ~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮That Google account is no longer connected.‬`;
+    }
+    return `That Google account is no longer connected.`;
+  }
+  function integrationsGoogleAccountTaken(input2) {
+    const account = input2.account;
+    switch (currentLanguage()) {
+      case "ar":
+        return `${account} متصل بالفعل. في صفحة Google، اختر الحساب الذي تريد إضافته.`;
+      case "de":
+        return `${account} ist bereits verbunden. Wähle auf der Google-Seite das Konto, das du hinzufügen möchtest.`;
+      case "es":
+        return `${account} ya está conectada. En la página de Google, elige la cuenta que quieres añadir.`;
+      case "fr":
+        return `${account} est déjà connecté. Sur la page de Google, choisissez le compte à ajouter.`;
+      case "ja":
+        return `${account} はすでに接続されています。Google のページで追加したいアカウントを選んでください。`;
+      case "ko":
+        return `${account}은(는) 이미 연결되어 있습니다. Google 페이지에서 추가할 계정을 선택하세요.`;
+      case "pl":
+        return `${account} jest już połączone. Na stronie Google wybierz konto, które chcesz dodać.`;
+      case "pt-BR":
+        return `${account} já está conectada. Na página do Google, escolha a conta que você quer adicionar.`;
+      case "ru":
+        return `${account} уже подключён. На странице Google выберите аккаунт, который хотите добавить.`;
+      case "vi":
+        return `${account} đã được kết nối. Trên trang của Google, hãy chọn tài khoản bạn muốn thêm.`;
+      case "zh-Hans":
+        return `${account} 已连接。请在 Google 页面上选择你要添加的账号。`;
+      case "zh-Hant":
+        return `${account} 已連線。請在 Google 頁面上選擇你要新增的帳號。`;
+      case "en-XA":
+        return `[${account} îš áļŕéáðý çöññéçţéð. Öñ Ĝööĝļé'š þáĝé, çĥööšé ţĥé áççöûñţ ýöû ŵáñţ ţö áðð. ~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${account}‮ is already connected. On Google's page, choose the account you want to add.‬`;
+    }
+    return `${account} is already connected. On Google's page, choose the account you want to add.`;
+  }
   function integrationsGoogleAgentOn() {
     switch (currentLanguage()) {
       case "ar":
@@ -86327,6 +86394,208 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Open Google Cloud‬`;
     }
     return `Open Google Cloud`;
+  }
+  function integrationsGoogleOtherAccountAdd(input2) {
+    const account = input2.account;
+    switch (currentLanguage()) {
+      case "ar":
+        return `إضافة ${account}`;
+      case "de":
+        return `${account} hinzufügen`;
+      case "es":
+        return `Añadir ${account}`;
+      case "fr":
+        return `Ajouter ${account}`;
+      case "ja":
+        return `${account} を追加`;
+      case "ko":
+        return `${account} 추가`;
+      case "pl":
+        return `Dodaj ${account}`;
+      case "pt-BR":
+        return `Adicionar ${account}`;
+      case "ru":
+        return `Добавить ${account}`;
+      case "vi":
+        return `Thêm ${account}`;
+      case "zh-Hans":
+        return `添加 ${account}`;
+      case "zh-Hant":
+        return `新增 ${account}`;
+      case "en-XA":
+        return `[Åðð ${account} ~~]`;
+      case "ar-XB":
+        return `‮Add ‬${account}`;
+    }
+    return `Add ${account}`;
+  }
+  function integrationsGoogleOtherAccountGone() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `انتهى تسجيل الدخول هذا. سجّل الدخول مرة أخرى لإضافة الحساب.`;
+      case "de":
+        return `Diese Anmeldung ist abgelaufen. Melde dich erneut an, um das Konto hinzuzufügen.`;
+      case "es":
+        return `Ese inicio de sesión ha terminado. Vuelve a iniciar sesión para añadir la cuenta.`;
+      case "fr":
+        return `Cette connexion a expiré. Connectez-vous à nouveau pour ajouter le compte.`;
+      case "ja":
+        return `そのサインインは終了しました。アカウントを追加するにはもう一度サインインしてください。`;
+      case "ko":
+        return `해당 로그인이 만료되었습니다. 계정을 추가하려면 다시 로그인하세요.`;
+      case "pl":
+        return `To logowanie wygasło. Zaloguj się ponownie, aby dodać konto.`;
+      case "pt-BR":
+        return `Esse login expirou. Entre novamente para adicionar a conta.`;
+      case "ru":
+        return `Этот вход истёк. Войдите снова, чтобы добавить аккаунт.`;
+      case "vi":
+        return `Lần đăng nhập đó đã hết hạn. Hãy đăng nhập lại để thêm tài khoản.`;
+      case "zh-Hans":
+        return `该登录已结束。请重新登录以添加账号。`;
+      case "zh-Hant":
+        return `該登入已結束。請重新登入以新增帳號。`;
+      case "en-XA":
+        return `[Ţĥáţ šîĝñ-îñ ĥáš éñðéð. Šîĝñ îñ áĝáîñ ţö áðð ţĥé áççöûñţ. ~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮That sign-in has ended. Sign in again to add the account.‬`;
+    }
+    return `That sign-in has ended. Sign in again to add the account.`;
+  }
+  function integrationsGoogleOtherAccountLead(input2) {
+    const account = input2.account;
+    const row = input2.row;
+    switch (currentLanguage()) {
+      case "ar":
+        return `سجّلت الدخول باسم ${account} في صفحة Google، لذا يبقى ${row} كما هو. هل تريد إضافة ${account} كحساب Google آخر؟`;
+      case "de":
+        return `Du hast dich auf der Google-Seite als ${account} angemeldet, daher bleibt ${row} unverändert. ${account} als weiteres Google-Konto hinzufügen?`;
+      case "es":
+        return `Iniciaste sesión como ${account} en la página de Google, así que ${row} sigue igual. ¿Añadir ${account} como otra cuenta de Google?`;
+      case "fr":
+        return `Vous vous êtes connecté en tant que ${account} sur la page de Google, donc ${row} reste inchangé. Ajouter ${account} comme autre compte Google ?`;
+      case "ja":
+        return `Google のページで ${account} としてサインインしたため、${row} はそのままです。${account} を別の Google アカウントとして追加しますか？`;
+      case "ko":
+        return `Google 페이지에서 ${account}(으)로 로그인했으므로 ${row}은(는) 그대로 유지됩니다. ${account}을(를) 다른 Google 계정으로 추가할까요?`;
+      case "pl":
+        return `Zalogowano się na stronie Google jako ${account}, więc ${row} pozostaje bez zmian. Dodać ${account} jako kolejne konto Google?`;
+      case "pt-BR":
+        return `Você entrou como ${account} na página do Google, então ${row} continua como estava. Adicionar ${account} como outra conta do Google?`;
+      case "ru":
+        return `Вы вошли на странице Google как ${account}, поэтому ${row} остаётся без изменений. Добавить ${account} как ещё один аккаунт Google?`;
+      case "vi":
+        return `Bạn đã đăng nhập bằng ${account} trên trang của Google, nên ${row} vẫn giữ nguyên. Thêm ${account} làm một tài khoản Google khác?`;
+      case "zh-Hans":
+        return `你在 Google 页面上以 ${account} 登录，因此 ${row} 保持不变。要将 ${account} 添加为另一个 Google 账号吗？`;
+      case "zh-Hant":
+        return `你在 Google 頁面上以 ${account} 登入，因此 ${row} 保持不變。要將 ${account} 新增為另一個 Google 帳號嗎？`;
+      case "en-XA":
+        return `[Ýöû šîĝñéð îñ áš ${account} öñ Ĝööĝļé'š þáĝé, šö ${row} šţáýš áš îţ ŵáš. Åðð ${account} áš áñöţĥéŕ Ĝööĝļé áççöûñţ? ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮You signed in as ‬${account}‮ on Google's page, so ‬${row}‮ stays as it was. Add ‬${account}‮ as another Google account?‬`;
+    }
+    return `You signed in as ${account} on Google's page, so ${row} stays as it was. Add ${account} as another Google account?`;
+  }
+  function integrationsGoogleOtherAccountNotNow() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `ليس الآن`;
+      case "de":
+        return `Nicht jetzt`;
+      case "es":
+        return `Ahora no`;
+      case "fr":
+        return `Pas maintenant`;
+      case "ja":
+        return `今はしない`;
+      case "ko":
+        return `나중에`;
+      case "pl":
+        return `Nie teraz`;
+      case "pt-BR":
+        return `Agora não`;
+      case "ru":
+        return `Не сейчас`;
+      case "vi":
+        return `Để sau`;
+      case "zh-Hans":
+        return `暂不`;
+      case "zh-Hant":
+        return `暫時不要`;
+      case "en-XA":
+        return `[Ñöţ ñöŵ ~~~]`;
+      case "ar-XB":
+        return `‮Not now‬`;
+    }
+    return `Not now`;
+  }
+  function integrationsGoogleRemoveCancel() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `إلغاء`;
+      case "de":
+        return `Abbrechen`;
+      case "es":
+        return `Cancelar`;
+      case "fr":
+        return `Annuler`;
+      case "ja":
+        return `キャンセル`;
+      case "ko":
+        return `취소`;
+      case "pl":
+        return `Anuluj`;
+      case "pt-BR":
+        return `Cancelar`;
+      case "ru":
+        return `Отмена`;
+      case "vi":
+        return `Hủy`;
+      case "zh-Hans":
+        return `取消`;
+      case "zh-Hant":
+        return `取消`;
+      case "en-XA":
+        return `[Çáñçéļ ~~]`;
+      case "ar-XB":
+        return `‮Cancel‬`;
+    }
+    return `Cancel`;
+  }
+  function integrationsGoogleRemoveOthers(input2) {
+    const account = input2.account;
+    switch (currentLanguage()) {
+      case "ar":
+        return `إزالة ${account} تحذف أيضًا محتوى Google الذي قرأه نائب القبطان والطاقم عبر حسابات Google الأخرى لديك.`;
+      case "de":
+        return `Wenn du ${account} entfernst, werden auch die Google-Inhalte gelöscht, die dein erster Offizier und deine Crew über deine anderen Google-Konten gelesen haben.`;
+      case "es":
+        return `Quitar ${account} también elimina el contenido de Google que tu primer oficial y tu tripulación leyeron a través de tus otras cuentas de Google.`;
+      case "fr":
+        return `Retirer ${account} supprime aussi le contenu Google que votre second et votre équipage ont lu via vos autres comptes Google.`;
+      case "ja":
+        return `${account} を削除すると、一等航海士と乗組員がほかの Google アカウントを通して読んだ Google のコンテンツも削除されます。`;
+      case "ko":
+        return `${account}을(를) 제거하면 일등항해사와 선원들이 다른 Google 계정을 통해 읽은 Google 콘텐츠도 삭제됩니다.`;
+      case "pl":
+        return `Usunięcie ${account} usuwa też treści Google, które Twój pierwszy oficer i załoga przeczytali przez Twoje inne konta Google.`;
+      case "pt-BR":
+        return `Remover ${account} também exclui o conteúdo do Google que seu imediato e sua tripulação leram pelas suas outras contas do Google.`;
+      case "ru":
+        return `При удалении ${account} также удаляется содержимое Google, которое ваш старпом и команда прочитали через другие ваши аккаунты Google.`;
+      case "vi":
+        return `Gỡ ${account} cũng xóa nội dung Google mà thuyền phó và thủy thủ đoàn của bạn đã đọc qua các tài khoản Google khác của bạn.`;
+      case "zh-Hans":
+        return `移除 ${account} 也会删除你的大副和船员通过你的其他 Google 账号读取的 Google 内容。`;
+      case "zh-Hant":
+        return `移除 ${account} 也會刪除你的大副和船員透過你的其他 Google 帳號讀取的 Google 內容。`;
+      case "en-XA":
+        return `[Ŕéɱöṽîñĝ ${account} áļšö ðéļéţéš ţĥé Ĝööĝļé çöñţéñţ ýöûŕ ƒîŕšţ ɱáţé áñð çŕéŵ ŕéáð ţĥŕöûĝĥ ýöûŕ öţĥéŕ Ĝööĝļé áççöûñţš. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Removing ‬${account}‮ also deletes the Google content your first mate and crew read through your other Google accounts.‬`;
+    }
+    return `Removing ${account} also deletes the Google content your first mate and crew read through your other Google accounts.`;
   }
   function integrationsGoogleServiceCalendar() {
     switch (currentLanguage()) {
@@ -251263,6 +251532,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     integrationsConnectOfferOpen,
     integrationsConnectOfferTitle,
     integrationsForgeSignedIn,
+    integrationsGoogleAccountGone,
+    integrationsGoogleAccountTaken,
     integrationsGoogleAgentOn,
     integrationsGoogleAgentRefused,
     integrationsGoogleAgentRefusedDetail,
@@ -251277,6 +251548,12 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     integrationsGoogleExchangeResult,
     integrationsGoogleNotOnYet,
     integrationsGoogleOpenCloud,
+    integrationsGoogleOtherAccountAdd,
+    integrationsGoogleOtherAccountGone,
+    integrationsGoogleOtherAccountLead,
+    integrationsGoogleOtherAccountNotNow,
+    integrationsGoogleRemoveCancel,
+    integrationsGoogleRemoveOthers,
     integrationsGoogleServiceCalendar,
     integrationsGoogleServiceDocs,
     integrationsGoogleServiceDrive,
@@ -257999,6 +258276,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "integrationsConnectOfferOpen": ["name"],
     "integrationsConnectOfferTitle": ["name"],
     "integrationsForgeSignedIn": ["name"],
+    "integrationsGoogleAccountGone": [],
+    "integrationsGoogleAccountTaken": ["account"],
     "integrationsGoogleAgentOn": [],
     "integrationsGoogleAgentRefused": [],
     "integrationsGoogleAgentRefusedDetail": [],
@@ -258013,6 +258292,12 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "integrationsGoogleExchangeResult": [],
     "integrationsGoogleNotOnYet": ["count"],
     "integrationsGoogleOpenCloud": [],
+    "integrationsGoogleOtherAccountAdd": ["account"],
+    "integrationsGoogleOtherAccountGone": [],
+    "integrationsGoogleOtherAccountLead": ["account", "row"],
+    "integrationsGoogleOtherAccountNotNow": [],
+    "integrationsGoogleRemoveCancel": [],
+    "integrationsGoogleRemoveOthers": ["account"],
     "integrationsGoogleServiceCalendar": [],
     "integrationsGoogleServiceDocs": [],
     "integrationsGoogleServiceDrive": [],

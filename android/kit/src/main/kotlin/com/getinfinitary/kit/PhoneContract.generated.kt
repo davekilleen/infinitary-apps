@@ -161,6 +161,7 @@ enum class PhoneRequest(val raw: String) {
     `integrationRemove`("inf:integrations:remove"),
     `keepClient`("inf:integrations:client"),
     `integrationCheck`("inf:integrations:check"),
+    `otherAccount`("inf:integrations:other-account"),
     `accounts`("inf:accounts:list"),
     `quota`("inf:quota:snapshot"),
     `providers`("inf:auth:providers"),
@@ -200,7 +201,7 @@ enum class PhoneRequest(val raw: String) {
 
     val changes: Boolean
         get() = when (this) {
-            `converse`, `run`, `pin`, `steer`, `interrupt`, `secretEnroll`, `secretDecide`, `secretKeep`, `secretBring`, `signIn`, `signInReturn`, `signInCancel`, `integrationRemove`, `keepClient`, `integrationCheck`, `automationApply`, `automationState`, `automationPauseAll`, `automationSave`, `projectConfigure`, `runbookSet`, `homeUpdateInstall`, `homeUpdateLater`, `homeUpdateCheck`, `devicesPush`, `takeBack`, `viewAnswer`, `devicesAddedAddressAdd`, `report` -> true
+            `converse`, `run`, `pin`, `steer`, `interrupt`, `secretEnroll`, `secretDecide`, `secretKeep`, `secretBring`, `signIn`, `signInReturn`, `signInCancel`, `integrationRemove`, `keepClient`, `integrationCheck`, `otherAccount`, `automationApply`, `automationState`, `automationPauseAll`, `automationSave`, `projectConfigure`, `runbookSet`, `homeUpdateInstall`, `homeUpdateLater`, `homeUpdateCheck`, `devicesPush`, `takeBack`, `viewAnswer`, `devicesAddedAddressAdd`, `report` -> true
             else -> false
         }
 
@@ -612,6 +613,9 @@ object PhoneDecision {
 
 object PhoneGoogleWords {
     const val signInReturn = "sign-in-return"
+    const val accounts = "google-accounts"
+    /** The first Google account's row id, the one row an older computer has. */
+    const val firstId = "google"
     const val setupPage = "https://console.cloud.google.com/auth/overview/personal?apis=ws,wsmcp,tasksmcp&clientType=desktop&isAgent=true"
     const val clientFileBytes = 16384
     /** Seconds between the computer's follow-up checks after a check that finds Google refusing (`GOOGLE_FOLLOW_UP_WAITS_MS`). */

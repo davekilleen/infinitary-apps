@@ -143,6 +143,7 @@ public enum PhoneRequest: String, Sendable {
     case integrationRemove = "inf:integrations:remove"
     case keepClient = "inf:integrations:client"
     case integrationCheck = "inf:integrations:check"
+    case otherAccount = "inf:integrations:other-account"
     case accounts = "inf:accounts:list"
     case quota = "inf:quota:snapshot"
     case providers = "inf:auth:providers"
@@ -179,7 +180,7 @@ public enum PhoneRequest: String, Sendable {
     case reportPreview = "inf:settings:sharing:report-preview"
     case report = "inf:settings:sharing:report"
     public var changes: Bool {
-        switch self { case .converse, .run, .pin, .steer, .interrupt, .secretEnroll, .secretDecide, .secretKeep, .secretBring, .signIn, .signInReturn, .signInCancel, .integrationRemove, .keepClient, .integrationCheck, .automationApply, .automationState, .automationPauseAll, .automationSave, .projectConfigure, .runbookSet, .homeUpdateInstall, .homeUpdateLater, .homeUpdateCheck, .devicesPush, .takeBack, .viewAnswer, .devicesAddedAddressAdd, .report: true; default: false }
+        switch self { case .converse, .run, .pin, .steer, .interrupt, .secretEnroll, .secretDecide, .secretKeep, .secretBring, .signIn, .signInReturn, .signInCancel, .integrationRemove, .keepClient, .integrationCheck, .otherAccount, .automationApply, .automationState, .automationPauseAll, .automationSave, .projectConfigure, .runbookSet, .homeUpdateInstall, .homeUpdateLater, .homeUpdateCheck, .devicesPush, .takeBack, .viewAnswer, .devicesAddedAddressAdd, .report: true; default: false }
     }
 }
 
@@ -494,6 +495,9 @@ public enum PhoneDecision {
 
 public enum PhoneGoogleWords {
     public static let signInReturn = "sign-in-return"
+    public static let accounts = "google-accounts"
+    /// The first Google account's row id, the one row an older computer has.
+    public static let firstId = "google"
     public static let setupPage = "https://console.cloud.google.com/auth/overview/personal?apis=ws,wsmcp,tasksmcp&clientType=desktop&isAgent=true"
     public static let clientFileBytes = 16384
     /// Seconds between the computer's follow-up checks after a check that finds Google refusing (`GOOGLE_FOLLOW_UP_WAITS_MS`).
