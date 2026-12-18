@@ -1,0 +1,14 @@
+{
+  "entries": [
+    {
+      "id": "card-steady-sending-wrapped-reply",
+      "kind": "fix",
+      "area": "cards",
+      "title": "Cards keep their height while a long reply is sent",
+      "body": "Sending a reply that wrapped onto several lines in a card's reply field made the card drop for an instant and grow back before your message appeared in the thread. The card now keeps its height until your message shows.",
+      "noPicture": "The card looks the same before and after a send; what changed is a drop that lasted one or two frames while the reply was sent, which a still picture cannot show.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

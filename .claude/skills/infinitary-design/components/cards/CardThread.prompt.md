@@ -20,6 +20,7 @@ Every card has the field and Chat except the welcome (FI3-1164), whose words sen
 A card shown while the first mate is down has both too: a reply there waits until the first mate is back, and the card stays until it answers in the thread.
 
 The reply field is the composer's own field (`components/voice/VoiceInput.prompt.md`) at `--text-sm`: one line is a pill `--reply-height` tall, and it grows upward one line at a time to 5 lines inside the card, then scrolls; its radius stays `--reply-radius` (half the pill) at every height.
+A sent reply leaves the field at once, but the row keeps the height it was drawn at until the sent line paints in the thread, so a reply that wrapped onto several lines never drops the card for a frame and grows it back (outside issue #1055).
 The clip sits inside it at its left end, centred in the pill as the main input's is.
 The keys are the composer's: Enter sends, Shift+Enter or Option+Enter adds a line, Cmd+Enter always sends, Enter inside an open ``` code block adds a line, an Enter that confirms an input-method candidate neither sends nor adds a line, and the shell keys (Ctrl+U, Ctrl+K, Ctrl+W, Ctrl+Y) edit as they do in the task prompt.
 Every paste over 20 lines or 2,000 characters becomes the same file chip as the task prompt, which opens its whole text to read, up to four files of 5 MB each.

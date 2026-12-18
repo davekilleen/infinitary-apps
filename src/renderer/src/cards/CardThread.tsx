@@ -419,6 +419,29 @@ export function ReplyRow({
     field.current?.focus();
     void sendReply(cardId, collect);
   };
+  // The words leave the field as the send starts, but the sent line paints in
+  // the thread only once the core answers, a frame or more later: the row
+  // keeps the height it was last drawn at until then, or the card drops by
+  // the lines the field gave back and grows again (#1055). Read by a resize
+  // observer, so typing forces no extra layout; it reads the height last
+  // drawn, never one a commit has not painted yet.
+  const drawnHeight = useRef(0);
+  const sendingNow = useRef(sending);
+  const [heldHeight, setHeldHeight] = useState<number>();
+  useLayoutEffect(() => {
+    sendingNow.current = sending;
+    setHeldHeight(sending && drawnHeight.current > 0 ? drawnHeight.current : undefined);
+  }, [sending]);
+  useEffect(() => {
+    const box = replyBox.current;
+    if (!box) return;
+    const observer = new ResizeObserver(([entry]) => {
+      const size = entry?.borderBoxSize[0];
+      if (size && !sendingNow.current) drawnHeight.current = size.blockSize;
+    });
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, []);
   useLayoutEffect(() => {
     if (focusCarried.delete(cardId) || focusOpened.delete(cardId)) field.current?.focus();
     const own = field.current;
@@ -456,6 +479,7 @@ export function ReplyRow({
         gap: 6,
         ...(drop.over ? { boxShadow: "inset 0 0 0 1px var(--accent)" } : {}),
         ...(inThread ? { padding: "10px 12px 14px" } : {}),
+        ...(heldHeight !== undefined ? { boxSizing: "border-box", minHeight: heldHeight } : {}),
       }}
     >
       {lead}
