@@ -54,6 +54,7 @@ import {
   modeKeepOf,
   standingYes,
 } from "../yeses/outsideYeses";
+import { isRehearsalWrite, REHEARSAL_REPO_PATH } from "../yeses/rehearsalRepo";
 import { render, rendered } from "./gatewayAnswer";
 import { askThrough, auditSentOnWords, type KeptWriteHand } from "./keptWriteThrough";
 import {
@@ -612,6 +613,8 @@ export class GithubGatewayService {
             () => forge.defaultBranch(),
             routeWorkingBranches(this.options.repos, route.path, this.options.tasks),
           );
+        } else if (this.isRehearsal(taskId, target, route) && kind) {
+          await guardApiWrite(kind, route, parsed, () => this.rehearsalDefaultBranch(target));
         }
         this.guardPresentationWrite(taskId, forge, route, parsed);
         // The integration let this write run, on a yes or the captain's click, so nothing here asks again.
@@ -860,6 +863,9 @@ export class GithubGatewayService {
           () => forge.defaultBranch(),
           routeWorkingBranches(this.options.repos, route.path, this.options.tasks),
         );
+      } else if (this.isRehearsal(taskId, target, route) && kind) {
+        const body = ask.body === undefined ? undefined : JSON.parse(ask.body);
+        await guardApiWrite(kind, route, body, () => this.rehearsalDefaultBranch(target));
       }
       this.guardPresentationWrite(
         taskId,
@@ -984,6 +990,7 @@ export class GithubGatewayService {
             ? { via: "account" }
             : { via: "project" },
         own: route.own,
+        rehearsal: this.isRehearsal(taskId, target, route),
         runStart: () => startsRun(target.forge, route),
         ...(allowance !== undefined ? { allowance } : {}),
         standing: (task, named) =>
@@ -1012,6 +1019,30 @@ export class GithubGatewayService {
           }),
         }) ?? Promise.resolve("failed"),
     );
+  }
+
+  /**
+   * The write goes to the rehearsal repository of a project that has one,
+   * through the project's own sign-in (src/core/yeses/rehearsalRepo.ts).
+   */
+  private isRehearsal(taskId: string, target: Target, route: ApiRoute): boolean {
+    if (route.own || target.via !== "project" || target.integration) return false;
+    const repoId = this.options.tasks.get(taskId)?.repoId;
+    if (!repoId) return false;
+    const origin = forgeOf(this.options.repos.get(repoId)?.origin);
+    return isRehearsalWrite(origin, route.path);
+  }
+
+  /** The rehearsal repository's own default branch, which the merge guard keeps for the merge card. */
+  private async rehearsalDefaultBranch(target: Target): Promise<string> {
+    const response = await target.api.call("GET", REHEARSAL_REPO_PATH);
+    const parsed: unknown = response.status === 200 ? JSON.parse(response.body) : undefined;
+    const branch =
+      parsed !== null && typeof parsed === "object"
+        ? (parsed as { default_branch?: unknown }).default_branch
+        : undefined;
+    if (typeof branch !== "string" || !branch) throw new Error("default branch unreadable");
+    return branch;
   }
 
   /**

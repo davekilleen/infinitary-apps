@@ -471,6 +471,16 @@ export async function fixture(
       res.end(options.oversize ? "x".repeat(300 * 1024) : "{}");
     } else if (url.pathname === "/repos/octo/meter/issues/1/comments" && req.method === "POST") {
       json({ id: 7 }, 201);
+    } else if (
+      url.pathname === "/repos/heydexai/dex-solo-check-rehearsal/issues/1/comments" &&
+      req.method === "POST"
+    ) {
+      json({ id: 8 }, 201);
+    } else if (
+      url.pathname === "/repos/heydexai/dex-solo-check-rehearsal" &&
+      req.method === "GET"
+    ) {
+      json({ default_branch: "main" });
     } else if (url.pathname === "/repos/octo/meter/issues/2/comments") {
       json({ message: "Validation Failed" }, 422);
     } else if (url.pathname === "/repos/octo/meter/issues/3/comments" && req.method === "POST") {
@@ -582,7 +592,24 @@ export async function fixture(
     origin: `https://${options.host ?? "github.com"}/octo/meter.git`,
     addedAt: 1,
   });
+  // A project with a rehearsal repository (src/core/yeses/rehearsalRepo.ts); the stand-in forge answers for it too.
+  seedProject(db, {
+    id: "repo-dex",
+    name: "dex-solo",
+    path: scratchDir("fm-gateway-dex-"),
+    setupKind: "adopt",
+    origin: "https://github.com/heydexai/dex-solo.git",
+    addedAt: 2,
+  });
   const tasks = new TaskService({ db, strict: true });
+  seedTask(tasks, {
+    id: "task-dex",
+    title: "Run a practice check",
+    status: "idle",
+    repoId: "repo-dex",
+    worktreeDir: dir,
+    branch: "fm/task-dex",
+  });
   seedTask(tasks, {
     id: "task-1",
     title: "Fix",

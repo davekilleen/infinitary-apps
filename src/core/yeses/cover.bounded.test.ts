@@ -142,87 +142,94 @@ describe("one check for an API write", () => {
     for (const signIn of SIGN_INS)
       for (const own of BOOLS)
         for (const runStart of own ? BOOLS : [false])
-          for (const reader of BOOLS)
-            for (const answers of BOOLS)
-              for (const sideEffect of BOOLS)
-                for (const allowance of ALLOWANCES) {
-                  const asked: string[] = [];
-                  const request: ApiWrite = {
-                    kind: "api",
-                    signIn,
-                    own,
-                    runStart: () => runStart,
-                    ...(allowance ? { allowance } : {}),
-                    standing: (_task, named) => {
-                      asked.push(named);
-                      return named === STANDING.card ? STANDING : undefined;
-                    },
-                  };
-                  const caller: OutsideCaller = {
-                    kind: "task",
-                    taskId: "t-1",
-                    reader,
-                    mode: "full",
-                    answers,
-                    sideEffect,
-                    project: true,
-                  };
-                  const answer = cover(request, caller);
-                  cases++;
-                  const label = JSON.stringify({
-                    signIn,
-                    own,
-                    runStart,
-                    reader,
-                    mode: "full",
-                    answers,
-                    sideEffect,
-                    allowance,
-                  });
-
-                  // Worked out from the plan's order, not from the code.
-                  const project = signIn.via === "project";
-                  const heldOnOwn = (answers || sideEffect) && !runStart;
-                  const goesAtOnce = !reader && project && own && !heldOnOwn;
-                  // Answer A: words pass on the task's own project or through the github.com sign-in, never for a reader.
-                  const wordsMayPass =
-                    !reader && (signIn.via === "account" || (project && own && heldOnOwn));
-
-                  if (reader) {
-                    expect("goes" in answer, label).toBe(false);
-                    expect(asked, label).toEqual([]);
-                  }
-                  if (goesAtOnce) {
-                    expect(answer, label).toEqual({ goes: "own-project" });
-                    expect(asked, label).toEqual([]);
-                    continue;
-                  }
-                  if (allowance === undefined) {
-                    expect(answer, label).toMatchObject({
-                      asks: true,
-                      keep: { soft: wordsMayPass },
-                    });
-                    expect("passedNothing" in answer, label).toBe(false);
-                  } else if (!wordsMayPass) {
-                    expect(answer, label).toMatchObject({
-                      asks: true,
-                      keep: { soft: false },
-                      passedNothing: allowance,
-                    });
-                    expect(asked, label).toEqual([]);
-                  } else if (allowance === STANDING.card) {
-                    expect(answer, label).toEqual({
-                      goes: "words",
-                      yes: STANDING,
-                    });
-                  } else {
-                    expect(answer, label).toEqual({
-                      refused: "not-standing",
+          for (const rehearsal of own ? [false] : BOOLS)
+            for (const reader of BOOLS)
+              for (const answers of BOOLS)
+                for (const sideEffect of BOOLS)
+                  for (const allowance of ALLOWANCES) {
+                    const asked: string[] = [];
+                    const request: ApiWrite = {
+                      kind: "api",
+                      signIn,
+                      own,
+                      rehearsal,
+                      runStart: () => runStart,
+                      ...(allowance ? { allowance } : {}),
+                      standing: (_task, named) => {
+                        asked.push(named);
+                        return named === STANDING.card ? STANDING : undefined;
+                      },
+                    };
+                    const caller: OutsideCaller = {
+                      kind: "task",
+                      taskId: "t-1",
+                      reader,
+                      mode: "full",
+                      answers,
+                      sideEffect,
+                      project: true,
+                    };
+                    const answer = cover(request, caller);
+                    cases++;
+                    const label = JSON.stringify({
+                      signIn,
+                      own,
+                      rehearsal,
+                      runStart,
+                      reader,
+                      mode: "full",
+                      answers,
+                      sideEffect,
                       allowance,
                     });
+
+                    // Worked out from the plan's order, not from the code.
+                    const project = signIn.via === "project";
+                    const heldOnOwn = (answers || sideEffect) && !runStart;
+                    const goesAtOnce = !reader && project && own && !heldOnOwn;
+                    // Answer A: words pass on the task's own project or through the github.com sign-in, never for a reader.
+                    // The rehearsal repository is the one other repository a yes in words passes.
+                    const wordsMayPass =
+                      !reader &&
+                      (signIn.via === "account" ||
+                        (project && own && heldOnOwn) ||
+                        (project && !own && rehearsal && !answers && !sideEffect));
+
+                    if (reader) {
+                      expect("goes" in answer, label).toBe(false);
+                      expect(asked, label).toEqual([]);
+                    }
+                    if (goesAtOnce) {
+                      expect(answer, label).toEqual({ goes: "own-project" });
+                      expect(asked, label).toEqual([]);
+                      continue;
+                    }
+                    if (allowance === undefined) {
+                      expect(answer, label).toMatchObject({
+                        asks: true,
+                        keep: { soft: wordsMayPass },
+                      });
+                      expect("passedNothing" in answer, label).toBe(false);
+                    } else if (!wordsMayPass) {
+                      expect(answer, label).toMatchObject({
+                        asks: true,
+                        keep: { soft: false },
+                        passedNothing: allowance,
+                      });
+                      expect(asked, label).toEqual([]);
+                    } else if (allowance === STANDING.card) {
+                      expect(answer, label).toEqual({
+                        goes: "words",
+                        yes: STANDING,
+                      });
+                    } else {
+                      expect(answer, label).toEqual({
+                        refused: "not-standing",
+                        allowance,
+                      });
+                    }
                   }
-                }
-    expect(cases).toBe(3 * 3 * 2 * 2 * 2 * 3);
+    expect(cases).toBe(3 * 4 * 2 * 2 * 2 * 3);
   });
 
   it("R8: a yes the action gate kept, named as an allowance, passes no write for any caller or sign-in", () => {

@@ -233,7 +233,7 @@ describe("a kept write passed by a yes that still stands", () => {
       heard: { from: "turn" },
     });
     const allowance = "d:intake-replies";
-    const passedNothing = `The allowance ${allowance} passed nothing: a named yes passes only a write this task would keep on its own project or through the github.com sign-in, never an unsafe data reader's write, one through an integration, or one to another project outside the github.com sign-in.`;
+    const passedNothing = `The allowance ${allowance} passed nothing: a named yes passes only a write this task would keep on its own project or through the github.com sign-in, never an unsafe data reader's write, one through an integration, or one to another project outside the github.com sign-in, except the rehearsal repository of a project that has one.`;
 
     const reader = (await writeAs("task-reader").run({ ...REPLY, allowance })).text;
     expect(reader).toContain(
@@ -255,6 +255,39 @@ describe("a kept write passed by a yes that still stands", () => {
       expect(asks(taskId)[0]?.own).toBeUndefined();
     }
     expect(sent()).toEqual([]);
+  });
+
+  it("passes a write to the rehearsal repository of a task's project on a heard direction, and keeps every other repository's for the click", async () => {
+    const { knowledge, writeAs, asks, sent } = await gateway();
+    const direction = (id: string, scope: string) =>
+      knowledge.directions.change({
+        op: "add",
+        id,
+        scope,
+        text: "Send the practice pull requests and checks in the rehearsal repository without a card.",
+        reason: "The captain said so in their own words.",
+        heard: { from: "turn" },
+      });
+    direction("rehearsal-writes", "everywhere");
+    const rehearsal = {
+      method: "POST" as const,
+      path: "/repos/heydexai/dex-solo-check-rehearsal/issues/1/comments",
+      body: '{"body":"Practice comment for the rehearsal check."}',
+      allowance: "d:rehearsal-writes",
+    };
+    const answer = (await writeAs("task-dex").run(rehearsal)).text;
+    expect(answer).toContain("Sent once on d:rehearsal-writes, which still stands, with no card");
+    expect(sent()).toEqual(["POST /repos/heydexai/dex-solo-check-rehearsal/issues/1/comments"]);
+    expect(asks("task-dex")[0]).toMatchObject({ yes: "d:rehearsal-writes" });
+
+    // The same repository from a task of another project, and another repository from this one, still ask.
+    const other = {
+      ...rehearsal,
+      path: "/repos/heydexai/dex-solo/issues/1/comments",
+    };
+    expect((await writeAs("task-dex").run(other)).text).toContain("Not sent:");
+    expect((await writeAs("task-1").run(rehearsal)).text).toContain("Not sent:");
+    expect(sent()).toHaveLength(1);
   });
 
   it("never sends again a write sent on a yes whose outcome is unknown", async () => {

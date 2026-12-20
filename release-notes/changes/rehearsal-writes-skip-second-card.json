@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "rehearsal-writes-skip-second-card",
+      "reason": "Internal: a crewmate of the Dex Solo project can send a captain-approved write to its rehearsal repository on that approval; every other repository still asks, and no screen changes."
+    }
+  ]
+}

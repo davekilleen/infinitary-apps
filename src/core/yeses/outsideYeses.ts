@@ -129,6 +129,12 @@ export type ApiWrite = {
   /** The route stays inside the task's own project. */
   own: boolean;
   /**
+   * The route stays inside the one repository the rehearsal pair names
+   * (`isRehearsalWrite`): a captain's yes in words may pass it though it is
+   * not the task's own project.
+   */
+  rehearsal?: boolean;
+  /**
    * A run start or rerun on the task's own project, read only for a task
    * that only answers or does an outside action, since reading it parses
    * the route's path.
@@ -364,8 +370,9 @@ function coverAction(
  * github.com sign-in. The keep is soft (`kept-write`) where the captain's
  * yes may stand in for the click: a write on the task's own project, or
  * through the github.com sign-in, from a task that is no unsafe data
- * reader. A reader's writes, an integration connection's and a write to
- * another project through the project's own API keep the click alone
+ * reader, and a write to the rehearsal repository of a project that has one
+ * (`isRehearsalWrite`). A reader's writes, an integration connection's and a
+ * write to any other project through the project's own API keep the click alone
  * (INF-6987's picks: the reader's route A, and each integration action
  * keeps its Settings rule). A named yes on a soft keep goes once while it
  * still stands; one that no longer stands is refused, so nothing is kept
@@ -435,7 +442,7 @@ function apiKeep(request: ApiWrite, caller: OutsideCaller): KeepReason | undefin
     return {
       // i18n-exempt: served to the crewmate as a tool answer or write-answered outcome
       why: "it goes outside this task's own project, so it asks the captain",
-      soft: false,
+      soft: request.rehearsal === true,
     };
   return undefined;
 }
