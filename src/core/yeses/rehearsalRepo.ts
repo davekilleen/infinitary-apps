@@ -28,5 +28,24 @@ export function isRehearsalWrite(
   );
 }
 
-/** The repository's API path, for reading its default branch. */
-export const REHEARSAL_REPO_PATH = `/repos/${REHEARSAL.to.owner}/${REHEARSAL.to.name}`;
+/** Whether a route outside the task's own project is the rehearsal pair's. */
+export function rehearsalRoute(
+  project: { owner?: string | null; name?: string | null },
+  route: { own: boolean; path: string },
+): boolean {
+  return !route.own && isRehearsalWrite(project, route.path);
+}
+
+/** The rehearsal repository's own default branch, which the merge guard keeps for the merge card. */
+export async function rehearsalDefaultBranch(api: {
+  call(method: "GET", path: string): Promise<{ status: number; body: string }>;
+}): Promise<string> {
+  const response = await api.call("GET", `/repos/${REHEARSAL.to.owner}/${REHEARSAL.to.name}`);
+  const parsed: unknown = response.status === 200 ? JSON.parse(response.body) : undefined;
+  const branch =
+    parsed !== null && typeof parsed === "object"
+      ? (parsed as { default_branch?: unknown }).default_branch
+      : undefined;
+  if (typeof branch !== "string" || !branch) throw new Error("default branch unreadable");
+  return branch;
+}
