@@ -5,8 +5,9 @@ import { hostPlatform } from "../platform";
  * One git process the host runs (`git.ts`), and its output: the whole of
  * stdout, at most `maxBuffer` bytes a stream. A failure carries `stdout`,
  * `stderr`, `cmd`, the exit `code`, the `signal` that ended it and
- * `killed` once the time limit stopped it, as `execFile`'s did; an abort
- * rejects with an `AbortError`.
+ * `killed` once a time limit stopped it, as `execFile`'s did, with
+ * `stalled` too when that limit was `stallMs`, on how long it may write
+ * nothing; an abort rejects with an `AbortError`.
  *
  * A run that can be stopped - a time limit or an abort signal - leads a
  * process group of its own, and a stop ends the whole group. Git starts
@@ -28,15 +29,16 @@ export function runGitProcess(
     env: NodeJS.ProcessEnv;
     maxBuffer: number;
     timeoutMs?: number;
+    stallMs?: number;
     input?: string;
     signal?: AbortSignal;
     ownGroup?: boolean;
   },
 ): Promise<string> {
-  const { maxBuffer, timeoutMs, signal } = options;
+  const { maxBuffer, timeoutMs, stallMs, signal } = options;
   const cmd = [file, ...args].join(" ");
-  const ownGroup =
-    (options.ownGroup || Boolean(timeoutMs) || signal !== undefined) && hostPlatform() !== "win32";
+  const limited = Boolean(timeoutMs) || Boolean(stallMs) || signal !== undefined;
+  const ownGroup = (options.ownGroup || limited) && hostPlatform() !== "win32";
   return new Promise((resolve, reject) => {
     if (signal?.aborted) {
       reject(Object.assign(abortError(signal), { cmd, stdout: "", stderr: "" }));
@@ -52,6 +54,7 @@ export function runGitProcess(
     const bytes = { stdout: 0, stderr: 0 };
     let failure: Error | undefined;
     let killed = false;
+    let stalled = false;
     let settled = false;
     const stop = (why?: Error): void => {
       if (killed || child.exitCode !== null || child.signalCode !== null) return;
@@ -68,15 +71,26 @@ export function runGitProcess(
       }
     };
     const timer = timeoutMs ? setTimeout(() => stop(), timeoutMs) : undefined;
+    const stallTimer = stallMs
+      ? setTimeout(() => {
+          stalled = true;
+          stop();
+        }, stallMs)
+      : undefined;
     const onAbort = () => stop(signal ? abortError(signal) : undefined);
     signal?.addEventListener("abort", onAbort, { once: true });
     const settle = (code: number | null, ended: NodeJS.Signals | null): void => {
       if (settled) return;
       settled = true;
       if (timer) clearTimeout(timer);
+      if (stallTimer) clearTimeout(stallTimer);
       signal?.removeEventListener("abort", onAbort);
       const stdout = Buffer.concat(output.stdout).toString("utf8");
-      const stderr = Buffer.concat(output.stderr).toString("utf8");
+      const written = Buffer.concat(output.stderr).toString("utf8");
+      // A run watched for stalling asks git for progress, which redraws one
+      // line with `\r`. Kept, those redraws would bury git's own error past
+      // where a failure's message is cut, and hide it from a line reader.
+      const stderr = stallMs ? written.replace(/[^\r\n]*\r(?!\n)/g, "") : written;
       if (!failure && code === 0 && ended === null) {
         resolve(stdout);
         return;
@@ -86,12 +100,14 @@ export function runGitProcess(
         Object.assign(new Error(`Command failed: ${cmd}\n${stderr}`), {
           code,
           killed,
+          stalled,
           signal: ended,
         });
       reject(Object.assign(error, { cmd, stdout, stderr }));
     };
     for (const stream of ["stdout", "stderr"] as const) {
       child[stream].on("data", (chunk: Buffer) => {
+        stallTimer?.refresh();
         const room = maxBuffer - bytes[stream];
         bytes[stream] += chunk.length;
         output[stream].push(chunk.length > room ? chunk.subarray(0, Math.max(room, 0)) : chunk);

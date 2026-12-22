@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import {
   existsSync,
   mkdirSync,
@@ -69,6 +69,58 @@ async function project() {
   return { origin, seed, home, main: await git(seed, ["rev-parse", "HEAD"]) };
 }
 
+/**
+ * The project's address over SSH, answered by a stand-in for `ssh` that runs
+ * the real `git upload-pack` and passes its answer on as a slow link would:
+ * 16 KiB every 150 ms. A download past `after` bytes is left open with
+ * nothing more sent (`stall`), or dropped (`cut`); git's shorter reads
+ * before it never reach that far.
+ */
+function overSlowLink(origin: string, then?: { after: number; do: "stall" | "cut" }) {
+  const script = join(scratchDir("infinitary-copies-link-"), "ssh.cjs");
+  writeFileSync(
+    script,
+    `const { spawn } = require("node:child_process");
+const then = ${JSON.stringify(then ?? null)};
+const path = /'(.*)'$/.exec(process.argv.at(-1))[1];
+const pack = spawn("git", ["upload-pack", path], { stdio: ["pipe", "pipe", "inherit"] });
+process.stdin.pipe(pack.stdin);
+let sent = 0;
+let passing = Promise.resolve();
+pack.stdout.on("data", (data) => {
+  for (let at = 0; at < data.length; at += 16384) {
+    const piece = data.subarray(at, at + 16384);
+    passing = passing.then(async () => {
+      if (then && sent >= then.after) {
+        if (then.do === "cut") process.exit(1);
+        // Git is stopped by then; the wait only ends this where no process group does.
+        await new Promise((done) => setTimeout(done, 20000));
+        process.exit(1);
+      }
+      sent += piece.length;
+      process.stdout.write(piece);
+      await new Promise((done) => setTimeout(done, 150));
+    });
+  }
+});
+pack.on("close", (code) => passing.then(() => process.stdout.write("", () => process.exit(code))));
+`,
+  );
+  const forward = (path: string) => path.replaceAll("\\", "/");
+  vi.stubEnv("GIT_SSH_COMMAND", `"${forward(process.execPath)}" "${forward(script)}"`);
+  vi.stubEnv("GIT_SSH_VARIANT", "simple");
+  return `ssh://stand-in/${forward(origin).replace(/^\//, "")}`;
+}
+
+/** A project whose history takes about six seconds to cross the slow link. */
+async function largeProject() {
+  const made = await project();
+  writeFileSync(join(made.seed, "photo.bin"), randomBytes(600 * 1024));
+  await commitAll(made.seed, "feat: add a photo");
+  await git(made.seed, ["push", "--quiet", "origin", "HEAD:main"]);
+  return made;
+}
+
 async function commitAll(dir: string, message: string): Promise<string> {
   await git(dir, ["add", "-A"]);
   await git(dir, [
@@ -84,9 +136,12 @@ async function commitAll(dir: string, message: string): Promise<string> {
   return git(dir, ["rev-parse", "HEAD"]);
 }
 
-function computer(pool = false) {
+function computer(pool = false, limits: { fetchTimeoutMs?: number; cloneStallMs?: number } = {}) {
   const dataDir = scratchDir("infinitary-copies-computer-");
-  return { dataDir, copies: new WorkingCopies(dataDir, pool ? {} : { pool: false }) };
+  return {
+    dataDir,
+    copies: new WorkingCopies(dataDir, { ...limits, ...(pool ? {} : { pool: false }) }),
+  };
 }
 
 /** A bundle read whole through the order the home reads it with. */
@@ -599,6 +654,54 @@ describe("the working copies a computer that runs work keeps", () => {
     await expect(copies.prepare("t-nowhere", { origin: missing })).rejects.toThrow();
     expect(readdirSync(join(dataDir, "repos"))).toEqual([]);
     expect(copies.has("t-nowhere")).toBe(false);
+  });
+
+  // Outside issue #1899: a large project never started on a computer that
+  // runs work, as its first clone was stopped at the limit of a later fetch,
+  // and the failed start said only that a command failed.
+  describe("a first clone over a slow link", () => {
+    it("runs past the fetch limit while the download makes progress", async () => {
+      const { origin } = await largeProject();
+      const { copies } = computer(false, { fetchTimeoutMs: 3_000, cloneStallMs: 3_000 });
+      try {
+        const made = await copies.prepare("t-slow", { origin: overSlowLink(origin) });
+        expect(made.cloned).toBe(true);
+        expect(readFileSync(join(made.dir, "photo.bin"))).toHaveLength(600 * 1024);
+      } finally {
+        vi.unstubAllEnvs();
+      }
+    }, 30_000);
+
+    it("says it timed out once nothing more arrives", async () => {
+      const { origin } = await largeProject();
+      const { copies, dataDir } = computer(false, { cloneStallMs: 2_000 });
+      try {
+        const address = overSlowLink(origin, { after: 64 * 1024, do: "stall" });
+        await expect(copies.prepare("t-stalled", { origin: address })).rejects.toThrow(
+          "Copying the project timed out: nothing arrived for 2 seconds.",
+        );
+        expect(readdirSync(join(dataDir, "repos"))).toEqual([]);
+      } finally {
+        vi.unstubAllEnvs();
+      }
+    }, 30_000);
+
+    // The home cuts a long failure message from its end, where git's error is.
+    it("fails a dropped download with git's error and none of its redrawn progress", async () => {
+      const { origin } = await largeProject();
+      const { copies } = computer();
+      try {
+        const address = overSlowLink(origin, { after: 256 * 1024, do: "cut" });
+        const failed = await copies.prepare("t-cut", { origin: address }).then(
+          () => "",
+          (caught: Error) => caught.message,
+        );
+        expect(failed).toMatch(/^fatal: /m);
+        expect(failed).not.toContain("\r");
+      } finally {
+        vi.unstubAllEnvs();
+      }
+    }, 30_000);
   });
 
   it("pushes the task's branch to where the project lives from its working copy", async () => {

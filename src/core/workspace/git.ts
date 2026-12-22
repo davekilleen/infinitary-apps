@@ -72,6 +72,11 @@ export async function git(
     /** Laid over the app's environment; a name set to undefined drops the inherited one. */
     env?: NodeJS.ProcessEnv;
     timeoutMs?: number;
+    /**
+     * Ends git once it has written nothing for this long, however long it
+     * has run; a command that reports progress must be asked to (`--progress`).
+     */
+    stallMs?: number;
     trim?: boolean;
     /** What git reads on its standard input, such as a list too long for its arguments. */
     input?: string;
@@ -469,6 +474,7 @@ async function startGit(
   options: {
     env?: NodeJS.ProcessEnv;
     timeoutMs?: number;
+    stallMs?: number;
     trim?: boolean;
     input?: string;
     signal?: AbortSignal;
@@ -493,6 +499,7 @@ async function startGit(
   const stdout = await runGitProcess(command.file, command.args, {
     maxBuffer: 16 * 1024 * 1024,
     ...(options.timeoutMs ? { timeoutMs: options.timeoutMs } : {}),
+    ...(options.stallMs ? { stallMs: options.stallMs } : {}),
     ...(options.input === undefined ? {} : { input: options.input }),
     ...(options.signal ? { signal: options.signal } : {}),
     ...(options.ownGroup ? { ownGroup: true } : {}),

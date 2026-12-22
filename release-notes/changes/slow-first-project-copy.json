@@ -1,0 +1,13 @@
+{
+  "entries": [
+    {
+      "id": "slow-first-project-copy",
+      "kind": "fix",
+      "area": "devices",
+      "title": "A large project can now start on a work computer with a slow connection",
+      "body": "The first time a work computer copied a project, the download was stopped after 2 minutes, so a large project never started there. The copy now runs as long as it keeps making progress, and says so if it times out.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}
