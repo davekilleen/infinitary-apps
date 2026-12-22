@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "crew-status-short-form",
+      "reason": "Changes only what the first mate's own crew status read answers: one line a task for the whole crew, and the full record for a task it names. Nothing a person reads changes."
+    }
+  ]
+}

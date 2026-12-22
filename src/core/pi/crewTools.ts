@@ -1164,26 +1164,96 @@ export function createCrewTools(delegate: CrewDelegate) {
     },
   });
 
-  const status = createCrewStatusTool((taskId) => delegate.crewStatus(taskId));
+  const status = createCrewStatusTool((ref) =>
+    delegate.crewStatus(ref ? (delegate.taskId?.(ref) ?? ref) : undefined),
+  );
 
   return [spawn, steer, interrupt, settle, move, status];
 }
 
-/** The crew_status query tool, shared with the supervision session. */
-export function createCrewStatusTool(crewStatus: (taskId?: string) => CrewStatusEntry[]) {
+/**
+ * What a whole-crew read does with each field of a task's record: `line` is
+ * on the task's line, `named` is listed by name in its `has` while it stands,
+ * and `routine` stands on most tasks whatever their state, so the line leaves
+ * it out. Every field is listed, so a new one is placed on purpose instead of
+ * being dropped without a word.
+ */
+const CREW_LINE_FIELDS = {
+  taskId: "line",
+  key: "line",
+  title: "line",
+  status: "line",
+  crewmate: "routine",
+  repoName: "routine",
+  branch: "routine",
+  gate: "named",
+  hold: "named",
+  computer: "routine",
+  away: "named",
+  lastReport: "routine",
+  restart: "named",
+  premiumRetryEligible: "routine",
+  rigor: "routine",
+  delivery: "routine",
+  goesIn: "routine",
+  autonomy: "routine",
+  ci: "named",
+  review: "named",
+  thread: "named",
+  stalled: "named",
+  job: "named",
+  waiting: "named",
+  line: "named",
+  reported: "routine",
+  checkBack: "named",
+  override: "named",
+  allowed: "named",
+  cardRefused: "named",
+  times: "routine",
+} as const satisfies Record<keyof CrewStatusEntry, "line" | "named" | "routine">;
+
+const NAMED_CREW_FIELDS = (Object.keys(CREW_LINE_FIELDS) as (keyof CrewStatusEntry)[]).filter(
+  (field) => CREW_LINE_FIELDS[field] === "named",
+);
+
+/** `has` is always there, empty or not: a command prints rows with the same fields as one table. */
+function crewLine(entry: CrewStatusEntry): string {
+  const has = NAMED_CREW_FIELDS.filter((field) => entry[field] !== undefined).map((field) =>
+    field === "ci" ? `ci ${entry.ci?.overall}` : field,
+  );
+  return JSON.stringify({
+    key: entry.key,
+    taskId: entry.taskId,
+    status: entry.status,
+    title: entry.title,
+    has: has.join(", "),
+  });
+}
+
+/**
+ * The crew_status query tool. A whole-crew read answers one line a task,
+ * since every live task's full record at once outweighs a conversation's
+ * first context (issue #1208); a named task answers its full record.
+ */
+export function createCrewStatusTool(crewStatus: (ref?: string) => CrewStatusEntry[]) {
   return boundTool({
     name: "crew_status",
     label: "Crew status",
     description:
-      "Fresh structured state of the crew - one task or all. Check here before steering " +
+      "Fresh structured state of the crew: one task's full record, or one line a task for all, " +
+      "whose has names what else stands in that task's record. Check here before steering " +
       "or re-escalating.",
     parameters: Type.Object({
-      task_id: Type.Optional(Type.String({ description: "One task id; omit for the whole crew" })),
+      task_id: Type.Optional(
+        Type.String({ description: "One task id or key; omit for the whole crew" }),
+      ),
     }),
     run: async (params) => {
       const entries = crewStatus(params.task_id);
+      if (entries.length === 0) return { text: "No crew right now." };
+      if (!params.task_id) return { text: `[\n${entries.map(crewLine).join(",\n")}\n]` };
       const shown = entries.map(({ times: _times, ...entry }) => entry);
-      return { text: shown.length > 0 ? JSON.stringify(shown, null, 2) : "No crew right now." };
+      return { text: JSON.stringify(shown, null, 2) };
     },
   });
 }

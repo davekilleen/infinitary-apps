@@ -3,6 +3,7 @@ import { BATCH_WORDS } from "../batches/batches";
 import type { LaneHold } from "../orchestrator/crewRuntime";
 import {
   type CrewDelegate,
+  type CrewStatusEntry,
   closingSentenceMissing,
   createCrewTools,
   groupSpawnArgs,
@@ -870,24 +871,58 @@ describe("crew tools", () => {
     expect(result.details.refusal).toEqual(refusal);
   });
 
-  it("crew_status returns fresh structured state or a calm empty note", async () => {
+  // Issue #1208: one whole-crew read answered every live task's full record, more than a
+  // conversation's whole first context.
+  it("crew_status answers one line a task for the whole crew, and the full record of a named task", async () => {
+    const crew: CrewStatusEntry[] = [
+      {
+        taskId: "ab12cd34",
+        key: "SHOP-4",
+        title: "Fix the price list",
+        status: "idle",
+        crewmate: "crewmate 7",
+        branch: "inf/fix-the-price-list-ab12",
+        repoName: "print-shop",
+        lastReport: "The price list reads the new sheet. The totals still need a look.",
+        premiumRetryEligible: true,
+        rigor: "standard",
+        delivery: "direct-pr",
+        autonomy: false,
+        ci: { overall: "red", readAt: "2030-01-07T09:00:00.000Z", ageMinutes: 4, head: "feedbeef" },
+        stalled: "stalled 1h 20m · 2 wakes",
+        times: { stalledSince: 1, stalledWakes: 2 },
+      },
+      {
+        taskId: "ef56ab78",
+        key: "SHOP-5",
+        title: "Repaint the sign",
+        status: "running",
+        branch: "inf/repaint-the-sign-ef56",
+        repoName: "print-shop",
+      },
+    ];
     const { byName } = toolset({
-      crewStatus: vi.fn(() => [
-        {
-          taskId: "ab12",
-          title: "Fix meter",
-          status: "idle",
-          branch: "fm/task-ab12",
-          repoName: "meter-scan",
-          autonomy: false,
-        },
-      ]),
+      taskId: (ref) => crew.find((entry) => entry.key === ref)?.taskId ?? ref,
+      crewStatus: (id) => crew.filter((entry) => !id || entry.taskId === id),
     });
-    const result = await byName.get("crew_status")?.execute("t1", {});
-    expect(result?.content[0]?.text).toContain('"taskId": "ab12"');
+    const read = async (params: Record<string, unknown>) =>
+      (await byName.get("crew_status")?.execute("t1", params))?.content[0]?.text ?? "";
 
-    const empty = toolset();
-    const none = await empty.byName.get("crew_status")?.execute("t1", {});
+    expect(await read({})).toBe(
+      [
+        "[",
+        '{"key":"SHOP-4","taskId":"ab12cd34","status":"idle","title":"Fix the price list","has":"ci red, stalled"},',
+        '{"key":"SHOP-5","taskId":"ef56ab78","status":"running","title":"Repaint the sign","has":""}',
+        "]",
+      ].join("\n"),
+    );
+    const { times: _times, ...record } = crew[0] as CrewStatusEntry;
+    expect(JSON.parse(await read({ task_id: "SHOP-4" }))).toEqual([record]);
+    expect(JSON.parse(await read({ task_id: "ab12cd34" }))).toEqual([record]);
+  });
+
+  it("crew_status says calmly that there is no crew", async () => {
+    const none = await toolset().byName.get("crew_status")?.execute("t1", {});
     expect(none?.content[0]?.text).toBe("No crew right now.");
   });
 });
