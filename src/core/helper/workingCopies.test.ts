@@ -101,7 +101,8 @@ const released = () => new Promise((done) => {
     done();
   };
   const watcher = fs.watch(${JSON.stringify(release)}, look);
-  look();
+  // The event loop's next poll puts the watch in place; two turns on, one has.
+  setImmediate(() => setImmediate(look));
   // Git is stopped by then; this only ends the wait where no process group does.
   setTimeout(() => process.exit(1), 20000).unref();
 });
