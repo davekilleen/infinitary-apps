@@ -122,55 +122,55 @@ function gitError(cmd: string, end: ProgramEnd, why: Error | undefined): Error |
 }
 
 /**
- * Gathers into `kept` what a terminal would still show of a stream: a `\r`
- * with no `\n` after it starts the line over. Each byte is read once, and a
- * `\r\n` split between two chunks still ends its line. `add` answers how many
- * bytes are held, finished lines and the open one, and `end` adds the open
- * line, so output of at most `max` bytes is held whole.
+ * Keeps what a terminal would still show of a stream: a `\r` with no `\n`
+ * after it starts the line over. Each byte is read once, and a `\r\n` split
+ * between two chunks still ends its line. Bytes are copied into one buffer of
+ * at most `max`, since a slice kept from a chunk holds the whole chunk in
+ * memory. `add` answers how long the finished lines and the open one are,
+ * which can pass `max`, and `end` answers what is held.
  */
-function redrawDropper(kept: Buffer[]) {
-  let line: Buffer[] = [];
-  let lineBytes = 0;
-  let keptBytes = 0;
+function redrawDropper(max: number) {
+  let store = Buffer.alloc(0);
+  let length = 0;
+  /** Where the open line starts: a redraw cuts back to here. */
+  let lineStart = 0;
   /** The open line ends in a `\r` whose next byte has not arrived. */
   let returned = false;
-  const drop = () => {
-    line = [];
-    lineBytes = 0;
-  };
-  const hold = (piece: Buffer, max: number) => {
-    const room = Math.max(max - keptBytes - lineBytes, 0);
-    line.push(piece.subarray(0, room));
-    lineBytes += piece.length;
-  };
-  const finish = () => {
-    kept.push(...line);
-    keptBytes += lineBytes;
-    drop();
+  const hold = (chunk: Buffer, from: number, to: number) => {
+    const fits = Math.min(to - from, max - length);
+    if (fits > 0) {
+      if (length + fits > store.length) {
+        const grown = Buffer.alloc(Math.min(max, Math.max(store.length * 2, length + fits)));
+        store.copy(grown, 0, 0, length);
+        store = grown;
+      }
+      chunk.copy(store, length, from, from + fits);
+    }
+    length += to - from;
   };
   return {
-    add(chunk: Buffer, max: number): number {
-      if (returned && chunk[0] !== 0x0a) drop();
+    add(chunk: Buffer): number {
+      if (returned && chunk[0] !== 0x0a) length = lineStart;
       returned = false;
       let start = 0;
       for (let at = 0; at < chunk.length; at += 1) {
         if (chunk[at] === 0x0a) {
-          hold(chunk.subarray(start, at + 1), max);
-          finish();
+          hold(chunk, start, at + 1);
+          lineStart = length;
           start = at + 1;
         } else if (chunk[at] === 0x0d) {
           if (at + 1 === chunk.length) returned = true;
           else if (chunk[at + 1] !== 0x0a) {
-            drop();
+            length = lineStart;
             start = at + 1;
           }
         }
       }
-      if (start < chunk.length) hold(chunk.subarray(start), max);
-      return keptBytes + lineBytes;
+      hold(chunk, start, chunk.length);
+      return length;
     },
-    end(): void {
-      if (!returned) finish();
+    end(): Buffer {
+      return store.subarray(0, Math.min(returned ? lineStart : length, max));
     },
   };
 }
