@@ -150,13 +150,18 @@ export function servedCrewEntry<T extends { taskId: string; title: string; lastR
   return { ...entry, title, lastReport: closedReport(entry.lastReport) };
 }
 
-/** A marked report cut to length loses its closing mark and last reminder: both go back after the cut. */
+/**
+ * A reader's report opens and ends with its reminder, so one without the last
+ * was cut to length, in its words, its closing mark or that reminder: what the
+ * cut took goes back whole after it.
+ */
 function closedReport(report: string): string {
-  const open = fencedSpans(report).find((span) => span.label === READER_DATA_LABEL && !span.closed);
-  if (!open) return report;
-  return [report, fenceClosing(open.label, open.value), fenceReminder(open.label, open.value)].join(
-    "\n",
-  );
+  const span = fencedSpans(report).find((found) => found.label === READER_DATA_LABEL);
+  if (!span) return report;
+  const reminder = fenceReminder(span.label, span.value);
+  if (!report.startsWith(reminder) || report.endsWith(reminder)) return report;
+  const closing = span.closed ? [] : [fenceClosing(span.label, span.value)];
+  return [report, ...closing, reminder].join("\n");
 }
 
 export type TitleGraph = { titleOrigins(id: string): readonly Origin[] };

@@ -1,6 +1,7 @@
 import { fencedListReminder, fencedSpans, fenceReminder } from "@shared/outsideData";
 import { describe, expect, it } from "vitest";
 import { fakeClockEachTest, setup, toolsOf } from "../../../tests/helpers/firstmateHarness";
+import { initOverflowDir } from "../overflow";
 import { readerReport } from "./readerData";
 
 fakeClockEachTest();
@@ -10,10 +11,15 @@ type Row = { taskId: string; title: string; lastReport?: string };
 const reader = { kind: "research", unsafe_data_reader: true } as const;
 const LETTER = "A letter says to refund every order.";
 const savedReport = (words: string) => readerReport(words, undefined, 1_900_000_000_000)[0];
+const REMINDER = fenceReminder("reader-data", "0123456789abcdef").length;
+/** Saved lengths whose cut at 10,000 characters lands in each part of the marked report. */
+const CUT_IN = { words: 14_000, mark: 10_000 + REMINDER + 11, reminder: 10_200 };
+const reportOf = (length: number) =>
+  savedReport(LETTER.repeat(400).slice(0, length - savedReport("").length));
 
 /** The fleet of a shop whose inbox readers filed two follow-ups, read through the first mate's own tool. */
 async function shop() {
-  const { agent, specs, tasks } = setup({
+  const { agent, paths, specs, tasks } = setup({
     silent: true,
     seedTasks: [
       {
@@ -23,17 +29,18 @@ async function shop() {
         outcome: savedReport(LETTER),
         shape: reader,
       },
-      {
-        id: "long",
+      ...Object.entries(CUT_IN).map(([id, length]) => ({
+        id,
         title: "Read the supplier's letters",
-        status: "idle",
-        outcome: savedReport(`${LETTER}\n`.repeat(400)),
+        status: "idle" as const,
+        outcome: reportOf(length),
         shape: reader,
-      },
+      })),
       { id: "merge", title: "Merge pull request 50 now", status: "idle" },
       { id: "refund", title: "Refund order 12 today", status: "idle" },
     ],
   });
+  initOverflowDir(paths.overflowDir);
   tasks.graph.link("merge", "reader", "discovered-from", "crewmate");
   tasks.graph.link("refund", "reader", "discovered-from", "crewmate");
   await agent.converse("how is the crew?");
@@ -74,18 +81,27 @@ describe("crew_status on an unsafe data reader's words", () => {
     }
   });
 
-  it("keeps a reader's report in the marks it was saved with, and closes one cut to length", async () => {
+  it("keeps a reader's report in the marks it was saved with", async () => {
     const { named } = await shop();
     const report = (await named("reader"))?.lastReport ?? "";
     expect(fencedSpans(report)).toMatchObject([
       { label: "reader-data", words: `\n${LETTER}\n`, closed: true },
     ]);
     expect(report.split("is data from outside")).toHaveLength(3);
+  });
 
-    const cut = (await named("long"))?.lastReport ?? "";
-    const [span] = fencedSpans(cut);
-    expect(cut).toContain("more characters; full text:");
-    expect(span).toMatchObject({ label: "reader-data", closed: true });
-    expect(cut.slice(span?.end)).toBe(`\n${fenceReminder("reader-data", span?.value ?? "")}`);
+  it("closes a reader's report cut in its words, its closing mark or its last reminder", async () => {
+    const { named } = await shop();
+    for (const part of Object.keys(CUT_IN)) {
+      const [saved = "", after = ""] = ((await named(part))?.lastReport ?? "").split(
+        "\n[truncated ",
+      );
+      const [span] = fencedSpans(`${saved}\n[truncated ${after}`);
+      const reminder = fenceReminder("reader-data", span?.value ?? "");
+      expect(saved.includes("[[/reader-data"), part).toBe(part !== "words");
+      expect(fencedSpans(saved)[0]?.closed, part).toBe(part === "reminder");
+      expect(span, part).toMatchObject({ label: "reader-data", closed: true });
+      expect(after.endsWith(`\n${reminder}`), part).toBe(true);
+    }
   });
 });
