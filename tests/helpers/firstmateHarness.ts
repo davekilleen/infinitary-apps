@@ -60,7 +60,7 @@ export type TurnImages = Array<{ mimeType: string; data: string }> | undefined;
 
 type ContextObject = Record<string, unknown> & {
   repos: Record<string, unknown>[];
-  quota: { account: string; allowance: string }[];
+  quota: { id: string; account: string; allowance: string }[];
   self_source: string;
   crew: Array<Record<string, unknown> & { task_id: string; title: string }>;
   open_cards?: Array<{
@@ -82,7 +82,7 @@ type ContextObject = Record<string, unknown> & {
 };
 
 function rowId(row: Record<string, unknown>): string {
-  return String(row.task_id ?? row.repo_id ?? row.card_id ?? row.account ?? row.id);
+  return String(row.task_id ?? row.repo_id ?? row.card_id ?? row.id);
 }
 
 /**
@@ -116,9 +116,9 @@ export function heldContext(inputs: readonly string[]): ContextObject {
         for (const id of delta.removed ?? []) rows.delete(id);
         for (const row of delta.changed ?? []) rows.set(rowId(row), row);
         for (const { gone = [], ...facts } of delta.updated ?? []) {
-          const kept = Object.entries(rows.get(rowId(facts)) ?? {}).filter(
-            ([fact]) => !gone.includes(fact),
-          );
+          const row = rows.get(rowId(facts));
+          if (!row) continue;
+          const kept = Object.entries(row).filter(([fact]) => !gone.includes(fact));
           rows.set(rowId(facts), { ...Object.fromEntries(kept), ...facts });
         }
         held[name] = [...rows.values()];
@@ -534,7 +534,9 @@ export function setup(
       ...(options.automaticReadsHours ? { automaticReadsHours: options.automaticReadsHours } : {}),
       ...(options.readsPictures ? { readsPictures: options.readsPictures } : {}),
       ...(options.modelName ? { modelName: options.modelName } : {}),
-      allowanceRows: () => [{ account: "codex", allowance: "62% weekly on_pace" }],
+      allowanceRows: () => [
+        { id: "acct-codex", account: "codex", allowance: "62% weekly on_pace" },
+      ],
       repos,
       supervisor,
       tasks,

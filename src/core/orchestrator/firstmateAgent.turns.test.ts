@@ -141,7 +141,9 @@ describe("FirstmateAgent", () => {
     expect(turn).toContain("[fm-op] context (not the user)");
     const context = decodeContext(turn);
     expect(context.repos[0]).toMatchObject({ repo_id: expect.any(String) });
-    expect(context.quota).toEqual([{ account: "codex", allowance: "62% weekly on_pace" }]);
+    expect(context.quota).toEqual([
+      { id: "acct-codex", account: "codex", allowance: "62% weekly on_pace" },
+    ]);
     expect(context.self_source).toBe(selfSourceDir);
     expect(selfSourceFacts).not.toHaveBeenCalled();
     expect(context.self_source_facts).toEqual(selfSourceFacts());

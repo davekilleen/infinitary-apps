@@ -487,7 +487,7 @@ export async function approvalHost(
       quotaModels: () => undefined,
       ...test.models,
       allowanceRows: () => [
-        test.allowanceRow ?? { account: "evaluation", allowance: "unknown" },
+        test.allowanceRow ?? { id: "evaluation", account: "evaluation", allowance: "unknown" },
       ],
       repos,
       tasks,

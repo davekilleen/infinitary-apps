@@ -638,10 +638,13 @@ function quotaLineOf(quota: unknown): string | null {
   if (typeof quota === "string") return quota;
   const rows = Array.isArray(quota)
     ? quota
-    : (quota as { changed?: unknown[] } | undefined)?.changed;
-  const words = (rows ?? []).flatMap((row) => {
+    : (quota as { changed?: unknown } | null | undefined)?.changed;
+  if (!Array.isArray(rows)) return null;
+  const words = rows.flatMap((row) => {
     const { account, allowance } = (row ?? {}) as { account?: unknown; allowance?: unknown };
-    return account && allowance ? [`${account} ${allowance}`] : [];
+    return typeof account === "string" && typeof allowance === "string"
+      ? [`${account} ${allowance}`]
+      : [];
   });
   return words.length > 0 ? words.join("; ") : null;
 }
@@ -662,6 +665,11 @@ function parseToonContext(block: string): {
     // before it: its fleet is not stated, so it lists none.
     if (typeof record.delivery === "string" && record.delivery.startsWith("changes"))
       return { ...record, repos: [], crew: [] };
+    // A complete one leaves out a section with no rows.
+    if (typeof record.delivery === "string" && record.delivery.startsWith("complete")) {
+      record.repos ??= [];
+      record.crew ??= [];
+    }
     if (!Array.isArray(record.repos) || !Array.isArray(record.crew)) return null;
     if (
       !record.repos.every((entry) => entry && typeof entry === "object" && !Array.isArray(entry)) ||

@@ -239,7 +239,7 @@ async function boot(
     availableModels: () => models,
     modelName: (ref: { id: string }) => claudeModelName(ref.id) ?? ref.id,
     quotaModels: () => undefined,
-    allowanceRows: () => [{ account: "every account", allowance: "unknown" }],
+    allowanceRows: () => [{ id: "none", account: "every account", allowance: "unknown" }],
     repos,
     supervisor,
     tasks,

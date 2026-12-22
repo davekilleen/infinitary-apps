@@ -560,6 +560,7 @@ export function computerContract(
       expect(now?.readerless).toEqual([]);
       const on = w.computer.place ? ` ${w.computer.place.where}` : "";
       expect(allowanceRows(allowanceOfComputers([w.computer]), {})).toContainEqual({
+        id: `${accounts.claude}${on}`,
         account: `claude/Claude Code access${on}`,
         allowance: expect.stringContaining(
           `not measured (account ${accounts.claude}: Claude Code access with no allowance reader, refused for its limit at 2026-12-04T17:40:00.000Z, reader offer none;`,
@@ -579,6 +580,7 @@ export function computerContract(
         ]);
         const on = w.computer.place ? ` ${w.computer.place.where}` : "";
         expect(allowanceRows(allowanceOfComputers([w.computer]), {})).toContainEqual({
+          id: `${account.id}${on}`,
           account: `${account.providerId}/Team hub${on}`,
           allowance: expect.stringContaining(
             `not measured (account ${account.id}: custom connection with a token command and no allowance reader, reader offer none;`,

@@ -935,7 +935,7 @@ export class FirstmateContext {
       // One name per connected integration; its actions are read on request.
       integrations: whole(integrations),
       models_by_intelligence_bucket: whole(this.modelBucketLines()),
-      quota: rows(this.options.allowanceRows().map((row) => ({ id: row.account, value: row }))),
+      quota: rows(this.options.allowanceRows().map((row) => ({ id: row.id, value: row }))),
       // The zone CARD_AUTHORING's time rule says times in (FI3-1006).
       captain_time_zone: whole(timeZoneFact(this.now())),
       // The language CARD_AUTHORING's language rule says cards and replies in (INF-3674).

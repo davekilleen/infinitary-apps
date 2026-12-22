@@ -235,7 +235,7 @@ export function setupWithFlagship(options: {
     ...(options.scheduler ? { scheduler: options.scheduler } : {}),
     availableModels: () => options.availableModels ?? [{ provider: "openai-codex", id: "gpt-5.5" }],
     quotaModels: () => (options.catalog ? { generatedAt: "", models: options.catalog } : undefined),
-    allowanceRows: () => [{ account: "every account", allowance: "unknown" }],
+    allowanceRows: () => [{ id: "none", account: "every account", allowance: "unknown" }],
     repos,
     supervisor,
     tasks,

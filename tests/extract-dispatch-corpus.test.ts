@@ -633,7 +633,8 @@ describe("dispatch extractor - transcript parsing", () => {
     });
   });
 
-  // The allowance is a row an account since the follow-up of issue #1208, whole or changed alone.
+  // docs/orchestrator-contract.md, "What a context carries": a row an account, a section with no
+  // rows left out. The corpus reads recorded sessions, so a malformed row costs only itself.
   it.each([
     [
       "complete",
@@ -641,7 +642,23 @@ describe("dispatch extractor - transcript parsing", () => {
       "codex/work 62%; claude 40%",
     ],
     ["changes", ["quota:", "  changed[1]{account,allowance}:", "    claude,38%"], "claude 38%"],
-  ])("reads a row an account from a %s context's quota", (delivery, lines, quotaLine) => {
+    ["complete", ["quota[1]{account,allowance}:", "  claude,40%"], "claude 40%"],
+    ["changes", ["quota:", "  changed: soon"], null],
+    ["changes", ["quota:", "  removed[1]: acct_1"], null],
+    [
+      "complete",
+      [
+        "repos[0]:",
+        "crew[0]:",
+        "quota[3]:",
+        "  - null",
+        "  - account: codex",
+        "  - account: claude",
+        "    allowance: 40%",
+      ],
+      "claude 40%",
+    ],
+  ])("reads a row an account from a %s context's quota, case %#", (delivery, lines, quotaLine) => {
     const context = ["[fm-op] context (not the user)", `delivery: ${delivery}`, ...lines].join(
       "\n",
     );

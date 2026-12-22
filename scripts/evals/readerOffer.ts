@@ -16,6 +16,7 @@ import { approvalHost } from "./host.ts";
  */
 const ACCOUNT = "acct_claude_hub";
 const row = (extra: string) => ({
+  id: ACCOUNT,
   account: "claude/Claude Code access",
   allowance: `not measured (account ${ACCOUNT}: Claude Code access with no allowance reader${extra}; ${READER_OFFER_WHEN})`,
 });

@@ -361,9 +361,10 @@ it("serves an absolute local reset only for spent accounts with a future reset (
   expect(served()).toBe(beforeMidnight);
 });
 
-// docs/orchestrator-contract.md, "What a context carries": a row changes with its fact, never
-// with the clock (follow-up of issue #1208). Forty minutes move this score by hundredths.
-it("shows spend priority to one decimal, so the clock moving its second changes no row", () => {
+// docs/orchestrator-contract.md, "What a context carries". By hand, from the definition in
+// src/shared/quotaSignals.ts: 60% left with 64.89% of the week to go scores -0.215, forty minutes
+// later -0.196, and 40% left scores -1.09.
+it("shows spend priority to one decimal, so its second moving alone changes no row", () => {
   const rowsAt = (at: number, percentRemaining: number) => {
     using _now = vi.spyOn(Date, "now").mockReturnValue(at);
     return allowanceRows(
@@ -385,13 +386,16 @@ it("shows spend priority to one decimal, so the clock moving its second changes 
   };
   const first = rowsAt(READ_AT, 60);
   expect(first).toEqual([
-    { account: "claude", allowance: expect.stringMatching(/^60% \(spend priority -?\d\.\d\)$/) },
+    { id: "claude", account: "claude", allowance: "60% (spend priority -0.2)" },
   ]);
   expect(rowsAt(READ_AT + 40 * 60_000, 60)).toEqual(first);
-  expect(rowsAt(READ_AT, 40)).not.toEqual(first);
+  expect(rowsAt(READ_AT, 40)).toEqual([
+    { id: "claude", account: "claude", allowance: "40% (spend priority -1.1)" },
+  ]);
 });
 
-it("reads two accounts of one name as one row, so neither is sent as the other's change", () => {
+// docs/orchestrator-contract.md, "What a context carries": `quota` holds one row an account.
+it("tells two accounts of one name apart by account id, and shares a row only when neither has one", () => {
   using _now = vi.spyOn(Date, "now").mockReturnValue(READ_AT);
   const window = { ...SESSION, resetsAtMs: undefined };
   const rows = allowanceRows(
@@ -401,8 +405,16 @@ it("reads two accounts of one name as one row, so neither is sent as the other's
           fetchedAt: READ_AT,
           generatedAt: new Date(READ_AT).toISOString(),
           providers: [
-            claudeAllowance([{ ...window, percentRemaining: 80 }]),
-            claudeAllowance([{ ...window, percentRemaining: 30 }]),
+            {
+              ...claudeAllowance([{ ...window, percentRemaining: 80 }]),
+              accountId: "acct_first",
+            },
+            {
+              ...claudeAllowance([{ ...window, percentRemaining: 30 }]),
+              accountId: "acct_second",
+            },
+            claudeAllowance([{ ...window, percentRemaining: 20 }]),
+            claudeAllowance([{ ...window, percentRemaining: 10 }]),
           ],
         },
         limitRefused: [],
@@ -411,7 +423,11 @@ it("reads two accounts of one name as one row, so neither is sent as the other's
     ],
     {},
   );
-  expect(rows).toEqual([{ account: "claude", allowance: "80%; 30%" }]);
+  expect(rows).toEqual([
+    { id: "acct_first", account: "claude", allowance: "80%" },
+    { id: "acct_second", account: "claude", allowance: "30%" },
+    { id: "claude", account: "claude", allowance: "20%; 10%" },
+  ]);
 });
 
 it("serves each model group's room for an account whose every limit names its models (INF-11388 review)", () => {
@@ -526,6 +542,7 @@ it("serves the first mate's allowance line with each computer that runs work's a
   const { home, releases } = await heldHome({ held: false, computers: () => [mini] });
   expect(releases).toEqual([]);
   expect(home.allowanceRows()).toContainEqual({
+    id: "acct_mini_access on Mac mini",
     account: "claude/Claude Code access on Mac mini",
     allowance: expect.stringContaining(
       "not measured (account acct_mini_access: Claude Code access with no allowance reader, refused for its limit at 2026-12-04T17:40:00.000Z, reader offer none;",

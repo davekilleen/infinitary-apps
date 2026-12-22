@@ -57,7 +57,7 @@ const OFFERS_KEPT = 32;
 // A complete context says once how a later one reads, so the per-turn "changes" line stays a
 // word (INF-10098); every context after a fold or a restart is complete again.
 export const DELIVERY_COMPLETE =
-  "complete: every saved section as it stands now; a section not listed is empty. A later context with delivery changes carries only what changed since the last context you read: a section, row or fact of a row not listed there is unchanged; changed rows replace the earlier row with the same id; updated rows carry only the facts that changed in a row you already hold: each replaces that fact, gone names facts the row no longer has, and its other facts stand; removed names ids no longer current; removed_sections names sections now empty.";
+  "complete: every saved section as it stands now; a section not listed is empty. A later context with delivery changes carries only what changed since the last context you read: a section, row or fact of a row not listed there is unchanged; changed rows replace the earlier row with the same id; updated rows carry only the facts that changed in a row you already hold: each replaces that fact, gone names facts the row no longer has, its other facts stand, and one for a row you do not hold is ignored; removed names ids no longer current; removed_sections names sections now empty.";
 export const DELIVERY_CHANGES = "changes";
 
 export class ContextDelivery {
@@ -233,9 +233,11 @@ function applyChanges(view: View, changes: Map<string, Change>): void {
     for (const id of change.removed) rows.delete(id);
     for (const [id, row] of change.set) rows.set(id, row);
     for (const [id, update] of change.updated ?? []) {
-      // A new map each time: an offer's facts are shared with the view it was built from.
+      // Read after the row went: part of a row is no row, and the next input sends it whole.
       const held = rows.get(id);
-      const facts = new Map(held instanceof Map ? held : []);
+      if (!(held instanceof Map)) continue;
+      // A new map each time: an offer's facts are shared with the view it was built from.
+      const facts = new Map(held);
       for (const name of update.gone) facts.delete(name);
       for (const [name, key] of update.set) facts.set(name, key);
       rows.set(id, facts);

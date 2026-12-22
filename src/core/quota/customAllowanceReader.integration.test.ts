@@ -124,6 +124,7 @@ describe("an allowance reader on a custom connection", () => {
     expect(run.runs()).toBe(0);
     // INF-9086: still listed on the first mate's allowance line so it can offer a reader.
     expect(run.homeQuota.allowanceRows()).toContainEqual({
+      id: account.id,
       account: `${account.providerId}/Team hub`,
       allowance: expect.stringContaining(
         `not measured (account ${account.id}: custom connection with a token command and no allowance reader, reader offer none;`,
@@ -146,6 +147,7 @@ describe("an allowance reader on a custom connection", () => {
     );
     expect(run.catalogRow(account.providerId)).toMatchObject({ effectivePercentRemaining: 62 });
     expect(run.homeQuota.allowanceRows()).toContainEqual({
+      id: account.id,
       account: `${account.providerId}/Team hub`,
       allowance: expect.stringMatching(/^62%/),
     });

@@ -343,8 +343,8 @@ describe("the app wiring's own answers, through the booted core", () => {
       return quota !== undefined && !core.services.firstmate.isBusy();
     }, 60_000);
     expect(quota).toEqual([
-      { account: "codex/work", allowance: "62%" },
-      { account: "claude", allowance: "40%" },
+      { id: "codex/work", account: "codex/work", allowance: "62%" },
+      { id: "claude", account: "claude", allowance: "40%" },
     ]);
   }, 120_000);
 

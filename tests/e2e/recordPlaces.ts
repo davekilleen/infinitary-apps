@@ -133,7 +133,7 @@ export async function timeRecordPlaces(userDataDir: string, runs = 5): Promise<P
     modelRuntime: {} as ModelRuntime,
     availableModels: () => [{ provider: "fm-mock", id: "mock-1" }],
     quotaModels: () => undefined,
-    allowanceRows: () => [{ account: "codex", allowance: "62% weekly on_pace" }],
+    allowanceRows: () => [{ id: "acct-codex", account: "codex", allowance: "62% weekly on_pace" }],
     repos,
     supervisor,
     tasks,

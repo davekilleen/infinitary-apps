@@ -15,7 +15,7 @@ const crew = (rows: Array<{ task_id: string; status: string }>): ContextSection 
   rows: rows.map((row) => ({ id: row.task_id, value: row })),
 });
 
-/** A crew section sent by fact, as the first mate sends its own (follow-up of issue #1208). */
+/** A crew section sent by fact, as the first mate sends its own. */
 const byFact = (rows: Array<Record<string, unknown> & { task_id: string }>): ContextSection => ({
   kind: "facts",
   names: ["task_id", "key"],
@@ -36,7 +36,9 @@ function readCrew(held: Held, payload: Record<string, unknown>): Held {
   for (const id of crew?.removed ?? []) next.delete(id);
   for (const row of crew?.changed ?? []) next.set(row.task_id, row);
   for (const { gone = [], ...facts } of crew?.updated ?? []) {
-    const row = { ...next.get(facts.task_id), ...facts };
+    const base = next.get(facts.task_id);
+    if (!base) continue;
+    const row = { ...base, ...facts };
     next.set(
       facts.task_id,
       Object.fromEntries(Object.entries(row).filter(([k]) => !gone.includes(k))),
@@ -156,7 +158,7 @@ describe("ContextDelivery", () => {
     expect(serve(delivery, sections)).toEqual({ crew: [{ task_id: "t1", status: "running" }] });
   });
 
-  // Follow-up of issue #1208: one fact of a crew row moved, and the row's long consents went again.
+  // docs/orchestrator-contract.md, "What a context carries": a crew row goes by fact.
   it("sends only the facts of a row that changed, naming the row and the facts now gone", () => {
     const delivery = new ContextDelivery();
     const allowed = ["card-1: Print one test page on the spare printer."];
@@ -186,12 +188,14 @@ describe("ContextDelivery", () => {
     const delivery = new ContextDelivery();
     let held: Held = new Map();
     let sent = 0;
+    const byId = (rows: Held) =>
+      [...rows.values()].toSorted((x, y) => (x.task_id === "a" ? -1 : y.task_id === "a" ? 1 : 0));
     const send = (rows: Parameters<typeof byFact>[0]) => {
       const { payload, offer } = delivery.render({ crew: byFact(rows) });
       const text = `${JSON.stringify(payload)} ${++sent}`;
       delivery.offer(text, offer);
-      delivery.expect(text);
       return () => {
+        delivery.expect(text);
         delivery.read(sha(text));
         held = readCrew(held, payload);
       };
@@ -205,16 +209,49 @@ describe("ContextDelivery", () => {
     const second = send([{ ...a, gate: "clear" }]);
     second();
     first();
+    // What was read says gone, so nothing repeats it: the model must have dropped the gate itself.
+    send([{ task_id: "a", status: "idle", job: "since nine" }, b])();
+    expect(byId(held)).toEqual([
+      { task_id: "a", status: "idle", job: "since nine" },
+      { task_id: "b", status: "idle" },
+    ]);
     // Read after a fold's complete context, an older update still lands on the model's rows.
     const late = send([{ ...a, job: "since ten" }, b]);
     delivery.reset();
-    send([a, b])();
+    const complete = send([a, b]);
+    complete();
     late();
-    const now = [{ ...a, status: "idle" }, b];
+    // Sent and read again: it puts back the rows as it named them, not as later updates left them.
+    complete();
+    const now = [{ ...a, status: "idle", job: "since ten" }, b];
     send(now)();
-    expect([...held.values()]).toEqual(expect.arrayContaining(now));
-    expect(held.size).toBe(2);
+    expect(byId(held)).toEqual([
+      { task_id: "a", status: "idle", gate: "waits", job: "since ten" },
+      { task_id: "b", status: "idle" },
+    ]);
     expect(delivery.render({ crew: byFact(now) }).payload).toEqual({});
+  });
+
+  // An update is part of a row, so one read after the row went must not bring the task back.
+  it.each([
+    ["the facts that changed", { task_id: "a", status: "idle", gate: "waits" }, { status: "idle" }],
+    ["only facts now gone", { task_id: "a", status: "running" }, { gone: ["gate"] }],
+  ])("drops an update with %s read after its row was removed", (_shape, moved, sent) => {
+    const delivery = new ContextDelivery();
+    const b = { task_id: "b", status: "idle" };
+    serve(delivery, {
+      crew: byFact([{ task_id: "a", status: "running", gate: "waits" }, b]),
+    });
+    const late = delivery.render({ crew: byFact([moved, b]) });
+    expect(late.payload).toEqual({ crew: { updated: [{ task_id: "a", ...sent }] } });
+    const lateText = JSON.stringify(late.payload);
+    delivery.offer(lateText, late.offer);
+    delivery.expect(lateText);
+    expect(serve(delivery, { crew: byFact([b]) })).toEqual({ crew: { removed: ["a"] } });
+    delivery.read(sha(lateText));
+    expect(serve(delivery, { crew: byFact([b]) })).toEqual({});
+    // Open again: the whole row goes, since the model holds none of it.
+    expect(serve(delivery, { crew: byFact([moved, b]) })).toEqual({ crew: { changed: [moved] } });
   });
 
   it("calls an input's read hook only once its read is witnessed", () => {

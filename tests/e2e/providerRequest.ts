@@ -213,7 +213,7 @@ const ROW_IDS: Record<string, string> = {
   crew: "task_id",
   open_cards: "card_id",
   schedules: "id",
-  quota: "account",
+  quota: "id",
 };
 
 /** Facts of one input alone: the next input's own replace them, or they are gone. */
@@ -261,7 +261,8 @@ function foldContext(held: Fold, context: Fold): Fold {
     }
     for (const update of change.updated ?? []) {
       const at = rows.findIndex((held) => held[id] === update[id]);
-      if (at < 0) throw new Error(`An update of ${name} names a row the model does not hold.`);
+      // As the served words say: read after the row went, it is no row.
+      if (at < 0) continue;
       const { gone = [], ...facts } = update;
       const kept = Object.entries(rows[at] as Fold).filter(
         ([fact]) => !(gone as string[]).includes(fact),
