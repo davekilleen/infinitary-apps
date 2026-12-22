@@ -5223,6 +5223,7 @@
         <item quantity="many">%1$s задач в проекте %2$s теперь собираются локально, без пул-реквеста.</item>
         <item quantity="other">%1$s задачи в проекте %2$s теперь собираются локально, без пул-реквеста.</item>
     </plurals>
+    <string name="projectsCopyTimedOut">Время ожидания при копировании проекта истекло.</string>
     <string name="projectsForgeAccountUpdate">Компьютер %1$s нужно обновить, прежде чем он сможет работать над проектом, который использует один из нескольких аккаунтов на своём хостинге кода.</string>
     <string name="projectsHost">хостинг проекта</string>
     <string name="projectsMoveAfterNew">Отдельный проект (%1$s)</string>

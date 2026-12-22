@@ -678,7 +678,7 @@ describe("the working copies a computer that runs work keeps", () => {
       try {
         const address = overSlowLink(origin, { after: 64 * 1024, do: "stall" });
         await expect(copies.prepare("t-stalled", { origin: address })).rejects.toThrow(
-          "Copying the project timed out: nothing arrived for 2 seconds.",
+          "Copying the project timed out.",
         );
         expect(readdirSync(join(dataDir, "repos"))).toEqual([]);
       } finally {

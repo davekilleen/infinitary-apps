@@ -5551,6 +5551,7 @@
         <item quantity="many">%1$s مهمةً في %2$s تُنفَّذ الآن محليًا، دون طلب سحب.</item>
         <item quantity="other">%1$s مهمة في %2$s تُنفَّذ الآن محليًا، دون طلب سحب.</item>
     </plurals>
+    <string name="projectsCopyTimedOut">انتهت مهلة نسخ المشروع.</string>
     <string name="projectsForgeAccountUpdate">يجب تحديث %1$s قبل أن يتمكن من العمل على مشروع يستخدم أحد عدة حسابات على مستضيف الشيفرة الخاص به.</string>
     <string name="projectsHost">مستضيف المشروع</string>
     <string name="projectsMoveAfterNew">مشروع مستقل (%1$s)</string>

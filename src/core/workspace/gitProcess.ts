@@ -5,9 +5,9 @@ import { hostPlatform } from "../platform";
  * One git process the host runs (`git.ts`), and its output: the whole of
  * stdout, at most `maxBuffer` bytes a stream. A failure carries `stdout`,
  * `stderr`, `cmd`, the exit `code`, the `signal` that ended it and
- * `killed` once a time limit stopped it, as `execFile`'s did, with
- * `stalled` too when that limit was `stallMs`, on how long it may write
- * nothing; an abort rejects with an `AbortError`.
+ * `killed` once a time limit stopped it, as `execFile`'s did, whether on
+ * its whole run or (`stallMs`) on how long it may write nothing; an abort
+ * rejects with an `AbortError`.
  *
  * A run that can be stopped - a time limit or an abort signal - leads a
  * process group of its own, and a stop ends the whole group. Git starts
@@ -54,7 +54,6 @@ export function runGitProcess(
     const bytes = { stdout: 0, stderr: 0 };
     let failure: Error | undefined;
     let killed = false;
-    let stalled = false;
     let settled = false;
     const stop = (why?: Error): void => {
       if (killed || child.exitCode !== null || child.signalCode !== null) return;
@@ -71,12 +70,7 @@ export function runGitProcess(
       }
     };
     const timer = timeoutMs ? setTimeout(() => stop(), timeoutMs) : undefined;
-    const stallTimer = stallMs
-      ? setTimeout(() => {
-          stalled = true;
-          stop();
-        }, stallMs)
-      : undefined;
+    const stallTimer = stallMs ? setTimeout(() => stop(), stallMs) : undefined;
     const onAbort = () => stop(signal ? abortError(signal) : undefined);
     signal?.addEventListener("abort", onAbort, { once: true });
     const settle = (code: number | null, ended: NodeJS.Signals | null): void => {
@@ -100,7 +94,6 @@ export function runGitProcess(
         Object.assign(new Error(`Command failed: ${cmd}\n${stderr}`), {
           code,
           killed,
-          stalled,
           signal: ended,
         });
       reject(Object.assign(error, { cmd, stdout, stderr }));

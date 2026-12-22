@@ -5223,6 +5223,7 @@
         <item quantity="many">%1$s zadań w projekcie %2$s jest teraz budowanych lokalnie, bez pull requesta.</item>
         <item quantity="other">%1$s zadania w projekcie %2$s jest teraz budowane lokalnie, bez pull requesta.</item>
     </plurals>
+    <string name="projectsCopyTimedOut">Upłynął limit czasu kopiowania projektu.</string>
     <string name="projectsForgeAccountUpdate">Komputer %1$s wymaga aktualizacji, zanim będzie mógł pracować nad projektem, który używa jednego z kilku kont na swoim hostingu kodu.</string>
     <string name="projectsHost">hosting projektu</string>
     <string name="projectsMoveAfterNew">Własny projekt (%1$s)</string>

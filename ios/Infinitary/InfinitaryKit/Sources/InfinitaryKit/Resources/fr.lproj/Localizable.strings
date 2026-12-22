@@ -4236,6 +4236,7 @@
 "projectSummaryRepositories" = "Dépôts";
 "projectsAddressDiffers" = "L’app a trouvé dans le dossier de ce projet une adresse différente de celle qu’elle a enregistrée.";
 "projectsAddressKept" = "Tant que vous n’appliquez pas la modification, le projet garde son adresse enregistrée.";
+"projectsCopyTimedOut" = "La copie du projet a dépassé le délai.";
 "projectsForgeAccountUpdate" = "%1$@ doit être mis à jour avant de pouvoir travailler sur un projet qui utilise l’un de plusieurs comptes sur son hébergeur de code.";
 "projectsHost" = "l’hébergeur du projet";
 "projectsMoveAfterNew" = "Un projet à part (%1$@)";

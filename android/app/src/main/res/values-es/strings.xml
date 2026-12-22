@@ -5059,6 +5059,7 @@
         <item quantity="many">%1$s tareas de %2$s ahora se hacen en local, sin solicitud de incorporación de cambios.</item>
         <item quantity="other">%1$s tareas de %2$s ahora se hacen en local, sin solicitud de incorporación de cambios.</item>
     </plurals>
+    <string name="projectsCopyTimedOut">Se agotó el tiempo al copiar el proyecto.</string>
     <string name="projectsForgeAccountUpdate">%1$s debe actualizarse antes de poder trabajar en un proyecto que usa una de varias cuentas en el sitio que aloja su código.</string>
     <string name="projectsHost">el sitio que aloja el proyecto</string>
     <string name="projectsMoveAfterNew">Un proyecto propio (%1$s)</string>

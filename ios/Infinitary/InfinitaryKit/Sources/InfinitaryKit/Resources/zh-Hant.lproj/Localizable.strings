@@ -4236,6 +4236,7 @@
 "projectSummaryRepositories" = "存放庫";
 "projectsAddressDiffers" = "應用程式在此專案的資料夾中發現了與已儲存位址不同的位址。";
 "projectsAddressKept" = "在你套用此變更之前，專案會保留已儲存的位址。";
+"projectsCopyTimedOut" = "複製專案逾時。";
 "projectsForgeAccountUpdate" = "必須先更新 %1$@，它才能處理在程式碼主機上使用多個帳號之一的專案。";
 "projectsHost" = "專案的主機";
 "projectsMoveAfterNew" = "單獨的專案（%1$@）";

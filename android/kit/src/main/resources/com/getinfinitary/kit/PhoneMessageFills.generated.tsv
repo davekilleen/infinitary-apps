@@ -4399,6 +4399,7 @@ projectSummaryWorking	count	count
 projectsAddressDiffers		
 projectsAddressKept		
 projectsContributionBuildLocally	count,project	count
+projectsCopyTimedOut		
 projectsForgeAccountUpdate	name	
 projectsHost		
 projectsMoveAfterNew	key	

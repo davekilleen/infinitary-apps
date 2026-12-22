@@ -1,5 +1,6 @@
 import { rm } from "node:fs/promises";
 import { dirname } from "node:path";
+import * as m from "@shared/i18n/messages.generated";
 import { git } from "./git";
 import { initRepository } from "./objectFormat";
 
@@ -84,30 +85,12 @@ export async function cloneProject(
     return { empty: false };
   } catch (caught) {
     await rm(dir, { recursive: true, force: true }).catch(() => undefined);
-    throw timedOut(caught, options) ?? caught;
+    // A git stopped by a time limit (`killed`) has written no error of its
+    // own, so its failure would read only as a failed command.
+    if ((caught as { killed?: boolean }).killed)
+      throw new Error(m.projectsCopyTimedOut(), { cause: caught });
+    throw caught;
   }
-}
-
-/**
- * A step a time limit stopped, in words of its own: git stopped that way
- * has written no error, so its failure would read only as a failed command.
- */
-function timedOut(
-  caught: unknown,
-  limits: { timeoutMs: number; stallMs?: number },
-): Error | undefined {
-  const { killed, stalled } = caught as { killed?: boolean; stalled?: boolean };
-  if (!killed) return undefined;
-  const words =
-    stalled && limits.stallMs
-      ? `Copying the project timed out: nothing arrived for ${duration(limits.stallMs)}.`
-      : `Copying the project timed out after ${duration(limits.timeoutMs)}.`;
-  return new Error(words, { cause: caught });
-}
-
-function duration(ms: number): string {
-  const [count, unit] = ms < 60_000 ? [ms / 1000, "second"] : [ms / 60_000, "minute"];
-  return `${count} ${unit}${count === 1 ? "" : "s"}`;
 }
 
 /** The object format a commit id is written in: 64 hex digits for SHA-256, 40 for SHA-1. */

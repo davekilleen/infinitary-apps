@@ -4236,6 +4236,7 @@
 "projectSummaryRepositories" = "仓库";
 "projectsAddressDiffers" = "应用在此项目的文件夹中发现了与已保存地址不同的地址。";
 "projectsAddressKept" = "在你应用此更改之前，项目保留已保存的地址。";
+"projectsCopyTimedOut" = "复制项目超时。";
 "projectsForgeAccountUpdate" = "必须先更新 %1$@，它才能处理在代码托管平台上使用多个账户之一的项目。";
 "projectsHost" = "项目的托管平台";
 "projectsMoveAfterNew" = "单独的项目（%1$@）";

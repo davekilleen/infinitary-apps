@@ -4895,6 +4895,7 @@
         <item quantity="one">%1$s task in %2$s now builds locally, without a pull request.</item>
         <item quantity="other">%1$s tasks in %2$s now build locally, without a pull request.</item>
     </plurals>
+    <string name="projectsCopyTimedOut">Copying the project timed out.</string>
     <string name="projectsForgeAccountUpdate">%1$s must be updated before it can work on a project that uses one of several accounts on its code host.</string>
     <string name="projectsHost">the project\'s host</string>
     <string name="projectsMoveAfterNew">A project of its own (%1$s)</string>

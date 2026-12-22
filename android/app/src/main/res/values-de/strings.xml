@@ -4895,6 +4895,7 @@
         <item quantity="one">%1$s Aufgabe in %2$s wird jetzt lokal erledigt, ohne Pull Request.</item>
         <item quantity="other">%1$s Aufgaben in %2$s werden jetzt lokal erledigt, ohne Pull Request.</item>
     </plurals>
+    <string name="projectsCopyTimedOut">Zeitüberschreitung beim Kopieren des Projekts.</string>
     <string name="projectsForgeAccountUpdate">%1$s muss aktualisiert werden, bevor er an einem Projekt arbeiten kann, das eines von mehreren Konten auf seinem Code-Host verwendet.</string>
     <string name="projectsHost">der Host des Projekts</string>
     <string name="projectsMoveAfterNew">Ein eigenes Projekt (%1$s)</string>

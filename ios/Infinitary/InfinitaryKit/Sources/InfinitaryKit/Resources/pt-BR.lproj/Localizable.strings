@@ -4236,6 +4236,7 @@
 "projectSummaryRepositories" = "Repositórios";
 "projectsAddressDiffers" = "O app encontrou na pasta deste projeto um endereço diferente do que tinha salvo.";
 "projectsAddressKept" = "Até você aplicar a mudança, o projeto mantém o endereço salvo.";
+"projectsCopyTimedOut" = "O tempo para copiar o projeto se esgotou.";
 "projectsForgeAccountUpdate" = "%1$@ precisa ser atualizado antes de poder trabalhar em um projeto que usa uma de várias contas no host de código dele.";
 "projectsHost" = "o host do projeto";
 "projectsMoveAfterNew" = "Um projeto próprio (%1$@)";

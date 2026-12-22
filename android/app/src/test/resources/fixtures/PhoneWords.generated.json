@@ -3265,6 +3265,7 @@
   {"said":{"m":"projectsContributionBuildLocally","a":{"count":1,"project":"‹project›"}},"words":"1 task in ‹project› now builds locally, without a pull request."},
   {"said":{"m":"projectsContributionBuildLocally","a":{"count":2,"project":"‹project›"}},"words":"2 tasks in ‹project› now build locally, without a pull request."},
   {"said":{"m":"projectsContributionBuildLocally","a":{"count":1234,"project":"‹project›"}},"words":"1,234 tasks in ‹project› now build locally, without a pull request."},
+  {"said":{"m":"projectsCopyTimedOut"},"words":"Copying the project timed out."},
   {"said":{"m":"projectsForgeAccountUpdate","a":{"name":"‹name›"}},"words":"‹name› must be updated before it can work on a project that uses one of several accounts on its code host."},
   {"said":{"m":"projectsHost"},"words":"the project's host"},
   {"said":{"m":"projectsMoveAfterNew","a":{"key":"‹key›"}},"words":"A project of its own (‹key›)"},

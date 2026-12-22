@@ -5059,6 +5059,7 @@
         <item quantity="many">%1$s tarefas em %2$s agora são feitas localmente, sem solicitação de pull.</item>
         <item quantity="other">%1$s tarefas em %2$s agora são feitas localmente, sem solicitação de pull.</item>
     </plurals>
+    <string name="projectsCopyTimedOut">O tempo para copiar o projeto se esgotou.</string>
     <string name="projectsForgeAccountUpdate">%1$s precisa ser atualizado antes de poder trabalhar em um projeto que usa uma de várias contas no host de código dele.</string>
     <string name="projectsHost">o host do projeto</string>
     <string name="projectsMoveAfterNew">Um projeto próprio (%1$s)</string>

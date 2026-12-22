@@ -4236,6 +4236,7 @@
 "projectSummaryRepositories" = "リポジトリ";
 "projectsAddressDiffers" = "このプロジェクトのフォルダに、保存済みとは異なるアドレスが見つかりました。";
 "projectsAddressKept" = "変更を適用するまで、プロジェクトは保存済みのアドレスのままです。";
+"projectsCopyTimedOut" = "プロジェクトのコピーがタイムアウトしました。";
 "projectsForgeAccountUpdate" = "コードのホストで複数あるアカウントの 1 つを使うプロジェクトで作業する前に、%1$@ を更新する必要があります。";
 "projectsHost" = "プロジェクトのホスト";
 "projectsMoveAfterNew" = "単独のプロジェクト（%1$@）";

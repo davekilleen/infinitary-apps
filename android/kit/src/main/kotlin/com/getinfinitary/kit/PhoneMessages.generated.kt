@@ -4405,6 +4405,7 @@ object PhoneMessages {
     fun `projectsAddressDiffers`(): String = PhoneWords.format("projectsAddressDiffers", listOf())
     fun `projectsAddressKept`(): String = PhoneWords.format("projectsAddressKept", listOf())
     fun `projectsContributionBuildLocally`(`count`: Int, `project`: String): String = PhoneWords.format("projectsContributionBuildLocally", listOf(`count`, `project`), count = `count`)
+    fun `projectsCopyTimedOut`(): String = PhoneWords.format("projectsCopyTimedOut", listOf())
     fun `projectsForgeAccountUpdate`(`name`: String): String = PhoneWords.format("projectsForgeAccountUpdate", listOf(`name`))
     fun `projectsHost`(): String = PhoneWords.format("projectsHost", listOf())
     fun `projectsMoveAfterNew`(`key`: String): String = PhoneWords.format("projectsMoveAfterNew", listOf(`key`))

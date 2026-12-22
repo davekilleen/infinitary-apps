@@ -4236,6 +4236,7 @@
 "projectSummaryRepositories" = "المستودعات";
 "projectsAddressDiffers" = "وجد التطبيق في مجلد هذا المشروع عنوانًا مختلفًا عن العنوان الذي حفظه.";
 "projectsAddressKept" = "حتى تطبّق التغيير، يحتفظ المشروع بعنوانه المحفوظ.";
+"projectsCopyTimedOut" = "انتهت مهلة نسخ المشروع.";
 "projectsForgeAccountUpdate" = "يجب تحديث %1$@ قبل أن يتمكن من العمل على مشروع يستخدم أحد عدة حسابات على مستضيف الشيفرة الخاص به.";
 "projectsHost" = "مستضيف المشروع";
 "projectsMoveAfterNew" = "مشروع مستقل (%1$@)";

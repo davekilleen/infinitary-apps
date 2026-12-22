@@ -4236,6 +4236,7 @@
 "projectSummaryRepositories" = "Repositorios";
 "projectsAddressDiffers" = "La app encontró en la carpeta de este proyecto una dirección distinta de la que guardó.";
 "projectsAddressKept" = "Hasta que apliques el cambio, el proyecto conserva su dirección guardada.";
+"projectsCopyTimedOut" = "Se agotó el tiempo al copiar el proyecto.";
 "projectsForgeAccountUpdate" = "%1$@ debe actualizarse antes de poder trabajar en un proyecto que usa una de varias cuentas en el sitio que aloja su código.";
 "projectsHost" = "el sitio que aloja el proyecto";
 "projectsMoveAfterNew" = "Un proyecto propio (%1$@)";

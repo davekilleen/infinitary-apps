@@ -5059,6 +5059,7 @@
         <item quantity="many">%1$s tâches de %2$s se font désormais en local, sans demande de tirage.</item>
         <item quantity="other">%1$s tâches de %2$s se font désormais en local, sans demande de tirage.</item>
     </plurals>
+    <string name="projectsCopyTimedOut">La copie du projet a dépassé le délai.</string>
     <string name="projectsForgeAccountUpdate">%1$s doit être mis à jour avant de pouvoir travailler sur un projet qui utilise l’un de plusieurs comptes sur son hébergeur de code.</string>
     <string name="projectsHost">l’hébergeur du projet</string>
     <string name="projectsMoveAfterNew">Un projet à part (%1$s)</string>

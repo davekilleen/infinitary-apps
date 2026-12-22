@@ -4731,6 +4731,7 @@
     <plurals name="projectsContributionBuildLocally">
         <item quantity="other">%2$s 中的 %1$s 个任务现在改为在本地构建，不创建拉取请求。</item>
     </plurals>
+    <string name="projectsCopyTimedOut">复制项目超时。</string>
     <string name="projectsForgeAccountUpdate">必须先更新 %1$s，它才能处理在代码托管平台上使用多个账户之一的项目。</string>
     <string name="projectsHost">项目的托管平台</string>
     <string name="projectsMoveAfterNew">单独的项目（%1$s）</string>

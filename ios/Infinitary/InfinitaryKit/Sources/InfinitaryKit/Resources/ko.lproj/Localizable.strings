@@ -4236,6 +4236,7 @@
 "projectSummaryRepositories" = "저장소";
 "projectsAddressDiffers" = "이 프로젝트 폴더에서 저장된 주소와 다른 주소를 찾았어요.";
 "projectsAddressKept" = "변경을 적용하기 전까지 프로젝트는 저장된 주소를 그대로 유지해요.";
+"projectsCopyTimedOut" = "프로젝트를 복사하는 중에 시간이 초과되었습니다.";
 "projectsForgeAccountUpdate" = "코드 호스트에서 여러 계정 중 하나를 쓰는 프로젝트에서 작업하려면 먼저 %1$@을(를) 업데이트해야 해요.";
 "projectsHost" = "프로젝트 호스트";
 "projectsMoveAfterNew" = "별도 프로젝트(%1$@)";
