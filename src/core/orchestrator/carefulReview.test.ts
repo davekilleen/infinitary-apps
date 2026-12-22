@@ -188,7 +188,7 @@ describe("Careful work committed with no review open", () => {
   });
 
   // docs/orchestrator-contract.md, "What a context carries": a crew row names the time a
-  // fact runs from, so the row is not sent again each minute the review waits.
+  // fact runs from, so the row is not sent again as the review waits.
   it("names in crew status when a review's start was refused, in words the clock never changes", async () => {
     const b = await builder();
     b.commit();
