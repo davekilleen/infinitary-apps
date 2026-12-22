@@ -121,6 +121,60 @@ function gitError(cmd: string, end: ProgramEnd, why: Error | undefined): Error |
   return Object.assign(error, { cmd, stdout, stderr });
 }
 
+/**
+ * Gathers into `kept` what a terminal would still show of a stream: a `\r`
+ * with no `\n` after it starts the line over. Each byte is read once, and a
+ * `\r\n` split between two chunks still ends its line. `add` answers how many
+ * bytes are held, finished lines and the open one, and `end` adds the open
+ * line, so output of at most `max` bytes is held whole.
+ */
+function redrawDropper(kept: Buffer[]) {
+  let line: Buffer[] = [];
+  let lineBytes = 0;
+  let keptBytes = 0;
+  /** The open line ends in a `\r` whose next byte has not arrived. */
+  let returned = false;
+  const drop = () => {
+    line = [];
+    lineBytes = 0;
+  };
+  const hold = (piece: Buffer, max: number) => {
+    const room = Math.max(max - keptBytes - lineBytes, 0);
+    line.push(piece.subarray(0, room));
+    lineBytes += piece.length;
+  };
+  const finish = () => {
+    kept.push(...line);
+    keptBytes += lineBytes;
+    drop();
+  };
+  return {
+    add(chunk: Buffer, max: number): number {
+      if (returned && chunk[0] !== 0x0a) drop();
+      returned = false;
+      let start = 0;
+      for (let at = 0; at < chunk.length; at += 1) {
+        if (chunk[at] === 0x0a) {
+          hold(chunk.subarray(start, at + 1), max);
+          finish();
+          start = at + 1;
+        } else if (chunk[at] === 0x0d) {
+          if (at + 1 === chunk.length) returned = true;
+          else if (chunk[at + 1] !== 0x0a) {
+            drop();
+            start = at + 1;
+          }
+        }
+      }
+      if (start < chunk.length) hold(chunk.subarray(start), max);
+      return keptBytes + lineBytes;
+    },
+    end(): void {
+      if (!returned) finish();
+    },
+  };
+}
+
 function abortError(signal: AbortSignal): Error {
   return Object.assign(new Error("The operation was aborted", { cause: signal.reason }), {
     name: "AbortError",
