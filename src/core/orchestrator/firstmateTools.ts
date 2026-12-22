@@ -74,7 +74,7 @@ import { premiumCanServe } from "./firstmateModelPick";
 import { type FirstmateTaskToolsHost, firstmateTaskTools } from "./firstmateTaskTools";
 import { keepInLine, type LineKeepDirection } from "./lineKeep";
 import { readOpenWork } from "./openWork";
-import { servedTaskTitle } from "./readerData";
+import { servedCrewEntry, servedTaskTitle } from "./readerData";
 import { startedReply } from "./replyLine";
 import { writeStartedLine } from "./startedFromCard";
 import { creditedAsks, takenBackOf, takenBackRefusalText } from "./takeBack";
@@ -396,7 +396,10 @@ export function buildFirstmateTools(
       });
       return { ...done, ...(wrote.length ? { wrote } : {}) };
     },
-    crewStatus: (taskId) => supervisor.facts.crewStatus(taskId),
+    crewStatus: (taskId) =>
+      supervisor.facts
+        .crewStatus(taskId)
+        .map((entry) => servedCrewEntry(entry, host.options.tasks)),
     moveTask: async (taskId, computer, keep, leaveBehind, asked) => {
       const done = await moveTaskAsked(
         supervisor,

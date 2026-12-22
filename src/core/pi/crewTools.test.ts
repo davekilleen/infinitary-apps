@@ -4,10 +4,8 @@ import type { LaneHold } from "../orchestrator/crewRuntime";
 import {
   type CrewDelegate,
   type CrewStatusEntry,
-  closingSentenceMissing,
   createCrewTools,
   groupSpawnArgs,
-  reviewAssignedWords,
 } from "./crewTools";
 import { piToolsOf } from "./toolSpec";
 
@@ -235,9 +233,11 @@ describe("crew tools", () => {
     // the version it assigned (INF-3141).
     const text = result?.content[0]?.text ?? "";
     expect(text.startsWith("Recorded task ab12cd34;")).toBe(true);
-    expect(text.endsWith(reviewAssignedWords(review))).toBe(true);
-    expect(reviewAssignedWords(review)).toContain("0123456");
-    expect(reviewAssignedWords(review)).toContain("edits not yet committed");
+    expect(
+      text.endsWith(
+        " The review is assigned the builder's committed version 0123456. The builder also has edits not yet committed; the review does not see them, and once they are committed a later review turn takes the newer version.",
+      ),
+    ).toBe(true);
   });
 
   // Intent: the captain's ask that the Batches panel show who repairs a held batch: the first
@@ -723,20 +723,22 @@ describe("crew tools", () => {
   // first mate's one sentence, so it is refused without one.
   it("refuses a cancel or a settle that closes work without its sentence", async () => {
     const { delegate, byName } = toolset();
+    const refused = (mode: string) =>
+      `Not closed: ${mode} needs closing_sentence, one plain sentence for the captain on what became of this task's work and why. Call it again with one.`;
     const cancel = await byName
       .get("interrupt_crewmate")
       ?.execute("t1", { task_id: "ab12", mode: "cancel", closing_sentence: "  " });
-    expect(cancel?.content[0]?.text).toBe(closingSentenceMissing("cancel"));
+    expect(cancel?.content[0]?.text).toBe(refused("cancel"));
     expect(delegate.interruptCrewmate).not.toHaveBeenCalled();
     for (const mode of ["merge-pr", "land", "discard"] as const) {
       const settled = await byName.get("settle_task")?.execute("t1", { task_id: "ab12", mode });
-      expect(settled?.content[0]?.text).toBe(closingSentenceMissing(mode));
+      expect(settled?.content[0]?.text).toBe(refused(mode));
     }
     for (const why of ["released", "finished", "merged"] as const) {
       const settled = await byName
         .get("settle_task")
         ?.execute("t1", { task_id: "ab12", mode: "done", why });
-      expect(settled?.content[0]?.text).toBe(closingSentenceMissing("done"));
+      expect(settled?.content[0]?.text).toBe(refused("done"));
     }
     expect(delegate.settleTask).not.toHaveBeenCalled();
     expect(delegate.closeDone).not.toHaveBeenCalled();

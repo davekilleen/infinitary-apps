@@ -190,7 +190,7 @@ A policy, override, allowance or kept-copy notice alone starts no turn, so it is
 A `captain` gate is the captain's turn while the card it names is up and the first mate's while none is - never the crewmate's - and a wait its crewmate declared is the captain's while any card of the task is up, the first mate's while none is; an `at-time` gate is a wait (moving).
 A delivery child that still has work to run is a witness the ladder alone reads (`reviewOpen`, INF-1876): an idle retained reviewer does not count as moving work for the builder.
 A review whose start was refused, left open and back on request with its start notice (`TaskStarts.returnStart`'s failed outcome; `refusedReviewStart`), counts as no open review here, for rows 0d and 0e or for the crew status: nothing retries it, and counting it open let a Careful change wait 32 hours unseen (INF-11397).
-Row 0d and 0e's wakes, the crew status line and the idle ladder's stall wake then name that review by key, its newest refusal reason and how long it has waited since its start was first refused, and tell the first mate to start that review when it can rather than file another (`unstartedReviewWords`); the ladder skips the builder's nudge for it, as for a declared wait, since only the first mate's start moves it.
+Row 0d and 0e's wakes, the task's full crew status and crew row, and the idle ladder's stall wake then name that review by key, its newest refusal reason and how long it has waited since its start was first refused, and tell the first mate to start that review when it can rather than file another (`unstartedReviewWords`); the ladder skips the builder's nudge for it, as for a declared wait, since only the first mate's start moves it.
 A review queued normally, waiting to start or running, still counts as open.
 The host delivers routine handoffs directly, including the first unchanged report after a findings verdict, and an unchanged report it does not return still takes the ordinary sort so a dispute or blocker reaches an owner.
 The next witness is added once.
@@ -224,7 +224,7 @@ Unread proof is the exception: row 0d wakes on a check-back report too and asks 
 A Careful builder's report call reads the version its branch holds commits of its own at (`ReportIntake.noteCommittedVersion`: commits not yet on the default branch, at the commit its working copy has checked out, after carrying a passed review to it when it is the same change, as publication does) once the report counts, before the turn ends, so the sort at the turn's end stays synchronous; the version is kept on the crewmate's runtime only, so a restart forgets it until the next report, and a review started or a verdict recorded since that read leaves the kept version owing nothing until the next report reads it again.
 Row 0e also owes a review for an exact effect asked at the builder's version, even where a pass carried from an earlier version covers it or the branch holds no commits of its own, as a release's does (INF-15068): only a review at that version clears the effect, so the captain's card, their click and its start stay refused until one does (`docs/delivery-rigor.md`, "Visible validation effects").
 A review started or a verdict recorded since the newest such effect was asked has read it, so it owes nothing more until the builder asks again; an open review gets the builder's report returned with the effect to clear instead (`Reviews.returnToReview`).
-The crew status names the same wait on the builder's row: `waiting for its Careful review: committed at <sha>, no review open and no pass covering it`, or `waiting for its Careful review: exact effect <id> asked at <sha>, which only a review at that version clears, and no review open` (`IdleLadder.carefulUnreviewed`).
+The builder's full crew status and its crew row name the same wait, while a whole-crew read says only that a review stands (`has`): `waiting for its Careful review: committed at <sha>, no review open and no pass covering it`, or `waiting for its Careful review: exact effect <id> asked at <sha>, which only a review at that version clears, and no review open` (`IdleLadder.carefulUnreviewed`).
 While the builder's newest report said its work still runs, as row 0e reads it, the line says `not ready for its Careful review yet` instead, that the builder is not done with that version, and to start no review until its next report without a check-back (`carefulReviewStatus`, INF-11989).
 The crewmate's runtime keeps that reading (`workRuns`): set when a report call counts, before any relay wakes the first mate, and again at the turn's end, where closing text while a row 3 witness moves counts; in memory only, as the committed version is.
 Unread proof keeps the plain line, as its wake keeps the plain words.
@@ -441,7 +441,7 @@ It does not go while a reminder is still owed (step 3), a card with actions or t
 It nudges no crewmate and raises no card.
 
 **Every captain turn sees it.**
-Once the ladder has acted and while the turn is nobody's, `crew_status` carries `stalled 1h 20m · 2 wakes`, and the task's crew row in the first mate's context carries the time the idle began and the wake count.
+Once the ladder has acted and while the turn is nobody's, `crew_status` for the task carries `stalled 1h 20m · 2 wakes`, and the task's crew row in the first mate's context carries the time the idle began and the wake count.
 
 **Restarts and sleeps.**
 The clock is the saved `idle_since`; a record from before the clock, or one a quit interrupted mid-turn, starts its clock at the first reconcile that sees it.
@@ -462,7 +462,7 @@ At that time the sweep ends the wait with one steer that names the task's oldest
 A job that ends first, or any other turn, clears it with the rest of the report's declaration.
 A turn that ends with a job running, no `check_back` and no wait on the captain or finished work gets one steer asking for a time, once per job (`check-back-ask`, `CrewTurns.askForCheckBack`).
 A check-back later than the bound never silences it: the job bound stays the backstop.
-`crew_status` and the first mate's crew line carry the oldest job's age and command (`job`), how long ago the crewmate last reported (`reported`) and the check-back (`check_back`), so the first mate reads durations rather than guessing them.
+`crew_status` for one task and the first mate's crew line carry the oldest job's age and command (`job`), how long ago the crewmate last reported (`reported`) and the check-back (`check_back`), so the first mate reads durations rather than guessing them.
 A job this Mac cannot see is named as its runner names it: a computer that runs work names its Pi shell's oldest job with the count (`docs/helper.md`), and work no one named is a Claude client's here or that computer's by name (`unnamedBackgroundWork`).
 
 **A provider outage is not idleness.**

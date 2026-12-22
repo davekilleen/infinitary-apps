@@ -126,6 +126,25 @@ export function servedTaskTitle(
   return form === "answer" ? readerSavedAnswer(key, task.title) : readerSavedLine(key, task.title);
 }
 
+/**
+ * A crew_status entry as the first mate reads it: a title an unsafe data
+ * reader wrote, and a reader's own last report, are marked as its words.
+ */
+export function servedCrewEntry<T extends { taskId: string; title: string; lastReport?: string }>(
+  entry: T,
+  tasks: { get(id: string): Origin | undefined; graph: TitleGraph },
+): T {
+  const title = servedTaskTitle({ id: entry.taskId, title: entry.title }, tasks.graph, "answer");
+  const reader = tasks.get(entry.taskId)?.shape?.unsafe_data_reader === true;
+  return {
+    ...entry,
+    title,
+    ...(reader && entry.lastReport
+      ? { lastReport: readerSavedAnswer(`report:${entry.taskId}`, entry.lastReport) }
+      : {}),
+  };
+}
+
 export type TitleGraph = { titleOrigins(id: string): readonly Origin[] };
 
 /** Whether an unsafe data reader wrote a task's title (`TaskGraph.titleOrigins`). */

@@ -1,12 +1,13 @@
 # A whole-crew status read answers one line a task
 
 From issue #1208, a report that reads and writes answer far more than the agent needs and fill its context.
-`crew_status` without a task answered the full record of every live task as indented JSON, 48,366 characters on a made-up fleet of 90 tasks; that read is now 10,887.
+`crew_status` without a task answered the full record of every live task as indented JSON, most of it text the first mate was not asking about.
 
 What the first mate is now served:
 
 - `crew_status` for the whole crew answers one line a task: its key, id, status, title and `has`, which names the notable facts its full record holds, with the last checks reading beside `ci`.
 - `crew_status` for one task answers its full record as before, and takes the task's key as well as its id.
+- Both reads mark a title an unsafe data reader wrote, as the context's crew row does, and the full record marks a reader's own last report.
 
 Homes: what each read answers is the `crew_status` description; the key is its `task_id` parameter.
 The core is unchanged.
