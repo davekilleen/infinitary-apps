@@ -121639,6 +121639,39 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `${count} tasks in ${project} now build locally, without a pull request.`;
     }
   }
+  function projectsCopyTimedOut() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `انتهت مهلة نسخ المشروع.`;
+      case "de":
+        return `Zeitüberschreitung beim Kopieren des Projekts.`;
+      case "es":
+        return `Se agotó el tiempo al copiar el proyecto.`;
+      case "fr":
+        return `La copie du projet a dépassé le délai.`;
+      case "ja":
+        return `プロジェクトのコピーがタイムアウトしました。`;
+      case "ko":
+        return `프로젝트를 복사하는 중에 시간이 초과되었습니다.`;
+      case "pl":
+        return `Upłynął limit czasu kopiowania projektu.`;
+      case "pt-BR":
+        return `O tempo para copiar o projeto se esgotou.`;
+      case "ru":
+        return `Время ожидания при копировании проекта истекло.`;
+      case "vi":
+        return `Đã hết thời gian chờ khi sao chép dự án.`;
+      case "zh-Hans":
+        return `复制项目超时。`;
+      case "zh-Hant":
+        return `複製專案逾時。`;
+      case "en-XA":
+        return `[Çöþýîñĝ ţĥé þŕöĵéçţ ţîɱéð öûţ. ~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Copying the project timed out.‬`;
+    }
+    return `Copying the project timed out.`;
+  }
   function projectsForgeAccountUpdate(input2) {
     const name = input2.name;
     switch (currentLanguage()) {
@@ -290193,6 +290226,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     projectsAddressDiffers,
     projectsAddressKept,
     projectsContributionBuildLocally,
+    projectsCopyTimedOut,
     projectsForgeAccountUpdate,
     projectsHost,
     projectsMoveAfterNew,
@@ -297496,6 +297530,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "projectsAddressDiffers": [],
     "projectsAddressKept": [],
     "projectsContributionBuildLocally": ["count", "project"],
+    "projectsCopyTimedOut": [],
     "projectsForgeAccountUpdate": ["name"],
     "projectsHost": [],
     "projectsMoveAfterNew": ["key"],
