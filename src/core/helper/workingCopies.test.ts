@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import {
+  appendFileSync,
   existsSync,
   mkdirSync,
   readdirSync,
@@ -76,7 +77,7 @@ async function project() {
  * The project's address over SSH, answered by a stand-in for `ssh` that runs
  * the real `git upload-pack`. The download stops after `after` bytes, which
  * git's shorter reads before it never reach: the stand-in then writes `mark`
- * and sends the rest once `release` is written (`hold`), or drops the
+ * and sends the rest once the test appends to `release` (`hold`), or drops the
  * connection (`cut`).
  */
 function overSshStandIn(origin: string, then: { after: number; do: "hold" | "cut" }) {
@@ -84,6 +85,7 @@ function overSshStandIn(origin: string, then: { after: number; do: "hold" | "cut
   const script = join(dir, "ssh.cjs");
   const mark = join(dir, "held");
   const release = join(dir, "release");
+  writeFileSync(release, "");
   writeFileSync(
     script,
     `const { spawn } = require("node:child_process");
@@ -93,7 +95,12 @@ const path = /'(.*)'$/.exec(process.argv.at(-1))[1];
 const pack = spawn("git", ["upload-pack", path], { stdio: ["pipe", "pipe", "inherit"] });
 process.stdin.pipe(pack.stdin);
 const released = () => new Promise((done) => {
-  const look = () => fs.existsSync(${JSON.stringify(release)}) ? done() : setTimeout(look, 20);
+  const look = () => {
+    if (fs.statSync(${JSON.stringify(release)}).size === 0) return;
+    watcher.close();
+    done();
+  };
+  const watcher = fs.watch(${JSON.stringify(release)}, look);
   look();
   // Git is stopped by then; this only ends the wait where no process group does.
   setTimeout(() => process.exit(1), 20000).unref();
@@ -123,7 +130,7 @@ pack.on("close", (code) => passing.then(() => process.stdout.write("", () => pro
   return {
     address: `ssh://stand-in/${forward(origin).replace(/^\//, "")}`,
     held: reachMark(mark),
-    release: () => writeFileSync(release, ""),
+    release: () => appendFileSync(release, "released"),
   };
 }
 

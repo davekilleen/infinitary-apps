@@ -52,6 +52,9 @@ for (const file of PROBE_FILES) {
 
 // Module mocks, process-state writers and cold-cache fixture guards retain isolation.
 const isolatedUnit = [
+  // Stands in for git's process by mocking node:child_process, which a shared
+  // worker may already hold through gitProcess.ts's other importers.
+  "src/core/workspace/gitProcess.test.ts",
   // Shows a virtual machine's bridge address by mocking node:os, which a
   // shared worker may already hold through addresses.ts's other importers.
   "src/core/connection/connection.keepLinks.test.ts",

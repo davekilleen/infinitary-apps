@@ -1,42 +1,53 @@
-import type { ChildProcessWithoutNullStreams, spawn } from "node:child_process";
-import { once } from "node:events";
+import { EventEmitter } from "node:events";
+import { PassThrough } from "node:stream";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { runGitProcess } from "./gitProcess";
 
 /**
  * The limit on how long a git may write nothing, and what is kept of the
  * progress it writes (outside issue #1899: a first clone of a large project
- * on a slow link). A node program stands in for git, so the test says when
- * each line arrives.
+ * on a slow link). A stand-in takes git's place, so the test says when each
+ * chunk arrives and where it is cut.
  */
 
-const children = vi.hoisted(() => [] as unknown[]);
-vi.mock("node:child_process", async (importOriginal) => {
-  const real = await importOriginal<typeof import("node:child_process")>();
-  return {
-    ...real,
-    spawn: (...args: Parameters<typeof real.spawn>) => {
-      const child = real.spawn(...args);
-      children.push(child);
-      return child;
-    },
-  };
-});
+const children = vi.hoisted(() => [] as ReturnType<typeof standIn>[]);
+vi.mock("node:child_process", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("node:child_process")>()),
+  spawn: () => {
+    const child = standIn();
+    children.push(child);
+    return child;
+  },
+}));
 
-/** A git that redraws its progress line once for each line it is sent. */
-const REDRAWS_WHEN_TOLD = `process.stdin.on("data", () => process.stderr.write("Receiving objects:  50% (1/2)\\r"));`;
+/** With no `pid`, the runner stops it through `kill`, never by signalling a real process group. */
+function standIn() {
+  const child = Object.assign(new EventEmitter(), {
+    stdin: new PassThrough(),
+    stdout: new PassThrough(),
+    stderr: new PassThrough(),
+    exitCode: null,
+    signalCode: null,
+    kill: vi.fn(() => {
+      queueMicrotask(() => child.emit("close", null, "SIGTERM"));
+      return true;
+    }),
+  });
+  return child;
+}
 
-function run(script: string, limits: { stallMs: number; maxBuffer?: number }) {
-  const ran = runGitProcess(process.execPath, ["-e", script], {
-    env: process.env,
+function run(limits: { stallMs: number; maxBuffer?: number }) {
+  const ran = runGitProcess("git", ["fetch"], {
+    env: {},
     maxBuffer: 1024 * 1024,
     ...limits,
   });
   ran.catch(() => {});
-  return {
-    ran,
-    child: children.at(-1) as ReturnType<typeof spawn> as ChildProcessWithoutNullStreams,
-  };
+  const child = children.at(-1);
+  if (!child) throw new Error("git was not started");
+  const writes = (text: string) => child.stderr.emit("data", Buffer.from(text));
+  const ends = (code: number) => child.emit("close", code, null);
+  return { ran, child, writes, ends };
 }
 
 afterEach(() => {
@@ -46,41 +57,56 @@ afterEach(() => {
 describe("a git watched for stalling", () => {
   it("goes on past the limit for as long as it keeps writing", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-    const { ran, child } = run(REDRAWS_WHEN_TOLD, { stallMs: 1_000 });
+    const git = run({ stallMs: 1_000 });
     for (let line = 0; line < 5; line += 1) {
-      const arrived = once(child.stderr, "data");
-      child.stdin.write("more\n");
-      await arrived;
+      git.writes("Receiving objects:  50% (1/2)\r");
       await vi.advanceTimersByTimeAsync(800);
     }
-    child.stdin.end();
-    await expect(ran).resolves.toBe("");
+    expect(git.child.kill).not.toHaveBeenCalled();
+    git.ends(0);
+    await expect(git.ran).resolves.toBe("");
   });
 
   it("is stopped once it has written nothing for the limit", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-    const { ran, child } = run(REDRAWS_WHEN_TOLD, { stallMs: 1_000 });
-    const arrived = once(child.stderr, "data");
-    child.stdin.write("more\n");
-    await arrived;
-    await vi.advanceTimersByTimeAsync(1_000);
-    await expect(ran).rejects.toMatchObject({ killed: true });
+    const git = run({ stallMs: 1_000 });
+    git.writes("Receiving objects:  50% (1/2)\r");
+    await vi.advanceTimersByTimeAsync(999);
+    expect(git.child.kill).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(git.child.kill).toHaveBeenCalledWith("SIGTERM");
+    await expect(git.ran).rejects.toMatchObject({ killed: true });
   });
 
   // Redraws counted toward the output limit would fail a long, healthy download.
   it("keeps finished lines and git's error, and counts no redraw toward its output limit", async () => {
-    const script = `
-      const write = (text) => new Promise((done) => process.stderr.write(text, () => setTimeout(done, 20)));
-      (async () => {
-        await write("remote: Total 2\\r");
-        await write("\\nReceiving objects:   1%\\r".concat("Receiving objects:  50%\\r".repeat(500)));
-        await write("Receiving objects: 100%, done.\\nResolving deltas:  10%\\r");
-        await write("fatal: early EOF\\n");
-        process.exitCode = 128;
-      })();`;
-    await expect(run(script, { stallMs: 60_000, maxBuffer: 256 }).ran).rejects.toMatchObject({
+    const git = run({ stallMs: 60_000, maxBuffer: 256 });
+    git.writes("remote: Total 2\r");
+    git.writes(`\nReceiving objects:   1%\r${"Receiving objects:  50%\r".repeat(500)}`);
+    git.writes("Receiving objects: 100%, done.\nResolving deltas:  10%\r");
+    git.writes("fatal: early EOF\n");
+    git.ends(128);
+    await expect(git.ran).rejects.toMatchObject({
       code: 128,
       stderr: "remote: Total 2\r\nReceiving objects: 100%, done.\nfatal: early EOF\n",
+    });
+  });
+
+  // A pipe may cut one line into any number of pieces.
+  it("keeps a line that arrives in very many pieces", async () => {
+    const git = run({ stallMs: 60_000 });
+    for (let piece = 0; piece < 200_000; piece += 1) git.writes("x");
+    git.writes("\n");
+    git.ends(128);
+    await expect(git.ran).rejects.toMatchObject({ stderr: `${"x".repeat(200_000)}\n` });
+  });
+
+  it("still stops at its output limit for lines git finishes", async () => {
+    const git = run({ stallMs: 60_000, maxBuffer: 16 });
+    git.writes("warning: one\nwarning: two\n");
+    await expect(git.ran).rejects.toMatchObject({
+      code: "ERR_CHILD_PROCESS_STDIO_MAXBUFFER",
+      stderr: "warning: one\nwar",
     });
   });
 });
