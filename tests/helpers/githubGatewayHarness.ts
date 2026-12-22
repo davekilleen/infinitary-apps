@@ -382,6 +382,9 @@ export type Seen = { method: string; path: string; auth?: string; body: string }
 export async function fixture(
   options: {
     host?: string;
+    rehearsalSourceHost?: string;
+    rehearsalDefaultUnreadable?: boolean;
+    protectRehearsalBranches?: boolean;
     oversize?: boolean;
     signedOut?: boolean;
     dispatchStatus?: number;
@@ -472,7 +475,8 @@ export async function fixture(
     } else if (url.pathname === "/repos/octo/meter/issues/1/comments" && req.method === "POST") {
       json({ id: 7 }, 201);
     } else if (
-      url.pathname === "/repos/heydexai/dex-solo-check-rehearsal/issues/1/comments" &&
+      (url.pathname === "/repos/heydexai/dex-solo-check-rehearsal/issues/42/comments" ||
+        url.pathname === "/repos/heydexai/dex-solo/issues/1/comments") &&
       req.method === "POST"
     ) {
       json({ id: 8 }, 201);
@@ -480,7 +484,8 @@ export async function fixture(
       url.pathname === "/repos/heydexai/dex-solo-check-rehearsal" &&
       req.method === "GET"
     ) {
-      json({ default_branch: "main" });
+      if (options.rehearsalDefaultUnreadable) json({ message: "Not Found" }, 404);
+      else json({ default_branch: "main" });
     } else if (url.pathname === "/repos/octo/meter/issues/2/comments") {
       json({ message: "Validation Failed" }, 422);
     } else if (url.pathname === "/repos/octo/meter/issues/3/comments" && req.method === "POST") {
@@ -592,13 +597,17 @@ export async function fixture(
     origin: `https://${options.host ?? "github.com"}/octo/meter.git`,
     addedAt: 1,
   });
-  // A project with a rehearsal repository (src/core/yeses/rehearsalRepo.ts); the stand-in forge answers for it too.
+  const rehearsalSourceHost = options.rehearsalSourceHost ?? "github.com";
+  const dexForge = new GitHubForge(
+    { kind: "github", host: rehearsalSourceHost, owner: "heydexai", name: "dex-solo", dir },
+    { apiBaseUrl: base, token: async () => "gho_fixture_owned_by_app" },
+  );
   seedProject(db, {
     id: "repo-dex",
     name: "dex-solo",
     path: scratchDir("fm-gateway-dex-"),
     setupKind: "adopt",
-    origin: "https://github.com/heydexai/dex-solo.git",
+    origin: `https://${rehearsalSourceHost}/heydexai/dex-solo.git`,
     addedAt: 2,
   });
   const tasks = new TaskService({ db, strict: true });
@@ -682,10 +691,26 @@ export async function fixture(
   let armOn = 1;
   const presentReaderAsk = vi.fn<(taskId: string, ask: ForgeWriteAsk) => void>();
   const repos = new RepoRegistry(db, join(dir, "fleet"));
+  if (options.protectRehearsalBranches) {
+    seedProject(db, {
+      id: "repo-rehearsal",
+      name: "check-rehearsal",
+      path: scratchDir("fm-gateway-rehearsal-"),
+      origin: "https://github.com/heydexai/dex-solo-check-rehearsal.git",
+    });
+    repos.configure("repo-rehearsal", { workingBranch: "staging" });
+    seedTask(tasks, {
+      id: "task-rehearsal",
+      title: "Verify the next release",
+      status: "idle",
+      repoId: "repo-rehearsal",
+      shape: { kind: "unclear", into: "release-candidate" },
+    });
+  }
   const service = new GithubGatewayService({
     tasks,
     repos,
-    forgeFor: () => forge,
+    forgeFor: (repo) => (repo.id === "repo-dex" ? dexForge : forge),
     accountForge: (host = "github.com") =>
       new GitHubForge(
         { kind: "github", host, dir: "" },

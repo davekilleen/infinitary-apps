@@ -26,6 +26,60 @@ const REASON = "File the meter bug the captain found where the site tracks it.";
 
 const ISSUE = { method: "POST", path: "/repos/acme/site/issues", body: '{"title":"meter"}' };
 
+describe("reusing approval for a rehearsal write", () => {
+  const call = {
+    method: "POST" as const,
+    path: "/repos/heydexai/dex-solo-check-rehearsal/issues/42/comments",
+    body: '{"body":"The rehearsal build passed its startup check."}',
+    reason: "Record the verified result on the rehearsal pull request.",
+  };
+  const approval = {
+    card: "card-rehearsal-review",
+    words: "Yes, post the rehearsal result",
+    covers: "Post the rehearsal build result on pull request 42",
+    at: 2,
+  };
+
+  it("sends the approved rehearsal result once through the connected gateway without another card", async () => {
+    const { writeAs, tasks, seen, presented } = await oneCard();
+    tasks.delivery.recordAllowance("task-dex", approval);
+    expect((await writeAs("task-dex").run({ ...call, allowance: approval.card })).text).toContain(
+      `Sent once on ${approval.card}, which still stands, with no card`,
+    );
+    expect(presented).toEqual([]);
+    expect(seen.map(({ method, path }) => `${method} ${path}`)).toEqual([`POST ${call.path}`]);
+  });
+
+  it.each([
+    [{ paused: true }, "is paused"],
+    [{ actions: { write: false } }, "action write is off"],
+  ] as const)(
+    "keeps the connection's %j refusal with a recorded rehearsal approval",
+    async (settings, message) => {
+      const { writeAs, tasks, seen, presented, integrations } = await oneCard();
+      tasks.delivery.recordAllowance("task-dex", approval);
+      integrations.configure("github", settings);
+      const result = await writeAs("task-dex").run({ ...call, allowance: approval.card });
+      expect(result.text).toContain(message);
+      expect(presented).toEqual([]);
+      expect(seen).toEqual([]);
+    },
+  );
+
+  it("asks for one rehearsal write without offering a new standing approval", async () => {
+    const { writeAs, seen, presented } = await oneCard();
+    const result = await writeAs("task-dex").run({
+      ...call,
+      standing: "Post verified rehearsal results without asking.",
+    });
+    expect(result.text).toContain("asks the captain");
+    expect(result.text).toContain(STANDING_NOT_OFFERED);
+    expect(presented).toHaveLength(1);
+    expect(presented[0]?.standing).toBeUndefined();
+    expect(seen).toEqual([]);
+  });
+});
+
 describe("a kept github_write goes on the app's approval card", () => {
   it("asks once for another repository, then Allow for this task lets the next one go with no card through either tool (R2)", async () => {
     const { write, integrations, presented, asksOf, seen } = await oneCard();

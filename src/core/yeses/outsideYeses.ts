@@ -130,7 +130,7 @@ export type ApiWrite = {
   own: boolean;
   /**
    * The route stays inside the one repository the rehearsal pair names
-   * (`isRehearsalWrite`): a captain's yes in words may pass it though it is
+   * (`rehearsalRoute`): a captain's yes in words may pass it though it is
    * not the task's own project.
    */
   rehearsal?: boolean;
@@ -159,7 +159,7 @@ export type ApiWrite = {
 export type OutsideWrite = ActionWrite | ApiWrite;
 
 /** Why a write waits on the captain, and whether a named yes may pass it. */
-export type KeepReason = { why: string; soft: boolean };
+export type KeepReason = { why: string; soft: boolean; reuseOnly?: true };
 
 /**
  * Why the crew's mode keeps a write for the captain (step 3): Ask first,
@@ -371,7 +371,7 @@ function coverAction(
  * yes may stand in for the click: a write on the task's own project, or
  * through the github.com sign-in, from a task that is no unsafe data
  * reader, and a write to the rehearsal repository of a project that has one
- * (`isRehearsalWrite`). A reader's writes, an integration connection's and a
+ * (`rehearsalRoute`). A reader's writes, an integration connection's and a
  * write to any other project through the project's own API keep the click alone
  * (INF-6987's picks: the reader's route A, and each integration action
  * keeps its Settings rule). A named yes on a soft keep goes once while it
@@ -392,9 +392,10 @@ function coverApi(
   // Under Ask first no yes in words passes a write, so the keep is never soft
   // and the card offers nothing to make standing.
   const once = !reader && caller.kind === "task" && caller.mode === "ask";
-  const kept = once ? { keep: { ...keep, soft: false }, once: true as const } : { keep };
+  const held = once || keep.reuseOnly ? { why: keep.why, soft: false } : keep;
+  const kept = { keep: held, ...(once ? { once: true as const } : {}) };
   if (allowance === undefined || caller.kind !== "task") return { asks: true, ...kept, ...through };
-  if (!kept.keep.soft) return { asks: true, ...kept, passedNothing: allowance, ...through };
+  if (once || !keep.soft) return { asks: true, ...kept, passedNothing: allowance, ...through };
   const yes = request.standing(caller.taskId, allowance);
   if (!yes) return { refused: "not-standing", allowance };
   if (yes.gate) return { refused: "gate-yes", allowance };
@@ -402,7 +403,7 @@ function coverApi(
   // with no such yes meets the reviewer as its connection's action call.
   const mode = modeKeeps(caller, reviewed);
   if (mode === NEEDS_REVIEW || (mode && "refused" in mode)) return mode;
-  if (mode) return { asks: true, keep, passedNothing: allowance, ...through, ...mode };
+  if (mode) return { asks: true, keep: held, passedNothing: allowance, ...through, ...mode };
   return { goes: "words", yes: { card: yes.card, words: yes.words } };
 }
 
@@ -443,6 +444,7 @@ function apiKeep(request: ApiWrite, caller: OutsideCaller): KeepReason | undefin
       // i18n-exempt: served to the crewmate as a tool answer or write-answered outcome
       why: "it goes outside this task's own project, so it asks the captain",
       soft: request.rehearsal === true,
+      ...(request.rehearsal ? { reuseOnly: true as const } : {}),
     };
   return undefined;
 }

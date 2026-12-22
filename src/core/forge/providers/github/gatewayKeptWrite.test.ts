@@ -5,7 +5,7 @@
  * github.com sign-in, goes once with no card on a yes of the captain's the
  * crewmate names as its allowance. An unsafe data reader's write and a
  * write to another project through the project's own API stay kept for the
- * click whatever yes they name (the captain's pick: reader route A).
+ * click, except the named rehearsal destination on the supported host.
  */
 import type { ForgeWriteAsk } from "@shared/writeAsk";
 import { afterEach, describe, expect, it } from "vitest";
@@ -33,11 +33,11 @@ const REPLY = {
 const KEPT_WRITE_WAY =
   "Soft hold kept-write: it passes when the captain clicks the button that sends it, or github_write names as its allowance a yes that still stands and covers it: a direction the task's crew is served, heard from the captain, by its d: id, a card on the task's Already allowed list, or standing for the captain's standing override.";
 
-async function gateway() {
+async function gateway(options?: Parameters<typeof fixture>[0]) {
   const knowledge = new KnowledgeService({
     projects: { get: (id) => (id === METER.id ? METER : undefined), list: () => [METER] },
   });
-  const harness = await fixture({ directions: knowledge.directions });
+  const harness = await fixture({ ...options, directions: knowledge.directions });
   const asks = (taskId: string) =>
     (harness.tasks.get(taskId)?.delivery?.writeAsks ?? []) as ForgeWriteAsk[];
   const sent = () => harness.seen.map(({ method, path }) => `${method} ${path}`);
@@ -233,7 +233,7 @@ describe("a kept write passed by a yes that still stands", () => {
       heard: { from: "turn" },
     });
     const allowance = "d:intake-replies";
-    const passedNothing = `The allowance ${allowance} passed nothing: a named yes passes only a write this task would keep on its own project or through the github.com sign-in, never an unsafe data reader's write, one through an integration, or one to another project outside the github.com sign-in, except the rehearsal repository of a project that has one.`;
+    const passedNothing = `The allowance ${allowance} passed nothing: a named yes passes only a write this task would keep on its own project or through the github.com sign-in, or a shipping task's write to its supported rehearsal repository on github.com. It never passes an unsafe data reader's write or one through an integration.`;
 
     const reader = (await writeAs("task-reader").run({ ...REPLY, allowance })).text;
     expect(reader).toContain(
@@ -257,37 +257,111 @@ describe("a kept write passed by a yes that still stands", () => {
     expect(sent()).toEqual([]);
   });
 
-  it("passes a write to the rehearsal repository of a task's project on a heard direction, and keeps every other repository's for the click", async () => {
-    const { knowledge, writeAs, asks, sent } = await gateway();
-    const direction = (id: string, scope: string) =>
-      knowledge.directions.change({
-        op: "add",
-        id,
-        scope,
-        text: "Send the practice pull requests and checks in the rehearsal repository without a card.",
-        reason: "The captain said so in their own words.",
-        heard: { from: "turn" },
+  const rehearsalRoot = "/repos/heydexai/dex-solo-check-rehearsal";
+  const rehearsalComment = {
+    method: "POST" as const,
+    path: `${rehearsalRoot}/issues/42/comments`,
+    body: '{"body":"The rehearsal build passed its startup check."}',
+  };
+  const allowance = "card-rehearsal-review";
+  it("keeps other projects, other sources and an unapproved rehearsal write on their existing routes", async () => {
+    const { writeAs, tasks, asks, sent } = await gateway();
+    for (const task of ["task-dex", "task-1"]) {
+      tasks.delivery.recordAllowance(task, {
+        card: allowance,
+        words: "Yes, post the rehearsal result",
+        covers: "Post the rehearsal build result on pull request 42",
+        at: 2,
       });
-    direction("rehearsal-writes", "everywhere");
-    const rehearsal = {
-      method: "POST" as const,
-      path: "/repos/heydexai/dex-solo-check-rehearsal/issues/1/comments",
-      body: '{"body":"Practice comment for the rehearsal check."}',
-      allowance: "d:rehearsal-writes",
-    };
-    const answer = (await writeAs("task-dex").run(rehearsal)).text;
-    expect(answer).toContain("Sent once on d:rehearsal-writes, which still stands, with no card");
-    expect(sent()).toEqual(["POST /repos/heydexai/dex-solo-check-rehearsal/issues/1/comments"]);
-    expect(asks("task-dex")[0]).toMatchObject({ yes: "d:rehearsal-writes" });
+    }
+    expect((await writeAs("task-dex").run(rehearsalComment)).text).toContain("Not sent:");
+    expect(
+      (
+        await writeAs("task-dex").run({
+          ...rehearsalComment,
+          path: "/repos/acme/site/issues/5/comments",
+          allowance,
+        })
+      ).text,
+    ).toContain("Not sent:");
+    expect((await writeAs("task-1").run({ ...rehearsalComment, allowance })).text).toContain(
+      "Not sent:",
+    );
+    expect(asks("task-dex")).toHaveLength(2);
+    expect(asks("task-1")).toHaveLength(1);
+    expect(sent()).toEqual([]);
 
-    // The same repository from a task of another project, and another repository from this one, still ask.
-    const other = {
-      ...rehearsal,
-      path: "/repos/heydexai/dex-solo/issues/1/comments",
-    };
-    expect((await writeAs("task-dex").run(other)).text).toContain("Not sent:");
-    expect((await writeAs("task-1").run(rehearsal)).text).toContain("Not sent:");
-    expect(sent()).toHaveLength(1);
+    const own = { ...rehearsalComment, path: "/repos/heydexai/dex-solo/issues/1/comments" };
+    expect((await writeAs("task-dex").run(own)).text).toContain('"status": 201');
+    expect(sent()).toEqual([`POST ${own.path}`]);
+  });
+
+  it("does not reuse a rehearsal approval on another GitHub host with the same repository names", async () => {
+    const { writeAs, tasks, asks, sent } = await gateway({
+      rehearsalSourceHost: "git.corp.example",
+    });
+    tasks.delivery.recordAllowance("task-dex", {
+      card: allowance,
+      words: "Yes, post the rehearsal result",
+      covers: "Post the rehearsal build result on pull request 42",
+      at: 2,
+    });
+    expect((await writeAs("task-dex").run({ ...rehearsalComment, allowance })).text).toContain(
+      "Not sent:",
+    );
+    expect(asks("task-dex")[0]).toMatchObject({
+      host: "git.corp.example",
+      path: rehearsalComment.path,
+    });
+    expect(sent()).toEqual([]);
+  });
+
+  it.each([
+    ["staging", false, "requires the merge card"],
+    ["release-candidate", false, "requires the merge card"],
+    ["exercise/next", true, "The default branch could not be read"],
+  ] as const)(
+    "refuses changes to rehearsal branch %s when the branch guard blocks it",
+    async (branch, rehearsalDefaultUnreadable, message) => {
+      const { writeAs, tasks, sent } = await gateway({
+        protectRehearsalBranches: true,
+        rehearsalDefaultUnreadable,
+      });
+      tasks.delivery.recordAllowance("task-dex", {
+        card: allowance,
+        words: "Yes, prepare the rehearsal branch",
+        covers: `Prepare the rehearsal ref ${branch}`,
+        at: 2,
+      });
+      const result = await writeAs("task-dex").run({
+        method: "POST",
+        path: `${rehearsalRoot}/git/refs`,
+        allowance,
+        body: JSON.stringify({
+          ref: `refs/heads/${branch}`,
+          sha: "18ae402facf68fa8b619ac4d51b81ab15c2a1a10",
+        }),
+      });
+      expect(result.text).toContain(message);
+      expect(sent().filter((request) => !request.startsWith("GET "))).toEqual([]);
+    },
+  );
+
+  it("rechecks the destination's working branch when a held rehearsal write is taken", async () => {
+    const { writeAs, service, asks, repos, sent } = await gateway({
+      protectRehearsalBranches: true,
+    });
+    const takenPath = `${rehearsalRoot}/git/refs/heads/release-preview`;
+    expect((await writeAs("task-dex").run({ method: "DELETE", path: takenPath })).text).toContain(
+      "Not sent:",
+    );
+    repos.configure("repo-rehearsal", { workingBranch: "release-preview" });
+    const ask = asks("task-dex")[0];
+    expect(await service.sendAsk("task-dex", ask?.id ?? "")).toMatchObject({
+      ok: false,
+      outcome: { kind: "refused", why: expect.stringContaining("requires the merge card") },
+    });
+    expect(sent().filter((request) => !request.startsWith("GET "))).toEqual([]);
   });
 
   it("never sends again a write sent on a yes whose outcome is unknown", async () => {

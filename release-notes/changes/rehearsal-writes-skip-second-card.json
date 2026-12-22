@@ -1,9 +1,15 @@
 {
-  "entries": [],
-  "exclusions": [
+  "entries": [
     {
       "id": "rehearsal-writes-skip-second-card",
-      "reason": "Internal: a crewmate of the Dex Solo project can send a captain-approved write to its rehearsal repository on that approval; every other repository still asks, and no screen changes."
+      "kind": "fix",
+      "area": "cards",
+      "title": "Approved rehearsal writes no longer ask twice",
+      "body": "When a supported GitHub rehearsal write already has the right approval, it goes ahead without another request. Other repositories keep their existing approval rules.",
+      "noPicture": "The change removes a duplicate request and does not add or change any screen.",
+      "noDocsSite": "The docs site does not describe the approval rules for rehearsal writes.",
+      "provenance": { "origin": "change" }
     }
-  ]
+  ],
+  "exclusions": []
 }

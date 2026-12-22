@@ -336,7 +336,7 @@ const PROTECTED: { intent: ProtectedIntent; rule: string; home: Home; says: stri
     intent: "consent",
     rule: "a kept write goes without the captain's click only on a yes still standing whose words cover it",
     home: { command: FORGE_AXI_COMMAND, verb: "write", flag: "--allowance" },
-    says: "Only for a write your task would keep, on your own project or through the github.com sign-in: a yes still standing whose words cover it - a heard direction's d: id, an Already allowed card, or standing.",
+    says: "Name a yes still standing whose words cover the write: a heard direction's d: id, an Already allowed card, or standing. Use it for a kept write on your own project, through the github.com sign-in, or from a shipping task to its supported rehearsal repository on github.com.",
   },
   {
     intent: "what reaches the captain",

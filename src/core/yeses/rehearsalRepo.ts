@@ -10,30 +10,28 @@ const REHEARSAL = {
   to: { owner: "heydexai", name: "dex-solo-check-rehearsal" },
 } as const;
 
-/** Whether a task whose project is `origin` writing to `path` is the rehearsal pair. */
-export function isRehearsalWrite(
-  project: { owner?: string | null; name?: string | null },
-  path: string,
+/** The exception is for the named pair on GitHub.com, not for copies on another forge. */
+export function rehearsalRoute(
+  project: { kind: string; host: string | null; owner?: string | null; name?: string | null },
+  sending: { kind: string; host: string | null },
+  route: { own: boolean; path: string },
 ): boolean {
   if (
+    route.own ||
+    project.kind !== "github" ||
+    project.host !== "github.com" ||
+    sending.kind !== "github" ||
+    sending.host !== "github.com" ||
     project.owner?.toLowerCase() !== REHEARSAL.from.owner ||
     project.name?.toLowerCase() !== REHEARSAL.from.name
   )
     return false;
-  const [, repos, owner, name] = path.split("?")[0]?.split("/") ?? [];
+  const [, repos, owner, name] = route.path.split("?")[0]?.split("/") ?? [];
   return (
     repos === "repos" &&
     owner?.toLowerCase() === REHEARSAL.to.owner &&
     name?.toLowerCase() === REHEARSAL.to.name
   );
-}
-
-/** Whether a route outside the task's own project is the rehearsal pair's. */
-export function rehearsalRoute(
-  project: { owner?: string | null; name?: string | null },
-  route: { own: boolean; path: string },
-): boolean {
-  return !route.own && isRehearsalWrite(project, route.path);
 }
 
 /** The rehearsal repository's own default branch, which the merge guard keeps for the merge card. */

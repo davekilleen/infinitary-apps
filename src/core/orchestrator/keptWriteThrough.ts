@@ -21,6 +21,12 @@ export type KeptWriteHand = {
    * build keeps today's ask (docs/contract.md).
    */
   connection: (taskId: string, signIn: string) => string | undefined;
+  /** Apply the connection's hard refusals without creating an approval request or sending. */
+  checkConnection: (
+    taskId: string,
+    signIn: string,
+    input: WriteCall,
+  ) => Promise<string | undefined>;
   /**
    * Call that connection's write action for the task, as its integrations
    * command would; `reviewed` is the reviewer's answer github_write already

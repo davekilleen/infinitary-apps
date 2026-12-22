@@ -188,7 +188,7 @@ describe("one check for an API write", () => {
                     const heldOnOwn = (answers || sideEffect) && !runStart;
                     const goesAtOnce = !reader && project && own && !heldOnOwn;
                     // Answer A: words pass on the task's own project or through the github.com sign-in, never for a reader.
-                    // The rehearsal repository is the one other repository a yes in words passes.
+                    // An existing approval can pass the rehearsal write, but the hold cannot offer a new one.
                     const wordsMayPass =
                       !reader &&
                       (signIn.via === "account" ||
@@ -207,7 +207,7 @@ describe("one check for an API write", () => {
                     if (allowance === undefined) {
                       expect(answer, label).toMatchObject({
                         asks: true,
-                        keep: { soft: wordsMayPass },
+                        keep: { soft: wordsMayPass && !(project && rehearsal) },
                       });
                       expect("passedNothing" in answer, label).toBe(false);
                     } else if (!wordsMayPass) {

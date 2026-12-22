@@ -603,19 +603,7 @@ export class GithubGatewayService {
             `${appTool("github_write")} sends POST, PATCH, PUT or DELETE only.`,
           );
         if (reader && !route.own) throw new ForgeError("refused", READER_WRITE_REFUSAL);
-        // Merges and default-branch moves keep the merge card, asked or not (piece 1).
-        const kind = apiDialectAt(forge.kind, forge.host);
-        if ((route.own || target.via === "account") && kind) {
-          await guardApiWrite(
-            kind,
-            route,
-            parsed,
-            () => forge.defaultBranch(),
-            routeWorkingBranches(this.options.repos, route.path, this.options.tasks),
-          );
-        } else if (kind && this.rehearsal(taskId, target, route)) {
-          await guardApiWrite(kind, route, parsed, () => rehearsalDefaultBranch(target.api));
-        }
+        await this.guardProjectWrite(taskId, target, route, parsed);
         this.guardPresentationWrite(taskId, forge, route, parsed);
         // The integration let this write run, on a yes or the captain's click, so nothing here asks again.
         const covered =
@@ -852,27 +840,22 @@ export class GithubGatewayService {
         );
       }
       if (!route.write) throw new ForgeError("refused", "only a write is asked for.");
-      const { forge } = target;
-      const kind = apiDialectAt(forge.kind, forge.host);
-      if ((route.own || target.via === "account") && kind) {
-        const body = ask.body === undefined ? undefined : JSON.parse(ask.body);
-        await guardApiWrite(
-          kind,
-          route,
-          body,
-          () => forge.defaultBranch(),
-          routeWorkingBranches(this.options.repos, route.path, this.options.tasks),
-        );
-      } else if (kind && this.rehearsal(taskId, target, route)) {
-        const body = ask.body === undefined ? undefined : JSON.parse(ask.body);
-        await guardApiWrite(kind, route, body, () => rehearsalDefaultBranch(target.api));
+      const body = ask.body === undefined ? undefined : JSON.parse(ask.body);
+      await this.guardProjectWrite(taskId, target, route, body);
+      this.guardPresentationWrite(taskId, target.forge, route, body);
+      if (
+        ask.yes &&
+        ask.file === undefined &&
+        !ask.validationEffect &&
+        this.rehearsal(taskId, target, route)
+      ) {
+        const refusal = await this.keptWrites?.checkConnection(taskId, sendingSignIn(target), {
+          method: route.method,
+          path: route.path,
+          ...(ask.body === undefined ? {} : { body: ask.body }),
+        });
+        if (refusal) throw new ForgeError("refused", refusal);
       }
-      this.guardPresentationWrite(
-        taskId,
-        forge,
-        route,
-        ask.body === undefined ? undefined : JSON.parse(ask.body),
-      );
       this.spend(taskId, target.api);
       await this.beforeValidationWrite(
         taskId,
@@ -990,7 +973,7 @@ export class GithubGatewayService {
             ? { via: "account" }
             : { via: "project" },
         own: route.own,
-        rehearsal: this.rehearsal(taskId, target, route),
+        rehearsal: plain && this.rehearsal(taskId, target, route),
         runStart: () => startsRun(target.forge, route),
         ...(allowance !== undefined ? { allowance } : {}),
         standing: (task, named) =>
@@ -1027,7 +1010,27 @@ export class GithubGatewayService {
       target.via === "project" &&
       !target.integration &&
       !!repoId &&
-      rehearsalRoute(forgeOf(this.options.repos.get(repoId)?.origin), route)
+      rehearsalRoute(forgeOf(this.options.repos.get(repoId)?.origin), target.forge, route)
+    );
+  }
+
+  private async guardProjectWrite(
+    taskId: string,
+    target: Target,
+    route: ApiRoute,
+    body: unknown,
+  ): Promise<void> {
+    const { forge } = target;
+    const kind = apiDialectAt(forge.kind, forge.host);
+    if (!kind) return;
+    const rehearsal = this.rehearsal(taskId, target, route);
+    if (!route.own && target.via !== "account" && !rehearsal) return;
+    await guardApiWrite(
+      kind,
+      route,
+      body,
+      rehearsal ? () => rehearsalDefaultBranch(target.api) : () => forge.defaultBranch(),
+      routeWorkingBranches(this.options.repos, route.path, this.options.tasks),
     );
   }
 

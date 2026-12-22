@@ -506,6 +506,18 @@ export class IntegrationsService {
     return sendingRef(this.rows(), signIn);
   }
 
+  /** Apply the connection's preflight to a kept write reusing a named approval. */
+  async checkWriteConnection(
+    taskId: string,
+    signIn: string,
+    input: unknown,
+  ): Promise<string | undefined> {
+    const connection = this.connectionSending(signIn);
+    if (connection === undefined) return undefined;
+    const checked = await this.checked({ kind: "task", taskId }, connection, "write", input);
+    return "row" in checked ? undefined : checked.text;
+  }
+
   /**
    * A github_write sent on a yes in words, on the audit stream as its
    * connection's write with the approval `words` (docs/audit-stream.md).

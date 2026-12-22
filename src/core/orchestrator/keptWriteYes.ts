@@ -42,12 +42,12 @@ export function noReasonWords(why: string): string {
 /** What a kept write's answer adds when the call offered standing words the card cannot carry. */
 export const STANDING_NOT_OFFERED =
   // i18n-exempt: served to the crewmate as a tool answer
-  "The card offers no Yes, and make it standing for this write: a yes in words passes only a write this task would keep on its own project or through the github.com sign-in.";
+  "The card offers no Yes, and make it standing for this write: Reusing an existing approval does not change where a new standing approval can be offered.";
 
 /** The line a kept write's answer ends with when the allowance it named could not pass it. */
 export function passedNothingWords(allowance: string): string {
   // i18n-exempt: served to the crewmate as a tool answer
-  return `The allowance ${allowance} passed nothing: a named yes passes only a write this task would keep on its own project or through the github.com sign-in, never an unsafe data reader's write, one through an integration, or one to another project outside the github.com sign-in, except the rehearsal repository of a project that has one.`;
+  return `The allowance ${allowance} passed nothing: a named yes passes only a write this task would keep on its own project or through the github.com sign-in, or a shipping task's write to its supported rehearsal repository on github.com. It never passes an unsafe data reader's write or one through an integration.`;
 }
 
 /** What the crewmate hears of a write sent once on the yes it named, by what came of it. */
