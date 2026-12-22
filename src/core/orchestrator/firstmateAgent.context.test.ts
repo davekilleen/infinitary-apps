@@ -153,6 +153,7 @@ describe("a crew row's heavy-run line wait", () => {
       lineRun: (taskId) => (taskId === "phone" ? run : undefined),
     });
     const { agent, session } = fixture;
+    type Sent = { task_id: string; line_wait?: string; gone?: string[] };
     const turn = async (words: string) => {
       await agent.converse(words);
       const context = decodeContext(session.prompts.at(-1) as string);
@@ -160,12 +161,9 @@ describe("a crew row's heavy-run line wait", () => {
       session.resolveNextPrompt();
       await tick();
       return context as unknown as {
-        crew:
-          | { task_id: string; line_wait?: string }[]
-          | { updated?: { task_id: string; line_wait?: string; gone?: string[] }[] };
+        crew: { task_id: string; line_wait?: string }[] | { changed?: Sent[]; updated?: Sent[] };
       };
     };
-    type Sent = { task_id: string; line_wait?: string; gone?: string[] };
     const changedRow = (context: Awaited<ReturnType<typeof turn>>) =>
       ((Array.isArray(context.crew) ? context.crew : (context.crew?.updated ?? [])) as Sent[]).find(
         (row) => row.task_id === "phone",
@@ -195,7 +193,7 @@ describe("a crew row's heavy-run line wait", () => {
     vi.setSystemTime(joined + 15 * 60_000);
     run = { ...run, ahead: 1, ageMs: 15 * 60_000 };
     const moved = await turn("anything new?");
-    expect(changedRow(moved)).toBeUndefined();
+    expect(JSON.stringify(moved.crew ?? "")).not.toContain("phone");
 
     run = undefined;
     const ended = await turn("and the phone tests?");

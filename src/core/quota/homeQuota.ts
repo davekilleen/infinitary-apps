@@ -626,19 +626,7 @@ export type ReaderFacts = {
   customTokenConnections?: readonly CustomTokenConnection[];
 };
 
-/**
- * A compact one-line quota digest for the Firstmate context block: each
- * account's EFFECTIVE remaining (min across its bounding windows - never an
- * arbitrary window) plus its spend priority when measurable (higher =
- * paid allowance on track to expire unused). Each account on Claude Code
- * access or a custom connection with a token command and no allowance reader
- * follows, by its id, with its last limit refusal here and the first mate's
- * allowance reader offer (docs/quota.md, "Offering a reader"): typed facts,
- * and when to offer is the first mate's judgment. Spend priority is measured
- * against the clock, so it moves with no new reading: one decimal is shown,
- * which changes the words only when a tenth does. A held reading and a
- * refusal name their time, never an age.
- */
+/** The rows of `accountRows` joined on one line, for tests of their words; no context carries it. */
 export function quotaContextLine(
   snapshot: QuotaSnapshotView | undefined,
   readers?: ReaderFacts,
@@ -650,7 +638,19 @@ export function quotaContextLine(
     : "unknown";
 }
 
-/** One computer's accounts, each named with `where` when it is given. */
+/**
+ * One computer's accounts for the first mate's context, each named with
+ * `where` when it is given: an account's EFFECTIVE remaining (min across its
+ * bounding windows - never an arbitrary window) plus its spend priority when
+ * measurable (higher = paid allowance on track to expire unused). Each
+ * account on Claude Code access or a custom connection with a token command
+ * and no allowance reader follows, by its id, with its last limit refusal
+ * here and the first mate's allowance reader offer (docs/quota.md, "Offering
+ * a reader"): typed facts, and when to offer is the first mate's judgment.
+ * Spend priority is measured against the clock, so it moves with no new
+ * reading: one decimal is shown, which changes the words only when a tenth
+ * does. A held reading and a refusal name their time, never an age.
+ */
 function accountRows(
   snapshot: QuotaSnapshotView | undefined,
   readers?: ReaderFacts,

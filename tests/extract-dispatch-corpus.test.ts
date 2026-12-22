@@ -594,10 +594,6 @@ describe("dispatch extractor - transcript parsing", () => {
     expect(record.user).toContain("[redacted api key]");
   });
 
-  it("reads the same fleet out of a P1 context block (task index and about line)", () => {
-    expect(parseContextBlock(CONTEXT_P1)).toEqual(parseContextBlock(CONTEXT));
-  });
-
   it("decodes the current TOON context object back into the fleet snapshot", () => {
     const context = [
       "[fm-op] context (not the user)",
@@ -665,8 +661,11 @@ describe("dispatch extractor - transcript parsing", () => {
     expect(parseContextBlock(context).quotaLine).toBe(quotaLine);
   });
 
-  it("parses the context block back into the fleet the turn saw", () => {
-    const fleet = parseContextBlock(CONTEXT);
+  it.each([
+    ["the first context block", CONTEXT],
+    ["a P1 context block (task index and about line)", CONTEXT_P1],
+  ])("parses %s back into the fleet the turn saw", (_name, block) => {
+    const fleet = parseContextBlock(block);
     expect(fleet.repos).toEqual([
       {
         id: "repo-nimbus",
@@ -701,7 +700,9 @@ describe("dispatch extractor - transcript parsing", () => {
       },
     ]);
     expect(fleet.quotaLine).toBe("anthropic 42% used");
-    expect(fleet.selfSource).toContain("self-source");
+    expect(fleet.selfSource).toBe(
+      "/Applications/Firstmate 3000.app/Contents/Resources/self-source",
+    );
   });
 });
 

@@ -47,6 +47,7 @@ import type { WorkspaceService } from "../../src/core/workspace/workspaceService
 import { AdmissionClock } from "./admissionClock";
 import { freshDatabase as openInMemoryDatabase } from "./database";
 import { FAKE_CONTROL_PROFILE, fakeBinding, fakeSessionFactory } from "./fakeSession";
+import { type Fold, foldContext } from "./foldContext";
 import { scratchDir } from "./scratchDirs";
 
 /**
@@ -81,55 +82,9 @@ type ContextObject = Record<string, unknown> & {
   about?: string;
 };
 
-function rowId(row: Record<string, unknown>): string {
-  return String(row.task_id ?? row.repo_id ?? row.card_id ?? row.id);
-}
-
-/**
- * What a model holds after reading these inputs in order (INF-1712): each
- * complete context replaces its view, and each later one applies its
- * changes - the same fold `tests/e2e/providerRequest.ts` makes.
- */
+/** What a model holds after reading these inputs in order (INF-1712). */
 export function heldContext(inputs: readonly string[]): ContextObject {
-  let held: Record<string, unknown> = {};
-  for (const input of inputs) {
-    const context = decodeContext(input) as Record<string, unknown>;
-    if (String(context.delivery).startsWith("complete")) {
-      held = { ...context };
-      continue;
-    }
-    for (const [name, value] of Object.entries(context)) {
-      if (name === "removed_sections") {
-        for (const gone of value as string[]) delete held[gone];
-        continue;
-      }
-      const prior = held[name];
-      if (Array.isArray(prior) && value && typeof value === "object" && !Array.isArray(value)) {
-        const delta = value as {
-          changed?: Record<string, unknown>[];
-          updated?: (Record<string, unknown> & { gone?: string[] })[];
-          removed?: string[];
-        };
-        const rows = new Map(
-          (prior as Record<string, unknown>[]).map((row) => [rowId(row), row] as const),
-        );
-        for (const id of delta.removed ?? []) rows.delete(id);
-        for (const row of delta.changed ?? []) rows.set(rowId(row), row);
-        for (const { gone = [], ...facts } of delta.updated ?? []) {
-          const row = rows.get(rowId(facts));
-          if (!row) continue;
-          const kept = Object.entries(row).filter(([fact]) => !gone.includes(fact));
-          rows.set(rowId(facts), { ...Object.fromEntries(kept), ...facts });
-        }
-        held[name] = [...rows.values()];
-      } else if (prior === undefined && value && typeof value === "object" && "changed" in value) {
-        held[name] = (value as { changed: unknown[] }).changed;
-      } else {
-        held[name] = value;
-      }
-    }
-  }
-  return held as ContextObject;
+  return inputs.map(decodeContext).reduce<Fold>(foldContext, {}) as ContextObject;
 }
 
 export function decodeContext(block: string): ContextObject {

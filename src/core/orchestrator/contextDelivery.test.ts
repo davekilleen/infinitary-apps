@@ -1,6 +1,12 @@
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { ContextDelivery, type ContextSection } from "./contextDelivery";
+import { type Fold, foldContext } from "../../../tests/helpers/foldContext";
+import {
+  ContextDelivery,
+  type ContextSection,
+  DELIVERY_CHANGES,
+  DELIVERY_COMPLETE,
+} from "./contextDelivery";
 
 /**
  * INF-1712 (the captain's "a wake carries only what changed"): a model
@@ -15,37 +21,11 @@ const crew = (rows: Array<{ task_id: string; status: string }>): ContextSection 
   rows: rows.map((row) => ({ id: row.task_id, value: row })),
 });
 
-/** A crew section sent by fact, as the first mate sends its own. */
 const byFact = (rows: Array<Record<string, unknown> & { task_id: string }>): ContextSection => ({
   kind: "facts",
   names: ["task_id", "key"],
   rows: rows.map((row) => ({ id: row.task_id, value: row })),
 });
-
-type Held = Map<string, Record<string, unknown>>;
-
-/** Read a served crew section as `DELIVERY_COMPLETE` tells the model to: what it then holds. */
-function readCrew(held: Held, payload: Record<string, unknown>): Held {
-  type Sent = Record<string, unknown> & { task_id: string; gone?: string[] };
-  const crew = payload.crew as
-    | Sent[]
-    | { changed?: Sent[]; updated?: Sent[]; removed?: string[] }
-    | undefined;
-  if (Array.isArray(crew)) return new Map(crew.map((row) => [row.task_id, row]));
-  const next = new Map(held);
-  for (const id of crew?.removed ?? []) next.delete(id);
-  for (const row of crew?.changed ?? []) next.set(row.task_id, row);
-  for (const { gone = [], ...facts } of crew?.updated ?? []) {
-    const base = next.get(facts.task_id);
-    if (!base) continue;
-    const row = { ...base, ...facts };
-    next.set(
-      facts.task_id,
-      Object.fromEntries(Object.entries(row).filter(([k]) => !gone.includes(k))),
-    );
-  }
-  return next;
-}
 
 /** Serve one context the way the first mate does, and say whether the model read it. */
 function serve(
@@ -158,7 +138,8 @@ describe("ContextDelivery", () => {
     expect(serve(delivery, sections)).toEqual({ crew: [{ task_id: "t1", status: "running" }] });
   });
 
-  // docs/orchestrator-contract.md, "What a context carries": a crew row goes by fact.
+  // docs/orchestrator-contract.md, "What a context carries": a row's consents are long, so one
+  // that did not change must stay out of an input about another fact.
   it("sends only the facts of a row that changed, naming the row and the facts now gone", () => {
     const delivery = new ContextDelivery();
     const allowed = ["card-1: Print one test page on the spare printer."];
@@ -186,18 +167,21 @@ describe("ContextDelivery", () => {
 
   it("brings a model that reads by fact back to the rows as they stand, whatever was read, unread or late", () => {
     const delivery = new ContextDelivery();
-    let held: Held = new Map();
+    let held: Fold = {};
     let sent = 0;
-    const byId = (rows: Held) =>
-      [...rows.values()].toSorted((x, y) => (x.task_id === "a" ? -1 : y.task_id === "a" ? 1 : 0));
+    const crewHeld = () =>
+      (held.crew as { task_id: string }[]).toSorted((x, y) => (x.task_id < y.task_id ? -1 : 1));
     const send = (rows: Parameters<typeof byFact>[0]) => {
-      const { payload, offer } = delivery.render({ crew: byFact(rows) });
+      const { payload, complete, offer } = delivery.render({ crew: byFact(rows) });
       const text = `${JSON.stringify(payload)} ${++sent}`;
       delivery.offer(text, offer);
       return () => {
         delivery.expect(text);
         delivery.read(sha(text));
-        held = readCrew(held, payload);
+        held = foldContext(held, {
+          delivery: complete ? DELIVERY_COMPLETE : DELIVERY_CHANGES,
+          ...payload,
+        });
       };
     };
     const a = { task_id: "a", status: "running", gate: "waits", job: "since nine" };
@@ -211,7 +195,7 @@ describe("ContextDelivery", () => {
     first();
     // What was read says gone, so nothing repeats it: the model must have dropped the gate itself.
     send([{ task_id: "a", status: "idle", job: "since nine" }, b])();
-    expect(byId(held)).toEqual([
+    expect(crewHeld()).toEqual([
       { task_id: "a", status: "idle", job: "since nine" },
       { task_id: "b", status: "idle" },
     ]);
@@ -225,11 +209,27 @@ describe("ContextDelivery", () => {
     complete();
     const now = [{ ...a, status: "idle", job: "since ten" }, b];
     send(now)();
-    expect(byId(held)).toEqual([
+    expect(crewHeld()).toEqual([
       { task_id: "a", status: "idle", gate: "waits", job: "since ten" },
       { task_id: "b", status: "idle" },
     ]);
     expect(delivery.render({ crew: byFact(now) }).payload).toEqual({});
+  });
+
+  it("leaves the crew empty when a closed task's update is read after an empty complete context", () => {
+    const delivery = new ContextDelivery();
+    const row = { task_id: "a", status: "running", gate: "waits" };
+    serve(delivery, { crew: byFact([row]) });
+    const late = delivery.render({ crew: byFact([{ ...row, status: "idle" }]) }).payload;
+    delivery.reset();
+    const complete = delivery.render({ crew: byFact([]) }).payload;
+    expect(complete).toEqual({});
+    const held = [
+      { delivery: DELIVERY_COMPLETE, crew: [row] },
+      { delivery: DELIVERY_COMPLETE, ...complete },
+      { delivery: DELIVERY_CHANGES, ...late },
+    ].reduce<Fold>(foldContext, {});
+    expect(held.crew).toEqual([]);
   });
 
   // An update is part of a row, so one read after the row went must not bring the task back.
