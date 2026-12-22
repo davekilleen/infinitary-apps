@@ -233,7 +233,7 @@ describe("a kept write passed by a yes that still stands", () => {
       heard: { from: "turn" },
     });
     const allowance = "d:intake-replies";
-    const passedNothing = `The allowance ${allowance} passed nothing: a named yes passes only a write this task would keep on its own project or through the github.com sign-in, or a shipping task's write to its supported rehearsal repository on github.com. It never passes an unsafe data reader's write or one through an integration.`;
+    const passedNothing = `The allowance ${allowance} passed nothing: a named yes passes only a write this task would keep on its own project or through the github.com sign-in, or a shipping task's write to the rehearsal repository configured for its project on github.com. It never passes an unsafe data reader's write or one through an integration.`;
 
     const reader = (await writeAs("task-reader").run({ ...REPLY, allowance })).text;
     expect(reader).toContain(
@@ -257,7 +257,7 @@ describe("a kept write passed by a yes that still stands", () => {
     expect(sent()).toEqual([]);
   });
 
-  const rehearsalRoot = "/repos/heydexai/dex-solo-check-rehearsal";
+  const rehearsalRoot = "/repos/meter-team/meter-desktop-check-rehearsal";
   const rehearsalComment = {
     method: "POST" as const,
     path: `${rehearsalRoot}/issues/42/comments`,
@@ -265,8 +265,8 @@ describe("a kept write passed by a yes that still stands", () => {
   };
   const allowance = "card-rehearsal-review";
   it("keeps other projects, other sources and an unapproved rehearsal write on their existing routes", async () => {
-    const { writeAs, tasks, asks, sent } = await gateway();
-    for (const task of ["task-dex", "task-1"]) {
+    const { writeAs, tasks, asks, sent } = await gateway({ pairRehearsal: true });
+    for (const task of ["task-meter-release", "task-1"]) {
       tasks.delivery.recordAllowance(task, {
         card: allowance,
         words: "Yes, post the rehearsal result",
@@ -274,10 +274,10 @@ describe("a kept write passed by a yes that still stands", () => {
         at: 2,
       });
     }
-    expect((await writeAs("task-dex").run(rehearsalComment)).text).toContain("Not sent:");
+    expect((await writeAs("task-meter-release").run(rehearsalComment)).text).toContain("Not sent:");
     expect(
       (
-        await writeAs("task-dex").run({
+        await writeAs("task-meter-release").run({
           ...rehearsalComment,
           path: "/repos/acme/site/issues/5/comments",
           allowance,
@@ -287,12 +287,12 @@ describe("a kept write passed by a yes that still stands", () => {
     expect((await writeAs("task-1").run({ ...rehearsalComment, allowance })).text).toContain(
       "Not sent:",
     );
-    expect(asks("task-dex")).toHaveLength(2);
+    expect(asks("task-meter-release")).toHaveLength(2);
     expect(asks("task-1")).toHaveLength(1);
     expect(sent()).toEqual([]);
 
-    const own = { ...rehearsalComment, path: "/repos/heydexai/dex-solo/issues/1/comments" };
-    expect((await writeAs("task-dex").run(own)).text).toContain('"status": 201');
+    const own = { ...rehearsalComment, path: "/repos/meter-team/meter-desktop/issues/1/comments" };
+    expect((await writeAs("task-meter-release").run(own)).text).toContain('"status": 201');
     expect(sent()).toEqual([`POST ${own.path}`]);
   });
 
@@ -300,16 +300,16 @@ describe("a kept write passed by a yes that still stands", () => {
     const { writeAs, tasks, asks, sent } = await gateway({
       rehearsalSourceHost: "git.corp.example",
     });
-    tasks.delivery.recordAllowance("task-dex", {
+    tasks.delivery.recordAllowance("task-meter-release", {
       card: allowance,
       words: "Yes, post the rehearsal result",
       covers: "Post the rehearsal build result on pull request 42",
       at: 2,
     });
-    expect((await writeAs("task-dex").run({ ...rehearsalComment, allowance })).text).toContain(
-      "Not sent:",
-    );
-    expect(asks("task-dex")[0]).toMatchObject({
+    expect(
+      (await writeAs("task-meter-release").run({ ...rehearsalComment, allowance })).text,
+    ).toContain("Not sent:");
+    expect(asks("task-meter-release")[0]).toMatchObject({
       host: "git.corp.example",
       path: rehearsalComment.path,
     });
@@ -324,16 +324,17 @@ describe("a kept write passed by a yes that still stands", () => {
     "refuses changes to rehearsal branch %s when the branch guard blocks it",
     async (branch, rehearsalDefaultUnreadable, message) => {
       const { writeAs, tasks, sent } = await gateway({
+        pairRehearsal: true,
         protectRehearsalBranches: true,
         rehearsalDefaultUnreadable,
       });
-      tasks.delivery.recordAllowance("task-dex", {
+      tasks.delivery.recordAllowance("task-meter-release", {
         card: allowance,
         words: "Yes, prepare the rehearsal branch",
         covers: `Prepare the rehearsal ref ${branch}`,
         at: 2,
       });
-      const result = await writeAs("task-dex").run({
+      const result = await writeAs("task-meter-release").run({
         method: "POST",
         path: `${rehearsalRoot}/git/refs`,
         allowance,
@@ -349,15 +350,16 @@ describe("a kept write passed by a yes that still stands", () => {
 
   it("rechecks the destination's working branch when a held rehearsal write is taken", async () => {
     const { writeAs, service, asks, repos, sent } = await gateway({
+      pairRehearsal: true,
       protectRehearsalBranches: true,
     });
     const takenPath = `${rehearsalRoot}/git/refs/heads/release-preview`;
-    expect((await writeAs("task-dex").run({ method: "DELETE", path: takenPath })).text).toContain(
-      "Not sent:",
-    );
+    expect(
+      (await writeAs("task-meter-release").run({ method: "DELETE", path: takenPath })).text,
+    ).toContain("Not sent:");
     repos.configure("repo-rehearsal", { workingBranch: "release-preview" });
-    const ask = asks("task-dex")[0];
-    expect(await service.sendAsk("task-dex", ask?.id ?? "")).toMatchObject({
+    const ask = asks("task-meter-release")[0];
+    expect(await service.sendAsk("task-meter-release", ask?.id ?? "")).toMatchObject({
       ok: false,
       outcome: { kind: "refused", why: expect.stringContaining("requires the merge card") },
     });

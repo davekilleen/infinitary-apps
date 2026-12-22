@@ -1,5 +1,5 @@
 import * as m from "@shared/i18n/messages.generated";
-import type { RepoPolicyPatch, RepoView } from "@shared/repos";
+import type { RepoSettingsPatch, RepoView } from "@shared/repos";
 import type { ProjectView } from "@shared/tasks";
 import type { KeyboardEvent } from "react";
 import { useEffect, useRef, useState } from "react";
@@ -45,7 +45,7 @@ const chevron = (
   </svg>
 );
 
-function applyPatch(repo: RepoView, patch: RepoPolicyPatch): RepoView {
+function applyPatch(repo: RepoView, patch: RepoSettingsPatch): RepoView {
   return {
     ...repo,
     costLimit: patch.costLimit === undefined ? repo.costLimit : patch.costLimit,
@@ -57,6 +57,10 @@ function applyPatch(repo: RepoView, patch: RepoPolicyPatch): RepoView {
     rigor: patch.rigor === undefined ? repo.rigor : patch.rigor,
     workingBranch:
       patch.workingBranch === undefined ? repo.workingBranch : (patch.workingBranch ?? undefined),
+    rehearsalRepository:
+      patch.rehearsalRepository === undefined
+        ? repo.rehearsalRepository
+        : (patch.rehearsalRepository ?? undefined),
     decisionCards: patch.decisionCards ?? repo.decisionCards,
   };
 }
@@ -69,8 +73,8 @@ const POLICY_BATCH_MS = 200;
  * does - an unhandled reject would surface as a renderer error.
  */
 export function drainPendingPolicy(
-  pending: Map<string, RepoPolicyPatch>,
-  configure: (id: string, changes: RepoPolicyPatch) => Promise<unknown>,
+  pending: Map<string, RepoSettingsPatch>,
+  configure: (id: string, changes: RepoSettingsPatch) => Promise<unknown>,
 ): Promise<void> {
   const writes: Promise<unknown>[] = [];
   for (const [id, changes] of pending) {
@@ -147,7 +151,7 @@ export function ProjectsTab() {
   const pagePanel = useRef<HTMLDivElement>(null);
   const previousBack = useRef<HTMLButtonElement | null>(null);
   const list = useRef<HTMLDivElement>(null);
-  const pending = useRef(new Map<string, RepoPolicyPatch>());
+  const pending = useRef(new Map<string, RepoSettingsPatch>());
   const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
   const writing = useRef(new Set<string>());
   // Eligible projects expose Automatic even before another computer is added.
@@ -189,7 +193,7 @@ export function ProjectsTab() {
     timers.current.delete(id);
     const changes = pending.current.get(id);
     if (!changes) return;
-    const slice = new Map<string, RepoPolicyPatch>([[id, changes]]);
+    const slice = new Map<string, RepoSettingsPatch>([[id, changes]]);
     pending.current.delete(id);
     writing.current.add(id);
     void drainPendingPolicy(slice, (repoId, patch) =>
@@ -207,7 +211,7 @@ export function ProjectsTab() {
     });
   };
 
-  const patch = (id: string, changes: RepoPolicyPatch) => {
+  const patch = (id: string, changes: RepoSettingsPatch) => {
     setRepos((current) =>
       current.map((repo) => (repo.id === id ? applyPatch(repo, changes) : repo)),
     );

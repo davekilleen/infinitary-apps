@@ -383,6 +383,7 @@ export async function fixture(
   options: {
     host?: string;
     rehearsalSourceHost?: string;
+    pairRehearsal?: boolean;
     rehearsalDefaultUnreadable?: boolean;
     protectRehearsalBranches?: boolean;
     oversize?: boolean;
@@ -475,13 +476,13 @@ export async function fixture(
     } else if (url.pathname === "/repos/octo/meter/issues/1/comments" && req.method === "POST") {
       json({ id: 7 }, 201);
     } else if (
-      (url.pathname === "/repos/heydexai/dex-solo-check-rehearsal/issues/42/comments" ||
-        url.pathname === "/repos/heydexai/dex-solo/issues/1/comments") &&
+      (url.pathname === "/repos/meter-team/meter-desktop-check-rehearsal/issues/42/comments" ||
+        url.pathname === "/repos/meter-team/meter-desktop/issues/1/comments") &&
       req.method === "POST"
     ) {
       json({ id: 8 }, 201);
     } else if (
-      url.pathname === "/repos/heydexai/dex-solo-check-rehearsal" &&
+      url.pathname === "/repos/meter-team/meter-desktop-check-rehearsal" &&
       req.method === "GET"
     ) {
       if (options.rehearsalDefaultUnreadable) json({ message: "Not Found" }, 404);
@@ -598,26 +599,26 @@ export async function fixture(
     addedAt: 1,
   });
   const rehearsalSourceHost = options.rehearsalSourceHost ?? "github.com";
-  const dexForge = new GitHubForge(
-    { kind: "github", host: rehearsalSourceHost, owner: "heydexai", name: "dex-solo", dir },
+  const rehearsalSourceForge = new GitHubForge(
+    { kind: "github", host: rehearsalSourceHost, owner: "meter-team", name: "meter-desktop", dir },
     { apiBaseUrl: base, token: async () => "gho_fixture_owned_by_app" },
   );
   seedProject(db, {
-    id: "repo-dex",
-    name: "dex-solo",
+    id: "repo-meter-desktop",
+    name: "meter-desktop",
     path: scratchDir("fm-gateway-dex-"),
     setupKind: "adopt",
-    origin: `https://${rehearsalSourceHost}/heydexai/dex-solo.git`,
+    origin: `https://${rehearsalSourceHost}/meter-team/meter-desktop.git`,
     addedAt: 2,
   });
   const tasks = new TaskService({ db, strict: true });
   seedTask(tasks, {
-    id: "task-dex",
+    id: "task-meter-release",
     title: "Run a practice check",
     status: "idle",
-    repoId: "repo-dex",
+    repoId: "repo-meter-desktop",
     worktreeDir: dir,
-    branch: "fm/task-dex",
+    branch: "fm/task-meter-release",
   });
   seedTask(tasks, {
     id: "task-1",
@@ -691,12 +692,16 @@ export async function fixture(
   let armOn = 1;
   const presentReaderAsk = vi.fn<(taskId: string, ask: ForgeWriteAsk) => void>();
   const repos = new RepoRegistry(db, join(dir, "fleet"));
+  if (options.pairRehearsal)
+    repos.configure("repo-meter-desktop", {
+      rehearsalRepository: "meter-team/meter-desktop-check-rehearsal",
+    });
   if (options.protectRehearsalBranches) {
     seedProject(db, {
       id: "repo-rehearsal",
       name: "check-rehearsal",
       path: scratchDir("fm-gateway-rehearsal-"),
-      origin: "https://github.com/heydexai/dex-solo-check-rehearsal.git",
+      origin: "https://github.com/meter-team/meter-desktop-check-rehearsal.git",
     });
     repos.configure("repo-rehearsal", { workingBranch: "staging" });
     seedTask(tasks, {
@@ -710,7 +715,7 @@ export async function fixture(
   const service = new GithubGatewayService({
     tasks,
     repos,
-    forgeFor: (repo) => (repo.id === "repo-dex" ? dexForge : forge),
+    forgeFor: (repo) => (repo.id === "repo-meter-desktop" ? rehearsalSourceForge : forge),
     accountForge: (host = "github.com") =>
       new GitHubForge(
         { kind: "github", host, dir: "" },

@@ -29,7 +29,7 @@ const ISSUE = { method: "POST", path: "/repos/acme/site/issues", body: '{"title"
 describe("reusing approval for a rehearsal write", () => {
   const call = {
     method: "POST" as const,
-    path: "/repos/heydexai/dex-solo-check-rehearsal/issues/42/comments",
+    path: "/repos/meter-team/meter-desktop-check-rehearsal/issues/42/comments",
     body: '{"body":"The rehearsal build passed its startup check."}',
     reason: "Record the verified result on the rehearsal pull request.",
   };
@@ -40,12 +40,37 @@ describe("reusing approval for a rehearsal write", () => {
     at: 2,
   };
 
-  it("sends the approved rehearsal result once through the connected gateway without another card", async () => {
-    const { writeAs, tasks, seen, presented } = await oneCard();
-    tasks.delivery.recordAllowance("task-dex", approval);
-    expect((await writeAs("task-dex").run({ ...call, allowance: approval.card })).text).toContain(
-      `Sent once on ${approval.card}, which still stands, with no card`,
+  const paired = async () => {
+    const built = await oneCard();
+    built.repos.configure("repo-meter-desktop", {
+      rehearsalRepository: "meter-team/meter-desktop-check-rehearsal",
+    });
+    return built;
+  };
+
+  it("keeps asking before the captain configures a destination and again after clearing it", async () => {
+    const { repos, writeAs, tasks, seen, presented } = await oneCard();
+    tasks.delivery.recordAllowance("task-meter-release", approval);
+    const request = { ...call, allowance: approval.card };
+    expect((await writeAs("task-meter-release").run(request)).text).toContain("asks the captain");
+    repos.configure("repo-meter-desktop", {
+      rehearsalRepository: "meter-team/meter-desktop-check-rehearsal",
+    });
+    expect((await writeAs("task-meter-release").run(request)).text).toContain(
+      `Sent once on ${approval.card}`,
     );
+    repos.configure("repo-meter-desktop", { rehearsalRepository: null });
+    expect((await writeAs("task-meter-release").run(request)).text).toContain("asks the captain");
+    expect(presented).toHaveLength(2);
+    expect(seen.map(({ method, path }) => `${method} ${path}`)).toEqual([`POST ${call.path}`]);
+  });
+
+  it("sends the approved rehearsal result once through the connected gateway without another card", async () => {
+    const { writeAs, tasks, seen, presented } = await paired();
+    tasks.delivery.recordAllowance("task-meter-release", approval);
+    expect(
+      (await writeAs("task-meter-release").run({ ...call, allowance: approval.card })).text,
+    ).toContain(`Sent once on ${approval.card}, which still stands, with no card`);
     expect(presented).toEqual([]);
     expect(seen.map(({ method, path }) => `${method} ${path}`)).toEqual([`POST ${call.path}`]);
   });
@@ -56,10 +81,10 @@ describe("reusing approval for a rehearsal write", () => {
   ] as const)(
     "keeps the connection's %j refusal with a recorded rehearsal approval",
     async (settings, message) => {
-      const { writeAs, tasks, seen, presented, integrations } = await oneCard();
-      tasks.delivery.recordAllowance("task-dex", approval);
+      const { writeAs, tasks, seen, presented, integrations } = await paired();
+      tasks.delivery.recordAllowance("task-meter-release", approval);
       integrations.configure("github", settings);
-      const result = await writeAs("task-dex").run({ ...call, allowance: approval.card });
+      const result = await writeAs("task-meter-release").run({ ...call, allowance: approval.card });
       expect(result.text).toContain(message);
       expect(presented).toEqual([]);
       expect(seen).toEqual([]);
@@ -67,8 +92,8 @@ describe("reusing approval for a rehearsal write", () => {
   );
 
   it("asks for one rehearsal write without offering a new standing approval", async () => {
-    const { writeAs, seen, presented } = await oneCard();
-    const result = await writeAs("task-dex").run({
+    const { writeAs, seen, presented } = await paired();
+    const result = await writeAs("task-meter-release").run({
       ...call,
       standing: "Post verified rehearsal results without asking.",
     });

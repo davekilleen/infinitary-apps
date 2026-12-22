@@ -22,8 +22,8 @@ import {
   projectsFolderViewSchema,
   repoMoveResultSchema,
   repoMoveTargetSchema,
-  repoPolicyPatchSchema,
   repoRemovalSchema,
+  repoSettingsPatchSchema,
   repoSetupResultSchema,
   repoSetupSpecSchema,
   repoViewSchema,
@@ -382,7 +382,7 @@ export const talkChannels = {
     effect: "change",
     surface: "core",
     reach: "views",
-    request: z.tuple([z.string().min(1), repoPolicyPatchSchema]),
+    request: z.tuple([z.string().min(1), repoSettingsPatchSchema]),
     response: repoViewSchema,
   },
   // The captain's Apply of a repository's waiting change to its own

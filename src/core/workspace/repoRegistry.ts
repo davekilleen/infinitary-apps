@@ -44,7 +44,7 @@ import {
   type RepoHost,
   type RepoKind,
   type RepoMoveTarget,
-  type RepoPolicyPatch,
+  type RepoSettingsPatch,
   type RepoSetupCheck,
   type RepoSetupKind,
   type RepoSetupResult,
@@ -52,6 +52,7 @@ import {
   type RepoView,
   type ReviewGateRecord,
   readsPullRequestChecks,
+  rehearsalRepositorySchema,
   repoHostFrom,
   reviewGateOn,
   reviewGateRecordSchema,
@@ -160,6 +161,7 @@ type Row = {
   file_settings_json?: string | null;
   review_gate_json?: string | null;
   working_branch?: string | null;
+  rehearsal_repository?: string | null;
 };
 
 /** Where a new repository goes: a task key of its own, or the existing project it joins by key. */
@@ -169,7 +171,7 @@ type Into = { key?: string | undefined; project?: string | undefined };
 const CLONE_TIMEOUT_MS = 60 * 60 * 1000;
 
 const ROW_COLUMNS =
-  "id, name, path, setup_kind, kind, origin, forge_kind, forge_host, delivery, autonomy, rigor, runs_on, placement_requirements_json, scope, contribution_json, batch_json, no_checks_json, batch_gap_minutes, contributor_disclosure, file_settings_json, review_gate_json, decision_cards, working_branch";
+  "id, name, path, setup_kind, kind, origin, forge_kind, forge_host, delivery, autonomy, rigor, runs_on, placement_requirements_json, scope, contribution_json, batch_json, no_checks_json, batch_gap_minutes, contributor_disclosure, file_settings_json, review_gate_json, decision_cards, working_branch, rehearsal_repository";
 
 /** A project's id, name and folder (`RepoRegistry.nameAndPath`). */
 type RepoNaming = Pick<RepoView, "id" | "name" | "path">;
@@ -187,6 +189,7 @@ function fromRow(
   readBatch: (json: string) => { batch?: BatchRecord } = batchOf,
 ): RepoView {
   const contribution = row.contribution_json ? JSON.parse(row.contribution_json) : null;
+  const rehearsal = rehearsalRepositorySchema.safeParse(row.rehearsal_repository);
   return {
     id: row.id,
     name: row.name,
@@ -218,6 +221,7 @@ function fromRow(
     ...(row.review_gate_json ? reviewGateOf(row.review_gate_json) : {}),
     decisionCards: decisionCardsOf(row.decision_cards),
     ...(row.working_branch ? { workingBranch: row.working_branch } : {}),
+    ...(rehearsal.success ? { rehearsalRepository: rehearsal.data } : {}),
   };
 }
 
@@ -882,7 +886,7 @@ export class RepoRegistry {
    * a workspace kind rather than a posture, so every patch on it is refused
    * with one message.
    */
-  configure(id: string, changes: RepoPolicyPatch): RepoView {
+  configure(id: string, changes: RepoSettingsPatch): RepoView {
     const repo = this.checkConfigure(id, changes);
     const name = changes.name ?? repo.name;
     const path = changes.path === undefined ? repo.path : realpathSync(resolve(changes.path));
@@ -996,6 +1000,17 @@ export class RepoRegistry {
             // i18n-exempt: SQL, never shown
             .prepare("UPDATE repos SET working_branch = ? WHERE id = ?")
             .run(changes.workingBranch, id);
+        // An address change must not carry an approval pairing to a different source repository.
+        if (changes.rehearsalRepository !== undefined || origin !== repo.origin)
+          this.db
+            // i18n-exempt: SQL, never shown
+            .prepare("UPDATE repos SET rehearsal_repository = ? WHERE id = ?")
+            .run(
+              changes.rehearsalRepository == null
+                ? null
+                : rehearsalRepositorySchema.parse(changes.rehearsalRepository),
+              id,
+            );
         this.projects.renameForRepo(id, name);
         if (origin !== repo.origin)
           for (const listener of this.addressListeners) listener(repo, origin);
@@ -1026,7 +1041,7 @@ export class RepoRegistry {
   }
 
   /** Check a patch without changing the registry, links, or git configuration. */
-  checkConfigure(id: string, changes: RepoPolicyPatch): RepoView {
+  checkConfigure(id: string, changes: RepoSettingsPatch): RepoView {
     const repo = this.get(id);
     if (!repo) throw new Error(`Unknown repo_id "${id}".`);
     if (repo.kind === "personal")
@@ -1037,6 +1052,21 @@ export class RepoRegistry {
       );
     if (changes.workingBranch && !workingBranchSchema.safeParse(changes.workingBranch).success)
       throw new Error(m.settingsProjectsWorkingBranchInvalid());
+    if (changes.rehearsalRepository != null) {
+      const address = changes.origin === undefined ? repo.origin : changes.origin;
+      const source = forgeOf(address, this.options.knownHosts?.());
+      const rehearsal = rehearsalRepositorySchema.safeParse(changes.rehearsalRepository);
+      if (
+        source.kind !== "github" ||
+        source.host !== "github.com" ||
+        !source.owner ||
+        !source.name ||
+        !rehearsal.success ||
+        rehearsal.data === `${source.owner}/${source.name}`.toLowerCase() ||
+        changes.origin !== undefined
+      )
+        throw new Error(m.settingsProjectsRehearsalInvalid());
+    }
     const fromFile = fileSettingsRefusal(repo, changes);
     if (fromFile) throw new Error(fromFile);
     const name = changes.name ?? repo.name;
@@ -1093,7 +1123,7 @@ export class RepoRegistry {
   }
 
   /** Also check git for a new folder, address or working branch; failure never clears a saved address. */
-  async checkDetails(id: string, changes: RepoPolicyPatch): Promise<void> {
+  async checkDetails(id: string, changes: RepoSettingsPatch): Promise<void> {
     // Before checkConfigure, which judges the deliveries against the host the
     // new address lives on, and configure, which stamps it.
     if (changes.origin !== undefined) await this.options.readSshHosts?.([changes.origin]);

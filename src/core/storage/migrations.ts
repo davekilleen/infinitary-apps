@@ -1730,4 +1730,6 @@ export const MIGRATIONS: readonly Migration[] = [
   addCardLinks,
   // What came in from shared cards' links; its own comment says what and how to undo it.
   addCardLinkInput,
+  // Only RepoRegistry writes this optional destination. Null preserves existing approval behavior.
+  (db) => addColumn(db, "repos", "rehearsal_repository", "TEXT"),
 ];

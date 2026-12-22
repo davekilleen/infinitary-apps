@@ -841,14 +841,14 @@ export class GithubGatewayService {
       }
       if (!route.write) throw new ForgeError("refused", "only a write is asked for.");
       const body = ask.body === undefined ? undefined : JSON.parse(ask.body);
+      const needsPairing = ask.yes && target.via === "project" && !route.own;
+      const pairingRefusal =
+        "This project no longer has this rehearsal destination configured. Nothing was sent.";
+      if (needsPairing && !this.rehearsal(taskId, target, route))
+        throw new ForgeError("refused", pairingRefusal);
       await this.guardProjectWrite(taskId, target, route, body);
       this.guardPresentationWrite(taskId, target.forge, route, body);
-      if (
-        ask.yes &&
-        ask.file === undefined &&
-        !ask.validationEffect &&
-        this.rehearsal(taskId, target, route)
-      ) {
+      if (needsPairing) {
         const refusal = await this.keptWrites?.checkConnection(taskId, sendingSignIn(target), {
           method: route.method,
           path: route.path,
@@ -865,6 +865,8 @@ export class GithubGatewayService {
         route.path,
         ask.body,
       );
+      if (needsPairing && !this.rehearsal(taskId, target, route))
+        throw new ForgeError("refused", pairingRefusal);
     } catch (caught) {
       return done({ kind: "refused", why: messageOf(caught) });
     }
@@ -973,7 +975,7 @@ export class GithubGatewayService {
             ? { via: "account" }
             : { via: "project" },
         own: route.own,
-        rehearsal: plain && this.rehearsal(taskId, target, route),
+        rehearsal: plain && this.rehearsal(taskId, target, route) !== undefined,
         runStart: () => startsRun(target.forge, route),
         ...(allowance !== undefined ? { allowance } : {}),
         standing: (task, named) =>
@@ -1004,14 +1006,11 @@ export class GithubGatewayService {
     );
   }
 
-  private rehearsal(taskId: string, target: Target, route: ApiRoute): boolean {
+  private rehearsal(taskId: string, target: Target, route: ApiRoute): string | undefined {
+    if (target.via !== "project" || target.integration) return undefined;
     const repoId = this.options.tasks.get(taskId)?.repoId;
-    return (
-      target.via === "project" &&
-      !target.integration &&
-      !!repoId &&
-      rehearsalRoute(forgeOf(this.options.repos.get(repoId)?.origin), target.forge, route)
-    );
+    const repo = repoId ? this.options.repos.get(repoId) : undefined;
+    return rehearsalRoute(forgeOf(repo?.origin), target.forge, repo?.rehearsalRepository, route);
   }
 
   private async guardProjectWrite(
@@ -1029,7 +1028,7 @@ export class GithubGatewayService {
       kind,
       route,
       body,
-      rehearsal ? () => rehearsalDefaultBranch(target.api) : () => forge.defaultBranch(),
+      rehearsal ? () => rehearsalDefaultBranch(target.api, rehearsal) : () => forge.defaultBranch(),
       routeWorkingBranches(this.options.repos, route.path, this.options.tasks),
     );
   }

@@ -11,16 +11,17 @@ import {
   DEFAULT_CONTRIBUTOR_DISCLOSURE,
 } from "@shared/contributorDisclosure";
 import { DECISION_CARDS, DECISION_CARDS_WORDS, decisionCardsOf } from "@shared/decisionCards";
-import { hasChangeRequests } from "@shared/forge";
+import { forgeOf, hasChangeRequests } from "@shared/forge";
 import * as m from "@shared/i18n/messages.generated";
 import {
   hostTakesBatches,
   ownsBatches,
   projectDeliveryChoices,
   type RepoMoveResult,
-  type RepoPolicyPatch,
+  type RepoSettingsPatch,
   type RepoView,
   readsPullRequestChecks,
+  rehearsalRepositorySchema,
   reviewGateOn,
 } from "@shared/repos";
 import type { Rigor } from "@shared/rigor";
@@ -86,7 +87,7 @@ export type ProjectPageActions = {
   onBack: () => void;
   onChoose: (repoId: string) => void;
   onAdding: (adding: boolean) => void;
-  onPatch: (repoId: string, changes: RepoPolicyPatch) => void;
+  onPatch: (repoId: string, changes: RepoSettingsPatch) => void;
   onRunsOn: (repoId: string, deviceId: string | null) => void;
   onAdded: (repo: RepoView, said: string, intoProject: boolean) => void;
   onRemoved: (repoId: string) => void;
@@ -562,7 +563,7 @@ function RepositorySettings({
   move?: { targets: GroupProject[]; ownOffered: boolean };
 }) {
   const here = useHereAs();
-  const onPatch = (changes: RepoPolicyPatch) => actions.onPatch(repo.id, changes);
+  const onPatch = (changes: RepoSettingsPatch) => actions.onPatch(repo.id, changes);
   const personal = repo.kind === "personal";
   // Batches of this person's own: the app combines the approved changes, with nothing to set up.
   const ownBatch = !personal && ownsBatches(repo.delivery, repo) === true;
@@ -580,6 +581,9 @@ function RepositorySettings({
     <>
       {!personal && <FileSettingsWaiting repo={repo} />}
       {!personal && <WorkingBranchField repo={repo} onPatch={onPatch} />}
+      {!personal && repo.host?.kind === "github" && repo.host.name === "github.com" && (
+        <RehearsalRepositoryField key={repo.id} repo={repo} onPatch={onPatch} />
+      )}
       <PolicyRow
         // The personal workspace is a workspace kind, not a posture, so
         // its first row is not a Delivery at all - naming it one is the
@@ -1119,7 +1123,7 @@ function WorkingBranchField({
   onPatch,
 }: {
   repo: RepoView;
-  onPatch: (changes: RepoPolicyPatch) => void;
+  onPatch: (changes: RepoSettingsPatch) => void;
 }) {
   const saved = repo.workingBranch ?? "";
   const branchFromFile = fromFile(repo, "workingBranch");
@@ -1188,6 +1192,80 @@ function WorkingBranchField({
   );
 }
 
+function RehearsalRepositoryField({
+  repo,
+  onPatch,
+}: {
+  repo: RepoView;
+  onPatch: (changes: RepoSettingsPatch) => void;
+}) {
+  const saved = repo.rehearsalRepository ?? "";
+  const [draft, setDraft] = useState(saved);
+  const [invalid, setInvalid] = useState(false);
+  useEffect(() => {
+    setDraft(saved);
+    setInvalid(false);
+  }, [saved]);
+  const next = draft.trim();
+  const changed = next.toLowerCase() !== saved;
+  const save = () => {
+    if (!changed) return;
+    if (!next) {
+      onPatch({ rehearsalRepository: null });
+      return;
+    }
+    const destination = rehearsalRepositorySchema.safeParse(next);
+    const origin = forgeOf(repo.origin);
+    if (
+      !destination.success ||
+      destination.data === `${origin.owner}/${origin.name}`.toLowerCase()
+    ) {
+      setInvalid(true);
+      return;
+    }
+    onPatch({ rehearsalRepository: destination.data });
+  };
+  return (
+    <>
+      <PolicyRow
+        title={m.settingsProjectsRehearsal()}
+        description={m.settingsProjectsRehearsalDescription()}
+        wrapsBesideControl
+        control={
+          <form
+            style={{ display: "flex", gap: "var(--space-2)" }}
+            onSubmit={(event) => {
+              event.preventDefault();
+              save();
+            }}
+          >
+            <Input
+              aria-label={m.settingsProjectsRehearsal()}
+              aria-invalid={invalid || undefined}
+              value={draft}
+              placeholder={m.settingsProjectsRehearsalEmpty()}
+              maxLength={140}
+              onChange={(event) => {
+                setDraft(event.target.value);
+                setInvalid(false);
+              }}
+              style={{ width: 220 }}
+            />
+            <Button size="sm" variant="secondary" type="submit" disabled={!changed}>
+              {m.settingsProjectsFolderSave()}
+            </Button>
+          </form>
+        }
+      />
+      {invalid && (
+        <p role="alert" style={{ color: "var(--danger)", fontSize: "var(--text-sm)", margin: 0 }}>
+          {m.settingsProjectsRehearsalInvalid()}
+        </p>
+      )}
+    </>
+  );
+}
+
 /**
  * Disclose AI assistance (docs/forge.md, "Disclosing AI assistance"): the
  * switch turns the line off, or back on with the default line; the field
@@ -1198,7 +1276,7 @@ function ContributorDisclosure({
   onPatch,
 }: {
   repo: RepoView;
-  onPatch: (changes: RepoPolicyPatch) => void;
+  onPatch: (changes: RepoSettingsPatch) => void;
 }) {
   const line = contributorDisclosureLine(repo);
   const [draft, setDraft] = useState(line ?? DEFAULT_CONTRIBUTOR_DISCLOSURE);

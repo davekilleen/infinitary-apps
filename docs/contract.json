@@ -6102,6 +6102,10 @@
               "minLength": 1,
               "maxLength": 250
             },
+            "rehearsalRepository": {
+              "type": "string",
+              "pattern": "^[a-z\\d][a-z\\d-]{0,38}\\/(?!\\.{1,2}$)[a-z\\d._-]{1,100}$"
+            },
             "batchesOffered": {
               "type": "boolean"
             },
@@ -8665,6 +8669,10 @@
                 "minLength": 1,
                 "maxLength": 250
               },
+              "rehearsalRepository": {
+                "type": "string",
+                "pattern": "^[a-z\\d][a-z\\d-]{0,38}\\/(?!\\.{1,2}$)[a-z\\d._-]{1,100}$"
+              },
               "batchesOffered": {
                 "type": "boolean"
               },
@@ -9287,6 +9295,17 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 250
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "rehearsalRepository": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[a-z\\d][a-z\\d-]{0,38}\\/(?!\\.{1,2}$)[a-z\\d._-]{1,100}$"
                   },
                   {
                     "type": "null"
@@ -11597,6 +11616,10 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 250
+          },
+          "rehearsalRepository": {
+            "type": "string",
+            "pattern": "^[a-z\\d][a-z\\d-]{0,38}\\/(?!\\.{1,2}$)[a-z\\d._-]{1,100}$"
           },
           "batchesOffered": {
             "type": "boolean"
@@ -14048,6 +14071,10 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 250
+          },
+          "rehearsalRepository": {
+            "type": "string",
+            "pattern": "^[a-z\\d][a-z\\d-]{0,38}\\/(?!\\.{1,2}$)[a-z\\d._-]{1,100}$"
           },
           "batchesOffered": {
             "type": "boolean"
@@ -27645,6 +27672,10 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 250
+          },
+          "rehearsalRepository": {
+            "type": "string",
+            "pattern": "^[a-z\\d][a-z\\d-]{0,38}\\/(?!\\.{1,2}$)[a-z\\d._-]{1,100}$"
           },
           "batchesOffered": {
             "type": "boolean"

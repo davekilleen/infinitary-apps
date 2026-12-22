@@ -172,6 +172,9 @@ A pull request you aim at a different branch stays aimed there.
 When you name a branch for one piece of work, that task starts from it and its change goes into it.
 That change opens its own pull request and merges alone when you approve it, even when the project merges in batches.
 The task's details and its merge card name that branch.
+
+For a GitHub.com repository, **Rehearsal repository** lets a task reuse an applicable approval for a write to one other GitHub.com repository. Enter `owner/repository` and save. The field starts blank; clear it and save to return to the usual approval rules. This setting does not grant an approval on its own.
+
 **Where changes go** offers:
 
 - **pull requests**: each change is offered as a pull request on GitHub, GitLab or Bitbucket.

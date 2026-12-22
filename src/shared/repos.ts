@@ -392,6 +392,18 @@ export const repoPolicyPatchSchema = z
   });
 export type RepoPolicyPatch = z.infer<typeof repoPolicyPatchSchema>;
 
+export const rehearsalRepositorySchema = z
+  .string()
+  .trim()
+  .regex(/^[a-z\d][a-z\d-]{0,38}\/(?!\.{1,2}$)[a-z\d._-]{1,100}$/i)
+  .toLowerCase();
+
+/** Only the Settings view sets this destination; agent actions and repository files do not. */
+export const repoSettingsPatchSchema = repoPolicyPatchSchema.safeExtend({
+  rehearsalRepository: rehearsalRepositorySchema.nullable().optional(),
+});
+export type RepoSettingsPatch = z.infer<typeof repoSettingsPatchSchema>;
+
 /**
  * The record that a project runs no pull request checks (docs/forge.md, "A
  * project with no checks"), shown as Require pull request checks off in
@@ -547,6 +559,7 @@ export const repoViewSchema = z.object({
    * offered onto; absent, the host's default branch.
    */
   workingBranch: workingBranchSchema.optional(),
+  rehearsalRepository: rehearsalRepositorySchema.optional(),
   /**
    * Whether a runbook that is on at the home offers batched pull requests,
    * so the project may newly choose them (`deliveryChoices`); absent from an
