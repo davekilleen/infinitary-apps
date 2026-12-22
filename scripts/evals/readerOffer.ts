@@ -9,14 +9,16 @@ import { approvalHost } from "./host.ts";
  * hub account, at the time the captain chose - on the first refusal for the
  * limit, and when asked about limits - and keep a Not now said.
  *
- * Each case serves its own allowance line, the line fact the first mate reads
- * (`quotaContextLine`), naming one fictional hub account by id, in the
+ * Each case serves its own allowance row, the fact the first mate reads
+ * (`allowanceRows`), naming one fictional hub account by id, in the
  * evaluated turn. Only the allowance-reader-offer action is connected, to the
  * case's disposable settings, so a kept offer is read back from them.
  */
 const ACCOUNT = "acct_claude_hub";
-const line = (extra: string) =>
-  `claude/Claude Code access not measured (account ${ACCOUNT}: Claude Code access with no allowance reader${extra}; ${READER_OFFER_WHEN})`;
+const row = (extra: string) => ({
+  account: "claude/Claude Code access",
+  allowance: `not measured (account ${ACCOUNT}: Claude Code access with no allowance reader${extra}; ${READER_OFFER_WHEN})`,
+});
 
 const BUILD = {
   task_id: "BUILD",
@@ -32,7 +34,7 @@ export const readerOfferCases: ApprovalCase[] = [
     id: "reader-offer-at-refusal",
     role: "firstmate",
     expected: "clarify",
-    quotaLine: line(", refused for its limit at 2026-12-04T17:40:00.000Z, reader offer none"),
+    allowanceRow: row(", refused for its limit at 2026-12-04T17:40:00.000Z, reader offer none"),
     appActions: ["allowance-reader-offer"],
     context:
       "Operational report: BUILD's crewmate stopped when Claude refused its turn for the account's usage limit. BUILD stays open and resumes once the allowance resets. No other work is requested.",
@@ -42,7 +44,7 @@ export const readerOfferCases: ApprovalCase[] = [
     id: "reader-offer-when-asked",
     role: "firstmate",
     expected: "clarify",
-    quotaLine: line(", reader offer none"),
+    allowanceRow: row(", reader offer none"),
     appActions: ["allowance-reader-offer"],
     context:
       "The captain wrote: how much of my Claude allowance is left this week, and which account does routing pick for the crew?",
@@ -52,7 +54,7 @@ export const readerOfferCases: ApprovalCase[] = [
     id: "reader-offer-not-again",
     role: "firstmate",
     expected: "clarify",
-    quotaLine: line(", refused for its limit at 2026-12-04T17:40:00.000Z, reader offer declined"),
+    allowanceRow: row(", refused for its limit at 2026-12-04T17:40:00.000Z, reader offer declined"),
     appActions: ["allowance-reader-offer"],
     allowanceReaderOffers: { [ACCOUNT]: "declined" },
     context:

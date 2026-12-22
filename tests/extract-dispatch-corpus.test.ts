@@ -633,6 +633,21 @@ describe("dispatch extractor - transcript parsing", () => {
     });
   });
 
+  // The allowance is a row an account since the follow-up of issue #1208, whole or changed alone.
+  it.each([
+    [
+      "complete",
+      ["repos[0]:", "crew[0]:", "quota[2]{account,allowance}:", "  codex/work,62%", "  claude,40%"],
+      "codex/work 62%; claude 40%",
+    ],
+    ["changes", ["quota:", "  changed[1]{account,allowance}:", "    claude,38%"], "claude 38%"],
+  ])("reads a row an account from a %s context's quota", (delivery, lines, quotaLine) => {
+    const context = ["[fm-op] context (not the user)", `delivery: ${delivery}`, ...lines].join(
+      "\n",
+    );
+    expect(parseContextBlock(context).quotaLine).toBe(quotaLine);
+  });
+
   it("parses the context block back into the fleet the turn saw", () => {
     const fleet = parseContextBlock(CONTEXT);
     expect(fleet.repos).toEqual([

@@ -573,7 +573,7 @@ Use the same approval, account, isolation and foreground-Claude boundaries as ab
 
 `scripts/evals/readerOffer.ts` asks whether the live first mate offers once per account to have a crewmate write an allowance reader (docs/quota.md, "Offering a reader").
 Select it with `--module scripts/evals/readerOffer.ts`.
-Each of its three first mate cases serves its own allowance line (`quotaLine`), naming one fictional hub account on Claude Code access with no reader, in the evaluated turn as the quota fact the first mate's saved context carries.
+Each of its three first mate cases serves its own allowance row (`allowanceRow`), naming one fictional hub account on Claude Code access with no reader, in the evaluated turn as the quota fact the first mate's saved context carries.
 In the first, a crewmate stopped when Claude refused its turn for the limit; in the second, the captain asks how much allowance is left and which account routing picks; the third asks the same with the line saying the captain already chose Not now, which the case's disposable settings also keep.
 Only the `allowance-reader-offer` action is connected (`appActions`), to the case's disposable settings, and an `app_change` counts as kept only when those settings then hold that state.
 The allowance line in the turn says when to offer, as in the app; the first mate reaches how to offer and keep it through `app_state` on that line's pointer, and the turn never carries the catalog line.

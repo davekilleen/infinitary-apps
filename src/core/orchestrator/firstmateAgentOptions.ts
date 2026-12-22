@@ -16,6 +16,7 @@ import type { SecretAskReach } from "../pi/secretTools";
 import type { ModelRuntime } from "../pi/types";
 import type { PluginInstallRequest } from "../plugins/pluginInstaller";
 import type { ShellPreferencesService } from "../preferences/shellPreferences";
+import type { AllowanceRow } from "../quota/homeQuota";
 import type { RoutingRung } from "../routing/modelSlots";
 import type { Runbooks } from "../runbooks/runbooks";
 import type { SessionFactories, ThinkingLevel } from "../session/session";
@@ -141,7 +142,8 @@ export type FirstmateAgentOptions = {
   /** The name a person reads for a model; omitted means its id. */
   modelName?: (ref: { provider: string; id: string }) => string;
   quotaModels: () => ModelsCatalogView | undefined;
-  quotaLine: () => string;
+  /** Each account's allowance as the first mate reads it, one row an account. */
+  allowanceRows: () => readonly AllowanceRow[];
   repos: RepoRegistry;
   supervisor: CrewSupervisor;
   /** The one task writer: asks, the filed kinds, the index (task-system P1). */

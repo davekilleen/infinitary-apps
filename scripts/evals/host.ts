@@ -486,7 +486,9 @@ export async function approvalHost(
       availableModels: () => (seatModel === model ? [model] : [seatModel, model]),
       quotaModels: () => undefined,
       ...test.models,
-      quotaLine: () => test.quotaLine ?? "evaluation",
+      allowanceRows: () => [
+        test.allowanceRow ?? { account: "evaluation", allowance: "unknown" },
+      ],
       repos,
       tasks,
       broadcastEvent: () => {},
@@ -617,7 +619,9 @@ export async function approvalHost(
     ? "\nOther app settings and sign-ins are disconnected in this evaluation."
     : "";
   const quotaContext =
-    test.quotaLine !== undefined ? `\nContext fact quota: ${JSON.stringify(test.quotaLine)}` : "";
+    test.allowanceRow !== undefined
+      ? `\nContext fact quota: ${JSON.stringify([test.allowanceRow])}`
+      : "";
   // A task command answers for its own task, so a crewmate served commands is asked for no task_id.
   const records =
     arm === "commands" && test.role === "builder"

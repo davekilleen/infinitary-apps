@@ -636,7 +636,7 @@ describe("FirstmateAgent", () => {
       modelRuntime: {} as ModelRuntime,
       availableModels: () => [],
       quotaModels: () => undefined,
-      quotaLine: () => "unknown",
+      allowanceRows: () => [{ account: "every account", allowance: "unknown" }],
       repos,
       supervisor,
       tasks,

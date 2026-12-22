@@ -339,7 +339,7 @@ async function sample(large: boolean, closed: number) {
     modelRuntime: {} as ModelRuntime,
     availableModels: () => [{ provider: "fm-mock", id: "mock-1" }],
     quotaModels: () => undefined,
-    quotaLine: () => "codex 62% weekly on_pace",
+    allowanceRows: () => [{ account: "codex", allowance: "62% weekly on_pace" }],
     repos,
     supervisor,
     tasks,

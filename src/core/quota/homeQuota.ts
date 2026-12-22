@@ -41,7 +41,6 @@ import { type BudgetAccount, type BudgetCopy, budgetRow } from "./budgetRows";
 import {
   buildModelsCatalog,
   effectiveFromProvider,
-  heldReadingNote,
   limitingResetOf,
   modelGroupRooms,
 } from "./catalog";
@@ -109,11 +108,11 @@ export type HomeQuota = {
    */
   readerChanged: (accountId: string) => void;
   /**
-   * The first mate's one-line allowance digest (`allowanceLine`): the
-   * home's own accounts, then each computer that runs work's, as the
+   * The first mate's allowance digest, one row an account (`allowanceRows`):
+   * the home's own accounts, then each computer that runs work's, as the
    * computer port reads them (`allowanceOfComputers`).
    */
-  contextLine: () => string;
+  allowanceRows: () => readonly AllowanceRow[];
   /**
    * A changed login (the machine's Claude login switched, say): what the old
    * login was refused or read is not this account's any more, so its saved
@@ -541,8 +540,8 @@ export function startHomeQuota(options: {
       if (ended.length > 0) quota.restamp();
       return lines;
     },
-    contextLine: () =>
-      allowanceLine(
+    allowanceRows: () =>
+      allowanceRows(
         [
           {
             allowance: quota.latest(),
@@ -574,20 +573,24 @@ export const READER_OFFER_WHEN =
 export type { AllowanceAt } from "./allowanceAt";
 export { type CustomTokenConnection, customTokenConnectionsWithoutReader } from "./readerless";
 
+/** One account's allowance as the first mate reads it: whose, and what stands there now. */
+export type AllowanceRow = { account: string; allowance: string };
+
 /**
- * The first mate's allowance line over every computer it is given
+ * The first mate's allowance rows over every computer it is given
  * (docs/quota.md, "Offering a reader"): each computer's accounts by the one
- * rule `lineParts` words, those of a computer that runs work named
+ * rule `accountRows` words, those of a computer that runs work named
  * with where they are, and the first mate's reader offers kept by account
- * id on the home.
+ * id on the home. A row is sent again only when it changes, so two accounts
+ * that read as one name share its row: `account` is what a change replaces.
  */
-export function allowanceLine(
+export function allowanceRows(
   computers: readonly AllowanceAt[],
   offers: AllowanceReaderOffers,
   zone?: string,
-): string {
-  const parts = computers.flatMap((computer) =>
-    lineParts(
+): AllowanceRow[] {
+  const rows = computers.flatMap((computer) =>
+    accountRows(
       computer.allowance ?? undefined,
       {
         offers,
@@ -599,7 +602,15 @@ export function allowanceLine(
       computer.where,
     ),
   );
-  return parts.length > 0 ? parts.join("; ") : "unknown";
+  const named = new Map<string, string>();
+  for (const { account, allowance } of rows) {
+    const other = named.get(account);
+    named.set(account, other === undefined ? allowance : `${other}; ${allowance}`);
+  }
+  return named.size > 0
+    ? [...named].map(([account, allowance]) => ({ account, allowance }))
+    : // i18n-exempt: the first mate's context, read by its model, never shown as is.
+      [{ account: "every account", allowance: "unknown" }];
 }
 
 /** What the allowance line adds for an account with no allowance reader. */
@@ -618,32 +629,36 @@ export type ReaderFacts = {
  * access or a custom connection with a token command and no allowance reader
  * follows, by its id, with its last limit refusal here and the first mate's
  * allowance reader offer (docs/quota.md, "Offering a reader"): typed facts,
- * and when to offer is the first mate's judgment.
+ * and when to offer is the first mate's judgment. The words move with the
+ * facts, never with the clock: spend priority drifts in its second decimal
+ * as time passes, so one is shown, and a held reading names its time.
  */
 export function quotaContextLine(
   snapshot: QuotaSnapshotView | undefined,
   readers?: ReaderFacts,
   zone?: string,
 ): string {
-  const all = lineParts(snapshot, readers, zone);
-  return all.length > 0 ? all.join("; ") : "unknown";
+  const all = accountRows(snapshot, readers, zone);
+  return all.length > 0
+    ? all.map(({ account, allowance }) => `${account} ${allowance}`).join("; ")
+    : "unknown";
 }
 
-/** One computer's part of the allowance line, its subjects followed by `where` when it is given. */
-function lineParts(
+/** One computer's accounts, each named with `where` when it is given. */
+function accountRows(
   snapshot: QuotaSnapshotView | undefined,
   readers?: ReaderFacts,
   zone?: string,
   where?: string,
-): string[] {
+): AllowanceRow[] {
   const now = Date.now();
   const on = where ? ` ${where}` : "";
   const providers = snapshot?.providers ?? [];
-  const parts = providers
+  const measured = providers
     .filter((provider) => provider.status === "ok")
-    .flatMap((provider) => {
+    .flatMap((provider): AllowanceRow[] => {
       const effective = effectiveFromProvider(provider, now);
-      const subject = `${
+      const account = `${
         provider.accountLabel ? `${provider.provider}/${provider.accountLabel}` : provider.provider
       }${on}`;
       if (typeof effective.effectivePercentRemaining !== "number") {
@@ -657,35 +672,40 @@ function lineParts(
           // i18n-exempt: the first mate's context, read by its model, never shown as is.
           return `${group} models ${Math.round(percent)}%${reset}`;
         });
-        return groups.length > 0 ? [`${subject} ${groups.join(", ")}`] : [];
+        return groups.length > 0 ? [{ account, allowance: groups.join(", ") }] : [];
       }
       const priority =
         typeof effective.spendPriority === "number"
-          ? ` (spend priority ${effective.spendPriority.toFixed(2)})`
+          ? ` (spend priority ${oneDecimal(effective.spendPriority)})`
           : "";
       const credits = effective.onCredits ? " (keeps going on credits)" : "";
       const held =
         effective.heldReadingAt !== undefined
-          ? ` (${heldReadingNote(effective.heldReadingAt, now)})`
+          ? // i18n-exempt: the first mate's context, read by its model, never shown as is.
+            ` (held reading, measured at ${new Date(effective.heldReadingAt).toISOString()})`
           : "";
       const resetAt =
         effective.effectivePercentRemaining <= 0 ? limitingResetOf(provider, now) : undefined;
       const reset =
         resetAt === undefined ? "" : ` (resets ${formatServedLocalTime(resetAt, zone)})`;
       return [
-        `${subject} ${Math.round(effective.effectivePercentRemaining)}%${priority}${credits}${held}${reset}`,
+        {
+          account,
+          allowance: `${Math.round(effective.effectivePercentRemaining)}%${priority}${credits}${held}${reset}`,
+        },
       ];
     });
-  const formatUnread = (subject: string, id: string, detail: string) => {
+  const formatUnread = (account: string, id: string, detail: string): AllowanceRow => {
     const refused = readers?.limitRefusedAt(id);
     const offer = readers?.offers[id];
     // i18n-exempt: the first mate's context, read by its model, never shown as is.
-    return [
-      `${subject} not measured (account ${id}: ${detail}`,
+    const allowance = [
+      `not measured (account ${id}: ${detail}`,
       // A time, never an age, so the line changes with the fact and not the clock.
       refused !== undefined ? `, refused for its limit at ${new Date(refused).toISOString()}` : "",
       `, reader offer ${offer ? offer.state : "none"}; ${seatWords(READER_OFFER_WHEN)})`,
     ].join("");
+    return { account, allowance };
   };
   const unreadClaude = providers
     .filter(
@@ -713,5 +733,10 @@ function lineParts(
       "custom connection with a token command and no allowance reader",
     );
   });
-  return [...parts, ...unreadClaude, ...unreadCustom];
+  return [...measured, ...unreadClaude, ...unreadCustom];
+}
+
+/** A small negative reads "0.0", never "-0.0", so crossing zero alone changes no words. */
+function oneDecimal(value: number): string {
+  return (Math.round(value * 10) / 10 || 0).toFixed(1);
 }

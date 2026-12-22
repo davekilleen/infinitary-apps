@@ -861,7 +861,8 @@ export class FirstmateContext {
           },
         })),
       ),
-      crew: rows(this.rosterRows()),
+      // By fact: one status or time moves far more often than a row's long consents do.
+      crew: { kind: "facts", names: ["task_id", "key"], rows: this.rosterRows() },
       // Served only while another computer runs work, so one computer pays nothing (INF-992).
       computers: whole(
         this.options.supervisor.placement.computersListed()
@@ -934,7 +935,7 @@ export class FirstmateContext {
       // One name per connected integration; its actions are read on request.
       integrations: whole(integrations),
       models_by_intelligence_bucket: whole(this.modelBucketLines()),
-      quota: whole(this.options.quotaLine()),
+      quota: rows(this.options.allowanceRows().map((row) => ({ id: row.account, value: row }))),
       // The zone CARD_AUTHORING's time rule says times in (FI3-1006).
       captain_time_zone: whole(timeZoneFact(this.now())),
       // The language CARD_AUTHORING's language rule says cards and replies in (INF-3674).

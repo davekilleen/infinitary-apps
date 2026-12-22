@@ -17,7 +17,7 @@ import type { AccountVault } from "../../src/core/pi/accountVault";
 import { accountLimits } from "../../src/core/placed/accountLimits";
 import { accountKey, PlacedAccounts } from "../../src/core/placed/placedAccounts";
 import { allowanceOfComputers } from "../../src/core/quota/allowanceAt";
-import { allowanceLine } from "../../src/core/quota/homeQuota";
+import { allowanceRows } from "../../src/core/quota/homeQuota";
 import { reportedSnapshots } from "../../src/core/routing/modelNews";
 import { homeWebSearch } from "../../src/core/search/homeWebSearch";
 import { git } from "../../src/core/workspace/git";
@@ -559,10 +559,12 @@ export function computerContract(
       expect(now?.limitRefused).toEqual([{ accountId: accounts.claude, at }]);
       expect(now?.readerless).toEqual([]);
       const on = w.computer.place ? ` ${w.computer.place.where}` : "";
-      const line = allowanceLine(allowanceOfComputers([w.computer]), {});
-      expect(line).toContain(
-        `claude/Claude Code access${on} not measured (account ${accounts.claude}: Claude Code access with no allowance reader, refused for its limit at 2026-12-04T17:40:00.000Z, reader offer none;`,
-      );
+      expect(allowanceRows(allowanceOfComputers([w.computer]), {})).toContainEqual({
+        account: `claude/Claude Code access${on}`,
+        allowance: expect.stringContaining(
+          `not measured (account ${accounts.claude}: Claude Code access with no allowance reader, refused for its limit at 2026-12-04T17:40:00.000Z, reader offer none;`,
+        ),
+      });
     });
 
     it("says a custom connection on a token command with no allowance reader, so the allowance line offers one on that computer", async () => {
@@ -576,9 +578,12 @@ export function computerContract(
           { accountId: account.id, providerId: account.providerId, label: "Team hub" },
         ]);
         const on = w.computer.place ? ` ${w.computer.place.where}` : "";
-        expect(allowanceLine(allowanceOfComputers([w.computer]), {})).toContain(
-          `${account.providerId}/Team hub${on} not measured (account ${account.id}: custom connection with a token command and no allowance reader, reader offer none;`,
-        );
+        expect(allowanceRows(allowanceOfComputers([w.computer]), {})).toContainEqual({
+          account: `${account.providerId}/Team hub${on}`,
+          allowance: expect.stringContaining(
+            `not measured (account ${account.id}: custom connection with a token command and no allowance reader, reader offer none;`,
+          ),
+        });
       } finally {
         await w.vault.remove(account.id);
       }

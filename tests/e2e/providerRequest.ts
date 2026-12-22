@@ -213,6 +213,7 @@ const ROW_IDS: Record<string, string> = {
   crew: "task_id",
   open_cards: "card_id",
   schedules: "id",
+  quota: "account",
 };
 
 /** Facts of one input alone: the next input's own replace them, or they are gone. */
@@ -233,8 +234,8 @@ type Fold = Record<string, unknown>;
 /**
  * Apply one served context to what the model holds (INF-1712,
  * docs/orchestrator-contract.md "What a context carries"): a complete one
- * replaces it; changes replace rows by id, drop removed ids and sections,
- * and replace whole sections.
+ * replaces it; changes replace rows by id, merge the facts of updated rows,
+ * drop removed ids and sections, and replace whole sections.
  */
 function foldContext(held: Fold, context: Fold): Fold {
   if (String(context.delivery ?? "").startsWith("complete")) return { ...context };
@@ -245,7 +246,7 @@ function foldContext(held: Fold, context: Fold): Fold {
   for (const [name, value] of Object.entries(context)) {
     if (name === "removed_sections") continue;
     const id = ROW_IDS[name];
-    const change = value as { changed?: Fold[]; removed?: string[] } | undefined;
+    const change = value as { changed?: Fold[]; updated?: Fold[]; removed?: string[] } | undefined;
     if (!id || Array.isArray(value) || !change || typeof change !== "object") {
       next[name] = value;
       continue;
@@ -257,6 +258,15 @@ function foldContext(held: Fold, context: Fold): Fold {
       const at = rows.findIndex((held) => held[id] === row[id]);
       if (at >= 0) rows[at] = row;
       else rows.push(row);
+    }
+    for (const update of change.updated ?? []) {
+      const at = rows.findIndex((held) => held[id] === update[id]);
+      if (at < 0) throw new Error(`An update of ${name} names a row the model does not hold.`);
+      const { gone = [], ...facts } = update;
+      const kept = Object.entries(rows[at] as Fold).filter(
+        ([fact]) => !(gone as string[]).includes(fact),
+      );
+      rows[at] = { ...Object.fromEntries(kept), ...facts };
     }
     next[name] = rows;
   }

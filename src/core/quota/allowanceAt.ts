@@ -5,7 +5,7 @@ import type { CustomTokenConnection } from "./readerless";
 
 /**
  * One computer's accounts as the first mate's allowance line reads them,
- * the home's own and each computer that runs work's alike (`allowanceLine`).
+ * the home's own and each computer that runs work's alike (`allowanceRows`).
  */
 export type AllowanceAt = {
   /** After an account's subject, naming the computer it is on: "on Mac mini"; absent for the home. */

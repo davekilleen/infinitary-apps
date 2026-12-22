@@ -208,12 +208,12 @@ describe("a held Claude account's last reading in routing", () => {
     });
   });
 
-  it("tells the first mate its percent is a held reading, with its age", () => {
+  it("tells the first mate its percent is a held reading, with when it was measured", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(NOW);
     try {
       expect(quotaContextLine(snapshot("renewal_unchanged"))).toMatch(
-        /claude\/acct_held 20%[^;]* \(held reading, measured 35m ago\)/,
+        /claude\/acct_held 20%[^;]* \(held reading, measured at 2026-12-03T00:42:00\.000Z\)/,
       );
     } finally {
       vi.useRealTimers();

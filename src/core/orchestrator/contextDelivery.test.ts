@@ -15,6 +15,36 @@ const crew = (rows: Array<{ task_id: string; status: string }>): ContextSection 
   rows: rows.map((row) => ({ id: row.task_id, value: row })),
 });
 
+/** A crew section sent by fact, as the first mate sends its own (follow-up of issue #1208). */
+const byFact = (rows: Array<Record<string, unknown> & { task_id: string }>): ContextSection => ({
+  kind: "facts",
+  names: ["task_id", "key"],
+  rows: rows.map((row) => ({ id: row.task_id, value: row })),
+});
+
+type Held = Map<string, Record<string, unknown>>;
+
+/** Read a served crew section as `DELIVERY_COMPLETE` tells the model to: what it then holds. */
+function readCrew(held: Held, payload: Record<string, unknown>): Held {
+  type Sent = Record<string, unknown> & { task_id: string; gone?: string[] };
+  const crew = payload.crew as
+    | Sent[]
+    | { changed?: Sent[]; updated?: Sent[]; removed?: string[] }
+    | undefined;
+  if (Array.isArray(crew)) return new Map(crew.map((row) => [row.task_id, row]));
+  const next = new Map(held);
+  for (const id of crew?.removed ?? []) next.delete(id);
+  for (const row of crew?.changed ?? []) next.set(row.task_id, row);
+  for (const { gone = [], ...facts } of crew?.updated ?? []) {
+    const row = { ...next.get(facts.task_id), ...facts };
+    next.set(
+      facts.task_id,
+      Object.fromEntries(Object.entries(row).filter(([k]) => !gone.includes(k))),
+    );
+  }
+  return next;
+}
+
 /** Serve one context the way the first mate does, and say whether the model read it. */
 function serve(
   delivery: ContextDelivery,
@@ -124,6 +154,67 @@ describe("ContextDelivery", () => {
     delivery.read(sha(staleBody));
     expect(delivery.completeNext).toBe(true);
     expect(serve(delivery, sections)).toEqual({ crew: [{ task_id: "t1", status: "running" }] });
+  });
+
+  // Follow-up of issue #1208: one fact of a crew row moved, and the row's long consents went again.
+  it("sends only the facts of a row that changed, naming the row and the facts now gone", () => {
+    const delivery = new ContextDelivery();
+    const allowed = ["card-1: Print one test page on the spare printer."];
+    const row = {
+      task_id: "t1",
+      key: "SHOP-1",
+      status: "running",
+      gate: "waits on checks",
+      allowed,
+    };
+    serve(delivery, { crew: byFact([row]) });
+    expect(serve(delivery, { crew: byFact([{ ...row, status: "idle" }]) })).toEqual({
+      crew: { updated: [{ task_id: "t1", key: "SHOP-1", status: "idle" }] },
+    });
+    const { gate: _gate, ...open } = { ...row, status: "idle" };
+    const joined = { task_id: "t2", key: "SHOP-2", status: "running" };
+    expect(serve(delivery, { crew: byFact([open, joined]) })).toEqual({
+      crew: {
+        changed: [joined],
+        updated: [{ task_id: "t1", key: "SHOP-1", gone: ["gate"] }],
+      },
+    });
+    expect(serve(delivery, { crew: byFact([open, joined]) })).toEqual({});
+  });
+
+  it("brings a model that reads by fact back to the rows as they stand, whatever was read, unread or late", () => {
+    const delivery = new ContextDelivery();
+    let held: Held = new Map();
+    let sent = 0;
+    const send = (rows: Parameters<typeof byFact>[0]) => {
+      const { payload, offer } = delivery.render({ crew: byFact(rows) });
+      const text = `${JSON.stringify(payload)} ${++sent}`;
+      delivery.offer(text, offer);
+      delivery.expect(text);
+      return () => {
+        delivery.read(sha(text));
+        held = readCrew(held, payload);
+      };
+    };
+    const a = { task_id: "a", status: "running", gate: "waits", job: "since nine" };
+    const b = { task_id: "b", status: "idle" };
+    send([a, b])();
+    // An input nobody read, then two built from one view and read in the other order.
+    send([{ ...a, status: "paused" }, b]);
+    const first = send([{ task_id: "a", status: "idle" }, b]);
+    const second = send([{ ...a, gate: "clear" }]);
+    second();
+    first();
+    // Read after a fold's complete context, an older update still lands on the model's rows.
+    const late = send([{ ...a, job: "since ten" }, b]);
+    delivery.reset();
+    send([a, b])();
+    late();
+    const now = [{ ...a, status: "idle" }, b];
+    send(now)();
+    expect([...held.values()]).toEqual(expect.arrayContaining(now));
+    expect(held.size).toBe(2);
+    expect(delivery.render({ crew: byFact(now) }).payload).toEqual({});
   });
 
   it("calls an input's read hook only once its read is witnessed", () => {

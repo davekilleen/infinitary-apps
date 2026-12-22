@@ -60,7 +60,7 @@ export type TurnImages = Array<{ mimeType: string; data: string }> | undefined;
 
 type ContextObject = Record<string, unknown> & {
   repos: Record<string, unknown>[];
-  quota: string;
+  quota: { account: string; allowance: string }[];
   self_source: string;
   crew: Array<Record<string, unknown> & { task_id: string; title: string }>;
   open_cards?: Array<{
@@ -82,7 +82,7 @@ type ContextObject = Record<string, unknown> & {
 };
 
 function rowId(row: Record<string, unknown>): string {
-  return String(row.task_id ?? row.repo_id ?? row.card_id ?? row.id);
+  return String(row.task_id ?? row.repo_id ?? row.card_id ?? row.account ?? row.id);
 }
 
 /**
@@ -105,12 +105,22 @@ export function heldContext(inputs: readonly string[]): ContextObject {
       }
       const prior = held[name];
       if (Array.isArray(prior) && value && typeof value === "object" && !Array.isArray(value)) {
-        const delta = value as { changed?: Record<string, unknown>[]; removed?: string[] };
+        const delta = value as {
+          changed?: Record<string, unknown>[];
+          updated?: (Record<string, unknown> & { gone?: string[] })[];
+          removed?: string[];
+        };
         const rows = new Map(
           (prior as Record<string, unknown>[]).map((row) => [rowId(row), row] as const),
         );
         for (const id of delta.removed ?? []) rows.delete(id);
         for (const row of delta.changed ?? []) rows.set(rowId(row), row);
+        for (const { gone = [], ...facts } of delta.updated ?? []) {
+          const kept = Object.entries(rows.get(rowId(facts)) ?? {}).filter(
+            ([fact]) => !gone.includes(fact),
+          );
+          rows.set(rowId(facts), { ...Object.fromEntries(kept), ...facts });
+        }
         held[name] = [...rows.values()];
       } else if (prior === undefined && value && typeof value === "object" && "changed" in value) {
         held[name] = (value as { changed: unknown[] }).changed;
@@ -524,7 +534,7 @@ export function setup(
       ...(options.automaticReadsHours ? { automaticReadsHours: options.automaticReadsHours } : {}),
       ...(options.readsPictures ? { readsPictures: options.readsPictures } : {}),
       ...(options.modelName ? { modelName: options.modelName } : {}),
-      quotaLine: () => "codex 62% weekly on_pace",
+      allowanceRows: () => [{ account: "codex", allowance: "62% weekly on_pace" }],
       repos,
       supervisor,
       tasks,

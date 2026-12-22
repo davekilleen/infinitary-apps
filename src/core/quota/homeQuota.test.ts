@@ -16,7 +16,7 @@ import { ActivityStore } from "../storage/activityStore";
 import { openInMemoryDatabase } from "../storage/db";
 import { limitingResetOf } from "./catalog";
 import { CLAUDE_ASK_INTERVAL_MS } from "./fetchQuota";
-import { quotaContextLine, startHomeQuota } from "./homeQuota";
+import { allowanceRows, quotaContextLine, startHomeQuota } from "./homeQuota";
 
 // No allowance request leaves the test: Claude's usage answers as its
 // recorded shape does, and every other request is refused.
@@ -347,7 +347,7 @@ it("serves an absolute local reset only for spent accounts with a future reset (
     ],
   };
   using now = vi.spyOn(Date, "now").mockReturnValue(READ_AT);
-  // Spend priority already varies with time; this check owns the reset wording, not the score.
+  // This check owns the reset wording, not the score.
   const served = () =>
     quotaContextLine(snapshot, undefined, "America/Los_Angeles").replaceAll(
       / \(spend priority -?[\d.]+\)/g,
@@ -359,6 +359,59 @@ it("serves an absolute local reset only for spent accounts with a future reset (
   );
   now.mockReturnValue(READ_AT + 120_000);
   expect(served()).toBe(beforeMidnight);
+});
+
+// docs/orchestrator-contract.md, "What a context carries": a row changes with its fact, never
+// with the clock (follow-up of issue #1208). Forty minutes move this score by hundredths.
+it("shows spend priority to one decimal, so the clock moving its second changes no row", () => {
+  const rowsAt = (at: number, percentRemaining: number) => {
+    using _now = vi.spyOn(Date, "now").mockReturnValue(at);
+    return allowanceRows(
+      [
+        {
+          allowance: {
+            fetchedAt: READ_AT,
+            generatedAt: new Date(READ_AT).toISOString(),
+            providers: [
+              claudeAllowance([{ ...WEEKLY, percentRemaining, resetsAtMs: WEEKLY_RESET }]),
+            ],
+          },
+          limitRefused: [],
+          readerless: [],
+        },
+      ],
+      {},
+    );
+  };
+  const first = rowsAt(READ_AT, 60);
+  expect(first).toEqual([
+    { account: "claude", allowance: expect.stringMatching(/^60% \(spend priority -?\d\.\d\)$/) },
+  ]);
+  expect(rowsAt(READ_AT + 40 * 60_000, 60)).toEqual(first);
+  expect(rowsAt(READ_AT, 40)).not.toEqual(first);
+});
+
+it("reads two accounts of one name as one row, so neither is sent as the other's change", () => {
+  using _now = vi.spyOn(Date, "now").mockReturnValue(READ_AT);
+  const window = { ...SESSION, resetsAtMs: undefined };
+  const rows = allowanceRows(
+    [
+      {
+        allowance: {
+          fetchedAt: READ_AT,
+          generatedAt: new Date(READ_AT).toISOString(),
+          providers: [
+            claudeAllowance([{ ...window, percentRemaining: 80 }]),
+            claudeAllowance([{ ...window, percentRemaining: 30 }]),
+          ],
+        },
+        limitRefused: [],
+        readerless: [],
+      },
+    ],
+    {},
+  );
+  expect(rows).toEqual([{ account: "claude", allowance: "80%; 30%" }]);
 });
 
 it("serves each model group's room for an account whose every limit names its models (INF-11388 review)", () => {
@@ -472,7 +525,10 @@ it("serves the first mate's allowance line with each computer that runs work's a
   };
   const { home, releases } = await heldHome({ held: false, computers: () => [mini] });
   expect(releases).toEqual([]);
-  expect(home.contextLine()).toContain(
-    "claude/Claude Code access on Mac mini not measured (account acct_mini_access: Claude Code access with no allowance reader, refused for its limit at 2026-12-04T17:40:00.000Z, reader offer none;",
-  );
+  expect(home.allowanceRows()).toContainEqual({
+    account: "claude/Claude Code access on Mac mini",
+    allowance: expect.stringContaining(
+      "not measured (account acct_mini_access: Claude Code access with no allowance reader, refused for its limit at 2026-12-04T17:40:00.000Z, reader offer none;",
+    ),
+  });
 });

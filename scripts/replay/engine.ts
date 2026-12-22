@@ -607,7 +607,7 @@ class Replay {
       modelRuntime: {} as ModelRuntime,
       availableModels: () => [{ provider: "replay", id: "recorded" }],
       quotaModels: () => undefined,
-      quotaLine: () => "replay",
+      allowanceRows: () => [{ account: "replay", allowance: "unknown" }],
       repos: this.repos,
       tasks: this.tasks,
       broadcastEvent: () => {},

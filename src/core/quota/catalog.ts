@@ -67,9 +67,9 @@ export function routingRow(
 }
 
 /**
- * How a routing record or the first mate's allowance line names a held
- * reading, so none passes it off as fresh: when it was measured, as an age
- * in whole minutes.
+ * How a routing record names a held reading, so none passes it off as
+ * fresh: when it was measured, as an age in whole minutes, since a record is
+ * written once.
  */
 export function heldReadingNote(heldReadingAt: number, nowMs: number): string {
   // i18n-exempt: a routing record's words, read by the first mate's model, never shown as is.

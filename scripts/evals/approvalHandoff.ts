@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import type { FirstmateAgentOptions } from "../../src/core/orchestrator/firstmateAgentOptions.ts";
 import type { ActionName } from "../../src/shared/actions.ts";
 import type { AllowanceReaderOfferState } from "../../src/shared/allowanceReader.ts";
+import type { AllowanceRow } from "../../src/core/quota/homeQuota.ts";
 import type { KnowledgeDirectionHeard } from "../../src/shared/knowledge.ts";
 import type { PlanPart } from "../../src/shared/planParts.ts";
 import type { RepoDelivery } from "../../src/shared/repos.ts";
@@ -147,10 +148,10 @@ export type ApprovalCase = {
    */
   appReads?: (channel: string, args: unknown[]) => Promise<unknown>;
   /**
-   * The first mate's allowance line, for a case about what it says; "evaluation" when absent.
+   * One account's row of the first mate's allowance, for a case about what it says.
    * The evaluated turn carries it as the quota fact the first mate's saved context serves.
    */
-  quotaLine?: string;
+  allowanceRow?: AllowanceRow;
   /**
    * Catalog actions connected to the disposable settings through the real dispatcher, their
    * lines served in the turn; every other app action stays disconnected.

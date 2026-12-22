@@ -93,7 +93,7 @@ export async function firstmateSeat(crew = toolsCrew()): Promise<{
     modelRuntime: {} as ModelRuntime,
     availableModels: () => [{ provider: "fm-mock", id: "mock-1" }],
     quotaModels: () => undefined,
-    quotaLine: () => "",
+    allowanceRows: () => [],
     repos,
     supervisor,
     tasks,

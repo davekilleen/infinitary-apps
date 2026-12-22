@@ -135,11 +135,10 @@ describe("an active task's crew row names the waits that hold its merge", () => 
       override: { words: "merge it, the feed can wait", holds: ["waits"], until: "task", at: 1 },
     });
     const second = (await turn("and now?")) as unknown as {
-      crew: { changed: { task_id: string; graph?: string }[] };
+      crew: { updated: { task_id: string; gone?: string[] }[] };
     };
-    const row = second.crew.changed.find((entry) => entry.task_id === "pump");
-    expect(row).toBeDefined();
-    expect(row?.graph).toBeUndefined();
+    const row = second.crew.updated.find((entry) => entry.task_id === "pump");
+    expect(row?.gone).toContain("graph");
   });
 });
 
@@ -163,11 +162,12 @@ describe("a crew row's heavy-run line wait", () => {
       return context as unknown as {
         crew:
           | { task_id: string; line_wait?: string }[]
-          | { changed?: { task_id: string; line_wait?: string }[] };
+          | { updated?: { task_id: string; line_wait?: string; gone?: string[] }[] };
       };
     };
+    type Sent = { task_id: string; line_wait?: string; gone?: string[] };
     const changedRow = (context: Awaited<ReturnType<typeof turn>>) =>
-      (Array.isArray(context.crew) ? context.crew : (context.crew?.changed ?? [])).find(
+      ((Array.isArray(context.crew) ? context.crew : (context.crew?.updated ?? [])) as Sent[]).find(
         (row) => row.task_id === "phone",
       );
 
@@ -199,8 +199,7 @@ describe("a crew row's heavy-run line wait", () => {
 
     run = undefined;
     const ended = await turn("and the phone tests?");
-    expect(changedRow(ended)).toBeDefined();
-    expect(changedRow(ended)?.line_wait).toBeUndefined();
+    expect(changedRow(ended)?.gone).toEqual(["line_wait"]);
   });
 });
 

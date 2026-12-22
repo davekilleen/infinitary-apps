@@ -192,7 +192,7 @@ function recordingApp(b: ClaudeSeatBox) {
     modelRuntime: {} as ModelRuntime,
     availableModels: () => [{ provider: "anthropic-claude", id: MODEL }],
     quotaModels: () => undefined,
-    quotaLine: () => "claude 71% weekly on_pace",
+    allowanceRows: () => [{ account: "claude", allowance: "71% weekly on_pace" }],
     repos,
     supervisor,
     tasks,

@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "crew-row-by-fact",
+      "reason": "Changes only how the first mate's context is sent: a crew row or an account's allowance the first mate already holds is updated by the part that changed instead of sent again whole. Nothing a person reads changes."
+    }
+  ]
+}

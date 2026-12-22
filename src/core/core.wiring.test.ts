@@ -329,7 +329,7 @@ describe("the app wiring's own answers, through the booted core", () => {
     }
   }, 15_000);
 
-  it("tells the first mate each readable account's quota left in one line", async () => {
+  it("tells the first mate each readable account's quota left, a row each", async () => {
     const before = mock.requestBodies().length;
     await core.dispatch("inf:converse", ["hello there, all well?"]);
     let quota: unknown;
@@ -342,7 +342,10 @@ describe("the app wiring's own answers, through the booted core", () => {
         .find((line) => line !== undefined);
       return quota !== undefined && !core.services.firstmate.isBusy();
     }, 60_000);
-    expect(quota).toBe("codex/work 62%; claude 40%");
+    expect(quota).toEqual([
+      { account: "codex/work", allowance: "62%" },
+      { account: "claude", allowance: "40%" },
+    ]);
   }, 120_000);
 
   // INF-6043's change 4: a user pressed Add it on the first mate's card, the add was refused,

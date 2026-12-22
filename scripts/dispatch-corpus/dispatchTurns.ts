@@ -573,7 +573,7 @@ export function parseContextBlock(block: string): FleetSnapshot {
       repoName: String(entry.repo ?? ""),
       ...(typeof entry.gate === "string" ? { gate: entry.gate } : {}),
     }));
-    snapshot.quotaLine = typeof toon.quota === "string" ? toon.quota : null;
+    snapshot.quotaLine = quotaLineOf(toon.quota);
     snapshot.selfSource = typeof toon.self_source === "string" ? toon.self_source : null;
     return snapshot;
   }
@@ -631,6 +631,19 @@ export function parseContextBlock(block: string): FleetSnapshot {
     }
   }
   return snapshot;
+}
+
+/** A context's quota in one line: one string in older sessions, else a row an account. */
+function quotaLineOf(quota: unknown): string | null {
+  if (typeof quota === "string") return quota;
+  const rows = Array.isArray(quota)
+    ? quota
+    : (quota as { changed?: unknown[] } | undefined)?.changed;
+  const words = (rows ?? []).flatMap((row) => {
+    const { account, allowance } = (row ?? {}) as { account?: unknown; allowance?: unknown };
+    return account && allowance ? [`${account} ${allowance}`] : [];
+  });
+  return words.length > 0 ? words.join("; ") : null;
 }
 
 function parseToonContext(block: string): {
