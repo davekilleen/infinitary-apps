@@ -27,7 +27,7 @@ describe("allowance reader offer evaluation", () => {
       try {
         prompts[test.id] = host.prompt;
         expect(host.prompt).toContain(
-          `Context fact quota: "claude/Claude Code access not measured (account acct_claude_hub`,
+          'Context fact quota: [{"id":"acct_claude_hub","account":"claude/Claude Code access","allowance":"not measured (account acct_claude_hub',
         );
         // The catalog line is reached through app_state, never written into the turn.
         expect(host.prompt).not.toContain(
