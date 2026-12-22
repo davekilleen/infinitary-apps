@@ -52,6 +52,11 @@ export function runGitProcess(
     }
     const output = { stdout: [] as Buffer[], stderr: [] as Buffer[] };
     const bytes = { stdout: 0, stderr: 0 };
+    // A run watched for stalling asks git for progress, which redraws one
+    // line with `\r`. A redraw is dropped as it arrives: kept, a long
+    // download's would fill `maxBuffer` and bury git's own error past where
+    // a failure's message is cut.
+    const redraws = stallMs ? redrawDropper(output.stderr) : undefined;
     let failure: Error | undefined;
     let killed = false;
     let settled = false;
@@ -80,11 +85,8 @@ export function runGitProcess(
       if (stallTimer) clearTimeout(stallTimer);
       signal?.removeEventListener("abort", onAbort);
       const stdout = Buffer.concat(output.stdout).toString("utf8");
-      const written = Buffer.concat(output.stderr).toString("utf8");
-      // A run watched for stalling asks git for progress, which redraws one
-      // line with `\r`. Kept, those redraws would bury git's own error past
-      // where a failure's message is cut, and hide it from a line reader.
-      const stderr = stallMs ? written.replace(/[^\r\n]*\r(?!\n)/g, "") : written;
+      redraws?.end();
+      const stderr = Buffer.concat(output.stderr).toString("utf8");
       if (!failure && code === 0 && ended === null) {
         resolve(stdout);
         return;
@@ -101,9 +103,12 @@ export function runGitProcess(
     for (const stream of ["stdout", "stderr"] as const) {
       child[stream].on("data", (chunk: Buffer) => {
         stallTimer?.refresh();
-        const room = maxBuffer - bytes[stream];
-        bytes[stream] += chunk.length;
-        output[stream].push(chunk.length > room ? chunk.subarray(0, Math.max(room, 0)) : chunk);
+        if (stream === "stderr" && redraws) bytes.stderr = redraws.add(chunk, maxBuffer);
+        else {
+          const room = maxBuffer - bytes[stream];
+          bytes[stream] += chunk.length;
+          output[stream].push(chunk.length > room ? chunk.subarray(0, Math.max(room, 0)) : chunk);
+        }
         if (bytes[stream] > maxBuffer) {
           const overflow = new RangeError(`${stream} maxBuffer length exceeded`);
           failure ??= Object.assign(overflow, { code: "ERR_CHILD_PROCESS_STDIO_MAXBUFFER" });
@@ -119,6 +124,60 @@ export function runGitProcess(
     });
     child.once("close", settle);
   });
+}
+
+/**
+ * Gathers into `kept` what a terminal would still show of a stream: a `\r`
+ * with no `\n` after it starts the line over. Each byte is read once, and a
+ * `\r\n` split between two chunks still ends its line. `add` answers how many
+ * bytes are held, finished lines and the open one, and `end` adds the open
+ * line, so output of at most `max` bytes is held whole.
+ */
+function redrawDropper(kept: Buffer[]) {
+  let line: Buffer[] = [];
+  let lineBytes = 0;
+  let keptBytes = 0;
+  /** The open line ends in a `\r` whose next byte has not arrived. */
+  let returned = false;
+  const drop = () => {
+    line = [];
+    lineBytes = 0;
+  };
+  const hold = (piece: Buffer, max: number) => {
+    const room = Math.max(max - keptBytes - lineBytes, 0);
+    line.push(piece.subarray(0, room));
+    lineBytes += piece.length;
+  };
+  const finish = () => {
+    kept.push(...line);
+    keptBytes += lineBytes;
+    drop();
+  };
+  return {
+    add(chunk: Buffer, max: number): number {
+      if (returned && chunk[0] !== 0x0a) drop();
+      returned = false;
+      let start = 0;
+      for (let at = 0; at < chunk.length; at += 1) {
+        if (chunk[at] === 0x0a) {
+          hold(chunk.subarray(start, at + 1), max);
+          finish();
+          start = at + 1;
+        } else if (chunk[at] === 0x0d) {
+          if (at + 1 === chunk.length) returned = true;
+          else if (chunk[at + 1] !== 0x0a) {
+            drop();
+            start = at + 1;
+          }
+        }
+      }
+      if (start < chunk.length) hold(chunk.subarray(start), max);
+      return keptBytes + lineBytes;
+    },
+    end(): void {
+      if (!returned) finish();
+    },
+  };
 }
 
 function abortError(signal: AbortSignal): Error {
