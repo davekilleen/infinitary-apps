@@ -397,9 +397,13 @@ export function buildFirstmateTools(
       return { ...done, ...(wrote.length ? { wrote } : {}) };
     },
     crewStatus: (taskId) =>
-      supervisor.facts
-        .crewStatus(taskId)
-        .map((entry) => servedCrewEntry(entry, host.options.tasks)),
+      host.options.tasks.readProjection(() =>
+        supervisor.facts
+          .crewStatus(taskId)
+          .map((entry) =>
+            servedCrewEntry(entry, host.options.tasks.graph, taskId ? "answer" : "line"),
+          ),
+      ),
     moveTask: async (taskId, computer, keep, leaveBehind, asked) => {
       const done = await moveTaskAsked(
         supervisor,

@@ -9,7 +9,15 @@ import {
   cardAnswersSchema,
 } from "@shared/cards";
 import * as m from "@shared/i18n/messages.generated";
-import { fenced, fencedAnswer, fencedListReminder, withoutFences } from "@shared/outsideData";
+import {
+  fenceClosing,
+  fenced,
+  fencedAnswer,
+  fencedListReminder,
+  fencedSpans,
+  fenceReminder,
+  withoutFences,
+} from "@shared/outsideData";
 import { cutText } from "@shared/textCut";
 import type { TimelineEntry } from "@shared/timeline";
 import type { TaskEvent } from "../storage/taskEventStore";
@@ -127,22 +135,28 @@ export function servedTaskTitle(
 }
 
 /**
- * A crew_status entry as the first mate reads it: a title an unsafe data
- * reader wrote, and a reader's own last report, are marked as its words.
+ * A crew_status entry as the first mate reads it, with a title an unsafe data
+ * reader wrote marked: `line` in the whole crew's list, which ends with one
+ * reminder, and `answer` in a named task's record. A report is saved with its
+ * marks (`readerReport`, `closingWords`), so it is never marked again here.
  */
 export function servedCrewEntry<T extends { taskId: string; title: string; lastReport?: string }>(
   entry: T,
-  tasks: { get(id: string): Origin | undefined; graph: TitleGraph },
+  graph: TitleGraph,
+  form: "answer" | "line",
 ): T {
-  const title = servedTaskTitle({ id: entry.taskId, title: entry.title }, tasks.graph, "answer");
-  const reader = tasks.get(entry.taskId)?.shape?.unsafe_data_reader === true;
-  return {
-    ...entry,
-    title,
-    ...(reader && entry.lastReport
-      ? { lastReport: readerSavedAnswer(`report:${entry.taskId}`, entry.lastReport) }
-      : {}),
-  };
+  const title = servedTaskTitle({ id: entry.taskId, title: entry.title }, graph, form);
+  if (form === "line" || !entry.lastReport) return { ...entry, title };
+  return { ...entry, title, lastReport: closedReport(entry.lastReport) };
+}
+
+/** A marked report cut to length loses its closing mark and last reminder: both go back after the cut. */
+function closedReport(report: string): string {
+  const open = fencedSpans(report).find((span) => span.label === READER_DATA_LABEL && !span.closed);
+  if (!open) return report;
+  return [report, fenceClosing(open.label, open.value), fenceReminder(open.label, open.value)].join(
+    "\n",
+  );
 }
 
 export type TitleGraph = { titleOrigins(id: string): readonly Origin[] };

@@ -2,6 +2,7 @@ import { formatUsd } from "@shared/costLimit";
 import { DONE_WHYS, type DoneWhy } from "@shared/deliveryFacts";
 import { softHoldWords } from "@shared/holds";
 import { type ReasoningChoice, reasoningChoiceSchema } from "@shared/modelSlots";
+import { fencedListReminder } from "@shared/outsideData";
 import type { PlacementRequirements } from "@shared/placement";
 import type { RepoDelivery } from "@shared/repos";
 import type { Rigor } from "@shared/rigor";
@@ -12,6 +13,7 @@ import type { CiReadingFact } from "../orchestrator/ciFact";
 import type { LaneHold, SteerDelivery } from "../orchestrator/crewRuntime";
 import { crewHoldWays, type HoldRefusal, renderHold } from "../orchestrator/holds";
 import { answerKindRefusal, parseSpawnIntent, type SpawnIntent } from "../orchestrator/intentBrief";
+import { holdsReaderData, READER_DATA_LABEL } from "../orchestrator/readerData";
 import { formatServedLocalTime } from "../prompts/timeZone";
 import { boundTool, stringEnum } from "../session/tools";
 import type { CardRefusalReason } from "../storage/taskRecords";
@@ -1230,6 +1232,15 @@ function crewLine(entry: CrewStatusEntry): string {
   });
 }
 
+/** One JSON object, so the one reminder for titles marked as a reader's words sits after the rows. */
+function crewList(entries: CrewStatusEntry[]): string {
+  const rows = entries.map(crewLine).join(",\n");
+  const reminder = holdsReaderData(rows)
+    ? `,"reminder":${JSON.stringify(fencedListReminder(READER_DATA_LABEL))}`
+    : "";
+  return `{"crew":[\n${rows}\n]${reminder}}`;
+}
+
 /**
  * The crew_status query tool. A whole-crew read answers one line a task,
  * since every live task's full record at once outweighs a conversation's
@@ -1251,7 +1262,7 @@ export function createCrewStatusTool(crewStatus: (ref?: string) => CrewStatusEnt
     run: async (params) => {
       const entries = crewStatus(params.task_id);
       if (entries.length === 0) return { text: "No crew right now." };
-      if (!params.task_id) return { text: `[\n${entries.map(crewLine).join(",\n")}\n]` };
+      if (!params.task_id) return { text: crewList(entries) };
       const shown = entries.map(({ times: _times, ...entry }) => entry);
       return { text: JSON.stringify(shown, null, 2) };
     },

@@ -912,10 +912,10 @@ describe("crew tools", () => {
 
     expect(await read({})).toBe(
       [
-        "[",
+        '{"crew":[',
         '{"key":"SHOP-4","taskId":"ab12cd34","status":"idle","title":"Fix the price list","has":"ci red, stalled"},',
         '{"key":"SHOP-5","taskId":"ef56ab78","status":"running","title":"Repaint the sign","has":""}',
-        "]",
+        "]}",
       ].join("\n"),
     );
     const { times: _times, ...record } = crew[0] as CrewStatusEntry;
