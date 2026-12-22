@@ -42,6 +42,8 @@ import { WorkingCopies } from "./workingCopies";
 // count, on an Apple silicon Mac with git unclamped as below; five times
 // that rounds up to 10 s. Alone with ten busy processes beside it, the same
 // test took 2.7 to 3.5 s.
+// The cases of a first clone's download wait on no real limit: the slowest
+// took 1.5 s on a Linux computer, inside the same budget.
 vi.setConfig({ testTimeout: 10_000 });
 
 // On a Mac the product runs every git below the UI (`taskpolicy -c
