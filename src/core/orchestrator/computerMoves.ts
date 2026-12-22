@@ -6,7 +6,7 @@ import { HERE, PLACE_SAID } from "@shared/deviceNames";
 import { englishOf, type SaidLine, said, saidLine } from "@shared/i18n/said";
 import type { LeftoversReport } from "@shared/leftoverPrograms";
 import { AUTOMATIC_COMPUTER, type ComputerMove } from "@shared/placement";
-import { agoWords, leftBehindSaid, moveOutOfReach } from "@shared/recordBar";
+import { leftBehindSaid, moveOutOfReach } from "@shared/recordBar";
 import { RUNS_ON_THIS_MAC } from "@shared/repos";
 import type { MoveDestination, MoveOptions, TaskView } from "@shared/tasks";
 import type { MoveEnding, StayHold } from "@shared/workStay";
@@ -378,7 +378,7 @@ export class ComputerMoves {
     const name = this.computerName(from);
     const home = record.shape?.home_copy;
     const held = home
-      ? `${HERE.This} holds its commit ${home.sha.slice(0, 7)}, brought here ${agoWords(home.at, this.host.now())}.`
+      ? `${HERE.This} holds its commit ${home.sha.slice(0, 7)}, brought here at ${new Date(home.at).toISOString()}.`
       : `${HERE.This} has no record of which of its commits it holds.`;
     return `${moveOutOfReach(name)} ${held} On the captain's yes, ${seatTool("move_task")} with leave_behind continues it on another computer from what ${HERE.this} holds, leaving behind what only ${name} holds; without leave_behind, ${seatTool("move_task")} says what that is and moves nothing.${waiting ? " Its move asked earlier waits for that computer meanwhile." : ""}`;
   }

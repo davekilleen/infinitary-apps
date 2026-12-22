@@ -1479,6 +1479,7 @@ describe("INF-1712: a context carries what changed, and a fold's context brings 
   });
 });
 
+<<<<<<< HEAD
 describe("a wake's changes carry what moved, never what only the clock moved (INF-16819)", () => {
   // Part 3 of INF-16813's approved plan (the captain's "needs to be a drastic
   // improvement, not just a little"): clock fields, quota percentages and

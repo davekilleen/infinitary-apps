@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "crew-row-times-not-ages",
+      "reason": "Changes only what the first mate's context and crew status say about a waiting task: they name the time a wait began instead of its length, so a crew row is not resent each minute. Nothing a person reads changes."
+    }
+  ]
+}
