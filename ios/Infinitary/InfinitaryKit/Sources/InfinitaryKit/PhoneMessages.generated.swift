@@ -6661,6 +6661,14 @@ public enum PhoneMessages {
     public static func `settingsProjectsOriginDescription`(`place`: String) -> String { PhoneWords.format("settingsProjectsOriginDescription", [`place`]) }
     public static func `settingsProjectsOriginLabel`() -> String { PhoneWords.format("settingsProjectsOriginLabel", []) }
     public static func `settingsProjectsProjectLabel`() -> String { PhoneWords.format("settingsProjectsProjectLabel", []) }
+    public static func `settingsProjectsRehearsal`() -> String { PhoneWords.format("settingsProjectsRehearsal", []) }
+    public static func `settingsProjectsRehearsalCleared`(`project`: String) -> String { PhoneWords.format("settingsProjectsRehearsalCleared", [`project`]) }
+    public static func `settingsProjectsRehearsalDescription`() -> String { PhoneWords.format("settingsProjectsRehearsalDescription", []) }
+    public static func `settingsProjectsRehearsalEmpty`() -> String { PhoneWords.format("settingsProjectsRehearsalEmpty", []) }
+    public static func `settingsProjectsRehearsalInvalid`() -> String { PhoneWords.format("settingsProjectsRehearsalInvalid", []) }
+    public static func `settingsProjectsRehearsalSet`(`project`: String, `repository`: String) -> String { PhoneWords.format("settingsProjectsRehearsalSet", [`project`, `repository`]) }
+    public static func `settingsProjectsRehearsalSourceChanged`() -> String { PhoneWords.format("settingsProjectsRehearsalSourceChanged", []) }
+    public static func `settingsProjectsRehearsalWriteChanged`() -> String { PhoneWords.format("settingsProjectsRehearsalWriteChanged", []) }
     public static func `settingsProjectsRemoveCancel`() -> String { PhoneWords.format("settingsProjectsRemoveCancel", []) }
     public static func `settingsProjectsRemoveCheckFailed`() -> String { PhoneWords.format("settingsProjectsRemoveCheckFailed", []) }
     public static func `settingsProjectsRemoveConfirm`() -> String { PhoneWords.format("settingsProjectsRemoveConfirm", []) }
@@ -15061,6 +15069,14 @@ extension PhoneWords {
         "settingsProjectsOriginDescription": ["place"],
         "settingsProjectsOriginLabel": [],
         "settingsProjectsProjectLabel": [],
+        "settingsProjectsRehearsal": [],
+        "settingsProjectsRehearsalCleared": ["project"],
+        "settingsProjectsRehearsalDescription": [],
+        "settingsProjectsRehearsalEmpty": [],
+        "settingsProjectsRehearsalInvalid": [],
+        "settingsProjectsRehearsalSet": ["project", "repository"],
+        "settingsProjectsRehearsalSourceChanged": [],
+        "settingsProjectsRehearsalWriteChanged": [],
         "settingsProjectsRemoveCancel": [],
         "settingsProjectsRemoveCheckFailed": [],
         "settingsProjectsRemoveConfirm": [],

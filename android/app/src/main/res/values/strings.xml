@@ -7406,6 +7406,14 @@
     <string name="settingsProjectsOriginDescription">Enter the address your folder points at, or leave it empty for %1$s.</string>
     <string name="settingsProjectsOriginLabel">Where the project lives</string>
     <string name="settingsProjectsProjectLabel">Project</string>
+    <string name="settingsProjectsRehearsal">Rehearsal repository</string>
+    <string name="settingsProjectsRehearsalCleared">Cleared the rehearsal repository for %1$s.</string>
+    <string name="settingsProjectsRehearsalDescription">Reuse an existing approval for this GitHub repository. Leave it blank to keep asking as usual.</string>
+    <string name="settingsProjectsRehearsalEmpty">Not set</string>
+    <string name="settingsProjectsRehearsalInvalid">Enter a different GitHub repository as owner/repository.</string>
+    <string name="settingsProjectsRehearsalSet">Set the rehearsal repository for %1$s to %2$s.</string>
+    <string name="settingsProjectsRehearsalSourceChanged">The project\'s GitHub address changed. Open its settings again before saving.</string>
+    <string name="settingsProjectsRehearsalWriteChanged">The rehearsal source or destination changed. Nothing was sent.</string>
     <string name="settingsProjectsRemoveCancel">Cancel</string>
     <string name="settingsProjectsRemoveCheckFailed">Could not check this project. Please try again.</string>
     <string name="settingsProjectsRemoveConfirm">Remove</string>

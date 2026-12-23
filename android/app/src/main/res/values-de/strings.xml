@@ -7406,6 +7406,14 @@
     <string name="settingsProjectsOriginDescription">Gib die Adresse ein, auf die dein Ordner verweist, oder lass das Feld leer für %1$s.</string>
     <string name="settingsProjectsOriginLabel">Wo das Projekt liegt</string>
     <string name="settingsProjectsProjectLabel">Projekt</string>
+    <string name="settingsProjectsRehearsal">Test-Repository</string>
+    <string name="settingsProjectsRehearsalCleared">Die Einstellung für das Test-Repository von %1$s wurde geleert.</string>
+    <string name="settingsProjectsRehearsalDescription">Verwendet eine bestehende Genehmigung für dieses GitHub-Repository erneut. Bleibt das Feld leer, wird wie gewohnt nachgefragt.</string>
+    <string name="settingsProjectsRehearsalEmpty">Nicht festgelegt</string>
+    <string name="settingsProjectsRehearsalInvalid">Gib ein anderes GitHub-Repository im Format Eigentümer/Repository ein.</string>
+    <string name="settingsProjectsRehearsalSet">%2$s ist jetzt das Test-Repository für %1$s.</string>
+    <string name="settingsProjectsRehearsalSourceChanged">Die GitHub-Adresse des Projekts hat sich geändert. Öffne die Einstellungen erneut, bevor du speicherst.</string>
+    <string name="settingsProjectsRehearsalWriteChanged">Quelle oder Ziel des Testlaufs hat sich geändert. Es wurde nichts gesendet.</string>
     <string name="settingsProjectsRemoveCancel">Abbrechen</string>
     <string name="settingsProjectsRemoveCheckFailed">Dieses Projekt konnte nicht geprüft werden. Bitte versuch es erneut.</string>
     <string name="settingsProjectsRemoveConfirm">Entfernen</string>

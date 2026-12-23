@@ -1394,6 +1394,59 @@ describe("the core, driven with no Electron in the process", () => {
     }
   });
 
+  // A captain's Settings save must be auditable and cannot apply to an address
+  // that replaced the source shown when the edit was made.
+  it("records rehearsal setting changes and refuses a save from an older project address", async () => {
+    const { repo } = await core.services.repos.setup({ kind: "init", name: "meter-rehearsals" });
+    const origin = "https://github.com/meter-team/meter-desktop.git";
+    const replacement = "https://github.com/meter-team/meter-launch.git";
+    const destination = "meter-team/meter-desktop-check-rehearsal";
+    await git(repo.path, ["remote", "add", "origin", origin]);
+    await core.dispatch("inf:repos:configure", [repo.id, { origin }]);
+    const events: FmEvent[] = [];
+    const detach = core.events.subscribe((channel, event) => {
+      if (channel === "inf:event") events.push(event as FmEvent);
+    });
+    const save = (sourceOrigin: string, destination: string | null) =>
+      core.dispatch("inf:repos:configure", [
+        repo.id,
+        { rehearsalRepository: { sourceOrigin, destination } },
+      ]);
+    try {
+      await expect(save(origin, destination)).resolves.toMatchObject({
+        rehearsalRepository: destination,
+      });
+      expect(events).toContainEqual(
+        expect.objectContaining({
+          type: "repo_configured",
+          repoId: repo.id,
+          description: `Set the rehearsal repository for ${repo.name} to ${destination}.`,
+        }),
+      );
+      expect(core.services.tasks.list()).toContainEqual(
+        expect.objectContaining({
+          kind: "operation",
+          repoId: repo.id,
+          title: `Changed settings for project ${repo.name}`,
+          outcome: `Set the rehearsal repository for ${repo.name} to ${destination}.`,
+        }),
+      );
+      await git(repo.path, ["remote", "set-url", "origin", replacement]);
+      await expect(
+        core.dispatch("inf:repos:configure", [repo.id, { origin: replacement }]),
+      ).resolves.toMatchObject({ rehearsalRepository: null });
+      await expect(save(origin, destination)).rejects.toThrow("GitHub address changed");
+      await expect(save(replacement, destination)).resolves.toMatchObject({
+        rehearsalRepository: destination,
+      });
+      await expect(save(origin, null)).rejects.toThrow("GitHub address changed");
+      expect(core.services.repos.get(repo.id)?.rehearsalRepository).toBe(destination);
+      await expect(save(replacement, null)).resolves.toMatchObject({ rehearsalRepository: null });
+    } finally {
+      detach();
+    }
+  });
+
   it("configures repository policy through the dispatcher and broadcasts", async () => {
     const created = await core.services.repos.setup({ kind: "init", name: "policy-ui" });
     const origin = scratchDir("policy-ui-origin-");

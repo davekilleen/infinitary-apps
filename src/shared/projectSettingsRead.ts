@@ -23,6 +23,7 @@ export function projectSettingsRead(projects: RepoView[]): Record<string, unknow
       fileSettings,
       reviewGate,
       workingBranch,
+      rehearsalRepository,
     }) => ({
       id,
       name,
@@ -43,6 +44,7 @@ export function projectSettingsRead(projects: RepoView[]): Record<string, unknow
       contributorDisclosure: contributorDisclosure ?? null,
       ...(fileSettings ? { fileSettings } : {}),
       workingBranch: workingBranch ?? null,
+      ...(rehearsalRepository ? { rehearsalRepository } : {}),
     }),
   );
 }

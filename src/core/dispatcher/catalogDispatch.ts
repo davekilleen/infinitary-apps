@@ -12,6 +12,7 @@ import { ambientMusicTrailValue } from "@shared/ambientActions";
 import type { PastCard } from "@shared/cards";
 import { projectCostChange } from "@shared/costLimit";
 import { CREATE_PANEL_SLOT_ID } from "@shared/createPanelSlot";
+import * as m from "@shared/i18n/messages.generated";
 import {
   type CoreInvokeChannel,
   type InvokeRequest,
@@ -411,9 +412,20 @@ export function createCatalogDispatch({
         // Require pull request checks (docs/forge.md, "A project with no checks").
         if (was && !was.noChecks !== !repo.noChecks)
           descriptions.push(`${repo.noChecks ? "runs no" : "requires"} pull request checks`);
-        const description = descriptions.length
-          ? `Changed ${repo.name}: ${descriptions.join("; ")}.`
-          : undefined;
+        const rehearsalChange =
+          was?.rehearsalRepository !== repo.rehearsalRepository
+            ? repo.rehearsalRepository
+              ? m.settingsProjectsRehearsalSet({
+                  project: repo.name,
+                  repository: repo.rehearsalRepository,
+                })
+              : was?.rehearsalRepository
+                ? m.settingsProjectsRehearsalCleared({ project: repo.name })
+                : undefined
+            : undefined;
+        const description =
+          rehearsalChange ??
+          (descriptions.length ? `Changed ${repo.name}: ${descriptions.join("; ")}.` : undefined);
         trail(name, { repo, ...(description ? { description } : {}) }, actor);
       } else if (name === "project-file-apply") {
         trail(name, { repo: result }, actor);

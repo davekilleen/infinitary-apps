@@ -7655,6 +7655,14 @@
     <string name="settingsProjectsOriginDescription">Informe o endereço para onde sua pasta aponta, ou deixe vazio para %1$s.</string>
     <string name="settingsProjectsOriginLabel">Onde o projeto fica</string>
     <string name="settingsProjectsProjectLabel">Projeto</string>
+    <string name="settingsProjectsRehearsal">Repositório de ensaio</string>
+    <string name="settingsProjectsRehearsalCleared">O repositório de ensaio de %1$s foi removido da configuração.</string>
+    <string name="settingsProjectsRehearsalDescription">Reutiliza uma aprovação existente para este repositório do GitHub. Deixe em branco para continuar pedindo aprovação normalmente.</string>
+    <string name="settingsProjectsRehearsalEmpty">Não definido</string>
+    <string name="settingsProjectsRehearsalInvalid">Informe outro repositório do GitHub no formato proprietário/repositório.</string>
+    <string name="settingsProjectsRehearsalSet">%2$s foi definido como repositório de ensaio de %1$s.</string>
+    <string name="settingsProjectsRehearsalSourceChanged">O endereço do projeto no GitHub mudou. Abra as configurações novamente antes de salvar.</string>
+    <string name="settingsProjectsRehearsalWriteChanged">A origem ou o destino do ensaio mudou. Nada foi enviado.</string>
     <string name="settingsProjectsRemoveCancel">Cancelar</string>
     <string name="settingsProjectsRemoveCheckFailed">Não foi possível verificar este projeto. Tente de novo.</string>
     <string name="settingsProjectsRemoveConfirm">Remover</string>

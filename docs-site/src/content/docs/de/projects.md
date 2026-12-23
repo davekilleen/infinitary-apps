@@ -17,7 +17,7 @@ source:
   "#focus-on-one-project":
     "063e21dd28f4633a"
   "#how-changes-reach-your-project":
-    "2bfb02b955a37ff1"
+    "f56819a8637602a0"
   "#settings-from-a-projects-files":
     "082a97436fcc7e45"
   "#the-accounts-a-project-uses":
@@ -199,6 +199,12 @@ Ein Pull Request, den du auf einen anderen Branch zielst, bleibt dort gezielt.
 Wenn du für ein einzelnes Stück Arbeit einen Branch nennst, startet diese Aufgabe von ihm, und ihre Änderung geht in ihn.
 Diese Änderung öffnet ihren eigenen Pull Request und wird allein zusammengeführt, wenn du sie freigibst, auch wenn das Projekt in Stapeln zusammenführt.
 Die Details der Aufgabe und ihre Merge-Karte nennen diesen Branch.
+
+Bei einem Repository auf GitHub.com kann eine Aufgabe mit **Test-Repository** eine passende Genehmigung für einen Schreibvorgang in einem anderen GitHub.com-Repository erneut verwenden.
+Gib `owner/repository` ein und speichere.
+Das Feld ist anfangs leer. Leere es und speichere, um zu den üblichen Genehmigungsregeln zurückzukehren.
+Diese Einstellung erteilt selbst keine Genehmigung.
+
 **Wohin Änderungen gehen** bietet:
 
 - **Pull Requests**: Jede Änderung wird als Pull Request auf GitHub, GitLab oder Bitbucket angeboten.

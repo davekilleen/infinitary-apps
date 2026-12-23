@@ -6407,6 +6407,14 @@
 "settingsProjectsOriginDescription" = "Wpisz adres, na który wskazuje twój folder, albo zostaw pole puste – wtedy: %1$@.";
 "settingsProjectsOriginLabel" = "Gdzie znajduje się projekt";
 "settingsProjectsProjectLabel" = "Projekt";
+"settingsProjectsRehearsal" = "Repozytorium próbne";
+"settingsProjectsRehearsalCleared" = "Wyczyszczono ustawienie repozytorium próbnego projektu %1$@.";
+"settingsProjectsRehearsalDescription" = "Używa istniejącej zgody dla tego repozytorium GitHub. Pozostaw puste pole, aby nadal pytać o zgodę jak zwykle.";
+"settingsProjectsRehearsalEmpty" = "Nie ustawiono";
+"settingsProjectsRehearsalInvalid" = "Wpisz inne repozytorium GitHub w formacie właściciel/repozytorium.";
+"settingsProjectsRehearsalSet" = "Ustawiono %2$@ jako repozytorium próbne projektu %1$@.";
+"settingsProjectsRehearsalSourceChanged" = "Adres projektu na GitHubie się zmienił. Przed zapisaniem ponownie otwórz jego ustawienia.";
+"settingsProjectsRehearsalWriteChanged" = "Źródło lub cel próby uległy zmianie. Niczego nie wysłano.";
 "settingsProjectsRemoveCancel" = "Anuluj";
 "settingsProjectsRemoveCheckFailed" = "Nie udało się sprawdzić tego projektu. Spróbuj ponownie.";
 "settingsProjectsRemoveConfirm" = "Usuń";

@@ -7157,6 +7157,14 @@
     <string name="settingsProjectsOriginDescription">폴더가 가리키는 주소를 입력하거나, %1$s(으)로 두려면 비워 두세요.</string>
     <string name="settingsProjectsOriginLabel">프로젝트가 있는 곳</string>
     <string name="settingsProjectsProjectLabel">프로젝트</string>
+    <string name="settingsProjectsRehearsal">리허설 저장소</string>
+    <string name="settingsProjectsRehearsalCleared">%1$s의 리허설 저장소 설정을 지웠습니다.</string>
+    <string name="settingsProjectsRehearsalDescription">이 GitHub 저장소에 기존 승인을 다시 사용합니다. 비워 두면 평소처럼 승인을 요청합니다.</string>
+    <string name="settingsProjectsRehearsalEmpty">설정 안 됨</string>
+    <string name="settingsProjectsRehearsalInvalid">다른 GitHub 저장소를 소유자/저장소 형식으로 입력하세요.</string>
+    <string name="settingsProjectsRehearsalSet">%1$s의 리허설 저장소를 %2$s(으)로 설정했습니다.</string>
+    <string name="settingsProjectsRehearsalSourceChanged">프로젝트의 GitHub 주소가 변경되었습니다. 설정을 다시 연 후 저장하세요.</string>
+    <string name="settingsProjectsRehearsalWriteChanged">리허설의 출처 또는 대상이 변경되었습니다. 아무것도 보내지 않았습니다.</string>
     <string name="settingsProjectsRemoveCancel">취소</string>
     <string name="settingsProjectsRemoveCheckFailed">이 프로젝트를 확인할 수 없어요. 다시 시도해 주세요.</string>
     <string name="settingsProjectsRemoveConfirm">제거</string>

@@ -7157,6 +7157,14 @@
     <string name="settingsProjectsOriginDescription">フォルダが指しているアドレスを入力するか、空のままにして %1$s を使います。</string>
     <string name="settingsProjectsOriginLabel">プロジェクトの保管先</string>
     <string name="settingsProjectsProjectLabel">プロジェクト</string>
+    <string name="settingsProjectsRehearsal">リハーサル用リポジトリ</string>
+    <string name="settingsProjectsRehearsalCleared">%1$s のリハーサル用リポジトリの設定を解除しました。</string>
+    <string name="settingsProjectsRehearsalDescription">この GitHub リポジトリでは既存の承認を再利用します。空欄のままなら通常どおり確認します。</string>
+    <string name="settingsProjectsRehearsalEmpty">未設定</string>
+    <string name="settingsProjectsRehearsalInvalid">別の GitHub リポジトリを所有者/リポジトリの形式で入力してください。</string>
+    <string name="settingsProjectsRehearsalSet">%1$s のリハーサル用リポジトリを %2$s に設定しました。</string>
+    <string name="settingsProjectsRehearsalSourceChanged">プロジェクトの GitHub アドレスが変わりました。設定を開き直してから保存してください。</string>
+    <string name="settingsProjectsRehearsalWriteChanged">リハーサルの送信元か送信先が変わりました。何も送信していません。</string>
     <string name="settingsProjectsRemoveCancel">キャンセル</string>
     <string name="settingsProjectsRemoveCheckFailed">このプロジェクトを確認できませんでした。もう一度お試しください。</string>
     <string name="settingsProjectsRemoveConfirm">削除</string>

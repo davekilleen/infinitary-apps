@@ -17,7 +17,7 @@ source:
   "#focus-on-one-project":
     "063e21dd28f4633a"
   "#how-changes-reach-your-project":
-    "2bfb02b955a37ff1"
+    "f56819a8637602a0"
   "#settings-from-a-projects-files":
     "082a97436fcc7e45"
   "#the-accounts-a-project-uses":
@@ -199,6 +199,12 @@ Infinitary 重新启动后会记住你的聚焦。
 当你为某一项工作指定分支时，这个任务从该分支开始，它的改动也进入该分支。
 这个改动会打开自己的拉取请求，在你批准后单独合并，即使项目按批合并也是如此。
 任务的详情和它的合并卡片会写出这个分支。
+
+对于 GitHub.com 仓库，**演练仓库**让任务可以复用适用的批准，向另一个 GitHub.com 仓库写入。
+输入 `owner/repository` 并保存。
+此字段初始为空；清空后保存即可恢复通常的批准规则。
+此设置本身不会授予批准。
+
 **改动去向** 提供：
 
 - **拉取请求**：每个改动都在 GitHub、GitLab 或 Bitbucket 上以拉取请求提交。

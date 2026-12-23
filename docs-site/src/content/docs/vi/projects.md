@@ -17,7 +17,7 @@ source:
   "#focus-on-one-project":
     "063e21dd28f4633a"
   "#how-changes-reach-your-project":
-    "2bfb02b955a37ff1"
+    "f56819a8637602a0"
   "#settings-from-a-projects-files":
     "082a97436fcc7e45"
   "#the-accounts-a-project-uses":
@@ -199,6 +199,12 @@ Một pull request bạn nhắm vào một nhánh khác vẫn được nhắm v�
 Khi bạn chỉ định một nhánh cho một phần việc, tác vụ đó bắt đầu từ nhánh ấy và thay đổi của nó đi vào nhánh ấy.
 Thay đổi đó mở pull request riêng và được gộp riêng khi bạn duyệt, kể cả khi dự án gộp theo lô.
 Phần chi tiết của tác vụ và thẻ gộp của nó ghi tên nhánh đó.
+
+Với kho lưu trữ trên GitHub.com, **Kho lưu trữ diễn tập** cho phép tác vụ dùng lại một phê duyệt phù hợp để ghi vào kho lưu trữ khác trên GitHub.com.
+Nhập `owner/repository` và lưu.
+Ban đầu trường này để trống; hãy xóa nội dung và lưu để trở về các quy tắc phê duyệt thông thường.
+Thiết lập này không tự cấp phê duyệt.
+
 **Nơi chuyển các thay đổi** có các lựa chọn:
 
 - **Pull request**: mỗi thay đổi được đề xuất dưới dạng một pull request trên GitHub, GitLab hoặc Bitbucket.

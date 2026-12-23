@@ -17,7 +17,7 @@ source:
   "#focus-on-one-project":
     "063e21dd28f4633a"
   "#how-changes-reach-your-project":
-    "2bfb02b955a37ff1"
+    "f56819a8637602a0"
   "#settings-from-a-projects-files":
     "082a97436fcc7e45"
   "#the-accounts-a-project-uses":
@@ -199,6 +199,12 @@ Une demande de fusion que vous visez vers une autre branche y reste visée.
 Quand vous nommez une branche pour un seul travail, cette tâche part de cette branche et sa modification y va.
 Cette modification ouvre sa propre demande de fusion et est fusionnée seule quand vous l'approuvez, même quand le projet fusionne par lots.
 Les détails de la tâche et sa carte de fusion nomment cette branche.
+
+Pour un dépôt sur GitHub.com, **Dépôt de répétition** permet à une tâche de réutiliser une autorisation applicable pour une écriture dans un autre dépôt sur GitHub.com.
+Saisissez `owner/repository` et enregistrez.
+Le champ est initialement vide ; effacez-le et enregistrez pour revenir aux règles d’autorisation habituelles.
+Ce réglage n’accorde aucune autorisation à lui seul.
+
 **Où vont les modifications** propose :
 
 - **demandes de tirage** : chaque changement est proposé en demande de tirage sur GitHub, GitLab ou Bitbucket.

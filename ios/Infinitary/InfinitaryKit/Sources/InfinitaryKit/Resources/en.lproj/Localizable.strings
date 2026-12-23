@@ -6407,6 +6407,14 @@
 "settingsProjectsOriginDescription" = "Enter the address your folder points at, or leave it empty for %1$@.";
 "settingsProjectsOriginLabel" = "Where the project lives";
 "settingsProjectsProjectLabel" = "Project";
+"settingsProjectsRehearsal" = "Rehearsal repository";
+"settingsProjectsRehearsalCleared" = "Cleared the rehearsal repository for %1$@.";
+"settingsProjectsRehearsalDescription" = "Reuse an existing approval for this GitHub repository. Leave it blank to keep asking as usual.";
+"settingsProjectsRehearsalEmpty" = "Not set";
+"settingsProjectsRehearsalInvalid" = "Enter a different GitHub repository as owner/repository.";
+"settingsProjectsRehearsalSet" = "Set the rehearsal repository for %1$@ to %2$@.";
+"settingsProjectsRehearsalSourceChanged" = "The project's GitHub address changed. Open its settings again before saving.";
+"settingsProjectsRehearsalWriteChanged" = "The rehearsal source or destination changed. Nothing was sent.";
 "settingsProjectsRemoveCancel" = "Cancel";
 "settingsProjectsRemoveCheckFailed" = "Could not check this project. Please try again.";
 "settingsProjectsRemoveConfirm" = "Remove";

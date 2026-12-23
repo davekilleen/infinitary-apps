@@ -6655,6 +6655,14 @@ settingsProjectsOrigin
 settingsProjectsOriginDescription	place	
 settingsProjectsOriginLabel		
 settingsProjectsProjectLabel		
+settingsProjectsRehearsal		
+settingsProjectsRehearsalCleared	project	
+settingsProjectsRehearsalDescription		
+settingsProjectsRehearsalEmpty		
+settingsProjectsRehearsalInvalid		
+settingsProjectsRehearsalSet	project,repository	
+settingsProjectsRehearsalSourceChanged		
+settingsProjectsRehearsalWriteChanged		
 settingsProjectsRemoveCancel		
 settingsProjectsRemoveCheckFailed		
 settingsProjectsRemoveConfirm		

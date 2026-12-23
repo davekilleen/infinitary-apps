@@ -10,8 +10,13 @@
  * call over the GitHub stand-in, and reads what reached it and the record.
  */
 import type { IntegrationAsk } from "@shared/writeAsk";
-import { afterEach, describe, expect, it } from "vitest";
-import { cleanup } from "../../../../../tests/helpers/githubGatewayHarness";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  cleanup,
+  REHEARSAL_DESTINATION,
+  REHEARSAL_SOURCE_ID,
+  REHEARSAL_SOURCE_ORIGIN,
+} from "../../../../../tests/helpers/githubGatewayHarness";
 import { oneCard } from "../../../../../tests/helpers/oneCardGateway";
 import { KnowledgeService } from "../../../knowledge/knowledgeService";
 import { STANDING_YES_ACTION_ID } from "../../../orchestrator/cardYeses";
@@ -42,8 +47,11 @@ describe("reusing approval for a rehearsal write", () => {
 
   const paired = async () => {
     const built = await oneCard();
-    built.repos.configure("repo-meter-desktop", {
-      rehearsalRepository: "meter-team/meter-desktop-check-rehearsal",
+    built.repos.configure(REHEARSAL_SOURCE_ID, {
+      rehearsalRepository: {
+        sourceOrigin: REHEARSAL_SOURCE_ORIGIN,
+        destination: REHEARSAL_DESTINATION,
+      },
     });
     return built;
   };
@@ -53,13 +61,18 @@ describe("reusing approval for a rehearsal write", () => {
     tasks.delivery.recordAllowance("task-meter-release", approval);
     const request = { ...call, allowance: approval.card };
     expect((await writeAs("task-meter-release").run(request)).text).toContain("asks the captain");
-    repos.configure("repo-meter-desktop", {
-      rehearsalRepository: "meter-team/meter-desktop-check-rehearsal",
+    repos.configure(REHEARSAL_SOURCE_ID, {
+      rehearsalRepository: {
+        sourceOrigin: REHEARSAL_SOURCE_ORIGIN,
+        destination: REHEARSAL_DESTINATION,
+      },
     });
     expect((await writeAs("task-meter-release").run(request)).text).toContain(
       `Sent once on ${approval.card}`,
     );
-    repos.configure("repo-meter-desktop", { rehearsalRepository: null });
+    repos.configure(REHEARSAL_SOURCE_ID, {
+      rehearsalRepository: { sourceOrigin: REHEARSAL_SOURCE_ORIGIN, destination: null },
+    });
     expect((await writeAs("task-meter-release").run(request)).text).toContain("asks the captain");
     expect(presented).toHaveLength(2);
     expect(seen.map(({ method, path }) => `${method} ${path}`)).toEqual([`POST ${call.path}`]);
@@ -73,6 +86,25 @@ describe("reusing approval for a rehearsal write", () => {
     ).toContain(`Sent once on ${approval.card}, which still stands, with no card`);
     expect(presented).toEqual([]);
     expect(seen.map(({ method, path }) => `${method} ${path}`)).toEqual([`POST ${call.path}`]);
+  });
+
+  it("does not send after the source changes during connection preflight, even when the replacement names the same destination", async () => {
+    const { repos, tasks, integrations, writeAs, seen, presented } = await paired();
+    tasks.delivery.recordAllowance("task-meter-release", approval);
+    const checkConnection = integrations.checkWriteConnection.bind(integrations);
+    const replacement = "https://github.com/meter-team/meter-launch.git";
+    vi.spyOn(integrations, "checkWriteConnection").mockImplementationOnce(async (...args) => {
+      const result = await checkConnection(...args);
+      repos.configure(REHEARSAL_SOURCE_ID, { origin: replacement });
+      repos.configure(REHEARSAL_SOURCE_ID, {
+        rehearsalRepository: { sourceOrigin: replacement, destination: REHEARSAL_DESTINATION },
+      });
+      return result;
+    });
+    const result = await writeAs("task-meter-release").run({ ...call, allowance: approval.card });
+    expect(result.text).toContain("The rehearsal source or destination changed");
+    expect(seen).toEqual([]);
+    expect(presented).toEqual([]);
   });
 
   it.each([

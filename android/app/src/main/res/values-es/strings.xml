@@ -7655,6 +7655,14 @@
     <string name="settingsProjectsOriginDescription">Escribe la dirección a la que apunta tu carpeta, o déjala vacía para %1$s.</string>
     <string name="settingsProjectsOriginLabel">Dónde se aloja el proyecto</string>
     <string name="settingsProjectsProjectLabel">Proyecto</string>
+    <string name="settingsProjectsRehearsal">Repositorio de ensayo</string>
+    <string name="settingsProjectsRehearsalCleared">Se quitó el repositorio de ensayo de %1$s.</string>
+    <string name="settingsProjectsRehearsalDescription">Reutiliza una aprobación existente para este repositorio de GitHub. Si lo dejas vacío, se pedirá aprobación como siempre.</string>
+    <string name="settingsProjectsRehearsalEmpty">Sin configurar</string>
+    <string name="settingsProjectsRehearsalInvalid">Introduce otro repositorio de GitHub con el formato propietario/repositorio.</string>
+    <string name="settingsProjectsRehearsalSet">Se configuró %2$s como repositorio de ensayo de %1$s.</string>
+    <string name="settingsProjectsRehearsalSourceChanged">La dirección de GitHub del proyecto cambió. Vuelve a abrir sus ajustes antes de guardar.</string>
+    <string name="settingsProjectsRehearsalWriteChanged">Cambió el origen o el destino del ensayo. No se envió nada.</string>
     <string name="settingsProjectsRemoveCancel">Cancelar</string>
     <string name="settingsProjectsRemoveCheckFailed">No se pudo comprobar este proyecto. Vuelve a intentarlo.</string>
     <string name="settingsProjectsRemoveConfirm">Quitar</string>

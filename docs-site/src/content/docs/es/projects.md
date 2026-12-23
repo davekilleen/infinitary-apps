@@ -17,7 +17,7 @@ source:
   "#focus-on-one-project":
     "063e21dd28f4633a"
   "#how-changes-reach-your-project":
-    "2bfb02b955a37ff1"
+    "f56819a8637602a0"
   "#settings-from-a-projects-files":
     "082a97436fcc7e45"
   "#the-accounts-a-project-uses":
@@ -199,6 +199,12 @@ Una solicitud de incorporación que apuntes a otra rama sigue apuntando allí.
 Cuando nombras una rama para un solo trabajo, esa tarea empieza desde ella y su cambio va a ella.
 Ese cambio abre su propia solicitud de incorporación y se fusiona por separado cuando lo apruebas, aunque el proyecto fusione en lotes.
 Los detalles de la tarea y su tarjeta de fusión nombran esa rama.
+
+Para un repositorio de GitHub.com, **Repositorio de ensayo** permite que una tarea reutilice una aprobación aplicable para escribir en otro repositorio de GitHub.com.
+Introduce `owner/repository` y guarda.
+El campo aparece vacío al principio; bórralo y guarda para volver a las reglas de aprobación habituales.
+Este ajuste no concede ninguna aprobación por sí solo.
+
 **Adónde van los cambios** ofrece:
 
 - **solicitudes de incorporación de cambios**: cada cambio se ofrece como una solicitud de incorporación de cambios en GitHub, GitLab o Bitbucket.

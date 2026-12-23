@@ -6103,8 +6103,15 @@
               "maxLength": 250
             },
             "rehearsalRepository": {
-              "type": "string",
-              "pattern": "^[a-z\\d][a-z\\d-]{0,38}\\/(?!\\.{1,2}$)[a-z\\d._-]{1,100}$"
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[a-z\\d][a-z\\d-]{0,38}\\/(?!\\.{1,2}$)[a-z\\d._-]{1,100}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "batchesOffered": {
               "type": "boolean"
@@ -8670,8 +8677,15 @@
                 "maxLength": 250
               },
               "rehearsalRepository": {
-                "type": "string",
-                "pattern": "^[a-z\\d][a-z\\d-]{0,38}\\/(?!\\.{1,2}$)[a-z\\d._-]{1,100}$"
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[a-z\\d][a-z\\d-]{0,38}\\/(?!\\.{1,2}$)[a-z\\d._-]{1,100}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               },
               "batchesOffered": {
                 "type": "boolean"
@@ -9302,15 +9316,29 @@
                 ]
               },
               "rehearsalRepository": {
-                "anyOf": [
-                  {
+                "type": "object",
+                "properties": {
+                  "sourceOrigin": {
                     "type": "string",
-                    "pattern": "^[a-z\\d][a-z\\d-]{0,38}\\/(?!\\.{1,2}$)[a-z\\d._-]{1,100}$"
+                    "minLength": 1
                   },
-                  {
-                    "type": "null"
+                  "destination": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[a-z\\d][a-z\\d-]{0,38}\\/(?!\\.{1,2}$)[a-z\\d._-]{1,100}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   }
-                ]
+                },
+                "required": [
+                  "sourceOrigin",
+                  "destination"
+                ],
+                "additionalProperties": false
               }
             },
             "additionalProperties": false
@@ -11618,8 +11646,15 @@
             "maxLength": 250
           },
           "rehearsalRepository": {
-            "type": "string",
-            "pattern": "^[a-z\\d][a-z\\d-]{0,38}\\/(?!\\.{1,2}$)[a-z\\d._-]{1,100}$"
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z\\d][a-z\\d-]{0,38}\\/(?!\\.{1,2}$)[a-z\\d._-]{1,100}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "batchesOffered": {
             "type": "boolean"
@@ -14073,8 +14108,15 @@
             "maxLength": 250
           },
           "rehearsalRepository": {
-            "type": "string",
-            "pattern": "^[a-z\\d][a-z\\d-]{0,38}\\/(?!\\.{1,2}$)[a-z\\d._-]{1,100}$"
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z\\d][a-z\\d-]{0,38}\\/(?!\\.{1,2}$)[a-z\\d._-]{1,100}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "batchesOffered": {
             "type": "boolean"
@@ -27674,8 +27716,15 @@
             "maxLength": 250
           },
           "rehearsalRepository": {
-            "type": "string",
-            "pattern": "^[a-z\\d][a-z\\d-]{0,38}\\/(?!\\.{1,2}$)[a-z\\d._-]{1,100}$"
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z\\d][a-z\\d-]{0,38}\\/(?!\\.{1,2}$)[a-z\\d._-]{1,100}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "batchesOffered": {
             "type": "boolean"

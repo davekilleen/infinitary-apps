@@ -17,7 +17,7 @@ source:
   "#focus-on-one-project":
     "063e21dd28f4633a"
   "#how-changes-reach-your-project":
-    "2bfb02b955a37ff1"
+    "f56819a8637602a0"
   "#settings-from-a-projects-files":
     "082a97436fcc7e45"
   "#the-accounts-a-project-uses":
@@ -199,6 +199,12 @@ Infinitary 重新啟動後會記得你的聚焦設定。
 當你為某一項工作指定分支時，這個任務從該分支開始，它的變更也進入該分支。
 這個變更會開啟自己的拉取請求，在你核准後單獨合併，即使專案按批合併也是如此。
 任務的詳細資料和它的合併卡片會寫出這個分支。
+
+對於 GitHub.com 儲存庫，**演練儲存庫**讓任務可以重複使用適用的核准，寫入另一個 GitHub.com 儲存庫。
+輸入 `owner/repository` 並儲存。
+此欄位初始為空；清空後儲存即可恢復平常的核准規則。
+此設定本身不會授予核准。
+
 **變更去向** 提供這些選項：
 
 - **pull request**：每個變更都會在 GitHub、GitLab 或 Bitbucket 上以 pull request 提出。

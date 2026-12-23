@@ -400,7 +400,12 @@ export const rehearsalRepositorySchema = z
 
 /** Only the Settings view sets this destination; agent actions and repository files do not. */
 export const repoSettingsPatchSchema = repoPolicyPatchSchema.safeExtend({
-  rehearsalRepository: rehearsalRepositorySchema.nullable().optional(),
+  rehearsalRepository: z
+    .strictObject({
+      sourceOrigin: z.string().min(1),
+      destination: rehearsalRepositorySchema.nullable(),
+    })
+    .optional(),
 });
 export type RepoSettingsPatch = z.infer<typeof repoSettingsPatchSchema>;
 
@@ -559,7 +564,8 @@ export const repoViewSchema = z.object({
    * offered onto; absent, the host's default branch.
    */
   workingBranch: workingBranchSchema.optional(),
-  rehearsalRepository: rehearsalRepositorySchema.optional(),
+  // Explicit null distinguishes an unset field on a capable home from an older home.
+  rehearsalRepository: rehearsalRepositorySchema.nullable().optional(),
   /**
    * Whether a runbook that is on at the home offers batched pull requests,
    * so the project may newly choose them (`deliveryChoices`); absent from an

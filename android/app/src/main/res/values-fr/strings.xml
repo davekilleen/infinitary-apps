@@ -7655,6 +7655,14 @@
     <string name="settingsProjectsOriginDescription">Saisissez l’adresse vers laquelle pointe votre dossier, ou laissez vide pour %1$s.</string>
     <string name="settingsProjectsOriginLabel">Là où le projet est hébergé</string>
     <string name="settingsProjectsProjectLabel">Projet</string>
+    <string name="settingsProjectsRehearsal">Dépôt de répétition</string>
+    <string name="settingsProjectsRehearsalCleared">Le dépôt de répétition de %1$s a été supprimé des réglages.</string>
+    <string name="settingsProjectsRehearsalDescription">Réutilise une autorisation existante pour ce dépôt GitHub. Laissez le champ vide pour conserver les demandes habituelles.</string>
+    <string name="settingsProjectsRehearsalEmpty">Non défini</string>
+    <string name="settingsProjectsRehearsalInvalid">Saisissez un autre dépôt GitHub au format propriétaire/dépôt.</string>
+    <string name="settingsProjectsRehearsalSet">Le dépôt de répétition de %1$s est maintenant %2$s.</string>
+    <string name="settingsProjectsRehearsalSourceChanged">L’adresse GitHub du projet a changé. Rouvrez ses réglages avant d’enregistrer.</string>
+    <string name="settingsProjectsRehearsalWriteChanged">La source ou la destination de la répétition a changé. Rien n’a été envoyé.</string>
     <string name="settingsProjectsRemoveCancel">Annuler</string>
     <string name="settingsProjectsRemoveCheckFailed">Impossible de vérifier ce projet. Veuillez réessayer.</string>
     <string name="settingsProjectsRemoveConfirm">Retirer</string>

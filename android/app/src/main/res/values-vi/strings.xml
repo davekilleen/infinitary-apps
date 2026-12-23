@@ -7157,6 +7157,14 @@
     <string name="settingsProjectsOriginDescription">Nhập địa chỉ mà thư mục của bạn trỏ tới, hoặc để trống cho %1$s.</string>
     <string name="settingsProjectsOriginLabel">Nơi lưu trữ dự án</string>
     <string name="settingsProjectsProjectLabel">Dự án</string>
+    <string name="settingsProjectsRehearsal">Kho lưu trữ diễn tập</string>
+    <string name="settingsProjectsRehearsalCleared">Đã xóa thiết lập kho lưu trữ diễn tập của %1$s.</string>
+    <string name="settingsProjectsRehearsalDescription">Dùng lại phê duyệt hiện có cho kho lưu trữ GitHub này. Để trống để tiếp tục hỏi như bình thường.</string>
+    <string name="settingsProjectsRehearsalEmpty">Chưa đặt</string>
+    <string name="settingsProjectsRehearsalInvalid">Nhập một kho lưu trữ GitHub khác theo dạng chủ-sở-hữu/kho-lưu-trữ.</string>
+    <string name="settingsProjectsRehearsalSet">Đã đặt %2$s làm kho lưu trữ diễn tập của %1$s.</string>
+    <string name="settingsProjectsRehearsalSourceChanged">Địa chỉ GitHub của dự án đã đổi. Hãy mở lại phần cài đặt trước khi lưu.</string>
+    <string name="settingsProjectsRehearsalWriteChanged">Nguồn hoặc đích diễn tập đã đổi. Không có gì được gửi.</string>
     <string name="settingsProjectsRemoveCancel">Hủy</string>
     <string name="settingsProjectsRemoveCheckFailed">Không thể kiểm tra dự án này. Vui lòng thử lại.</string>
     <string name="settingsProjectsRemoveConfirm">Gỡ bỏ</string>

@@ -377,6 +377,10 @@ export function issueComments(number: number) {
 /** The project's open issues, oldest first: five, so a listing two to a page takes three pages. */
 export const ISSUES = [11, 12, 13, 14, 15].map((number) => issue(number, ["needs triage"]));
 
+export const REHEARSAL_SOURCE_ID = "repo-meter-desktop";
+export const REHEARSAL_SOURCE_ORIGIN = "https://github.com/meter-team/meter-desktop.git";
+export const REHEARSAL_DESTINATION = "meter-team/meter-desktop-check-rehearsal";
+
 export type Seen = { method: string; path: string; auth?: string; body: string };
 
 export async function fixture(
@@ -694,7 +698,10 @@ export async function fixture(
   const repos = new RepoRegistry(db, join(dir, "fleet"));
   if (options.pairRehearsal)
     repos.configure("repo-meter-desktop", {
-      rehearsalRepository: "meter-team/meter-desktop-check-rehearsal",
+      rehearsalRepository: {
+        sourceOrigin: REHEARSAL_SOURCE_ORIGIN,
+        destination: REHEARSAL_DESTINATION,
+      },
     });
   if (options.protectRehearsalBranches) {
     seedProject(db, {

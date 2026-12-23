@@ -581,8 +581,12 @@ function RepositorySettings({
     <>
       {!personal && <FileSettingsWaiting repo={repo} />}
       {!personal && <WorkingBranchField repo={repo} onPatch={onPatch} />}
-      {!personal && repo.host?.kind === "github" && repo.host.name === "github.com" && (
-        <RehearsalRepositoryField key={repo.id} repo={repo} onPatch={onPatch} />
+      {!personal && repo.origin && repo.rehearsalRepository !== undefined && (
+        <RehearsalRepositoryField
+          key={`${repo.id}:${repo.origin}`}
+          repo={repo}
+          sourceOrigin={repo.origin}
+        />
       )}
       <PolicyRow
         // The personal workspace is a workspace kind, not a posture, so
@@ -1194,36 +1198,43 @@ function WorkingBranchField({
 
 function RehearsalRepositoryField({
   repo,
-  onPatch,
+  sourceOrigin,
 }: {
   repo: RepoView;
-  onPatch: (changes: RepoSettingsPatch) => void;
+  sourceOrigin: string;
 }) {
   const saved = repo.rehearsalRepository ?? "";
   const [draft, setDraft] = useState(saved);
-  const [invalid, setInvalid] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
   useEffect(() => {
     setDraft(saved);
-    setInvalid(false);
+    setError(null);
   }, [saved]);
   const next = draft.trim();
   const changed = next.toLowerCase() !== saved;
-  const save = () => {
-    if (!changed) return;
-    if (!next) {
-      onPatch({ rehearsalRepository: null });
-      return;
-    }
-    const destination = rehearsalRepositorySchema.safeParse(next);
-    const origin = forgeOf(repo.origin);
+  const save = async () => {
+    const destination = rehearsalRepositorySchema.nullable().safeParse(next || null);
+    const origin = forgeOf(sourceOrigin);
     if (
       !destination.success ||
       destination.data === `${origin.owner}/${origin.name}`.toLowerCase()
     ) {
-      setInvalid(true);
+      setError(m.settingsProjectsRehearsalInvalid());
       return;
     }
-    onPatch({ rehearsalRepository: destination.data });
+    setSaving(true);
+    setError(null);
+    try {
+      const updated = await window.infinitary.repos.configure(repo.id, {
+        rehearsalRepository: { sourceOrigin, destination: destination.data },
+      });
+      setDraft(updated.rehearsalRepository ?? "");
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : String(caught));
+    } finally {
+      setSaving(false);
+    }
   };
   return (
     <>
@@ -1236,32 +1247,29 @@ function RehearsalRepositoryField({
             style={{ display: "flex", gap: "var(--space-2)" }}
             onSubmit={(event) => {
               event.preventDefault();
-              save();
+              if (changed && !saving) void save();
             }}
           >
             <Input
               aria-label={m.settingsProjectsRehearsal()}
-              aria-invalid={invalid || undefined}
+              aria-invalid={error ? true : undefined}
               value={draft}
               placeholder={m.settingsProjectsRehearsalEmpty()}
               maxLength={140}
+              readOnly={saving}
               onChange={(event) => {
                 setDraft(event.target.value);
-                setInvalid(false);
+                setError(null);
               }}
               style={{ width: 220 }}
             />
-            <Button size="sm" variant="secondary" type="submit" disabled={!changed}>
+            <Button size="sm" variant="secondary" type="submit" disabled={!changed || saving}>
               {m.settingsProjectsFolderSave()}
             </Button>
           </form>
         }
       />
-      {invalid && (
-        <p role="alert" style={{ color: "var(--danger)", fontSize: "var(--text-sm)", margin: 0 }}>
-          {m.settingsProjectsRehearsalInvalid()}
-        </p>
-      )}
+      <SettingError error={error} />
     </>
   );
 }

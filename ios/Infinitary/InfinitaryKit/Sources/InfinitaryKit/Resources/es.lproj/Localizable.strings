@@ -6407,6 +6407,14 @@
 "settingsProjectsOriginDescription" = "Escribe la dirección a la que apunta tu carpeta, o déjala vacía para %1$@.";
 "settingsProjectsOriginLabel" = "Dónde se aloja el proyecto";
 "settingsProjectsProjectLabel" = "Proyecto";
+"settingsProjectsRehearsal" = "Repositorio de ensayo";
+"settingsProjectsRehearsalCleared" = "Se quitó el repositorio de ensayo de %1$@.";
+"settingsProjectsRehearsalDescription" = "Reutiliza una aprobación existente para este repositorio de GitHub. Si lo dejas vacío, se pedirá aprobación como siempre.";
+"settingsProjectsRehearsalEmpty" = "Sin configurar";
+"settingsProjectsRehearsalInvalid" = "Introduce otro repositorio de GitHub con el formato propietario/repositorio.";
+"settingsProjectsRehearsalSet" = "Se configuró %2$@ como repositorio de ensayo de %1$@.";
+"settingsProjectsRehearsalSourceChanged" = "La dirección de GitHub del proyecto cambió. Vuelve a abrir sus ajustes antes de guardar.";
+"settingsProjectsRehearsalWriteChanged" = "Cambió el origen o el destino del ensayo. No se envió nada.";
 "settingsProjectsRemoveCancel" = "Cancelar";
 "settingsProjectsRemoveCheckFailed" = "No se pudo comprobar este proyecto. Vuelve a intentarlo.";
 "settingsProjectsRemoveConfirm" = "Quitar";

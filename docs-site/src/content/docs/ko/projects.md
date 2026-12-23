@@ -17,7 +17,7 @@ source:
   "#focus-on-one-project":
     "063e21dd28f4633a"
   "#how-changes-reach-your-project":
-    "2bfb02b955a37ff1"
+    "f56819a8637602a0"
   "#settings-from-a-projects-files":
     "082a97436fcc7e45"
   "#the-accounts-a-project-uses":
@@ -199,6 +199,12 @@ iPhone이나 iPad에서는 위쪽 막대 오른쪽의 **필터**를 탭해 휴�
 한 가지 일에 브랜치를 지정하면, 그 작업은 그 브랜치에서 시작하고 변경도 그 브랜치로 들어가요.
 그 변경은 자기 풀 리퀘스트를 열고, 승인하면 프로젝트가 묶어서 병합하더라도 따로 병합돼요.
 작업의 세부 정보와 병합 카드에 그 브랜치가 표시돼요.
+
+GitHub.com 저장소의 **리허설 저장소** 설정을 사용하면 작업이 다른 GitHub.com 저장소에 쓸 때 적용되는 승인을 다시 사용할 수 있어요.
+`owner/repository`를 입력하고 저장하세요.
+처음에는 빈칸이며, 지우고 저장하면 평소의 승인 규칙으로 돌아가요.
+이 설정만으로 승인이 부여되지는 않아요.
+
 **변경이 가는 곳**에는 다음이 있어요:
 
 - **끌어오기 요청**: 변경마다 GitHub, GitLab, Bitbucket에 끌어오기 요청으로 올라가요.

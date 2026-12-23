@@ -190,6 +190,7 @@ function fromRow(
 ): RepoView {
   const contribution = row.contribution_json ? JSON.parse(row.contribution_json) : null;
   const rehearsal = rehearsalRepositorySchema.safeParse(row.rehearsal_repository);
+  const host = hostOf(row);
   return {
     id: row.id,
     name: row.name,
@@ -200,7 +201,7 @@ function fromRow(
     setupKind: row.setup_kind,
     kind: row.kind,
     origin: row.origin,
-    host: hostOf(row),
+    host,
     delivery: row.delivery,
     autonomy: row.autonomy === 1,
     rigor: row.rigor,
@@ -221,7 +222,9 @@ function fromRow(
     ...(row.review_gate_json ? reviewGateOf(row.review_gate_json) : {}),
     decisionCards: decisionCardsOf(row.decision_cards),
     ...(row.working_branch ? { workingBranch: row.working_branch } : {}),
-    ...(rehearsal.success ? { rehearsalRepository: rehearsal.data } : {}),
+    ...(host?.kind === "github" && host.name === "github.com"
+      ? { rehearsalRepository: rehearsal.data ?? null }
+      : {}),
   };
 }
 
@@ -1006,9 +1009,9 @@ export class RepoRegistry {
             // i18n-exempt: SQL, never shown
             .prepare("UPDATE repos SET rehearsal_repository = ? WHERE id = ?")
             .run(
-              changes.rehearsalRepository == null
+              changes.rehearsalRepository?.destination == null
                 ? null
-                : rehearsalRepositorySchema.parse(changes.rehearsalRepository),
+                : rehearsalRepositorySchema.parse(changes.rehearsalRepository.destination),
               id,
             );
         this.projects.renameForRepo(id, name);
@@ -1052,18 +1055,19 @@ export class RepoRegistry {
       );
     if (changes.workingBranch && !workingBranchSchema.safeParse(changes.workingBranch).success)
       throw new Error(m.settingsProjectsWorkingBranchInvalid());
-    if (changes.rehearsalRepository != null) {
-      const address = changes.origin === undefined ? repo.origin : changes.origin;
-      const source = forgeOf(address, this.options.knownHosts?.());
-      const rehearsal = rehearsalRepositorySchema.safeParse(changes.rehearsalRepository);
+    const rehearsal = changes.rehearsalRepository;
+    if (rehearsal !== undefined) {
+      if (rehearsal.sourceOrigin !== repo.origin || changes.origin !== undefined)
+        throw new Error(m.settingsProjectsRehearsalSourceChanged());
+      const source = forgeOf(repo.origin, this.options.knownHosts?.());
+      const destination = rehearsalRepositorySchema.nullable().safeParse(rehearsal.destination);
       if (
         source.kind !== "github" ||
         source.host !== "github.com" ||
         !source.owner ||
         !source.name ||
-        !rehearsal.success ||
-        rehearsal.data === `${source.owner}/${source.name}`.toLowerCase() ||
-        changes.origin !== undefined
+        !destination.success ||
+        destination.data === `${source.owner}/${source.name}`.toLowerCase()
       )
         throw new Error(m.settingsProjectsRehearsalInvalid());
     }

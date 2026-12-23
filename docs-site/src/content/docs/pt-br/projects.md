@@ -17,7 +17,7 @@ source:
   "#focus-on-one-project":
     "063e21dd28f4633a"
   "#how-changes-reach-your-project":
-    "2bfb02b955a37ff1"
+    "f56819a8637602a0"
   "#settings-from-a-projects-files":
     "082a97436fcc7e45"
   "#the-accounts-a-project-uses":
@@ -199,6 +199,12 @@ Uma pull request que você aponta para outro branch continua apontada para lá.
 Quando você nomeia um branch para um único trabalho, essa tarefa começa dele e a alteração dela vai para ele.
 Essa alteração abre a própria pull request e é mesclada sozinha quando você a aprova, mesmo quando o projeto mescla em lotes.
 Os detalhes da tarefa e o cartão de mesclagem dela nomeiam esse branch.
+
+Para um repositório no GitHub.com, **Repositório de ensaio** permite que uma tarefa reutilize uma aprovação aplicável para gravar em outro repositório no GitHub.com.
+Digite `owner/repository` e salve.
+O campo começa vazio; apague o valor e salve para voltar às regras habituais de aprovação.
+Essa configuração não concede uma aprovação por si só.
+
 **Para onde vão as alterações** oferece:
 
 - **solicitações de pull**: cada mudança é oferecida como uma solicitação de pull no GitHub, no GitLab ou no Bitbucket.

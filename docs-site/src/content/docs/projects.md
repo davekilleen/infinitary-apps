@@ -173,7 +173,10 @@ When you name a branch for one piece of work, that task starts from it and its c
 That change opens its own pull request and merges alone when you approve it, even when the project merges in batches.
 The task's details and its merge card name that branch.
 
-For a GitHub.com repository, **Rehearsal repository** lets a task reuse an applicable approval for a write to one other GitHub.com repository. Enter `owner/repository` and save. The field starts blank; clear it and save to return to the usual approval rules. This setting does not grant an approval on its own.
+For a GitHub.com repository, **Rehearsal repository** lets a task reuse an applicable approval for a write to one other GitHub.com repository.
+Enter `owner/repository` and save.
+The field starts blank; clear it and save to return to the usual approval rules.
+This setting does not grant an approval on its own.
 
 **Where changes go** offers:
 

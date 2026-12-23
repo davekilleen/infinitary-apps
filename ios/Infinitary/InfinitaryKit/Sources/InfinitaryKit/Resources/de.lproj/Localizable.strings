@@ -6407,6 +6407,14 @@
 "settingsProjectsOriginDescription" = "Gib die Adresse ein, auf die dein Ordner verweist, oder lass das Feld leer für %1$@.";
 "settingsProjectsOriginLabel" = "Wo das Projekt liegt";
 "settingsProjectsProjectLabel" = "Projekt";
+"settingsProjectsRehearsal" = "Test-Repository";
+"settingsProjectsRehearsalCleared" = "Die Einstellung für das Test-Repository von %1$@ wurde geleert.";
+"settingsProjectsRehearsalDescription" = "Verwendet eine bestehende Genehmigung für dieses GitHub-Repository erneut. Bleibt das Feld leer, wird wie gewohnt nachgefragt.";
+"settingsProjectsRehearsalEmpty" = "Nicht festgelegt";
+"settingsProjectsRehearsalInvalid" = "Gib ein anderes GitHub-Repository im Format Eigentümer/Repository ein.";
+"settingsProjectsRehearsalSet" = "%2$@ ist jetzt das Test-Repository für %1$@.";
+"settingsProjectsRehearsalSourceChanged" = "Die GitHub-Adresse des Projekts hat sich geändert. Öffne die Einstellungen erneut, bevor du speicherst.";
+"settingsProjectsRehearsalWriteChanged" = "Quelle oder Ziel des Testlaufs hat sich geändert. Es wurde nichts gesendet.";
 "settingsProjectsRemoveCancel" = "Abbrechen";
 "settingsProjectsRemoveCheckFailed" = "Dieses Projekt konnte nicht geprüft werden. Bitte versuch es erneut.";
 "settingsProjectsRemoveConfirm" = "Entfernen";
