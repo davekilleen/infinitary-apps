@@ -63,6 +63,7 @@ export type AccountHoldsHost = Pick<
   | "recordSort"
   | "notifyOp"
   | "accountBack"
+  | "goesOn"
   | "deliverLane"
 >;
 
@@ -192,7 +193,10 @@ export class AccountHolds {
       const tasks = (open.get(accountId) ?? []).filter(
         (task) => !heldModel || this.modelOf(task.id) === heldModel.model,
       );
-      const goingOn = tasks.filter((task) => this.host.inbox.endOutage(task.id));
+      // The outage ends before the read: a row still backing off is due only then.
+      const goingOn = tasks.filter(
+        (task) => this.host.inbox.endOutage(task.id) && this.host.goesOn(task.id),
+      );
       const wake = providerBackWake(
         {
           id: accountId,

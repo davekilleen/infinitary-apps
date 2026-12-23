@@ -879,6 +879,101 @@ describe("the idle ladder (idle crew recovery, docs/report-sort.md)", () => {
       expect(crewmate.promptCalls.slice(prompts)).toEqual(["use the other library"]);
     });
 
+    // 23 December 2026: after a signed-out account came back, tasks whose failed
+    // turn carried no message sat idle while the first mate was told they went on.
+    describe("a turn that carried no message, failed by a lost sign-in", () => {
+      const CARRY_ON = "failed at its provider; this turn is the app's retry.";
+
+      async function ownTurnSignedOut(crewmate: FakeCrewmate) {
+        crewmate.emit({ type: "continuation_started" });
+        crewmate.emit({
+          type: "continuation_ended",
+          error: "Failed to reach Claude.",
+          cutOff: { class: "signed_out" },
+        });
+        await settle();
+      }
+
+      it("waits behind the hold as one message and goes on once when signed in again", async () => {
+        const login = claudeLogin();
+        const harness = await stopped(login.extras, claudeCrewmate());
+        const { supervisor, crewmate, taskId, inbox, ops } = harness;
+        const prompts = crewmate.promptCalls.length;
+        await ownTurnSignedOut(crewmate);
+        // The client can begin another turn by itself behind the hold.
+        await ownTurnSignedOut(crewmate);
+        await tenTicks(supervisor);
+        expect(crewmate.promptCalls).toHaveLength(prompts);
+        expect(inbox.allFor(taskId).map((row) => row.facts)).toEqual([
+          { kind: "turn-resumed", stopped: "provider" },
+        ]);
+
+        login.clear();
+        supervisor.reconcileCutOffs();
+        await settle();
+        expect(backWakes(ops)).toEqual([
+          expect.stringContaining(`so the crewmates paused on it go on: task ${taskId} "Job".`),
+        ]);
+        expect(crewmate.promptCalls.slice(prompts)).toEqual([expect.stringContaining(CARRY_ON)]);
+        await endTurn(crewmate, taskId);
+        await tenTicks(supervisor);
+        expect(inbox.allFor(taskId)).toEqual([]);
+        expect(crewmate.promptCalls.filter((prompt) => prompt.includes(CARRY_ON))).toHaveLength(1);
+      });
+
+      it("goes on after a restart that came before the sign-in", async () => {
+        const login = claudeLogin();
+        const harness = await stopped(login.extras, claudeCrewmate());
+        const { crewmate, taskId } = harness;
+        const prompts = crewmate.promptCalls.length;
+        await ownTurnSignedOut(crewmate);
+        const fresh = restart(harness, login);
+        await tenTicks(fresh.supervisor);
+        expect(crewmate.promptCalls).toHaveLength(prompts);
+
+        login.clear();
+        fresh.supervisor.reconcileCutOffs();
+        await settle();
+        await settle();
+        expect(backWakes(fresh.ops)).toEqual([expect.stringContaining(`task ${taskId} "Job"`)]);
+        expect(crewmate.promptCalls.slice(prompts)).toEqual([expect.stringContaining(CARRY_ON)]);
+      });
+
+      it("adds no carry-on message to a lane that already holds one to deliver", async () => {
+        const login = claudeLogin();
+        const harness = await stopped(login.extras, claudeCrewmate());
+        const { supervisor, crewmate, taskId } = harness;
+        const prompts = crewmate.promptCalls.length;
+        login.extras.noteCutOff(CLAUDE_ACCOUNT, { class: "signed_out" });
+        supervisor.reconcileCutOffs();
+        expect(await supervisor.steer.steerCrewmate(taskId, "use the other library")).toBe(
+          "recorded-held",
+        );
+        await ownTurnSignedOut(crewmate);
+
+        login.clear();
+        supervisor.reconcileCutOffs();
+        await settle();
+        expect(crewmate.promptCalls.slice(prompts)).toEqual(["use the other library"]);
+      });
+    });
+
+    it("the wake for an account that is back names no task with nothing to go on with", async () => {
+      const login = claudeLogin();
+      const harness = await stopped(login.extras, claudeCrewmate());
+      const { supervisor, crewmate, taskId, ops, sorts } = harness;
+      const prompts = crewmate.promptCalls.length;
+      login.extras.noteCutOff(CLAUDE_ACCOUNT, { class: "signed_out" });
+      supervisor.reconcileCutOffs();
+      login.clear();
+      supervisor.reconcileCutOffs();
+      await settle();
+      expect(backWakes(ops)).toHaveLength(1);
+      expect(backWakes(ops)[0]).not.toContain(taskId);
+      expect(sorts.filter((sort) => sort.rule === "provider-back")).toEqual([]);
+      expect(crewmate.promptCalls).toHaveLength(prompts);
+    });
+
     it("a cut-off with nothing held behind it is still one failed turn, as before", async () => {
       const login = claudeLogin();
       const harness = await stopped(login.extras, claudeCrewmate());

@@ -1203,6 +1203,24 @@ export class CrewTurns {
       this.core.options.inbox.withdraw([paused.row]);
     task.turn.rest();
     this.turnOver(task.id);
+    const accountHeld =
+      cutOff !== undefined &&
+      this.core.ladder.cutOffHolds({
+        id: task.id,
+        accountId: task.accountId ?? null,
+        deviceId: this.core.options.tasks.get(task.id)?.deviceId ?? null,
+      });
+    // Only behind a hold: with no cut-off standing, nothing ends a wait for
+    // the sign-in, so the row would run at once and fail the same way.
+    if (
+      signInFailure &&
+      accountHeld &&
+      inFlight.length === 0 &&
+      !this.core.facts.waitsForTurn(task.id)
+    )
+      this.core.options.inbox.enqueue(task.id, {
+        facts: { kind: "turn-resumed", stopped: "provider" },
+      });
     if (report) task.lastCompleteText = report;
     // The record carries the report (task-system P0): crew_status reads the
     // outcome column after a restart, when no runtime remembers it.
@@ -1336,13 +1354,6 @@ export class CrewTurns {
       // Firstmate hears it once for all the crewmates it pauses, never once
       // per failed turn (the cut-off contract).
       if (cutOff) this.core.ladder.checkCutOffs();
-      const accountTells =
-        cutOff !== undefined &&
-        this.core.ladder.cutOffHolds({
-          id: task.id,
-          accountId: task.accountId ?? null,
-          deviceId: this.core.options.tasks.get(task.id)?.deviceId ?? null,
-        });
       // The failure as recorded, which the ladder's still-down wake reads too.
       const recorded = retrying ? this.core.options.tasks.turns.lastFailure(task.id) : undefined;
       const failedOp: TypedWake = retrying
@@ -1366,7 +1377,7 @@ export class CrewTurns {
             },
           };
       if (signInFailure) {
-        if (!accountTells) this.core.hooks().notifyOp(failedOp, "agent", task.id);
+        if (!accountHeld) this.core.hooks().notifyOp(failedOp, "agent", task.id);
         // Auth-required is never silent (docs/architecture.md section 6): a
         // decision card offers the way back to a signed-in provider. Its
         // head reads the task's key and title, never the crewmate counter a
@@ -1381,7 +1392,7 @@ export class CrewTurns {
           text: `Task ${task.title} reached its conversation limit and continues with its brief in a new conversation.`,
           taskId: task.id,
         });
-      } else if (stuck && !accountTells && !stuckToldElsewhere) {
+      } else if (stuck && !accountHeld && !stuckToldElsewhere) {
         // Stuck at its provider: the first mate is told once, with the ways
         // that can work, instead of the outage's own wakes.
         void this.renewals.tellStuck(
@@ -1393,7 +1404,7 @@ export class CrewTurns {
         );
       } else if (
         (computerOutage ? computerOutage.first : firstFailure) &&
-        !accountTells &&
+        !accountHeld &&
         !toldForAccount
       ) {
         this.core.routeCrewEvent(task.id, failedOp, "agent");

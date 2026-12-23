@@ -215,6 +215,8 @@ export type IdleLadderHost = Pick<
    * its provider. Absent = no task waits so.
    */
   waitsForUpdate?: (taskId: string) => boolean;
+  /** Whether `deliverLane` would give the task a turn (`CrewFacts.goesOn`). */
+  goesOn(taskId: string): boolean;
   /** Deliver a task lane's due rows now, resuming the task when no runtime holds it. */
   deliverLane(taskId: string): void;
   /**

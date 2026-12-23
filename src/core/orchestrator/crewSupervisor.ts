@@ -899,6 +899,7 @@ export class CrewSupervisor {
       placedAccount: (deviceId, taskId) => options.machines?.accountOf(deviceId, taskId),
       outOfReach: (taskId) => this.facts.outOfReach(taskId),
       waitsForUpdate: (taskId) => this.updates.waitsForUpdateThere(taskId),
+      goesOn: (taskId) => this.facts.goesOn(taskId),
       deliverLane: (taskId) => this.watch.deliverLane(taskId),
       restBuilder: (taskId) => this.sessions.restBuilder(taskId),
       accountBack: (taskId) => this.cards.hostCards.clearAuthDecisionCard(crewSignInCardId(taskId)),

@@ -185,7 +185,8 @@ export type TurnFacts =
        * `time-limit`: one of the first mate's own time limits cut its last turn (`seat.ts`); only
        * the first mate's lane carries it.
        * `provider`: the provider failed a turn the crewmate began by itself, such as after a
-       * background command ended; the row rides the provider-failure retry (docs/inbox.md).
+       * background command ended; the row rides the provider-failure retry, or waits behind the
+       * hold on its account after a lost sign-in (docs/inbox.md).
        */
       stopped: "update" | "quit" | "cost-limit" | "time-limit" | "provider";
       /** The computer that was updated, as Devices names it. */

@@ -418,6 +418,29 @@ export class CrewFacts {
     return this.served(taskId, fresh).length > 0;
   }
 
+  /** Whether the lane holds a row a turn will serve, however long it has waited. */
+  waitsForTurn(taskId: string): boolean {
+    const rows = this.core.options.inbox.deliverable(taskId, INBOX_ATTEMPT_MAX);
+    return this.served(taskId, rows).length > 0;
+  }
+
+  /**
+   * Whether the task goes on by itself now that its account serves again:
+   * the bounds `CrewWatch.deliverLane` keeps, read before it delivers, so the
+   * back wake names no task that stays where it is (docs/inbox.md, "A lane
+   * on a withheld account").
+   */
+  goesOn(taskId: string): boolean {
+    if (this.laneHeld(taskId)) return false;
+    const task = this.core.tasks.get(taskId);
+    const record = this.core.options.tasks.get(taskId);
+    if (!task && !(record && TaskService.isResumable(record) && record.sessionFile)) return false;
+    this.keepRestingQuiet(taskId);
+    if (this.inBacklog(taskId) || task?.turn.stage === "stopped")
+      return this.admitted(taskId) !== undefined;
+    return this.waitsForTurn(taskId);
+  }
+
   /** The rows of `rows` a turn would serve, or none when none may start or join one. */
   private served(taskId: string, rows: InboxRow[]): InboxRow[] {
     const task = this.core.tasks.get(taskId);
