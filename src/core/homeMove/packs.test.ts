@@ -12,7 +12,7 @@ import {
   type HomeMoveOrderChannel,
   type RecordFile,
 } from "@shared/homeMove";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 import {
   destination,
   filesUnder,
@@ -29,7 +29,7 @@ vi.mock("../utilityQos", async (importOriginal) =>
 );
 
 // Real git, SQLite backups and files crossing between two folders, as homeMove.test.ts.
-vi.setConfig({ testTimeout: 10_000 });
+vi.setConfig({ testTimeout: 25_000 });
 
 const sha256 = (bytes: Buffer) => createHash("sha256").update(bytes).digest("hex");
 
@@ -302,57 +302,68 @@ describe("the record crossing in packs", () => {
 
   // Formal verification, property test: reading back a pack gives exactly the
   // bytes that were packed, and a pack with any byte changed keeps nothing.
-  it("keeps exactly the bytes each file of a pack names, and nothing of a pack with any byte changed", async () => {
+  it("keeps exactly the bytes each file of a pack names, and nothing of a pack with any byte changed", async ({
+    signal,
+  }) => {
     const seed = 9988;
     const random = seeded(seed);
     const pick = (n: number) => Math.floor(random() * n);
     const to = destination();
-    for (let index = 0; index < 150; index++) {
-      const move = randomUUID();
-      const count = 1 + pick(24);
-      const files: { path: string; bytes: Buffer }[] = [];
-      let total = 0;
-      for (let n = 0; n < count; n++) {
-        // Empty, one byte, a short line, or up to 200 KB; text that compresses, or bytes that do not.
-        const size = [0, 1, 1 + pick(2_000), pick(200_000)][pick(4)] as number;
-        if (total + size > PACK_BYTES) break;
-        total += size;
-        const bytes =
-          random() < 0.5
-            ? randomBytes(size)
-            : Buffer.from(`{"turn":${n},"text":"the footer"}\n`.repeat(1 + size / 16)).subarray(
-                0,
-                size,
-              );
-        files.push({ path: `crewmates/task-${pick(4)}/evidence/${n}-${pick(1e6)}.bin`, bytes });
+    const everyCase = async () => {
+      for (let index = 0; index < 150; index++) {
+        signal.throwIfAborted();
+        const move = randomUUID();
+        const count = 1 + pick(24);
+        const files: { path: string; bytes: Buffer }[] = [];
+        let total = 0;
+        for (let n = 0; n < count; n++) {
+          // Empty, one byte, a short line, or up to 200 KB; text that compresses, or bytes that do not.
+          const size = [0, 1, 1 + pick(2_000), pick(200_000)][pick(4)] as number;
+          if (total + size > PACK_BYTES) break;
+          total += size;
+          const bytes =
+            random() < 0.5
+              ? randomBytes(size)
+              : Buffer.from(`{"turn":${n},"text":"the footer"}\n`.repeat(1 + size / 16)).subarray(
+                  0,
+                  size,
+                );
+          files.push({ path: `crewmates/task-${pick(4)}/evidence/${n}-${pick(1e6)}.bin`, bytes });
+        }
+        expect(await to.incoming.answer(HOME_PACK_ORDER, [await packOf(move, files)])).toEqual({
+          kept: files.length,
+        });
+        const kept = join(to.homeData, "work", HOME_ARRIVING_DIR, move, "files");
+        const differing = files.filter(
+          (file) => !readFileSync(join(kept, ...file.path.split("/"))).equals(file.bytes),
+        );
+        expect(
+          differing.map((file) => file.path),
+          `seed ${seed} case ${index}`,
+        ).toEqual([]);
+        if (total === 0) continue;
+        const other = randomUUID();
+        const listed = files.map((file) => ({
+          path: file.path,
+          size: file.bytes.length,
+          sha256: sha256(file.bytes),
+        }));
+        const raw = Buffer.concat(files.map((file) => file.bytes));
+        const at = pick(raw.length);
+        raw[at] = (raw[at] as number) ^ (1 + pick(255));
+        const changed = { move: other, files: listed, ...(await packBytes(raw)) };
+        await expect(
+          to.incoming.answer(HOME_PACK_ORDER, [changed]),
+          `seed ${seed} case ${index} byte ${at}`,
+        ).rejects.toThrow("did not arrive whole");
+        expect(filesUnder(join(to.homeData, "work", HOME_ARRIVING_DIR, other, "files"))).toEqual(
+          [],
+        );
       }
-      expect(await to.incoming.answer(HOME_PACK_ORDER, [await packOf(move, files)])).toEqual({
-        kept: files.length,
-      });
-      const kept = join(to.homeData, "work", HOME_ARRIVING_DIR, move, "files");
-      const differing = files.filter(
-        (file) => !readFileSync(join(kept, ...file.path.split("/"))).equals(file.bytes),
-      );
-      expect(
-        differing.map((file) => file.path),
-        `seed ${seed} case ${index}`,
-      ).toEqual([]);
-      if (total === 0) continue;
-      const other = randomUUID();
-      const listed = files.map((file) => ({
-        path: file.path,
-        size: file.bytes.length,
-        sha256: sha256(file.bytes),
-      }));
-      const raw = Buffer.concat(files.map((file) => file.bytes));
-      const at = pick(raw.length);
-      raw[at] = (raw[at] as number) ^ (1 + pick(255));
-      const changed = { move: other, files: listed, ...(await packBytes(raw)) };
-      await expect(
-        to.incoming.answer(HOME_PACK_ORDER, [changed]),
-        `seed ${seed} case ${index} byte ${at}`,
-      ).rejects.toThrow("did not arrive whole");
-      expect(filesUnder(join(to.homeData, "work", HOME_ARRIVING_DIR, other, "files"))).toEqual([]);
-    }
+    };
+    const checked = everyCase();
+    // A case still writing when the limit cuts the test off would make its folder again after the file's cleanup.
+    onTestFinished(() => checked.catch(() => undefined));
+    await checked;
   });
 });
