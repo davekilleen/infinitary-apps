@@ -385,7 +385,8 @@ describe("the working copies a computer that runs work keeps", () => {
     gitStops({
       initialize: ([op]) => op === "init",
       "save origin": ([op, sub]) => op === "remote" && sub === "add",
-      "fetch default": ([op]) => op === "fetch",
+      // The clone's own fetch has a `-c` setting ahead of its name.
+      "fetch default": (args) => args.includes("fetch"),
       "name HEAD": ([op, ref]) => op === "symbolic-ref" && ref === "HEAD",
       "create branch": ([op]) => op === "update-ref",
       "name remote HEAD": ([op, ref]) =>
