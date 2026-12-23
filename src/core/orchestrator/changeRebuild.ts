@@ -81,6 +81,11 @@ export async function declareRebuild(
   // Every read that waits comes first, so the guards below and the writes
   // after them see one record: an approval or a claim recorded meanwhile refuses.
   const checkedOut = await checkedOutBranch(options, read).catch(() => undefined);
+  // On a computer that runs work, the old branch comes home once more while that
+  // computer still marks it the task's: no turn's end brings it after the move, and a
+  // commit only that computer's clone holds goes with the clone when it is removed.
+  // It also lets a bring already on its way land before the mark moves under it.
+  if (read.deviceId) await options.bringBranchHome?.(read.id);
   const landing = located.forge
     ? [await located.forge.defaultBranch().catch(() => undefined)]
     : await localLanding(located.dir, read, repo);

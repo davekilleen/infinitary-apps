@@ -1,0 +1,14 @@
+{
+  "entries": [
+    {
+      "id": "rebuilt-old-branch-comes-home",
+      "kind": "fix",
+      "area": "tasks",
+      "title": "A task rebuilt on another computer keeps its old branch's last commit",
+      "body": "When a task rebuilds on a new branch, your first mate asks the computer running it for the old branch's newest commit before moving on. Before, that commit could stay only on the other computer and be lost if the computer was removed.",
+      "noPicture": "Nothing on screen changes: the old branch in the project's folder now holds its last commit.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

@@ -153,7 +153,7 @@ describe("a placed task whose builder rebuilt its work on a new branch", () => {
     expect(await git(clone, ["rev-parse", `refs/heads/${old}`])).toBe(oldTip);
   });
 
-  it("in a project that merges in batches, confirms its story on the rebuilt branch, brings it home and keeps it the task's when the task moves to this Mac", async () => {
+  it("in a project that merges in batches, confirms its story on the rebuilt branch, brings it home with the old branch's newest commit and keeps it the task's when the task moves to this Mac", async () => {
     // INF-10458's own setup: a GitHub project whose approved changes merge in batches,
     // its task on a computer that runs work. Git reaches the GitHub address at the test's
     // own bare repository, through git's environment config, on both sides.
@@ -247,10 +247,9 @@ describe("a placed task whose builder rebuilt its work on a new branch", () => {
     expect(home.tasks.get("t-rbb")?.branch).toBe(REBUILT);
     expect(home.tasks.changeFor("t-rbb")?.head.branch).toBe(REBUILT);
     expect(home.tasks.get("t-rbb")?.delivery?.headSha).toBe(tip);
-    // The turn's end brought the rebuilt branch home under its own name, and the old one
-    // home holds stays as its first turn's end brought it.
     await expect.poll(() => git(project.home, ["rev-parse", `refs/heads/${REBUILT}`])).toBe(tip);
-    expect(await git(project.home, ["rev-parse", `refs/heads/${old}`])).toBe(project.main);
+    // The later commit misses the first copy and the turn's end now copies the rebuilt branch.
+    expect(await git(project.home, ["rev-parse", `refs/heads/${old}`])).toBe(oldTip);
 
     // The task moves to this Mac: its copy here has the rebuilt branch checked out at its
     // tip, the task's branch stays the rebuilt one, and the old branch is not deleted.
