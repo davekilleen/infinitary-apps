@@ -17,7 +17,8 @@ fakeCrewTimersEachTest();
 // A spy keeps the supervisor it wraps until it is restored (docs/test-cohorts.md).
 afterEach(() => vi.restoreAllMocks());
 
-const DAY = 24 * 60 * 60 * 1000;
+const HOUR = 60 * 60 * 1000;
+const DAY = 24 * HOUR;
 const OPUS = { provider: CLAUDE_PROVIDER_ID, id: "claude-opus-5-5" };
 const SPENT = { id: "acct_max", label: "alex@example.com" };
 const ROOMY = { id: "acct_pro", label: "alex+pro@example.com" };
@@ -222,4 +223,32 @@ describe("the move by itself of a task whose Claude account ran out", () => {
       expect(world.movedLines()).toHaveLength(1);
     },
   );
+
+  // The wait is the one a background job gets everywhere: it counts for two
+  // hours and no longer (`JOB_BOUND_MS`; docs/report-sort.md, "A bound on
+  // background jobs as proof of life"), so a command that never ends cannot
+  // keep a task on a spent account.
+  it("moves a task whose background command still runs past the bound a job counts for", async () => {
+    const world = await idleTask();
+    world.crewmate.emit({
+      type: "background_work_changed",
+      count: 1,
+      tasks: [{ id: "bw7srv2kq", description: "Serve the checkout page" }],
+    });
+
+    world.runOut();
+    world.tick();
+    await world.movesEnded();
+
+    expect(world.crewmate.dispose).not.toHaveBeenCalled();
+    expect(world.account()).toBe(SPENT.id);
+
+    vi.setSystemTime(Date.now() + 3 * HOUR);
+    world.tick();
+    await world.movesEnded();
+
+    expect(world.crewmate.dispose).toHaveBeenCalledTimes(1);
+    expect(world.account()).toBe(ROOMY.id);
+    expect(world.movedLines()).toHaveLength(1);
+  });
 });

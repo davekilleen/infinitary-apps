@@ -13,12 +13,14 @@ import type { Said } from "@shared/i18n/said";
  * nothing moves back after a reset.
  *
  * A task mid-turn, or mid-move, is tried again at the next sync, so it
- * moves once its turn ends. So is a task whose commands still run: the
- * move ends its client, and with it every command the client runs and the
- * place a waiting one holds in a line, and nobody asked for this move, so
- * it waits for them (`runsCommands`). A task with no allowed account to go
- * to waits, and the switch card (`ClaudeAccountCards`) offers only an
- * account its project allows.
+ * moves once its turn ends. So is a task with a background job inside its
+ * bound: the move ends its client, and with it every command the client
+ * runs and the place a waiting one holds in a line, and nobody asked for
+ * this move, so it waits for them (`jobInBound`). Past the bound a job
+ * holds nothing, so a command that never ends cannot keep a task on a
+ * spent account. A task with no allowed account to go to waits, and the
+ * switch card (`ClaudeAccountCards`) offers only an account its project
+ * allows.
  */
 export type ClaudeRunoutMovesOptions = {
   /** The Claude accounts of one place: this Mac's, or each computer's that runs work by its key. */
@@ -34,11 +36,11 @@ export type ClaudeRunoutMovesOptions = {
   /** The allowed account the task would move to (`claudeRunOutTarget`). */
   target: (taskId: string, fromAccountId: string) => string | undefined;
   /**
-   * Whether commands the task started still run
-   * (`ComputerMoveEligibility.runsCommands`): its client's background work,
-   * a job in the app's runner, or a run in its computer's heavy-run line.
+   * Whether a background job of the task runs inside its bound
+   * (`IdleLadder.jobInBound`): its client's background work, a job in the
+   * app's runner, or a run in its computer's heavy-run line.
    */
-  runsCommands: (taskId: string) => boolean;
+  jobInBound: (taskId: string) => boolean;
   /**
    * The move itself (`TaskMoves.switchAccount`): it refuses a task mid-turn
    * or already moving, and writes the task's timeline and feed line.
@@ -69,7 +71,7 @@ export class ClaudeRunoutMoves {
       if (!account.enabled || !this.options.spent(account.id)) continue;
       for (const task of this.options.tasksOn(account.id)) {
         if (this.inFlight.has(task.id)) continue;
-        if (this.options.runsCommands(task.id)) continue;
+        if (this.options.jobInBound(task.id)) continue;
         const to = this.options.target(task.id, account.id);
         if (!to) continue;
         this.inFlight.add(task.id);

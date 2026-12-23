@@ -95,9 +95,9 @@ export type ClaudeDisconnect = { label: string; moving: string[]; remaining: str
  * `ClaudeRunoutMoves` for the home and for each computer that runs work,
  * each read through the computer port and synced each tick and when a
  * task changes: work on a spent Claude account moves by itself between
- * turns, once the commands it started have ended, to another account of the
- * same computer its project may use, and only work that cannot is offered
- * on the switch card. A computer that has said nothing
+ * turns, once no background job of its own runs inside its bound, to another
+ * account of the same computer its project may use, and only work that
+ * cannot is offered on the switch card. A computer that has said nothing
  * of its sign-ins yet keeps what it had; one the home let go takes its
  * cards with it. A failed sync is logged, never thrown, so a card that
  * cannot be raised never stops the tick or the sign-in that asked for it.
@@ -127,10 +127,10 @@ export function startClaudeAccountCards(deps: {
   /** A move that threw, said on the task with the account it could not leave. */
   couldNotMove: (taskId: string, fromLabel: string, error: unknown) => void;
   /**
-   * Whether commands a task started still run
-   * (`ComputerMoveEligibility.runsCommands`); absent, no task runs any.
+   * Whether a background job of a task runs inside its bound
+   * (`IdleLadder.jobInBound`); absent, no task runs any.
    */
-  runsCommands?: (taskId: string) => boolean;
+  jobInBound?: (taskId: string) => boolean;
   cards: ClaudeAccountCardsOptions["cards"];
   offerAnswers?: ClaudeAccountCardsOptions["offerAnswers"];
   ticker: Pick<Ticker, "register">;
@@ -188,7 +188,7 @@ export function startClaudeAccountCards(deps: {
       spent: (key) => account(key)?.spent === true,
       tasksOn: startedOn,
       target,
-      runsCommands: (taskId) => deps.runsCommands?.(taskId) === true,
+      jobInBound: (taskId) => deps.jobInBound?.(taskId) === true,
       move: deps.switchAccount,
       failed: deps.couldNotMove,
     });

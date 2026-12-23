@@ -31,12 +31,12 @@ export const CONTRACT_DEPENDENCIES: ReadonlyArray<ContractDependency> = [
       "src/core/orchestrator/taskMoves.computerUnavailable.test.ts",
     ],
   },
-  // The wait of a move off a spent account for the task's running commands, and the fact it
+  // The wait of a move off a spent account for the task's background jobs, and the bound it
   // reads: their test drives both through the home's cards host, three imports away.
   {
     owns: (path) =>
       path === "src/core/accounts/claudeRunoutMoves.ts" ||
-      path === "src/core/orchestrator/computerMoveEligibility.ts",
+      path === "src/core/orchestrator/idleLadder.ts",
     readers: ["src/core/accounts/claudeRunoutMoves.commands.test.ts"],
   },
   // These Settings owners sit an extra import behind the built-in panel registration.

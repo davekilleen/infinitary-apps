@@ -198,6 +198,14 @@ export class CrewSupervisor {
   boundAccount(taskId: string): string | undefined {
     return this.ladder.accountOf(taskId);
   }
+  /**
+   * Whether a background job of the task runs inside its bound
+   * (`IdleLadder.jobInBound`): what a move the host starts by itself waits
+   * for (`ClaudeRunoutMoves`), since the move ends the job.
+   */
+  jobInBound(taskId: string): boolean {
+    return this.ladder.jobInBound(taskId, this.now());
+  }
 
   /** The idle ladder and the holds: the witnesses, the gate, the caps and the ready sweep. */
   private readonly ladder: IdleLadder;
