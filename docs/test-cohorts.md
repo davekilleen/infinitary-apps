@@ -161,6 +161,7 @@ A file whose slowest test fits the 5 s default under the rule carries none.
 | `src/core/tasks/firstTag.integration.test.ts` | real git: throwaway projects with tags, some with a local origin, at the run's own priority | 5 s default (Mac slowest case 0.66 s) |
 | `src/core/workspace/gitCleanup.integration.test.ts` | real git: throwaway projects fetched until git's cleanup is due, and git's own trace of the programs it started, at the run's own priority | 5 s default (Mac slowest case 0.81 s) |
 | `src/core/workspace/gitFetchLocks.integration.test.ts` | real git: throwaway clones fetched through the app's own git past an empty lock beside a branch, at the run's own priority | 5 s default (Mac slowest case 0.33 s) |
+| `src/core/workspace/gitProcess.integration.test.ts` | real git that ends while the test holds its own main thread busy for half a second, at the run's own priority | 5 s default (Linux 0.53 s, the half second included) |
 | `src/core/workspace/projectTags.integration.test.ts` | real git: throwaway folders, a clone and a shallow clone, whose ancestry answers a tag look keeps, at the run's own priority | 5 s default (Mac slowest case 0.19 s) |
 | `src/core/workspace/projectTags.bounded.test.ts` | real git: one throwaway folder holding every history of up to four commits, asked 400 times which commits hold each one, at the run's own priority | 25 s for its one case (Mac 4.3 s) |
 | `src/core/forge/contributionCredit.bounded.test.ts` | real git: one throwaway folder holding every branch of up to three own commits and a merge, read 510 times for whom its own commits credit, eight at a time, at the run's own priority | 15 s for its one case (Mac 2.1 s) |
@@ -586,7 +587,7 @@ A file whose slowest test fits the 5 s default under the rule carries none.
 | `src/core/hostEnv.gitSignIn.test.ts` | real git, openssl, a local HTTPS host | 5 s default |
 | `src/core/forge/gitEndpoint/gitEndpoint.integration.test.ts` | real git and Git LFS, each git on the computer, through the app's git endpoint to `git http-backend` and a Git LFS stand-in on local ports | 15 s (Mac fastest 2.4 s, the Git LFS case with the key every child carries) |
 | `src/core/workspace/repoRegistry.test.ts` | real git, at the run's own priority | 5 s default |
-| `src/core/workspace/commitName.test.ts` | real git, at the run's own priority | 5 s default |
+| `src/core/workspace/commitName.test.ts` | real git, at the run's own priority; one case opens 53 sessions at once, two reads each, and one reads settings through a named pipe nothing writes to | 10 s on the 53-session case (Linux 2.0 s on a loaded host), 5 s default for the rest |
 | `src/core/workspace/projectContributions.test.ts` | disposable upstream and fork repositories, real fetch and branch pushes at the run's own priority | 15 s (Linux batch fastest of six runs 2.4 s, a prepared task kept on a detached checkout) |
 | `src/core/forge/signIns.test.ts` | the app's git sign-in helper script | 5 s default |
 | `src/core/pi/personalizeTool.test.ts` | real git | 5 s default |

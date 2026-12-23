@@ -281,7 +281,7 @@ describe("a crewmate session's commit name", () => {
           value: { name: "Lab Example", email: "lab@example.invalid" },
         })),
       );
-    });
+    }, 10_000);
 
     it("tries a git that never answers three times, then fails the open under no other name", async () => {
       const pipe = join(home, "never-written");

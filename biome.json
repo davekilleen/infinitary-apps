@@ -740,6 +740,7 @@
         "!src/core/workspace/git.test.ts",
         "!src/core/workspace/gitCleanup.integration.test.ts",
         "!src/core/workspace/gitFetchLocks.integration.test.ts",
+        "!src/core/workspace/gitProcess.integration.test.ts",
         "!src/core/workspace/projectTags.integration.test.ts",
         "!src/core/workspace/projectTags.bounded.test.ts",
         "!src/core/forge/contributionCredit.bounded.test.ts",
