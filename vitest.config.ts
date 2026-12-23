@@ -39,8 +39,16 @@ function integrationTests(): string[] {
 const integration = integrationTests();
 
 // The catalogs' compiled modules are built, never committed (docs/i18n.md,
-// "The catalog"): the tests read the ones the catalogs make now.
-writeCompiledMessages(__dirname);
+// "The catalog"): the tests read the ones the catalogs make now. Vitest loads
+// this file for the run and again, as a fresh module, for each project below
+// that extends it, so the process, not this module, remembers the write: every
+// load compiling every language was half the processor time of a one-file run.
+const messagesWritten = Symbol.for("infinitary.compiledMessagesWritten");
+const runner = globalThis as { [messagesWritten]?: true };
+if (!runner[messagesWritten]) {
+  writeCompiledMessages(__dirname);
+  runner[messagesWritten] = true;
+}
 
 // The probes (docs/test-cohorts.md, "Probes"): integration files that can fail
 // with no code change. They stay on the integration list, so the unit fence
@@ -276,6 +284,9 @@ const isolatedUnit = [
   // Its Photos readiness checks replace child_process.spawn with an owned stream.
   "tests/phone-photos.test.ts",
   "tests/phone-logs.test.ts",
+  // Its compiler mock must reach vitest.config.ts, which a shared worker may
+  // already hold unmocked through another file's import.
+  "tests/vitest-config-messages.test.ts",
   // Each loads electron-builder code (its config loader and file matchers,
   // its icon converter) whose builder-util installs source-map-support for the
   // whole process; every later stack in a shared worker then names compiled

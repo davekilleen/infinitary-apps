@@ -3,7 +3,7 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { delimiter, dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { promisify } from "node:util";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 import {
   checkChangedLanes,
   checkChangedNeeds,
@@ -52,13 +52,13 @@ import { scratchDir } from "./helpers/scratchDirs";
 // for ended groups on it; the budget covers those boundaries and the channel's start.
 vi.setConfig({ testTimeout: 25_000 });
 /**
- * The local vitest run starts a whole vitest from cold inside those
- * boundaries - the repository's config, its global setup and a worker - so it
- * has its own budget: five times its fastest run on the Linux check, 17.8 s
- * (docs/test-cohorts.md, "Budgets"). Beside the integration group's other
- * workers that start outgrows the file's budget.
+ * A local vitest run starts a whole vitest from cold inside those boundaries -
+ * the repository's config, its global setup and a worker - and a direct one
+ * starts it twice, once to size its place and once inside it, so these cases
+ * have their own budget: five times the slower case's fastest run on the Linux
+ * check (docs/test-cohorts.md, "Budgets").
  */
-const COLD_VITEST_BUDGET_MS = 90_000;
+const COLD_VITEST_BUDGET_MS = 250_000;
 
 // The ordinary-use Mac reading recorded by SCR-380 (src/core/placed/loadLine.integration.test.ts).
 const reading: ResourceObservation = {
@@ -432,6 +432,26 @@ function waitingProcess(pid: number): { waiter: boolean; esbuild: boolean } {
   };
 }
 
+/**
+ * A whole vitest run over one small file, from the repository's own config. It
+ * is stopped, and its programs waited for, however its test ends: at the time
+ * limit the test is still waiting for the run, so a `finally` there never runs,
+ * and a run going on writes into folders the file's cleanup already removed.
+ */
+function coldVitest(script: string[], shellEnv: NodeJS.ProcessEnv) {
+  const env: NodeJS.ProcessEnv = {
+    ...shellEnv,
+    TMPDIR: scratchDir("infinitary-heavy-vitest-tmp-"),
+  };
+  delete env.INFINITARY_UNIT_TEMP_ROOT_OWNED;
+  const run = start(process.execPath, [...script, "tests/job-cores.test.ts"], env);
+  onTestFinished(async () => {
+    run.child.kill("SIGKILL");
+    await run.exited;
+  });
+  return run;
+}
+
 describe("repo checks and local Vitest runs in this computer's load line", () => {
   // INF-16200: check:changed asked 2048 MiB for one lane while a full check of a 4-file change measured 3557 MiB,
   // so the line admitted other runs into memory the check already used; pnpm typecheck asked the same 2048 MiB.
@@ -725,32 +745,22 @@ describe("repo checks and local Vitest runs in this computer's load line", () =>
   }, async () => {
     const { line, shell, runs } = await computerLine();
     const needs = vitestRunNeeds(1).needs;
-    const env: NodeJS.ProcessEnv = {
-      ...shell("vitest-one"),
-      TMPDIR: scratchDir("infinitary-heavy-vitest-tmp-"),
-    };
-    delete env.INFINITARY_UNIT_TEMP_ROOT_OWNED;
-    const run = start(
-      process.execPath,
-      [join(repoRoot, "node_modules", "vitest", "vitest.mjs"), "run", "tests/job-cores.test.ts"],
-      env,
+    const run = coldVitest(
+      [join(repoRoot, "node_modules", "vitest", "vitest.mjs"), "run"],
+      shell("vitest-one"),
     );
-    try {
-      await expect
-        .poll(runs)
-        .toEqual([{ taskId: "vitest-one", state: "waiting", demand: declared("vitest", needs) }]);
-      // INF-16298: waiting, the run holds no Vitest runner or esbuild service, only the bare waiter.
-      await expect
-        .poll(() => waitingProcess(run.child.pid as number))
-        .toEqual({ waiter: true, esbuild: false });
-      line.observe(reading, null);
-      expect(await run.exited).toBe(0);
-      await expect.poll(runs).toEqual([]);
-      expect(run.output()).toContain(heavyRunWords.asking("vitest", needs));
-      expect(run.output()).toContain(heavyRunWords.admitted("vitest", needs));
-    } finally {
-      run.child.kill("SIGKILL");
-    }
+    await expect
+      .poll(runs)
+      .toEqual([{ taskId: "vitest-one", state: "waiting", demand: declared("vitest", needs) }]);
+    // INF-16298: waiting, the run holds no Vitest runner or esbuild service, only the bare waiter.
+    await expect
+      .poll(() => waitingProcess(run.child.pid as number))
+      .toEqual({ waiter: true, esbuild: false });
+    line.observe(reading, null);
+    expect(await run.exited).toBe(0);
+    await expect.poll(runs).toEqual([]);
+    expect(run.output()).toContain(heavyRunWords.asking("vitest", needs));
+    expect(run.output()).toContain(heavyRunWords.admitted("vitest", needs));
   });
 
   // INF-11500: a self-placing run held its place with a group that ran only `cat`, so the line
@@ -835,11 +845,6 @@ console.log("ran with", selection.length);
   }, async () => {
     const { line, shell, runs } = await computerLine();
     const needs = vitestRunNeeds(1).needs;
-    const env: NodeJS.ProcessEnv = {
-      ...shell("pnpm-test"),
-      TMPDIR: scratchDir("infinitary-heavy-vitest-tmp-"),
-    };
-    delete env.INFINITARY_UNIT_TEMP_ROOT_OWNED;
     const vitestIn = (group: number) =>
       processTable().some(
         (row) =>
@@ -847,38 +852,30 @@ console.log("ran with", selection.length);
           row.command.startsWith(`${process.execPath} `) &&
           row.command.includes("vitest.mjs run"),
       );
-    const run = start(
-      process.execPath,
-      [join(repoRoot, "scripts", "vitest-run.ts"), "tests/job-cores.test.ts"],
-      env,
-    );
-    try {
-      await expect
-        .poll(runs)
-        .toEqual([{ taskId: "pnpm-test", state: "waiting", demand: declared("vitest", needs) }]);
-      const [waiting] = line.forTask("pnpm-test").groups();
-      // Waiting, the run holds no Vitest: its group has only the waiting wrapper.
-      expect(vitestIn(waiting?.pid as number)).toBe(false);
-      expect(run.output()).toContain(heavyRunWords.asking("vitest", needs));
-      line.observe(reading, null);
-      let seen = false;
-      await expect
-        .poll(
-          () => {
-            const [held] = line.forTask("pnpm-test").groups();
-            seen ||= held !== undefined && vitestIn(held.pid);
-            return seen || runs().length === 0;
-          },
-          { interval: 50 },
-        )
-        .toBe(true);
-      expect(await run.exited).toBe(0);
-      expect(seen).toBe(true);
-      await expect.poll(runs).toEqual([]);
-      expect(run.output()).toContain(heavyRunWords.admitted("vitest", needs));
-    } finally {
-      run.child.kill("SIGKILL");
-    }
+    const run = coldVitest([join(repoRoot, "scripts", "vitest-run.ts")], shell("pnpm-test"));
+    await expect
+      .poll(runs)
+      .toEqual([{ taskId: "pnpm-test", state: "waiting", demand: declared("vitest", needs) }]);
+    const [waiting] = line.forTask("pnpm-test").groups();
+    // Waiting, the run holds no Vitest: its group has only the waiting wrapper.
+    expect(vitestIn(waiting?.pid as number)).toBe(false);
+    expect(run.output()).toContain(heavyRunWords.asking("vitest", needs));
+    line.observe(reading, null);
+    let seen = false;
+    await expect
+      .poll(
+        () => {
+          const [held] = line.forTask("pnpm-test").groups();
+          seen ||= held !== undefined && vitestIn(held.pid);
+          return seen || runs().length === 0;
+        },
+        { interval: 50 },
+      )
+      .toBe(true);
+    expect(await run.exited).toBe(0);
+    expect(seen).toBe(true);
+    await expect.poll(runs).toEqual([]);
+    expect(run.output()).toContain(heavyRunWords.admitted("vitest", needs));
   });
 
   it("pnpm test sizes its place from the test files its arguments name", () => {
