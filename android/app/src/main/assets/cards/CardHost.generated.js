@@ -320918,8 +320918,7 @@ ${startersHtml()}`;
     /**
      * Whether `models` is the account's own list from a successful read there,
      * or the list of a provider whose accounts have no list of their own to
-     * read (`listRead`): only such a list says a model left (docs/model-lists.md),
-     * or that the account lacks one a sibling's names (docs/quota.md).
+     * read (`listRead`): only such a list says a model left (docs/model-lists.md).
      * Absent from a computer older than `reported-list-reads`, whose lists
      * never say a model left.
      */
