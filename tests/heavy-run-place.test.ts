@@ -58,7 +58,7 @@ vi.setConfig({ testTimeout: 25_000 });
  * have their own budget: five times the slower case's fastest run on the Linux
  * check (docs/test-cohorts.md, "Budgets").
  */
-const COLD_VITEST_BUDGET_MS = 250_000;
+const COLD_VITEST_BUDGET_MS = 200_000;
 
 // The ordinary-use Mac reading recorded by SCR-380 (src/core/placed/loadLine.integration.test.ts).
 const reading: ResourceObservation = {

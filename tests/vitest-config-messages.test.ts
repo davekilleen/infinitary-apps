@@ -2,9 +2,9 @@ import { afterEach, expect, it, vi } from "vitest";
 
 /**
  * Vitest loads vitest.config.ts for the run and again, as a fresh module, for
- * each project that extends it. Each load compiled every language's catalog, so
- * one run did that work seven times over, which was half the processor time of
- * a one-file run and took a cold run past its time limit on a busy computer.
+ * each project that extends it. A config that compiles every language's catalog
+ * on each load doubles the processor time of a one-file run, which takes a cold
+ * run past its time limit on a busy computer.
  * Fixture: the real config loaded again and again in one process, its compiler
  * counted. Failure: a load after the first that compiles the catalogs again.
  */

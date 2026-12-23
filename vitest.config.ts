@@ -41,8 +41,8 @@ const integration = integrationTests();
 // The catalogs' compiled modules are built, never committed (docs/i18n.md,
 // "The catalog"): the tests read the ones the catalogs make now. Vitest loads
 // this file for the run and again, as a fresh module, for each project below
-// that extends it, so the process, not this module, remembers the write: every
-// load compiling every language was half the processor time of a one-file run.
+// that extends it, so the process, not this module, remembers the write:
+// compiling every language on each load takes as long again as a one-file run.
 const messagesWritten = Symbol.for("infinitary.compiledMessagesWritten");
 const runner = globalThis as { [messagesWritten]?: true };
 if (!runner[messagesWritten]) {
