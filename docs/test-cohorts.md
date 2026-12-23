@@ -587,7 +587,7 @@ A file whose slowest test fits the 5 s default under the rule carries none.
 | `src/core/hostEnv.gitSignIn.test.ts` | real git, openssl, a local HTTPS host | 5 s default |
 | `src/core/forge/gitEndpoint/gitEndpoint.integration.test.ts` | real git and Git LFS, each git on the computer, through the app's git endpoint to `git http-backend` and a Git LFS stand-in on local ports | 15 s (Mac fastest 2.4 s, the Git LFS case with the key every child carries) |
 | `src/core/workspace/repoRegistry.test.ts` | real git, at the run's own priority | 5 s default |
-| `src/core/workspace/commitName.test.ts` | real git, at the run's own priority; one case opens 53 sessions at once, two reads each, and one reads settings through a named pipe nothing writes to | 10 s on the 53-session case (Linux 2.0 s on a loaded host), 5 s default for the rest |
+| `src/core/workspace/commitName.test.ts` | real git, at the run's own priority; one case opens 53 sessions at once, two reads each, and one reads settings through a named pipe nothing writes to | 5 s default (Linux fastest 0.91 s, the 53-session case on a loaded host) |
 | `src/core/workspace/projectContributions.test.ts` | disposable upstream and fork repositories, real fetch and branch pushes at the run's own priority | 15 s (Linux batch fastest of six runs 2.4 s, a prepared task kept on a detached checkout) |
 | `src/core/forge/signIns.test.ts` | the app's git sign-in helper script | 5 s default |
 | `src/core/pi/personalizeTool.test.ts` | real git | 5 s default |
