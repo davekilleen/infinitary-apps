@@ -90,7 +90,8 @@ function gitError(cmd: string, end: ProgramEnd, why: Error | undefined): Error |
     });
   else if (stopped) error ??= why;
   if (!error) {
-    if (code === 0 && signal === null) return undefined;
+    // A stop cuts the output pipes, even when Git handles the signal and exits successfully.
+    if (!stopped && code === 0 && signal === null) return undefined;
     error = Object.assign(new Error(`Command failed: ${cmd}\n${stderr}`), {
       code,
       killed: stopped,
