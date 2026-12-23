@@ -1,0 +1,17 @@
+{
+  "entries": [
+    {
+      "id": "many-conversations-reopen-at-once",
+      "kind": "fix",
+      "area": "crewmates",
+      "title": "Many tasks can reopen their conversations at once on a busy computer",
+      "body": "When dozens of tasks reopened their conversations in the same moment, as when a Claude account ran out of allowance and its tasks moved to another account by themselves, each could fail with \"The operation was aborted\" and stay closed until something woke it again. Each conversation now reopens, however many reopen with it.",
+      "noPicture": "No view changes: a task's timeline no longer gets the note that its move failed, and its conversation reopens as it does when it reopens alone.",
+      "noDocsSite": "No page covers how long a conversation takes to reopen or what happens when many reopen together.",
+      "provenance": {
+        "origin": "change"
+      }
+    }
+  ],
+  "exclusions": []
+}

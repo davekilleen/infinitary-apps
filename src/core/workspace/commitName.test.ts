@@ -1,11 +1,16 @@
 import { execFileSync, spawnSync } from "node:child_process";
-import { writeFileSync } from "node:fs";
+import { appendFileSync, closeSync, constants, openSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { commitIdentityRevision, ForgeSignInStore } from "../forge/signIns";
 import { hostEnv, withTaskShell } from "../hostEnv";
-import { resolveCommitName, sessionCommitName, withCommitName } from "./commitName";
+import {
+  RESOLVE_TIMEOUT_MS,
+  resolveCommitName,
+  sessionCommitName,
+  withCommitName,
+} from "./commitName";
 
 // This file chains real git and is not about the utility-QoS clamp, so what
 // the product spawns runs at this run's own priority (tests/helpers/unclampedQos.ts).
@@ -218,5 +223,105 @@ describe("a crewmate session's commit name", () => {
     expect(await commitWithStandIn()).toBe(
       "Infinitary <infinitary@localhost> | Infinitary <infinitary@localhost>",
     );
+  });
+
+  /**
+   * The ask this serves: when many tasks reopen their conversations at once,
+   * as when a Claude account runs out, each reopen succeeds or is tried
+   * again, instead of failing when its git reads pass one shared limit. Git
+   * and its settings are real; the limit's clock is the test's.
+   */
+  describe("on a busy computer", () => {
+    let store: ForgeSignInStore;
+
+    beforeEach(() => {
+      const run = (...args: string[]) => execFileSync("git", ["-C", repo, ...args]);
+      run("config", "user.name", "Repository Example");
+      run("config", "user.email", "repo@example.invalid");
+      // The task's branch pushes to another host than origin, so a read taken
+      // as saying nothing would name origin's connection or the repository.
+      run("remote", "add", "origin", "https://github.com/example/project.git");
+      run("remote", "add", "task", "git@gitlab.com:example/project.git");
+      run("config", "branch.main.remote", "task");
+      store = new ForgeSignInStore(join(home, "forges"));
+      const record = { token: "fixture", scopes: [], createdAt: 1, login: null };
+      for (const [host, label] of [
+        ["github.com", "Hub"],
+        ["gitlab.com", "Lab"],
+      ] as const) {
+        store.write(host, record);
+        store.setCommitIdentity(
+          host,
+          { name: `${label} Example`, email: `${label.toLowerCase()}@example.invalid` },
+          commitIdentityRevision(record),
+        );
+      }
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    // 53 is how many conversations reopened in the same minute when the ask
+    // was filed, and every one failed.
+    it("names every one of 53 conversations opening at once, though the limit's time passes before most of their reads start", async () => {
+      const opens = Array.from({ length: 53 }, () =>
+        sessionCommitName(repo, { branch: "main" }, (host) => ({
+          commitsAs: store.commitIdentity(host),
+          account: store.accountAddress(host),
+        })),
+      );
+      vi.advanceTimersByTime(RESOLVE_TIMEOUT_MS);
+
+      // Every open is waited for, so a failing one leaves no read running into the next test.
+      expect(await Promise.allSettled(opens)).toEqual(
+        Array.from({ length: 53 }, () => ({
+          status: "fulfilled",
+          value: { name: "Lab Example", email: "lab@example.invalid" },
+        })),
+      );
+    });
+
+    it("tries a git that never answers three times, then fails the open under no other name", async () => {
+      const pipe = join(home, "never-written");
+      execFileSync("mkfifo", [pipe]);
+      let hangs = false;
+      let ended = false;
+      const open = sessionCommitName(repo, { branch: "main" }, () => {
+        // From here git reads this repository's settings through a named pipe
+        // nothing writes to, so the read of Git's saved name, the one read
+        // left, waits until its limit stops it.
+        appendFileSync(join(repo, ".git", "config"), `[include]\n\tpath = ${pipe}\n`);
+        hangs = true;
+        // The name that would stand in if a stopped read were taken as "none saved".
+        return {
+          commitsAs: null,
+          account: { name: "The Octocat", email: "octocat@users.noreply.example.invalid" },
+        };
+      }).finally(() => {
+        ended = true;
+      });
+      open.catch(() => {});
+      let stopped = 0;
+      try {
+        for (;;) {
+          while (!ended && !(hangs && vi.getTimerCount() > 0))
+            await new Promise((resolve) => setImmediate(resolve));
+          // Ten is past any number of tries, so a read that never gives up ends here.
+          if (ended || stopped === 10) break;
+          stopped++;
+          vi.advanceTimersByTime(RESOLVE_TIMEOUT_MS);
+        }
+      } finally {
+        // A writer lets go any git a failure here left waiting on the pipe.
+        closeSync(openSync(pipe, constants.O_RDWR | constants.O_NONBLOCK));
+      }
+
+      expect(stopped).toBe(3);
+      await expect(open).rejects.toThrow(
+        "Git did not answer in time while reading this task's commit name.",
+      );
+    });
   });
 });

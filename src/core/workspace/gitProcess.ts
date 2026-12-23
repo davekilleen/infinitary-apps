@@ -77,7 +77,10 @@ export function runGitProcess(
       signal?.removeEventListener("abort", onAbort);
       const stdout = Buffer.concat(output.stdout).toString("utf8");
       const stderr = Buffer.concat(output.stderr).toString("utf8");
-      if (!failure && code === 0 && ended === null) {
+      // The time limit's stop cut its output off, so a git it stopped is never
+      // an answer: one that had ended cleanly before a busy main thread
+      // reached its limit would otherwise read as saying nothing.
+      if (!failure && !killed && code === 0 && ended === null) {
         resolve(stdout);
         return;
       }

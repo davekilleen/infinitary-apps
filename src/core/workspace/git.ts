@@ -384,11 +384,11 @@ export async function configValues(
   repo: string,
   scope: string[],
   key: string,
-  signal?: AbortSignal,
+  timeoutMs?: number,
 ): Promise<string[]> {
   const data = await git(repo, ["config", ...scope, "--null", "--get-all", key], {
     trim: false,
-    ...(signal ? { signal } : {}),
+    ...(timeoutMs ? { timeoutMs } : {}),
   }).catch((error: unknown) => {
     if (
       error instanceof Error &&
