@@ -27,6 +27,8 @@ const NEWER = "claude-opus-9-1";
 const ROWS: ClaudeModelRow[] = [
   { value: "opus", resolvedModel: "claude-opus-5-5", displayName: "Opus 5.5" },
   { value: "haiku", resolvedModel: "claude-haiku-5-5", displayName: "Haiku 5.5" },
+  // A row under its own id: an answer of aliases only is refused as the built-in picker's.
+  { value: "claude-opus-4-8", resolvedModel: "claude-opus-4-8", displayName: "Opus 4.8" },
 ];
 const NEWER_ROWS: ClaudeModelRow[] = [
   { value: NEWER, resolvedModel: NEWER, displayName: "Opus 9.1" },
@@ -129,6 +131,7 @@ async function heldWhileRead(roomyRows: ClaudeModelRow[]) {
     readAgain: async () => {
       release();
       await served.retryDeferred();
+      expect(served.read(roomy)).toBeDefined();
       report = await sayAgain();
     },
   };
