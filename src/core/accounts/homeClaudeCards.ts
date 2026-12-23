@@ -34,7 +34,7 @@ export function startHomeClaudeCards({
   boundAccount: Deps["boundAccount"];
   waitsToRun: Deps["waitsToRun"];
   router: Pick<Router, "servedChoice">;
-  supervisor: Pick<CrewSupervisor, "moves" | "cards" | "jobInBound">;
+  supervisor: Pick<CrewSupervisor, "moves" | "cards">;
   ticker: Deps["ticker"];
   broadcastEvent: (event: FmEvent) => void;
   offerAnswers?: Deps["offerAnswers"];
@@ -49,7 +49,7 @@ export function startHomeClaudeCards({
     servedModel: (taskId) => router.servedChoice(taskId)?.model,
     switchAccount: (taskId, accountId, ranOut) =>
       supervisor.moves.switchAccount(taskId, accountId, ranOut),
-    jobInBound: (taskId) => supervisor.jobInBound(taskId),
+    jobInBound: (taskId) => supervisor.moves.jobInBound(taskId),
     couldNotMove: (taskId, from, error) =>
       broadcastEvent({
         type: "firstmate_note",

@@ -136,9 +136,9 @@ function world() {
         switchAccount: async () => {
           throw new Error("no account there with room serves the work's model");
         },
+        // Waiting work runs no background job of its own.
+        jobInBound: () => false,
       },
-      // Waiting work runs no background job of its own.
-      jobInBound: () => false,
       cards: {
         hostCards: {
           raiseHostCard: (card: { id: string; body?: string }) => {

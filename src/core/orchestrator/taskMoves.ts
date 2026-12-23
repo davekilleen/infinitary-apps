@@ -80,6 +80,8 @@ export type TaskMovesHost = {
   clientJobStart(taskId: string): number | undefined;
   /** The background tasks the task's Claude client runs on this Mac now. */
   clientTaskCount(taskId: string): number;
+  /** A background job of the task runs inside its bound (`IdleLadder.jobInBound`). */
+  jobInBound(taskId: string): boolean;
   /** A model by its Settings name. */
   modelName(model: { provider: string; id: string }): string;
   beingUpdated(deviceId: string): boolean;
@@ -787,6 +789,16 @@ export class TaskMoves {
   /** Even with no allowed replacement, the old account's failure is not a request to sign back in. */
   noteDisconnect(taskId: string): void {
     this.host.runtime(taskId)?.turn.noteDisconnect();
+  }
+
+  /**
+   * Whether a background job of the task runs inside its bound
+   * (`IdleLadder.jobInBound`): what a move the host starts by itself waits
+   * for (`ClaudeRunoutMoves`), since letting the conversation go ends the
+   * job. A move the captain's click asks for does not read it.
+   */
+  jobInBound(taskId: string): boolean {
+    return this.host.jobInBound(taskId);
   }
 
   switchAccount(...move: SwitchMove): ReturnType<typeof switchTaskAccount> {
