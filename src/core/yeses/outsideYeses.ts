@@ -30,7 +30,9 @@ import type { TaskService } from "../tasks/taskService";
  *    captain itself, Always allow here, then Allow for this task;
  * 5. a yes of the captain's in words, which the crewmate names, goes where
  *    the write would be kept softly: on the task's own project or through
- *    the github.com sign-in; a yes from the action gate passes none;
+ *    the github.com sign-in, or for an eligible ordinary JSON write to the
+ *    project’s configured GitHub.com rehearsal destination; a yes from the
+ *    action gate passes none;
  * 6. otherwise it asks, and a task's integration call may still be placed
  *    inside a job by the opt-in decision model (`screenCall`).
  *

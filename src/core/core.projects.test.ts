@@ -1,4 +1,4 @@
-import { existsSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Card } from "@shared/cards";
 import type { FmEvent } from "@shared/events";
@@ -1435,19 +1435,33 @@ describe("the core, driven with no Electron in the process", () => {
           outcome: `Set the rehearsal repository for ${repo.name} to ${destination}.`,
         }),
       );
+      const moved = join(realpathSync(userDataDir), "meter-rehearsals-moved");
+      const name = "meter-rehearsals-desktop";
       await git(repo.path, ["remote", "set-url", "origin", replacement]);
+      renameSync(repo.path, moved);
       await expect(
-        core.dispatch("inf:repos:configure", [repo.id, { origin: replacement }]),
-      ).resolves.toMatchObject({ rehearsalRepository: null });
+        core.dispatch("inf:repos:configure", [repo.id, { origin: replacement, path: moved, name }]),
+      ).resolves.toMatchObject({ rehearsalRepository: null, path: moved, name });
+      const details = `Changed ${name}: name to ${name}; folder to ${moved}.`;
+      const outcome = `Changed the source of ${name} to ${replacement} and cleared its rehearsal repository. ${details}`;
       expect(events.at(-1)).toMatchObject({
         type: "repo_configured",
         repoId: repo.id,
-        description: `Changed the source of ${repo.name} to ${replacement} and cleared its rehearsal repository.`,
+        description: outcome,
         said: {
-          m: "settingsProjectsRehearsalClearedForAddress",
-          a: { project: repo.name, origin: replacement },
+          m: "settingsProjectsRehearsalWithDetails",
+          a: {
+            rehearsal: {
+              m: "settingsProjectsRehearsalClearedForAddress",
+              a: { project: name, origin: replacement },
+            },
+            details,
+          },
         },
       });
+      expect(core.services.tasks.list()).toContainEqual(
+        expect.objectContaining({ kind: "operation", repoId: repo.id, outcome }),
+      );
       await expect(save(origin, destination)).rejects.toThrow("GitHub address changed");
       await expect(save(replacement, destination)).resolves.toMatchObject({
         rehearsalRepository: destination,

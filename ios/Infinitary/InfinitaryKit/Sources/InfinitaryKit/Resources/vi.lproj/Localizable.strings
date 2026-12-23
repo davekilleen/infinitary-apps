@@ -6410,11 +6410,13 @@
 "settingsProjectsRehearsal" = "Kho lưu trữ diễn tập";
 "settingsProjectsRehearsalCleared" = "Đã xóa thiết lập kho lưu trữ diễn tập của %1$@.";
 "settingsProjectsRehearsalClearedForAddress" = "Đã đổi nguồn của %2$@ thành %1$@ và xóa thiết lập kho lưu trữ diễn tập.";
+"settingsProjectsRehearsalClearedForLocalAddress" = "Đã giữ %1$@ trên máy tính này và xóa thiết lập kho lưu trữ diễn tập.";
 "settingsProjectsRehearsalDescription" = "Dùng lại phê duyệt hiện có cho kho lưu trữ GitHub này. Để trống để tiếp tục hỏi như bình thường.";
 "settingsProjectsRehearsalEmpty" = "Chưa đặt";
 "settingsProjectsRehearsalInvalid" = "Nhập một kho lưu trữ GitHub khác theo dạng chủ-sở-hữu/kho-lưu-trữ.";
 "settingsProjectsRehearsalSet" = "Đã đặt %2$@ làm kho lưu trữ diễn tập của %1$@.";
 "settingsProjectsRehearsalSourceChanged" = "Địa chỉ GitHub của dự án đã đổi. Hãy mở lại phần cài đặt trước khi lưu.";
+"settingsProjectsRehearsalWithDetails" = "%2$@ %1$@";
 "settingsProjectsRehearsalWriteChanged" = "Nguồn hoặc đích diễn tập đã đổi. Không có gì được gửi.";
 "settingsProjectsRemoveCancel" = "Hủy";
 "settingsProjectsRemoveCheckFailed" = "Không thể kiểm tra dự án này. Vui lòng thử lại.";

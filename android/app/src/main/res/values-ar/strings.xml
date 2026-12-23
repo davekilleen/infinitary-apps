@@ -8405,11 +8405,13 @@
     <string name="settingsProjectsRehearsal">مستودع التجربة</string>
     <string name="settingsProjectsRehearsalCleared">مُسح إعداد مستودع التجربة للمشروع %1$s.</string>
     <string name="settingsProjectsRehearsalClearedForAddress">تغيّر مصدر %2$s إلى %1$s ومُسح إعداد مستودع التجربة.</string>
+    <string name="settingsProjectsRehearsalClearedForLocalAddress">أُبقي %1$s على هذا الكمبيوتر ومُسح إعداد مستودع التجربة.</string>
     <string name="settingsProjectsRehearsalDescription">يُعاد استخدام موافقة حالية لهذا المستودع على GitHub. اترك الحقل فارغًا لمواصلة طلب الموافقة كالمعتاد.</string>
     <string name="settingsProjectsRehearsalEmpty">غير محدد</string>
     <string name="settingsProjectsRehearsalInvalid">أدخل مستودعًا آخر على GitHub بالتنسيق المالك/المستودع.</string>
     <string name="settingsProjectsRehearsalSet">أصبح %2$s مستودع التجربة للمشروع %1$s.</string>
     <string name="settingsProjectsRehearsalSourceChanged">تغيّر عنوان المشروع على GitHub. افتح إعداداته مجددًا قبل الحفظ.</string>
+    <string name="settingsProjectsRehearsalWithDetails">%2$s %1$s</string>
     <string name="settingsProjectsRehearsalWriteChanged">تغيّر مصدر التجربة أو وجهتها. لم يُرسَل شيء.</string>
     <string name="settingsProjectsRemoveCancel">إلغاء</string>
     <string name="settingsProjectsRemoveCheckFailed">تعذّر فحص هذا المشروع. يُرجى المحاولة مجددًا.</string>

@@ -7160,11 +7160,13 @@
     <string name="settingsProjectsRehearsal">演练仓库</string>
     <string name="settingsProjectsRehearsalCleared">已清除 %1$s 的演练仓库设置。</string>
     <string name="settingsProjectsRehearsalClearedForAddress">已将 %2$s 的来源改为 %1$s，并清除演练仓库设置。</string>
+    <string name="settingsProjectsRehearsalClearedForLocalAddress">已将 %1$s 保留在这台电脑上，并清除演练仓库设置。</string>
     <string name="settingsProjectsRehearsalDescription">对此 GitHub 仓库使用已有批准。留空则照常询问。</string>
     <string name="settingsProjectsRehearsalEmpty">未设置</string>
     <string name="settingsProjectsRehearsalInvalid">请按所有者/仓库的格式输入另一个 GitHub 仓库。</string>
     <string name="settingsProjectsRehearsalSet">已将 %1$s 的演练仓库设为 %2$s。</string>
     <string name="settingsProjectsRehearsalSourceChanged">项目的 GitHub 地址已更改。请重新打开项目设置后再保存。</string>
+    <string name="settingsProjectsRehearsalWithDetails">%2$s %1$s</string>
     <string name="settingsProjectsRehearsalWriteChanged">演练的来源或目标已更改。未发送任何内容。</string>
     <string name="settingsProjectsRemoveCancel">取消</string>
     <string name="settingsProjectsRemoveCheckFailed">无法检查这个项目。请重试。</string>

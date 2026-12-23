@@ -6664,11 +6664,13 @@ public enum PhoneMessages {
     public static func `settingsProjectsRehearsal`() -> String { PhoneWords.format("settingsProjectsRehearsal", []) }
     public static func `settingsProjectsRehearsalCleared`(`project`: String) -> String { PhoneWords.format("settingsProjectsRehearsalCleared", [`project`]) }
     public static func `settingsProjectsRehearsalClearedForAddress`(`origin`: String, `project`: String) -> String { PhoneWords.format("settingsProjectsRehearsalClearedForAddress", [`origin`, `project`]) }
+    public static func `settingsProjectsRehearsalClearedForLocalAddress`(`project`: String) -> String { PhoneWords.format("settingsProjectsRehearsalClearedForLocalAddress", [`project`]) }
     public static func `settingsProjectsRehearsalDescription`() -> String { PhoneWords.format("settingsProjectsRehearsalDescription", []) }
     public static func `settingsProjectsRehearsalEmpty`() -> String { PhoneWords.format("settingsProjectsRehearsalEmpty", []) }
     public static func `settingsProjectsRehearsalInvalid`() -> String { PhoneWords.format("settingsProjectsRehearsalInvalid", []) }
     public static func `settingsProjectsRehearsalSet`(`project`: String, `repository`: String) -> String { PhoneWords.format("settingsProjectsRehearsalSet", [`project`, `repository`]) }
     public static func `settingsProjectsRehearsalSourceChanged`() -> String { PhoneWords.format("settingsProjectsRehearsalSourceChanged", []) }
+    public static func `settingsProjectsRehearsalWithDetails`(`details`: String, `rehearsal`: String) -> String { PhoneWords.format("settingsProjectsRehearsalWithDetails", [`details`, `rehearsal`]) }
     public static func `settingsProjectsRehearsalWriteChanged`() -> String { PhoneWords.format("settingsProjectsRehearsalWriteChanged", []) }
     public static func `settingsProjectsRemoveCancel`() -> String { PhoneWords.format("settingsProjectsRemoveCancel", []) }
     public static func `settingsProjectsRemoveCheckFailed`() -> String { PhoneWords.format("settingsProjectsRemoveCheckFailed", []) }
@@ -15073,11 +15075,13 @@ extension PhoneWords {
         "settingsProjectsRehearsal": [],
         "settingsProjectsRehearsalCleared": ["project"],
         "settingsProjectsRehearsalClearedForAddress": ["origin", "project"],
+        "settingsProjectsRehearsalClearedForLocalAddress": ["project"],
         "settingsProjectsRehearsalDescription": [],
         "settingsProjectsRehearsalEmpty": [],
         "settingsProjectsRehearsalInvalid": [],
         "settingsProjectsRehearsalSet": ["project", "repository"],
         "settingsProjectsRehearsalSourceChanged": [],
+        "settingsProjectsRehearsalWithDetails": ["details", "rehearsal"],
         "settingsProjectsRehearsalWriteChanged": [],
         "settingsProjectsRemoveCancel": [],
         "settingsProjectsRemoveCheckFailed": [],

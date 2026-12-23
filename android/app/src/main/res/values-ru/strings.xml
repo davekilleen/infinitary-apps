@@ -7907,11 +7907,13 @@
     <string name="settingsProjectsRehearsal">Репозиторий для репетиций</string>
     <string name="settingsProjectsRehearsalCleared">Настройка репозитория для репетиций проекта %1$s сброшена.</string>
     <string name="settingsProjectsRehearsalClearedForAddress">Источник проекта %2$s изменён на %1$s, а настройка репозитория для репетиций сброшена.</string>
+    <string name="settingsProjectsRehearsalClearedForLocalAddress">Проект %1$s оставлен на этом компьютере, а настройка репозитория для репетиций сброшена.</string>
     <string name="settingsProjectsRehearsalDescription">Использует уже данное разрешение для этого репозитория GitHub. Оставьте поле пустым, чтобы приложение запрашивало разрешение как обычно.</string>
     <string name="settingsProjectsRehearsalEmpty">Не задан</string>
     <string name="settingsProjectsRehearsalInvalid">Укажите другой репозиторий GitHub в формате владелец/репозиторий.</string>
     <string name="settingsProjectsRehearsalSet">Для проекта %1$s задан репозиторий для репетиций %2$s.</string>
     <string name="settingsProjectsRehearsalSourceChanged">Адрес проекта на GitHub изменился. Перед сохранением откройте настройки заново.</string>
+    <string name="settingsProjectsRehearsalWithDetails">%2$s %1$s</string>
     <string name="settingsProjectsRehearsalWriteChanged">Исходный или целевой репозиторий для репетиции изменился. Ничего не отправлено.</string>
     <string name="settingsProjectsRemoveCancel">Отменить</string>
     <string name="settingsProjectsRemoveCheckFailed">Не удалось проверить этот проект. Попробуйте снова.</string>

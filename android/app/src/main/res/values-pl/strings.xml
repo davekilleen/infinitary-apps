@@ -7907,11 +7907,13 @@
     <string name="settingsProjectsRehearsal">Repozytorium próbne</string>
     <string name="settingsProjectsRehearsalCleared">Wyczyszczono ustawienie repozytorium próbnego projektu %1$s.</string>
     <string name="settingsProjectsRehearsalClearedForAddress">Zmieniono źródło projektu %2$s na %1$s i wyczyszczono ustawienie repozytorium próbnego.</string>
+    <string name="settingsProjectsRehearsalClearedForLocalAddress">Projekt %1$s pozostawiono na tym komputerze i wyczyszczono ustawienie repozytorium próbnego.</string>
     <string name="settingsProjectsRehearsalDescription">Używa istniejącej zgody dla tego repozytorium GitHub. Pozostaw puste pole, aby nadal pytać o zgodę jak zwykle.</string>
     <string name="settingsProjectsRehearsalEmpty">Nie ustawiono</string>
     <string name="settingsProjectsRehearsalInvalid">Wpisz inne repozytorium GitHub w formacie właściciel/repozytorium.</string>
     <string name="settingsProjectsRehearsalSet">Ustawiono %2$s jako repozytorium próbne projektu %1$s.</string>
     <string name="settingsProjectsRehearsalSourceChanged">Adres projektu na GitHubie się zmienił. Przed zapisaniem ponownie otwórz jego ustawienia.</string>
+    <string name="settingsProjectsRehearsalWithDetails">%2$s %1$s</string>
     <string name="settingsProjectsRehearsalWriteChanged">Źródło lub cel próby uległy zmianie. Niczego nie wysłano.</string>
     <string name="settingsProjectsRemoveCancel">Anuluj</string>
     <string name="settingsProjectsRemoveCheckFailed">Nie udało się sprawdzić tego projektu. Spróbuj ponownie.</string>

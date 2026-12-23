@@ -6410,11 +6410,13 @@
 "settingsProjectsRehearsal" = "演练仓库";
 "settingsProjectsRehearsalCleared" = "已清除 %1$@ 的演练仓库设置。";
 "settingsProjectsRehearsalClearedForAddress" = "已将 %2$@ 的来源改为 %1$@，并清除演练仓库设置。";
+"settingsProjectsRehearsalClearedForLocalAddress" = "已将 %1$@ 保留在这台电脑上，并清除演练仓库设置。";
 "settingsProjectsRehearsalDescription" = "对此 GitHub 仓库使用已有批准。留空则照常询问。";
 "settingsProjectsRehearsalEmpty" = "未设置";
 "settingsProjectsRehearsalInvalid" = "请按所有者/仓库的格式输入另一个 GitHub 仓库。";
 "settingsProjectsRehearsalSet" = "已将 %1$@ 的演练仓库设为 %2$@。";
 "settingsProjectsRehearsalSourceChanged" = "项目的 GitHub 地址已更改。请重新打开项目设置后再保存。";
+"settingsProjectsRehearsalWithDetails" = "%2$@ %1$@";
 "settingsProjectsRehearsalWriteChanged" = "演练的来源或目标已更改。未发送任何内容。";
 "settingsProjectsRemoveCancel" = "取消";
 "settingsProjectsRemoveCheckFailed" = "无法检查这个项目。请重试。";

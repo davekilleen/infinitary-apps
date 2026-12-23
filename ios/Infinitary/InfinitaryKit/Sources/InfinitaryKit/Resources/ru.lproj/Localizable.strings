@@ -6410,11 +6410,13 @@
 "settingsProjectsRehearsal" = "Репозиторий для репетиций";
 "settingsProjectsRehearsalCleared" = "Настройка репозитория для репетиций проекта %1$@ сброшена.";
 "settingsProjectsRehearsalClearedForAddress" = "Источник проекта %2$@ изменён на %1$@, а настройка репозитория для репетиций сброшена.";
+"settingsProjectsRehearsalClearedForLocalAddress" = "Проект %1$@ оставлен на этом компьютере, а настройка репозитория для репетиций сброшена.";
 "settingsProjectsRehearsalDescription" = "Использует уже данное разрешение для этого репозитория GitHub. Оставьте поле пустым, чтобы приложение запрашивало разрешение как обычно.";
 "settingsProjectsRehearsalEmpty" = "Не задан";
 "settingsProjectsRehearsalInvalid" = "Укажите другой репозиторий GitHub в формате владелец/репозиторий.";
 "settingsProjectsRehearsalSet" = "Для проекта %1$@ задан репозиторий для репетиций %2$@.";
 "settingsProjectsRehearsalSourceChanged" = "Адрес проекта на GitHub изменился. Перед сохранением откройте настройки заново.";
+"settingsProjectsRehearsalWithDetails" = "%2$@ %1$@";
 "settingsProjectsRehearsalWriteChanged" = "Исходный или целевой репозиторий для репетиции изменился. Ничего не отправлено.";
 "settingsProjectsRemoveCancel" = "Отменить";
 "settingsProjectsRemoveCheckFailed" = "Не удалось проверить этот проект. Попробуйте снова.";

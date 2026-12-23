@@ -7658,11 +7658,13 @@
     <string name="settingsProjectsRehearsal">Repositorio de ensayo</string>
     <string name="settingsProjectsRehearsalCleared">Se quitó el repositorio de ensayo de %1$s.</string>
     <string name="settingsProjectsRehearsalClearedForAddress">Se cambió el origen de %2$s a %1$s y se quitó su repositorio de ensayo.</string>
+    <string name="settingsProjectsRehearsalClearedForLocalAddress">%1$s se guardó en este equipo y se quitó su repositorio de ensayo.</string>
     <string name="settingsProjectsRehearsalDescription">Reutiliza una aprobación existente para este repositorio de GitHub. Si lo dejas vacío, se pedirá aprobación como siempre.</string>
     <string name="settingsProjectsRehearsalEmpty">Sin configurar</string>
     <string name="settingsProjectsRehearsalInvalid">Introduce otro repositorio de GitHub con el formato propietario/repositorio.</string>
     <string name="settingsProjectsRehearsalSet">Se configuró %2$s como repositorio de ensayo de %1$s.</string>
     <string name="settingsProjectsRehearsalSourceChanged">La dirección de GitHub del proyecto cambió. Vuelve a abrir sus ajustes antes de guardar.</string>
+    <string name="settingsProjectsRehearsalWithDetails">%2$s %1$s</string>
     <string name="settingsProjectsRehearsalWriteChanged">Cambió el origen o el destino del ensayo. No se envió nada.</string>
     <string name="settingsProjectsRemoveCancel">Cancelar</string>
     <string name="settingsProjectsRemoveCheckFailed">No se pudo comprobar este proyecto. Vuelve a intentarlo.</string>

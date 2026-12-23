@@ -25,7 +25,8 @@ import { type ActionWrite, type ApiWrite, cover, type OutsideCaller } from "./ou
  *     action's description and its rule mark all match the yes; the
  *     Settings rule covers the whole action, so its place does not matter.
  * R5: a yes in words passes only the writes the captain's answer A allows:
- *     on the task's own project or through the github.com sign-in.
+ *     on the task's own project or through the github.com sign-in. An
+ *     eligible rehearsal write can reuse a yes but not offer to make one standing.
  * R8 (part 3): a yes from the action gate passes no write named with it.
  * And the split part 3 closes: one write to another repository that goes
  * on a place yes as an action call now asks through that same connection
@@ -136,7 +137,7 @@ const STANDING = {
 };
 
 describe("one check for an API write", () => {
-  it("R1, R3 and R5: goes on its own project or a standing yes in words only where answer A lets words pass", () => {
+  it("R1, R3 and R5: passes words only on eligible routes, with rehearsal approval reuse but no standing offer", () => {
     let cases = 0;
     // A run start is always on the task's own project (`startsRun`), so only an own write varies it.
     for (const signIn of SIGN_INS)

@@ -397,9 +397,14 @@ export function createCatalogDispatch({
       } else if (name === "project-settings") {
         const repo = result as RepoView;
         const was = (before.get(name) as RepoView[]).find((entry) => entry.id === repo.id);
-        const details = ["name", "path", "origin"] as const;
-        const changed = details.filter((key) => was && was[key] !== repo[key]);
+        const fields = ["name", "path", "origin"] as const;
+        const changed = fields.filter((key) => was && was[key] !== repo[key]);
+        const changedAddressClearedRehearsal =
+          changed.includes("origin") &&
+          Boolean(was?.rehearsalRepository) &&
+          !repo.rehearsalRepository;
         const descriptions = changed
+          .filter((key) => key !== "origin" || !changedAddressClearedRehearsal)
           .map(
             (key) =>
               `${key === "origin" ? "where it lives" : key === "path" ? "folder" : "name"} to ${repo[key] ?? "kept on this computer"}`,
@@ -412,27 +417,34 @@ export function createCatalogDispatch({
         // Require pull request checks (docs/forge.md, "A project with no checks").
         if (was && !was.noChecks !== !repo.noChecks)
           descriptions.push(`${repo.noChecks ? "runs no" : "requires"} pull request checks`);
-        const rehearsalChange =
+        const rehearsal =
           was?.rehearsalRepository !== repo.rehearsalRepository
             ? repo.rehearsalRepository
-              ? said("settingsProjectsRehearsalSet", {
+              ? saidPart("settingsProjectsRehearsalSet", {
                   project: repo.name,
                   repository: repo.rehearsalRepository,
                 })
-              : was?.rehearsalRepository
-                ? changed.includes("origin")
-                  ? said("settingsProjectsRehearsalClearedForAddress", {
+              : changedAddressClearedRehearsal
+                ? repo.origin
+                  ? saidPart("settingsProjectsRehearsalClearedForAddress", {
                       project: repo.name,
-                      origin: repo.origin ?? saidPart("placeThisComputer"),
+                      origin: repo.origin,
                     })
-                  : said("settingsProjectsRehearsalCleared", { project: repo.name })
-                : undefined
+                  : saidPart("settingsProjectsRehearsalClearedForLocalAddress", {
+                      project: repo.name,
+                    })
+                : was?.rehearsalRepository
+                  ? saidPart("settingsProjectsRehearsalCleared", { project: repo.name })
+                  : undefined
             : undefined;
-        const description = rehearsalChange
-          ? englishOf(rehearsalChange)
-          : descriptions.length
-            ? `Changed ${repo.name}: ${descriptions.join("; ")}.`
-            : undefined;
+        const details = descriptions.length
+          ? `Changed ${repo.name}: ${descriptions.join("; ")}.`
+          : undefined;
+        const rehearsalChange =
+          rehearsal && details
+            ? said("settingsProjectsRehearsalWithDetails", { rehearsal, details })
+            : rehearsal;
+        const description = rehearsalChange ? englishOf(rehearsalChange) : details;
         trail(
           name,
           {

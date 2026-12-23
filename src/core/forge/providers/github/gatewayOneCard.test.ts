@@ -9,6 +9,8 @@
  * Each case drives the crewmate's github_write tool and the integrations
  * call over the GitHub stand-in, and reads what reached it and the record.
  */
+import { currentLanguage, inLanguage, setCurrentLanguage } from "@shared/i18n/current";
+import { type Said, wordSaid } from "@shared/i18n/said";
 import type { IntegrationAsk } from "@shared/writeAsk";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
@@ -101,8 +103,27 @@ describe("reusing approval for a rehearsal write", () => {
       });
       return result;
     });
-    const result = await writeAs("task-meter-release").run({ ...call, allowance: approval.card });
-    expect(result.text).toContain("The rehearsal source or destination changed");
+    const language = currentLanguage();
+    setCurrentLanguage("es");
+    try {
+      const result = await writeAs("task-meter-release").run({ ...call, allowance: approval.card });
+      expect(result.text).toContain(
+        "The rehearsal source or destination changed. Nothing was sent.",
+      );
+      const refusal = tasks
+        .timeline("task-meter-release")
+        .find((event) => event.text?.includes("The rehearsal source or destination changed"));
+      expect(refusal?.data?.said).toMatchObject({
+        m: "feedWriteNotSentOnWords",
+        a: { why: { m: "settingsProjectsRehearsalWriteChanged" } },
+      });
+      expect(wordSaid(refusal?.data?.said as Said)).toContain(
+        "Cambió el origen o el destino del ensayo. No se envió nada.",
+      );
+      expect(inLanguage("en", () => wordSaid(refusal?.data?.said as Said))).toBe(refusal?.text);
+    } finally {
+      setCurrentLanguage(language);
+    }
     expect(seen).toEqual([]);
     expect(presented).toEqual([]);
   });

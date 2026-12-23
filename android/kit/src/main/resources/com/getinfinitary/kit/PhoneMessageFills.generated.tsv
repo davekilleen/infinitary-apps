@@ -6658,11 +6658,13 @@ settingsProjectsProjectLabel
 settingsProjectsRehearsal		
 settingsProjectsRehearsalCleared	project	
 settingsProjectsRehearsalClearedForAddress	origin,project	
+settingsProjectsRehearsalClearedForLocalAddress	project	
 settingsProjectsRehearsalDescription		
 settingsProjectsRehearsalEmpty		
 settingsProjectsRehearsalInvalid		
 settingsProjectsRehearsalSet	project,repository	
 settingsProjectsRehearsalSourceChanged		
+settingsProjectsRehearsalWithDetails	details,rehearsal	
 settingsProjectsRehearsalWriteChanged		
 settingsProjectsRemoveCancel		
 settingsProjectsRemoveCheckFailed		

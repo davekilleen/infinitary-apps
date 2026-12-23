@@ -6410,11 +6410,13 @@
 "settingsProjectsRehearsal" = "Repositorio de ensayo";
 "settingsProjectsRehearsalCleared" = "Se quitó el repositorio de ensayo de %1$@.";
 "settingsProjectsRehearsalClearedForAddress" = "Se cambió el origen de %2$@ a %1$@ y se quitó su repositorio de ensayo.";
+"settingsProjectsRehearsalClearedForLocalAddress" = "%1$@ se guardó en este equipo y se quitó su repositorio de ensayo.";
 "settingsProjectsRehearsalDescription" = "Reutiliza una aprobación existente para este repositorio de GitHub. Si lo dejas vacío, se pedirá aprobación como siempre.";
 "settingsProjectsRehearsalEmpty" = "Sin configurar";
 "settingsProjectsRehearsalInvalid" = "Introduce otro repositorio de GitHub con el formato propietario/repositorio.";
 "settingsProjectsRehearsalSet" = "Se configuró %2$@ como repositorio de ensayo de %1$@.";
 "settingsProjectsRehearsalSourceChanged" = "La dirección de GitHub del proyecto cambió. Vuelve a abrir sus ajustes antes de guardar.";
+"settingsProjectsRehearsalWithDetails" = "%2$@ %1$@";
 "settingsProjectsRehearsalWriteChanged" = "Cambió el origen o el destino del ensayo. No se envió nada.";
 "settingsProjectsRemoveCancel" = "Cancelar";
 "settingsProjectsRemoveCheckFailed" = "No se pudo comprobar este proyecto. Vuelve a intentarlo.";

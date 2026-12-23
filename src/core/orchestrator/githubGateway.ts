@@ -4,7 +4,7 @@ import { PassThrough, pipeline, Readable } from "node:stream";
 import { type ForgeKind, forgeOf } from "@shared/forge";
 import { CHANGE_REQUEST_HOSTS, changeHostOf, changeRequestKind } from "@shared/forgeKinds";
 import { softHoldWords } from "@shared/holds";
-import * as m from "@shared/i18n/messages.generated";
+import { englishOf, type SaidPart, saidPart } from "@shared/i18n/said";
 import { INTEGRATION_KIND_NAMES, type IntegrationApprovalChoice } from "@shared/integrations";
 import type { ValidationForgeWrite } from "@shared/liveValidation";
 import { fencedAnswer } from "@shared/outsideData";
@@ -208,6 +208,8 @@ export type WriteAskSent = {
   call: string;
   place: string;
   outcome: WriteAskOutcome;
+  /** A refusal that the timeline words in the reader’s language. */
+  refusalFact?: SaidPart;
   /** The host's answer as github_write renders it, when it answered. */
   answer?: string;
   /** The captain's Allow for the rest of this task the click kept (INF-2993). */
@@ -808,7 +810,11 @@ export class GithubGatewayService {
       return { ok: false, call: "", place: "", outcome: { kind: "refused", why } };
     }
     const ask = taken.ask;
-    const done = (outcome: WriteAskOutcome, answer?: string): WriteAskSent => {
+    const done = (
+      outcome: WriteAskOutcome,
+      answer?: string,
+      refusalFact?: SaidPart,
+    ): WriteAskSent => {
       this.options.tasks.delivery.recordWriteAskOutcome(taskId, ask.id, outcome);
       return {
         ok: outcome.kind === "answered" && outcome.status < 300,
@@ -817,7 +823,12 @@ export class GithubGatewayService {
         place: ask.place,
         outcome,
         ...(answer !== undefined ? { answer } : {}),
+        ...(refusalFact ? { refusalFact } : {}),
       };
+    };
+    const pairingChanged = () => {
+      const fact = saidPart("settingsProjectsRehearsalWriteChanged");
+      return done({ kind: "refused", why: englishOf(fact) }, undefined, fact);
     };
     if (choice === "deny")
       // i18n-exempt: served to the crewmate as a tool answer or write-answered outcome
@@ -864,7 +875,7 @@ export class GithubGatewayService {
       const rehearsal = this.rehearsal(taskId, target, route);
       const needsPairing = !!heldRehearsal || (ask.yes && target.via === "project" && !route.own);
       if (needsPairing && (!heldRehearsal || !sameRehearsal(heldRehearsal, rehearsal)))
-        throw new ForgeError("refused", m.settingsProjectsRehearsalWriteChanged());
+        return pairingChanged();
       await this.guardProjectWrite(taskId, target, route, body, rehearsal);
       this.guardPresentationWrite(taskId, target.forge, route, body);
       if (heldRehearsal) {
@@ -885,7 +896,7 @@ export class GithubGatewayService {
         ask.body,
       );
       if (heldRehearsal && !sameRehearsal(heldRehearsal, this.rehearsal(taskId, target, route)))
-        throw new ForgeError("refused", m.settingsProjectsRehearsalWriteChanged());
+        return pairingChanged();
     } catch (caught) {
       return done({ kind: "refused", why: messageOf(caught) });
     }

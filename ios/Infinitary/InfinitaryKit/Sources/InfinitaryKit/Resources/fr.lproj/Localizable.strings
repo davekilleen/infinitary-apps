@@ -6410,11 +6410,13 @@
 "settingsProjectsRehearsal" = "Dépôt de répétition";
 "settingsProjectsRehearsalCleared" = "Le dépôt de répétition de %1$@ a été supprimé des réglages.";
 "settingsProjectsRehearsalClearedForAddress" = "La source de %2$@ est maintenant %1$@ et son dépôt de répétition a été retiré des réglages.";
+"settingsProjectsRehearsalClearedForLocalAddress" = "%1$@ reste sur cet ordinateur et son dépôt de répétition a été retiré des réglages.";
 "settingsProjectsRehearsalDescription" = "Réutilise une autorisation existante pour ce dépôt GitHub. Laissez le champ vide pour conserver les demandes habituelles.";
 "settingsProjectsRehearsalEmpty" = "Non défini";
 "settingsProjectsRehearsalInvalid" = "Saisissez un autre dépôt GitHub au format propriétaire/dépôt.";
 "settingsProjectsRehearsalSet" = "Le dépôt de répétition de %1$@ est maintenant %2$@.";
 "settingsProjectsRehearsalSourceChanged" = "L’adresse GitHub du projet a changé. Rouvrez ses réglages avant d’enregistrer.";
+"settingsProjectsRehearsalWithDetails" = "%2$@ %1$@";
 "settingsProjectsRehearsalWriteChanged" = "La source ou la destination de la répétition a changé. Rien n’a été envoyé.";
 "settingsProjectsRemoveCancel" = "Annuler";
 "settingsProjectsRemoveCheckFailed" = "Impossible de vérifier ce projet. Veuillez réessayer.";

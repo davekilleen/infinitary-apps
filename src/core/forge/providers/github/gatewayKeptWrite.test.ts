@@ -9,7 +9,13 @@
  */
 import type { ForgeWriteAsk } from "@shared/writeAsk";
 import { afterEach, describe, expect, it } from "vitest";
-import { cleanup, fixture, HEAD } from "../../../../../tests/helpers/githubGatewayHarness";
+import {
+  cleanup,
+  fixture,
+  HEAD,
+  REHEARSAL_DESTINATION,
+  REHEARSAL_SOURCE_ID,
+} from "../../../../../tests/helpers/githubGatewayHarness";
 import { seedDelivery } from "../../../../../tests/helpers/taskDelivery";
 import { KnowledgeService } from "../../../knowledge/knowledgeService";
 
@@ -233,7 +239,7 @@ describe("a kept write passed by a yes that still stands", () => {
       heard: { from: "turn" },
     });
     const allowance = "d:intake-replies";
-    const passedNothing = `The allowance ${allowance} passed nothing: a named yes passes only a write this task would keep on its own project or through the github.com sign-in, or an ordinary JSON write to the rehearsal repository configured for its project on github.com by a change or operation task; release files and validation effects are not rehearsal writes. It never passes an unsafe data reader's write or one through an integration.`;
+    const passedNothing = `The allowance ${allowance} passed nothing: a named yes passes only a write this task would keep on its own project or through the github.com sign-in, or an ordinary JSON write to the rehearsal repository configured for its project on github.com by a change or ordinary operation task, not a task that only answers or does an outside action; release files and validation effects are not rehearsal writes. It never passes an unsafe data reader's write or one through an integration.`;
 
     const reader = (await writeAs("task-reader").run({ ...REPLY, allowance })).text;
     expect(reader).toContain(
@@ -297,9 +303,17 @@ describe("a kept write passed by a yes that still stands", () => {
   });
 
   it("does not reuse a rehearsal approval on another GitHub host with the same repository names", async () => {
-    const { writeAs, tasks, asks, sent } = await gateway({
-      rehearsalSourceHost: "git.corp.example",
-    });
+    const host = "meter-team.ghe.com";
+    const { writeAs, tasks, asks, sent, repos } = await gateway({ rehearsalSourceHost: host });
+    expect(() =>
+      repos.configure(REHEARSAL_SOURCE_ID, {
+        rehearsalRepository: {
+          sourceOrigin: `https://${host}/meter-team/meter-desktop.git`,
+          destination: REHEARSAL_DESTINATION,
+        },
+      }),
+    ).toThrow("owner/repository");
+    expect(repos.get(REHEARSAL_SOURCE_ID)?.rehearsalRepository).toBeFalsy();
     tasks.delivery.recordAllowance("task-meter-release", {
       card: allowance,
       words: "Yes, post the rehearsal result",
@@ -310,7 +324,7 @@ describe("a kept write passed by a yes that still stands", () => {
       (await writeAs("task-meter-release").run({ ...rehearsalComment, allowance })).text,
     ).toContain("Not sent:");
     expect(asks("task-meter-release")[0]).toMatchObject({
-      host: "git.corp.example",
+      host,
       path: rehearsalComment.path,
     });
     expect(sent()).toEqual([]);

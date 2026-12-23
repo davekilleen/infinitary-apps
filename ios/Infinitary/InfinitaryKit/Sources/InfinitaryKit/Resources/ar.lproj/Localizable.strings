@@ -6410,11 +6410,13 @@
 "settingsProjectsRehearsal" = "مستودع التجربة";
 "settingsProjectsRehearsalCleared" = "مُسح إعداد مستودع التجربة للمشروع %1$@.";
 "settingsProjectsRehearsalClearedForAddress" = "تغيّر مصدر %2$@ إلى %1$@ ومُسح إعداد مستودع التجربة.";
+"settingsProjectsRehearsalClearedForLocalAddress" = "أُبقي %1$@ على هذا الكمبيوتر ومُسح إعداد مستودع التجربة.";
 "settingsProjectsRehearsalDescription" = "يُعاد استخدام موافقة حالية لهذا المستودع على GitHub. اترك الحقل فارغًا لمواصلة طلب الموافقة كالمعتاد.";
 "settingsProjectsRehearsalEmpty" = "غير محدد";
 "settingsProjectsRehearsalInvalid" = "أدخل مستودعًا آخر على GitHub بالتنسيق المالك/المستودع.";
 "settingsProjectsRehearsalSet" = "أصبح %2$@ مستودع التجربة للمشروع %1$@.";
 "settingsProjectsRehearsalSourceChanged" = "تغيّر عنوان المشروع على GitHub. افتح إعداداته مجددًا قبل الحفظ.";
+"settingsProjectsRehearsalWithDetails" = "%2$@ %1$@";
 "settingsProjectsRehearsalWriteChanged" = "تغيّر مصدر التجربة أو وجهتها. لم يُرسَل شيء.";
 "settingsProjectsRemoveCancel" = "إلغاء";
 "settingsProjectsRemoveCheckFailed" = "تعذّر فحص هذا المشروع. يُرجى المحاولة مجددًا.";
