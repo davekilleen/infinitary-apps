@@ -236,6 +236,28 @@ describe("AccountSelector", () => {
     );
   });
 
+  // The ask keeps an unread Claude list from shutting an account out, and
+  // leaves one-active providers as they are; a Pi account opens only what
+  // its Pi catalog names (docs/quota.md, "Which account serves").
+  it.each([
+    ["openai-codex", "gpt-6.1-terra"],
+    ["antigravity", "gemini-4-hydrogen"],
+  ])("keeps a %s account out of a model its unread list lacks", async (provider, model) => {
+    const base = pool([{ id: "acct_unread" }, { id: "acct_lists" }], "acct_lists");
+    const selector = new AccountSelector({
+      pool: { ...base, list: () => base.list().map((row) => ({ ...row, providerId: provider })) },
+      quota: { latest: () => undefined },
+      accountModels: () => [
+        { accountId: "acct_unread", read: false, models: [{ provider, id: "an-older-model" }] },
+        { accountId: "acct_lists", read: true, models: [{ provider, id: model }] },
+      ],
+      flagshipAccountId: () => null,
+      decisions: new DecisionStore(openInMemoryDatabase()),
+    });
+    expect(selector.runOutTarget(provider, "acct_lists", model, null)).toBeUndefined();
+    expect(selector.servesNow("acct_unread", { provider, id: model }, null)).toBe(false);
+  });
+
   // INF-443 piece 2: the record shows each account's reading and fate.
   it("saves every account's reading and what became of it", async () => {
     const db = openInMemoryDatabase();

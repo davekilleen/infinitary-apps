@@ -212,6 +212,7 @@ Ouvrez le menu d’un compte, les trois points sur sa ligne, pour ces choix.
 Ses réglages viennent en premier, chacun avec un interrupteur qui montre s’il est activé ; en choisir un l’active ou le désactive, et le menu reste ouvert.
 
 - **Privilégier pour le travail de l’équipage** fait utiliser ce compte en premier par votre équipage.
+  Quand il lui reste 10 % ou moins, le nouveau travail va à un autre compte à qui il en reste plus.
   Un ✱ le signale.
 - **En pause** arrête tout travail sur ce compte tant que son interrupteur est activé.
 - **Utiliser pour** fixe les projets qui peuvent utiliser ce compte : **Tous les projets**, par défaut, ou **Projets choisis**, que vous cochez dans une liste qui s’ouvre sous la ligne.

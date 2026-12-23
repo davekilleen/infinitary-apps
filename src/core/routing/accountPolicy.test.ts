@@ -247,14 +247,20 @@ describe("selectAccount - crew allowance bands (INF-1714)", () => {
     expect(decision.candidates.every((fact) => fact.band === undefined)).toBe(true);
   });
 
-  it("keeps the pin over the bands", () => {
+  it("keeps the pin over the bands while it is above the near-floor", () => {
+    const lasting = candidate({
+      accountId: "personal",
+      effectivePercentRemaining: 60,
+      spendPriority: 0.5,
+      lastsThroughReset: true,
+    });
     const decision = selectAccount({
       providerId: "openai-codex",
-      candidates: [nearFloor, roomy],
-      pinnedAccountId: "personal",
+      candidates: [lasting, roomy],
+      pinnedAccountId: "work",
       bands: true,
     });
-    expect(decision.accountId).toBe("personal");
+    expect(decision.accountId).toBe("work");
   });
 });
 
@@ -316,5 +322,91 @@ describe("selectAccount keeps to each account's Use on", () => {
       project: null,
     });
     expect(decision.accountId).toBeUndefined();
+  });
+});
+
+// The ask: new crew work goes to an account with room instead of one that is
+// nearly empty (docs/quota.md, "Which account serves").
+describe("selectAccount gives crew work an account with room", () => {
+  const at = (accountId: string, left?: number, extra: Partial<AccountCandidate> = {}) =>
+    candidate({
+      accountId,
+      ...(left !== undefined
+        ? { effectivePercentRemaining: left, spendPriority: 0, lastsThroughReset: true }
+        : {}),
+      ...extra,
+    });
+  const crew = (
+    candidates: AccountCandidate[],
+    extra: Partial<Parameters<typeof selectAccount>[0]> = {},
+  ) => selectAccount({ providerId: "anthropic-claude", candidates, bands: true, ...extra });
+  const reserve = { accountId: "seat", floorPercent: 15 };
+
+  it("passes over a preferred account at 10% left while another has more", () => {
+    const decision = crew([at("preferred", 10), at("roomy", 60)], { pinnedAccountId: "preferred" });
+    expect(decision.accountId).toBe("roomy");
+    expect(decision.pinned).toBeUndefined();
+    expect(decision.reasons.join(" ")).toContain("preferred has 10% left");
+  });
+
+  it("keeps the preferred account while it has more than 10% left", () => {
+    const decision = crew([at("preferred", 11), at("roomy", 60)], { pinnedAccountId: "preferred" });
+    expect(decision).toMatchObject({ accountId: "preferred", pinned: true });
+  });
+
+  it.each([
+    ["is nearly empty too", at("other", 10)],
+    ["has no reading", at("other")],
+    ["is left out by its Use on", at("other", 60, { useOn: ["another-project"] })],
+    ["is signed out", at("other", 60, { connected: false })],
+    ["is on credits", at("other", 60, { onCredits: true })],
+  ])("keeps a nearly empty preferred account while the other %s", (_why, other) => {
+    const decision = crew([at("preferred", 4), other], { pinnedAccountId: "preferred" });
+    expect(decision).toMatchObject({ accountId: "preferred", pinned: true });
+  });
+
+  it("keeps the active account of a one-active provider at 4% left", () => {
+    const decision = crew([at("preferred", 4), at("roomy", 60)], {
+      pinnedAccountId: "preferred",
+      accountMode: "one_active",
+    });
+    expect(decision.accountId).toBe("preferred");
+  });
+
+  it("uses the first mate's account above its reserve once every other is at 10% or less", () => {
+    const decision = crew([at("seat", 16), at("low", 10), at("spent", 0)], { protect: reserve });
+    expect(decision.accountId).toBe("seat");
+    expect(decision.reasons.join(" ")).toContain("every other account is at or under 10%");
+  });
+
+  it("passes a nearly empty preferred account to the first mate's when no other has room", () => {
+    const decision = crew([at("seat", 60), at("preferred", 4), at("low", 8)], {
+      protect: reserve,
+      pinnedAccountId: "preferred",
+    });
+    expect(decision.accountId).toBe("seat");
+  });
+
+  it.each([
+    ["it is down to its reserve", [at("seat", 15), at("low", 4)]],
+    ["its own allowance has no reading", [at("seat"), at("low", 4)]],
+    ["another account has room", [at("seat", 90), at("low", 11)]],
+  ])("keeps crew work off the first mate's account while %s", (_why, candidates) => {
+    expect(crew(candidates, { protect: reserve }).accountId).toBe("low");
+  });
+
+  it("keeps crew work off the first mate's account while another has no reading", () => {
+    const decision = crew([at("seat", 90), at("low", 4), at("unread")], { protect: reserve });
+    expect(decision.accountId).toBe("low");
+  });
+
+  it("leaves a decision model's pick with the preferred account and off the first mate's", () => {
+    const candidates = [at("seat", 60), at("preferred", 4), at("roomy", 60)];
+    expect(
+      crew(candidates, { protect: reserve, pinnedAccountId: "preferred", bands: false }).accountId,
+    ).toBe("preferred");
+    expect(crew([at("seat", 60), at("low", 4)], { protect: reserve, bands: false }).accountId).toBe(
+      "low",
+    );
   });
 });

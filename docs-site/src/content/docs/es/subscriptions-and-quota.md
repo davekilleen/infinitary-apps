@@ -212,6 +212,7 @@ Abre el menú de una cuenta, los tres puntos de su fila, para estas opciones.
 Sus ajustes van primero, cada uno con un interruptor que muestra si está activado; al elegir uno se activa o desactiva y el menú sigue abierto.
 
 - **Preferir para el trabajo de la tripulación** hace que tu tripulación use primero esta cuenta.
+  Cuando le queda un 10 % o menos, el trabajo nuevo va a otra cuenta a la que le quede más.
   Un ✱ la marca.
 - **En pausa** detiene todo el trabajo en esta cuenta mientras su interruptor está activado.
 - **Usar en** fija qué proyectos pueden usar esta cuenta: **Todos los proyectos**, la opción predeterminada, o **Proyectos elegidos**, que marcas en una lista que se abre bajo la fila.

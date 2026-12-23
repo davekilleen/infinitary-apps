@@ -1,0 +1,15 @@
+{
+  "entries": [
+    {
+      "id": "crew-work-accounts-with-room",
+      "kind": "improvement",
+      "area": "subscriptions",
+      "title": "New crew work goes to an account with room",
+      "body": "With several accounts of one provider, new crew work no longer lands on one that is nearly empty while another has room. An account set to Prefer for crew work steps aside at 10% left while another has more, your first mate's account helps out down to 15% left when every other account is at 10% or less, and an account whose model list could not be read yet still counts for a newer model.",
+      "noPicture": "No screen changes: what changes is which account a new task starts on.",
+      "docsSite": ["subscriptions-and-quota"],
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

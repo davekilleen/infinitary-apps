@@ -45,7 +45,7 @@ export type SignInsSource = {
   speedExpiresAt?: (accountId: string, id: string) => number | undefined;
   /** The speed an account's model last served a faster crew request, while fresh (`ServedModels.servedSpeed`). */
   servedSpeed?: (accountId: string, id: string) => { speed: CrewSpeed; at: number } | undefined;
-  /** Whether an account's list is one a departure may read (`listRead`); absent, none is. */
+  /** Whether an account's list is its own from a successful read (`listRead`); absent, none says. */
   listRead?: (accountId: string, providerId: string) => boolean;
   /** Each account refused for its limit while this run lasts (`OwnAllowance.refusedForLimit`). */
   refusedForLimit?: () => readonly LimitRefusal[];
@@ -68,6 +68,7 @@ export async function signInsReport(source: SignInsSource): Promise<ComputerSign
     rows: () => views,
     vault: source.vault,
     allowance: source.allowance,
+    ...(source.listRead ? { listRead: source.listRead } : {}),
   });
   const forges = source.forges?.();
   const refused = source.refusedForLimit?.() ?? [];
@@ -91,7 +92,7 @@ export async function signInsReport(source: SignInsSource): Promise<ComputerSign
         {
           accountId: row.accountId,
           ...accountListOf(source, row.accountId, providerId),
-          ...(source.listRead ? { read: source.listRead(row.accountId, providerId) } : {}),
+          ...(row.read !== undefined ? { read: row.read } : {}),
           models: servedForHome(
             providerId,
             row.models.map((model) => {

@@ -161,6 +161,7 @@ Open an account's menu, the three dots on its row, for these choices.
 Its settings come first, each with a switch that shows whether it is on; picking one turns it on or off and leaves the menu open.
 
 - **Prefer for crew work** makes your crew use this account first.
+  When it has 10% or less left, new work goes to another account that has more.
   A ✱ marks it.
 - **Paused** stops all work on this account while its switch is on.
 - **Use on** sets which projects may use this account: **All projects**, the default, or **Selected projects**, ticked in a list that opens under the row.

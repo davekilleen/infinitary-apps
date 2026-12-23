@@ -382,6 +382,15 @@ Only the home picks, on this Mac and for every computer, so a computer that runs
 
 - An account serves when it is on, signed in, needs no new sign-in and nothing withholds it: on a computer that runs work, a missing or outdated client its row names, or a standing refusal or lost sign-in, withholds it as the vault withholds its own.
 - The Prefer for crew work pin wins while it serves and its allowance is not spent.
+  For crew work it yields at 10% left or less (`CREW_NEAR_FLOOR_PERCENT`) while another account that serves the model and allows the project has more than 10%; the ranking below then chooses.
+  Another account counts only with a known reading, off credits, and the first mate's only above its reserve.
+- The first mate's account comes last: crew work uses it when no other account can serve, or when every other one is known to be at 10% left or less and it has more than its reserve, 15% (`FLAGSHIP_RESERVE_FLOOR_PERCENT`).
+  An account with no reading is not known to be nearly empty, so work goes to it, or to a measured one, before the first mate's.
+- These two rules read the model's own reading before any placed-work charge, and hold for crew work only: a decision model's pick keeps the pin until its allowance is spent, and a one-active provider always uses its active account.
+- An account's model list rules it out for a model it lacks only once that list was read (`listRead`, docs/model-lists.md).
+  While a live session holds a Claude account's store, or after a read failed, the account serves the shipped list, which says nothing about a newer model: it stays in the choice beside the siblings whose lists name that model (`AccountSelector.offering`).
+  An account that lists nothing at all still stands in only when no sibling's list names the model, and a computer too old to say whether a list was read has its lists taken as they are.
+  A Pi account's list always counts, since it opens only what its Pi catalog names, and so does a one-active provider's.
 - Otherwise the allowance band, then spend priority, then headroom rank the rest, an account whose allowance is spent passed over; accounts whose allowance is unknown or tied take turns, the least recently picked first.
   The home keeps when it last picked each account, its own by its id and a computer that runs work's by its key (`SelectionMarks`, `<accountId>@<deviceId>`); an account's first read after a restart takes its newest pick from the home's decision record (`DecisionStore.lastAccountPick`), so equal accounts keep taking turns across a restart on every computer.
 - The work already running on each account counts against its reading on every computer (`PlacedWorkScores`): a task on a computer that runs work charges that computer's reading of its account, never the home's.

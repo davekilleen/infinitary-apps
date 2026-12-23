@@ -112,7 +112,7 @@ A sign-in there that lapsed raises the same sign-in-again card as this Mac's, fr
 
 ### Moving work between Claude accounts
 
-New tasks join the existing account pick by themselves (`docs/quota.md`): the Prefer for crew work pin, the first mate's account last, the allowance band, spend priority, then the least recently used.
+New tasks join the existing account pick by themselves (`docs/quota.md`): the Prefer for crew work pin while it has room, the first mate's account last, the allowance band, spend priority, then the least recently used.
 Only an account that stopped serving moves work by itself; spend priority, the allowance band and the pin never start a move, and nothing moves back when the old account resets.
 The first mate moves by itself when its own account cannot serve it (run out, signed out, refused, client missing) or runs on credits: at an idle boundary it moves to the account of its provider on All projects with the most room, then one with no reading, then one serving on credits (`FirstmateSeat.climbLadder`, `Flagship.sibling`), never to one a spent allowance still holds.
 What the cut-off turn read and anything else held for the old account is due at once on the new one (`InboxStore.endOutage`), and the move leaves one feed line.

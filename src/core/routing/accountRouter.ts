@@ -1,5 +1,5 @@
 import { usedOn } from "@shared/accountUseOn";
-import { isOneActiveProvider } from "@shared/providers";
+import { backendForProvider, isOneActiveProvider } from "@shared/providers";
 import type { QuotaSnapshotView } from "@shared/quota";
 import { compareRunOutRoom } from "@shared/quotaSignals";
 import {
@@ -26,7 +26,7 @@ import type { PlacedWorkData, PlacedWorkScores } from "./placedWork";
  * it out is never a candidate (`usedOn`), whatever else would rank it.
  */
 
-/** The flagship keeps this much headroom in reserve from crewmate burn. */
+/** Crew work uses the flagship only above this, and only once every other account is nearly empty. */
 export const FLAGSHIP_RESERVE_FLOOR_PERCENT = 15;
 
 /**
@@ -80,11 +80,13 @@ export type AccountSelectorOptions = {
    * a crewmate's pick leaves out an account whose list names other models
    * but not this one, so the account bound serves the model routing chose.
    * An account with no list, or an empty one, stands in only when no
-   * sibling's list names the model. Undefined, as for a computer too old
+   * sibling's list names the model. `read` false marks a list that is only
+   * the shipped one (`listRead`), which never says the account lacks a
+   * model a sibling's names. Undefined, as for a computer too old
    * to list what it serves, every account stands in.
    */
   accountModels?: () =>
-    | { accountId: string; models: { provider: string; id: string }[] }[]
+    | { accountId: string; read?: boolean; models: { provider: string; id: string }[] }[]
     | undefined;
   /**
    * The project a task is in, by its id; null for an id that names no task,
@@ -630,7 +632,10 @@ export class AccountSelector {
 
   /**
    * The accounts among `accounts` that serve `model`: those whose sign-in
-   * lists it, or, when none does, those with no list yet to stand in.
+   * lists it beside those whose own list was never read, or, when none
+   * lists it, those with no list yet to stand in. A Pi account opens only
+   * what its Pi catalog names, read or not, and a one-active provider's
+   * accounts never stand beside each other, so neither counts as unread.
    */
   private offering<T extends { id: string }>(
     accounts: T[],
@@ -639,15 +644,18 @@ export class AccountSelector {
     lists: ReturnType<NonNullable<AccountSelectorOptions["accountModels"]>> | undefined,
   ): T[] {
     if (!model) return accounts;
-    const serving = (accountId: string): boolean | undefined => {
-      const listed = lists?.find((row) => row.accountId === accountId)?.models;
-      if (!listed || listed.length === 0) return undefined;
-      return listed.some((entry) => entry.provider === piProviderId && entry.id === model);
+    const mayBeUnread =
+      backendForProvider(piProviderId) !== "pi" && !isOneActiveProvider(piProviderId);
+    const serving = (accountId: string): "listed" | "unread" | "lacks" | "no_list" => {
+      const row = lists?.find((entry) => entry.accountId === accountId);
+      if (!row || row.models.length === 0) return "no_list";
+      if (row.models.some((entry) => entry.provider === piProviderId && entry.id === model))
+        return "listed";
+      return mayBeUnread && row.read === false ? "unread" : "lacks";
     };
-    const confirmed = accounts.filter((account) => serving(account.id) === true);
-    return confirmed.length > 0
-      ? confirmed
-      : accounts.filter((account) => serving(account.id) === undefined);
+    const said = accounts.map((account) => ({ account, says: serving(account.id) }));
+    const kept = said.some((row) => row.says === "listed") ? ["listed", "unread"] : ["no_list"];
+    return said.filter((row) => kept.includes(row.says)).map((row) => row.account);
   }
 
   private candidatesFor(

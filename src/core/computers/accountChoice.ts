@@ -113,6 +113,7 @@ export function reportedAccountPool(
       const served = facts()?.served;
       return served?.map((entry) => ({
         accountId: entry.accountId,
+        ...(entry.read !== undefined ? { read: entry.read } : {}),
         models: entry.models.map((model) => ({ provider: model.provider, id: model.id })),
       }));
     },

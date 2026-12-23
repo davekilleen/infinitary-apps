@@ -20,9 +20,12 @@ export type AccountFactsSource = {
   vault: {
     availableModelsByAccount: () => readonly {
       accountId: string;
+      providerId: string;
       models: readonly ComputerServedModel[];
     }[];
   };
+  /** Whether an account's list is its own from a successful read (`listRead`); absent, none says. */
+  listRead?: (accountId: string, providerId: string) => boolean;
   /** Its newest allowance reading, with what it lays over it; null before the first. */
   allowance: () => QuotaSnapshotView | null;
 };
@@ -45,6 +48,7 @@ export function ownAccountFacts(source: AccountFactsSource): AccountFacts {
     get served() {
       return source.vault.availableModelsByAccount().map((row) => ({
         accountId: row.accountId,
+        ...(source.listRead ? { read: source.listRead(row.accountId, row.providerId) } : {}),
         models: row.models.map((model) => ({ ...model })),
       }));
     },

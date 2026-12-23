@@ -391,7 +391,7 @@ A host without the record-process capability retains in-process scoring and matc
 Failure of a configured reader never selects that synchronous path.
 `Router.prepare` supplies required scoring data to routing; `AccountSelector.selectForSpawn` and `reselectForResume` are asynchronous attachment points, and synchronous policy previews require their already-prepared data.
 The charge is independent of the candidate model, while each model's effective allowance, raw band and time-to-reset score are still derived separately.
-The settings meters, 0% eligibility check, flagship reserve, pins, requested tier and reset waits still read the unadjusted meter.
+The settings meters, 0% eligibility check, the first mate's reserve, pins, the 10% at which a preferred account yields, requested tier and reset waits still read the unadjusted meter.
 An unpriced allowance takes no charge, as the captain selected in question 7; there is no one-task restriction or shipped starting price.
 
 Task size is the average of at least five finished tasks from the last fourteen days: the same model and served level first, then that model at any level, then that provider.
@@ -429,7 +429,7 @@ A model the person named or pinned shows that reason and no comparison; a choice
 A row saved before levels and outcomes draws what it holds: the models its saved status marks are dimmed with that outcome (used up, left out as the builder's provider), there is no count at no level, and a level that fell reads "No model at that level could take it".
 The projection reads only what was saved when the choice was made, so a later reading, a refresh or a restart never rewrites it.
 
-The crew account the model ranking reads is the account the task binds: at home `AccountSelector.crewAccount` previews the same model-scoped, pin-first, reserve-respecting choice `selectForSpawn` records, and on a computer that runs work the pool's own binding for that model.
+The crew account the model ranking reads is the account the task binds: at home `AccountSelector.crewAccount` previews the same model-scoped choice `selectForSpawn` records, with its pin and reserve rules (`docs/quota.md`, "Which account serves"), and on a computer that runs work the pool's own binding for that model.
 
 ## Operations
 

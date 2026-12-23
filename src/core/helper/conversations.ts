@@ -87,7 +87,8 @@ export const CLAUDE_LOGIN_HERE = "claude";
  */
 export async function bindHere(
   binding: PlacedSpec["binding"],
-  accounts?: Pick<ComputerAccounts, "vault"> & Partial<Pick<ComputerAccounts, "allowance">>,
+  accounts?: Pick<ComputerAccounts, "vault"> &
+    Partial<Pick<ComputerAccounts, "allowance" | "listRead">>,
   model?: { provider: string; id: string },
 ): Promise<SessionBinding> {
   // Use on (docs/subscriptions-tab.md, "Use on"): no account here whose Use
@@ -161,7 +162,7 @@ export async function bindHere(
  */
 async function pickHere(
   vault: AccountVault,
-  accounts: Partial<Pick<ComputerAccounts, "allowance">> | undefined,
+  accounts: Partial<Pick<ComputerAccounts, "allowance" | "listRead">> | undefined,
   provider: string,
   model: { provider: string; id: string } | undefined,
   project: string | null | undefined,
@@ -181,7 +182,12 @@ async function pickHere(
     pool,
     projectOf: () => project ?? null,
     quota: { latest: () => accounts?.allowance?.() ?? undefined },
-    accountModels: () => vault.availableModelsByAccount(),
+    accountModels: () =>
+      vault.availableModelsByAccount().map((row) => ({
+        accountId: row.accountId,
+        models: row.models,
+        ...(accounts?.listRead ? { read: accounts.listRead(row.accountId, row.providerId) } : {}),
+      })),
     // The first mate never runs on a computer that runs work.
     flagshipAccountId: () => null,
     decisions: { recordAccount: () => 0, latestRouting: () => undefined },

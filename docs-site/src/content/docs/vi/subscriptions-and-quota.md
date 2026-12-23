@@ -212,6 +212,7 @@ Mở menu của tài khoản, ba dấu chấm trên hàng của nó, để có c
 Các cài đặt của tài khoản nằm đầu tiên, mỗi cài đặt có một công tắc cho biết nó đang bật hay không; chọn một cài đặt sẽ bật hoặc tắt nó và giữ menu mở.
 
 - **Ưu tiên cho công việc thủy thủ đoàn** khiến thủy thủ đoàn dùng tài khoản này trước.
+  Khi tài khoản này còn 10% trở xuống, công việc mới sẽ chuyển sang tài khoản khác còn nhiều hơn.
   Một dấu ✱ đánh dấu tài khoản đó.
 - **Đang tạm dừng** dừng mọi công việc trên tài khoản này trong lúc công tắc của nó bật.
 - **Dùng cho** đặt những dự án nào được dùng tài khoản này: **Tất cả dự án**, mặc định, hoặc **Dự án đã chọn**, được đánh dấu trong một danh sách mở ra dưới hàng.

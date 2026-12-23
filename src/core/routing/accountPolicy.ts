@@ -3,6 +3,7 @@ import { type AccountMode, accountModeForProvider } from "@shared/providers";
 import {
   allowanceSpent,
   bandOf,
+  CREW_NEAR_FLOOR_PERCENT,
   compareBandRank,
   compareSpendRank,
   type SpendBand,
@@ -30,7 +31,8 @@ import type { ChargeFact } from "./placedWork";
  *   by a fact beside its credential (no client, a standing cut-off), or
  *   one whose Use on leaves out the work's project.
  *   `connected: undefined` (not yet checked) keeps the account eligible.
- * - The pinned account always wins while it is healthy.
+ * - The pinned account wins while it is healthy; for crew work it yields at
+ *   the near-floor (`CREW_NEAR_FLOOR_PERCENT`) while another account has room.
  * - `protect` implements the one-pool asymmetric rule: the Firstmate
  *   flagship account is deprioritized - chosen only when it is the only
  *   candidate left - and the reasons say so.
@@ -247,19 +249,33 @@ function choose(input: AccountSelectionInput): Omit<AccountSelectionDecision, "c
     return { reasons };
   }
 
-  // The pin always wins while healthy (present and not exhausted). A pin
-  // on credits waits behind every account with included allowance.
+  // The pin wins while healthy (present and not exhausted). A pin on
+  // credits waits behind every account with included allowance, and crew
+  // work passes over a nearly empty one while another has room.
   const pinned = eligible.find((candidate) => candidate.accountId === input.pinnedAccountId);
+  const reserveOpens = input.bands === true && reserveOpensFor(eligible, input.protect);
   if (pinned) {
-    if (!isExhausted(pinned) && !pinned.onCredits) {
+    const left = Math.round(pinned.effectivePercentRemaining ?? 0);
+    const roomElsewhere =
+      reserveOpens ||
+      eligible.some(
+        (candidate) =>
+          candidate.accountId !== input.protect?.accountId &&
+          hasMoreThan(candidate, CREW_NEAR_FLOOR_PERCENT),
+      );
+    if (pinned.onCredits) {
+      reasons.push(`pin ${pinned.label} is on credits; falling back to selection`);
+    } else if (isExhausted(pinned)) {
+      reasons.push(`pin ${pinned.label} is exhausted; falling back to selection`);
+    } else if (input.bands === true && nearFloor(pinned) && roomElsewhere) {
+      reasons.push(
+        // i18n-exempt: a routing record's reason, read by the first mate's model, never shown as is.
+        `pin ${pinned.label} has ${left}% left and another account has room; falling back to selection`,
+      );
+    } else {
       reasons.push(`picked ${pinned.label}: pinned`);
       return { accountId: pinned.accountId, reasons, pinned: true };
     }
-    reasons.push(
-      pinned.onCredits
-        ? `pin ${pinned.label} is on credits; falling back to selection`
-        : `pin ${pinned.label} is exhausted; falling back to selection`,
-    );
   }
 
   const usable = eligible.filter((candidate) => !isExhausted(candidate));
@@ -287,13 +303,20 @@ function choose(input: AccountSelectionInput): Omit<AccountSelectionDecision, "c
       reasons.push(`${candidate.label}: on credits, kept for after every included allowance`);
   }
 
-  // The flagship reservation: deprioritized to last resort.
+  // The flagship reservation: last resort, down to its floor for crew work.
   const protectedId = input.protect?.accountId;
   const alternatives = live.filter((candidate) => candidate.accountId !== protectedId);
   const flagship = live.find((candidate) => candidate.accountId === protectedId);
   if (flagship && alternatives.length === 0) {
     reasons.push(
       `picked ${flagship.label}: reserved for the first mate, but it is the only candidate`,
+    );
+    return { accountId: flagship.accountId, reasons };
+  }
+  if (flagship && reserveOpens) {
+    // i18n-exempt: a routing record's reason, read by the first mate's model, never shown as is.
+    reasons.push(
+      `picked ${flagship.label}: reserved for the first mate, but every other account is at or under ${CREW_NEAR_FLOOR_PERCENT}% (${Math.round(flagship.effectivePercentRemaining ?? 0)}% left)`,
     );
     return { accountId: flagship.accountId, reasons };
   }
@@ -338,6 +361,41 @@ function choose(input: AccountSelectionInput): Omit<AccountSelectionDecision, "c
   const chosen = unknown[0] as AccountCandidate;
   reasons.push(`picked ${chosen.label}: quota unknown, rotating least recently used`);
   return { accountId: chosen.accountId, reasons };
+}
+
+/** A known included allowance above `percent`: an unknown one is never read as room. */
+function hasMoreThan(candidate: AccountCandidate, percent: number): boolean {
+  return (
+    !candidate.onCredits &&
+    typeof candidate.effectivePercentRemaining === "number" &&
+    candidate.effectivePercentRemaining > percent
+  );
+}
+
+/** A known allowance at or under the crew near-floor, a spent one on credits included. */
+function nearFloor(candidate: AccountCandidate): boolean {
+  return (
+    candidate.onCredits === true ||
+    (typeof candidate.effectivePercentRemaining === "number" &&
+      candidate.effectivePercentRemaining <= CREW_NEAR_FLOOR_PERCENT)
+  );
+}
+
+/**
+ * Whether crew work may use the first mate's account: it has more than its
+ * floor, and every other eligible account is known to be nearly empty.
+ */
+function reserveOpensFor(
+  eligible: readonly AccountCandidate[],
+  protect: AccountSelectionInput["protect"],
+): boolean {
+  const flagship = eligible.find((candidate) => candidate.accountId === protect?.accountId);
+  return (
+    protect !== undefined &&
+    flagship !== undefined &&
+    hasMoreThan(flagship, protect.floorPercent) &&
+    eligible.every((candidate) => candidate === flagship || nearFloor(candidate))
+  );
 }
 
 export function isExhausted(candidate: AccountCandidate): boolean {

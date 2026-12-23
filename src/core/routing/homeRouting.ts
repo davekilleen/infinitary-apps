@@ -18,6 +18,7 @@ import type { DecisionStore } from "../storage/decisionStore";
 import type { SettingsStore } from "../storage/settingsStore";
 import type { AccountSelector, AccountSelectorOptions } from "./accountRouter";
 import { computerBoardModels, computerServedSpeed } from "./computerPool";
+import { listRead } from "./modelNews";
 import { ModelSlots } from "./modelSlots";
 import type { PlacedWorkScores } from "./placedWork";
 import { Router } from "./router";
@@ -223,6 +224,7 @@ export function startHomeRouting(options: {
     rows: () => vault.viewsNow(),
     vault,
     allowance: () => quota.latest() ?? null,
+    listRead: (accountId, providerId) => listRead(served, providerId, accountId),
   });
   const selectors = new AccountSelectors({
     home: () => homeFacts,
