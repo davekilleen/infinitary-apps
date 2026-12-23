@@ -5,8 +5,8 @@ import { boundsNothing, classifyProviderWindows } from "@shared/quotaSignals";
 import type { HoldSeen } from "../pi/accountVault";
 
 /**
- * What a provider's refusal of a spent allowance (xAI's 402, which names no
- * reset) is held against: the limiting window of the account's own latest
+ * What a provider's refusal of a spent allowance that names no reset (xAI's
+ * 402, or a Codex limit without one) is held against: the limiting window of the account's own latest
  * reading - the one with the least left - with its reset and how much it
  * showed. Absent when the reading names no reset still ahead, so there is
  * nothing to end a hold and none is recorded.
@@ -84,9 +84,10 @@ export function roomOf(windows: readonly QuotaWindowView[]): SensedRoom {
 
 /**
  * The reading a provider's spent-allowance refusal is held against, for a
- * cut-off that names no reset. xAI's 402 and the protocol's `refusal` stop,
- * which the Antigravity program does not send, report that shape; Claude's
- * refusal without a reset stays unheld, as it is.
+ * cut-off that names no reset. xAI's 402, a Codex limit whose event left its
+ * reset out, and the protocol's `refusal` stop, which the Antigravity program
+ * does not send, report that shape; Claude's refusal without a reset stays
+ * unheld, as it is.
  */
 export function heldAgainst(
   cutOff: CutOff,
@@ -96,7 +97,12 @@ export function heldAgainst(
   now: number,
 ): SpentAllowance | undefined {
   if (cutOff.class !== "no_headroom" || cutOff.resetsAt !== undefined) return undefined;
-  if (providerId !== "xai" && providerId !== ANTIGRAVITY_PROVIDER_ID) return undefined;
+  if (
+    providerId !== "xai" &&
+    providerId !== "openai-codex" &&
+    providerId !== ANTIGRAVITY_PROVIDER_ID
+  )
+    return undefined;
   return spentAllowanceOf(snapshot, accountId, now);
 }
 

@@ -30,6 +30,7 @@ import {
   type ToolDefinition,
   type WriteToolInput,
 } from "@earendil-works/pi-coding-agent";
+import type { CutOff } from "@shared/authFailure";
 import type { CrewSpeed } from "@shared/crewSpeed";
 import { isCustomApiProvider } from "@shared/customApi";
 import { isMessageTooBig } from "@shared/plainProblem";
@@ -63,6 +64,7 @@ import {
 } from "../session/session";
 import { stagePluginTrees } from "../session/stagedPlugins";
 import { claimStagingFolder } from "../session/stagingFolders";
+import { codexCutOff } from "./codexLimit";
 import { createWebSearchTool, runCodexSearch, servesCodexSearch } from "./codexSearch";
 import { PI_CONTROL_PROFILE } from "./controlProfile";
 import { speedRuntime } from "./crewSpeed";
@@ -223,6 +225,9 @@ export function toImageContents(
 }
 
 type PromptParts = ReturnType<typeof toImageContents>;
+
+/** Why a turn ended with none of its own requests sent (`PiRollingSession.fitsWindow`). */
+type UnsentFailure = { error: string; contextOverflow?: true; cutOff?: CutOff };
 
 /**
  * A model that says it takes no pictures refuses them by name: the words
@@ -772,7 +777,7 @@ class PiRollingSession implements ModelSession {
     text: string,
     parts: PromptParts,
     reserve: number,
-  ): Promise<true | { error: string; contextOverflow?: true }> {
+  ): Promise<true | UnsentFailure> {
     const window = this.session.model?.contextWindow ?? 0;
     if (window <= 0) return true;
     const room = window - Math.min(reserve, DEFAULT_COMPACTION_SETTINGS.reserveTokens);
@@ -822,9 +827,19 @@ class PiRollingSession implements ModelSession {
       } as AssistantMessage;
       if (isContextOverflow(refused) || isMessageTooBig(error)) return pastWindow;
       // A summary cut for room or out of time had no way to be written either.
-      const sent = sentRequests.get(this.session) ?? [];
-      if (sent.some((call) => call.seq > sentBefore && summaryAtLimit(call))) return pastWindow;
-      return { error };
+      const sent = (sentRequests.get(this.session) ?? []).filter((call) => call.seq > sentBefore);
+      if (sent.some((call) => summaryAtLimit(call))) return pastWindow;
+      const cutOff = codexCutOff(
+        {
+          ...refused,
+          errorMessage: error.replace(/^Summarization failed: /, ""),
+          diagnostics: sent.flatMap(
+            (call) => (call.message as Partial<AssistantMessage> | undefined)?.diagnostics ?? [],
+          ),
+        },
+        refused.provider,
+      );
+      return { error, ...(cutOff ? { cutOff } : {}) };
     }
     return (await measure()).total <= room ? true : pastWindow;
   }
@@ -835,7 +850,7 @@ class PiRollingSession implements ModelSession {
    * conversation (`CrewTurns.endTurn`); a failed summary request goes to the
    * same retry as any other provider failure.
    */
-  private failUnsent(failure: { error: string; contextOverflow?: true }): void {
+  private failUnsent(failure: UnsentFailure): void {
     const taskId = this.options.owner;
     for (const listener of [...this.readListeners]) {
       listener({ type: "turn_failed", taskId, ...failure });

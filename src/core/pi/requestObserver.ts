@@ -7,6 +7,7 @@ import {
   customProtocolSchema,
   isCustomApiProvider,
 } from "@shared/customApi";
+import { type CodexLimit, readCodexLimit, rememberCodexLimit } from "./codexLimit";
 import { customCacheRetention } from "./customCompaction";
 import type { ObservedRequest } from "./piEvents";
 import { failedOutOfTime, failedTooLarge } from "./summaryLimit";
@@ -87,6 +88,7 @@ export function observeRequests(
   const observe = (...[model, context, options]: Parameters<ModelRuntime["streamSimple"]>) => {
     const counts = readsCounts(model.api) ? reportedCounts() : undefined;
     let forwarded = false;
+    let codexLimit: CodexLimit | undefined;
     // Pi's completeSummarization alone requests retention "none"; turns
     // and cache warms never name it in the request options.
     const summary = options?.cacheRetention === "none";
@@ -109,6 +111,7 @@ export function observeRequests(
       ...options,
       onProviderStreamEvent: async (data, served) => {
         forwarded = true;
+        codexLimit ??= readCodexLimit(model.provider, data);
         if (counts) readReportedCounts(model.api, data, counts);
         await options?.onProviderStreamEvent?.(data, served);
       },
@@ -121,6 +124,7 @@ export function observeRequests(
         if (failedOutOfTime(message, request.endedAt - sentAt, options?.timeoutMs))
           request.timedOut = true;
         if (failedTooLarge(message)) request.overflowed = true;
+        if (codexLimit && message.stopReason === "error") rememberCodexLimit(message, codexLimit);
         // A stream the app owns (a custom connection, a local model) states its
         // own counts; a provider that forwards no raw events leaves Pi's usage as reported.
         const reported = reportedCountsOf(message) ?? (forwarded ? counts : undefined);

@@ -31,13 +31,16 @@ export type CodexRequest = {
  * stops it for length as the service does when it reaches the allowance,
  * reporting `output` tokens written; `silent` sends nothing at all, as a
  * service still reading a long request does, until the client gives up;
- * `refused` fails it with the service's HTTP status and error message.
+ * `refused` fails it with the service's HTTP status and error message, and
+ * the error's other fields when given; `failed` opens the stream and ends it
+ * with the service's own `error` event holding these fields.
  */
 export type CodexAnswer =
   | { text: string; stop: "complete" }
   | { text: string; stop: "length"; output: number }
   | { silent: true }
-  | { refused: { status: number; message: string } };
+  | { refused: { status: number; message: string; fields?: Record<string, unknown> } }
+  | { failed: Record<string, unknown> };
 
 export type CodexStandIn = {
   url: string;
@@ -53,7 +56,13 @@ function writeAnswer(res: ServerResponse, answer: CodexAnswer, inputTokens: numb
   if ("silent" in answer) return;
   if ("refused" in answer) {
     res.writeHead(answer.refused.status, { "content-type": "application/json" });
-    res.end(JSON.stringify({ error: { message: answer.refused.message } }));
+    const { message, fields } = answer.refused;
+    res.end(JSON.stringify({ error: { ...fields, message } }));
+    return;
+  }
+  if ("failed" in answer) {
+    res.writeHead(200, { "content-type": "text/event-stream" });
+    res.end(frame({ type: "error", error: answer.failed }));
     return;
   }
   const cut = answer.stop === "length";

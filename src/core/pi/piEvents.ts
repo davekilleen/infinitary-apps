@@ -1,5 +1,5 @@
 import { type AssistantMessage, isContextOverflow } from "@earendil-works/pi-ai";
-import { classifyBedrockCode, isOutOfCreditsRefusal } from "@shared/authFailure";
+import { type CutOff, classifyBedrockCode, isOutOfCreditsRefusal } from "@shared/authFailure";
 import {
   type FmEvent,
   type FmUsage,
@@ -12,6 +12,7 @@ import { isMessageTooBig } from "@shared/plainProblem";
 import { BEDROCK_PROVIDER_ID } from "@shared/providers";
 import type { SessionEvent } from "../session/session";
 import { bedrockCode } from "./bedrock";
+import { codexCutOff } from "./codexLimit";
 import { customRefusalReason } from "./customApiStream";
 import { reportedCountsOf } from "./usagePresence";
 
@@ -84,7 +85,10 @@ export function fmEventsFromPiEvent(event: unknown, taskId: string, provider?: s
       const error = errorFromMessage(typed.message);
       if (error !== undefined) {
         // xAI's 402 is the typed fact "the allowance is spent"; the reset is
-        // the host's to fill from the sign-in's own reading.
+        // the host's to fill from the sign-in's own reading. Codex names its own.
+        const cutOff: CutOff | undefined = isOutOfCreditsRefusal(provider, error)
+          ? { class: "no_headroom" }
+          : codexCutOff(typed.message, provider);
         events.push({
           type: "turn_failed",
           taskId,
@@ -92,9 +96,7 @@ export function fmEventsFromPiEvent(event: unknown, taskId: string, provider?: s
             ? classifyBedrockCode(bedrockCode(typed.message as AssistantMessage))
             : { error }),
           ...serverReasonOf(typed.message),
-          ...(isOutOfCreditsRefusal(provider, error)
-            ? { cutOff: { class: "no_headroom" as const } }
-            : {}),
+          ...(cutOff ? { cutOff } : {}),
           // Pi's overflow reading misses a request too big for the Codex
           // client's connection (`isMessageTooBig`), which is the same limit.
           ...(isContextOverflow(typed.message as AssistantMessage) || isMessageTooBig(error)

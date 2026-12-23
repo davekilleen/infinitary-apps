@@ -1,0 +1,16 @@
+{
+  "entries": [
+    {
+      "id": "codex-used-up-pauses-account",
+      "kind": "fix",
+      "area": "subscriptions",
+      "title": "A ChatGPT account that runs out of allowance is paused until it resets",
+      "body": "When a ChatGPT account's allowance runs out in the middle of a crewmate's turn, Infinitary now pauses that account until the reset time ChatGPT gives. New tasks go to another account with room, and the waiting crewmates go on by themselves after the reset. Before, they kept trying the empty account every few minutes, and new tasks were still started on it.",
+      "noPicture": "No view changes: the account's existing paused state and reset time show as for any spent allowance.",
+      "provenance": {
+        "origin": "change"
+      }
+    }
+  ],
+  "exclusions": []
+}
