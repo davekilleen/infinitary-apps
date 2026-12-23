@@ -132,11 +132,15 @@ class SettingsPagesJourney : TalkJourney() {
         requireThat(summary.text == "4 accounts · 1 needs a sign-in", "Intelligence's summary reads \"${summary.text}\"")
         val accounts = listOf("personal", "work", "team", "metered").map { By.res("intelligence-account-acct_phone_$it") }
         fact("Intelligence lists the accounts in the computer's order") {
-            // A small phone shows one or two accounts at a time, so the order is read from the page's own parts, which
-            // the sheet lists in the order it draws them, on screen or not.
-            val order = sheetParts().filter { it.startsWith("intelligence-account-") }
+            // The sheet lists its parts in the order it draws them, but leaves out a part scrolled wholly out of sight,
+            // so a small phone is read at the top and again with the last account in sight.
             val expected = listOf("personal", "work", "team", "metered").map { "intelligence-account-acct_phone_$it" }
-            requireThat(order == expected, "The accounts stand in the order $order")
+            settingsToTop()
+            val top = sheetParts().filter { it.startsWith("intelligence-account-") }
+            settingsReveal(By.res(expected.last()), "the last account")
+            val bottom = sheetParts().filter { it.startsWith("intelligence-account-") }
+            for (order in listOf(top, bottom)) requireThat(order == expected.filter { it in order }, "The accounts stand in the order $order")
+            requireThat((top + bottom).toSet() == expected.toSet(), "The page lists the accounts ${(top + bottom).distinct()}")
         }
         settingsToTop()
         fact("An account names its provider, its plan and its sign-in") {
@@ -176,6 +180,36 @@ class SettingsPagesJourney : TalkJourney() {
             requireThat(script.way == "sandbox", "After its death the page was built in ${script.way}")
         }
         still("settings-intelligence-later")
+        computers(accounts[0])
+    }
+
+    /**
+     * INF-16373's approved plan, from the captain's "can we create tabs to organize different machines here?": with a
+     * second computer that runs work, Intelligence picks one computer at a time, the first mate's first, and a computer
+     * waiting for a sign-in or out of reach reads why to TalkBack, as its tab does on the computer.
+     */
+    private fun computers(first: BySelector) {
+        settingsToTop()
+        val group = By.res("intelligence-group-dev_phone_builder")
+        fact("Intelligence opens on the first mate's computer and marks each computer that needs a look") {
+            val home = settingsReveal(By.res("intelligence-computers-home"), "the first mate's computer's pick")
+            val other = settingsReveal(By.res("intelligence-computers-dev_phone_builder"), "Builder Mac's pick")
+            requireThat(home.visibleBounds.left < other.visibleBounds.left, "The first mate's computer comes first")
+            requireThat(home.isChecked, "Intelligence opened on another computer")
+            requireThat(home.spoken == "Test Mac mini: 4 accounts · 1 needs a sign-in", "The first mate's computer reads \"${home.spoken}\"")
+            // Never reached since its computer started, Builder Mac reads connecting or out of reach.
+            requireThat(other.spoken?.startsWith("Builder Mac: ") == true, "Builder Mac reads \"${other.spoken}\"")
+            requireThat(!device.hasObject(group), "Another computer's accounts show before it is picked")
+        }
+        fact("Picking another computer shows its accounts alone") {
+            device.findObject(By.res("intelligence-computers-dev_phone_builder")).click()
+            settingsReveal(group, "Builder Mac's accounts")
+            requireSoon("The first mate's computer's accounts still show") { !device.hasObject(first) }
+            val away = settingsReveal(By.res("intelligence-away-dev_phone_builder"), "Builder Mac's away note").text
+            val spoken = device.findObject(By.res("intelligence-computers-dev_phone_builder"))?.spoken
+            requireThat(spoken == "Builder Mac: $away", "Builder Mac reads \"$spoken\" beside its note \"$away\"")
+        }
+        still("settings-intelligence-computers")
     }
 
     private fun automation(morning: String, weekly: String, draft: String, once: String) {
@@ -621,6 +655,17 @@ class SettingsPagesJourney : TalkJourney() {
     /** A choice of a segmented control by its words. */
     // Compose reports a selected radio button as checked, a selected tab as selected.
     private val UiObject2.chosen get() = isChecked || isSelected
+
+    /**
+     * What TalkBack says on focusing this choice: its own words, or those of the one part drawn inside it that holds
+     * words. Compose publishes a clickable choice's description on a node of its own within the choice's touch area,
+     * which holds no focus of its own, so TalkBack reads it with the choice.
+     */
+    private val UiObject2.spoken: String?
+        get() = contentDescription ?: visibleBounds.let { area ->
+            device.findObjects(By.desc(Pattern.compile(".+"))).filter { area.contains(it.visibleBounds) }
+                .mapNotNull { it.contentDescription }.singleOrNull()
+        }
 
     // A chosen segment reads as not clickable, so the segment is found by its own tag, never by walking up to a clickable node.
     private fun segment(control: BySelector, words: String): UiObject2 {

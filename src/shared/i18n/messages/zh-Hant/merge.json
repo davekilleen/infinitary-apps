@@ -24,6 +24,7 @@
   "mergeHeldOther": "這張卡片出現後，另一個 pull request 成了這個任務目前的變更。卡片顯示它之後，合併按鈕會回來。",
   "mergeHeldPushed": "這張卡片出現後，又推送了一個較新的版本。卡片顯示新版本後，合併按鈕會回來。",
   "mergeHeldUnpushed": "這個任務的分支有尚未推送的較新提交。船員推送它們並重新顯示這張卡片後，合併按鈕會回來。",
+  "mergeLocalConflict": "無法合併：與 {branch} 中較新的工作有衝突（{files}）。船員正在更新這項變更。",
   "mergeReadingAllLow": "指示僅在每項風險都為低時合併變更。",
   "mergeReadingAskAnyHigh": "根據指示，任何風險為高的變更由你決定。",
   "mergeReadingAskHigh": "根據指示，{dimension} 為高的變更由你決定。",
@@ -55,5 +56,10 @@
   "mergeSentForReviewUnnamed": "已在 {place} 將 {change} 送交審查。",
   "mergeSetByFirstMate": "由你的大副為這項任務設定。",
   "mergeSetInProject": "依這個專案的設定。",
+  "mergeStartHoldChanged": "你的指示 {id} 在這項任務開始後被修改或撤銷，因此這次合併需要詢問你。",
+  "mergeStartHoldRisk": "這項變更的風險評級不符合你的指示 {id} 中的風險規則，因此這次合併需要詢問你。",
+  "mergeStartHoldUnread": "決策模型對你的指示 {id} 沒有明確的風險解讀，因此這次合併需要詢問你。",
+  "mergeStartSet": "由你的大副在這項任務開始時依據你的指示 {id} 設定。",
+  "mergeStartSetItem": "由你的大副在這項任務開始時依據你的指示 {id} 第 {item} 項設定。",
   "mergeWaitsForReview": "此合併會等你回答審查的問題："
 }

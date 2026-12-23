@@ -81,7 +81,6 @@ import {
   holdingRecoverableAttempt,
   isFailedTurnEnd,
   rewriteTimedOutTurn,
-  stripFailedThinking,
 } from "./failedTurns";
 import { fencedPiReadTools } from "./fencedTools";
 import { inputTokens, LOCAL_CONTEXT_RESERVE, localInputFits } from "./ollamaStream";
@@ -95,6 +94,7 @@ import {
 import { gatePiCalls } from "./piGate";
 import { createCrewmateResourceLoader } from "./piResourceLoader";
 import { observeRequests, retentionLifetimeMs, sentRetention } from "./requestObserver";
+import { ServedPrefix } from "./servedPrefix";
 import { type QueuedMessage, steeringQueue } from "./steeringQueue";
 import {
   guardSummaries,
@@ -429,8 +429,10 @@ class PiRollingSession implements ModelSession {
     message: object;
     textSha256: string;
     parentEntryId: string | null;
-    prefix?: { messageCount: number; sha256: string };
+    /** The prompt's own: the messages it was appended to, fingerprinted when read. */
+    prefix?: readonly object[];
   }> = [];
+  private readonly servedPrefix = new ServedPrefix();
   private servedPromptPending = false;
   /** The order of the prompt open now, and of each steer queued into it not yet served, oldest first. */
   private promptOrder: string | undefined;
@@ -485,7 +487,7 @@ class PiRollingSession implements ModelSession {
       requestCut?: string;
     },
   ) {
-    if (options.stripFailed) stripFailedThinking(session.messages);
+    if (options.stripFailed) this.servedPrefix.stripFailedThinking(session.messages);
     this.unsubscribeTracking = session.subscribe((event) => this.onPiEvent(event));
     // Pi polls for steers after preparing its next request (where it folds
     // before the next response) only when it holds none already, so an input
@@ -611,7 +613,7 @@ class PiRollingSession implements ModelSession {
         );
       }
       if (this.options.stripFailed && (this.failure !== undefined || isFailedTurnEnd(event))) {
-        stripFailedThinking(this.session.messages);
+        this.servedPrefix.stripFailedThinking(this.session.messages);
       }
     });
     return () => {
@@ -919,7 +921,9 @@ class PiRollingSession implements ModelSession {
       entryId: locate(item.message),
       parentEntryId: item.parentEntryId,
     });
-    const prompt = first?.prefix ? { ...asServed(first), prefix: first.prefix } : null;
+    const prompt = first?.prefix
+      ? { ...asServed(first), prefix: this.servedPrefix.fingerprint(first.prefix) }
+      : null;
     const steers = (prompt ? rest : this.served).map(asServed);
     return { sessionFile: this.session.sessionFile ?? null, prompt, steers };
   }
@@ -1016,6 +1020,7 @@ class PiRollingSession implements ModelSession {
       .then(async () => {
         await Promise.all(this.promptFinishes);
         this.unsubscribeTracking();
+        this.servedPrefix.release();
         this.options.shellCalls?.close();
         this.session.dispose();
         this.markClosed();
@@ -1161,9 +1166,7 @@ class PiRollingSession implements ModelSession {
     };
     if (this.servedPromptPending) {
       this.servedPromptPending = false;
-      const live = this.session.messages;
-      const prefix = live.at(-1) === message ? live.slice(0, -1) : live;
-      item.prefix = { messageCount: prefix.length, sha256: sha256(JSON.stringify(prefix)) };
+      item.prefix = this.servedPrefix.take(this.session.messages, message);
     }
     const order = item.prefix ? this.promptOrder : this.takeSteerOrder(item.textSha256);
     this.served.push(item);

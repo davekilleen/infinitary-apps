@@ -63,7 +63,7 @@ import { promptInput } from "../e2e/prompt";
 import { dockFrameElement, reportLine, startedLine, taskKey } from "../e2e/rails";
 import { claimedPort } from "../helpers/claimedPort";
 import { scratchDir } from "../helpers/scratchDirs";
-import { launchInstalled } from "../installed/installedApp";
+import { type InstalledApp, launchInstalled } from "../installed/installedApp";
 import { startLoopbackSshd } from "./loopbackSshd";
 import { verifyPowerShellTaskCommands } from "./powershellAxiCheck";
 import {
@@ -1127,9 +1127,12 @@ test("the Windows installer installs for this person, offers Git, starts the com
       await expect
         .poll(() => new JoinedHome(join(dataDir, "joined")).read(), { timeout: 60_000 })
         .toBeNull();
+      await startedAgainBesideCommand(launched);
+      if (evidence) screenshot(join(evidence, "window-left-started-again.png"));
     } finally {
       await launched.close();
       await home.close();
+      await closeWindowsLeft();
       // The window started the command with no window as it opened: ask it to stop.
       if (runProcesses().length > 0) {
         requestRunStop(dataDir);
@@ -1232,12 +1235,15 @@ test("the Windows installer installs for this person, offers Git, starts the com
       await expect
         .poll(() => new JoinedHome(join(dataDir, "joined")).read(), { timeout: 60_000 })
         .toBeNull();
+      await startedAgainBesideCommand(launched);
+      if (evidence) screenshot(join(evidence, "address-left-started-again.png"));
     } finally {
       keep("address-join-sshd.log", sshd.log());
       await launched.close();
       await sshd.close();
       door.close();
       await home.close();
+      await closeWindowsLeft();
       if (runProcesses().length > 0) {
         requestRunStop(dataDir);
         await expect.poll(() => runProcesses().length, { timeout: 120_000 }).toBe(0);
@@ -1336,6 +1342,40 @@ async function joinReady(page: Page): Promise<void> {
       timeout: 120_000,
     })
     .toMatchObject({ pastes: true });
+}
+
+/**
+ * Removed at the home, the window that joined from beside the command it started leaves as Leave
+ * does, which there starts the app again in a new process (docs/run.md, "The window starts it"):
+ * the window's own program ends, and the new launch starts the command again through Task
+ * Scheduler and opens its window beside it.
+ */
+async function startedAgainBesideCommand(left: InstalledApp): Promise<void> {
+  await expect.poll(() => stillRunning([left.process.pid ?? -1]), { timeout: 60_000 }).toEqual([]);
+  await expect
+    .poll(() => runTask(runLabelOf("release"))?.state, { timeout: 120_000 })
+    .toBe("Running");
+  await expect.poll(() => runProcesses().length, { timeout: 60_000 }).toBe(1);
+  await expect
+    .poll(() => appWindows().filter((pid) => showsWindow(pid)).length, { timeout: 60_000 })
+    .toBe(1);
+}
+
+/** Each running Infinitary.exe something else started that is neither the command nor a work run. */
+function appWindows(): number[] {
+  const commands = new Set([...runProcesses(), ...workRunProcesses()].map((run) => run.pid));
+  return topAppProcesses()
+    .map((app) => app.pid)
+    .filter((pid) => !commands.has(pid));
+}
+
+/**
+ * Closes the windows no launch of this check holds, such as one the app opened again on its own,
+ * which would otherwise answer the next launch on the same data folder in its place.
+ */
+async function closeWindowsLeft(): Promise<void> {
+  for (const pid of appWindows()) closeProcessTree(pid);
+  await expect.poll(() => appWindows(), { timeout: 30_000 }).toEqual([]);
 }
 
 async function jobPidsFile(git: string, repo: string): Promise<string> {

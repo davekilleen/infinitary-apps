@@ -298,6 +298,12 @@
   },
   "cardConsentUsesLine": "Usa {integration}: {names}",
   "cardConsentUsesWhy": "Por quê, nas palavras dele: “{why}”",
+  "cardContributionUncredited": {
+    "plural": "count",
+    "one": "{count} commit não credita ninguém: o endereço do autor ou de quem fez o commit não pertence a nenhuma pessoa",
+    "many": "{count} commits não creditam ninguém: o endereço do autor ou de quem fez o commit não pertence a nenhuma pessoa",
+    "other": "{count} commits não creditam ninguém: o endereço do autor ou de quem fez o commit não pertence a nenhuma pessoa"
+  },
   "cardCreditsKeepWaiting": "Continuar esperando",
   "cardCrewRefusedHeld": "Nenhum trabalho novo da tripulação começa nesta conta, e o que já está nela espera, até você retomá-la. Pausar ou remover a conta continua nos Ajustes.",
   "cardCrewRefusedKeep": "Manter retida",
@@ -433,6 +439,8 @@
     "many": "{count} de votos pelo link",
     "other": "{count} votos pelo link"
   },
+  "cardMergeDiscard": "Descartar",
+  "cardMergeDiscardConfirm": "A tarefa termina sem mesclar as alterações, mas seu trabalho fica salvo.",
   "cardModelAndEffort": "{model} · Raciocínio: {level}",
   "cardModelCreditsMove": "Mudar seu imediato para {model} até lá?",
   "cardModelCreditsOthers": "Os outros modelos ainda têm franquia, e suas mensagens ficam guardadas.",

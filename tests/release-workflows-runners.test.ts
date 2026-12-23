@@ -613,6 +613,7 @@ it("sends every Linux job to LINUX_RUNNER, and hosted Ubuntu when it is unset, u
   const hostedAlways = [
     "release.yml:resolve",
     "release.yml:notes",
+    "release.yml:play",
     "release.yml:phone",
     "release.yml:zip",
     // INF-2498's plan, piece 2: the uploads, on a machine GitHub hosts.
@@ -632,6 +633,7 @@ it("sends every Linux job to LINUX_RUNNER, and hosted Ubuntu when it is unset, u
     // service account never reach the fleet, and its tag job's token alone may write.
     "android-release.yml:resolve",
     "android-release.yml:bundle",
+    "android-release.yml:upload",
     "android-release.yml:internal",
     "android-release.yml:tag",
     "android-release.yml:move",
@@ -691,6 +693,8 @@ it("sends every Linux job to LINUX_RUNNER, and hosted Ubuntu when it is unset, u
     "release.yml:stop",
     // A cut's reading of the hosted Mac lanes GitHub never placed, as the batch's.
     "release.yml:read-mac-retry",
+    // A release's last job, an echo that fails a run which published nothing.
+    "release.yml:published",
     // The batch's reading of its Windows-relevant files (INF-4243's pick:
     // "On each combined batch that touches Windows-relevant files").
     "batch-checks.yml:windows-paths",
@@ -700,7 +704,14 @@ it("sends every Linux job to LINUX_RUNNER, and hosted Ubuntu when it is unset, u
     "android.yml:replace-older-request",
     "android.yml:checks",
     "android.yml:request",
+    "android.yml:sdk",
+    // The check images' Android SDK fill, hosted like the emulator that restores it.
+    "check-images.yml:android-sdk",
     "android.yml:journeys",
+    // The release launch check, which the Android check and the Play release call: its emulator needs the hosted
+    // image's KVM, and the release runs it on the signed bundle off the fleet.
+    "android-release-launch.yml:build",
+    "android-release-launch.yml:launch",
     "batch-checks.yml:android-paths",
     // The deletion of the Gradle cache a failed Android cache fill, or its second try, saved, which holds an Actions
     // write token (docs/testing.md, "The Android check on request").
@@ -756,6 +767,9 @@ it("sends every Linux job to LINUX_RUNNER, and hosted Ubuntu when it is unset, u
   // INF-9050 (arm64-build-check): ARM64 Linux package jobs always run on
   // GitHub's free ubuntu-24.04-arm runner, never on x64 LINUX_RUNNER.
   const hostedAlwaysArm64 = ["linux-packages.yml:build-arm64", "linux-packages.yml:check-arm64"];
+  // The check images' fill: one matrix job fills each chip's images, x64 and ARM64, on GitHub's free hosted runners
+  // (an Actions cache entry is restored only by a runner of the same chip, and the fill must reach main's cache).
+  const hostedAlwaysEitherChip = ["check-images.yml:linux"];
   // DOP-251's plan: each kind is one stage of moving Linux jobs to the Mac
   // mini's Linux guests (docs/testing.md, "Each Linux job's kind").
   const queues: Record<string, string[]> = {
@@ -850,6 +864,11 @@ it("sends every Linux job to LINUX_RUNNER, and hosted Ubuntu when it is unset, u
         if (hostedAlways.includes(`${file}:${id}`)) {
           expect(hosted, name).toBe("ubuntu-24.04");
           expect(runner({ LINUX_RUNNER: "shell-pc-linux" }), name).toBe("ubuntu-24.04");
+          continue;
+        }
+        if (hostedAlwaysEitherChip.includes(`${file}:${id}`)) {
+          expect(hosted, name).toMatch(/^ubuntu-24\.04(-arm)?$/);
+          expect(runner({ LINUX_RUNNER: "shell-pc-linux" }), name).toBe(hosted);
           continue;
         }
         if (hostedAlwaysArm64.includes(`${file}:${id}`)) {
@@ -1255,6 +1274,8 @@ describe("a release's hosted machines", () => {
       "journeys.yml:linux-overflow",
       "main.yml:verify",
       "release.yml:linux",
+      // The alpha's own live pi.dev catalog probe on GitHub's Mac.
+      "release.yml:live-catalog",
       "release.yml:mac-retry",
       "release.yml:verify",
       "verify.yml:linux-e2e",

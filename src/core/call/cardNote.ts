@@ -50,7 +50,7 @@ type NoteParts = {
 function partsOf(
   card: Card,
   draft: CardDraft | undefined,
-  held: (actionId: string) => boolean,
+  held: (actionId: string) => "yes" | "click" | undefined,
 ): NoteParts {
   const answers = new Map((draft?.answers ?? []).map((answer) => [answer.name, answer]));
   const questions = questionForms(card.body).map((question): CardNoteQuestion => {
@@ -64,10 +64,10 @@ function partsOf(
     };
   });
   return {
-    buttons: cardButtonsOf(card).map((button) => ({
-      ...button,
-      ...(held(button.id) ? { held: true } : {}),
-    })),
+    buttons: cardButtonsOf(card).map((button) => {
+      const hold = held(button.id);
+      return { ...button, ...(hold ? { held: hold } : {}) };
+    }),
     questions,
     ...(draft?.words.trim() ? { reply: draft.words } : {}),
   };
@@ -80,7 +80,7 @@ function partsOf(
 export function cardNote(
   card: Card,
   draft?: CardDraft,
-  held: (actionId: string) => boolean = () => false,
+  held: (actionId: string) => "yes" | "click" | undefined = () => undefined,
 ): string {
   return cardNoteOf(card, draft, held).text;
 }
@@ -94,7 +94,7 @@ export function cardNote(
 export function cardNoteOf(
   card: Card,
   draft?: CardDraft,
-  held: (actionId: string) => boolean = () => false,
+  held: (actionId: string) => "yes" | "click" | undefined = () => undefined,
 ): { text: string; chars: number } {
   const title = card.title;
   const version = cardVersionOf(card);

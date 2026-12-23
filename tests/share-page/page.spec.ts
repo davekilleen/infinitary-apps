@@ -1,5 +1,5 @@
-import { expect, type Locator, type Page, test } from "@playwright/test";
-import { catalog, decide, envelope, notes, open, option, phone, share } from "./helpers";
+import { expect, type FrameLocator, type Locator, type Page, test } from "@playwright/test";
+import { card, catalog, decide, envelope, open, option, phone, share } from "./helpers";
 import { SHARE_TEST } from "./server";
 
 /**
@@ -30,15 +30,8 @@ test("a saved plan card draws whole, with its questions and buttons", async ({ p
   await expect(page.getByRole("button", { name: "Approve and build" })).toBeVisible();
   await expect(page.getByText("Sam decides. Votes and notes only inform.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Report this page" })).toBeVisible();
-  // A phone's width puts the notes in a sheet behind a tab; a desktop's beside the card.
-  if (phone(page)) {
-    await expect(page.locator(".rail")).toBeHidden();
-    await expect(page.locator(".tab")).toHaveText("Add a note");
-  } else {
-    const card = await page.locator(".card").boundingBox();
-    const rail = await page.locator(".rail").boundingBox();
-    expect(rail && card && rail.x > card.x + card.width - 1).toBe(true);
-  }
+  // Before anyone writes, the card has no notes, as a card in the app has no thread before its first message.
+  await expect(card(page).locator(".notes-column")).toBeHidden();
   await picture(page, "plan");
 });
 
@@ -73,10 +66,9 @@ test("a vote counts at once, shows the split only after voting, and can be taken
   await picture(page, "voted");
   // Say why starts a note on the question itself.
   await frame.getByRole("button", { name: "Say why" }).first().click();
-  await expect(page.locator(".rail .anchor")).toContainText(
+  await expect(page.locator(".anchor")).toContainText(
     "1. How often does the list pick a new book?",
   );
-  if (phone(page)) await page.keyboard.press("Escape");
   await frame.getByRole("button", { name: "Take it back" }).click();
   await expect(frame.locator("[data-inf-vote-mine]")).toHaveCount(0);
   await expect(frame.locator("[data-inf-vote-count]")).toHaveCount(0);
@@ -103,20 +95,26 @@ test("a note on selected words shows in the notes and lights its words", async (
   await page.mouse.down();
   await page.mouse.move(box.x + Math.min(box.width - 2, 260), box.y + 8, { steps: 8 });
   await page.mouse.up();
-  // The frame reports the selection; the page offers a note beside it.
-  await page.locator(".offer").click();
-  const rail = page.locator(".rail");
-  await expect(rail.locator(".anchor")).toContainText("recommend drawing without");
+  // The frame reports the selection; the page offers Copy and Annotate under it, as the app does.
+  await page.getByRole("button", { name: "Annotate" }).click();
+  const shown = card(page);
+  await expect(shown.locator(".anchor")).toContainText("recommend drawing without");
   await page.getByPlaceholder("Your name (optional)").fill("Ada");
   await page
     .getByPlaceholder("Your note. Everyone with the link sees it.")
     .fill("Agreed: words matter more than motion.");
   await page.getByRole("button", { name: "Post" }).click();
-  const note = rail.locator(".note").first();
+  const note = shown.locator(".note").first();
   await expect(note).toContainText("Agreed: words matter more than motion.");
   await expect(note).toContainText("Ada (name not checked)");
   await expect(note.locator(".at")).toContainText("recommend drawing without");
-  await expect(page.locator(".tab")).toHaveText(/Notes · 1/);
+  // The viewer's own note shows them the notes: beside the card on a desktop, in its body's place on a phone.
+  await expect(shown.locator(".notes-column")).toBeVisible();
+  if (phone(page))
+    await expect(shown.getByRole("button", { name: "Notes · 1" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
   await picture(page, "note");
   // A flat reply under it, and the writer may delete it.
   await note.getByRole("button", { name: "Reply" }).click();
@@ -124,21 +122,48 @@ test("a note on selected words shows in the notes and lights its words", async (
     .getByPlaceholder("Your note. Everyone with the link sees it.")
     .fill("And phones still open it.");
   await page.getByRole("button", { name: "Post" }).click();
-  await expect(rail.locator(".note.reply")).toContainText("And phones still open it.");
+  await expect(shown.locator(".note.reply")).toContainText("And phones still open it.");
   await note.getByRole("button", { name: "Delete" }).click();
-  await expect(rail.locator(".note")).toHaveCount(0);
+  await expect(shown.locator(".note")).toHaveCount(0);
 });
 
 test("pointing at a part starts a note on it", async ({ page }) => {
   const shared = await share(envelope(1));
   const frame = await open(page, shared.url);
-  const rail = await notes(page);
-  await rail.getByRole("button", { name: "Point at" }).click();
+  await card(page).getByRole("button", { name: "Point at" }).click();
   await frame.getByText("In Safari's engine, WebKit", { exact: false }).click();
-  await expect(page.locator(".rail .anchor")).toContainText("In Safari's engine, WebKit");
+  await expect(page.locator(".anchor")).toContainText("In Safari's engine, WebKit");
   await page.getByPlaceholder("Your note. Everyone with the link sees it.").fill("Which iPhones?");
   await page.getByRole("button", { name: "Post" }).click();
-  await expect(page.locator(".rail .note .at")).toContainText("In Safari's engine");
+  await expect(page.locator(".note .at")).toContainText("In Safari's engine");
+});
+
+/**
+ * INF-15957, a fault found while making the note box a reply field: a part's quote is one line above the field, and a
+ * long one ran the field and Post off the page's right edge.
+ */
+test("a long part's quote keeps the note box inside the card", async ({ page }) => {
+  const shared = await share(envelope(1));
+  const frame = await open(page, shared.url);
+  const shown = card(page);
+  await shown.getByRole("button", { name: "Point at" }).click();
+  await frame.getByText("In Safari's engine, WebKit", { exact: false }).click();
+  await expect(shown.locator(".anchor")).toContainText("In Safari's engine, WebKit");
+  const right = async (part: Locator) => {
+    const box = await part.boundingBox();
+    if (!box) throw new Error("A part of the card is not drawn");
+    return box.x + box.width;
+  };
+  const column = await right(shown);
+  expect(await right(shown.getByRole("textbox", { name: "Your note" }))).toBeLessThanOrEqual(
+    column,
+  );
+  expect(await right(shown.getByRole("button", { name: "Post" }))).toBeLessThanOrEqual(column);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    ),
+  ).toBe(0);
 });
 
 test("a picture's place takes a note", async ({ page }) => {
@@ -153,12 +178,12 @@ test("a picture's place takes a note", async ({ page }) => {
   await page.mouse.down();
   await page.mouse.move(box.x + 140, box.y + 60, { steps: 4 });
   await page.mouse.up();
-  await expect(page.locator(".rail .anchor")).toContainText("A place in:");
+  await expect(page.locator(".anchor")).toContainText("A place in:");
   await page
     .getByPlaceholder("Your note. Everyone with the link sees it.")
     .fill("This row is the problem.");
   await page.getByRole("button", { name: "Post" }).click();
-  await expect(page.locator(".rail .note .at")).toContainText("A place in:");
+  await expect(page.locator(".note .at")).toContainText("A place in:");
 });
 
 test("a link in the card asks first and shows its whole address", async ({ page }) => {
@@ -250,12 +275,11 @@ test("Made with Infinitary opens the website in a new window", async ({ context,
 test("a note's words stay words, whatever they hold", async ({ page }) => {
   const shared = await share(envelope(1));
   await open(page, shared.url);
-  await notes(page);
   const hostile = `<img src=x onerror="document.title='owned'"><script>document.title='owned'</script>`;
   await page.getByPlaceholder("Your name (optional)").fill(`<b>Mallory</b>`);
   await page.getByPlaceholder("Your note. Everyone with the link sees it.").fill(hostile);
   await page.getByRole("button", { name: "Post" }).click();
-  const note = page.locator(".rail .note").first();
+  const note = page.locator(".note").first();
   await expect(note.locator(".words")).toHaveText(hostile);
   await expect(note).toContainText("<b>Mallory</b> (name not checked)");
   await expect(note.locator("img, script")).toHaveCount(0);
@@ -324,13 +348,12 @@ for (const [holding, typed, drawnAs] of [
   test(`a typed name holding ${holding} reads in order, its mark after it`, async ({ page }) => {
     const shared = await share(envelope(1));
     await open(page, shared.url);
-    await notes(page);
     await page.getByPlaceholder("Your name (optional)").fill(typed);
     await page.getByPlaceholder("Your note. Everyone with the link sees it.").fill("Seen.");
     await page.getByRole("button", { name: "Post" }).click();
-    const who = page.locator(".rail .note header b");
+    const who = page.locator(".note header b");
     await expect(who).toContainText("checked)");
-    // The mark may wrap at the rail's width: read in order, its first word follows the name and its last word follows
+    // The mark may wrap at the notes column's width: read in order, its first word follows the name and its last word follows
     // its first.
     const at = await drawn(who, { name: drawnAs, open: "(name", close: "checked)" });
     expect(["after", "on a later line"]).toContain(reading(at.name, at.open));
@@ -348,22 +371,23 @@ test("a typed name draws in its own direction wherever the page names it", async
   const name = `${letters} \u05db.`;
   const shared = await share({ ...envelope(1), author: name });
   await open(page, shared.url);
-  await notes(page);
   await page.getByPlaceholder("Your name (optional)").fill(name);
   await page.getByPlaceholder("Your note. Everyone with the link sees it.").fill("Seen.");
   await page.getByRole("button", { name: "Post" }).click();
+  const top = page.locator(".top p");
+  await expect(top).toContainText(name);
+  const atTop = await drawn(top, { letters, stop: ".", name });
+  expect(atTop.stop.right).toBeLessThanOrEqual(atTop.letters.left + 1);
   for (const [where, next] of [
-    [page.locator(".top p"), undefined],
     [page.locator(".foot p").first(), "decides"],
-    [page.locator(".rail .note header b"), "(name"],
+    [page.locator(".note header b"), "(name"],
   ] as const) {
     await expect(where).toContainText(name);
-    const at = await drawn(where, { letters, stop: ".", name });
+    // The name and the word after it come from one reading: the posted note can land between two readings and move
+    // the page's foot, so their places would disagree.
+    const at = await drawn(where, { letters, stop: ".", name, after: next });
     expect(at.stop.right).toBeLessThanOrEqual(at.letters.left + 1);
-    if (next) {
-      const { after } = await drawn(where, { after: next });
-      expect(["after", "on a later line"]).toContain(reading(at.name, after));
-    }
+    expect(["after", "on a later line"]).toContain(reading(at.name, at.after));
   }
 });
 
@@ -489,13 +513,12 @@ test("a note the service refuses keeps its words and says why", async ({ page })
   });
   const shared = await share(envelope(1));
   await open(page, shared.url);
-  await notes(page);
   const box = page.getByPlaceholder("Your note. Everyone with the link sees it.");
   await box.fill("Words I would not want to type twice.");
   await page.getByRole("button", { name: "Post" }).click();
   await expect(page.locator(".toast")).toHaveText(catalog("en")("shareNotesFull"));
   await expect(box).toHaveValue("Words I would not want to type twice.");
-  await expect(page.locator(".rail .note")).toHaveCount(0);
+  await expect(page.locator(".note")).toHaveCount(0);
 });
 
 /** Finding F4: deciding closes voting, never the notes; they stay open until the link ends. */
@@ -504,16 +527,417 @@ test("after the author decides, notes and replies still post", async ({ page }) 
   await open(page, shared.url);
   await decide(shared);
   await expect(page.locator(".banner")).toContainText("Voting is closed.");
-  const rail = await notes(page);
+  const shown = card(page);
   const box = page.getByPlaceholder("Your note. Everyone with the link sees it.");
   await box.fill("Noted for next month.");
   await page.getByRole("button", { name: "Post" }).click();
-  const note = rail.locator(".note").first();
+  const note = shown.locator(".note").first();
   await expect(note).toContainText("Noted for next month.");
   await note.getByRole("button", { name: "Reply" }).click();
   await box.fill("Same here.");
   await page.getByRole("button", { name: "Post" }).click();
-  await expect(rail.locator(".note.reply")).toContainText("Same here.");
+  await expect(shown.locator(".note.reply")).toContainText("Same here.");
+});
+
+/**
+ * INF-15957, the captain's ask: the note box "should be made similar to how a card reply works there for
+ * familiarity". As the app's reply field, it is one line at rest and grows a line at a time to five, then scrolls;
+ * Enter posts and Shift+Enter adds a line; Post lights once there are words, and the caret stays in the field.
+ */
+test("the note box works as a card's reply field does", async ({ page }) => {
+  const shared = await share(envelope(1));
+  await open(page, shared.url);
+  const shown = card(page);
+  const field = shown.getByRole("textbox", { name: "Your note" });
+  const post = shown.getByRole("button", { name: "Post" });
+  const height = () => fieldHeight(field);
+  // Post with nothing typed puts the caret in the field and posts nothing.
+  await expect(post).not.toHaveAttribute("data-lit");
+  await post.click();
+  await expect(field).toBeFocused();
+  const rest = await height();
+  await field.pressSequentially("Which iPhones?");
+  await expect(post).toHaveAttribute("data-lit");
+  expect(await height()).toBe(rest);
+  await page.keyboard.press("Shift+Enter");
+  await field.pressSequentially("And iPads?");
+  const two = await height();
+  expect(two).toBeGreaterThan(rest);
+  for (const line of ["Three", "Four", "Five"]) {
+    await page.keyboard.press("Shift+Enter");
+    await field.pressSequentially(line);
+  }
+  const five = await height();
+  expect(five).toBeGreaterThan(two);
+  for (const line of ["Six", "Seven"]) {
+    await page.keyboard.press("Shift+Enter");
+    await field.pressSequentially(line);
+  }
+  expect(await height()).toBe(five);
+  expect(await field.evaluate((box) => box.scrollHeight > box.clientHeight)).toBe(true);
+  await picture(page, "note-box-lines");
+  await page.keyboard.press("Enter");
+  const note = shown.locator(".note").first();
+  // textContent, not toHaveText, which would read each line break as a space.
+  await expect(note.locator(".words")).toHaveJSProperty(
+    "textContent",
+    "Which iPhones?\nAnd iPads?\nThree\nFour\nFive\nSix\nSeven",
+  );
+  await expect(field).toHaveValue("");
+  await expect(field).toBeFocused();
+  await expect(post).not.toHaveAttribute("data-lit");
+  expect(await height()).toBe(rest);
+});
+
+/**
+ * INF-15957: Enter posts, so an Enter pressed again before the service takes the note must not post it twice. The
+ * service's echo of the note is held until the second press, so the words are still in the box when it lands.
+ */
+test("a second Enter before the service takes a note posts it once", async ({ page }) => {
+  let sent = 0;
+  let release: () => void = () => undefined;
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.routeWebSocket(/\/v1\/links\/.*\/live/, (socket) => {
+    const service = socket.connectToServer();
+    socket.onMessage((message) => {
+      if (JSON.parse(String(message)).t === "note") sent++;
+      service.send(message);
+    });
+    service.onMessage((message) => {
+      if (JSON.parse(String(message)).t === "note") void held.then(() => socket.send(message));
+      else socket.send(message);
+    });
+  });
+  const shared = await share(envelope(1));
+  await open(page, shared.url);
+  const shown = card(page);
+  const field = shown.getByRole("textbox", { name: "Your note" });
+  await field.fill("Once is enough.");
+  await field.press("Enter");
+  await expect.poll(() => sent).toBe(1);
+  await field.press("Enter");
+  release();
+  await expect(shown.locator(".note")).toHaveCount(1);
+  await expect(field).toHaveValue("");
+  expect(sent).toBe(1);
+});
+
+/**
+ * INF-15957: on a touch screen the box answers as the phone apps' reply field does, since an on-screen keyboard has
+ * no Shift+Return: Return adds a line, Post sends, and Post shows no ⏎. Firefox emulates no touch screen.
+ */
+test.describe("on a touch screen", () => {
+  test.use({ hasTouch: true, isMobile: true });
+  test("Return adds a line and Post posts", async ({ page, browserName }) => {
+    test.skip(browserName === "firefox", "Firefox has no mobile emulation");
+    const shared = await share(envelope(1));
+    await open(page, shared.url);
+    const shown = card(page);
+    const field = shown.getByRole("textbox", { name: "Your note" });
+    await field.pressSequentially("Which iPhones?");
+    await page.keyboard.press("Enter");
+    await field.pressSequentially("And iPads?");
+    await expect(field).toHaveValue("Which iPhones?\nAnd iPads?");
+    await expect(shown.locator(".note")).toHaveCount(0);
+    const post = shown.getByRole("button", { name: "Post" });
+    // ⏎ beside Post says Return posts, which it does not here.
+    await expect(post.locator(".key")).toBeHidden();
+    await post.tap();
+    await expect(shown.locator(".note .words")).toHaveJSProperty(
+      "textContent",
+      "Which iPhones?\nAnd iPads?",
+    );
+  });
+
+  /**
+   * INF-15957, a fault found while moving the note box into the card: on a phone the pill cut its placeholder, which
+   * says everyone with the link sees a note, mid-word. An empty box is as tall as its placeholder's words, which a
+   * phone's larger touch type lays out on two lines at 390 px once the page's own font has loaded. Here the font
+   * lands after the box is drawn, as on a slow network, and WebKit announces no loadingdone for it.
+   */
+  test("an empty note box shows its whole placeholder", async ({ page, browserName }) => {
+    test.skip(browserName === "firefox", "Firefox has no mobile emulation");
+    let landFonts!: () => void;
+    const fontsHeld = new Promise<void>((resolve) => {
+      landFonts = resolve;
+    });
+    await page.route(/\/assets\/[^/]+\.woff2$/, async (route) => {
+      await fontsHeld;
+      await route.continue();
+    });
+    await page.setViewportSize({ width: 390, height: 844 });
+    // WebKit holds the page's load, which opening waits for, until its fonts land.
+    const opened = open(page, (await share(envelope(1))).url);
+    const field = card(page).getByRole("textbox", { name: "Your note" });
+    await expect(field).toBeVisible();
+    // A whole frame after the box is laid out, its first draw, in the fallback type, is done.
+    await page.evaluate(
+      () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+    );
+    landFonts();
+    await opened;
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+    const height = () => fieldHeight(field);
+    const resting = await height();
+    await field.fill("Seen.");
+    const oneLine = await height();
+    await field.fill("Your note. Everyone with the link sees it.");
+    expect(await height()).toBe(resting);
+    expect(resting).toBeGreaterThan(oneLine);
+    await field.fill("");
+    expect(await height()).toBe(resting);
+  });
+});
+
+/**
+ * The note box's laid-out height, read from its own box rather than its rectangle on screen: Firefox's rectangle reads
+ * a few millionths of a pixel apart once the box moves, as it does when a phone's card turns to its notes on a post.
+ */
+async function fieldHeight(field: Locator): Promise<number> {
+  return field.evaluate((box) => Number.parseFloat(getComputedStyle(box).height));
+}
+
+/** Where a part of the page is drawn; a part that is not drawn fails the test. */
+async function drawnBox(
+  part: Locator,
+): Promise<{ x: number; y: number; width: number; height: number }> {
+  const box = await part.boundingBox();
+  if (!box) throw new Error("A part of the page is not drawn");
+  return box;
+}
+
+/**
+ * Drags across a paragraph's words in the card's frame, from the first letter to the last, as a person selects
+ * them; the whole paragraph when no words are named.
+ */
+async function selectInCard(
+  page: Page,
+  frame: FrameLocator,
+  paragraph: string,
+  words?: string,
+): Promise<void> {
+  const ends = await frame
+    .locator("p", { hasText: paragraph })
+    .first()
+    .evaluate((p, words) => {
+      const text = p.firstChild as Text;
+      const chosen = words ?? text.data;
+      const start = text.data.indexOf(chosen);
+      const letter = (at: number) => {
+        const range = document.createRange();
+        range.setStart(text, at);
+        range.setEnd(text, at + 1);
+        return range.getBoundingClientRect();
+      };
+      const first = letter(start);
+      const last = letter(start + chosen.length - 1);
+      return {
+        from: { x: first.left + 1, y: (first.top + first.bottom) / 2 },
+        to: { x: last.right - 1, y: (last.top + last.bottom) / 2 },
+      };
+    }, words);
+  const box = await drawnBox(page.locator(".card-body iframe"));
+  await page.mouse.move(box.x + ends.from.x, box.y + ends.from.y);
+  await page.mouse.down();
+  await page.mouse.move(box.x + ends.to.x, box.y + ends.to.y, { steps: 8 });
+  await page.mouse.up();
+}
+
+/**
+ * INF-15957: the captain's reply on the first version, "the "point at" entry point is also different", puts Point at
+ * in the card's head; their pick among the foot's designs, "Ballot, then note", lays out the foot under the card's
+ * body: the card's buttons as a ballot's rows, the note box under them, then the name and Post at the row's end. Once
+ * this browser voted, each row shows its count and a bar as long as its share of the votes.
+ */
+test("the card's foot is a ballot, then the note box, and Point at sits in its head", async ({
+  page,
+}) => {
+  await open(page, (await share(envelope(0))).url);
+  const shown = card(page);
+  const foot = shown.locator(".card-foot");
+  const cardBody = await drawnBox(shown.locator(".card-body"));
+  const choice = foot.getByRole("button", { name: "Approve and build" });
+  const row = await drawnBox(choice);
+  const field = await drawnBox(foot.getByRole("textbox", { name: "Your note" }));
+  const name = await drawnBox(foot.getByRole("textbox", { name: "Your name", exact: true }));
+  const post = await drawnBox(foot.getByRole("button", { name: "Post" }));
+  expect(row.y).toBeGreaterThanOrEqual(cardBody.y + cardBody.height - 1);
+  expect(row.width).toBeCloseTo(field.width, 0);
+  expect(field.y).toBeGreaterThanOrEqual(row.y + row.height - 1);
+  expect(post.y).toBeGreaterThanOrEqual(field.y + field.height - 1);
+  expect(post.x + post.width).toBeCloseTo(field.x + field.width, 0);
+  expect(name.x + name.width).toBeLessThanOrEqual(post.x);
+  await picture(page, "card-foot");
+  const bar = (button: Locator) =>
+    button.evaluate((made) => parseFloat(getComputedStyle(made, "::before").width));
+  expect(await bar(choice)).toBe(0);
+  await choice.click();
+  await expect(choice).toHaveAttribute("aria-pressed", "true");
+  // One vote, this browser's: its row holds the whole share, and every other row none.
+  await expect(choice.locator(".count")).toHaveText("1");
+  await expect.poll(() => bar(choice)).toBeCloseTo((await drawnBox(choice)).width - 2, 0);
+  const others = foot.locator(".choice[aria-pressed=false]");
+  await expect(others.first().locator(".count")).toHaveText("0");
+  expect(await bar(others.first())).toBe(0);
+  const point = shown.locator(".card-head").getByRole("button", { name: "Point at" });
+  await expect(point).toHaveAttribute("aria-pressed", "false");
+  await point.click();
+  await expect(point).toHaveAttribute("aria-pressed", "true");
+  await point.click();
+  await expect(point).toHaveAttribute("aria-pressed", "false");
+});
+
+/**
+ * INF-15957, the captain's ask to make the page's notes work as the app's: selected words offer Copy and Annotate
+ * under them, as on a card in the app. Copy puts the words on the clipboard and reads Copied for a moment; the words
+ * stay selected, so Annotate still starts a note on them.
+ */
+test("selected words offer Copy and Annotate, as on a card in the app", async ({ page }) => {
+  await page.addInitScript(() => {
+    const copied: string[] = [];
+    Object.defineProperty(window, "copiedWords", { value: copied });
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText: async (words: string) => void copied.push(words) },
+    });
+  });
+  const frame = await open(page, (await share(envelope(1))).url);
+  const words = "I recommend drawing without the card's scripts.";
+  await selectInCard(page, frame, words, words);
+  const copy = page.getByRole("button", { name: "Copy", exact: true });
+  await expect(copy).toBeVisible();
+  await picture(page, "copy-annotate");
+  await copy.click();
+  await expect(page.getByRole("button", { name: "Copied", exact: true })).toBeVisible();
+  expect(
+    await page.evaluate(() => (window as unknown as { copiedWords: string[] }).copiedWords),
+  ).toEqual([words]);
+  await expect(copy).toBeVisible();
+  await page.getByRole("button", { name: "Annotate" }).click();
+  await expect(page.locator(".anchor")).toContainText(words);
+  await expect(page.getByRole("textbox", { name: "Your note" })).toBeFocused();
+  await expect(page.getByRole("button", { name: "Annotate" })).toBeHidden();
+});
+
+/**
+ * INF-15957: the card's frame sends at most 240 characters of selected words, so Copy is offered only for words the
+ * page has whole, and Annotate still starts a note on a longer selection.
+ */
+test("Copy is left off for selected words longer than the card sends", async ({ page }) => {
+  const frame = await open(page, (await share(envelope(1))).url);
+  await selectInCard(page, frame, "I recommend drawing without the card's scripts.");
+  const annotate = page.getByRole("button", { name: "Annotate" });
+  await expect(annotate).toBeVisible();
+  await expect(page.getByRole("button", { name: "Copy", exact: true })).toBeHidden();
+  await annotate.click();
+  await expect(page.locator(".anchor")).toContainText(
+    "I recommend drawing without the card's scripts.",
+  );
+});
+
+/**
+ * INF-15957, the captain's ask to unify the page with the app: once a card has notes they sit beside it in the same
+ * box, as a card's thread does, with the note box and the card's buttons under them. Collapse puts the box back in
+ * the card's foot with the newest note above it, from the keyboard too, and a new note opens the notes again.
+ */
+test("notes sit beside the card as its thread and fold back into it", async ({ browser, page }) => {
+  test.skip(phone(page), "a desktop's width");
+  const shared = await share(envelope(0));
+  await open(page, shared.url);
+  const shown = card(page);
+  const field = shown.getByRole("textbox", { name: "Your note" });
+  const column = shown.locator(".notes-column");
+  await expect(column).toBeHidden();
+  await field.fill("Monthly gives time to read.");
+  await field.press("Enter");
+  await expect(column.locator(".note")).toContainText("Monthly gives time to read.");
+  const whole = await drawnBox(shown);
+  const cardBody = await drawnBox(shown.locator(".card-body"));
+  const beside = await drawnBox(column);
+  expect(beside.x).toBeGreaterThanOrEqual(cardBody.x + cardBody.width - 1);
+  expect(beside.x + beside.width).toBeLessThanOrEqual(whole.x + whole.width + 1);
+  await expect(column.getByRole("textbox", { name: "Your note" })).toBeFocused();
+  await expect(column.getByRole("button", { name: "Approve and build" })).toBeVisible();
+  await expect(shown.locator(".card-foot")).toBeHidden();
+  await picture(page, "notes-beside");
+  await column.getByRole("button", { name: "Collapse notes" }).click();
+  await expect(column).toBeHidden();
+  const latest = shown.getByRole("button", { name: "Show notes, 1 note" });
+  await expect(latest).toContainText("Monthly gives time to read.");
+  await expect(latest).toBeFocused();
+  await expect(
+    shown.locator(".card-foot").getByRole("textbox", { name: "Your note" }),
+  ).toBeVisible();
+  await page.keyboard.press("Enter");
+  await expect(column).toBeVisible();
+  await expect(column.getByRole("button", { name: "Collapse notes" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(column).toBeHidden();
+  const other = await browser.newContext();
+  const second = await other.newPage();
+  await open(second, shared.url);
+  await second.getByRole("textbox", { name: "Your note" }).fill("Weekly is too fast.");
+  await second.getByRole("button", { name: "Post" }).click();
+  await expect(column).toBeVisible();
+  await expect(column.locator(".note").last()).toContainText("Weekly is too fast.");
+  await expect(shown.locator(".latest")).toBeHidden();
+  await other.close();
+});
+
+/**
+ * INF-15957: a phone's width leaves no room beside the card, so, as a card's thread does on a narrow screen in the
+ * app, the card's head switches its body for its notes in place, and the note box stays at the card's foot. Someone
+ * else's note never takes the card away from the person reading it.
+ */
+test("on a phone the card's head switches between the card and its notes", async ({
+  browser,
+  page,
+}) => {
+  test.skip(!phone(page), "a phone's width");
+  const shared = await share(envelope(1));
+  await open(page, shared.url);
+  const shown = card(page);
+  const cardSwitch = shown.getByRole("button", { name: "Card", exact: true });
+  await expect(cardSwitch).toBeHidden();
+  const other = await browser.newContext();
+  const second = await other.newPage();
+  await open(second, shared.url);
+  await second.getByRole("textbox", { name: "Your note" }).fill("Which iPhones?");
+  await second.getByRole("button", { name: "Post" }).click();
+  const notesSwitch = shown.getByRole("button", { name: "Notes · 1" });
+  await expect(notesSwitch).toHaveAttribute("aria-pressed", "false");
+  await expect(cardSwitch).toHaveAttribute("aria-pressed", "true");
+  await expect(shown.locator(".card-body")).toBeVisible();
+  await notesSwitch.click();
+  await expect(shown.locator(".card-body")).toBeHidden();
+  await expect(shown.locator(".notes-column .note")).toContainText("Which iPhones?");
+  await expect(
+    shown.locator(".card-foot").getByRole("textbox", { name: "Your note" }),
+  ).toBeVisible();
+  await picture(page, "notes-in-place");
+  // Point at picks the card's words, so it turns the card back to them.
+  await shown.getByRole("button", { name: "Point at" }).click();
+  await expect(shown.locator(".card-body")).toBeVisible();
+  await expect(cardSwitch).toHaveAttribute("aria-pressed", "true");
+  await other.close();
+});
+
+/**
+ * INF-15957: in the app a card's button carries its field's words with the choice. Here a button is a vote, so its
+ * press votes and posts the box's words as a note.
+ */
+test("a press on the card's button carries the box's words as a note", async ({ page }) => {
+  await open(page, (await share(envelope(0))).url);
+  const field = page.getByRole("textbox", { name: "Your note" });
+  await field.fill("Ship it this week.");
+  await page.getByRole("button", { name: "Approve and build" }).click();
+  await expect(page.getByRole("button", { name: /Approve and build/ })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(page.locator(".note .words")).toHaveText("Ship it this week.");
+  await expect(field).toHaveValue("");
 });
 
 /** Finding F12 and AGENTS.md's "Every feature works from the keyboard": a picture's place is marked with keys alone. */
@@ -528,7 +952,7 @@ test("a picture's place can be marked from the keyboard", async ({ page }) => {
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("Shift+ArrowRight");
   await page.keyboard.press("Enter");
-  await expect(page.locator(".rail .anchor")).toContainText("A place in:");
+  await expect(page.locator(".anchor")).toContainText("A place in:");
 });
 
 /**

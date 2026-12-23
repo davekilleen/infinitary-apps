@@ -5,13 +5,13 @@ source:
   "#the-sections":
     "08a7ecd211af637e"
   "#general":
-    "0b527c3fb40bd1dd"
+    "ef468c456f3982f6"
   "#appearance":
     "639faa02c09bcb75"
   "#fonts":
     "1aabbfb466bd221d"
   "#language":
-    "37425fed18206a47"
+    "f15e166776720f31"
   "#sound":
     "ce8c318fad843683"
   "#runbooks":
@@ -60,7 +60,7 @@ Consulta [Tus otras computadoras](/es/your-other-computers/).
 
 ## General {#general}
 
-- **Abrir al iniciar sesión** abre Infinitary cuando inicias sesión en tu computadora.
+- **Abrir al iniciar sesión** inicia a tu primer oficial cuando inicias sesión en la computadora donde vive.
 - **Mostrar en el Dock**, en una Mac, oculta el icono del Dock cuando está desactivado, mientras la ventana se queda.
 - **Avisarme cuando mi primer oficial me necesite** envía una notificación discreta para decisiones e informes mientras la ventana está en segundo plano.
   Solo cubre tus computadoras: los teléfonos y las tabletas siguen su propia configuración de notificaciones.
@@ -141,7 +141,7 @@ Cada una ofrece la fuente propia de Infinitary, **Fuente de esta computadora**, 
 
 **Idioma** define las palabras que muestra Infinitary, y el idioma en el que te escriben tu primer oficial y tu tripulación.
 El inglés es el predeterminado.
-Los demás son chino simplificado, chino tradicional, japonés, coreano, español, francés, alemán, portugués como se escribe en Brasil, vietnamita, árabe, ruso y polaco, cada uno nombrado en su propio idioma.
+Los demás son chino simplificado, chino tradicional, japonés, coreano, español, francés, alemán, portugués como se escribe en Brasil, vietnamita, árabe, ruso, polaco y checo, cada uno nombrado en su propio idioma.
 Algunas partes de Infinitary todavía se muestran en inglés.
 
 ### Sonido {#sound}

@@ -1,13 +1,13 @@
 ---
 source:
   start:
-    "d12644a3b9a4eb38"
+    "5ffdeffef38e862c"
   "#add-a-subscription":
     "94df10e72b4de4bf"
   "#name-your-accounts":
-    "3efac4dd913976b8"
+    "891f52ee74c926b6"
   "#more-than-one-claude-subscription":
-    "038426480d37ea99"
+    "128b403c969dd821"
   "#your-google-ai-plan-through-antigravity":
     "a07c13bd659ada50"
   "#read-your-plans-allowance":
@@ -56,6 +56,8 @@ description: Comment ajouter vos abonnements d’IA, voir ce qui reste de l’al
 
 Votre second et votre équipage travaillent avec les abonnements d’IA que vous avez déjà.
 Vous les gérez dans les Réglages, sous **Intelligence**, dans la liste **Abonnements d’IA**.
+Avec un ordinateur qui exécute du travail pour vous, la liste montre un ordinateur à la fois : choisissez le nom d’un ordinateur en haut de la liste pour voir ses propres comptes.
+Un point après le nom d’un ordinateur signifie qu’un compte y demande votre connexion, ou que cet ordinateur est hors de portée.
 
 ## Ajouter un abonnement {#add-a-subscription}
 
@@ -91,12 +93,15 @@ Lorsque vous déplacez votre second vers un autre fournisseur depuis une carte d
 Si aucun compte que le projet peut utiliser n’a de quota, le travail attend la réinitialisation.
 Quand votre second propose sur une carte de déplacer le travail Claude en attente vers un autre compte, la carte compte à part les tâches arrêtées jusqu’à la réinitialisation et les tâches inactives, qui partent avec le même clic.
 
+Quand vous déconnectez un compte Claude, chaque tâche démarrée garde sa conversation si son projet peut utiliser un autre compte Claude sur cet ordinateur avec du quota restant.
+Si la déconnexion interrompt un tour, Infinitary le relance automatiquement sur cet autre compte.
+
 ## Plus d’un abonnement Claude {#more-than-one-claude-subscription}
 
 Sur l’ordinateur où vit votre second, ajoutez un compte Claude pour chaque abonnement Claude que vous avez : chacun se connecte dans un dossier qui lui est propre, comme ci-dessus, pour que votre équipage puisse les utiliser côte à côte.
 
 Un ordinateur qui exécute le travail pour vous garde ses comptes Claude de la même façon.
-Sous cet ordinateur dans **Réglages → Intelligence**, appuyez sur **Claude** sous **Ajouter un compte**, ouvrez le lien, connectez-vous à Claude dans votre navigateur et collez dans la case le code que Claude affiche : il part une seule fois vers cet ordinateur.
+Dans l’onglet de cet ordinateur dans **Réglages → Intelligence**, appuyez sur **Claude** sous **Ajouter un compte**, ouvrez le lien, connectez-vous à Claude dans votre navigateur et collez dans la case le code que Claude affiche : il part une seule fois vers cet ordinateur.
 Chaque compte garde sa connexion dans un dossier qui lui est propre sur cet ordinateur, si bien que la connexion Claude d’un terminal sur cet ordinateur reste telle quelle.
 Pour y ajouter un autre abonnement Claude, appuyez sur **Ajouter un autre compte Claude** et connectez-vous de la même façon.
 Le travail qui s’exécute sur cet ordinateur utilise ses propres comptes Claude : d’abord le compte réglé sur **Privilégier pour le travail de l’équipage**, puis celui qui a le plus d’allocation à dépenser.

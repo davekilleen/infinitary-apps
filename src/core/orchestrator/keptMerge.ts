@@ -18,7 +18,6 @@ import {
   standingAuthorization,
   wakesFirstmate,
 } from "./mergeAuthorization";
-import { appMergeFacts, sentReadBack } from "./mergeHostState";
 import { approvalOwner, offerHead } from "./mergeIssuerWords";
 import { pinnedRequestRepo } from "./publicationRepo";
 import type { SettleOutcome, SettleServiceHost } from "./settleHost";
@@ -527,7 +526,10 @@ export class KeptMerge {
       const named = this.host.tasks.get(taskId);
       // The attempt is the request the app sent: its merge, read back at the
       // version it sent, is the app's own rather than one found made.
-      const receipt = sentReadBack(mergedReceipt(pull), authorization?.attempt?.head);
+      const receipt = mergedReceipt(pull, {
+        sent: authorization?.attempt?.head,
+        delivery: named?.delivery,
+      });
       // The version it merged against the approved one, said as the merge
       // said it at once (INF-5193): a push after approval is told.
       const other = otherMergedFacts(
@@ -598,7 +600,7 @@ export class KeptMerge {
         actor: authorization && authorization.issuer !== "captain" ? "host" : "captain",
         text,
         ...(other.line ? { data: { line: other.line.line, lineSaid: other.line.lineSaid } } : {}),
-        delivery: { landedMode: "pr", ...appMergeFacts(receipt) },
+        delivery: { landedMode: "pr", mergeResult: receipt },
       });
       this.settle.reportOutcome(
         taskId,

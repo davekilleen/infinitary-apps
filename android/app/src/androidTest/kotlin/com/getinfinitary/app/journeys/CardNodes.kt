@@ -129,6 +129,33 @@ object CardNodes {
         return node(focused, window?.type ?: AccessibilityWindowInfo.TYPE_APPLICATION, window?.layer ?: 0)
     }
 
+    /**
+     * Whether the shown card's column, the widest scroll view on the row, offers a scroll toward its foot (`forward`) or
+     * its top: Compose offers each scroll action only while the column has room left that way. A swipe that starts with
+     * the column already at that end stretches it instead, and the swipe back that follows is spent releasing the
+     * stretch, so the card does not move and a reveal reads it as stuck at that end too (INF-16235, CardsMergeJourney).
+     */
+    fun canScroll(instrumentation: Instrumentation, forward: Boolean): Boolean {
+        val automation = automation(instrumentation)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) automation.clearCache()
+        val roots = runCatching { automation.windows }.getOrDefault(emptyList()).mapNotNull { it.root }
+            .ifEmpty { listOfNotNull(automation.rootInActiveWindow) }
+        fun find(node: AccessibilityNodeInfo?, depth: Int, test: (AccessibilityNodeInfo) -> Boolean, into: MutableList<AccessibilityNodeInfo>) {
+            if (node == null || depth > MOST_DEPTH) return
+            if (test(node)) into += node
+            for (index in 0 until node.childCount) find(node.getChild(index), depth + 1, test, into)
+        }
+        val rows = mutableListOf<AccessibilityNodeInfo>()
+        roots.forEach { find(it, 0, { node -> node.viewIdResourceName == "card-row" }, rows) }
+        val columns = mutableListOf<AccessibilityNodeInfo>()
+        rows.forEach { row ->
+            find(row, 0, { node -> node !== row && node.className?.toString() == "android.widget.ScrollView" }, columns)
+        }
+        val column = columns.maxByOrNull { Rect().also(it::getBoundsInScreen).width() } ?: return false
+        val action = if (forward) AccessibilityNodeInfo.ACTION_SCROLL_FORWARD else AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD
+        return column.actionList.any { it.id == action }
+    }
+
     /** The nodes of the app's window drawn on top: a cover or sheet while one shows, Home otherwise. */
     fun topmost(instrumentation: Instrumentation): List<CardNode> {
         val nodes = read(instrumentation).filter { it.window == AccessibilityWindowInfo.TYPE_APPLICATION }

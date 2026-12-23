@@ -7,7 +7,7 @@ source:
   "#which-project-a-card-is-about":
     "18593b55bd1241fb"
   "#the-list":
-    "67cce1561ba5ecb6"
+    "6996f6c16f6be832"
   "#side-by-side-on-a-wide-window":
     "2de24cc20d9b6468"
   "#notes-and-decisions":
@@ -23,7 +23,7 @@ source:
   "#pointing-at-a-picture":
     "fcd6ef23f15f740f"
   "#putting-a-card-aside":
-    "991e188c22a3d426"
+    "3f369a46eb6e767b"
   "#maximizing-a-card":
     "85b900b8ab9b6012"
   "#when-a-card-no-longer-fits":
@@ -37,7 +37,7 @@ source:
   "#sharing-a-card":
     "763d878c61598082"
   "#merge-cards":
-    "59de266b96e346e0"
+    "ca9b40f4c0f82ef9"
   "#critique-a-plan":
     "b0dd380476e9a04a"
   "#things-only-you-can-do":
@@ -82,6 +82,7 @@ Zeig auf ein Projekt oder geh mit Tab zu ihm, um seine Zusammenfassung zu sehen;
 ## Die Liste {#the-list}
 
 Um alle wartenden Karten auf einmal zu sehen, drücke **Liste** im Ansichten-Umschalter links neben den Kartennummern oder ⇧⌘U (Ctrl+Shift+U unter Linux und Windows).
+Du kannst auch deinen ersten Offizier bitten, zwischen Liste und Stapel zu wechseln.
 Der Umschalter hat drei Teile, **Liste**, **Stapel** und **Unterhaltung**, und hebt die Ansicht hervor, die du siehst; ⌥⌘← und ⌥⌘→ zeigen die Ansicht links oder rechts davon.
 In Ruhe zeigt er nur die Ansicht, in der du bist; die anderen beiden erscheinen, sobald der Zeiger oder die Tastatur ihn erreicht.
 Jede Karte wird zu einer Zeile, in derselben Reihenfolge wie der Stapel, mit ihrer Art, ihrem Aufgabenschlüssel, ihrem Titel und wann sie ankam; ein blauer Punkt markiert eine Karte, die du noch nicht gelesen hast, und ein orangefarbener Punkt eine, an der gerade ein Crewmitglied arbeitet (er ersetzt den blauen Punkt, während der Titel hell und fett bleibt).
@@ -219,6 +220,9 @@ Bei einer Entscheidung bleibt die Arbeit, die auf diese Entscheidung wartet, ang
 - **Alle Karten beiseitelegen oder zurückholen**: ⌥⇧⌘M (Ctrl+Alt+Shift+M unter Linux und Windows).
 
 Um eine Karte zurückzuholen, klick in „Aufgaben“ auf ihre Aufgabe.
+Dein erster Offizier legt eine Karte nur beiseite, wenn du ihn darum bittest, und kann eine Karte oder alle Karten zurückholen.
+Du kannst die Karte mit deinen eigenen Worten nennen, auch eine geschlossene, die dann nur zum Lesen zurückkommt; passen deine Worte zu mehr als einer Karte, fragt er, welche du meinst.
+Eine Karte, die in der Karte einer Automatisierung gezeigt wird, bewegt sich mit dieser Karte.
 
 ## Eine Karte maximieren {#maximizing-a-card}
 
@@ -305,7 +309,8 @@ Ein PDF, eine Aufnahme, ein Bild oder ein Ton hat außerdem **Ansehen**, das die
 Eine Datei in der Änderung stammt aus der angebotenen Version, und die Zeile sagt, wenn eine Datei aus einer früheren Version erstellt wurde.
 
 **Die Schaltflächen.**
-**Pull Request zusammenführen** führt ihn zusammen, **Sorgfältig prüfen** bittet zuerst um ein unabhängiges Review, und **Verwerfen** gibt die Arbeit auf.
+**Pull Request zusammenführen** führt ihn zusammen, **Sorgfältig prüfen** bittet zuerst um ein unabhängiges Review, und **Verwerfen** bittet um Bestätigung, bevor die Aufgabe ohne Zusammenführen endet.
+Deine Arbeit bleibt gespeichert.
 **Sorgfältig prüfen** erscheint auch in einem Projekt, das von selbst zusammenführt, wenn das Crewmitglied dir diese Zusammenführung nach einer deiner Vorgaben überlässt.
 Wenn der Host des Projekts noch das Review einer Person braucht, heißt die Schaltfläche **Zusammenführen, sobald genehmigt**: Dein Klick bleibt bestehen, die Aufgabe wartet auf die genannten Reviewer, und die Änderung wird zusammengeführt, sobald sie zustimmen. Wenn GitHub deiner Anmeldung erlaubt, ohne das Review zusammenzuführen, bleibt die Schaltfläche **Pull Request zusammenführen**, die Zeile **Genehmigung** sagt, dass deine Anmeldung ohne sie zusammenführen darf, und dein Klick führt sofort zusammen.
 Wenn das Zusammenführen in einem Projekt ein Review braucht, öffnet sich sein Pull Request als Entwurf, und die Schaltfläche lautet **Zum Review senden**: Dein Klick markiert ihn als bereit für die Reviewer, die die Karte nennt, oder die Karte sagt, wer zustimmen darf, wenn der Host niemanden fragt, und die Änderung wird zusammengeführt, sobald sie genehmigt ist.

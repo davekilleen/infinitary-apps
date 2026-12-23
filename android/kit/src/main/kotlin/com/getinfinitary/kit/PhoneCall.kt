@@ -31,6 +31,13 @@ sealed interface PhoneCallLive {
     data class Said(val text: String) : PhoneCallLive
     /** Requests the call started that have no result yet. */
     data class Working(val open: Int) : PhoneCallLive
+    /** A move the voice made on the phone's cards, which the phone runs and answers (`call-voice-moves`). */
+    data class Move(val move: PhoneVoiceMove) : PhoneCallLive
+    /**
+     * The button the voice got ready on a card, lit while it waits for the captain's yes; null puts the light out
+     * (`call-voice-held-presses`).
+     */
+    data class Armed(val armed: PhoneCallArmed?) : PhoneCallLive
 
     companion object {
         /** The call it is about and what it says, or null for a shape this phone does not know. */
@@ -53,11 +60,73 @@ sealed interface PhoneCallLive {
                     }
                 }
                 "working" -> payload["open"].whole?.let(::Working)
+                "move" -> payload["moveId"].text?.let { id ->
+                    payload["move"].text?.let { Move(PhoneVoiceMove(id, it, payload["card"].text)) }
+                }
+                "armed" -> Armed(payload["cardId"].text?.let { card -> payload["actionId"].text?.let { PhoneCallArmed(card, it) } })
                 else -> null
             }
             return live?.let { id to it }
         }
     }
+}
+
+/**
+ * A move a call's voice made on the phone's cards (docs/live-voice.md, "From a phone"): one of the window's card commands
+ * by its id, such as `cards.next`, and for `cards.go-to` the title words the captain said.
+ */
+data class PhoneVoiceMove(val id: String, val move: String, val card: String? = null)
+
+/**
+ * What the phone's run of a voice move came to: it ran, with the card in front once it had and, for a card it brought
+ * back from being put aside, `aside`; or it moved nothing, with its English words for why.
+ */
+sealed interface PhoneVoiceMoved {
+    data class Ran(val card: String?, val from: String? = null) : PhoneVoiceMoved
+    data class Refused(val refusal: String) : PhoneVoiceMoved
+
+    /** `inf:call:moved`'s shape (`callMovedSchema`, `src/shared/liveVoice.ts`). */
+    val payload: JsonElement
+        get() = when (this) {
+            is Ran -> PhoneJson.obj(
+                *listOfNotNull(
+                    "ran" to JsonPrimitive(true),
+                    "cardId" to (card?.let(::JsonPrimitive) ?: JsonNull),
+                    from?.let { "from" to JsonPrimitive(it) },
+                ).toTypedArray(),
+            )
+            is Refused -> PhoneJson.obj("ran" to JsonPrimitive(false), "refusal" to JsonPrimitive(refusal.take(300)))
+        }
+}
+
+/** The button a call's voice got ready on a card, which waits for the captain's yes to its read-back. */
+data class PhoneCallArmed(val card: String, val action: String)
+
+/** The title words a voice's Go to a card is matched by, as the window matches them (`goToCard`, `src/renderer/src/call/voiceMove.ts`). */
+object PhoneVoiceMoves {
+    /** The card whose title holds most of the spoken words, each the start of a title word; the first wins a tie, and none when no word is found. */
+    fun goTo(spoken: String, cards: List<Pair<String, String>>): String? {
+        val said = words(spoken)
+        var best: Pair<String, Int>? = null
+        for ((id, title) in cards) {
+            val titleWords = words(title)
+            val score = said.count { word -> titleWords.any { it.startsWith(word) } }
+            if (score > (best?.second ?: 0)) best = id to score
+        }
+        return best?.first
+    }
+
+    /** Lowercase runs of letters and digits of any script. */
+    fun words(text: String): List<String> =
+        Regex("[\\p{L}\\p{N}]+").findAll(text.lowercase()).map { it.value }.toList()
+}
+
+/**
+ * Where the phone plays the first mate's voice on a call (`call-output`, `src/shared/liveVoice.ts`): its kind alone, never
+ * a device's name, which the home keeps in the call-start trace.
+ */
+enum class PhoneCallOutput(val wire: String) {
+    Loudspeaker("loudspeaker"), Earpiece("earpiece"), Wired("wired"), Bluetooth("bluetooth"), Other("other"),
 }
 
 /** The home's answer to a call's start. */
@@ -70,6 +139,10 @@ interface PhoneCallLink {
     suspend fun startCall(card: String?): PhoneCallStarted
     suspend fun sendSpeech(callId: String, pcm: ByteArray)
     suspend fun showOnCall(callId: String, card: String?)
+    /** Where the phone plays the voice now (`inf:call:output`); a home without `call-output` is told nothing. */
+    suspend fun tellOutput(callId: String, output: PhoneCallOutput)
+    /** What the phone's run of the voice's move came to (`inf:call:moved`). */
+    suspend fun answerMove(callId: String, moveId: String, moved: PhoneVoiceMoved)
     suspend fun endCall(callId: String)
 }
 
@@ -82,9 +155,9 @@ interface PhoneCallAudio {
     suspend fun allowed(): Boolean
     /**
      * `hear` gets 16 kHz mono samples in order on the session's thread; `lost` runs when the phone takes the sound away,
-     * as a phone call does.
+     * as a phone call does; `played` gets where the voice plays once the sound opens and again on each change.
      */
-    suspend fun start(hear: (FloatArray) -> Unit, lost: () -> Unit)
+    suspend fun start(hear: (FloatArray) -> Unit, lost: () -> Unit, played: (PhoneCallOutput) -> Unit)
     fun play(pcm: ByteArray)
     fun cut()
     fun stop()
@@ -208,6 +281,8 @@ class PhoneCall internal constructor(
         val caption: PhoneCallCaption? = null,
         val muted: Boolean = false,
         val working: Boolean = false,
+        /** The button the voice got ready and waits on the captain's yes for, lit on its card. */
+        val armed: PhoneCallArmed? = null,
     ) {
         val on: Boolean get() = stage != Stage.Idle
     }
@@ -226,6 +301,12 @@ class PhoneCall internal constructor(
     /** The phone's sound, given by the app before a call starts. */
     var audio: PhoneCallAudio? = null
 
+    /**
+     * Runs a voice's move on the cards Home shows, as the captain's own controls would; given by Home while it is drawn.
+     * Without it a move answers that no card is in front.
+     */
+    var mover: (suspend (PhoneVoiceMove) -> PhoneVoiceMoved)? = null
+
     /** One press of Call, from its start to its end. An answer that comes after the hang-up finds it over and opens nothing. */
     private class Attempt(var card: String?) {
         var id: String? = null
@@ -236,6 +317,10 @@ class PhoneCall internal constructor(
         val early = mutableListOf<ByteArray>()
         /** Pieces of speech sent that the home has not answered. */
         var unanswered = 0
+        /** Where the voice played as the home was last told. */
+        var output: PhoneCallOutput? = null
+        /** The newest move's run: moves run one after another, in the order the voice made them. */
+        var moving: Job? = null
     }
     private var current: Attempt? = null
     /** The attempt whose start is out: what the home pushes before it answers is about this one. */
@@ -292,7 +377,7 @@ class PhoneCall internal constructor(
 
     private suspend fun openSound(call: Attempt, audio: PhoneCallAudio) {
         if (call.over || call.id == null) return
-        if (answered { audio.start({ hear(call, it) }, { lost(call) }) } == null) {
+        if (answered { audio.start({ hear(call, it) }, { lost(call) }, { played(call, it) }) } == null) {
             if (!call.over) endAndFinish(call, Problem.NotStarted)
             return
         }
@@ -358,6 +443,20 @@ class PhoneCall internal constructor(
                 show { copy(working = live.open > 0) }
                 if (live.open == 0) captions.answered()
             }
+            is PhoneCallLive.Move -> run(live.move, call, callId)
+            is PhoneCallLive.Armed -> show { copy(armed = live.armed) }
+        }
+    }
+
+    /** Runs the voice's move after the one before it and answers what it came to, unless the call ended meanwhile. */
+    private fun run(move: PhoneVoiceMove, call: Attempt, callId: String) {
+        val before = call.moving
+        call.moving = scope.launch {
+            before?.join()
+            if (call.over) return@launch
+            val moved = mover?.let { answered { it(move) } } ?: PhoneVoiceMoved.Refused(PhoneVoiceMoveRefusal.noCard)
+            if (call.over) return@launch
+            answered { link.answerMove(callId, move.id, moved) }
         }
     }
 
@@ -374,6 +473,13 @@ class PhoneCall internal constructor(
     }
 
     private fun lost(call: Attempt) { if (!call.over) endAndFinish(call, Problem.Dropped) }
+
+    private fun played(call: Attempt, output: PhoneCallOutput) {
+        val id = call.id
+        if (call.over || id == null || call.output == output) return
+        call.output = output
+        scope.launch { answered { link.tellOutput(id, output) } }
+    }
 
     private fun tellCard(call: Attempt) {
         val id = call.id ?: return
@@ -392,7 +498,7 @@ class PhoneCall internal constructor(
     /** Ends the call on this phone, whoever ended it. */
     private fun finish(call: Attempt, problem: Problem?) {
         if (call.over) return
-        call.over = true; call.early.clear()
+        call.over = true; call.early.clear(); call.moving = null
         if (call.sound) { call.sound = false; audio?.stop() }
         current = null
         gate = PhoneSpeechGate(); captions = PhoneCallCaptions()
@@ -431,7 +537,11 @@ class PhoneCall internal constructor(
  * The phone's call over the paired connection. A start, a card and an end are changes; speech is too, but one piece the
  * home is slow to answer, or a voice slow to open, is never a home that stopped answering.
  */
-internal class PhoneSessionCallLink(private val ask: suspend (PhoneRequest, List<JsonElement>, Boolean) -> JsonElement) : PhoneCallLink {
+internal class PhoneSessionCallLink(
+    private val ask: suspend (PhoneRequest, List<JsonElement>, Boolean) -> JsonElement,
+    /** The home's welcome lists `call-output`. */
+    private val takesOutput: () -> Boolean,
+) : PhoneCallLink {
     override suspend fun liveVoiceState(): String = ask(PhoneRequest.`liveVoice`, emptyList(), true)["state"].text ?: throw PhoneError.InvalidReply
     override suspend fun startCall(card: String?): PhoneCallStarted {
         val asked = if (card == null) PhoneJson.obj() else PhoneJson.obj("cardId" to JsonPrimitive(card))
@@ -443,6 +553,12 @@ internal class PhoneSessionCallLink(private val ask: suspend (PhoneRequest, List
     }
     override suspend fun showOnCall(callId: String, card: String?) {
         ask(PhoneRequest.`callCard`, listOf(JsonPrimitive(callId), card?.let(::JsonPrimitive) ?: JsonNull), true)
+    }
+    override suspend fun tellOutput(callId: String, output: PhoneCallOutput) {
+        if (takesOutput()) ask(PhoneRequest.`callOutput`, listOf(JsonPrimitive(callId), JsonPrimitive(output.wire)), true)
+    }
+    override suspend fun answerMove(callId: String, moveId: String, moved: PhoneVoiceMoved) {
+        ask(PhoneRequest.`callMoved`, listOf(JsonPrimitive(callId), JsonPrimitive(moveId), moved.payload), true)
     }
     override suspend fun endCall(callId: String) { ask(PhoneRequest.`callEnd`, listOf(JsonPrimitive(callId)), true) }
 }

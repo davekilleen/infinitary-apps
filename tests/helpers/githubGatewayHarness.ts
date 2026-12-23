@@ -380,6 +380,39 @@ export const ISSUES = [11, 12, 13, 14, 15].map((number) => issue(number, ["needs
 export const REHEARSAL_SOURCE_ID = "repo-meter-desktop";
 export const REHEARSAL_SOURCE_ORIGIN = "https://github.com/meter-team/meter-desktop.git";
 export const REHEARSAL_DESTINATION = "meter-team/meter-desktop-check-rehearsal";
+/**
+ * The bytes of each of a real project's 96 oldest open issues as GitHub
+ * listed them in INF-16131's read, oldest first: 100 of them passed 256 KiB,
+ * and so did the 47 from the 48th on.
+ */
+const OPEN_ISSUE_BYTES = [
+  2705, 5069, 6423, 10349, 8849, 5583, 5333, 7708, 6109, 5250, 4472, 3173, 5515, 6199, 5088, 5057,
+  4195, 5004, 5308, 4895, 3843, 12765, 10571, 3974, 3569, 4576, 6301, 2973, 3774, 8197, 4995, 4905,
+  4834, 4548, 6112, 4195, 6091, 4798, 4801, 3504, 3448, 4653, 4491, 3554, 4768, 8987, 3261, 9373,
+  5669, 4608, 8593, 3282, 6774, 6592, 4655, 8526, 5345, 7614, 4984, 6481, 4007, 5640, 5150, 4393,
+  4434, 3724, 8677, 4992, 4626, 4228, 4464, 7264, 12597, 5178, 5157, 3107, 4550, 8305, 5653, 5385,
+  6415, 4987, 5885, 6020, 7476, 3341, 4776, 5267, 9098, 10278, 9576, 6654, 4933, 3947, 4760, 4842,
+];
+const REPORT = "It stops at 99 after the update, and starting it again does not help. ";
+
+/**
+ * A project's 1,224 open issues, oldest first, as many as INF-16040's read
+ * of that project listed, each as long as the real issue in its place among
+ * those 96, so a page of them passes the cap as the real pages did.
+ */
+export const OPEN_ISSUES = Array.from({ length: 1224 }, (_, index) => {
+  const listed = { ...issue(30 + index, ["needs triage"]), body: "" };
+  const short = Math.max(
+    0,
+    (OPEN_ISSUE_BYTES[index % OPEN_ISSUE_BYTES.length] ?? 0) -
+      Buffer.byteLength(JSON.stringify(listed)),
+  );
+  return { ...listed, body: REPORT.repeat(Math.ceil(short / REPORT.length)).slice(0, short) };
+});
+
+/** GitHub's cursor for an issue in its listing, as its next link names it after `after`. */
+export const issueCursor = (number: number) =>
+  Buffer.from(`cursor:v2:${number}`).toString("base64");
 
 export type Seen = { method: string; path: string; auth?: string; body: string };
 
@@ -396,6 +429,8 @@ export async function fixture(
     /** Someone else dispatches the same workflow on the same ref with each dispatch. */
     raceDispatch?: boolean;
     watchRun?: (taskId: string, runId: number) => string;
+    /** The host's number for the account each sign-in key holds (`accountOfSignIn`). */
+    accountOfSignIn?: (key: string) => string | undefined;
     /** The project directions a named yes is checked against (`keptYeses`). */
     directions?: Pick<StandingDirections, "standing">;
     beforeValidationWrite?: (
@@ -443,7 +478,7 @@ export async function fixture(
       res.end(JSON.stringify(value));
     };
     // GitHub's paging: per_page (30 when unnamed) and page, and a next link by repository id.
-    const paged = (items: unknown[], wrap: (page: unknown[]) => unknown, nextPath: string) => {
+    const paged = <T>(items: T[], wrap: (page: T[]) => unknown, nextPath: string) => {
       const perPage = Number(url.searchParams.get("per_page") ?? 30);
       const page = Number(url.searchParams.get("page") ?? 1);
       const next = new URLSearchParams(url.searchParams);
@@ -454,7 +489,40 @@ export async function fixture(
         page * perPage < items.length ? { link: `<${base}${nextPath}?${next}>; rel="next"` } : {},
       );
     };
-    if (url.pathname === "/repos/octo/meter/actions/runs") {
+    // GitHub's issue listing pages by a cursor: its next link names the last
+    // issue's cursor as `after`, beside a `page` it ignores (INF-16131).
+    const cursorPaged = (items: { number: number }[], nextPath: string) => {
+      const perPage = Number(url.searchParams.get("per_page") ?? 30);
+      const page = Number(url.searchParams.get("page") ?? 1);
+      const after = url.searchParams.get("after");
+      const start =
+        after === null
+          ? (page - 1) * perPage
+          : items.findIndex((item) => issueCursor(item.number) === after) + 1;
+      const served = items.slice(start, start + perPage);
+      const next = new URLSearchParams(url.searchParams);
+      next.set("after", issueCursor(served.at(-1)?.number ?? 0));
+      next.set("page", String(page + 1));
+      json(
+        served,
+        200,
+        start + perPage < items.length ? { link: `<${base}${nextPath}?${next}>; rel="next"` } : {},
+      );
+    };
+    if (url.pathname === "/repos/octo/lamp/issues") {
+      cursorPaged(OPEN_ISSUES, "/repos/octo/lamp/issues");
+    } else if (url.pathname === "/search/issues") {
+      // GitHub's search answers at most 1,000 results, paged by number.
+      paged(
+        OPEN_ISSUES.slice(0, 1000),
+        (page) => ({
+          total_count: 1000,
+          incomplete_results: false,
+          items: page.map((item) => ({ ...item, score: 1 })),
+        }),
+        "/search/issues",
+      );
+    } else if (url.pathname === "/repos/octo/meter/actions/runs") {
       paged(RUNS, RUN_LISTING, "/repositories/1296269/actions/runs");
     } else if (url.pathname === "/repositories/1296269/actions/runs") {
       paged(RUNS, RUN_LISTING, "/repositories/1296269/actions/runs");
@@ -745,6 +813,7 @@ export async function fixture(
     readChecks,
     beforeValidationWrite: options.beforeValidationWrite,
     ...(options.watchRun ? { watchRun: options.watchRun } : {}),
+    ...(options.accountOfSignIn ? { accountOfSignIn: options.accountOfSignIn } : {}),
     ...(options.directions ? { directions: options.directions } : {}),
     now: () => 1234,
     sleep: async () => {},

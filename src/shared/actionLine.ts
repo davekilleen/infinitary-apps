@@ -168,7 +168,7 @@ export type HandoverOffer = {
   /**
    * What the section does on arrival (`openEffectSchema`): a phone's link,
    * or the exact place it opens (`section`, and the `item` it shows), and
-   * whether the act there is only on the first mate's own computer (`fromHome`).
+   * whether opening it elsewhere requires matching Settings support (`fromHome`).
    */
   arrival?:
     | { make: DeviceMake }

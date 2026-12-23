@@ -1,0 +1,8 @@
+{
+  "exclusions": [
+    {
+      "id": "release-card-contributors",
+      "reason": "Only the stable release announcement on Discord and X changes: its card thanks outside contributors and now goes to Discord too. The app is unchanged."
+    }
+  ]
+}

@@ -221,6 +221,7 @@ jobs:
       native_runner: *batch-mac
       project_mac_runner: &batch-project-mac ${{ fromJSON(vars.MAC_QUEUES || '{}').release_split || fromJSON(vars.MAC_QUEUES || '{}').split || '' }}
       confirm: true
+      live_catalog: warn
 
   read-mac-retry:
     needs: sweep
@@ -278,6 +279,7 @@ jobs:
       mac_runner: *batch-mac
       native_runner: *batch-mac
       project_mac_runner: *batch-project-mac
+      live_catalog: warn
       lanes: ${{ needs.read-mac-retry.outputs.lanes }}
 
   # The critical path (INF-2507; docs/testing.md, "The critical path") on the

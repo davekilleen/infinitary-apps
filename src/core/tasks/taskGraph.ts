@@ -5,7 +5,7 @@ import { assignedToFirstmate } from "@shared/routingPolicy";
 import { taskStatusSchema } from "@shared/tasks";
 import { seatTool } from "../axi/appToolWords";
 import type { TaskEventActor } from "../storage/taskEventStore";
-import type { TaskLink, TaskLinkType } from "../storage/taskLinkStore";
+import type { ClosedBlocker, TaskLink, TaskLinkType } from "../storage/taskLinkStore";
 import type { MergeAuthorization, TaskRecord, TaskStatus } from "../storage/taskRecords";
 import type { TaskReference, TaskReferenceKind } from "../storage/taskReferenceStore";
 import { holdingWaits } from "./holdingWaits";
@@ -99,7 +99,8 @@ export type SettleWay = { label: string } & (
  * - `waits-on`: a `blocks_me` promise still stands; its ways land the
  *   blocker or remove the edge - no override, the promise is the crewmate's.
  * - `unlanded-work`: a discard would destroy commits or edits nothing
- *   landed; its ways confirm the discard, or merge/land instead.
+ *   landed; its ways confirm the discard, or merge/land instead on work
+ *   that has a merge (`hasMerge`).
  * - `autonomy-off`: the Firstmate tried to merge or land a task whose
  *   effective autonomy is off, so the decision is the captain's; its one
  *   way out is the completion card's own merge button, which he clicks.
@@ -292,8 +293,12 @@ export class TaskGraph {
   }
 
   /** Every edge from or to one of these tasks, in `allLinks` order. */
-  linksTouching(ids: readonly string[]): TaskLink[] {
-    return this.writer.links.listTouching(ids);
+  linksTouching(ids: readonly string[], closed?: Map<string, ClosedBlocker>): TaskLink[] {
+    return this.writer.links.listTouching(ids, closed);
+  }
+
+  shareIncoming(id: string, links: readonly TaskLink[]): void {
+    this.writer.links.shareIncoming(id, links);
   }
 
   /**
@@ -432,10 +437,7 @@ export class TaskGraph {
     while (current && !seen.has(current.id)) {
       seen.add(current.id);
       origins.push(...this.discoveredOrigins(current.id));
-      const { key } = current;
-      current = this.replacedPredecessors(current.id).find((predecessor) =>
-        this.writer.events.hasNoteWith(predecessor.id, START_AGAIN_KEY, key),
-      );
+      current = this.startedAgainFrom(current);
     }
     return origins;
   }
@@ -603,6 +605,13 @@ export class TaskGraph {
   /** The attempts a stronger-model move retried this task as, by id: the other side of `escalatedFrom`. */
   escalatedTo(id: string): string[] {
     return this.writer.escalationRefs(id, "escalated_to");
+  }
+
+  /** A replaced-by link alone can also mean the work was folded into another task. */
+  startedAgainFrom(task: Pick<TaskRecord, "id" | "key">): TaskRecord | undefined {
+    return this.replacedPredecessors(task.id).find((previous) =>
+      this.writer.events.hasNoteWith(previous.id, START_AGAIN_KEY, task.key),
+    );
   }
 
   /** Predecessors are work to recover, never a spec or a routing discount. */

@@ -49,6 +49,7 @@ import {
 } from "../session/session";
 import { type BoundTool, bindTools, type CrewmateToolDelegate } from "../session/tools";
 import { approvalOwner, type MergeIssuer, mergeApprover } from "./mergeIssuerWords";
+import { crossingTold, type MovePath } from "./moveCrossing";
 import { type RestartStanding, restartStandingWords } from "./restartStanding";
 
 export { type CrewmateComputers, type CrewmateProcedureFacts, crewmateProcedureFor };
@@ -322,6 +323,13 @@ export type CrewmateRestart =
       changed: "computer";
       to: string;
       leftBehind?: { on: string; head: string };
+      /**
+       * The computer a move in reach left, and whether it was the first
+       * mate's own, so its words name what stayed there and what ended
+       * there from the crossing map (`crossingTold`); a restart an older
+       * build saved has none and names neither.
+       */
+      left?: { on: string; home?: true };
       /** The first mate arrived on the computer whose work service ran it, and took the work over (docs/devices.md, "The work already there"). */
       joined?: true;
     };
@@ -417,12 +425,12 @@ export function crewmateRestartText(input: {
               : restart.changed === "moved"
                 ? `your task moved to ${restart.to}, which cannot reopen a conversation another provider held, so you continue in a new one.`
                 : restart.changed === "computer" && restart.leftBehind
-                  ? `your task moved to ${restart.to} while ${restart.leftBehind.on}, where it ran, was out of reach, so nothing came from ${restart.leftBehind.on}. Your working copy starts at commit ${restart.leftBehind.head.slice(0, 7)}, the newest of your commits that the computer the first mate lives on held, and your task folders hold only what that computer had of them. What only ${restart.leftBehind.on} held stays there: commits after that one, edits you had not committed, files git did not track, and the evidence and card bodies you wrote there. Check your working copy against your record before you act, and redo what it lacks. When ${restart.leftBehind.on} is back, the app keeps that copy and tells you where it is. Paths in your earlier messages and your brief name the folders on ${restart.leftBehind.on}, so use the ones your instructions name now.`
+                  ? `your task moved to ${restart.to} while ${restart.leftBehind.on}, where it ran, was out of reach, so nothing came from ${restart.leftBehind.on}. Your working copy starts at commit ${restart.leftBehind.head.slice(0, 7)}, the newest of your commits that the computer the first mate lives on held, and your task folders hold only what that computer had of them.${crossingWords("away", restart.leftBehind.on)} Check your working copy against your record before you act, and redo what it lacks. When ${restart.leftBehind.on} is back, the app keeps that copy and tells you where it is. Paths in your earlier messages and your brief name the folders on ${restart.leftBehind.on}, so use the ones your instructions name now.`
                   : restart.changed === "computer" && restart.joined
                     ? // i18n-exempt: served to the crewmate, never shown to a person
                       `your first mate moved to ${restart.to}, the computer your task already ran on, and took over the work that computer ran for it. Your working copy stays at the same path, and your evidence, your card bodies and your handed files were moved into the folders your instructions name now. Paths in your earlier messages and your brief that name your task's folders name the old ones, so use the ones your instructions name now.`
                     : restart.changed === "computer"
-                      ? `your task moved to ${restart.to}, where your working copy, your evidence, your card bodies and your handed files were moved with it, in the folders your instructions name now. Paths in your earlier messages and your brief name the folders on the computer it left, so use the ones your instructions name now.`
+                      ? `your task moved to ${restart.to}, where your working copy, your evidence, your card bodies and your handed files were moved with it, in the folders your instructions name now. Paths in your earlier messages and your brief name the folders on the computer it left, so use the ones your instructions name now.${restart.left ? crossingWords(restart.left.home ? "home" : "computer", restart.left.on) : ""}`
                       : restart.changed.includes("prompt")
                         ? // i18n-exempt: served to the crewmate, never shown to a person
                           `${promptChangeWords(restart.parts)}. ${kept}`
@@ -443,6 +451,25 @@ export function crewmateRestartText(input: {
     ...(standing ? [standing] : []),
     "The message that brought you back follows.",
   ].join("\n\n");
+}
+
+/**
+ * What a move left on the computer it left, as the crossing map tells it on
+ * that path (`crossingTold`): what stays there, and what ended there or
+ * ends once that computer is back. Empty when the map tells neither.
+ */
+function crossingWords(path: MovePath, on: string): string {
+  const { stayed, ended } = crossingTold(path);
+  // i18n-exempt: served to the crewmate, never shown to a person
+  const endedWords =
+    path === "away"
+      ? `What ends on ${on} once it is back: ${ended.join("; ")}.`
+      : `What ended on ${on} when your task left it: ${ended.join("; ")}.`;
+  // i18n-exempt: served to the crewmate, never shown to a person
+  return [
+    ...(stayed.length ? [` What stays on ${on}: ${stayed.join("; ")}.`] : []),
+    ...(ended.length ? [` ${endedWords}`] : []),
+  ].join("");
 }
 
 /**

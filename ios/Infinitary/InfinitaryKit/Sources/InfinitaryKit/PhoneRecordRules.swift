@@ -424,7 +424,10 @@ public enum PhoneRecord {
         let word = task.closedReason.map { closeWords[$0] ?? $0 }
             ?? (task.status == "done" ? PhoneMessages.phoneRecordClosedDone() : PhoneMessages.phoneRecordClosedDropped())
         let note = task.closing?.note.flatMap { $0.isEmpty ? nil : $0 }
-        return ClosedLine(lead: .closed(word: word, note: note), at: at, change: nil)
+        let saved = task.closedReason == "discarded" && bar(task)?.next == .startAgain
+            ? PhoneMessages.recordRestoreDiscarded() : nil
+        let details = [note, saved].compactMap { $0 }.joined(separator: " ")
+        return ClosedLine(lead: .closed(word: word, note: details.isEmpty ? nil : details), at: at, change: nil)
     }
 
     /// The captain's messages on the task besides the words that started it.

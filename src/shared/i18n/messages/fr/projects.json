@@ -7,6 +7,7 @@
     "many": "{count} tâches de {project} se font désormais en local, sans demande de tirage.",
     "other": "{count} tâches de {project} se font désormais en local, sans demande de tirage."
   },
+  "projectsForgeAccountUpdate": "{name} doit être mis à jour avant de pouvoir travailler sur un projet qui utilise l’un de plusieurs comptes sur son hébergeur de code.",
   "projectsHost": "l’hébergeur du projet",
   "projectsMoveAfterNew": "Un projet à part ({key})",
   "projectsMoveAfterRevive": "De nouveau son propre projet ({key})",

@@ -4,6 +4,7 @@ import {
   ALL_VERSIONS,
   appliedVersions,
   columnNames,
+  REVERSE_LEDGER_QUESTION,
   REVERSE_MIGRATION_66,
   REVERSE_MIGRATION_68,
   REVERSE_MIGRATION_102,
@@ -374,6 +375,44 @@ describe("migration 173 (the quiet look's ledger columns)", () => {
     ).toEqual({ cache_lifetime: "1h", request_started_at: 3_300_000, quiet_look: 7 });
     dropViews(upgraded);
     upgraded.exec(REVERSE_QUIET_LOOK_FACTS);
+    expect(columnNames(upgraded, "usage_events")).toEqual(columnsBefore);
+    expect(upgraded.prepare("SELECT COUNT(*) AS n FROM usage_events").get()).toEqual({ n: 2 });
+    upgraded.close();
+  });
+});
+
+// docs/saved-data-compatibility.md, "A decision question's ledger rows": null on every
+// earlier row, written by UsageStore.record, and dropping the column reverses it.
+describe("migration 181 (the decision question a ledger row answered)", () => {
+  it("adds the nullable column, keeps every earlier row null, records a question's row, and reverses", () => {
+    const dir = tmpUserData();
+    const before = openDatabase(dir, 180);
+    const columnsBefore = columnNames(before, "usage_events");
+    expect(columnsBefore).not.toContain("question");
+    before
+      .prepare(
+        "INSERT INTO usage_events (task_id, provider, model, input, output, cache_read, cache_write, at) VALUES ('t1', 'anthropic-claude', 'claude-opus-5-5', 6, 38, 41200, 30, 1)",
+      )
+      .run();
+    before.close();
+
+    const upgraded = openDatabase(dir);
+    expect(appliedVersions(upgraded)).toEqual(ALL_VERSIONS);
+    expect(upgraded.prepare("SELECT question FROM usage_events").get()).toEqual({
+      question: null,
+    });
+    new UsageStore(upgraded).record({
+      taskId: "t1",
+      model: { provider: "anthropic-claude", id: "claude-haiku-5-5" },
+      usage: { input: 3, output: 6, cacheRead: 735, cacheWrite: 5_018, cacheLifetime: "5m" },
+      question: "action-review",
+      at: 2_000,
+    });
+    expect(upgraded.prepare("SELECT question FROM usage_events WHERE at = 2000").get()).toEqual({
+      question: "action-review",
+    });
+    dropViews(upgraded);
+    upgraded.exec(REVERSE_LEDGER_QUESTION);
     expect(columnNames(upgraded, "usage_events")).toEqual(columnsBefore);
     expect(upgraded.prepare("SELECT COUNT(*) AS n FROM usage_events").get()).toEqual({ n: 2 });
     upgraded.close();

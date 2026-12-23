@@ -13,7 +13,7 @@ import {
 import { THROUGH_THE_COMMAND, THROUGH_THE_VOICE } from "@shared/through";
 import { z } from "zod";
 import { parseDeliveryFacts } from "../orchestrator/answerDelivery";
-import { askReceipt, replyOf } from "./askStore";
+import { askReceipt, replyOf, shownAsk } from "./askStore";
 import { attachmentsOf } from "./cardThreadRows";
 import type { AppDatabase } from "./db";
 import { askFiles, choiceFiles, lineFiles } from "./sentFiles";
@@ -76,7 +76,7 @@ const ASKS = `SELECT * FROM (
     (SELECT o.images_json FROM captain_asks AS o WHERE o.id = q.correction_of) AS replaced_files,
     CASE WHEN EXISTS (SELECT 1 FROM cards AS c WHERE c.id = q.typed_card_id) THEN ${cardProject("q.typed_card_id")}
       ELSE (SELECT t.project_id FROM tasks AS t WHERE t.id = q.task_id AND t.kind = 'work') END AS project_id
-  FROM captain_asks AS q) WHERE ${BEFORE} AND ${IN_FOCUS} ORDER BY at DESC, seq DESC LIMIT ?`;
+  FROM captain_asks AS q WHERE ${shownAsk("q")}) WHERE ${BEFORE} AND ${IN_FOCUS} ORDER BY at DESC, seq DESC LIMIT ?`;
 
 // i18n-exempt: SQL, never shown to a person
 const ACTIONS = `SELECT * FROM (
@@ -257,7 +257,8 @@ function roundOf(
       ...(row.through === THROUGH_THE_COMMAND ? { through: THROUGH_THE_COMMAND } : {}),
       ...(row.spoken === 1 ? { spoken: true as const } : {}),
       ...(row.taken_back_at !== null ? { takenBack: true as const } : {}),
-      ...(row.replaced !== null
+      // A spoken request that finished the one it replaced is no edit: it shows alone.
+      ...(row.replaced !== null && row.spoken !== 1
         ? {
             replaces: askReceipt({
               text: row.replaced,

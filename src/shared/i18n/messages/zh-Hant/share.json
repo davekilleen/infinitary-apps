@@ -1,9 +1,8 @@
 {
-  "shareAddNote": "新增筆記",
-  "shareAddNoteOnWords": "新增筆記",
   "shareAddYourName": "加上你的名字",
   "shareAuthorNote": "{name}（分享了這張卡片）",
   "shareCancel": "取消",
+  "shareCardView": "卡片",
   "shareClearAnchor": "移除",
   "shareClearAnchorLabel": "讓這則筆記不再指向它",
   "shareClose": "關閉",
@@ -38,12 +37,17 @@
   "shareNameLabel": "你的名字",
   "shareNamePlaceholder": "你的名字（選填）",
   "shareNameUnchecked": "{name}（名字未經查證）",
-  "shareNoNotes": "還沒有筆記。選取卡片中的文字或指向某個部分，就能留下筆記。",
   "shareNotSent": "沒有送出成功。請一分鐘後再試。",
   "shareNoteLabel": "你的筆記",
   "shareNotePlaceholder": "你的筆記。所有擁有連結的人都看得到。",
+  "shareNotesCollapse": "收合筆記",
+  "shareNotesCount": {
+    "plural": "count",
+    "other": "{count} 則筆記"
+  },
   "shareNotesFull": "這張卡片的筆記已達上限。",
   "shareNotesHeading": "筆記",
+  "shareNotesShow": "顯示筆記，{notes}",
   "shareNotesTab": {
     "plural": "count",
     "other": "筆記 · {count}"
@@ -54,7 +58,6 @@
   "sharePicture": "圖片",
   "sharePlaceIn": "所在位置：{excerpt}",
   "sharePointAt": "指向",
-  "sharePointing": "指向中：選擇一個部分",
   "sharePost": "發布",
   "shareQuestionsFull": "這張卡片不再接受更多問題的投票。",
   "shareReasonCopyright": "抄襲他人的作品",

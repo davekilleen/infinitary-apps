@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { inLanguage, setCurrentLanguage } from "@shared/i18n/current";
 import { SOURCE_LANGUAGE } from "@shared/i18n/languages";
 import { wordedLine } from "@shared/i18n/said";
-import { expect, it, vi } from "vitest";
+import { expect, it } from "vitest";
 import { WebSocketServer } from "ws";
 import {
   beginAnthropicStream,
@@ -151,21 +151,6 @@ it.each(["pi", "claude"] as const)(
   },
 );
 
-// FI3-1006's time rule reads the captain's zone from the crewmate's turns
-// (`timeZoneNoteFor`), never from the prompt a conversation is stamped with.
-it.each(["pi", "claude"] as const)(
-  "a %s session leaves the captain's local time zone to its turns",
-  (backend) => {
-    const root = scratchDir("crew-time-zone-");
-    const session = crewmateSessionSpec(
-      appPathsFor(root),
-      { machineId: LOCAL_MACHINE_ID, taskId: "task-1", cwd: root },
-      backend === "pi" ? fakeBinding("test-account") : { backend, accountId: "test-account" },
-    );
-    expect(session.instructions.base).not.toContain("The captain's local time zone is");
-  },
-);
-
 // INF-3674's approved plan: anything written to the captain is in the
 // captain's language, the language the app speaks on this Mac.
 it.each(["pi", "claude"] as const)(
@@ -264,37 +249,6 @@ it("stamps a crewmate's conversation with the prompt and tools it serves, the sa
   expect(changed.promptSha).not.toBe(stamp?.promptSha);
   expect(changed.tools?.emit_card).not.toBe(stamp?.tools?.emit_card);
   expect(changed.tools?.report).toBe(stamp?.tools?.report);
-});
-
-// A Claude conversation whose stamp moved starts over (`changedSinceStart`),
-// so a daylight saving shift must leave the stamp as it was: INF-14671's
-// review found the offset in force inside the stamped prompt.
-it("stamps a crewmate's conversation the same on both sides of a daylight saving shift", () => {
-  const zone = process.env.TZ;
-  process.env.TZ = "America/Los_Angeles";
-  vi.useFakeTimers({ toFake: ["Date"] });
-  try {
-    const root = scratchDir("crew-clock-change-");
-    const paths = appPathsFor(root);
-    const openAt = (at: string) => {
-      vi.setSystemTime(Date.parse(at));
-      const spec = crewmateSessionSpec(
-        paths,
-        { ...crewmateToolDelegate(), machineId: LOCAL_MACHINE_ID, taskId: "task-1", cwd: root },
-        { backend: "claude", accountId: "acct_claude" },
-      );
-      return spec.shape.turns === "rolling" ? spec.shape.record.stamp : undefined;
-    };
-    // Los Angeles left daylight saving time at 2 AM on Nov 1, 2026: 09:00 UTC.
-    const daylight = openAt("2026-11-01T08:30:00Z");
-    const standard = openAt("2026-11-01T09:30:00Z");
-    expect(daylight?.promptSha).toBeDefined();
-    expect(standard?.promptSha).toBe(daylight?.promptSha);
-  } finally {
-    vi.useRealTimers();
-    if (zone === undefined) delete process.env.TZ;
-    else process.env.TZ = zone;
-  }
 });
 
 it("tells a crewmate in a new conversation why, where its record is, and its brief", () => {

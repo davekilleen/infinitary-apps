@@ -163,8 +163,10 @@ class PhoneSession(
      * card is shown on Home, the notice is opened or dismissed, or the connection stops (the iPhone's `notice`).
      */
     val notice: StateFlow<PhoneNotice?> = attention.notice
+    /** How the call reaches the home, asking only what the home's welcome lists. */
+    internal val callLink = PhoneSessionCallLink(::ask) { homeTakesCallOutput }
     /** The call with the first mate this phone holds, if any (docs/live-voice.md, "From a phone"). */
-    val call = PhoneCall(scope, PhoneSessionCallLink(::ask), now)
+    val call = PhoneCall(scope, callLink, now)
     private val strip = PhoneSessionStrip(scope, { contact }, { generation }, { channel, args -> read(channel, args) },
         call::turned)
     /**
@@ -279,6 +281,8 @@ class PhoneSession(
     private var homeCountsLinkInput = false
     private val _homeOffersCalls = MutableStateFlow(false)
     private var homeSaysCalls = false
+    /** The home keeps where a call's voice plays in its trace (`call-output`). */
+    @Volatile private var homeTakesCallOutput = false
     /**
      * The first mate's computer runs a build that offers calls (docs/live-voice.md, "Where calls are offered"), so the
      * message box offers one while changes are on: asked each time it is in reach, of a computer whose welcome lists
@@ -894,6 +898,7 @@ class PhoneSession(
         if (!homeSharesCards) _cardLinks.value = null
         if (!homeCountsLinkInput) _cardLinkCounts.value = emptyMap()
         homeSaysCalls = PhoneContract.callsOffered in changes && !isSample
+        homeTakesCallOutput = PhoneContract.callOutput in changes && !isSample
         if (!homeSaysCalls) _homeOffersCalls.value = false
         _homeTakesChoiceAttachments.value = PhoneContract.choiceAttachments in changes
         _homeWorksOwnThemes.value = PhoneContract.ownThemesWorked in changes

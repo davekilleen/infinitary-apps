@@ -17,8 +17,109 @@
   "taskBrowserStoppedIdle": "se detuvo tras 30 minutos sin uso",
   "taskBrowserStoppedQuit": "se detuvo al cerrarse Infinitary",
   "taskBrowserStoppedTaskClosed": "se detuvo al cerrarse la tarea",
+  "taskChecksAllowedToFail": "fallo permitido",
+  "taskChecksAllowedToFailCount": {
+    "plural": "count",
+    "one": "fallo permitido: {count}",
+    "many": "fallo permitido: {count}",
+    "other": "fallo permitido: {count}"
+  },
+  "taskChecksCancelled": "canceladas",
+  "taskChecksCancelledCount": {
+    "plural": "count",
+    "one": "canceladas: {count}",
+    "many": "canceladas: {count}",
+    "other": "canceladas: {count}"
+  },
+  "taskChecksDidNotStart": "no se inició",
+  "taskChecksDidNotStartCount": {
+    "plural": "count",
+    "one": "no se inició: {count}",
+    "many": "no se inició: {count}",
+    "other": "no se inició: {count}"
+  },
+  "taskChecksError": "error",
+  "taskChecksErrorCount": {
+    "plural": "count",
+    "one": "error: {count}",
+    "many": "error: {count}",
+    "other": "error: {count}"
+  },
+  "taskChecksFailed": "fallidas",
+  "taskChecksFailedCount": {
+    "plural": "count",
+    "one": "fallidas: {count}",
+    "many": "fallidas: {count}",
+    "other": "fallidas: {count}"
+  },
+  "taskChecksIncomplete": "lectura incompleta",
+  "taskChecksNeedsDecision": "necesita una decisión",
+  "taskChecksNeedsDecisionCount": {
+    "plural": "count",
+    "one": "necesita una decisión: {count}",
+    "many": "necesita una decisión: {count}",
+    "other": "necesita una decisión: {count}"
+  },
+  "taskChecksNeutral": "neutras",
+  "taskChecksNeutralCount": {
+    "plural": "count",
+    "one": "neutras: {count}",
+    "many": "neutras: {count}",
+    "other": "neutras: {count}"
+  },
+  "taskChecksNone": "sin comprobaciones",
+  "taskChecksNoneReported": "ninguna informada",
+  "taskChecksOutOfDate": "desactualizada",
+  "taskChecksOutOfDateCount": {
+    "plural": "count",
+    "one": "desactualizada: {count}",
+    "many": "desactualizada: {count}",
+    "other": "desactualizada: {count}"
+  },
+  "taskChecksPassed": "superadas",
+  "taskChecksPassedCount": {
+    "plural": "count",
+    "one": "superadas: {count}",
+    "many": "superadas: {count}",
+    "other": "superadas: {count}"
+  },
   "taskChecksRequiredNotReported": "obligatoria, sin informar",
+  "taskChecksRequiredNotReportedCount": {
+    "plural": "count",
+    "one": "obligatoria, sin informar: {count}",
+    "many": "obligatoria, sin informar: {count}",
+    "other": "obligatoria, sin informar: {count}"
+  },
+  "taskChecksRunning": "en curso",
+  "taskChecksRunningCount": {
+    "plural": "count",
+    "one": "en curso: {count}",
+    "many": "en curso: {count}",
+    "other": "en curso: {count}"
+  },
+  "taskChecksSkipped": "omitidas",
+  "taskChecksSkippedCount": {
+    "plural": "count",
+    "one": "omitidas: {count}",
+    "many": "omitidas: {count}",
+    "other": "omitidas: {count}"
+  },
+  "taskChecksTimedOut": "tiempo agotado",
+  "taskChecksTimedOutCount": {
+    "plural": "count",
+    "one": "tiempo agotado: {count}",
+    "many": "tiempo agotado: {count}",
+    "other": "tiempo agotado: {count}"
+  },
+  "taskChecksUnreadable": "no se pueden leer todas las comprobaciones: {problem}",
   "taskChecksWaitingForBatch": "esperando su lote",
+  "taskChecksWaitingToStart": "esperando inicio",
+  "taskChecksWaitingToStartCount": {
+    "plural": "count",
+    "one": "esperando inicio: {count}",
+    "many": "esperando inicio: {count}",
+    "other": "esperando inicio: {count}"
+  },
   "taskFilesListen": "Escuchar",
   "taskFilesNone": "Ninguna tarjeta de esta tarea tiene todavía un archivo, una imagen, una grabación o un clip de sonido.",
   "taskFilesOpenPicture": "Abrir imagen: {alt}",
@@ -88,7 +189,9 @@
   "taskPostureReview": "Esperando la revisión de {who}",
   "taskPostureReviewUnnamed": "Esperando una revisión obligatoria",
   "taskPostureWaitingFor": "Esperando a {who}",
+  "taskQueueWaitCouldNotStartAlso": "No se pudo iniciar. {reason} Además: {wait}",
   "taskQueueWaitCouldNotStartRetries": "No se pudo iniciar. {reason} Se inicia de nuevo por sí sola cuando una suscripción allí tenga margen.",
+  "taskQueueWaitCouldNotStartRetriesAlso": "No se pudo iniciar. {reason} Se inicia de nuevo por sí sola cuando una suscripción allí tenga margen. Además: {wait}",
   "taskQueueWaitEvent": "Esperando {event}",
   "taskQueueWaitFilingUnread": "Tu primer oficial aún no la ha revisado",
   "taskQueueWaitFilingYours": "Espera a que pulses Iniciar",

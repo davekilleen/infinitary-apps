@@ -1,7 +1,7 @@
 /**
  * The heartbeat (INF-6664 piece 2; docs/automation.md, "The heartbeat"), as
  * the captain chose its cadence on the plan: a beat only when one of the two
- * reasons holds - a new row on the standing list, or the first mate's cache
+ * reasons holds - a changed or due handoff, or the first mate's cache
  * about to end after a quiet spell on a seat whose cache lasts an hour.
  * The gaps come from the plan's measured record of the first mate: quiet
  * gaps of 44.5 minutes kept the cache, the one gap of 61.8 minutes lost it,
@@ -14,11 +14,13 @@ import type { DecisionRecord } from "@shared/provenance";
 import { CLAUDE_PROVIDER_ID } from "@shared/providers";
 import { describe, expect, it } from "vitest";
 import { freshDatabase } from "../../../tests/helpers/database";
+import { CardStore } from "../storage/cardStore";
 import { FIRSTMATE_RECIPIENT, InboxStore } from "../storage/inboxStore";
 import { ScheduleStore } from "../storage/scheduleStore";
 import { FIRSTMATE_USAGE_TASK_ID, UsageStore } from "../storage/usageStore";
 import { seedTask } from "../tasks/seedTask";
 import { TaskService } from "../tasks/taskService";
+import { AskEnding } from "./askEnding";
 import { HEARTBEAT_LINE, heartbeatBeat, heartbeatDue, heartbeatFacts } from "./heartbeat";
 import { IdleLadder, type IdleLadderHost } from "./idleLadder";
 import { BROUGHT_RULE_REFUSAL, Scheduler } from "./scheduler";
@@ -87,6 +89,14 @@ function fixture(seat: string = CLAUDE_PROVIDER_ID) {
   const inbox = new InboxStore(db, { now });
   const schedules = new ScheduleStore(db);
   const usage = new UsageStore(db);
+  const cards = new CardStore(db);
+  const ending = new AskEnding({
+    tasks,
+    openCards: () => cards.listOpen(),
+    storedCard: (id) => cards.get(id),
+    shownAt: (card) => card.createdAt,
+    seenCards: (id) => cards.seenCards(id),
+  });
   const notes: string[] = [];
   /** The projects the standing list reads batch lines from. */
   const projects: { id: string; name: string; batch?: BatchRecord }[] = [];
@@ -102,10 +112,17 @@ function fixture(seat: string = CLAUDE_PROVIDER_ID) {
       heartbeatBeat(
         {
           schedules,
+          ending,
           usage,
           tasks,
           inbox,
-          waits: new IdleLadder({ tasks } as IdleLadderHost),
+          waits: new IdleLadder({
+            tasks,
+            openCards: () => cards.listOpen(),
+            threadsAwaitingAuthor: () => [],
+            runtime: () => undefined,
+            servesTurn: () => false,
+          } as unknown as IdleLadderHost),
           repos: { list: () => projects },
         },
         at,
@@ -346,6 +363,18 @@ describe("when a beat goes out", () => {
       title: "Show where a task's time went on the phone",
       status: "completed",
     });
+    f.tasks.turns.recordReport(task.id, {
+      text: "The change is in line for the next batch.",
+      declared: {
+        workWait: {
+          owner: "batch maintainer",
+          end: "the next batch forms",
+          outside: true,
+          observation: "The approved change is waiting in line.",
+          cheapestWay: "Wait for the batch to form.",
+        },
+      },
+    });
     f.tasks.turns.markIdle("phone-time");
     const change = {
       taskId: "phone-time",
@@ -360,7 +389,8 @@ describe("when a beat goes out", () => {
     // In line, before any batch formed after it: no beat.
     expect(f.run(first - MINUTE)).toEqual([]);
     batch.formed = first;
-    expect(f.run(first + 3 * 60 * MINUTE - MINUTE)).toEqual([first]);
+    // The handled beat recorded only Found, not a move on this passed-over change.
+    expect(f.run(first + 3 * 60 * MINUTE - MINUTE)).toEqual([first, first + 2 * 60 * MINUTE]);
     const next = first + 3 * 60 * MINUTE;
     batch.formed = next;
     expect(f.run(next)).toEqual([next]);

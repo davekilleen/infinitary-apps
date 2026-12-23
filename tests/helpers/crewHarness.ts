@@ -4,6 +4,7 @@
  * real one over real git, on request), with the helpers its tests share.
  * Each test file that drives a supervisor imports what it needs from here.
  */
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -277,6 +278,8 @@ export type SetupExtras = {
   /** Whether Automatic follows a direction's hours now; absent, not. */
   automaticReadsHours?: () => boolean;
   reasoningChoice?: import("@core/routing/router").Router["reasoningChoice"];
+  /** The level a session opens at for an asked one; absent, the stand-in router cannot say. */
+  servedReasoning?: import("@core/routing/router").Router["servedReasoning"];
   accounts?: AccountAttachment;
   routedModel?: { provider: string; id: string };
   routeResult?: import("@core/routing/router").RouteResult;
@@ -297,8 +300,9 @@ export type SetupExtras = {
   recordUsage?: (input: RecordUsageInput) => void;
   /**
    * The real usage ledger on the harness's own database: each turn's usage
-   * is recorded there as the home records it, and the quiet look reads it
-   * (`CrewSupervisorOptions.cacheReadings`). `at` stamps each row.
+   * is recorded there as the home records it, and the quiet look and the
+   * possible-repetition wake read it (`CrewSupervisorOptions.cacheReadings`,
+   * `latestUsage`). `at` stamps each row.
    */
   usageLedger?: { at: () => number };
   /** The cost limits, read off the harness's own database (docs/usage.md, "The cost limit"). */
@@ -530,6 +534,10 @@ export function setup(crewmate: FakeCrewmate, extras: SetupExtras = {}) {
       branch: `fm/task-${taskId}`,
       repoDir: paths.defaultWorkspaceDir,
     })),
+    // A move's rehearsal here refuses nothing, as the stand-in above makes every working copy it is asked for.
+    rehearseMovingWorktree: vi.fn(
+      async () => ({}) as import("@core/workspace/workspaceService").WorktreeRehearsal,
+    ),
     // The branch a computer that runs work is sent, as the stand-in above names it.
     taskBranchName: vi.fn(async (taskId: string) => `fm/task-${taskId}`),
     removeTaskWorktree: vi.fn(async () => {}),
@@ -547,6 +555,11 @@ export function setup(crewmate: FakeCrewmate, extras: SetupExtras = {}) {
     landTaskWork: vi.fn(async () => ({ mode: "fast-forward" as const, into: "main" })),
     taskWorkStatus: vi.fn(async () => ({ dirty: false, unlandedCommits: 0 })),
     ensureDefaultRepo: vi.fn(async () => paths.defaultWorkspaceDir),
+    baseAt: vi.fn(async (_repo: string, ref: string) => ({
+      sha: createHash("sha1").update(ref).digest("hex"),
+      ref,
+      fetch: "none" as const,
+    })),
     installDependencies: vi.fn(async () => ({ outcome: "skipped" as const })),
     listTaskBranches: vi.fn(async () => [] as { branch: string; taskId: string }[]),
     retireTaskBranch: vi.fn(async () => ({ outcome: "removed" as const })),
@@ -614,6 +627,7 @@ export function setup(crewmate: FakeCrewmate, extras: SetupExtras = {}) {
     (extras.routedModel || extras.routeResult
       ? {
           reasoningChoice: extras.reasoningChoice ?? (() => undefined),
+          ...(extras.servedReasoning ? { servedReasoning: extras.servedReasoning } : {}),
           prepare: preparePolicyOnlyRoute,
           inOrder: orderPolicyOnlyRoute,
           decide: (
@@ -1094,10 +1108,11 @@ export function workComputer(
 function usageLedgerOptions(
   db: ReturnType<typeof openInMemoryDatabase>,
   at: () => number,
-): Pick<CrewSupervisorOptions, "recordUsage" | "cacheReadings"> {
+): Pick<CrewSupervisorOptions, "recordUsage" | "latestUsage" | "cacheReadings"> {
   const store = new UsageStore(db);
   return {
     recordUsage: (input) => void store.record({ ...input, at: at() }),
+    latestUsage: (taskId) => store.latestForTask(taskId),
     cacheReadings: (taskId, limit) => store.cacheReadings(taskId, limit),
   };
 }

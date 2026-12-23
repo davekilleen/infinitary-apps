@@ -5,7 +5,9 @@ source:
   "#add-a-project":
     "c5bba8ab6df7d818"
   "#your-github-gitlab-or-bitbucket-sign-in":
-    "8b807317fe0ac828"
+    "bb876d3cdfb6c2ce"
+  "#several-accounts-on-one-host":
+    "706bd5f27a5ff0c5"
   "#several-repositories-in-one-project":
     "32a59e372a5d527f"
   "#move-a-repository-to-another-project":
@@ -17,7 +19,7 @@ source:
   "#focus-on-one-project":
     "063e21dd28f4633a"
   "#how-changes-reach-your-project":
-    "f56819a8637602a0"
+    "a36561fac41b0ed1"
   "#settings-from-a-projects-files":
     "082a97436fcc7e45"
   "#the-accounts-a-project-uses":
@@ -92,6 +94,14 @@ Trên một dự án Bitbucket, thủy thủ đoàn của bạn cũng có thể 
 
 Nếu một lần đăng nhập ngừng hoạt động, một thẻ sẽ yêu cầu bạn đăng nhập lại.
 Công việc cần đến nó sẽ chờ cho đến khi bạn đăng nhập lại.
+
+### Nhiều tài khoản trên một máy chủ mã nguồn {#several-accounts-on-one-host}
+
+Bạn có thể đăng nhập GitHub, GitLab, GitHub Enterprise hoặc Bitbucket bằng nhiều hơn một tài khoản, và mỗi dự án dùng đúng một tài khoản trong số đó cho mọi việc: clone, đẩy lên, các pull request của nó và tên mà các commit của nó mang.
+Khi có từ hai tài khoản trở lên trên một máy chủ, **Thêm dự án** có lựa chọn **Tài khoản** liệt kê các dự án của tài khoản đó, và trang của một dự án trong **Cài đặt → Dự án** có cài đặt **Tài khoản**.
+Một liên kết được dán, một thư mục được thêm hoặc một địa chỉ được đổi sẽ dùng tài khoản mở được nó, hoặc trong số đó tài khoản đẩy lên được; nếu vẫn còn nhiều hơn một, hãy chọn một tài khoản ở mục **Tài khoản** rồi thêm lại.
+Các dự án bạn đã thêm trước tài khoản thứ hai giữ tài khoản chúng đã dùng.
+Nếu tài khoản của một dự án bị đăng xuất hoặc mất quyền truy cập, các tác vụ của dự án sẽ chờ trên một thẻ nêu tên tài khoản và máy tính, và không bao giờ dùng tài khoản khác.
 
 Trong **Cài đặt → Tích hợp**, nhấn **Đổi** ở **Commit với tên**, dưới một đăng nhập trong nhóm của một máy tính, để đặt tên và email cho các commit mới của tác vụ trên máy tính đó.
 Chọn **Dùng cài đặt của Git** để giữ mặc định.
@@ -247,6 +257,7 @@ Nếu một chỉ dẫn cho phép thay đổi này, ứng dụng gộp phiên b�
 Nếu bạn muốn tự quyết định, thẻ sẽ chờ bạn nhấn.
 Khi một bản sửa thay đổi phần việc bạn đã phê duyệt, chẳng hạn bản sửa của một lô bị dừng được dựng lại trên phần việc mới hơn, thẻ gộp mới của nó cũng được đối chiếu với các chỉ dẫn của bạn theo cách đó, nên bản sửa mà chỉ dẫn áp dụng sẽ được gộp mà không cần bạn nhấn.
 Nếu không có chỉ dẫn nào quyết định, cài đặt của dự án được áp dụng.
+Thuyền phó cũng có thể đặt một tác vụ tự gộp ngay khi bắt đầu, khi một chỉ dẫn của bạn nêu loại việc đó, chẳng hạn bản sửa của một lô bị dừng; thẻ gộp của nó vẫn chờ bạn nhấn khi chỉ dẫn đó bảo hỏi về thay đổi này, các điểm rủi ro của nó không đáp ứng chỉ dẫn đó, hoặc mô hình quyết định chưa đọc rõ chỉ dẫn đó; khi thẻ đã hiện, việc thay đổi chỉ dẫn đó sau này không dừng việc gộp.
 Khi bạn thêm hoặc đổi một chỉ dẫn trong lúc một lần gộp do chỉ dẫn của bạn chấp thuận vẫn đang chờ, mô hình quyết định đọc lại đúng phiên bản đó: việc gộp tiếp tục nếu vẫn có chỉ dẫn cho phép, nếu không thì chờ bạn, và tác vụ cho biết chỉ dẫn nào đã thay đổi.
 Tắt nó đi, và công việc vượt qua các kiểm tra có thể được gộp mà không hỏi bạn.
 

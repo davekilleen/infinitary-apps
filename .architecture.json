@@ -246,7 +246,7 @@
     {
       "from": "core",
       "to": "runbooks",
-      "why": "reads and serves their guidance"
+      "why": "serves their guidance and lets controlling windows read their files"
     },
     {
       "from": "core",
@@ -401,7 +401,7 @@
     {
       "from": "share page",
       "to": "shared",
-      "why": "seals and unseals, builds the card's frame, words"
+      "why": "seals and unseals, builds the card's frame, reads words and the reply field's Enter keys"
     },
     {
       "from": "share page",

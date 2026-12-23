@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "crew-supervisor-placed-sessions-split",
+      "reason": "Internal source split with no change to how work resumes on another computer."
+    }
+  ]
+}

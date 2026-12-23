@@ -265,9 +265,7 @@ export function loadPlaced(
   known.set(task, placed);
   // The reports a turn this Mac had not finished gave: a restart here replays them.
   try {
-    placed.replays = ledger
-      .lines()
-      .filter((line) => line.report !== undefined && line.after >= placed.ended);
+    placed.replays = ledger.reports(placed.ended);
   } catch (caught) {
     // A task loads wherever its computer is heard, its roster included: answers
     // that cannot be read fail each call that needs them, not that computer.

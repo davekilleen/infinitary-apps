@@ -6,6 +6,7 @@ import {
 } from "./changePresentation";
 import { checkChangeInputSchema } from "./checkRepair";
 import { crewResponseSchema } from "./crewResponses";
+import { CREW_STOP_OWNERS } from "./crewStopOwners";
 import { keptValidationInputSchema } from "./liveValidation";
 import { keptRecoveryWaySchema, workWaitSchema } from "./recovery";
 import { requiredActionRevisionInputSchema } from "./requiredActions";
@@ -168,7 +169,14 @@ export const WORK_TOOL_REQUESTS = {
           /** The tasks its task waits on (`report-waits-on.md`); the home resolves and links them. */
           waitsOn: z.array(z.string()).optional(),
           /** A stop the crew declares (`crew-stop.md`); the home moves the task to the backlog. */
-          stop: z.object({ why: z.string(), until: z.string() }).optional(),
+          stop: z
+            .object({
+              why: z.string(),
+              until: z.string(),
+              /** Who ends the wait (`crew-stop-owner.md`); the home keeps it on the stop. */
+              owner: z.enum(CREW_STOP_OWNERS).optional(),
+            })
+            .optional(),
         })
         .optional(),
     }),

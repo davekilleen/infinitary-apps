@@ -152,7 +152,8 @@ export const RUN_UPDATED_EXIT = 75;
 /**
  * The code a run ends with when its settings file cannot be used: "a
  * configuration error" (`EX_CONFIG`), so a starter can tell a file to fix
- * from a start that failed for another reason.
+ * from a start that failed for another reason. A run a Mac's own agent
+ * started ends with 0 instead (`agentRunExit`, src/core/helper/background.ts).
  */
 export const RUN_SETTINGS_EXIT = 78;
 
@@ -162,7 +163,9 @@ export const RUN_SETTINGS_EXIT = 78;
  * good. "The input data was incorrect" (`EX_DATAERR`), so a starter that
  * starts it again after a failure can spare this one, as the Linux unit does
  * (`BOOT_UNIT_KEEPS_STOPPED`, src/core/helper/background.ts): starting the
- * same version again only meets the same refusal (#775).
+ * same version again only meets the same refusal (#775). launchd cannot
+ * spare it, so a run a Mac's own agent started ends with 0 instead
+ * (`agentRunExit`).
  */
 export const RUN_REFUSED_EXIT = 65;
 

@@ -10,7 +10,6 @@ Counts take a measure word after the number (3 个部分, 2 条消息, 1 张卡�
 ## Terms
 
 | English | Simplified Chinese | Note |
-| rehearsal repository | 演练仓库 | The Changes setting for a GitHub.com destination that can reuse an existing approval; it is not an approval. |
 | --- | --- | --- |
 | a crewmate's notes | 船员的笔记 | Used instead of session log. |
 | a panel by <name> | 由 <name> 制作的面板 | Used instead of plugin or extension. |
@@ -23,15 +22,17 @@ Counts take a measure word after the number (3 个部分, 2 条消息, 1 张卡�
 | administrative template (Windows) | 管理模板 | Microsoft's own Simplified Chinese name, as Group Policy's “管理模板” node shows it. |
 | agent plugins | 智能体插件 | Only the plugins turned on in the person's coding agent; a panel stays 面板. |
 | AI-powered agent (what Google's Gmail and Calendar servers serve) | AI 智能体 | The same 智能体 as agent plugins. |
-| Allow for this task (secrets approval button) | 在此任务中允许 | Lets the same program use the secret again within one task. |
+| Allow for this task (secrets approval button) | 在此任务中允许 | Lets any program in one task use the secret until the task closes. |
 | allowance reader (a command that reads an allowance Infinitary cannot) | 额度读取器 | The row's menu item and its tag's short form follow it. |
 | allowance reading (one measurement of an allowance) | 读数 | “没有读数”, as the spent-allowance card says. |
-| Always allow (secrets approval button) | 始终允许 | Saves one exact run for any task. |
+| Always allow (secrets approval button) | 始终允许 | Sets the secrets its run names to Always allowed. |
+| Always allowed (a secret's or an integration action's setting) | “始终允许” | Quoted mid-sentence; the status line writes it bare. |
 | Always use | 始终使用 | The setting that sends all crew work to one model; quoted as “始终使用” in sentences. |
 | Appearance | 外观 | |
 | approval mode (`allowedApprovalModes`, what Crew actions picks) | 审批模式 | The administrator guide's word for Full access, Automatic review and Ask first together. |
 | Approves secret uses (switch) | 批准机密使用 | The computer's Settings → Devices should show the same words. |
 | Ask first | 先询问 | a Crew actions mode |
+| Asks you (the other choice of that setting) | “询问你” | |
 | audit log / audit event (sent to an organization's collector) | 审计日志 / 审计事件 | What the crew did outside a person's projects, as the administrator guide names it. |
 | Automatic review | 自动审查 | a Crew actions mode |
 | Automation / an automation | 自动化 | The Settings section and one scheduled prompt alike, counted with 项. |
@@ -55,6 +56,7 @@ Counts take a measure word after the number (3 个部分, 2 条消息, 1 张卡�
 | check (of a finding) | 核实 | Kept apart from 检查, which is a pull request's checks. |
 | clipboard | 剪贴板 | Where Copy value puts a secret's value. |
 | clone | 克隆 | Never 复制. |
+| code host (where a project's repositories live, such as GitHub) | 代码托管平台 | Matches 项目的托管平台. |
 | collector (an organization's OpenTelemetry collector) | 收集器 | OpenTelemetry Collector stays in English as the product's name. |
 | command (run in Terminal) | 命令 | The one-time command run in “终端”, macOS's own name for Terminal. |
 | command search | 命令搜索 | |
@@ -70,6 +72,7 @@ Counts take a measure word after the number (3 个部分, 2 条消息, 1 张卡�
 | crew | 船员 / 船员们 | 船员们 where the sentence needs the group. |
 | Crew actions | 船员操作 | Settings → General's setting |
 | crew sections (a runbook's) | 船员章节 | What a runbook tells its crewmates. |
+| Crew use (a secret's label for Always allowed or Asks you) | 船员使用 | |
 | crewmate | 船员 | One helper of the first mate. |
 | custom API (a connection the person adds) | 自定义 API | The Accounts form and its chip; a saved one is a 连接 (connection), and Disconnect is 断开连接. |
 | decision (a card kind) | 决定 | |
@@ -89,6 +92,7 @@ Counts take a measure word after the number (3 个部分, 2 条消息, 1 张卡�
 | Dynamic routing | 动态分配 | Plain words for sending work to a level and then to the model with the most allowance left. |
 | early run (a held batch's checks run with its fix before the fix is approved) | 提前运行 | |
 | End access (on a secret's row) | 结束访问 | Ends what Allow for this task allowed. |
+| end-to-end encrypted (a phone's card notifications) | 端到端加密 | The ask after joining says only that phone can read them; say what it means, never "sealed". |
 | estimate / estimated (cost) | 估算 | As in 估算美元. |
 | evidence / source | 证据 / 来源 | A finding's support and what it cites. |
 | exclusive full screen (a game's display mode) | 独占全屏 | As games name it in their display settings. |
@@ -203,6 +207,7 @@ Counts take a measure word after the number (3 个部分, 2 条消息, 1 张卡�
 | rebase merges, merge commits (the host's settings) | 变基合并、合并提交 | Named only as the settings where the project lives, in GitHub's own Simplified Chinese wording; the app's own action stays 更新到最新. |
 | redacted (decision records) | 脱敏 | The mainland word for records with personal details stripped. |
 | registry key, registry value (Windows) | 注册表项、注册表值 | Microsoft's own Simplified Chinese names. |
+| rehearsal repository | 演练仓库 | The Changes setting for a GitHub.com destination that can reuse an existing approval; it is not an approval. |
 | relay (Infinitary's push relay) | Infinitary 的中转服务 | It passes sealed notifications and notes it cannot read; a sealed note is 封好的信. |
 | Remote Login (macOS's own name) | 远程登录 | macOS's own Simplified Chinese name in Sharing, quoted as “远程登录” in sentences. |
 | Remove (a device) | 移除 | |

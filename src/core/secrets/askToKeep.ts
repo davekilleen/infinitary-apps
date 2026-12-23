@@ -21,6 +21,7 @@ import {
   validSecretAsk,
   type WaitingSecretAsk,
 } from "./asks";
+import { namedSecrets } from "./authority";
 import { SECRET_ASK_WORDS } from "./commandWords";
 import type { CustodySetup } from "./custody";
 import type { ProtectedSecrets } from "./protected";
@@ -85,10 +86,6 @@ export type AskHost = {
   /** The protected owner, opened (and set up, with `initialize`) when it is not open yet. */
   ready: (initialize?: boolean) => Promise<AskOwner | undefined>;
   now: () => number;
-  /** The owner open now, without opening one. */
-  owner: () => AskOwner | undefined;
-  /** Lets go of the open owner, as Unlock does, so the next read opens it again. */
-  letGo: () => void;
 };
 
 /**
@@ -293,8 +290,6 @@ export class SecretAsks {
         run: async () => {
           // With no store, Check again only reads it again: no prompt can help.
           const unlocked = setup === "no-store" ? false : await this.host.options.unlock?.();
-          const owner = this.host.owner();
-          if (owner && owner.protected.availability !== "available") this.host.letGo();
           const now = unlocked
             ? undefined
             : await standing(await this.host.ready().catch(() => undefined));
@@ -478,14 +473,11 @@ export class SecretAsks {
               : state === "lost" || state === "tampered"
                 ? "recovery"
                 : "unavailable";
-        // As Unlock does: only an owner that is itself no longer open is let go,
-        // never one whose custody locked while its uses still wait or run.
-        if (owner && owner.protected.availability !== "available") this.host.letGo();
       } else {
         const metadata = await owner.protected.metadata();
         const taken = [
           ...metadata.map((entry) => entry.ref),
-          ...(owner.protected.authority()?.rules.map((rule) => rule.secret) ?? []),
+          ...namedSecrets(owner.protected.authority()),
           ...owner.protected.history().flatMap((item) => item.secrets),
         ];
         for (const field of ask.fields) {

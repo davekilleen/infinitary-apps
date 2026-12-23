@@ -3,7 +3,7 @@ source:
   start:
     "996347c04e756ac3"
   "#what-you-can-turn-off":
-    "4bb3c12c24754c83"
+    "8ee3f598bb8cade7"
   "#allow-only-some-kinds-of-remote-connection":
     "b459c032b5882e9b"
   "#ask-the-person-before-another-device-drives-a-computer":
@@ -47,7 +47,7 @@ source:
   "#how-each-computer-reads-it":
     "191d5d4a4676b70b"
   "#what-people-see-on-a-managed-computer":
-    "0b5335b5ec2b7cf1"
+    "bcfe0124791f5e50"
   "#what-the-keys-leave-out":
     "cd605f70e0780c4b"
   "#send-usage-errors-and-an-audit-log-to-your-collector":
@@ -91,10 +91,12 @@ description: 面向管理员。通过 Mac 配置描述文件、Windows 组策略
 | `disableDiagnostics` | 诊断。Infinitary 不会保留或发送来自被管理的电脑或与它配对的手机的诊断，并会忘记它的安装 ID 和等待发送的事件。 |
 | `disableCardSharing` | 以链接分享卡片。没有卡片提供“**分享**”，已打开的链接仍列在设置中，可以复制或结束。 |
 | `disableUsageConnection` | 个人自己的用量报告。无法在设置中添加或编辑报告连接，已保存的连接不再发送任何内容，但仍提供“**移除**”。Claude Code 托管设置中的公司报告设置不属于这种连接，会继续报告。 |
+| `disableSecretsWithoutAsking` | 已保存机密的**始终允许**。设置 → **机密**中该选项显示为关闭，机密的卡片不提供**始终允许**，每个设为始终允许的机密在每次使用前都会再次询问。该设置仍会保存，策略解除后会再次生效。 |
 
 每台电脑读取自己的策略。
 任务在这个人的另一台电脑上运行时，会遵循两台电脑的策略中更严格的那一个，所以大副所在电脑上的策略，对它发往别处的工作同样有效。
 诊断、用量报告连接和分享的卡片只从大副所在的电脑发送，所以 `disableDiagnostics`、`disableUsageConnection` 和 `disableCardSharing` 在那台电脑上生效。
+机密也在那台电脑上决定每一次使用，所以 `disableSecretsWithoutAsking` 在那台电脑上生效。
 
 不认识某个键的 Infinitary 版本会在设置中列出它，但不会因它关闭任何内容。
 
@@ -511,6 +513,7 @@ printf '{"policy":"%s","signature":"%s"}' "$(base64 < policy.json | tr -d '\n')"
 这里的任何内容都无法在应用中更改。
 无法读取的位置，以及这个版本不认识的键或值，都会各自占一行。
 无法读取的位置所在的行还会说明原因，例如 10 秒内没有回应，或某个键的值类型不对，以及从何时开始。
+已读取过一次的描述文件或注册表项若在 10 秒内没有回应，它上次读取的内容最多还会适用 60 秒，并有一行说明从何时起没有回应、该内容适用到何时；之后它算作无法读取的位置。
 
 <img class="picture-dark" src="/pictures/organization-policy-dark.webp" alt="设置的“通用”，“由你的组织设置”位于“重置 Infinitary”和“共享”之间：“任务浏览器”和“来自其他设备的连接”都显示“关闭”，来自配置描述文件。" width="984" height="492" />
 <img class="picture-light" src="/pictures/organization-policy-light.webp" alt="设置的“通用”，“由你的组织设置”位于“重置 Infinitary”和“共享”之间：“任务浏览器”和“来自其他设备的连接”都显示“关闭”，来自配置描述文件。" width="984" height="492" />

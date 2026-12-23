@@ -1,0 +1,18 @@
+{
+  "entries": [
+    {
+      "id": "gpt-live-waits-for-whole-request",
+      "kind": "fix",
+      "area": "firstmate",
+      "title": "On a call, GPT-Live waits for you to finish asking",
+      "body": "On a call with GPT-Live, a short request such as \"What's the next card?\" could get an answer before you finished saying it: the voice described the card already on your screen and looked nothing up. Calls now use GPT-Live 1.2, set to wait for the whole request, and a voice you picked as GPT-Live 1.1 moves to it.",
+      "picture": {
+        "dark": "gpt-live-waits-for-whole-request-dark.webp",
+        "light": "gpt-live-waits-for-whole-request-light.webp",
+        "alt": "Settings, Intelligence, Live voice: GPT-Live 1.2 from OpenAI picked, above the list of live voice models with Grok Voice, GPT-Live 1.2 and GPT-Realtime-2.1"
+      },
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

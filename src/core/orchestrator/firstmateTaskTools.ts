@@ -1,10 +1,12 @@
 import { formatUsd } from "@shared/costLimit";
+import type { CrewStopOwner } from "@shared/crewStopOwners";
 import { standingOverride } from "@shared/holds";
 import { effectiveTaskPolicies } from "@shared/taskPolicies";
 import type { BacklogStart } from "@shared/taskQueue";
 import { cutText } from "@shared/textCut";
 import { seatTool, seatWords } from "../axi/appToolWords";
 import type { TaskToolsDelegate } from "../pi/taskTools";
+import { START_DIRECTION_REFUSED, START_DIRECTION_STARTED } from "../prompts/startDirection";
 import type { TaskRecord } from "../storage/taskRecords";
 import { tagWaitWords } from "../tasks/planChain";
 import { eventStartWait } from "../tasks/queueWait";
@@ -52,6 +54,13 @@ export type FirstmateTaskToolsHost = {
     answers?: readonly string[],
     scope?: "turn" | "named",
   ): void;
+};
+
+/** Who a crew stop said ends its wait, for the words of a refused start. */
+// i18n-exempt: served to the first mate's start tool, never shown to a person
+const STOP_OWNER_WORDS: Record<Exclude<CrewStopOwner, "captain" | "firstmate">, string> = {
+  task: "other work",
+  outside: "someone outside the captain and crew",
 };
 
 /**
@@ -143,8 +152,16 @@ export function firstmateTaskTools(host: FirstmateTaskToolsHost): TaskToolsDeleg
     const turnWords = host.authority().asked.join("\n").trim();
     if (turnWords) return { words: turnWords };
     const who = stop.by === "review" ? `its review ${stop.review ?? ""}` : "its crewmate";
+    // A wait the captain does not own gets no card (INF-15889's plan, part wait-owner).
+    // i18n-exempt: served to the first mate's start tool, never shown to a person
+    const otherwise =
+      stop.owner === undefined || stop.owner === "captain"
+        ? "ask the captain on one card"
+        : stop.owner === "firstmate"
+          ? "its stop said you end the wait: do what it waits until, then start it with reason naming what you did"
+          : `leave it waiting, since its stop said ${STOP_OWNER_WORDS[stop.owner]} ends the wait; when another task's close ends it, link it with ${seatTool("link_tasks")} blocks from that task`;
     return {
-      refused: `Not started: ${record.key || record.id} waits in the backlog on a stop ${who} declared: "${stop.why}", until ${stop.until}. Start it on the captain's words (this turn's, or cited with from), or pass reason naming how that wait cleared; if neither holds, ask the captain on one card.`,
+      refused: `Not started: ${record.key || record.id} waits in the backlog on a stop ${who} declared: "${stop.why}", until ${stop.until}. Start it on the captain's words (this turn's, or cited with from), or pass reason naming how that wait cleared; if neither holds, ${otherwise}.`,
     };
   };
   const asText = (run: () => string): string => {
@@ -230,7 +247,37 @@ export function firstmateTaskTools(host: FirstmateTaskToolsHost): TaskToolsDeleg
         const text = await (async () => {
           const record = resolve(input.task);
           about = record.id;
-          if (input.policies?.autonomy !== undefined && supervisor.mergeDirections?.enabled()) {
+          const startSet =
+            input.policies?.autonomy === true &&
+            !!input.direction?.trim() &&
+            !!supervisor.mergeDirections?.enabled();
+          if (startSet && input.policies && input.direction) {
+            // INF-15301: a direction heard from the captain may set merging by
+            // itself as the task starts; its merge card is still read to hold.
+            if (record.status !== "open") throw new TaskGraphRefusal(START_DIRECTION_STARTED);
+            const cited = supervisor.overrides.startDirection(
+              {
+                taskId: record.id,
+                repoId: record.repoId ?? "",
+                handle: record.key || record.id,
+              },
+              input.direction,
+              START_DIRECTION_REFUSED,
+            );
+            if (!cited.ok) throw new TaskGraphRefusal(cited.text);
+            const item = input.directionItem?.trim();
+            input = {
+              ...input,
+              policies: {
+                ...input.policies,
+                autonomyDirection: { ...cited.direction, ...(item ? { item } : {}) },
+              },
+              direction: `d:${cited.direction.id}${item ? ` item ${item}` : ""}`,
+            };
+          } else if (
+            input.policies?.autonomy !== undefined &&
+            supervisor.mergeDirections?.enabled()
+          ) {
             const cited = captainWordsIn(host.authority(), input.from, (from) =>
               supervisor.overrides.citedCaptainWords(record.id, from, { partOf: true }),
             );
@@ -241,7 +288,7 @@ export function firstmateTaskTools(host: FirstmateTaskToolsHost): TaskToolsDeleg
                 : input.policies.autonomy !== false || input.from)
             )
               throw new TaskGraphRefusal(
-                "Not updated: the merge decision model applies standing directions at the merge offer. Enable autonomy only on the captain's explicit words for this task, from this turn or a cited task message.",
+                "Not updated: the merge decision model applies standing directions at the merge offer. Enable autonomy only on the captain's explicit words for this task, from this turn or a cited task message, or before it starts from a heard direction naming its kind with autonomy on.",
               );
           }
           // A task that combines others also waits for each listed task still
@@ -497,6 +544,16 @@ export function firstmateTaskTools(host: FirstmateTaskToolsHost): TaskToolsDeleg
             : keepModel
               ? supervisor.moves.keepModel(record.id, "firstmate")
               : undefined;
+          // An effort named for started work is the task's own at once; its
+          // open conversation reopens at it when its turn ends, or with the
+          // model switch asked beside it, in one reopen (`EffortSwitches`).
+          const effortBefore = record.shape?.override_reasoning;
+          const effort =
+            input.reasoning !== undefined &&
+            tasks.get(record.id)?.shape?.override_reasoning !== effortBefore
+              ? supervisor.moves.efforts.asked(record.id, "firstmate", effortBefore)
+              : undefined;
+          const effortText = effort && !move?.ok ? effort.text : undefined;
           const repositoryMove =
             toRepository !== undefined
               ? await supervisor.repositoryMoves.move(record.id, toRepository, "firstmate")
@@ -569,7 +626,7 @@ export function firstmateTaskTools(host: FirstmateTaskToolsHost): TaskToolsDeleg
             supervisor.intake.graphChanged();
           }
           const now = tasks.get(record.id);
-          return `Updated ${now?.key || record.id}: ${changes.join(", ")}.${policyNote ? ` ${policyNote}` : ""}${wrote.length ? ` The app wrote your reason as your line under card ${wrote.join(", ")}, where the captain's merge click ended.` : ""}${repositoryMove ? ` ${repositoryMove.text}` : ""}${move ? ` ${move.text}` : ""}${backlog ? ` ${backlog.text}` : ""}${stopText ? ` ${stopText}` : ""}`;
+          return `Updated ${now?.key || record.id}: ${changes.join(", ")}.${policyNote ? ` ${policyNote}` : ""}${wrote.length ? ` The app wrote your reason as your line under card ${wrote.join(", ")}, where the captain's merge click ended.` : ""}${repositoryMove ? ` ${repositoryMove.text}` : ""}${move ? ` ${move.text}` : ""}${effortText ? ` ${effortText}` : ""}${backlog ? ` ${backlog.text}` : ""}${stopText ? ` ${stopText}` : ""}`;
         })();
         // The change took effect: the task is the message's work.
         if (about) host.asks.attach(about, "update_task");

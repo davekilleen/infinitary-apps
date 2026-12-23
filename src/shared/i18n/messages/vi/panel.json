@@ -17,6 +17,7 @@
   "panelChangeAutomationPauseAll": "Tạm dừng mọi tự động hóa",
   "panelChangeAutomationState": "Tạm dừng hoặc tiếp tục một tự động hóa",
   "panelChangeCardSize": "Kích thước thẻ",
+  "panelChangeCardView": "Hiển thị các thẻ đang chờ dạng xếp chồng hoặc danh sách",
   "panelChangeCopyStop": "Ngừng giữ bản sao trên máy tính khác",
   "panelChangeCostLimit": "Khi nào tác vụ hỏi trước khi chi thêm",
   "panelChangeCrewGrouping": "Cách hình động nhóm thủy thủ đoàn",

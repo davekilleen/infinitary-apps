@@ -141,16 +141,19 @@ export class SecretUsesElsewhere {
             undefined,
             this.host.revisable(owner, handed.request, context.task),
           );
-        // A run the task's allowance covers runs in place there, so the files
-        // beside its script load (docs/secrets.md, "Allow for this task").
+        // A run the task's allowance or the Always allowed setting covers runs
+        // in place there, so the files beside its script load (docs/secrets.md,
+        // "Allow for this task", "Always allowed").
         // Only a computer marked `inPlace` is covered by one, so an older
         // computer's strict schema never meets the field.
+        const described = owner.protected.describe(handed.request);
+        const bySetting = described?.evaluation.allowedBy === "setting";
         const covered =
-          context.computer.inPlace === true &&
-          owner.protected.describe(handed.request)?.allowance !== undefined;
+          context.computer.inPlace === true && (described?.allowance !== undefined || bySetting);
         return {
           receipt: receipt(owner.requests.status(handed.request) ?? handed),
           ...(covered ? { inPlace: true as const } : {}),
+          ...(bySetting ? { allowedBy: "setting" as const } : {}),
         };
       }
       case "status": {
@@ -278,6 +281,35 @@ export function withoutRunFiles(answer: PlacedSecretUseAnswer): PlacedSecretUseA
   if ("receipt" in answer && answer.receipt) {
     const { filesRemoved: _filesRemoved, ...receipt } = answer.receipt;
     return { ...answer, receipt };
+  }
+  return answer;
+}
+
+/**
+ * The same answer for a computer whose build lists `secret-always-allowed` but
+ * no `secret-task-any-program`: its strict schema reads only `setting`, so a
+ * run the task's allowance covers is a plain `allow` there.
+ */
+export function withoutTaskAllowedBy(answer: PlacedSecretUseAnswer): PlacedSecretUseAnswer {
+  if ("check" in answer && "allowedBy" in answer.check && answer.check.allowedBy === "task") {
+    const { allowedBy: _allowedBy, ...check } = answer.check;
+    return { check };
+  }
+  return answer;
+}
+
+/**
+ * The same answer for a computer whose build lists no `secret-always-allowed`:
+ * its strict schema has no word that the setting allowed the run.
+ */
+export function withoutAllowedBy(answer: PlacedSecretUseAnswer): PlacedSecretUseAnswer {
+  if ("check" in answer && "allowedBy" in answer.check) {
+    const { allowedBy: _allowedBy, ...check } = answer.check;
+    return { check };
+  }
+  if ("receipt" in answer && "allowedBy" in answer) {
+    const { allowedBy: _allowedBy, ...rest } = answer;
+    return rest;
   }
   return answer;
 }

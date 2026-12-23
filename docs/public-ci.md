@@ -112,6 +112,8 @@ It starts when `ci`, `contributors` or `docs-site` finishes a run for a pull req
 - A run of the same version, such as a maintainer's rerun, reads the version again; once nothing the comment names is left for the pull request to fix, it edits the comment to say so, and when the note put the label on and both required checks pass, it takes the label off and adds `needs triage`, as the author's push does.
   The note's label comes off this way even after a maintainer's reply asking for changes; only a label already on before the note's first comment stays.
   A later failure at that version names the checks again and puts the label back, as it puts it on after a comment that named none.
+- A version the maintainer's crew pushed as an update, the `to` of a crew-update mark from an account that can write ("The Careful review check"), is no event of the author's, so the required checks leave the label on ("Intake").
+  Once every run of `ci`, `contributors` and `docs-site` at that version finished passing and both required checks pass, the note takes off the label its comment put on a version the crew's updates lead from, while that comment still names a check, and adds `needs triage`, as the author's push does; it writes no comment, since the crew's update comment already said what changed.
 - A rerun checks the same merge with `main` as the run's first attempt, since GitHub reruns a run at its first commit: it settles a failure main shared by chance, such as a flaky test or a machine fault, but a check that main's own code fix made pass fails again, and the note names it, so the author's next push checks the version against the fixed `main`.
 - A run of an older version, once a newer push replaced it, or of a closed pull request writes nothing.
 
@@ -151,7 +153,7 @@ GitHub sorts each new outside issue and pull request with no model, and a mainta
 - **Waiting on the author.**
   After each required check writes its status, it labels an outside pull request `waiting on author` while either required check fails; once both pass on the author's own event (a push, an edit, a reopening or an acceptance), the label comes off and `needs triage` goes on (`scripts/intake-labels.mjs`).
   A maintainer's event never takes the label off here, so a reply asking for changes holds although both checks pass.
-  A failed run of `ci`, `contributors` or `docs-site` also adds the label through the failed-check note, unless every failed check also fails on `main`, and a passing rerun of that version takes the note's label off again, even after such a reply ("The failed-check note").
+  A failed run of `ci`, `contributors` or `docs-site` also adds the label through the failed-check note, unless every failed check also fails on `main`, and a passing rerun of that version, or the crew's update of it whose every check passes, takes the note's label off again, even after such a reply ("The failed-check note").
 - **The triage mark.**
   `triage-mark.yml` reads each new comment (`scripts/triage-mark.mjs`).
   A comment from an account that can write to the project, judged by GitHub's collaborator permission API and never by the comment's author relation, may end with `<!-- infinitary-triage v1 disposition=NAME -->`.

@@ -42,6 +42,7 @@ import { renderAppToolMentions } from "../axi/appToolWords";
 import type { ProjectRunbooks } from "../projectFiles/projectRunbooks";
 import { skillFolders } from "../session/projectResources";
 import type { SettingsStore } from "../storage/settingsStore";
+import { readRunbookPiece, runbookFiles } from "./browse";
 import { type CardSectionDefinition, readCardSections } from "./cardSections";
 import { type ReaderOfferDefinition, readReaderOffers } from "./readerOffers";
 import { checkRunbookFiles } from "./runbookFiles";
@@ -435,6 +436,23 @@ export class Runbooks {
   private get keptEntries(): Entry[] {
     return this.scan(true).entries;
   }
+  private folderToRead(id?: string): string {
+    const root =
+      id === undefined
+        ? this.personalRoot
+        : this.bundled.find((entry) => entry.manifest.id === id)?.dir;
+    if (!root) throw new Error("Choose a built-in runbook or your runbooks folder.");
+    return root;
+  }
+  async files(id?: string): Promise<string[]> {
+    const root = this.folderToRead(id);
+    // Unlike Open folder here, a read from another computer creates nothing.
+    if (id === undefined && !existsSync(root)) return [];
+    return runbookFiles(root);
+  }
+  readFile(id: string | undefined, file: string, offset: number) {
+    return readRunbookPiece(this.folderToRead(id), file, offset);
+  }
   /** Only the local host opens folders; a paired view cannot turn a home path into a local one. */
   personalFolder(): string {
     if (!this.personalRoot) throw new Error("The personal workspace is not available.");
@@ -445,11 +463,10 @@ export class Runbooks {
   }
   /** View immutable built-ins without exposing the signed bundle to an editor. */
   view(id: string, temporaryRoot: string): string {
-    const source = this.bundled.find((entry) => entry.manifest.id === id);
-    if (!source) throw new Error("Choose a built-in runbook to view.");
+    const source = this.folderToRead(id);
     const parent = mkdtempSync(join(temporaryRoot, "infinitary-runbook-"));
     chmodSync(parent, 0o700);
-    const dir = join(parent, source.manifest.id);
+    const dir = join(parent, id);
     const copy = (from: string, to: string) => {
       const stat = lstatSync(from);
       if (stat.isSymbolicLink()) throw new Error("A built-in runbook must contain plain files.");
@@ -462,7 +479,7 @@ export class Runbooks {
       } else throw new Error("A built-in runbook must contain plain files.");
     };
     try {
-      copy(source.dir, dir);
+      copy(source, dir);
       return dir;
     } catch (error) {
       const writable = (path: string) => {

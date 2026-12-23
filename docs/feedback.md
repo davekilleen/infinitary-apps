@@ -10,7 +10,7 @@ It is not one of the Sharing switches (`docs/sharing.md`): the person writes it,
 A message that starts with `/feedback`, in any letter case, reaches the first mate as a feedback request from every message box, unless the first mate cannot answer ("When the first mate cannot answer" below):
 
 - the main message box (`inf:converse`), on the desktop and the phone alike;
-- a card's reply (`inf:cards:reply`): the reply stays in the card's thread, and the first mate, not the card's author, answers it, and the card's author owes it no answer (`replyToCard`, `src/core/orchestrator/cardActions.ts`; `owesNoAnswer`);
+- a card's reply (`inf:cards:reply`): the reply stays in the card's thread, and the first mate, not the card's author, answers it, and the card's author owes it no answer (`replyToCard`, `src/core/orchestrator/cardReplies.ts`; `owesNoAnswer`);
 - a task's crewmate tab (`inf:task:steer`): the line goes to the first mate with the task's id, never to the crewmate (`src/core/dispatcher.ts`).
 
 The phone's connection runs the same handlers, so a phone's `/feedback` takes the same path.

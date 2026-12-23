@@ -1,5 +1,6 @@
 import { existsSync } from "node:fs";
 import { TAG_LOOK_MINUTES } from "@shared/tagExpression";
+import { currentReceipt } from "../storage/changeProjection";
 import type { TaskRecord } from "../storage/taskRecords";
 import { spansProjects } from "../tasks/tagProjects";
 import { TaskGraph } from "../tasks/taskGraph";
@@ -65,7 +66,7 @@ export class TagWaits {
     const repoId = spansProjects(merged) ? undefined : merged[0]?.repoId;
     const commits = new Set<string>();
     for (const task of merged) {
-      const commit = task.delivery?.mergedSha;
+      const commit = currentReceipt(task)?.sha;
       // A merge the record names no commit for can never be found in a tag.
       if (!repoId || !commit) return undefined;
       commits.add(commit);

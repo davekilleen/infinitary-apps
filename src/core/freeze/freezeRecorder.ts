@@ -303,12 +303,20 @@ export type TallyKeeper = {
   add(line: FreezeIncident): void;
   takeEarlier(): Promise<VersionSummary[]>;
   flush(): void;
-  /** Writes what is left; nothing counts after it. */
-  stop(): void;
+  /** Writes what is left; nothing counts after it, and nothing writes the tally once it resolves. */
+  stop(): Promise<void>;
 };
 
 /** How often the recorder adds the run's awake time to the tally and writes it. */
 export const TALLY_WRITE_MS = 60_000;
+
+/**
+ * How long stopping waits for the recorder's writers to end once told to. A
+ * physical bound, not a judgment: a terminated thread ends within
+ * milliseconds unless the system holds it in a file call, and one held
+ * there never holds the app's quit longer than this.
+ */
+const WRITERS_END_WAIT_MS = 2_000;
 
 /**
  * The recorder's main-thread half: it takes the watchdog (`./watchdog.ts`),
@@ -417,7 +425,11 @@ export class FreezeRecorder {
       tally?.add(line.data);
       this.options.onFreeze(line.data);
     });
-    worker.on("error", () => this.stop());
+    worker.on("error", () => void this.stop());
+    // The recorder holds no process open, as its heartbeat holds none. After the listeners:
+    // adding a worker's first "message" listener refs it again in Node, undoing the
+    // watchdog's own unref.
+    worker.unref();
     // The newest heartbeat's stamp, speed probe and fastest probe, which the
     // watchdog reads without a message (./watchdog.ts, BEAT_SLOT).
     const beatClock = new BigInt64Array(new SharedArrayBuffer(8 * 3));
@@ -572,8 +584,14 @@ export class FreezeRecorder {
     this.ranUntil = now;
   }
 
-  stop(): void {
-    this.memory?.stop();
+  /**
+   * Stops every part, and resolves once each of its writers has ended: the
+   * memory reading being written, the tally's thread and the watchdog's.
+   * Nothing the recorder started writes its records after that, unless the
+   * system still held a thread in a file call at `WRITERS_END_WAIT_MS`.
+   */
+  stop(): Promise<void> {
+    const memory = this.memory?.stop();
     this.stopSteps?.();
     this.stopSteps = undefined;
     if (this.beat) clearInterval(this.beat);
@@ -585,9 +603,19 @@ export class FreezeRecorder {
       this.addRunning();
     }
     this.write = undefined;
-    this.options.tally?.stop();
+    const tally = this.options.tally?.stop();
     const worker = this.worker;
     this.worker = undefined;
-    void worker?.terminate();
+    const watchdog = worker?.terminate();
+    let bound: ReturnType<typeof setTimeout> | undefined;
+    return Promise.race([
+      Promise.all([memory, tally, watchdog]).then(
+        () => undefined,
+        () => undefined,
+      ),
+      new Promise<void>((resolve) => {
+        bound = setTimeout(resolve, WRITERS_END_WAIT_MS);
+      }),
+    ]).finally(() => clearTimeout(bound));
   }
 }

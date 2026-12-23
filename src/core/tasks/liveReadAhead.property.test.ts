@@ -8,6 +8,7 @@ import type { TaskRecord } from "../storage/taskRecords";
 import { seedTask } from "./seedTask";
 import { TaskGraphRefusal } from "./taskGraph";
 import { TaskService } from "./taskService";
+import type { StartGo } from "./taskStarts";
 
 /**
  * INF-15677 asks the idle ladder's minute step to stay cheap on a long
@@ -17,7 +18,7 @@ import { TaskService } from "./taskService";
  *
  * Inside one pass, every fact the pass reads about a task - its links both
  * ways, the work waiting on it and the waits holding it, its live parts,
- * its latest stop line and the stops it implies, and the task a crewmate
+ * its latest stop line and the stops it implies, its first start go, and the task a crewmate
  * filed it from - is the same after any set of tasks was read ahead as a
  * read of that task alone, before and after a write made during the pass.
  *
@@ -43,6 +44,7 @@ const TITLES = [
 const SEEDS = ["queued", "queued", "queued", "running", "idle", "completed", "cancelled"] as const;
 const LINKS: TaskLinkType[] = ["blocks", "blocks", "discovered-from", "related", "replaced-by"];
 const ACTORS: TaskEventActor[] = ["crewmate", "firstmate", "captain", "host"];
+const GOES: StartGo[] = ["captain", "firstmate", "as-is"];
 
 function record(seed: number) {
   const next = seededRandom(seed);
@@ -103,6 +105,13 @@ function record(seed: number) {
     () =>
       tasks.starts.setQueued(pickFrom(next, ids), "queue-task", { actor: pickFrom(next, ACTORS) }),
     () => tasks.starts.leaveBacklog(pickFrom(next, ids), { actor: pickFrom(next, ACTORS) }),
+    () =>
+      tasks.starts.recordGo(
+        pickFrom(next, ids),
+        pickFrom(next, GOES),
+        { text: "Started as it was." },
+        false,
+      ),
   ];
   const steps = Math.floor(next() * 4 * count);
   for (let n = 0; n < steps; n += 1) pickFrom(next, moves)();
@@ -123,6 +132,7 @@ function facts(service: TaskService, id: string) {
     liveBlocks: service.graph.liveBlocks(id).map(({ link, task: from }) => [link, from.id]),
     openChildren: ids(service.graph.openChildren(id)),
     latestStopAt: service.starts.latestStopAt(id),
+    goAt: service.starts.goAt(id),
     stoppedByCaptain: task ? service.starts.stoppedByCaptain(task) : undefined,
     crewStop: task ? service.starts.crewStopOf(task) : undefined,
     filedFrom: service.crewFilingOrigin(id)?.id,

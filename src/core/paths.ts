@@ -78,7 +78,7 @@ export type AppPaths = {
   claudeRenewalRecordPath: string;
   /** Each failed try at a direct Mac copy's update on this computer, newest last (`macUpdateFailures.ts`); never sent. */
   updateFailureRecordPath: string;
-  /** The call-start traces on the first mate's computer (`callTrace.ts`), kept a week; never sent. */
+  /** The call traces on the first mate's computer (`callTrace.ts`), kept a week; never sent. */
   callTracesDir: string;
   /**
    * The task channel's keys (docs/axi-commands.md, "The channel"): 0700,
@@ -133,6 +133,8 @@ export type AppPaths = {
    * the worktrees area, so parking and taking one are renames.
    */
   worktreePoolDir: string;
+  /** Same volume as the worktrees area, since a clone cannot cross disks (`workspace/worktreeSeeds.ts`). */
+  worktreeSeedsDir: string;
   /**
    * The app-owned fleet root: the canonical home/index for every managed
    * repo. Clone/init create real directories here; adopt links an in-place
@@ -226,6 +228,7 @@ export function appPathsFor(userData: string): AppPaths {
     worktreeTrashDir: join(userData, "worktree-trash"),
     keptFilesDir: join(userData, "kept-files"),
     worktreePoolDir: join(userData, "worktree-pool"),
+    worktreeSeedsDir: join(userData, "worktree-seeds"),
     fleetDir: join(userData, "fleet"),
     personalWorkspaceDir: join(userData, "fleet", PERSONAL_WORKSPACE_NAME),
     personalCacheDir: join(userData, "cache", "personal"),

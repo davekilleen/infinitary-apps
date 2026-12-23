@@ -5,13 +5,13 @@ source:
   "#where-integrations-live":
     "911a6a012d9f42d2"
   "#github-gitlab-github-enterprise-and-bitbucket":
-    "236e8b2d97cc0ee8"
+    "6c1edd17fd9cdb12"
   "#google-gmail-calendar-drive-docs-and-sheets":
     "aa0abbcc99135b0a"
   "#mcp-servers":
     "85b4183bd4e027f3"
   "#several-accounts-of-one-service":
-    "250c340851467e32"
+    "b3affd772cd8322a"
   "#use-on":
     "36eb2dec03f1f83f"
   "#on-a-computer-your-organization-manages":
@@ -31,7 +31,7 @@ source:
   "#what-an-integration-can-tell":
     "bd61cabcca4cb06f"
   "#the-infinitary-command":
-    "0f126f1f528ab85f"
+    "74fcf724a8802167"
   "#private-sites":
     "2b9ff9c62d57a5ba"
   "#next":
@@ -94,6 +94,11 @@ Se outro computador roda trabalho para você, ele tem seu próprio grupo aqui, c
 Veja [Seus outros computadores](/pt-br/your-other-computers/).
 
 Sair do GitHub interrompe clones privados e solicitações de pull até você fazer login de novo.
+
+Para adicionar outra conta no mesmo host de código, pressione **GitHub** de novo, ou o botão do host, e faça login na página dele com a outra conta.
+Cada conta é uma linha própria, com o nome do seu usuário, com seu próprio **Commits como** e suas próprias regras e aprovações.
+Cada projeto usa uma delas; veja [Projetos](/pt-br/projects/#several-accounts-on-one-host).
+Remover uma conta que projetos usam lista esses projetos primeiro: mova-os para outra conta ou deixe as tarefas deles esperando até que essa conta faça login de novo.
 
 ## Google: Gmail, Agenda, Drive, Documentos e Planilhas {#google-gmail-calendar-drive-docs-and-sheets}
 
@@ -216,7 +221,7 @@ Cada conta que você conecta é uma linha própria, com seu nome, suas regras e 
 Quando duas linhas chegam ao mesmo serviço, seu imediato e sua tripulação nomeiam a linha que querem dizer e contam qual conta usaram.
 Um pedido que nomeia só o serviço, como Notion, é recusado em vez de adivinhado, e quando suas palavras deixam a conta em aberto, eles perguntam a você antes de enviar ou mudar qualquer coisa.
 O cartão de aprovação diz qual conta agiria quando o serviço diz quem está conectado.
-Por enquanto, GitHub e Google aceitam uma conta cada.
+Google, GitHub, GitLab, GitHub Enterprise e Bitbucket aceitam várias contas cada um; para os hosts de código, veja abaixo.
 
 ### Usar em {#use-on}
 
@@ -433,6 +438,7 @@ A caixa **Comando Infinitary** serve para programas que você roda no computador
 Com um único comando, eles podem ler e agir sobre seus cartões e tarefas e falar com seu imediato em seu nome.
 Um tripulante nunca o recebe.
 Cada cartão que ele lista diz onde está: na sua frente, dentro do cartão de uma automação, deixado de lado, aguardando, ou encerrado e ainda visível até você fechá-lo, para que um programa saiba quais cartões você vê.
+Ele também pode deixar um cartão de lado, trazer um para a frente ou trazer todos de volta, como o seu próprio sinal de menos faz.
 
 Ele fica desativado até você ativá-lo.
 Depois de ativado, a caixa mostra a linha a executar, com **Copiar**, e **Vincular** oferece um nome mais curto quando possível.

@@ -1,0 +1,14 @@
+{
+  "entries": [
+    {
+      "id": "passed-over-reads-join-time",
+      "kind": "fix",
+      "area": "firstmate",
+      "title": "The Heartbeat no longer calls a change that joined the batch line late left behind",
+      "body": "With the Heartbeat on, an approved change that was brought up to date after your approval, and went back in line after a batch had already started, is no longer listed as left behind by that batch. Your first mate no longer asks its crewmate why it was skipped; it goes with the next batch.",
+      "noPicture": "This changes what the first mate reads on each Heartbeat; no screen changes.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

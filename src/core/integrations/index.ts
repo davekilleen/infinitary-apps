@@ -39,8 +39,8 @@ export {
   dueRule,
   keptWrites,
   rewrite as rewriteOutsideData,
-  rewriteDue as rewriteDueOutsideData,
   textFilesUnder,
+  writeDue as writeDueOutsideData,
 } from "./outsideDataFiles";
 export { FIRSTMATE_READER, OutsideReads } from "./outsideReads";
 export { type PanelAskLine, PanelAsks } from "./panelAsks";

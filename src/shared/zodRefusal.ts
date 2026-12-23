@@ -8,7 +8,9 @@ import { z } from "zod";
  * count, size or type), and what passes (the bound, the enum's values, the
  * required field, or a pattern in words with one example). Never prints JSON,
  * reports every fault rather than only the first, and folds repeated faults
- * on sibling array items into one sentence.
+ * on sibling array items into one sentence. A size zod measured on a value of
+ * the wrong type is no fault of its own: its bound joins that type fault, in
+ * the expected type's unit (`foldTypeBounds`).
  */
 
 export type ZodRefusalOptions = {
@@ -27,6 +29,7 @@ type RawIssue = z.core.$ZodIssue & {
   maximum?: number;
   minimum?: number;
   inclusive?: boolean;
+  exact?: boolean;
   expected?: string;
   format?: string;
   pattern?: string;
@@ -43,7 +46,11 @@ type FlatIssue = {
   value: unknown;
   missing: boolean;
   sig: string;
+  /** The expected type's own size bounds, in its unit, for a value that failed its type. */
+  typeBounds?: readonly TypeBound[];
 };
+
+type TypeBound = { kind: "big" | "small"; words: string };
 
 const KNOWN_PATTERNS: readonly { test: (source: string) => boolean; words: string }[] = [
   {
@@ -475,8 +482,11 @@ function boundWord(issue: RawIssue, kind: "big" | "small"): string {
   if (origin === "string" || origin === "array") {
     const [one, many] = origin === "string" ? ["character", "characters"] : ["item", "items"];
     const unit = n !== undefined ? plural(n, one, many) : many;
-    const cmp =
-      kind === "big"
+    // `.length(n)` reports too_big or too_small by the side the value missed on;
+    // either way only n passes.
+    const cmp = issue.exact
+      ? "exactly"
+      : kind === "big"
         ? inclusive
           ? "at most"
           : "fewer than"
@@ -511,6 +521,59 @@ function measureOf(
     return compact ? servedNumber(value) : `is ${servedNumber(value)}`;
   }
   return undefined;
+}
+
+const LENGTH_TYPES: ReadonlySet<string> = new Set(["array", "string"]);
+
+/**
+ * zod 4 runs a schema's length checks on any value with a `.length`, even one
+ * that already failed the type: text sent for `z.array(...).length(1)` also
+ * reports too_big with origin "string", which reads as "at most 1 character
+ * passes". Such a size issue measured the wrong value in the wrong unit, so it
+ * loses its own sentence and its bound joins the type fault's, in the expected
+ * type's unit. A size issue carrying the schema's own message keeps its sentence.
+ */
+function foldTypeBounds(entries: readonly FlatIssue[]): FlatIssue[] {
+  const typeAt = new Map<string, number>();
+  entries.forEach((entry, index) => {
+    const { issue } = entry;
+    if (issue.code !== "invalid_type" || entry.missing) return;
+    if (issue.expected && LENGTH_TYPES.has(issue.expected)) {
+      typeAt.set(pathKey(entry.fullPath), index);
+    }
+  });
+  if (typeAt.size === 0) return [...entries];
+  const bounds = new Map<number, TypeBound[]>();
+  const folded = new Set<number>();
+  entries.forEach((entry, index) => {
+    const { issue } = entry;
+    if (issue.code !== "too_big" && issue.code !== "too_small") return;
+    const at = typeAt.get(pathKey(entry.fullPath));
+    const expected = at === undefined ? undefined : entries[at]?.issue.expected;
+    if (at === undefined || !expected || issue.origin === expected) return;
+    if (customMessageOf(issue, entry.found, entry.value)) return;
+    const kind = issue.code === "too_big" ? "big" : "small";
+    const own = bounds.get(at) ?? [];
+    own.push({ kind, words: boundWord({ ...issue, origin: expected }, kind) });
+    bounds.set(at, own);
+    folded.add(index);
+  });
+  return entries.flatMap((entry, index) => {
+    if (folded.has(index)) return [];
+    const typeBounds = bounds.get(index);
+    return typeBounds ? [{ ...entry, typeBounds }] : [entry];
+  });
+}
+
+/** What passes a type fault: the expected type, with its own bounds lowest first. */
+function typePass(expected: string | undefined, bounds: readonly TypeBound[]): string {
+  const type = typeWord(expected);
+  const words = new Set(
+    [...bounds.filter((b) => b.kind === "small"), ...bounds.filter((b) => b.kind === "big")].map(
+      (b) => b.words,
+    ),
+  );
+  return words.size === 0 ? type : `${type} of ${joinList([...words])}`;
 }
 
 function formatSingle(entry: FlatIssue, root: string): string {
@@ -559,12 +622,9 @@ function formatSingle(entry: FlatIssue, root: string): string {
       if (issue.expected === "int" && found && typeof value === "number") {
         return endSentence(`${where} is ${value}, and a whole number passes`);
       }
-      if (found) {
-        return endSentence(
-          `${where} is ${actualTypeWord(value)}, and ${typeWord(issue.expected)} passes`,
-        );
-      }
-      return endSentence(`${where} must be ${typeWord(issue.expected)}`);
+      const pass = typePass(issue.expected, entry.typeBounds ?? []);
+      if (found) return endSentence(`${where} is ${actualTypeWord(value)}, and ${pass} passes`);
+      return endSentence(`${where} must be ${pass}`);
     }
     case "invalid_value": {
       const values = issue.values ?? [];
@@ -646,7 +706,10 @@ function formatFoldedGroup(group: readonly FlatIssue[], root: string): string {
       return endSentence(
         missing
           ? `${subject} are required (${typeWord(issue.expected)})`
-          : `${subject} have the wrong type; ${typeWord(issue.expected)} passes`,
+          : `${subject} have the wrong type; ${typePass(
+              issue.expected,
+              group.flatMap((entry) => entry.typeBounds ?? []),
+            )} passes`,
       );
     case "invalid_value": {
       const values = issue.values ?? [];
@@ -716,7 +779,7 @@ export function zodRefusal(
   // Group repeated faults on sibling array items (paths containing a numeric index).
   const groups: FlatIssue[][] = [];
   const groupIndex = new Map<string, number>();
-  for (const entry of unique) {
+  for (const entry of foldTypeBounds(unique)) {
     const hasIndex = entry.fullPath.some((segment) => typeof segment === "number");
     if (!hasIndex) {
       groups.push([entry]);

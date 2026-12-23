@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "window-starts-run-answer-wait",
+      "reason": "Test-only repair: the Start it here journey gives its one-second answer wait only to the window over the frozen command, so its windows beside a run that has just started wait for that run's answer instead of starting over while the launch reads them; no app behavior or assertion changes."
+    }
+  ]
+}

@@ -275,7 +275,7 @@ describe("FirstmateAgent capture", () => {
     };
     await expect(
       createTask?.execute("unknown", { ...fixes, origin: "card-other" }),
-    ).rejects.toThrow(`This turn read ${card.id}; pass one of those as origin`);
+    ).rejects.toThrow(`Call again with origin set to ${card.id}`);
     await createTask?.execute("chose", { ...fixes, origin: card.id });
     const filed = tasks.list().find((task) => task.title.startsWith("Fix relaunch"));
     expect(tasks.capture.originAbout(filed?.id ?? "")).toMatchObject({
@@ -300,7 +300,7 @@ describe("FirstmateAgent capture", () => {
     await drained(session, 2);
     await expect(
       createTask?.execute("later", { ...fixes, title: "Sit again privately", origin: card.id }),
-    ).rejects.toThrow("this turn read none");
+    ).rejects.toThrow(`origin "${card.id}" names no automation run`);
     session.emitTurnEnd("Nothing to file.");
     session.resolveNextPrompt();
     await tick();

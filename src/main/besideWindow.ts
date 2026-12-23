@@ -56,10 +56,11 @@ import type { PreferenceSource } from "./windowSize";
  * window; the window applies it to its own program. So the window joins
  * the first mate over its local door with no core of its own, follows its
  * look and keys, applies its Dock choice, answers what only a program in
- * the person's session can (Start at login, a file picker), posts its
- * cards' notifications, and installs an update for it where only a
- * window can. Once the command no longer runs the window says so over
- * itself and never starts a first mate by itself.
+ * the person's session can (such as a file picker), posts its cards'
+ * notifications, and installs an update for it where only a window can.
+ * The command manages its own start entry; only one without an eligible
+ * starter needs the window's native login item. Once the command no longer
+ * runs the window says so over itself and never starts a first mate by itself.
  */
 
 /** Join by its address asked of the command's first mate (`join-by-address-beside.md`). */
@@ -823,7 +824,7 @@ export class BesideWindow {
           get: () => presence.getStartAtLogin(),
           set: (enabled: boolean) => presence.setStartAtLogin(enabled),
         };
-        if (ask.set !== undefined) login.set(ask.set);
+        if (ask.set !== undefined) await login.set(ask.set);
         answer = { kind: "start-at-login", enabled: login.get() };
       } else if (ask.kind === "update")
         answer = { kind: "update", status: await this.ownUpdate(ask) };

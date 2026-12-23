@@ -73,7 +73,7 @@ class JoinAndReadJourney : Journey() {
         requireVisible(By.res("computer-row"), "By.res(\"computer-row\")")
         seeText("Test Mac mini")
         seeText("Live")
-        requireVisible(By.textStartsWith("127.0.0.1:"), "The route reached is an address on this phone's side of the reverse")
+        requireVisible(By.textStartsWith("127.0.0.1:"), "The route reached is an address on this phone's side of the bridge")
         requireVisible(By.res("computer-leave"), "By.res(\"computer-leave\")")
         picture("computer-details")
         // Under the computers, what this phone may do there, which Devices held.

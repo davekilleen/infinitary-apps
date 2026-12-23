@@ -595,7 +595,6 @@ html[data-panel-dragging] iframe {
   position: fixed;
   z-index: 999;
   height: 2px;
-  border-radius: 1px;
   background: var(--accent);
   pointer-events: none;
 }

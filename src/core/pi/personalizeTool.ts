@@ -11,6 +11,7 @@ import type {
   PersonalSnapshot,
 } from "@shared/personal/manifest";
 import type { PanelMounts } from "@shared/personal/mounts";
+import type { RemovablePanelSource } from "@shared/personal/panelRemoval";
 import type { SidePanelPlacement } from "@shared/plugins/manifest";
 import {
   isPanelHidden,
@@ -87,6 +88,8 @@ export type PersonalizeDelegate = {
   removePersonal: (id: string) => Promise<PersonalRemoval>;
   /** Takes a panel the captain added away; `removed: false` when the id is not one. */
   uninstallPlugin: (id: string) => Promise<{ removed: boolean; keptSharedState?: boolean }>;
+  /** Forgets the captain's press in a removed panel (`PersonalExtensions.forgetPressed`). */
+  forgetPress?: (source: RemovablePanelSource, id: string) => void;
   /** `userData/fleet/personal`, the personal workspace. */
   personalWorkspaceDir: string;
   runbookOwnsLayout?: (id: string) => boolean;
@@ -423,6 +426,7 @@ async function runRemove(delegate: PersonalizeDelegate, params: Params): Promise
       clearPanel: (id) => {
         delegate.preferences.clearPanel(id);
       },
+      forgetPress: (source, id) => delegate.forgetPress?.(source, id),
       broadcastEvent: delegate.broadcastEvent,
     },
     surface.id,

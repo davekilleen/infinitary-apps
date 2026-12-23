@@ -22,6 +22,7 @@ Vision and interaction: `.claude/skills/infinitary-design/readme.md`.
 - **A test runs on the Mac only when it needs a Mac.**
 - **Integrations reach every surface the same way** (`docs/integrations.md`).
 - **Cover every setup or name the reason for excluding it; write rules about what every computer keeps once** (`docs/principles.md`, `docs/helper.md`, "A new feature").
+- **Assume nobody visits the first mate's computer**: give the captain full control from another computer's Infinitary window (`docs/principles.md`, 2026-12-20).
 - **Only a click updates the home first; other computers and apps only catch up** (`docs/principles.md`).
 - **The captain decides and the fleet does the work** (`docs/required-actions.md`).
 
@@ -37,7 +38,7 @@ Vision and interaction: `.claude/skills/infinitary-design/readme.md`.
 - **Seams.** Every child process gets its environment from `hostEnv()`, every `ModelRuntime` comes from `src/core/pi/modelRuntime.ts` and every model session from a `SessionFactory`. Never spawn a path inside app.asar; never read `~/.pi`.
 - **Saved sessions and failures.** Nothing prunes a session (`docs/task-retention.md`). A provider-failed turn stays a `turn_failed` event, and `src/shared/authFailure.ts` alone classifies sign-in failures (`docs/firstmate-runaway-hardening.md`).
 - **Test rows.** Seed task rows through `seedTask`, never raw SQL (`docs/e2e-contracts.md`); a migration test that reverses a column a published view reads drops the views first (`docs/ui-plugins.md`).
-- **One writer.** Find the store’s sole writer before writing (`primitives/`, `docs/architecture.md`).
+- **One owner.** Find the store’s sole writer before writing (`primitives/`, `docs/architecture.md`). When fixing one reader to match another, move the rule into one owner every reader calls and check that all readers agree (`docs/principles.md`, line 80).
 - **Docs.** Describe current behavior in present tense; keep records of work out of commits (`docs/README.md`).
 
 ## Every change

@@ -1,5 +1,6 @@
 import { type CardPlace, keepsCaptainTurn, ON_STACK, shownToCaptain } from "@shared/cardPlace";
 import { type Card, cardWord } from "@shared/cards";
+import { said } from "@shared/i18n/said";
 import type { ProofAwaitingReader } from "@shared/liveValidation";
 import { answeringAgainLine, providerOutageFold } from "@shared/plainProblem";
 import type { KeptPutOff } from "@shared/putOff";
@@ -790,8 +791,10 @@ export class IdleLadder {
     this.host.tasks.readProjection(() => {
       // Every live task: the started ones the loop reads, and the open parts,
       // their parents and the work waiting on them the next-move check reads.
-      const live = [...this.host.tasks.listOpen(), ...this.host.tasks.listActive()];
-      this.host.tasks.readAhead(live.map((record) => record.id));
+      const live = [...this.host.tasks.listOpen(), ...this.host.tasks.listActive()].map(
+        (record) => record.id,
+      );
+      this.host.tasks.readAhead(live);
       this.checkCutOffs();
       // A clock this pass starts is its task's last act in the pass, and no
       // other task's reconcile reads it, so the pass writes them in one
@@ -801,6 +804,15 @@ export class IdleLadder {
       this.clocksToStart = clocks;
       try {
         for (const record of this.host.tasks.listActive()) this.reconcileIdleTask(record.id, now);
+        this.clocksToStart = undefined;
+        // Any write, even one that changes nothing, clears what the pass read
+        // ahead, and the check would then read every open part again row by
+        // row. A task's reconcile above may write, so the check reads ahead
+        // again, which reads only what a write cleared. It runs before the
+        // clocks' commit for the same reason (INF-15995); it reads no idle
+        // clock, so it sees the same record either way.
+        this.host.tasks.readAhead(live);
+        this.nextMove.reconcile(now);
       } finally {
         this.clocksToStart = undefined;
         // A turn that began later in the pass ended the stretch a clock would
@@ -814,7 +826,6 @@ export class IdleLadder {
             for (const id of idle) this.host.tasks.turns.markIdle(id, { at: now });
           });
       }
-      this.nextMove.reconcile(now);
     });
   }
 
@@ -1577,7 +1588,7 @@ export class IdleLadder {
             status: "dropped",
             reason: "superseded",
             actor: "host",
-            text: "its card is gone",
+            said: said("recordClosedCardGone"),
             ...(record.kind === "operation" ? { feed: false } : {}),
           });
           this.host.broadcastCrewCounts();
@@ -1707,3 +1718,8 @@ function sameGate(a: TaskGate | null, b: TaskGate | null): boolean {
   if (!a || !b) return a === b;
   return a.kind === b.kind && a.ref === b.ref && a.until === b.until && a.reason === b.reason;
 }
+
+export type HeartbeatWaits = Pick<
+  IdleLadder,
+  "unstartedWaits" | "underwayWaits" | "witnesses" | "declaredOutside"
+>;

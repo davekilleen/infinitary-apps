@@ -1,0 +1,17 @@
+{
+  "entries": [
+    {
+      "id": "merge-question-test-counts",
+      "kind": "fix",
+      "area": "settings",
+      "title": "Merges under your directions notice a deleted or skipped named test",
+      "body": "A decision model checking a change against your standing directions now sees how many named tests each changed test file adds, removes or marks skipped, counted on your computer with no code sent. A change your directions let merge only when it never deletes or skips a test now comes to you when it deletes a named test or marks one skipped by name, even if its card is silent. A skip decided at run time, such as for one platform, or a removed table row is not counted. Jev also reads more of your merge directions without doubt, so more changes they cover merge on their own.",
+      "noPicture": "No screen changes; fewer merge cards reach you for changes your directions cover, and a change that deletes a named test or marks one skipped by name still does.",
+      "noDocsSite": "The projects page already says a change one of your directions permits merges on its own; this change makes that check see test counts and read directions more reliably.",
+      "provenance": {
+        "origin": "change"
+      }
+    }
+  ],
+  "exclusions": []
+}

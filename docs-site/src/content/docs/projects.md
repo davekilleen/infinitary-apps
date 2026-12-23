@@ -66,6 +66,14 @@ Your sign-in stays on the computer where your first mate lives.
 If a sign-in stops working, a card asks you to sign in again.
 Work that needs it waits until you do.
 
+### Several accounts on one host
+
+You can sign in to GitHub, GitLab, GitHub Enterprise or Bitbucket with more than one account, and each project uses exactly one of them for everything: cloning, pushing, its pull requests and the name its commits carry.
+With two or more accounts on a host, **Add project** has an **Account** choice that lists that account's projects, and a project's page in **Settings → Projects** has an **Account** setting.
+A pasted link, an added folder or a changed address uses the account that can open it, or the one of those that can push; when that leaves more than one, choose one under **Account** and add it again.
+Projects you added before the second account keep the account they used.
+If a project's account is signed out or loses access, its tasks wait on a card that names the account and the computer, and never use another account.
+
 In **Settings → Integrations**, press **Change** on **Commits as**, under a sign-in in a computer's group, to set the name and email for new task commits on that computer.
 Choose **Use Git’s settings** to keep the default.
 This changes neither your sign-in nor past commits.
@@ -220,6 +228,7 @@ If one of your directions permits this change, the app merges the offered versio
 If your directions say to ask, the merge waits for your click.
 When a repair changes work you already approved, such as a held batch's fix rebuilt on newer work, its new merge card is checked against your directions the same way, so a fix they cover still merges without your click.
 When no direction decides, the project setting applies.
+Your first mate can also set a task to merge on its own as it starts, when one of your directions names that kind of work, such as the fix for a held batch; its merge card still waits for your click when that direction says to ask about the change, its risk ratings do not meet that direction, or the decision model has no clear reading of that direction; once the card is up, a later change to that direction does not stop the merge.
 When you add or change a direction while a merge one of them approved still waits, the decision model reads that same version again: the merge goes on if a direction still permits it, and otherwise waits for you, with the task saying which direction changed.
 Turn it off, and work that passes the checks may merge without asking you.
 

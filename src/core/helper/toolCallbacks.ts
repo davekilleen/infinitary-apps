@@ -19,6 +19,7 @@ import { appTool } from "../axi/appToolWords";
 import { contractChange, listsChange } from "../connection/contractChanges";
 import { filesAskedOfHome, type TaskFiles } from "../files/taskFiles";
 import { PLACED_RELEASE_FILE_REFUSAL } from "../forge";
+import { viewsForOlderHome } from "../forge/storyMap";
 import type { TaskIntegrations } from "../integrations";
 import type { MediaProbe, TypefaceProbe } from "../pi/cardImages";
 import { verifyKeptValidationEvidenceSync } from "../pi/validationEvidence";
@@ -110,6 +111,8 @@ function filesForHome<File extends { kind?: unknown }>(
 
 /** A story's card sections (`story-sections.md`). */
 const STORY_SECTIONS = contractChange("story-sections");
+/** A story's map packed with brotli (`story-map-packing.md`). */
+const STORY_MAP_PACKING = contractChange("story-map-packing");
 const STORY_SQUASH_TEXT = contractChange("story-squash-text");
 
 /** A crewmate's steps filed at once (`card-steps-now.md`). */
@@ -122,6 +125,22 @@ const OLDER_HOME_PLAN_PARTS_MAX = 12;
 const PLAN_PART_ANSWER_KINDS = contractChange("plan-part-answer-kinds");
 /** The part kinds a home without `plan-part-answer-kinds` reads: its strict schema refuses the rest. */
 const OLDER_HOME_PART_KINDS: readonly (string | undefined)[] = [undefined, "implement", "plan"];
+
+/**
+ * The story as its home reads it: an older home's strict schema refuses a
+ * kind on a file and a map's packing, so they go as that home reads them.
+ */
+function storyForHome<Story extends StagedChangePresentation | undefined>(
+  story: Story,
+  homeChanges: readonly string[] | null,
+): Story {
+  if (!story) return story;
+  const files = story.files ? { files: filesForHome(story.files, homeChanges) } : {};
+  const views = listsChange(homeChanges, STORY_MAP_PACKING)
+    ? {}
+    : { views: viewsForOlderHome(story.views) };
+  return { ...story, ...files, ...views };
+}
 
 /**
  * An older home's strict story schema refuses a story with files or card
@@ -449,9 +468,7 @@ export function toolCallbacks(
       const homeChanges = options.homeChanges?.() ?? null;
       const refused = olderHomeStoryRefusal(drafted, homeChanges);
       if (refused) return Promise.resolve(refused);
-      const story = drafted.files
-        ? { ...drafted, files: filesForHome(drafted.files, homeChanges) }
-        : drafted;
+      const story = storyForHome(drafted, homeChanges);
       return asks.withDeadline(
         "inf:work:prepare-change",
         (signal) =>
@@ -467,11 +484,8 @@ export function toolCallbacks(
       const homeChanges = options.homeChanges?.() ?? null;
       const refused = olderHomeStoryRefusal(asked.story, homeChanges);
       if (refused) return Promise.resolve(refused);
-      const input = asked.story?.files
-        ? {
-            ...asked,
-            story: { ...asked.story, files: filesForHome(asked.story.files, homeChanges) },
-          }
+      const input = asked.story
+        ? { ...asked, story: storyForHome(asked.story, homeChanges) }
         : asked;
       return asks.withDeadline(
         "inf:work:show-merge-card",

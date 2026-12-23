@@ -15,6 +15,21 @@ import {
 } from "../../../tests/helpers/wakeWords";
 
 const CASES: WordsCases<FirstmateOutageWakeKind> = {
+  "claude-disconnected": [
+    {
+      name: "the captain removed a login, with and without a project-allowed replacement",
+      wake: {
+        facts: {
+          kind: "claude-disconnected",
+          label: "max@example.com",
+          moving: [TASK.id],
+          remaining: [REVIEW.id],
+        },
+      },
+      words:
+        "[fm-op] The captain disconnected the Claude account max@example.com on purpose. Do not ask them to sign back in. The host moved or queued these tasks for another allowed Claude account and retries any interrupted turn automatically: 479823ee. Do not resend their guidance. These tasks did not move: b9299a73. Check which accounts their projects can use.",
+    },
+  ],
   "outage-failed": [
     {
       name: "its one wording",

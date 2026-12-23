@@ -10,6 +10,7 @@ import {
   HEAD,
   INVENTED_CLONE_TOKEN,
   INVENTED_DOWNLOAD_TOKEN,
+  OPEN_ISSUES,
   RUN_LISTING,
   RUNS,
   repository,
@@ -817,13 +818,52 @@ describe("the GitHub gateway through crewmate tools and the app's sign-in", () =
     const answer = JSON.parse(
       (await read.run({ path: "/repos/octo/meter/actions/runs?per_page=50&page=2" })).text,
     );
+    const ids = (runs: { id: number }[]) => runs.map((run) => run.id);
     const served = answer.body.workflow_runs.length;
-    expect(50 % served).toBe(0);
-    expect(answer.body.workflow_runs[0].id).toBe(RUNS[50]?.id);
-    expect(answer.body.workflow_runs.at(-1).id).toBe(RUNS[50 + served - 1]?.id);
-    expect(seen.at(-1)?.path).toBe(
-      `/repos/octo/meter/actions/runs?per_page=${served}&page=${50 / served + 1}`,
+    expect(served).toBeGreaterThan(0);
+    expect(ids(answer.body.workflow_runs)).toEqual(ids(RUNS.slice(50, 50 + served)));
+    // INF-16134: the smaller page asks for as many runs from the 51st on as fit.
+    const bytes = (count: number) =>
+      Buffer.byteLength(JSON.stringify(RUN_LISTING(RUNS.slice(50, 50 + count))));
+    const asked = Number(
+      new URL(seen.at(-1)?.path ?? "", "http://api").searchParams.get("per_page"),
     );
+    expect(bytes(asked)).toBeLessThanOrEqual(API_RESPONSE_MAX_BYTES);
+    expect(bytes(asked + 1)).toBeGreaterThan(API_RESPONSE_MAX_BYTES);
+
+    const next = JSON.parse((await read.run({ path: answer.nextPath })).text);
+    expect(ids(next.body.workflow_runs)).toEqual(ids(RUNS.slice(50 + served, 50 + served + asked)));
+  });
+
+  // INF-16134, from INF-16131's live read: each smaller page's size had to
+  // divide the issues before it, so after a page of 47 the list went on one
+  // issue a call, and 50 reads got 96 of the project's 1,224 open issues.
+  it.each([
+    [
+      "the open issues GitHub pages by a cursor",
+      "/repos/octo/lamp/issues?state=open&sort=created&direction=asc&per_page=100",
+      OPEN_ISSUES,
+    ],
+    [
+      "an issue search GitHub pages by number",
+      "/search/issues?q=repo%3Aocto%2Flamp+is%3Aissue+is%3Aopen&per_page=100",
+      OPEN_ISSUES.slice(0, 1000),
+    ],
+  ])("reads %s in tens of calls, each issue once and in order", async (_list, first, issues) => {
+    const { read, seen } = await fixture();
+    const numbers: number[] = [];
+    let path: string | null = first;
+    while (path) {
+      const text = (await read.run({ path })).text;
+      expect(seen.length, path).toBeLessThan(100);
+      const answer = JSON.parse(text);
+      const page: { number: number }[] = Array.isArray(answer.body)
+        ? answer.body
+        : answer.body.items;
+      numbers.push(...page.map((item) => item.number));
+      path = answer.nextPath;
+    }
+    expect(numbers).toEqual(issues.map((item) => item.number));
   });
 
   it("refuses an answer no smaller page would shrink, and says why", async () => {
@@ -1263,4 +1303,42 @@ it("sends an operation's own-project write but holds an outside write", async ()
     ).text,
   ).toContain("Not sent");
   expect(seen).toHaveLength(before);
+});
+
+// Several accounts on one host (docs/forge.md, "Several accounts on one host"): a write kept for
+// the captain's click goes through the account it was asked through, or is not sent.
+describe("a kept write through a host's sign-in", () => {
+  it("is refused when the sign-in holds another account by the click", async () => {
+    let holds = "5821403";
+    const { service, tasks, writeWithoutProject, seen } = await fixture({
+      accountOfSignIn: () => holds,
+    });
+    await writeWithoutProject.run({
+      method: "POST",
+      path: "/repos/octo/meter/issues/1/comments",
+      body: JSON.stringify({ body: "Thanks" }),
+    });
+    const ask = tasks.get("task-2")?.delivery?.writeAsks?.at(-1) as ForgeWriteAsk | undefined;
+    expect(ask?.account).toBe("5821403");
+    holds = "7310442";
+    expect(await service.sendAsk("task-2", ask?.id ?? "")).toMatchObject({
+      ok: false,
+      outcome: { kind: "refused" },
+    });
+    expect(seen.filter((item) => item.method === "POST")).toEqual([]);
+  });
+
+  it("is sent while the sign-in still holds the account it was asked through", async () => {
+    const { service, tasks, writeWithoutProject, seen } = await fixture({
+      accountOfSignIn: () => "5821403",
+    });
+    await writeWithoutProject.run({
+      method: "POST",
+      path: "/repos/octo/meter/issues/1/comments",
+      body: JSON.stringify({ body: "Thanks" }),
+    });
+    const ask = tasks.get("task-2")?.delivery?.writeAsks?.at(-1) as ForgeWriteAsk | undefined;
+    await service.sendAsk("task-2", ask?.id ?? "");
+    expect(seen.filter((item) => item.method === "POST")).toHaveLength(1);
+  });
 });

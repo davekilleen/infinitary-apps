@@ -19,6 +19,7 @@ import {
   repairFixesOf,
   repairTrialOf,
   SQUASH_ONLY_WORDS,
+  waitingUntilWords,
 } from "@shared/batches";
 import {
   type CheckItem,
@@ -26,7 +27,6 @@ import {
   checksThatRan,
   isRedCheckState,
 } from "@shared/checkSnapshot";
-import { formatTime } from "@shared/i18n/format";
 import { englishOf, type Said, wordSaid } from "@shared/i18n/said";
 import type { RepoView } from "@shared/repos";
 import { resolvedWorkBranch } from "@shared/workingBranch";
@@ -125,8 +125,6 @@ import { awaitingWorkflows, workflowsRan } from "./workflows";
 
 export { BATCH_WORDS, type BatchPassedRefusal, batchTitle, NO_DECLARED_FIX_REFUSAL };
 
-const TIME_OF_DAY: Intl.DateTimeFormatOptions = { hour: "numeric", minute: "2-digit" };
-
 /**
  * The checks of a held batch's reading that never ran to an end on its
  * changes, each name once: cancelled, skipped or not finished yet, a manual
@@ -185,6 +183,12 @@ export type BatchesOptions = {
   ) => { id: string; generation: number } | undefined;
   /** Whether a task is still open: a closed task's receipts and notes are dropped. */
   live: (taskId: string) => boolean;
+  /**
+   * The open task of `repo` whose own branch is `branch`, where one is: a pull request stacked
+   * on that branch while no change in the line or the open batch has it reads as waiting for
+   * that task (`BatchPractice`). Absent, none is known.
+   */
+  branchTask?: (repo: RepoView, branch: string) => string | undefined;
   /**
    * The approved version a task's work merged at, once it closed done. A
    * change built on its approved version then joins with no base left to
@@ -525,10 +529,7 @@ export class Batches {
         ? nextBatchAt(record, this.options.repos.get(repoId)?.batchGap)
         : undefined;
     if (next !== undefined && next > this.options.now())
-      return {
-        kind: "waiting",
-        words: BATCH_STATUS_WORDS.waitingUntil(formatTime(next, TIME_OF_DAY)),
-      };
+      return { kind: "waiting", words: waitingUntilWords(next, "served"), startsAt: next };
     const status = batchStatus(place);
     // Its batch is ready to merge and waits for a member's answer to the captain's newer words.
     const wait = record.open?.waits?.[0];
@@ -560,7 +561,13 @@ export class Batches {
         !approval
       )
         return record;
-      const candidate = approval ? { ...change, approval: approval.id } : change;
+      // Timed inside the writer, so a batch that formed while this waited for it formed before
+      // this version joined the line, and the standing list does not call it passed over.
+      const candidate = {
+        ...change,
+        ...(approval ? { approval: approval.id } : {}),
+        admitted: this.options.now(),
+      };
       return enqueue(record, candidate);
     });
     void this.pass(repoId);

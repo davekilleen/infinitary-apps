@@ -1,0 +1,15 @@
+{
+  "entries": [
+    {
+      "id": "quit-left-unmarked-branch",
+      "kind": "fix",
+      "area": "tasks",
+      "title": "A task starts again after the app quit while it was making the task's branch",
+      "body": "If Infinitary quit after a task's working copy took its new branch, and before the app recorded that branch as the task's, the task's next start said the branch was taken or refused the copy as not on its branch. The next start now picks up that copy on its branch, as it was left. A branch another task owns, or one the start would not have named, is still left alone.",
+      "noPicture": "Nothing on screen changes; the fix is in how a task's start finds the working copy it already made.",
+      "provenance": {
+        "origin": "change"
+      }
+    }
+  ]
+}

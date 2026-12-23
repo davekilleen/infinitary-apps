@@ -17,8 +17,81 @@
   "taskBrowserStoppedIdle": "đã dừng sau 30 phút không dùng",
   "taskBrowserStoppedQuit": "đã dừng khi Infinitary thoát",
   "taskBrowserStoppedTaskClosed": "đã dừng khi tác vụ đóng",
+  "taskChecksAllowedToFail": "được phép thất bại",
+  "taskChecksAllowedToFailCount": {
+    "plural": "count",
+    "other": "{count} được phép thất bại"
+  },
+  "taskChecksCancelled": "đã hủy",
+  "taskChecksCancelledCount": {
+    "plural": "count",
+    "other": "{count} đã hủy"
+  },
+  "taskChecksDidNotStart": "chưa khởi chạy",
+  "taskChecksDidNotStartCount": {
+    "plural": "count",
+    "other": "{count} chưa khởi chạy"
+  },
+  "taskChecksError": "gặp sự cố",
+  "taskChecksErrorCount": {
+    "plural": "count",
+    "other": "{count} gặp sự cố"
+  },
+  "taskChecksFailed": "thất bại",
+  "taskChecksFailedCount": {
+    "plural": "count",
+    "other": "{count} thất bại"
+  },
+  "taskChecksIncomplete": "đọc chưa đầy đủ",
+  "taskChecksNeedsDecision": "cần quyết định",
+  "taskChecksNeedsDecisionCount": {
+    "plural": "count",
+    "other": "{count} cần quyết định"
+  },
+  "taskChecksNeutral": "trung lập",
+  "taskChecksNeutralCount": {
+    "plural": "count",
+    "other": "{count} trung lập"
+  },
+  "taskChecksNone": "không có kiểm tra nào",
+  "taskChecksNoneReported": "chưa có báo cáo",
+  "taskChecksOutOfDate": "đã cũ",
+  "taskChecksOutOfDateCount": {
+    "plural": "count",
+    "other": "{count} đã cũ"
+  },
+  "taskChecksPassed": "đã đạt",
+  "taskChecksPassedCount": {
+    "plural": "count",
+    "other": "{count} đã đạt"
+  },
   "taskChecksRequiredNotReported": "bắt buộc, chưa báo cáo",
+  "taskChecksRequiredNotReportedCount": {
+    "plural": "count",
+    "other": "{count} bắt buộc, chưa báo cáo"
+  },
+  "taskChecksRunning": "đang chạy",
+  "taskChecksRunningCount": {
+    "plural": "count",
+    "other": "{count} đang chạy"
+  },
+  "taskChecksSkipped": "đã bỏ qua",
+  "taskChecksSkippedCount": {
+    "plural": "count",
+    "other": "{count} đã bỏ qua"
+  },
+  "taskChecksTimedOut": "hết thời gian chờ",
+  "taskChecksTimedOutCount": {
+    "plural": "count",
+    "other": "{count} hết thời gian chờ"
+  },
+  "taskChecksUnreadable": "không thể đọc hết các kiểm tra: {problem}",
   "taskChecksWaitingForBatch": "đang chờ lô gộp",
+  "taskChecksWaitingToStart": "đang chờ khởi chạy",
+  "taskChecksWaitingToStartCount": {
+    "plural": "count",
+    "other": "{count} đang chờ khởi chạy"
+  },
   "taskFilesListen": "Nghe",
   "taskFilesNone": "Chưa có thẻ nào của tác vụ này chứa tệp, ảnh, bản ghi hay đoạn âm thanh.",
   "taskFilesOpenPicture": "Mở ảnh: {alt}",
@@ -84,7 +157,9 @@
   "taskPostureReview": "Đang chờ {who} rà soát",
   "taskPostureReviewUnnamed": "Đang chờ một lượt rà soát bắt buộc",
   "taskPostureWaitingFor": "Đang chờ {who}",
+  "taskQueueWaitCouldNotStartAlso": "Không thể khởi chạy. {reason} Ngoài ra: {wait}",
   "taskQueueWaitCouldNotStartRetries": "Không thể khởi chạy. {reason} Nó tự khởi chạy lại khi một gói đăng ký ở đó còn hạn mức.",
+  "taskQueueWaitCouldNotStartRetriesAlso": "Không thể khởi chạy. {reason} Nó tự khởi chạy lại khi một gói đăng ký ở đó còn hạn mức. Ngoài ra: {wait}",
   "taskQueueWaitEvent": "Đang chờ {event}",
   "taskQueueWaitFilingUnread": "Thuyền phó của bạn chưa xem qua",
   "taskQueueWaitFilingYours": "Đang chờ bạn nhấn Bắt đầu",

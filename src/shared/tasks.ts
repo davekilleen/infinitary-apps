@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { taskLifecycleOpSchema } from "./cards";
 import { checkSnapshotSchema } from "./checkSnapshot";
 import { taskCostViewSchema } from "./costLimit";
+import { CREW_STOP_OWNERS } from "./crewStopOwners";
 import { decisionCardsSchema } from "./decisionCards";
 import { recordDeliveryFactSchema } from "./deliveryFacts";
 import { computerReachSchema } from "./devices";
@@ -10,7 +11,7 @@ import { liveValidationSummarySchema } from "./liveValidationSummary";
 import { modelChoiceSchema } from "./modelChoice";
 import { modelReasonSchema } from "./modelReason";
 import { slotSchema } from "./modelSlots";
-import { modelSwitchViewSchema } from "./modelSwitch";
+import { effortSwitchViewSchema, modelSwitchViewSchema } from "./modelSwitch";
 import { personalReadSchema } from "./personalSet";
 import { placementSnapshotSchema } from "./placement";
 import { reasoningSchema } from "./reasoning";
@@ -461,13 +462,24 @@ export type MoveOptions = z.infer<typeof moveOptionsSchema>;
  * it to the backlog with why it stopped and what it waits until. The host
  * keeps the words as written and acts on neither: only a recorded start
  * ends the stop.
+ *
+ * This is the stop as a task view carries it. It stays without `owner`: the view's
+ * schema is strict, so an older phone or window would refuse a view whose
+ * stop held a field it does not know, and no view reads the owner.
  */
-export const crewStopSchema = z.strictObject({
+export const crewStopViewSchema = z.strictObject({
   by: z.enum(["crewmate", "review"]),
   /** The review's key, when the review stopped the change it reads. */
   review: z.string().optional(),
   why: z.string(),
   until: z.string(),
+});
+export type CrewStopView = z.infer<typeof crewStopViewSchema>;
+
+/** The stop as its saved line holds it. */
+export const crewStopSchema = crewStopViewSchema.extend({
+  /** A stop saved before owners were typed has none. */
+  owner: z.enum(CREW_STOP_OWNERS).optional(),
 });
 export type CrewStop = z.infer<typeof crewStopSchema>;
 
@@ -513,6 +525,13 @@ const taskViewShape = {
    * "The model menu"): it runs on a model, and where it runs is in reach.
    */
   modelSwitchable: z.literal(true).optional(),
+  /**
+   * A change of started work's reasoning effort that waits for its
+   * crewmate's turn to end or reopens the conversation now
+   * (docs/task-record.md, "Changing a started task's effort"). Absent
+   * otherwise, and on an older home.
+   */
+  effortSwitch: effortSwitchViewSchema.optional(),
   kind: taskKindSchema,
   title: z.string(),
   /**
@@ -696,7 +715,7 @@ const taskViewShape = {
    * until, as they wrote them. Absent when the captain or the first mate
    * moved it, and on an older home.
    */
-  backlogStop: crewStopSchema.optional(),
+  backlogStop: crewStopViewSchema.optional(),
   /**
    * When the captain pinned it to the top of Tasks (INF-3127): it lists in
    * Pinned whatever its state. Absent while it is not pinned, and on an older home.
@@ -1302,6 +1321,100 @@ export function applyTaskBoardDelta(board: TaskBoard, delta: TaskBoardDelta): Ta
     next.closedLeftOut = { done };
   }
   return next;
+}
+
+/**
+ * Whether a board delta may move what the record of task `id` shows
+ * (`tasks.detail`): it adds or changes the record's own row, a row the held
+ * record names (its parts, the open work under finished parts, its parent,
+ * blockers, the tasks it blocks, its wait, its basis, its replacement, the
+ * build a review reads, and each task that wrote a line of its Activity) or
+ * a row directly under the record or one of those parts; it adds or
+ * removes one of the record's links; or it takes any row off the board. The
+ * record's own row carries what other rows decide of it (blocked, waits,
+ * its parts' counts and status, its replacement), so a change elsewhere
+ * that moves the record moves that row too. With no record held yet, every
+ * delta may.
+ *
+ * A busy computer pushes the board about once a second, almost always for
+ * other tasks, and each rebuild of a long record holds the home's main
+ * thread for tens of milliseconds. A row leaves the board rarely, and the
+ * delta names it by id alone where the record may name it by key.
+ */
+export function boardDeltaMovesRecord(
+  delta: TaskBoardDelta,
+  id: string,
+  held:
+    | Pick<
+        TaskDetail,
+        | "blockedBy"
+        | "blocks"
+        | "parts"
+        | "partsUnderFinished"
+        | "parentId"
+        | "replacedBy"
+        | "reviewOf"
+        | "waitChain"
+        | "basis"
+        | "activityLog"
+      >
+    | undefined,
+): boolean {
+  if (!held || delta.removed.length > 0) return true;
+  // A record names some rows by key (blockers, its replacement) and others by id, so a row matches by either.
+  const named = new Set<string>([id, ...held.blockedBy, ...held.blocks]);
+  const under = new Set<string>([id]);
+  for (const part of [...(held.parts ?? []), ...(held.partsUnderFinished ?? [])]) {
+    named.add(part.id);
+    under.add(part.id);
+  }
+  for (const other of [
+    held.parentId,
+    held.replacedBy,
+    held.reviewOf,
+    held.waitChain?.on,
+    held.waitChain?.end,
+    held.basis?.ref,
+  ])
+    if (other) named.add(other);
+  // A writer's line reads its title and its change's label and link.
+  for (const row of held.activityLog) {
+    for (const line of [row, ...(row.folded ?? [])]) if (line.from) named.add(line.from.id);
+  }
+  return (
+    delta.upserts.some(
+      (row) =>
+        named.has(row.id) ||
+        named.has(row.key) ||
+        (row.parentId !== null && under.has(row.parentId)),
+    ) ||
+    [...delta.links.added, ...delta.links.removed].some(
+      (link) => link.fromId === id || link.toId === id,
+    )
+  );
+}
+
+/**
+ * Whether a model response of task `taskId` - a turn's end, or a call that
+ * carries its own usage - may move what the record of task `id` shows: its
+ * family spend counts the task and every task under it (`familySpend`). A
+ * task under it answers only while it is open, so with no open work under
+ * the record held, only the record's own responses and those of the parts
+ * it lists, whose last response can land after they close, move it. With
+ * open work under it, or no record held yet, every response may.
+ */
+export function responseMovesRecord(
+  taskId: string,
+  id: string,
+  held: Pick<TaskDetail, "parts" | "partsUnderFinished"> | undefined,
+): boolean {
+  if (!held || taskId === id) return true;
+  const parts = held.parts ?? [];
+  const underFinished = held.partsUnderFinished ?? [];
+  return (
+    underFinished.length > 0 ||
+    parts.some((part) => part.id === taskId || part.status === "open" || part.status === "active")
+  );
 }
 
 /**

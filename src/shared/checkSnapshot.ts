@@ -2,6 +2,7 @@ import { z } from "zod";
 import { BATCH_CHECK } from "./batches";
 import type { FactDotState } from "./factDot";
 import * as m from "./i18n/messages.generated.ts";
+import { type SaidPart, saidPart, saidTally } from "./i18n/said.ts";
 
 /** Reported check states, shared by the forge reader and every displayed fact. */
 export const checkStateSchema = z.enum([
@@ -197,38 +198,18 @@ export function checkSnapshotSummary(reading: CheckSnapshot): {
 } {
   const problem = reading.problem ? { problem: reading.problem } : {};
   const incomplete = reading.complete === false || Boolean(reading.problem);
-  const unknownWords = reading.problem
-    ? `${CHECKS_UNREADABLE_WORDS}: ${reading.problem}`
-    : CHECKS_INCOMPLETE_WORDS;
+  const words = tallyOf(reading)
+    .map((item) => item.words)
+    .join(" · ");
   if (reading.items.length === 0) {
     const absent = reading.absenceDeclared && !incomplete;
     return {
       ...problem,
       overall: absent ? "none" : "pending",
-      words: absent ? CHECKS_ABSENT_WORDS : incomplete ? unknownWords : CHECKS_NOT_REPORTED_WORDS,
+      words,
       dot: absent ? "idle" : reading.problem ? "warn" : "running",
     };
   }
-  // The batch check waiting in line is counted apart, ahead of the change's
-  // own checks, so its marker never reads as a check running (INF-11418).
-  const waiting = reading.items.some(
-    (check) => check.name === BATCH_CHECK && check.state === "pending",
-  );
-  const counted = waiting
-    ? reading.items.filter((check) => check.name !== BATCH_CHECK)
-    : reading.items;
-  const counts = new Map<string, number>();
-  for (const check of counted) {
-    const word = itemWords(check);
-    counts.set(word, (counts.get(word) ?? 0) + 1);
-  }
-  const words =
-    [
-      ...(waiting ? [checksWaitingForBatchWords()] : []),
-      ...[...counts].map(([word, count]) =>
-        reading.items.length === 1 ? word : `${count} ${word}`,
-      ),
-    ].join(" · ") + (incomplete ? ` · ${unknownWords}` : "");
   if (reading.items.some((check) => isRedCheckState(check.state)))
     return { ...problem, overall: "red", words, dot: "failed" };
   if (incomplete || reading.items.some((check) => check.state === "pending"))
@@ -250,6 +231,63 @@ export function checkSnapshotSummary(reading: CheckSnapshot): {
   return { overall: "green", words, dot: "ok" };
 }
 
+/**
+ * The tally a reading's words list, in order, each item as the crew reads it
+ * (`words`) and as a fact a person's window words in its own language
+ * (`said`): the batch check's marker, a count of each state, and what kept
+ * the reading from being whole; a reading with no checks says why instead.
+ */
+function tallyOf(reading: CheckSnapshot): { words: string; said: SaidPart }[] {
+  const incomplete = reading.complete === false || Boolean(reading.problem);
+  const unknown = reading.problem
+    ? {
+        words: `${CHECKS_UNREADABLE_WORDS}: ${reading.problem}`,
+        said: saidPart("taskChecksUnreadable", { problem: reading.problem }),
+      }
+    : { words: CHECKS_INCOMPLETE_WORDS, said: saidPart("taskChecksIncomplete") };
+  if (reading.items.length === 0) {
+    if (reading.absenceDeclared && !incomplete)
+      return [{ words: CHECKS_ABSENT_WORDS, said: saidPart("taskChecksNone") }];
+    if (incomplete) return [unknown];
+    return [{ words: CHECKS_NOT_REPORTED_WORDS, said: saidPart("taskChecksNoneReported") }];
+  }
+  // The batch check waiting in line is counted apart, ahead of the change's
+  // own checks, so its marker never reads as a check running (INF-11418).
+  const waiting = reading.items.some(
+    (check) => check.name === BATCH_CHECK && check.state === "pending",
+  );
+  const counted = waiting
+    ? reading.items.filter((check) => check.name !== BATCH_CHECK)
+    : reading.items;
+  const counts = new Map<string, { count: number; said: StateSaid }>();
+  for (const check of counted) {
+    const word = itemWords(check);
+    const known = counts.get(word);
+    counts.set(word, { count: (known?.count ?? 0) + 1, said: known?.said ?? itemSaid(check) });
+  }
+  return [
+    ...(waiting
+      ? [{ words: checksWaitingForBatchWords(), said: saidPart("taskChecksWaitingForBatch") }]
+      : []),
+    ...[...counts].map(([word, { count, said }]) =>
+      // A reading of one check names its state alone.
+      reading.items.length === 1
+        ? { words: word, said: said.one() }
+        : { words: `${count} ${word}`, said: said.counted(count) },
+    ),
+    ...(incomplete ? [unknown] : []),
+  ];
+}
+
+/**
+ * A reading's tally as one fact (`saidTally`), worded where it is shown:
+ * the same items `checkSnapshotSummary`'s words list, so its English is
+ * those words whenever the process that read it speaks English.
+ */
+export function checkSnapshotTally(reading: CheckSnapshot): SaidPart {
+  return saidTally(tallyOf(reading).map((item) => item.said));
+}
+
 function itemWords(check: {
   state: ForgeCheckState;
   manual?: boolean;
@@ -260,6 +298,77 @@ function itemWords(check: {
   if (waitsToStart(check)) return CHECK_WAITING_TO_START_WORDS;
   if (failsAllowed(check)) return CHECK_FAILURE_ALLOWED_WORDS;
   return STATE_WORDS[check.state];
+}
+
+/** A state's words as a person reads them: alone, for a reading of one check, or counted. */
+type StateSaid = { one: () => SaidPart; counted: (count: number) => SaidPart };
+
+const STATE_SAID: Record<ForgeCheckState, StateSaid> = {
+  success: {
+    one: () => saidPart("taskChecksPassed"),
+    counted: (count) => saidPart("taskChecksPassedCount", { count }),
+  },
+  failure: {
+    one: () => saidPart("taskChecksFailed"),
+    counted: (count) => saidPart("taskChecksFailedCount", { count }),
+  },
+  error: {
+    one: () => saidPart("taskChecksError"),
+    counted: (count) => saidPart("taskChecksErrorCount", { count }),
+  },
+  cancelled: {
+    one: () => saidPart("taskChecksCancelled"),
+    counted: (count) => saidPart("taskChecksCancelledCount", { count }),
+  },
+  timed_out: {
+    one: () => saidPart("taskChecksTimedOut"),
+    counted: (count) => saidPart("taskChecksTimedOutCount", { count }),
+  },
+  action_required: {
+    one: () => saidPart("taskChecksNeedsDecision"),
+    counted: (count) => saidPart("taskChecksNeedsDecisionCount", { count }),
+  },
+  startup_failure: {
+    one: () => saidPart("taskChecksDidNotStart"),
+    counted: (count) => saidPart("taskChecksDidNotStartCount", { count }),
+  },
+  stale: {
+    one: () => saidPart("taskChecksOutOfDate"),
+    counted: (count) => saidPart("taskChecksOutOfDateCount", { count }),
+  },
+  skipped: {
+    one: () => saidPart("taskChecksSkipped"),
+    counted: (count) => saidPart("taskChecksSkippedCount", { count }),
+  },
+  neutral: {
+    one: () => saidPart("taskChecksNeutral"),
+    counted: (count) => saidPart("taskChecksNeutralCount", { count }),
+  },
+  pending: {
+    one: () => saidPart("taskChecksRunning"),
+    counted: (count) => saidPart("taskChecksRunningCount", { count }),
+  },
+};
+
+const REQUIRED_SAID: StateSaid = {
+  one: () => saidPart("taskChecksRequiredNotReported"),
+  counted: (count) => saidPart("taskChecksRequiredNotReportedCount", { count }),
+};
+const WAITING_TO_START_SAID: StateSaid = {
+  one: () => saidPart("taskChecksWaitingToStart"),
+  counted: (count) => saidPart("taskChecksWaitingToStartCount", { count }),
+};
+const FAILURE_ALLOWED_SAID: StateSaid = {
+  one: () => saidPart("taskChecksAllowedToFail"),
+  counted: (count) => saidPart("taskChecksAllowedToFailCount", { count }),
+};
+
+/** `itemWords` as a fact, case for case. */
+function itemSaid(check: Parameters<typeof itemWords>[0]): StateSaid {
+  if (check.expected === true) return REQUIRED_SAID;
+  if (waitsToStart(check)) return WAITING_TO_START_SAID;
+  if (failsAllowed(check)) return FAILURE_ALLOWED_SAID;
+  return STATE_SAID[check.state];
 }
 
 /**

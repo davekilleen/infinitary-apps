@@ -28,7 +28,7 @@ import {
 } from "./inboxMigrations";
 import { addJobEnds, addJobStoppedByQuit } from "./jobEndsMigration";
 import { migrateAlwaysRoute } from "./migrateAlwaysRoute";
-import { migrateChanges } from "./migrateChanges";
+import { migrateChanges, migrateStandaloneReceipts } from "./migrateChanges";
 import { migrateGpt6Slots, migrateModelSlots } from "./migrateModelSlots";
 import { migrateOngoingWork } from "./migrateOngoingWork";
 import { addNotesCarried } from "./notesCarriedMigration";
@@ -128,6 +128,23 @@ export const ASK_THREAD_CARRIES = `
 export const guardStableWriteAsks = (_db: AppDatabase): void => {};
 
 export { addHousekeepingIndexes, addPluginKind };
+
+// Change receipts gain approval and origin from the old attribution. A merged
+// task without its own change row gains delivery.standaloneReceipt, creating
+// delivery if absent. An older build refuses the newer migration history.
+// To undo both writes, restore the pre-upgrade record with the app stopped.
+export function MERGE_RECEIPTS(db: AppDatabase): void {
+  // i18n-exempt: SQL, never shown to a person
+  db.exec(`
+  UPDATE changes SET receipt_json=json_set(receipt_json,'$.approved',
+    json(CASE WHEN json_extract(receipt_json,'$.by')='captain' THEN 'true' ELSE 'false' END))
+  WHERE json_extract(receipt_json,'$.outcome')='merged' AND json_type(receipt_json,'$.approved') IS NULL;
+  UPDATE changes SET receipt_json=json_set(receipt_json,'$.origin',
+    CASE WHEN json_extract(receipt_json,'$.approved')=1 THEN 'app' ELSE 'unknown' END)
+  WHERE json_extract(receipt_json,'$.outcome')='merged' AND json_type(receipt_json,'$.origin') IS NULL;
+`);
+  migrateStandaloneReceipts(db);
+}
 
 export const MIGRATIONS: readonly Migration[] = [
   // 1: work substrate - registered repos and tasks (worktree per task).
@@ -1730,6 +1747,20 @@ export const MIGRATIONS: readonly Migration[] = [
   addCardLinks,
   // What came in from shared cards' links; its own comment says what and how to undo it.
   addCardLinkInput,
+  // The decision question a ledger row's request answered
+  // (docs/saved-data-compatibility.md, "A decision question's ledger rows"):
+  // null on every existing row, which reads as the task's own conversation.
+  // `UsageStore` is the only writer; no published view reads it. Dropping
+  // the column reverses it.
+  (db) => addColumn(db, "usage_events", "question", "TEXT"),
+  // The code-host account a project uses (docs/forge.md, "Several accounts on
+  // one host"): the host's permanent number for it. Null on every existing
+  // project, which keeps using its host's only account, or its first.
+  // RepoRegistry is the only writer, and only once a host holds a second
+  // account. The project view reads it as `forgeAccount`, optional, so an
+  // older version reads past it. Dropping the column reverses it.
+  (db) => addColumn(db, "repos", "forge_account", "TEXT"),
+  MERGE_RECEIPTS,
   // Only RepoRegistry writes this optional destination. Null preserves existing approval behavior.
   (db) => addColumn(db, "repos", "rehearsal_repository", "TEXT"),
 ];

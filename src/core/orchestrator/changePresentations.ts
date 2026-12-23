@@ -741,6 +741,7 @@ export class ChangePresentations {
         });
         if (opened.number) publication.number = opened.number;
         if (opened.base) publication.base = opened.base;
+        opening?.opened?.(opened);
       }
       // Neither GitHub nor GitLab offers an atomic conditional body update. Reread both sides and disclose the race.
       // Only the generated region is the app's: GitLab runs and strips a project

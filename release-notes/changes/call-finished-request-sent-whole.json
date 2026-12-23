@@ -1,0 +1,21 @@
+{
+  "entries": [
+    {
+      "id": "call-finished-request-sent-whole",
+      "kind": "fix",
+      "area": "firstmate",
+      "title": "On a call, words you add after a pause join the request they finish",
+      "body": "When you paused mid-sentence on a call, such as \"Show me the next\" and then \"important card\", your first mate could start on the first part and never act on the rest. The voice now sends your whole request in place of the cut-off part, so your first mate acts once on everything you said, and your conversation shows only the whole request. With GPT-Live, the added words still arrive as a message of their own.",
+      "picture": {
+        "dark": "call-finished-request-sent-whole-dark.webp",
+        "light": "call-finished-request-sent-whole-light.webp",
+        "alt": "During a call, the conversation strip shows only the whole spoken request, \"Show me the next important card.\", with the first mate's answer beside it."
+      },
+      "noDocsSite": "The first mate page's call section says spoken words show above the message box; a request you finish after a pause now shows there whole, which needs no new words on that page.",
+      "provenance": {
+        "origin": "change"
+      }
+    }
+  ],
+  "exclusions": []
+}

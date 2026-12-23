@@ -239,11 +239,17 @@ const savedPresentationShape = z.strictObject({
       caption: z.string(),
       kind: z.enum(["changed", "new"]),
       layout: z.literal("adjacent").optional(),
-      /** The map's data block as the map part reads a packed one: deflated raw, in base64. */
+      /** The map's data block packed as `mapPacking` names, in base64. */
       map: z
         .string()
         .regex(/^[A-Za-z0-9+/]+={0,2}$/)
         .optional(),
+      /**
+       * Brotli, whose window reaches a map file's second copy in a comparison
+       * (`story-map-packing.md`); absent, deflated raw, as the map part reads
+       * a packed block and as stories saved before it were packed.
+       */
+      mapPacking: z.literal("brotli").optional(),
       before: z.array(retainedPresentationMediaSchema),
       after: z.array(retainedPresentationMediaSchema),
     }),

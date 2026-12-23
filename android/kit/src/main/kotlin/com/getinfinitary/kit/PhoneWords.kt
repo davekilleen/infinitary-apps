@@ -127,8 +127,11 @@ object PhoneWords {
                 // A number in a blank that is not a count shows as the Mac's template writes it.
                 is PhoneSaid.Fill.count -> if (fill.count % 1.0 == 0.0) fill.count.toLong().toString() else fill.count.toString()
                 is PhoneSaid.Fill.time -> PhoneFormats.time(fill.time)
-                is PhoneSaid.Fill.part ->
-                    (if (fill.part.m == PhoneContract.saidList) list(fill.part) else word(fill.part)) ?: return null
+                is PhoneSaid.Fill.part -> when (fill.part.m) {
+                    PhoneContract.saidList -> list(fill.part)
+                    PhoneContract.saidTally -> tally(fill.part)
+                    else -> word(fill.part)
+                } ?: return null
             }
         }
         return format(said.m, filled, counted)
@@ -145,6 +148,26 @@ object PhoneWords {
             word(PhoneSaid(name)) ?: return null
         }
         return if (items.isEmpty()) null else PhoneFormats.list(items)
+    }
+
+    /**
+     * A tally fill in the app's language, as the Mac's `saidTally` shapes it and `wordSaid` words it: the tallied messages
+     * under "0", "1" and on, each one's own fills under its number and a dot, joined by a middle dot, or null when the
+     * tally is empty or any message is not one this catalog words.
+     */
+    private fun tally(part: PhoneSaid): String? {
+        val given = part.a.orEmpty()
+        val items = mutableListOf<String>()
+        var at = 0
+        while (true) {
+            val fill = given[at.toString()] ?: break
+            val name = (fill as? PhoneSaid.Fill.words)?.words ?: return null
+            val lead = "$at."
+            val own = given.filterKeys { it.startsWith(lead) }.mapKeys { it.key.removePrefix(lead) }
+            items += word(PhoneSaid(name, own.ifEmpty { null })) ?: return null
+            at++
+        }
+        return if (items.isEmpty()) null else items.joinToString(" · ")
     }
 
     /**

@@ -19,7 +19,7 @@ source:
   "#a-runbook-from-a-project":
     "ce40ee6e52aa7420"
   "#from-another-computer":
-    "3dcf50c7e7a414fe"
+    "c3b48cdcab31fb00"
   "#use-the-keyboard":
     "5a468dbc69944e02"
 title: Leitfäden
@@ -182,7 +182,7 @@ Jede andere Änderung erscheint unter dem Leitfaden mit jeder geänderten Datei,
 ## Von einem anderen Computer {#from-another-computer}
 
 Auf einem Computer, der deinen ersten Offizier von anderswo steuert, ändern die Schalter die Leitfäden dort, wo dein erster Offizier lebt.
-**Ansehen** und **Ordner öffnen** funktionieren nur auf diesem Computer, und die Ordnerzeile nennt ihn.
+**Ansehen** und **Ordner öffnen** zeigen die Dateien auf diesem Computer an, damit du sie in diesem Fenster lesen, aber nicht ändern kannst.
 Siehe [Deine anderen Computer](/de/your-other-computers/).
 
 ## Die Tastatur nutzen {#use-the-keyboard}

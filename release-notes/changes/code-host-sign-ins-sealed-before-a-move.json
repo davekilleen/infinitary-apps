@@ -1,0 +1,15 @@
+{
+  "entries": [
+    {
+      "id": "code-host-sign-ins-sealed-before-a-move",
+      "kind": "fix",
+      "area": "devices",
+      "title": "The computer your first mate moves away from keeps its GitHub, GitLab and Bitbucket sign-ins",
+      "body": "When your first mate moves to another computer, the computer it leaves now keeps the GitHub, GitLab and Bitbucket sign-ins your first mate kept in Secrets, sealed with a key in that computer's own system password store, so its work goes on without asking you to sign in again. The new computer's Secrets no longer receive an entry for them.",
+      "noPicture": "No screen changes: the computer a first mate leaves stops asking for these sign-ins again.",
+      "docsSite": ["your-other-computers"],
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

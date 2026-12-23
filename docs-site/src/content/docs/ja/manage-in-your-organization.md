@@ -3,7 +3,7 @@ source:
   start:
     "996347c04e756ac3"
   "#what-you-can-turn-off":
-    "4bb3c12c24754c83"
+    "8ee3f598bb8cade7"
   "#allow-only-some-kinds-of-remote-connection":
     "b459c032b5882e9b"
   "#ask-the-person-before-another-device-drives-a-computer":
@@ -47,7 +47,7 @@ source:
   "#how-each-computer-reads-it":
     "191d5d4a4676b70b"
   "#what-people-see-on-a-managed-computer":
-    "0b5335b5ec2b7cf1"
+    "bcfe0124791f5e50"
   "#what-the-keys-leave-out":
     "cd605f70e0780c4b"
   "#send-usage-errors-and-an-audit-log-to-your-collector":
@@ -91,10 +91,12 @@ description: 管理者向け。管理するコンピューターで、乗組員�
 | `disableDiagnostics` | 診断。Infinitary は管理対象のコンピューターからも、ペアリングしたスマートフォンからも診断を保存も送信もせず、インストール ID と送信待ちのイベントを消去します。 |
 | `disableCardSharing` | カードのリンクでの共有。どのカードにも **共有** は表示されず、開いているリンクは設定に表示されたままで、コピーや終了ができます。 |
 | `disableUsageConnection` | その人自身の使用量レポート。設定でレポート接続を追加も編集もできず、保存済みの接続は何も送りませんが、**削除** は引き続き表示されます。Claude Code の管理対象設定にある会社のレポート設定はこの接続ではなく、引き続き報告します。 |
+| `disableSecretsWithoutAsking` | 保管したシークレットの **常に許可**。設定 → **シークレット** ではこの選択がオフで表示され、シークレットのカードには **常に許可** が表示されず、常に許可のシークレットはどれも使うたびにもう一度確認します。設定は保存されたまま残り、ポリシーが解除されるとまた適用されます。 |
 
 各コンピューターは自分のポリシーを読み取ります。
 タスクがその人の別のコンピューターで実行されるときは、2 台のコンピューターのポリシーのうち厳しいほうに従うので、一等航海士がいるコンピューターのポリシーは、そこからほかへ送る作業にも適用されます。
 診断、使用量レポートの接続、共有したカードは一等航海士がいるコンピューターからだけ送るので、`disableDiagnostics`、`disableUsageConnection`、`disableCardSharing` はそのコンピューターに適用されます。
+シークレットもそのコンピューターでのすべての使用を判断するので、`disableSecretsWithoutAsking` はそのコンピューターに適用されます。
 
 キーを知らないバージョンの Infinitary は、そのキーを設定に一覧表示し、それについては何もオフにしません。
 
@@ -514,6 +516,7 @@ printf '{"policy":"%s","signature":"%s"}' "$(base64 < policy.json | tr -d '\n')"
 そこにあるものはアプリでは変更できません。
 読み取れない場所や、このバージョンが知らないキーや値は、それぞれ専用の行に表示されます。
 読み取れない場所の行には、10 秒以内に応答がなかった、キーの値の型が違うなどの理由と、いつからかも表示されます。
+一度読み取れたプロファイルやレジストリキーが 10 秒以内に応答しないときは、最後に読み取った内容が最大 60 秒まで適用され、いつから応答がないか、その内容がいつまで適用されるかを示す行が表示されます。その後は読み取れない場所として扱われます。
 
 <img class="picture-dark" src="/pictures/organization-policy-dark.webp" alt="設定の一般で、Infinitary をリセットと共有の間に組織による設定がある画面。タスクのブラウザーとほかのデバイスからの接続はどちらもオフで、出どころは構成プロファイルです。" width="984" height="492" />
 <img class="picture-light" src="/pictures/organization-policy-light.webp" alt="設定の一般で、Infinitary をリセットと共有の間に組織による設定がある画面。タスクのブラウザーとほかのデバイスからの接続はどちらもオフで、出どころは構成プロファイルです。" width="984" height="492" />

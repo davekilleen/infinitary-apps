@@ -1,0 +1,15 @@
+{
+  "entries": [
+    {
+      "id": "local-only-merge-no-folder-repair",
+      "kind": "fix",
+      "area": "projects",
+      "title": "A project kept only on this computer no longer gets a folder task after each merge",
+      "body": "When your first mate closes a task as merged in a project with no remote, the project's folder is left as it is: Activity shows no warning that the folder was not brought up to date, and no Bring the folder up to date task starts. Such a task that is already open closes once the folder holds the merged work, and its crewmate is no longer told to set up a remote.",
+      "noPicture": "Nothing new appears: after such a merge, Activity shows no warning line and Tasks shows no folder task.",
+      "noDocsSite": "The Projects page says only that a project's folder is brought up to date after a merge; no page describes the folder task this stops for a project with no remote.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

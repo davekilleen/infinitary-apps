@@ -16,6 +16,9 @@ import { type Known, knownFile, knownOf } from "./known";
 /** One file of a full copy: where the home reads it, and what the copy is told it is. */
 export type CopyFile = StandbyFile & { abs: string; database: boolean; known?: Known };
 
+/** What a copy stopped meanwhile is answered in place of an order: nothing more is asked of it. */
+export class CopyStopped extends Error {}
+
 /**
  * Sends the files a copy lacks for a full copy (docs/devices.md, "A full
  * copy"), as a move sends its record: small files many to an order with
@@ -29,6 +32,10 @@ export type CopyFile = StandbyFile & { abs: string; database: boolean; known?: K
  * crossed, read once: a small file from one read, a larger one from its
  * clone, which nothing writes while it crosses. A file gone since it was
  * listed crosses empty, as the stream's next change of it then says.
+ *
+ * Once the copy is stopped, the next file, order or piece throws
+ * `CopyStopped` before it reads or asks anything: what landed after the
+ * copy's drop would fill the folder the drop emptied.
  */
 export class CopySender {
   private readonly orders = new Inflight(HOME_MOVE_ORDERS_IN_FLIGHT);
@@ -44,10 +51,17 @@ export class CopySender {
       dir: string;
       /** A file the copy now holds as a blob. */
       crossed: (file: CopyFile) => void;
+      /** The copy was stopped, such as by Can run your first mate turned off there. */
+      stopped: () => boolean;
     },
   ) {}
 
+  private going(): void {
+    if (this.way.stopped()) throw new CopyStopped();
+  }
+
   async send(file: CopyFile): Promise<void> {
+    this.going();
     if (file.database) {
       // A database's copy is the full copy's own, which nothing writes.
       if (file.size >= PACK_BYTES) return this.whole(file, async () => ({ abs: file.abs }));
@@ -89,6 +103,7 @@ export class CopySender {
     if (bytes.length >= PACK_BYTES || !this.way.packs) {
       // Grown past a pack since it was listed, or a copy from before packs: a blob of its own.
       await this.orders.run(async () => {
+        this.going();
         await this.pieces(file, async (offset, length) => bytes.subarray(offset, offset + length));
         this.way.crossed(file);
       });
@@ -106,6 +121,7 @@ export class CopySender {
     this.packed = 0;
     if (!pack.length) return;
     await this.orders.run(async () => {
+      this.going();
       const raw = Buffer.concat(pack.map(({ bytes }) => bytes));
       standbyOrders[STANDBY_PACK_ORDER].response.parse(
         await this.way.ask(STANDBY_PACK_ORDER, [
@@ -129,6 +145,7 @@ export class CopySender {
     own: () => Promise<{ abs: string | null; done?: () => void }>,
   ): Promise<void> {
     await this.orders.run(async () => {
+      this.going();
       const copy = await own();
       if (copy.abs === null) {
         crossedAs(file, knownOf(Buffer.alloc(0)));
@@ -163,6 +180,7 @@ export class CopySender {
     const { sha256, size } = file;
     let offset = 0;
     do {
+      this.going();
       const bytes = await read(offset, Math.min(PACK_BYTES, size - offset));
       let complete: boolean;
       if (this.way.packs)

@@ -303,11 +303,14 @@ describe("FirstmateAgent", () => {
   });
 
   // INF-2186, captain's 952 ms moveRefusal/describeStatus board sample.
+  // The rows are questions: a never-started work row's refusal points at its
+  // Runs on and names no status, so it never reaches describeStatus.
   it("derives bulk move eligibility without formatting a refusal for each row", async () => {
     const f = setup({
       seedTasks: Array.from({ length: 40 }, (_, index) => ({
         id: `queued-${index}`,
         title: `Planned work ${index}`,
+        kind: "question" as const,
         status: "queued" as const,
       })),
     });

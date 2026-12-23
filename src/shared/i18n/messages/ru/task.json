@@ -17,8 +17,123 @@
   "taskBrowserStoppedIdle": "остановлен после 30 минут простоя",
   "taskBrowserStoppedQuit": "остановлен при выходе из Infinitary",
   "taskBrowserStoppedTaskClosed": "остановлен при закрытии задачи",
+  "taskChecksAllowedToFail": "необязательно",
+  "taskChecksAllowedToFailCount": {
+    "plural": "count",
+    "one": "{count} необязательно",
+    "few": "{count} необязательно",
+    "many": "{count} необязательно",
+    "other": "{count} необязательно"
+  },
+  "taskChecksCancelled": "отменено",
+  "taskChecksCancelledCount": {
+    "plural": "count",
+    "one": "{count} отменено",
+    "few": "{count} отменено",
+    "many": "{count} отменено",
+    "other": "{count} отменено"
+  },
+  "taskChecksDidNotStart": "не запустилось",
+  "taskChecksDidNotStartCount": {
+    "plural": "count",
+    "one": "{count} не запустилось",
+    "few": "{count} не запустилось",
+    "many": "{count} не запустилось",
+    "other": "{count} не запустилось"
+  },
+  "taskChecksError": "с ошибкой",
+  "taskChecksErrorCount": {
+    "plural": "count",
+    "one": "{count} с ошибкой",
+    "few": "{count} с ошибкой",
+    "many": "{count} с ошибкой",
+    "other": "{count} с ошибкой"
+  },
+  "taskChecksFailed": "не пройдено",
+  "taskChecksFailedCount": {
+    "plural": "count",
+    "one": "{count} не пройдено",
+    "few": "{count} не пройдено",
+    "many": "{count} не пройдено",
+    "other": "{count} не пройдено"
+  },
+  "taskChecksIncomplete": "данные неполные",
+  "taskChecksNeedsDecision": "ждёт решения",
+  "taskChecksNeedsDecisionCount": {
+    "plural": "count",
+    "one": "{count} ждёт решения",
+    "few": "{count} ждёт решения",
+    "many": "{count} ждёт решения",
+    "other": "{count} ждёт решения"
+  },
+  "taskChecksNeutral": "нейтрально",
+  "taskChecksNeutralCount": {
+    "plural": "count",
+    "one": "{count} нейтрально",
+    "few": "{count} нейтрально",
+    "many": "{count} нейтрально",
+    "other": "{count} нейтрально"
+  },
+  "taskChecksNone": "проверок нет",
+  "taskChecksNoneReported": "сведений нет",
+  "taskChecksOutOfDate": "устарело",
+  "taskChecksOutOfDateCount": {
+    "plural": "count",
+    "one": "{count} устарело",
+    "few": "{count} устарело",
+    "many": "{count} устарело",
+    "other": "{count} устарело"
+  },
+  "taskChecksPassed": "пройдено",
+  "taskChecksPassedCount": {
+    "plural": "count",
+    "one": "{count} пройдено",
+    "few": "{count} пройдено",
+    "many": "{count} пройдено",
+    "other": "{count} пройдено"
+  },
   "taskChecksRequiredNotReported": "обязательна, не сообщила",
+  "taskChecksRequiredNotReportedCount": {
+    "plural": "count",
+    "one": "{count} обязательна, не сообщила",
+    "few": "{count} обязательна, не сообщила",
+    "many": "{count} обязательна, не сообщила",
+    "other": "{count} обязательна, не сообщила"
+  },
+  "taskChecksRunning": "выполняется",
+  "taskChecksRunningCount": {
+    "plural": "count",
+    "one": "{count} выполняется",
+    "few": "{count} выполняется",
+    "many": "{count} выполняется",
+    "other": "{count} выполняется"
+  },
+  "taskChecksSkipped": "пропущено",
+  "taskChecksSkippedCount": {
+    "plural": "count",
+    "one": "{count} пропущено",
+    "few": "{count} пропущено",
+    "many": "{count} пропущено",
+    "other": "{count} пропущено"
+  },
+  "taskChecksTimedOut": "прервано по времени",
+  "taskChecksTimedOutCount": {
+    "plural": "count",
+    "one": "{count} прервано по времени",
+    "few": "{count} прервано по времени",
+    "many": "{count} прервано по времени",
+    "other": "{count} прервано по времени"
+  },
+  "taskChecksUnreadable": "не удаётся прочитать все проверки: {problem}",
   "taskChecksWaitingForBatch": "ждёт своего пакета",
+  "taskChecksWaitingToStart": "ждёт запуска",
+  "taskChecksWaitingToStartCount": {
+    "plural": "count",
+    "one": "{count} ждёт запуска",
+    "few": "{count} ждёт запуска",
+    "many": "{count} ждёт запуска",
+    "other": "{count} ждёт запуска"
+  },
   "taskFilesListen": "Слушать",
   "taskFilesNone": "Ни в одной карточке этой задачи пока нет файла, изображения, записи или звукового фрагмента.",
   "taskFilesOpenPicture": "Открыть изображение: {alt}",
@@ -90,7 +205,9 @@
   "taskPostureReview": "Ждёт ревью: {who}",
   "taskPostureReviewUnnamed": "Ждёт обязательного ревью",
   "taskPostureWaitingFor": "Ждёт: {who}",
+  "taskQueueWaitCouldNotStartAlso": "Не удалось запустить. {reason} Кроме того: {wait}",
   "taskQueueWaitCouldNotStartRetries": "Не удалось запустить. {reason} Она запустится снова сама, когда у подписки там появится запас.",
+  "taskQueueWaitCouldNotStartRetriesAlso": "Не удалось запустить. {reason} Она запустится снова сама, когда у подписки там появится запас. Кроме того: {wait}",
   "taskQueueWaitEvent": "Ждёт события: {event}",
   "taskQueueWaitFilingUnread": "Старпом ещё не посмотрел её",
   "taskQueueWaitFilingYours": "Ждёт, пока вы нажмёте «Запустить»",

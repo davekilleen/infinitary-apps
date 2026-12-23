@@ -738,6 +738,11 @@
       "why": "checks hand-over files"
     },
     {
+      "from": "files",
+      "to": "standby",
+      "why": "refuses the sign-ins and keys in a kept copy of the record"
+    },
+    {
       "from": "folderMove",
       "to": "claude",
       "why": "moves Claude's session folders"
@@ -1729,8 +1734,13 @@
     },
     {
       "from": "runbooks",
+      "to": "runbook files",
+      "why": "lists a built-in runbook and reads its files for a controlling window"
+    },
+    {
+      "from": "runbooks",
       "to": "shared",
-      "why": "reads runbook manifests"
+      "why": "reads runbook manifests and the size of a file piece"
     },
     {
       "from": "runbooks",
@@ -2060,7 +2070,7 @@
     {
       "from": "pi",
       "to": "claude",
-      "why": "reads Claude Code's Amazon Bedrock setup"
+      "why": "reads Claude Code's Amazon Bedrock setup, and fingerprints a served prompt's conversation with the seat's prefix digest"
     },
     {
       "from": "pi",
@@ -2780,12 +2790,17 @@
     {
       "from": "homeMove",
       "to": "secrets",
-      "why": "carries the Secrets approvers' keys"
+      "why": "confirms the transfer locally or by a signed window reply and carries the approving devices"
     },
     {
       "from": "homeMove",
       "to": "shared",
       "why": "reads the move's orders, schemas and device words"
+    },
+    {
+      "from": "homeMove",
+      "to": "forge",
+      "why": "seals the code-host sign-ins Secrets keep before the record leaves"
     },
     {
       "from": "homeMove",

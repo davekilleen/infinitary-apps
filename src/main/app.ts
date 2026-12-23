@@ -1182,7 +1182,11 @@ export async function startApp(
           // starts its own core.
           if (!windowless) armFreezeRecorder();
           coreCode = await import("./coreCode");
-          const core = await coreCode.startCore(voiceHost, {
+          const commandLogin = windowless ? commandStarter(starterOptions)?.atLogin : undefined;
+          const coreHost = commandLogin
+            ? { ...voiceHost, presence: { ...voiceHost.presence, commandLogin } }
+            : voiceHost;
+          const core = await coreCode.startCore(coreHost, {
             policy,
             startedByCommand: windowless,
             // A run reads the stops asked of it once its saved data is accepted, before its first

@@ -270,7 +270,7 @@ export type LaunchOptions = {
    * ignored when the spec names its own INFINITARY_CLAUDE_CLI. An object names
    * how the boxed client signs in and how often it retries.
    */
-  claudeTurns?: boolean | Omit<MockClaudeTurns, "baseUrl">;
+  claudeTurns?: boolean | Omit<MockClaudeTurns, "baseUrl" | "proxy">;
   /**
    * Record the window from launch to close (docs/testing.md, "Recording a
    * demo"): Playwright's own recording, at this size, kept in `dir` once the

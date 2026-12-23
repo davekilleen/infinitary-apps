@@ -5,13 +5,13 @@ source:
   "#the-sections":
     "08a7ecd211af637e"
   "#general":
-    "0b527c3fb40bd1dd"
+    "ef468c456f3982f6"
   "#appearance":
     "639faa02c09bcb75"
   "#fonts":
     "1aabbfb466bd221d"
   "#language":
-    "37425fed18206a47"
+    "f15e166776720f31"
   "#sound":
     "ce8c318fad843683"
   "#runbooks":
@@ -60,7 +60,7 @@ Voir [Vos autres ordinateurs](/fr/your-other-computers/).
 
 ## Général {#general}
 
-- **Ouvrir à la connexion** ouvre Infinitary quand vous vous connectez à votre ordinateur.
+- **Ouvrir à la connexion** démarre votre second quand vous ouvrez une session sur l’ordinateur où il vit.
 - **Afficher dans le Dock**, sur un Mac, masque l’icône du Dock quand il est désactivé, tandis que la fenêtre reste.
 - **M’avertir quand mon second a besoin de moi** envoie une notification discrète pour les décisions et les rapports pendant que la fenêtre est à l’arrière-plan.
   Il ne concerne que vos ordinateurs : les téléphones et les tablettes suivent leurs propres réglages de notifications.
@@ -141,7 +141,7 @@ Chacune propose la police d’Infinitary, **Police de cet ordinateur**, ou l’u
 
 **Langue** règle les mots qu’affiche Infinitary, et la langue dans laquelle votre second et votre équipage vous écrivent.
 L’anglais est la langue par défaut.
-Les autres sont le chinois simplifié, le chinois traditionnel, le japonais, le coréen, l’espagnol, le français, l’allemand, le portugais tel qu’il s’écrit au Brésil, le vietnamien, l’arabe, le russe et le polonais, chacune nommée dans sa propre langue.
+Les autres sont le chinois simplifié, le chinois traditionnel, le japonais, le coréen, l’espagnol, le français, l’allemand, le portugais tel qu’il s’écrit au Brésil, le vietnamien, l’arabe, le russe, le polonais et le tchèque, chacune nommée dans sa propre langue.
 Certaines parties d’Infinitary s’affichent encore en anglais.
 
 ### Son {#sound}

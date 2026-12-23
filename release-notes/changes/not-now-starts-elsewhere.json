@@ -1,0 +1,14 @@
+{
+  "entries": [
+    {
+      "id": "not-now-starts-elsewhere",
+      "kind": "fix",
+      "area": "tasks",
+      "title": "A task refused with Not now starts on another computer",
+      "body": "When the person at the computer Infinitary chose for a task says Not now to its start, the task now starts on another computer that can take it. Before, it stayed tied to the computer that refused it and waited without starting anywhere, until a restart asked that person again.",
+      "noPicture": "No view changes: the task's row and details show it starting on another computer with the words every start already uses, instead of waiting.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

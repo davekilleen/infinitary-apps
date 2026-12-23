@@ -12,7 +12,6 @@ The plural forms are "one", "few", "many" and "other": "one" for 1, 21, 31, "few
 ## Terms
 
 | English | Russian | Note |
-| rehearsal repository | Репозиторий для репетиций | The Changes setting for a GitHub.com destination that can reuse an existing approval; it is not an approval. |
 | --- | --- | --- |
 | a crewmate's notes | заметки члена экипажа | |
 | a panel by <name> | панель от <имя> | |
@@ -26,16 +25,18 @@ The plural forms are "one", "few", "many" and "other": "one" for 1, 21, 31, "few
 | AI-powered agent (what Google's Gmail and Calendar servers serve) | агент на базе ИИ | "ИИ-агенты" for AI agents in general. |
 | alias (another name a knowledge entry is found by) | синоним | "Другие названия: …" for "Also found as"; "псевдоним" reads as a pen name. |
 | Allow (secrets approval button) | «Разрешить» | |
-| Allow for this task (secrets approval button) | Разрешить для этой задачи | Lets the same program use the secret again within one task. |
+| Allow for this task (secrets approval button) | Разрешить для этой задачи | Lets any program in one task use the secret until the task closes. |
 | allowance reader | чтение лимита | The command that reads an account's allowance; the menu item and title are «Чтение лимита», its tag «Чтение». |
 | allowance reading, as of | данные на | "Данные на 5 мин назад", "данные устарели"; an allowance not read is "лимит не прочитан". |
-| Always allow (secrets approval button) | Разрешать всегда | Saves one exact run for any task. |
+| Always allow (secrets approval button) | Разрешать всегда | Sets the secrets its run names to Always allowed. |
+| Always allowed (a secret's or an integration action's setting) | «Всегда разрешено» | Quoted mid-sentence; the status line writes it bare. |
 | Always use | Всегда использовать | Quoted «Всегда использовать» mid-sentence. |
 | Appearance | Оформление | As macOS Russian names it. |
 | approval mode (`allowedApprovalModes`) | режим одобрения | One of the Crew actions modes an organization's policy allows. |
 | Approves secret uses (switch) | Одобряет использование секретов | The computer's Settings → Devices should show the same words. |
 | Ask first | Сначала спрашивать | a Crew actions mode |
 | Asks first | Сначала спрашивает | |
+| Asks you (the other choice of that setting) | «Спрашивает вас» | |
 | audit log, audit event (sent to an organization's collector) | журнал аудита, событие аудита | What the crew did outside the person's projects, sent through Claude Code's managed settings. |
 | Automatic review | Автоматическое ревью | a Crew actions mode |
 | Automation | Автоматизация | The Settings section; one of them is "автоматизация", feminine. |
@@ -65,6 +66,7 @@ The plural forms are "one", "few", "many" and "other": "one" for 1, 21, 31, "few
 | claim (recorded claim) | утверждение | "Записанное утверждение" |
 | clipboard | буфер обмена | Where Copy value puts a secret's value. |
 | clone | клонировать | "Клонирован", never "скопирован". |
+| code host (where a project's repositories live, such as GitHub) | хостинг кода | Masculine; matches "хостинг проекта". |
 | code owners | владельцы кода | The project's own reviewers for a path, as GitHub names them. |
 | collection | коллекция | |
 | collector (an organization's OpenTelemetry collector) | коллектор | "коллектор OpenTelemetry"; the product keeps its name, OpenTelemetry Collector. |
@@ -81,6 +83,7 @@ The plural forms are "one", "few", "many" and "other": "one" for 1, 21, 31, "few
 | crew | экипаж | A ship's crew; kept apart from "команда", which names a keyboard command. |
 | Crew actions | Действия экипажа | Settings → General's setting |
 | crew sections (a runbook's) | разделы для экипажа | What a runbook tells its crewmates; a list item in a merge card's runbook line. |
+| Crew use (a secret's label for Always allowed or Asks you) | Использование экипажем | |
 | crewmate | член экипажа | Masculine, plural "члены экипажа"; "его член экипажа". |
 | custom API | свой API | A connection to a model server the person adds; "Добавить свой API". |
 | decision / note (card kinds) | решение / заметка | |
@@ -102,6 +105,7 @@ The plural forms are "one", "few", "many" and "other": "one" for 1, 21, 31, "few
 | Dynamic routing | Динамическое распределение | |
 | early run (a held batch's checks run with its fix before the fix is approved) | ранний прогон | |
 | End access (on a secret's row) | Закрыть доступ | Ends what Allow for this task allowed. |
+| end-to-end encrypted (a phone's card notifications) | защищены сквозным шифрованием | The ask after joining says only that phone can read them; say what it means, never "sealed". |
 | estimated (Usage) | оценка | "≈ оценка" |
 | evidence | свидетельства | "Противоречивые свидетельства" |
 | exclusive full screen (a game's display mode) | эксклюзивный полноэкранный режим | As games name it in their display settings. |
@@ -224,6 +228,7 @@ The plural forms are "one", "few", "many" and "other": "one" for 1, 21, 31, "few
 | Reasoning | Рассуждения | |
 | rebase merges, merge commits (the host's settings) | слияния с перебазированием, коммиты слияния | Named only as the settings where the project lives; the app's own action stays "обновить". |
 | record (a Usage record) | запись | Kept apart from a task's "журнал". |
+| rehearsal repository | Репозиторий для репетиций | The Changes setting for a GitHub.com destination that can reuse an existing approval; it is not an approval. |
 | relay (Infinitary's push relay) | ретранслятор Infinitary | Masculine; it passes sealed notifications and notes it cannot read; a sealed note is "запечатанное сообщение". |
 | remote access | удалённый доступ | What `disableRemoteAccess` turns off: every connection from or to another device. |
 | Remote Login (macOS's own name) | «Удаленный вход» | macOS's own Russian name in Sharing, in its spelling, quoted mid-sentence. |

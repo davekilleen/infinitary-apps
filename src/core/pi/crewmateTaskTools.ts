@@ -1,3 +1,4 @@
+import { CREW_STOP_OWNERS } from "@shared/crewStopOwners";
 import { HOLD_KINDS, type HoldKind } from "@shared/holds";
 import {
   type LiveValidationInput,
@@ -383,6 +384,10 @@ export function reportToolFor(mode?: AppToolWordsMode) {
                 "The project instruction, check or captain's words that say to pause or ask.",
             }),
             until: Type.String({ description: "What starts it again." }),
+            owner: stringEnum([...CREW_STOP_OWNERS], {
+              description:
+                "Who ends the wait: task (name it in waits_on), firstmate, outside (someone outside the captain and crew) or captain.",
+            }),
           },
           {
             description:
@@ -492,7 +497,15 @@ export function reportToolFor(mode?: AppToolWordsMode) {
                   }
                 : {}),
               ...(params.finished ? { finished: true } : {}),
-              ...(params.stop ? { stop: { why: params.stop.why, until: params.stop.until } } : {}),
+              ...(params.stop
+                ? {
+                    stop: {
+                      why: params.stop.why,
+                      until: params.stop.until,
+                      owner: params.stop.owner,
+                    },
+                  }
+                : {}),
               ...(params.waits_on && params.waits_on.length > 0
                 ? { waitsOn: params.waits_on }
                 : {}),

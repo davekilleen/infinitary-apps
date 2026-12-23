@@ -108,14 +108,16 @@ export class ReadExecutor {
     // reader takes that value instead of asking the core to rebuild it.
     // The task board is the one this is for: a hover summary that opens
     // per row, and a Tasks panel remounted on the way back from Settings,
-    // each rebuilt the whole board in the core (INF-1860).
+    // each rebuilt the whole board in the core (INF-1860). An entry marked
+    // `shared` is kept current by its invalidations the same way: a shown
+    // task record's card and frame each rebuilt the whole record.
     // Readers that ask for less share the source of those asking for all
     // of it (`narrows`), keyed by the whole request.
     const { narrows } = entry;
     const asksLess = narrows?.asksLess(args) ?? false;
     const whole = asksLess ? entry.args.parse({}) : args;
     const key =
-      invalidate.valueFromPush || invalidate.deltaFromPush
+      invalidate.valueFromPush || invalidate.deltaFromPush || entry.shared
         ? `${name}\u0000${JSON.stringify(entry.toRequest(whole as never, grant))}`
         : undefined;
     let source = key === undefined ? undefined : this.shared.get(key);
@@ -273,12 +275,19 @@ export class ReadExecutor {
       const accepts = invalidate.events;
       detach.push(
         this.api.onEvent((event) => {
-          if (accepts(event, args)) schedule();
+          if (accepts(event, args, hasValue ? current : undefined)) schedule();
         }),
       );
     }
     for (const channel of invalidate.pushes ?? []) {
       detach.push(this.api.onPush(channel, schedule));
+    }
+    for (const { channel, moves } of invalidate.pushesWhen ?? []) {
+      detach.push(
+        this.api.onPush(channel, (payload) => {
+          if (moves(payload, args as never, hasValue ? current : undefined)) schedule();
+        }),
+      );
     }
     if (invalidate.valueFromPush) {
       // The push is the value: deliver it as it lands, no window, no read.

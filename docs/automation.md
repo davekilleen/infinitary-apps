@@ -93,20 +93,24 @@ One an older build let go is found at the next start, once Automation is bound a
 
 ## The heartbeat
 
-INF-6664 piece 2: while a runbook that is on names the `heartbeat` wake (the built-in Heartbeat runbook, off by default; `docs/runbooks.md`, "Built-ins"), the host keeps one rule that brings the first mate a beat, a scheduled turn with no news in it that carries the standing list (`docs/report-sort.md`, "The standing list").
+INF-6664 piece 2: while a runbook that is on names the `heartbeat` wake (the built-in Heartbeat runbook, off by default; `docs/runbooks.md`, "Built-ins"), the host keeps one rule that brings the first mate a beat, a scheduled turn with no news in it that carries a bounded handoff audit with standing details (`docs/report-sort.md`, "The standing list").
 
 - `Scheduler.keepBrought` runs at start and on every runbook switch: on, it adds the rule under the reserved id `heartbeat` (`HEARTBEAT_RULE_ID`), named Heartbeat, every 55 minutes, turned on and stamped as the captain's, since turning the runbook on is their click; off, it takes back an unsent beat and removes the rule, keeping its runs under the 30-day rule ("History and retention"), so the rule finds them again if the runbook comes back.
   A rule already there keeps its state, so a paused one stays paused.
 - Pause, Resume and Pause all act on it as on any rule; an edit or a delete, from Settings or the first mate, is refused with words that point to Settings, Runbooks (`BROUGHT_RULE_REFUSAL`).
   Its page shows no Setup, only History and Notes, under a note that it comes with the Heartbeat runbook.
 - Once its 55 minutes passed, each tick asks `heartbeatDue` (`src/core/orchestrator/heartbeat.ts`), and a beat goes out only when one of two reasons holds, the captain's choice on the plan:
-  - the standing list has a row marked new, and 55 minutes passed since the last beat;
+  - the handoff audit has changed or due work, and 55 minutes passed since the last beat;
   - or the first mate's seat is known to keep its prompt cache for an hour (the Claude seat; any other seat gets only the first kind), from 50 to under 58 minutes passed since its last request ended, as the usage ledger records it when the request ends, inside the cache's hour (the window and the cold share a waiting crewmate's quiet look reads too, `cacheHour.ts`; `docs/report-sort.md`, "The quiet look"; once the cache's hour has ended, after a sleep, a resume or a start with nothing run since, no quiet beat goes), and the heartbeat is not resting.
 - The heartbeat rests after 12 quiet beats in a row, or after a beat whose first request read less than half its input from the cache, until the first mate's next turn of another kind.
   A beat's turn is the span from its run's firing to its settling, and a first mate request outside every beat's span is another turn.
   Each tick reads only the rule's newest runs and the first mate's last request; the first mate's requests since the oldest of its 13 newest beats, which say whether it rests, are read only when a quiet beat could go (`HeartbeatFacts.quiet`), since the ticks keep asking for as long as no beat goes.
 - A beat due while the app was closed is dropped and the rule's next run moves 55 minutes on from start; no beat goes while one is still waiting.
-- A beat is an ordinary scheduled delivery: one fixed line (`HEARTBEAT_LINE`) and the standing list, with the run's Found line in History; once it goes out, each new row's once-name is recorded so the row reads new again only at its next milestone.
+- A beat is an ordinary scheduled delivery: the full open-message index and its existing coverage identify which requests reach each blocker, including blockers in another plan.
+  The audit checks related failed starts after their blocker closes and uses the standing inventory to cover work outside those requests, including automation work.
+  It sends up to twelve causes, rotates the longest-uninspected causes first, favoring open requests and blocked dependants at a tie, and carries standing details for the selected causes.
+  A delivery advances inspection order, not work: missing transitions come due again after two hours unless a reachable decision about the task or its shared blocker is waiting for the captain, while an actual start, a current outside wait with an owner and end, or another typed transition can remove the cause.
+  The guide asks the first mate to reconcile earlier effects and reference a receipt, reachable decision, actual wait or intentional stop; the Found line in History alone resolves nothing.
 - The standing list's `passed-over` row lists every approved change a newer batch formed without, whether its change waits in the batch line or its kept approval stands with no change there (`docs/report-sort.md`, "The standing list"); an out-of-line row carries its kept merge's stop and the red checks of the host's own reading, and a row in line behind it names that task, so the first mate hears of approved work the batches are not taking within one beat of a batch forming without it.
 - What the first mate does with a beat is in the runbook's guide: act on a row whose next move is already its own, a held or linked row whose end has happened included, ask the captain once on one card when only they can move it and something changed since they decided, such as a wait only they can end, or leave it; a beat gives no new permission.
   For a `passed-over` row it trusts the host's reading over a report's summary, steers a rerun or a fix of a red check that is not the change's own, and otherwise brings the captain the way past that exists: Merge anyway where offered, or a question on that task's own card whose answer `update_task` override can cite.
@@ -271,6 +275,14 @@ The rule's saved state stays `enabled` and it keeps looking, so a source that an
 The first mate hears of it once, in an `automation-looks-failing` wake naming the rule, the integration and event, since when, how many looks failed and the newest answer as words from outside; it tells the captain on a note, or offers a fix it can make itself.
 The wake's `once` names the rule's revision and place, so a restart, which starts the count again, tells nothing new about a rule that has neither changed nor moved.
 Pausing, editing, deleting or signing out ends the row.
+
+### When the host says to wait
+
+A look GitHub refuses for its rate limit, a spent hourly allowance or its secondary limit (`docs/forge.md`, "Failures are typed"), holds every rule that looks through the same connection, whatever its event (`LookHolds`, `src/core/orchestrator/lookHolds.ts`).
+No look goes through it, a look asked for at once included, before the time GitHub named, and none before a wait that starts at a minute and doubles each time a look after a wait is refused again, up to an hour (`hostWaitAfter`; INF-16087), as GitHub's rate-limit page asks: reading on while limited may get an app banned.
+A held rule's first look after the hold goes at its next cadence, and the first look that answers ends the hold.
+Each refused look counts as a failed look ("When every look fails"); a held tick sends no look, so it counts nothing.
+The hold is kept while the app runs; after a restart the rules look again at their cadence, and a new refusal starts the wait at a minute.
 
 ### The event screen
 

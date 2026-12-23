@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "zod-refusal-wrong-type-bound",
+      "reason": "Internal: a schema refusal served to the crew for a value of the wrong type, such as text sent where a list belongs, no longer adds a size sentence in the wrong unit; it names the expected type's own bound, and an exact length now reads exactly. Nothing a person sees in the app changes."
+    }
+  ]
+}

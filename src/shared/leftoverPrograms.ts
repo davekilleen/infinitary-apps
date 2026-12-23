@@ -118,7 +118,11 @@ export const leftoversReportSchema = z.object({
    * (`leftBehindSchema`), so the computer's list says when it is cleared.
    */
   keptInFile: z.literal(true).optional(),
-  /** The keeps a merged or answered close left running, which the home records (`KeptJobs`). */
+  /**
+   * The keeps a close left running, which the home records (`KeptJobs`):
+   * a merged or answered close's, or a still-open task's, as after a move
+   * off that computer.
+   */
   kept: z.array(taskKeepSchema.omit({ cwd: true, at: true })).optional(),
   /** How each keep's remove went at a discard, cancel or failure close, after the stops. */
   removed: z.array(stopOutcomeSchema).optional(),
@@ -188,6 +192,14 @@ function exitOf(stop: StopOutcome): string {
 
 /** The one timeline line a close writes: each kept job, stop and program, and how it went. */
 export function leftoversLine(report: LeftoversReport): string {
+  const parts = leftoversParts(report);
+  // A close that only kept jobs left nothing over: its line says what keeps running.
+  const onlyKept = (report.kept?.length ?? 0) > 0 && parts.length === report.kept?.length;
+  return `${onlyKept ? "At close" : "Leftovers at close"}: ${parts.join("; ")}.`;
+}
+
+/** Each kept job, handed stop, stop, remove and program a close names, and how it went. */
+export function leftoversParts(report: LeftoversReport): string[] {
   const parts: string[] = [];
   const kept = report.kept ?? [];
   for (const job of kept) parts.push(`job "${job.label}" keeps running`);
@@ -207,9 +219,7 @@ export function leftoversLine(report: LeftoversReport): string {
     parts.push(`${program.name || "a program"} (${program.pid}) ${PROGRAM_WORDS[program.outcome]}`);
   }
   if (report.holders === "unreadable") parts.push("its folders could not be checked for programs");
-  // A close that only kept jobs left nothing over: its line says what keeps running.
-  const onlyKept = kept.length > 0 && parts.length === kept.length;
-  return `${onlyKept ? "At close" : "Leftovers at close"}: ${parts.join("; ")}.`;
+  return parts;
 }
 
 /**
@@ -229,7 +239,8 @@ export const closeOrder = {
     startedAt: z.number().int().nonnegative().optional(),
     /**
      * What the close does with the task's keeps (`kept-jobs.md`): a merged or
-     * answered close keeps them running, any other runs their removes.
+     * answered close, or one of a task still open, as after a move off that
+     * computer, keeps them running; any other runs their removes.
      * Absent, as from a home without the change, they are removed.
      */
     keeps: z.enum(["keep", "remove"]).optional(),

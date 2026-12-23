@@ -134,10 +134,6 @@ export const ACTION_EXCEPTIONS: Partial<Record<CoreInvokeChannel, ActionExceptio
   "inf:cards:act": CARD_CLICKS,
   "inf:cards:close": CARD_CLICKS,
   "inf:cards:note-done": CARD_CLICKS,
-  "inf:cards:minimize": [
-    "window",
-    "Captain-only saved card presentation; the first mate may restore through show-card, never minimize",
-  ],
   "inf:cards:show-past": [
     "not-a-setting",
     "Compatible closed-card gesture; the asked show-card action uses inf:cards:show for live and closed cards",
@@ -181,6 +177,10 @@ export const ACTION_EXCEPTIONS: Partial<Record<CoreInvokeChannel, ActionExceptio
   "inf:task:switch-model": [
     "consent",
     "The captain's own pick or Keep on a task record; the first mate switches with update_task",
+  ],
+  "inf:task:switch-effort": [
+    "consent",
+    "The captain's own Change now or Keep on a task record; the first mate names an effort with update_task",
   ],
   "inf:auth:prompt-reply": ["credential", "Sign-in interaction"],
   "inf:auth:cancel": ["credential", "Sign-in cancellation"],
@@ -463,6 +463,10 @@ export const ACTION_EXCEPTIONS: Partial<Record<CoreInvokeChannel, ActionExceptio
     "destructive",
     "The captain's own Remove of a panel after its question deletes its files and saved data; the first mate removes one through personalize",
   ],
+  "inf:plugins:pressed": [
+    "consent",
+    "The captain's own press in a panel's page, as the window counts their gestures in a frame: it lets the panel start sound later, which only their press gives",
+  ],
   "inf:plugins:ask-firstmate": [
     "crew-only",
     "The captain's Ask the first mate on a panel whose reads keep failing; it tells the first mate, which looks into them, and nothing is set",
@@ -591,6 +595,10 @@ export const ACTION_EXCEPTIONS: Partial<Record<CoreInvokeChannel, ActionExceptio
   "inf:call:audio": ["window", "The person's speech on a call, from this window's microphone"],
   "inf:call:card": ["window", "The card in front of the person on a call, as this window shows it"],
   "inf:call:moved": ["window", "What this window's run of a call's move on its card stack came to"],
+  "inf:call:output": [
+    "window",
+    "Where the phone that started a call plays the voice, as it reads its own sound",
+  ],
   "inf:call:end": ["window", "Hangs up the call this window started"],
   "inf:settings:live-voice:set": [
     "consent",
@@ -620,10 +628,6 @@ export const ACTION_FIELD_EXCEPTIONS: Partial<
     ],
   },
   "inf:settings:appearance:set": {
-    cardView: [
-      "window",
-      "Captain-only card presentation: the stack or the list, picked by the switch beside the pager or its key; it changes no card",
-    ],
     usageWrapped: [
       "window",
       "The Wrapped picture's look, colors, name and order of numbers, picked in Usage's Wrapped view; it changes nothing but that picture",
@@ -681,6 +685,14 @@ export const ACTION_FIELD_EXCEPTIONS: Partial<
       "consent",
       "Which task's program may use a secret is the captain's consent",
     ],
+    "kind=always-on": [
+      "consent",
+      "Letting the crew use a secret with no card is the captain's consent, under their own confirmation",
+    ],
+    "kind=always-off": [
+      "consent",
+      "Asking again before each use is the captain's choice, confirmed on the secret's own row",
+    ],
     "kind=delete-history": ["destructive", "Deleting the record of secret uses"],
     "kind=backup-recovery": ["credential", "A recovery backup holds the key to every secret"],
     "kind=restore-recovery": ["credential", "Restoring takes the captain's recovery key"],
@@ -701,7 +713,7 @@ export const ACTION_FIELD_EXCEPTIONS: Partial<
     revision: ["credential", "The record a copy is bound to"],
     request: ["consent", "Names a use the captain reviews or withdraws"],
     rules: ["consent", "Which tasks may use which secret"],
-    ref: ["destructive", "The secret a forget deletes"],
+    ref: ["destructive", "The secret a forget deletes, or whose crew use the captain switches"],
     device: ["destructive", "The computer a forget ends"],
     paired: ["credential", "The phone the captain approves on"],
     pass: ["credential", "The pass code the captain types"],
@@ -748,6 +760,10 @@ export const HOST_ACTION_EXCEPTIONS: Partial<Record<HostInvokeChannel, ActionExc
   "inf:devices:show-first-mate": [
     "window",
     `Which first mate the window on this ${COMPUTER.one} shows; the first mate's tools do not reach that window`,
+  ],
+  "inf:devices:confirm-move": [
+    "credential",
+    "The approving computer signs for one move of Secrets only after its own fresh confirmation",
   ],
   "inf:devices:reach-at": [
     "window",
@@ -911,6 +927,10 @@ export const HOST_ACTION_EXCEPTIONS: Partial<Record<HostInvokeChannel, ActionExc
   "inf:composer:lent": [
     "window",
     "The window lending its unsent message to the card overlay as it opens",
+  ],
+  "inf:composer:keep": [
+    "window",
+    "The window giving back the card overlay's words it could not take because words were typed in its box as they came",
   ],
   "inf:overlay:wide": [
     "window",

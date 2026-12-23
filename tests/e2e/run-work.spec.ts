@@ -1,4 +1,3 @@
-import { execFileSync } from "node:child_process";
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
@@ -8,6 +7,7 @@ import { readInstalled } from "../../src/core/helper/background";
 import { helperWords } from "../../src/core/helper/words";
 import { WorkingCopies } from "../../src/core/helper/workingCopies";
 import { HERE } from "../../src/shared/deviceNames";
+import { processTable } from "../helpers/processTable";
 import { builtAppDir } from "./launch";
 import { endRunWork, home, ME, THIS_MAC, user, work } from "./runWork";
 import { seedRetainedAccountDirectory } from "./workFixtures";
@@ -43,10 +43,11 @@ function expectedHome(dataDir: string): string[] {
  * is not one of them.
  */
 function chromiumProcesses(pid: number | undefined): string[] {
-  return execFileSync("ps", ["-A", "-o", "ppid=,command="], { encoding: "utf8" })
-    .split("\n")
-    .map((row) => row.trim().match(/^(\d+)\s.*--type=(\S+)/))
-    .flatMap((match) => (match && Number(match[1]) === pid ? [match[2] ?? ""] : []))
+  return processTable()
+    .flatMap((row) => {
+      const type = row.ppid === pid ? /.*--type=(\S+)/.exec(row.command)?.[1] : undefined;
+      return type === undefined ? [] : [type];
+    })
     .filter((type) => type !== "zygote");
 }
 

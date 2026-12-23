@@ -39,6 +39,8 @@ export function fixture() {
   let confirmation: () => boolean | Promise<boolean> = () => true;
   let confirms = 0;
   let canConfirm = true;
+  /** The administrator's `disableSecretsWithoutAsking`, as the home's policy reads it. */
+  let alwaysOff = false;
   let now = 1000;
   const sent: string[] = [];
   const broker = httpSecretBroker({
@@ -72,6 +74,7 @@ export function fixture() {
       initialize,
       environment: () => ({}),
       now: () => now,
+      standing: () => !alwaysOff,
       authentication: {
         available: async () => canConfirm,
         confirm: async () => {
@@ -102,6 +105,7 @@ export function fixture() {
       changed: () => {},
       taskTitle: (task) => TASK_TITLES[task],
       now: () => now,
+      alwaysOff: () => alwaysOff,
     });
     if (register) controller.registerBroker(broker);
     return controller;
@@ -170,6 +174,9 @@ export function fixture() {
     },
     advance: (ms: number) => {
       now += ms;
+    },
+    policy: (off: boolean) => {
+      alwaysOff = off;
     },
   };
 }

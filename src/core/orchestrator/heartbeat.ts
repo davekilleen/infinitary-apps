@@ -1,18 +1,16 @@
 import { HEARTBEAT_RULE_ID } from "@shared/heartbeat";
 import { CLAUDE_PROVIDER_ID } from "@shared/providers";
-import type { InboxStore } from "../storage/inboxStore";
 import type { RecordedRun, ScheduleStore } from "../storage/scheduleStore";
 import { FIRSTMATE_USAGE_TASK_ID, type UsageStore } from "../storage/usageStore";
-import type { TaskService } from "../tasks/taskService";
 import { COLD_CACHE_SHARE, cacheShare, inLookWindow } from "./cacheHour";
-import { type StandingWorkHost, standingWork, standingWorkText } from "./standingWork";
+import { type HandoffHost, heartbeatInventory } from "./heartbeatHandoffs";
 
 /**
  * The heartbeat (INF-6664 piece 2; docs/automation.md, "The heartbeat"): the
  * rule the Heartbeat runbook brings asks here on each tick whether a beat is
- * due, and a beat carries the standing list (`standingWork`). A beat goes out
+ * due, and a beat carries due handoffs and their standing details. A beat goes out
  * only when one of two reasons holds, the captain's choice on the plan: the
- * list has a row marked new, or the first mate's prompt cache is about to
+ * audit has a changed or overdue cause, or the first mate's prompt cache is about to
  * end after a quiet spell.
  */
 
@@ -46,7 +44,7 @@ export type HeartbeatFacts = {
   lastBeatAt?: number;
   /** When the first mate's newest request ended, as the usage ledger recorded it. */
   lastRequestEndedAt?: number;
-  /** Whether the standing list has a row marked new. */
+  /** Whether a changed or due cause needs inspection. */
   newRow: boolean;
   /** Whether the provider that served the first mate's last request is known to keep its cache for an hour. */
   hourCache: boolean;
@@ -86,20 +84,19 @@ export function heartbeatDue(facts: HeartbeatFacts, now: number): HeartbeatAnswe
   return quietBeats >= REST_AFTER_BEATS || cold ? "rest" : "deliver";
 }
 
-export type HeartbeatHost = {
+export type HeartbeatHost = HandoffHost & {
   schedules: Pick<ScheduleStore, "runs">;
   usage: Pick<UsageStore, "readingsSince" | "lastReading">;
-  tasks: TaskService;
-  inbox: Pick<InboxStore, "woken" | "recordOnce">;
-  waits: StandingWorkHost["waits"];
-  repos: StandingWorkHost["repos"];
 };
 
 /** A beat ready to go: its prompt, and the step that marks its new rows told. */
 export type HeartbeatBeat = { prompt: string; seen: () => void };
 
 /** The facts `heartbeatDue` reads, from the rule's runs and the first mate's usage ledger. */
-export function heartbeatFacts(host: HeartbeatHost, newRow: boolean): HeartbeatFacts {
+export function heartbeatFacts(
+  host: Pick<HeartbeatHost, "schedules" | "usage">,
+  newRow: boolean,
+): HeartbeatFacts {
   const beats = host.schedules
     .runs(HEARTBEAT_RULE_ID, REST_AFTER_BEATS + 1)
     .filter((run) => run.delivery !== "cancelled");
@@ -119,7 +116,7 @@ export function heartbeatFacts(host: HeartbeatHost, newRow: boolean): HeartbeatF
  * last request is recorded before the turn settles its runs); a request
  * outside every beat's span is another turn.
  */
-function quietFacts(host: HeartbeatHost, beats: RecordedRun[]): QuietFacts {
+function quietFacts(host: Pick<HeartbeatHost, "usage">, beats: RecordedRun[]): QuietFacts {
   const oldest = beats.at(-1);
   const readings = oldest ? host.usage.readingsSince(FIRSTMATE_USAGE_TASK_ID, oldest.firedAt) : [];
   const spans = beats.map((run) => ({
@@ -152,16 +149,11 @@ function quietFacts(host: HeartbeatHost, beats: RecordedRun[]): QuietFacts {
 
 /** The beat due now, or undefined when none is. */
 export function heartbeatBeat(host: HeartbeatHost, now: number): HeartbeatBeat | undefined {
-  const list = standingWork(host, now);
-  const facts = heartbeatFacts(
-    host,
-    list.rows.some((row) => row.new),
-  );
+  const audit = heartbeatInventory(host, now);
+  const facts = heartbeatFacts(host, audit.due);
   if (heartbeatDue(facts, now) !== "deliver") return undefined;
   return {
-    prompt: `${HEARTBEAT_LINE}\n\n${standingWorkText(host.tasks, list, now)}`,
-    seen: () => {
-      for (const row of list.rows) if (row.new) host.inbox.recordOnce(row.taskId, row.once);
-    },
+    prompt: `${HEARTBEAT_LINE}\n\n${audit.text()}`,
+    seen: audit.seen,
   };
 }

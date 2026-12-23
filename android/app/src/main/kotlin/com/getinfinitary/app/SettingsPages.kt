@@ -102,19 +102,39 @@ import kotlinx.serialization.json.JsonPrimitive
  * presses; a set of choices is one stop whose left and right arrows step its choice, as the theme tiles are.
  */
 
-/** Settings → Intelligence: every account, grouped by the computer it is on. It only shows. */
+/**
+ * Settings → Intelligence: every account, grouped by the computer it is on. With more than one computer, a pick above
+ * shows one computer's accounts at a time, as the computer's tabs do, the first mate's computer first, with the warn dot
+ * on a computer whose accounts wait for a sign-in or that is out of reach. It only shows.
+ */
 @Composable
 internal fun IntelligencePage(page: PhoneIntelligencePage) {
     val palette = LocalPalette.current
+    // The computer shown while the page offers a pick: the first mate's computer until one is chosen.
+    var chosen by rememberSaveable { mutableStateOf<String?>(null) }
+    val picking = page.computers != null
+    val shown = if (picking) listOfNotNull(page.groups.firstOrNull { it.id == chosen } ?: page.groups.firstOrNull()) else page.groups
     Column(verticalArrangement = Arrangement.spacedBy(PhoneTheme.space4)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(page.summary, style = PhoneFonts.callout, color = palette.secondary,
                 modifier = Modifier.weight(1f).testTag("intelligence-summary"))
             page.asOf?.let { Text(it, style = PhoneFonts.mono, color = palette.muted, modifier = Modifier.testTag("intelligence-as-of")) }
         }
-        for (group in page.groups) {
+        page.computers?.let { name ->
+            Box(Modifier.semantics { contentDescription = name }) {
+                Pills(
+                    page.groups.map { PhoneChoice(it.id, it.label ?: it.id) },
+                    shown.firstOrNull()?.id.orEmpty(),
+                    tag = "intelligence-computers",
+                    marked = page.groups.mapNotNull { group -> group.marked?.let { group.id to it } }.toMap(),
+                ) { chosen = it }
+            }
+        }
+        for (group in shown) {
             Column(Modifier.testTag("intelligence-group-${group.id}"), verticalArrangement = Arrangement.spacedBy(PhoneTheme.space2)) {
-                group.label?.let { label ->
+                // The pick names the computer shown, so its group says only why it is away.
+                if (picking) group.note?.let { Text(it, style = PhoneFonts.micro, color = palette.warning, modifier = Modifier.testTag("intelligence-away-${group.id}")) }
+                else group.label?.let { label ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.weight(1f)) { SectionLabel(label) }
                         group.note?.let { Text(it, style = PhoneFonts.micro, color = palette.warning, modifier = Modifier.testTag("intelligence-away-${group.id}")) }
@@ -848,10 +868,18 @@ private fun SettingsSwitch(on: Boolean, enabled: Boolean, name: String, tag: Str
  * A short set of choices as one segmented control: a tap picks a choice, and from a keyboard the set is one stop whose
  * left and right arrows step the choice, the ends holding, as the theme tiles do. When a word would not fit its share
  * of the row, as at large text sizes, the choices stack one a line; up and down still move between stops, so walking a
- * page with them never changes a choice on the computer.
+ * page with them never changes a choice on the computer. A choice in `marked` carries the warn dot after its words,
+ * and TalkBack reads it by its spoken words there.
  */
 @Composable
-internal fun Pills(choices: List<PhoneChoice>, value: String, enabled: Boolean = true, tag: String, choose: (String) -> Unit) {
+internal fun Pills(
+    choices: List<PhoneChoice>,
+    value: String,
+    enabled: Boolean = true,
+    tag: String,
+    marked: Map<String, String> = emptyMap(),
+    choose: (String) -> Unit,
+) {
     val palette = LocalPalette.current
     var focused by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(PhoneTheme.controlRadius)
@@ -886,18 +914,31 @@ internal fun Pills(choices: List<PhoneChoice>, value: String, enabled: Boolean =
         @Composable
         fun Pill(choice: PhoneChoice, size: Modifier) {
             val on = choice.value == value
+            val spoken = marked[choice.value]
             Box(
                 size.heightIn(min = 36.dp).clip(RoundedCornerShape(PhoneTheme.controlRadius - 2.dp))
                     .background(if (on) palette.raised else Color.Transparent)
                     .focusProperties { canFocus = false }
-                    .semantics { selected = on }
+                    .semantics { selected = on; if (spoken != null) contentDescription = spoken }
                     .clickable(enabled = enabled, role = Role.RadioButton) { if (!on) choose(choice.value) }
                     .alpha(if (enabled) 1f else 0.45f)
                     .padding(horizontal = PhoneTheme.space2, vertical = 6.dp).testTag("$tag-${choice.value}"),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(choice.label, style = style.copy(fontWeight = if (on) FontWeight.Medium else FontWeight.Normal),
-                    color = if (on) palette.text else palette.secondary, textAlign = TextAlign.Center)
+                val words = @Composable {
+                    Text(choice.label, style = style.copy(fontWeight = if (on) FontWeight.Medium else FontWeight.Normal),
+                        color = if (on) palette.text else palette.secondary, textAlign = TextAlign.Center)
+                }
+                if (spoken == null) words()
+                else Row(
+                    // The pill itself reads the spoken words, so its label and mark say nothing of their own.
+                    Modifier.clearAndSetSemantics {},
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(Modifier.weight(1f, fill = false)) { words() }
+                    Box(Modifier.size(6.dp).background(palette.warning, CircleShape))
+                }
             }
         }
         if (stacked) Column(frame) { for (choice in choices) Pill(choice, Modifier.fillMaxWidth()) }

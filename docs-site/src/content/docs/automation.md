@@ -136,7 +136,7 @@ They are advice, never instructions.
 
 ## Kept running
 
-Under the list, **Kept running** shows jobs a crewmate set up at your ask that keep running after their task closed.
+Under the list, **Kept running** shows jobs a crewmate set up at your ask that keep running after their task closed or moved to another computer.
 **Check** looks at whether a job still runs, and **Remove** takes it away.
 
 ## The Automation panel

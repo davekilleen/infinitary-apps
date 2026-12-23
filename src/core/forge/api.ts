@@ -133,6 +133,12 @@ export interface ForgeApi {
   readonly defaultPerPage: number;
   /** The query key that names a page's size: `per_page`, or Bitbucket's `pagelen`. */
   readonly pageParam?: string;
+  /**
+   * Query keys that place a page at a cursor, beside which the host reads no
+   * page number: GitHub's `after`, which its issue listing's next link names
+   * with a `page` it ignores (`smallerPage`).
+   */
+  readonly cursorParams?: readonly string[];
   /** Parse and check a request; throws `ForgeError("refused")` naming the rule it broke. */
   route(method: string, raw: string, bodyBytes?: number): ApiRoute;
   /**
@@ -341,28 +347,42 @@ function listIn(
   return { items, withItems: (kept) => ({ ...answer, [key]: kept }) };
 }
 
-/** The same read at a smaller page that fits the cap, or why no smaller page would. */
-export type SmallerPage = { path: string; perPage: number } | { refused: string };
+/**
+ * The same read at a smaller page that fits the cap, or why no smaller page
+ * would. `skip` is how many items at the front of that page come before the
+ * asked place, for the reader to leave out (`fromPlace`).
+ */
+export type SmallerPage = { path: string; perPage: number; skip: number } | { refused: string };
 
 /**
- * The read `path` again at the largest `per_page` whose items fit the JSON
- * cap, at the same place in the list: the new size divides the items before
- * the asked page, and `page` moves to the same first item, so the host's own
- * next page continues from it. The answer's items are the answer when it is
- * a list, or the one list it holds (a run listing's `workflow_runs`, a
- * search's `items`, Bitbucket's `values`); their sizes in the held answer say
- * how many fit. A path with no page size asked for the host's
- * `defaultPerPage`; `pageParam` is the host's name for that size. `max` is
- * the bound the page must fit, the JSON cap unless a reader's answer has a
- * tighter one, measured in `answer.bytes`'s own unit.
+ * The read `path` again at the largest page size whose items fit the JSON
+ * cap, from the same place in the list. A page placed by its number reads
+ * the host's page at that size holding the asked place, and `skip` counts
+ * the items on it before that place, so the reader serves from the same
+ * item and the host's own next page follows on at the new size. A size that
+ * divided the items before the asked page would need no skip, but an offset
+ * such as 47 has no divisor near the fit, so the pages after it would fall
+ * to one item each (INF-16134). A page placed by a cursor in
+ * `paging.cursorParams` starts at that cursor whatever its page number, so
+ * only its size changes.
+ *
+ * `answer` holds what the read would serve: the page `path` names without
+ * its first `skip` items. Its items are the answer when it is a list, or the
+ * one list it holds (a run listing's `workflow_runs`, a search's `items`,
+ * Bitbucket's `values`); their sizes in the held answer say how many fit. A
+ * path with no page size asked for the host's `defaultPerPage`; `pageParam`
+ * is the host's name for that size. `max` is the bound the page must fit,
+ * the JSON cap unless a reader's answer has a tighter one, measured in
+ * `answer.bytes`'s own unit.
  */
 export function smallerPage(
   path: string,
   answer: OversizedAnswer,
-  defaultPerPage: number,
-  pageParam = "per_page",
+  paging: Pick<ForgeApi, "defaultPerPage" | "pageParam" | "cursorParams">,
   max = API_RESPONSE_MAX_BYTES,
+  skip = 0,
 ): SmallerPage {
+  const { defaultPerPage, pageParam = "per_page", cursorParams = [] } = paging;
   const limit = `${Math.floor(max / 1024)} KiB`;
   const [pathPart = "", query = ""] = path.split(/\?(.*)/s, 2);
   const params = new URLSearchParams(query);
@@ -393,9 +413,9 @@ export function smallerPage(
     return { refused: "It is one object, not a list, so a smaller page would not shrink it." };
   }
   const { items } = list;
-  if (items.length > perPage) {
+  if (items.length + skip > perPage) {
     return {
-      refused: `It holds ${items.length} items where a page holds ${perPage}, so ${pageParam} does not page it.`,
+      refused: `It holds ${items.length + skip} items where a page holds ${perPage}, so ${pageParam} does not page it.`,
     };
   }
   let fit = 0;
@@ -409,13 +429,60 @@ export function smallerPage(
       refused: `Its first item alone passes ${limit}, so even a page of one would not fit.`,
     };
   }
-  const before = (page - 1) * perPage;
-  let size = fit;
-  while (before % size !== 0) size -= 1;
-  const nextPage = before / size + 1;
-  params.set(pageParam, String(size));
+  params.set(pageParam, String(fit));
+  if (cursorParams.some((key) => params.has(key))) {
+    return { path: `${pathPart}?${params.toString()}`, perPage: fit, skip: 0 };
+  }
+  const before = (page - 1) * perPage + skip;
+  const nextPage = Math.floor(before / fit) + 1;
   if (askedPage !== null || nextPage > 1) params.set("page", String(nextPage));
-  return { path: `${pathPart}?${params.toString()}`, perPage: size };
+  return {
+    path: `${pathPart}?${params.toString()}`,
+    perPage: fit,
+    skip: before - (nextPage - 1) * fit,
+  };
+}
+
+/** `text`'s one list without its first `skip` items, and its compact form whole; null when it holds no one list. */
+function withoutFirst(text: string, skip: number): { from: string; whole: string } | null {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    return null;
+  }
+  const list = listIn(parsed);
+  if (!list) return null;
+  return {
+    from: JSON.stringify(list.withItems(list.items.slice(skip))),
+    whole: JSON.stringify(parsed),
+  };
+}
+
+/**
+ * A successful answer without the first `skip` items of its one list: a
+ * smaller page served from the asked place (`smallerPage`). A refusal, or an
+ * answer that holds no one list, stays as the host sent it.
+ */
+export function fromPlace(response: ForgeApiResponse, skip: number): ForgeApiResponse {
+  if (skip === 0 || response.status >= 300) return response;
+  const kept = withoutFirst(response.body, skip);
+  return kept ? { ...response, body: kept.from } : response;
+}
+
+/**
+ * An answer past the cap without the first `skip` items of its list
+ * (`fromPlace`), for `smallerPage` to measure from the asked place. Its bytes
+ * shrink with its compact form, so the held answer's own scale stays.
+ */
+export function heldFrom(answer: OversizedAnswer, skip: number): OversizedAnswer {
+  if (skip === 0 || answer.whole === null) return answer;
+  const kept = withoutFirst(answer.whole, skip);
+  if (!kept) return answer;
+  const bytes = Math.ceil(
+    (answer.bytes * Buffer.byteLength(kept.from)) / Buffer.byteLength(kept.whole),
+  );
+  return new OversizedAnswer(bytes, kept.from, answer.answer && fromPlace(answer.answer, skip));
 }
 
 /** A request past the checks every host's policy shares, for that policy to place. */

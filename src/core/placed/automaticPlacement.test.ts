@@ -461,7 +461,8 @@ describe("Automatic on a Windows home with a Windows PC that runs work", () => {
   });
 
   // INF-10846's approved plan: after the person at a computer says Not now to
-  // a task's start, Automatic chooses among the other computers for it.
+  // a task's start, Automatic chooses among the other computers for it. The
+  // start clears its choice of that computer (INF-16148), as `Starts` does.
   it("leaves out the PC whose person said Not now to that task, and only for that task", async () => {
     const observation = reading(1);
     if (observation.status !== "sampled") throw new Error("The captured reading is missing.");
@@ -506,12 +507,18 @@ describe("Automatic on a Windows home with a Windows PC that runs work", () => {
       expect(await w.start(task, { kind: "fix" }, notes)).toMatchObject({ computerId: pc.id });
       const placed = w.tasks.get(task.id)?.placement;
       if (!placed) throw new Error("The start saved no placement.");
-      w.tasks.placement.releasePlacement(task.id, placed.snapshot.orderId, "ended");
+      w.tasks.placement.clearPlacement(task.id, placed.snapshot.orderId);
       w.placement.refusedThere(task.id, pc.id);
 
       // This computer has no git, so with the PC left out no computer fits it now: it waits.
-      expect(await w.start(task, { kind: "fix" }, notes)).toBeUndefined();
-      expect(w.tasks.get(task.id)?.placement?.reservation).toBe("ended");
+      expect(await w.start(task, { kind: "fix" }, notes)).toEqual({
+        wait: {
+          kind: "other",
+          words:
+            "Waiting for a computer that can take this task. This computer: a required program was missing. Existing work stays where it started.",
+        },
+      });
+      expect(w.tasks.get(task.id)?.placement).toBeNull();
       // Another task may still run on that PC.
       const other = w.task("dates", "Sort the meeting notes");
       expect(await w.start(other, { kind: "fix" }, notes)).toMatchObject({ computerId: pc.id });
@@ -1675,5 +1682,53 @@ describe("Automatic asks the decision model which computer starts a new task", (
         w.dispose();
       }
     });
+  });
+});
+
+/**
+ * docs/forge.md, "Several accounts on one host": a task in a signed-out
+ * account's project waits for that account, and its sign-in starts it.
+ * A sign-in that comes back within moments of the refusal must not meet the
+ * project's access as read while it was signed out.
+ */
+describe("AutomaticPlacement's read of a project after a sign-in comes back", () => {
+  it("reads the project again when this computer's sign-ins changed, however soon", async () => {
+    const octo = {
+      host: "github.com",
+      key: "github.com",
+      user: "583231",
+      name: "GitHub",
+      login: "octo",
+      state: "ok" as const,
+      since: 1,
+    };
+    const work = {
+      ...octo,
+      key: "github.com+ad7a3515f6bf7c08",
+      user: "7310442",
+      login: "octo-work",
+    };
+    let signIns = [octo];
+    let reads = 0;
+    const w = world(() => 1_000, {
+      forgeSignIns: () => signIns,
+      // git's refusal for the project's own account while octo-work is signed out.
+      localFacts: async () => {
+        reads++;
+        return signIns.length === 1
+          ? { ...facts, projectAccess: "unavailable", projectSignIn: "github.com" }
+          : facts;
+      },
+    });
+    try {
+      const atlas = w.task("atlas", "Fix the atlas legend");
+      expect(await w.start(atlas)).toMatchObject({ signIn: { host: "github.com" } });
+      // octo-work signs in again on the same clock reading, well inside a read's reuse.
+      signIns = [octo, work];
+      expect(await w.start(atlas)).toMatchObject({ computerId: null });
+      expect(reads).toBe(2);
+    } finally {
+      w.dispose();
+    }
   });
 });

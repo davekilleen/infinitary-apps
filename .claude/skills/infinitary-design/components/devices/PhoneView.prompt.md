@@ -22,12 +22,13 @@ Nothing else taps, not a page turn, an arrival or the ordinary reconnection when
 ## Joining and the computer
 
 At first launch, the native first mate greets once above the centered headline “Welcome aboard Infinitary”, in the words of the Mac's own first launch.
-One line follows: “Your first mate lives on your Mac.
+One line follows: “Your first mate lives on your computer.
 Join it to read your cards and Activity here.”
+It names no kind of computer, since the phone cannot know which kind its first mate lives on before joining.
 The three ways in are rows in one list on the panel fill inside a hairline, a hairline between them: Scan the code, Paste its link and Join by its address, each with its Lucide symbol in the accent, one caption line of guidance under its name and a chevron at the trailing edge.
 Nearby is one plain line under the list, with no box: the way to find a computer, or each computer announcing Infinitary as a status dot, its name and Scan its code; a press opens the scanner, never trusts the announcement.
-Join by its address is for a computer away from this network, or one here that does not run the phone's link.
-It opens a sheet titled Join by its address: one callout line saying to type the account and computer as when signing in to it, with Remote Login or SSH on, a field with the placeholder `kun@studio` and an optional Port (22) field.
+Join by its address is for a Mac or Linux computer away from this network, or one here that does not run the phone's link; its caption names those two kinds, the only ones it reaches.
+It opens a sheet titled Join by its address: one callout line saying to type the account and computer as when signing in to it, with Remote Login on for a Mac or the SSH server on for Linux, a field with the placeholder `you@desktop` and an optional Port (22) field.
 Under them, a micro label On this network heads the computers here with Remote Login on, found while the sheet is open and the app in front, as the Mac's own By its address list finds them.
 While it finds any, a Your account field and one caption line come first, then the computers as rows in the same list shape: the Lucide computer, its name and its address in the data face; a row waits for the account, and a tap fills the whole address and its port.
 While it finds none, one caption line says it is looking, that iOS has not let it look (in the warning color, naming Local Network in Settings) or that it could not look, each ending that an address can still be typed.

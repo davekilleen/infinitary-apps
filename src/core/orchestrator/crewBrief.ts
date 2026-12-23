@@ -25,6 +25,7 @@ import { renderBriefKnowledge, renderReferenceImport, savedKnowledge } from "../
 import type { KnowledgeService } from "../knowledge/knowledgeService";
 import type { MessageFile } from "../overflow";
 import { crewmateSourceCardsDir } from "../paths";
+import { startDirectionCrewWords } from "../prompts/startDirection";
 import { type CrewServing, crewServing } from "../runbooks/runbooks";
 import { LOCAL_MACHINE_ID } from "../session/session";
 import { currentReceipt } from "../storage/changeProjection";
@@ -292,6 +293,7 @@ export class CrewBrief {
     // Whether this start's working copy begins at its branch_from source,
     // the base the start chose: an approved base or a review's version wins.
     fromSource = false,
+    restart?: { id: string; ref: string },
   ): Promise<BriefPart[]> {
     return withAppToolWords(this.host.wordsOf?.(taskId) ?? "tools", () =>
       this.mintInWords(
@@ -300,6 +302,7 @@ export class CrewBrief {
         repoId,
         pictures,
         fromSource,
+        restart,
       ),
     );
   }
@@ -443,6 +446,7 @@ export class CrewBrief {
     repoId: string | null,
     pictures: string,
     fromSource: boolean,
+    restart?: { id: string; ref: string },
   ): Promise<BriefPart[]> {
     const sections: BriefPart[][] = [];
     // The captain's pictures sit right under the captain's words.
@@ -457,6 +461,9 @@ export class CrewBrief {
     if (policies)
       sections.push([
         `Current task policies: ${JSON.stringify(policies)}. Read current policies before pushing or merging; later policy notices supersede this brief, not the scope.`,
+        ...(policies.autonomy.value && policies.autonomy.direction
+          ? [startDirectionCrewWords(policies.autonomy.direction)]
+          : []),
       ]);
     // Only a setting other than Ask me is news: Ask me is how every card has waited.
     const cards = record ? this.options.tasks.decisionCardsOf(record) : undefined;
@@ -561,7 +568,13 @@ export class CrewBrief {
     }
     const merging = record?.shape?.merge_from;
     // A review's version or an approved base wins over what a part combines, as at the start.
-    if (record && merging?.length && record.shape?.kind !== "review" && !record.shape?.built_on)
+    if (
+      !restart &&
+      record &&
+      merging?.length &&
+      record.shape?.kind !== "review" &&
+      !record.shape?.built_on
+    )
       sections.push([await this.mergeFromLine(taskId, record, merging)]);
     const builtOn = record?.shape?.built_on;
     if (builtOn) {
@@ -661,12 +674,22 @@ export class CrewBrief {
     // carries that work independently of basisHolds and of the deliverable.
     for (const predecessor of this.options.tasks.graph.replacedPredecessors(taskId)) {
       if (predecessor.id === taskId) continue;
-      sections.push(
-        basisSectionParts(
-          await this.withCardFile(taskId, sourceFacts(this.options, this.host.cards, predecessor)),
-          "replacement",
-        ),
+      const facts = await this.withCardFile(
+        taskId,
+        sourceFacts(this.options, this.host.cards, predecessor),
       );
+      if (restart?.id === predecessor.id) {
+        const source = { key: facts.key, title: facts.title, ref: restart.ref };
+        sections.push([
+          facts.startingRef
+            ? renderBranchFromCarriedLine({ ...source, carried: facts.startingRef })
+            : renderBranchFromLine(source),
+        ]);
+        // The starting line owns recovery. The ordinary provenance line would ask for it a second time.
+        delete facts.keptRef;
+        delete facts.startingRef;
+      }
+      sections.push(basisSectionParts(facts, "replacement"));
     }
     // A rule's notes: a file for a crewmate its run led to, words fenced as
     // data for an unsafe data reader, which can read no hand-over file.

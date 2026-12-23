@@ -264,6 +264,10 @@
   },
   "cardConsentUsesLine": "Sử dụng {integration}: {names}",
   "cardConsentUsesWhy": "Lý do, theo lời mô tả: “{why}”",
+  "cardContributionUncredited": {
+    "plural": "count",
+    "other": "{count} commit không ghi công cho ai: địa chỉ tác giả hoặc người commit không thuộc về người nào"
+  },
   "cardCreditsKeepWaiting": "Tiếp tục chờ",
   "cardCrewRefusedHeld": "Không có công việc mới nào của thủy thủ đoàn bắt đầu trên tài khoản này, và công việc đang có trên đó sẽ chờ, cho đến khi bạn tiếp tục nó. Tạm dừng hoặc gỡ tài khoản vẫn ở trong Cài đặt.",
   "cardCrewRefusedKeep": "Tiếp tục giữ lại",
@@ -383,6 +387,8 @@
     "plural": "count",
     "other": "{count} phiếu từ liên kết"
   },
+  "cardMergeDiscard": "Hủy bỏ",
+  "cardMergeDiscardConfirm": "Tác vụ kết thúc mà không gộp, nhưng công việc của bạn vẫn được lưu.",
   "cardModelAndEffort": "{model} · Suy luận: {level}",
   "cardModelCreditsMove": "Chuyển thuyền phó của bạn sang {model} cho đến lúc đó?",
   "cardModelCreditsOthers": "Các mô hình khác của tài khoản vẫn còn hạn mức, và tin nhắn của bạn được giữ lại.",

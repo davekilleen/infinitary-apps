@@ -3,7 +3,8 @@ import { rm } from "node:fs/promises";
 import { basename, dirname, isAbsolute, join, normalize, sep } from "node:path";
 import { preparedPublicationRemote } from "@shared/contributions";
 import { HERE, PLACE_SAID } from "@shared/deviceNames";
-import { englishOf, said } from "@shared/i18n/said";
+import { englishOf, said, saidLine } from "@shared/i18n/said";
+import type { LeftoversReport } from "@shared/leftoverPrograms";
 import { AUTOMATIC_COMPUTER, type ComputerMove } from "@shared/placement";
 import { agoWords, leftBehindLine, moveOutOfReach } from "@shared/recordBar";
 import { RUNS_ON_THIS_MAC } from "@shared/repos";
@@ -25,13 +26,15 @@ import type { TaskRecord } from "../storage/taskRecords";
 import { HANDOVER_IN_DIR_NAME } from "../tasks/handoverFiles";
 import { TaskService } from "../tasks/taskService";
 import { installText } from "../workspace/installText";
+import type { LandingRefusal } from "../workspace/landingRehearsal";
 import { defaultTaskBranch } from "../workspace/taskBranches";
 import { type MovedFolders, packHomeCopy, packWork, unpackWork } from "../workspace/workMove";
 import type { DependencyInstall } from "../workspace/workspaceService";
 import { ANSWER_BOUND, ComputerMoveEligibility } from "./computerMoveEligibility";
 import type { CrewSupervisorOptions } from "./crewSupervisorOptions";
+import { type MovePath, outcomeKind } from "./moveCrossing";
 import { ModelWaitError } from "./moveErrors";
-import { tellAwayCopies, tellHandedOver } from "./moveTellings";
+import { tellAwayCopies, tellHandedOver, tellLeftComputer } from "./moveTellings";
 import { SourceConfirmations } from "./sourceConfirmations";
 import { whoAsked } from "./switchLines";
 import type { TaskMovesHost } from "./taskMoves";
@@ -252,7 +255,7 @@ export class ComputerMoves {
         text: `${handle} cannot move: ${outside} is outside its working copy; keep names files in it.`,
       };
     const unavailable = await this.eligibility.destinationRefusal(record, to);
-    if (unavailable) return { ok: false, text: `${handle} cannot move: ${unavailable.text}` };
+    if (unavailable) return cannotMove(handle, unavailable.text);
     const fromName = this.computerName(from);
     const toName = this.computerName(to);
     // The captain's yes to leaving work behind asks that computer first: one
@@ -273,6 +276,19 @@ export class ComputerMoves {
         ok: false,
         text: `${handle} cannot move: keep names files in its working copy on ${fromName}, which is out of reach.`,
       };
+    // Its rehearsal on the computer it moves to: a refusal there asks nothing of the computer it leaves.
+    // What it serves is read as it last said: a computer just back may not
+    // answer a fresh read yet, and the safe pause reads it fresh before anything is let go.
+    let refusal: LandingRefusal | undefined;
+    try {
+      refusal = await this.eligibility.landingRefusal(record, to, from, away, false);
+    } catch (caught) {
+      return cannotMove(
+        handle,
+        englishOf(said("crewmateMoveNoAnswer", { computer: toName, error: errorText(caught) })),
+      );
+    }
+    if (refusal) return cannotMove(handle, refusal.text);
     // The record may have moved on while the destination was read.
     const now = this.options.tasks.get(record.id);
     const again = now
@@ -457,6 +473,10 @@ export class ComputerMoves {
     tellAwayCopies(this.options, this, taskId);
   }
 
+  tellLeftComputer(taskId: string, deviceId: string, report: LeftoversReport, order: string): void {
+    tellLeftComputer(this.options, this, taskId, deviceId, report, order);
+  }
+
   /**
    * Whether a waiting move off a computer in reach that answers nothing - it
    * refuses its roster read, or has caught up for no answer past
@@ -565,7 +585,31 @@ export class ComputerMoves {
     if (fresh?.phase !== "waiting" || fresh.at !== move.at || fresh.unconfirmed) return false;
     if (this.computerMoving.has(taskId) || this.host.disposed()) return false;
     this.sourceAsked.delete(taskId);
+    // Held through its rehearsal too, so no other look starts it and no cancel lands mid-read.
     this.computerMoving.add(taskId);
+    // Its rehearsal, before anything is let go: a refusal ends the move with nothing changed.
+    let refusal: LandingRefusal | undefined;
+    try {
+      refusal = await this.eligibility.landingRefusal(record, move.to, move.from, away);
+    } catch (caught) {
+      this.computerMoving.delete(taskId);
+      const problem = englishOf(
+        said("crewmateMoveNoAnswerWaiting", {
+          computer: this.computerName(move.to),
+          error: errorText(caught),
+        }),
+      );
+      const now = this.options.tasks.get(taskId)?.shape?.computer_move;
+      if (now && this.sameMove(taskId, move) && now.problem !== problem)
+        this.options.tasks.placement.setComputerMove(taskId, { ...now, problem });
+      this.host.broadcastCrewCounts();
+      return false;
+    }
+    if (refusal) {
+      this.computerMoving.delete(taskId);
+      this.refuseMove(taskId, move, refusal);
+      return true;
+    }
     const machines = this.options.machines;
     const attempt = String(this.host.now());
     const pack = join(this.options.paths.crewmatesDir, taskId, "move", `move-${attempt}.pack`);
@@ -658,6 +702,7 @@ export class ComputerMoves {
           throw new Error(
             `${HERE.this} has no signed-in account that serves ${this.host.modelName(model)}`,
           );
+        // As a computer that runs work makes it (`WorkingCopies.moveIn`), so its rehearsal reads the same.
         const workspace = await this.options.workspace.createTaskWorktree(
           taskId,
           out.repoDir,
@@ -665,7 +710,7 @@ export class ComputerMoves {
             headSha: out.head,
           },
           preparedPublicationRemote(record),
-          out.branch,
+          { moving: out.branch },
         );
         // Its folders here are already the ones a move off a computer out of reach carries.
         if (!away) await unpackWork(workspace.cwd, pack, this.localMoveFolders(taskId));
@@ -876,6 +921,48 @@ export class ComputerMoves {
   }
 
   /**
+   * A move its rehearsal refused at the safe pause (docs/helper.md, "A
+   * move's rehearsal"): nothing was let go, so the task stays where it is
+   * with its conversation open, its runs keep their place in its computer's
+   * line, and nothing was made on the computer it was to move to. Its
+   * timeline and the feed say why, and the first mate hears it once as the
+   * typed fact a move that did not finish sends, with the refusal's words
+   * as its reason.
+   */
+  private refuseMove(taskId: string, move: ComputerMove, refusal: LandingRefusal): void {
+    const record = this.options.tasks.get(taskId);
+    if (!record || !this.sameMove(taskId, move)) return;
+    const from = this.computerName(move.from);
+    const to = this.computerName(move.to);
+    this.options.tasks.placement.setComputerMove(taskId, null, {
+      ...saidLine(said("crewmateMoveNotStarted", { to, reason: refusal.text, from })),
+      actor: "host",
+      feed: true,
+    });
+    this.host.tellFirstmate(taskId, {
+      facts: {
+        kind: "computer-move-unfinished",
+        task: { id: record.id, key: record.key || record.id, title: record.title },
+        from,
+        to,
+        reason: refusal.text,
+        by: move.by,
+        ...(move.hours ? { hours: true as const } : {}),
+        ...(move.card ? { card: move.card } : {}),
+        at: move.at,
+      },
+    });
+    this.movedPlaces.moveEnded(taskId, {
+      outcome: "stayed",
+      at: move.at,
+      to: move.to,
+      reason: refusal.text,
+    });
+    this.host.broadcastCrewCounts();
+    this.host.deliverLane(taskId);
+  }
+
+  /**
    * A move that did not finish before its commit: the task stays where it
    * was, with its work and conversation there untouched, and its timeline
    * and the feed say why. The first mate hears it as a typed fact, so it
@@ -943,7 +1030,7 @@ export class ComputerMoves {
             { keepBranch: move.from !== RUNS_ON_THIS_MAC },
           );
       } else {
-        await this.options.machines?.retireMoved?.(move.to, taskId);
+        await this.options.machines?.retireMoved?.(move.to, taskId, move.at);
       }
       if (this.sameMove(taskId, move)) this.options.tasks.placement.setComputerMove(taskId, null);
     } catch (caught) {
@@ -973,11 +1060,12 @@ export class ComputerMoves {
     if (!record || move?.phase !== "retiring" || this.clearingMoves.has(taskId)) return;
     // Its old conversation stays until a new one opened where it runs now.
     if (move.restartFrom !== undefined || move.preparing) return;
-    // A copy left on a computer out of reach stays there; its return keeps
-    // it by the leftover rule (`away_copies`, `PlacedCopies.retireLeftover`).
-    // A work service that handed its work over left no copy: its copy is
-    // the one the task runs in now.
-    if (move.away || move.joined) {
+    // A copy left on a computer out of reach stays there, as the crossing
+    // map says of the working copy on that path; its return keeps it by the
+    // leftover rule (`away_copies`, `PlacedCopies.retireLeftover`). A work
+    // service that handed its work over left no copy: its copy is the one
+    // the task runs in now.
+    if (move.joined || outcomeKind("workingCopy", committedPath(move)) === "staysBehind") {
       if (this.sameMove(taskId, move)) this.options.tasks.placement.setComputerMove(taskId, null);
       return;
     }
@@ -994,7 +1082,7 @@ export class ComputerMoves {
       } else {
         if (!this.options.machines?.retireMoved)
           throw new Error(`${this.computerName(move.from)} cannot remove it`);
-        await this.options.machines.retireMoved(move.from, taskId);
+        await this.options.machines.retireMoved(move.from, taskId, move.at);
       }
       if (this.sameMove(taskId, move))
         this.options.tasks.placement.setComputerMove(taskId, null, {
@@ -1012,7 +1100,22 @@ export class ComputerMoves {
   }
 }
 
+/**
+ * The way a committed move left its computer, for the crossing map: a move
+ * asked off a computer out of reach stays that way once it committed, even
+ * when that computer is back since.
+ */
+function committedPath(move: ComputerMove): MovePath {
+  if (move.away) return "away";
+  return move.from === RUNS_ON_THIS_MAC ? "home" : "computer";
+}
+
 /** This computer fills a saved fact's blank as its catalog part, so every language words it. */
 function computerSaid(id: string, name: string): string | typeof PLACE_SAID.this {
   return id === RUNS_ON_THIS_MAC ? PLACE_SAID.this : name;
+}
+
+/** A move refused when asked, in the words its asker reads. */
+function cannotMove(handle: string, why: string): { ok: false; text: string } {
+  return { ok: false, text: `${handle} cannot move: ${why}` };
 }

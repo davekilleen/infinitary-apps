@@ -24,11 +24,13 @@ import { SecretsSettings } from "./settings";
 // Intent: INF-10598's approved plan, part 1, for the outside request #532
 // (asked again and again for the same secret while one task runs, on a Mac
 // and a Linux computer that run work): Allow for this task covers a task's
-// later runs of the same program with the same secrets on the computer that
-// runs work it was pressed for, with no card, passing every saved rule first
-// and running in place so the files beside a script load; another program,
-// secret, task or computer, a closed task and a restarted home each ask; and
-// a computer without the contract change keeps today's card. The home's
+// later runs with the same secrets on the computer that runs work it was
+// pressed for, with no card, passing every saved rule first and running in
+// place so the files beside a script load; another secret, task or computer,
+// a closed task and a restarted home each ask; and a computer without the
+// contract change keeps today's card. Since INF-15946's approved plan, part 2,
+// which the captain asked for, any program in the task is covered, not only
+// the program that first ran. The home's
 // Secrets and the work computer's command are the real owners, joined by the
 // work requests they would send; custody and the home's confirmation are
 // stand-ins, and each program is a real /bin/sh run.
@@ -136,6 +138,10 @@ function workComputer(
     withoutFirstInPlace?: boolean;
     /** Lists no `secret-use-failure`, as a computer on an older build. */
     withoutFailure?: boolean;
+    /** Lists no `secret-always-allowed`, as a computer on an older build. */
+    withoutAlwaysAllowed?: boolean;
+    /** Lists no `secret-task-any-program`, as a computer on an older build. */
+    withoutTaskAnyProgram?: boolean;
     /** False where the home lists no `secret-use-failure`, so it refuses a typed reason. */
     homeReadsFailure?: boolean;
     /** Each take answer as it crosses the work route, before that computer parses it. */
@@ -158,7 +164,9 @@ function workComputer(
       (!older || name !== "secret-task-yes-elsewhere") &&
       (!options.withoutRunFiles || name !== "secret-run-files") &&
       (!options.withoutFirstInPlace || name !== "secret-first-run-in-place") &&
-      (!options.withoutFailure || name !== "secret-use-failure"),
+      (!options.withoutFailure || name !== "secret-use-failure") &&
+      (!options.withoutAlwaysAllowed || name !== "secret-always-allowed") &&
+      (!options.withoutTaskAnyProgram || name !== "secret-task-any-program"),
   );
   const uses = usesForComputer(
     {
@@ -238,7 +246,7 @@ async function allowForTask(
 
 describe("Allow for this task on a computer that runs work", () => {
   it(
-    "covers that task's later runs of the program there with no card, in place, and names the computer",
+    "covers that task's later runs of any program there with no card, in place, and names the computer",
     BUDGET,
     async () => {
       const h = home();
@@ -251,13 +259,15 @@ describe("Allow for this task on a computer that runs work", () => {
       const card = h.cards.at(-1);
       expect(card?.actions.map((action) => action.label)).toContain(SECRETS_WORDS.task);
       // The line beside the button says the yes covers that computer only.
-      expect(card?.body).toContain(SECRET_APPROVAL_CARD_WORDS.taskOn(SH, false, BUILD_MAC.label));
+      expect(card?.body).toContain(SECRET_APPROVAL_CARD_WORDS.taskOn(false, BUILD_MAC.label));
       await h.click(SECRETS_WORDS.task);
       expect(h.confirms()).toBe(1);
       await h.settled(asked.request);
 
       const cards = h.cards.length;
-      const again = await there.inject(f.use("again", ["/bin/sh", "check.sh", "--other"]));
+      // Another program than the card's: /bin/bash, not the program behind /bin/sh.
+      expect(basename(realpathSync("/bin/bash"))).not.toBe(SH);
+      const again = await there.inject(f.use("again", ["/bin/bash", "check.sh", "--other"]));
       await h.settled(again.request);
       expect(h.cards).toHaveLength(cards);
       expect(h.confirms()).toBe(1);
@@ -317,8 +327,13 @@ describe("Allow for this task on a computer that runs work", () => {
     },
   );
 
+  // Intent: the captain's answer on the review of INF-15946's part 2, "Make it
+  // count there too, in this change": the covered run's check there names the
+  // task's allowance, as it does on the first mate's computer, so the crew
+  // there needs no card of its own; a computer without the change hears a
+  // plain allow.
   it(
-    "is answered allow by the crew's pre-check there for a covered run, and ask otherwise",
+    "is answered allow by the task's allowance in the crew's pre-check there for a covered run, and ask otherwise",
     BUDGET,
     async () => {
       const h = home();
@@ -326,16 +341,31 @@ describe("Allow for this task on a computer that runs work", () => {
       const there = workComputer(h, BUILD_MAC);
       const f = await folder();
       const { cwd, argv, env } = f.use("check", ["/bin/sh", "check.sh"]);
-      expect(await there.check({ cwd, argv, env })).toMatchObject({ decision: "ask" });
+      const asked = await there.check({ cwd, argv, env });
+      expect(asked).toMatchObject({ decision: "ask" });
+      expect(asked).not.toHaveProperty("allowedBy");
       await allowForTask(h, there, f);
-      expect(await there.check({ cwd, argv, env })).toMatchObject({ decision: "allow" });
+      expect(await there.check({ cwd, argv, env })).toMatchObject({
+        decision: "allow",
+        allowedBy: "task",
+      });
       const other = f.use("env", ["/usr/bin/env", "true"]);
-      expect(await there.check({ cwd, argv: other.argv, env })).toMatchObject({ decision: "ask" });
+      expect(await there.check({ cwd, argv: other.argv, env })).toMatchObject({
+        decision: "allow",
+        allowedBy: "task",
+      });
+      const elsewhere = workComputer(h, BUILD_MAC, OTHER_TASK);
+      expect(await elsewhere.check({ cwd, argv, env })).toMatchObject({ decision: "ask" });
+
+      const older = workComputer(h, BUILD_MAC, TASK, { withoutTaskAnyProgram: true });
+      const plain = await older.check({ cwd, argv, env });
+      expect(plain).toMatchObject({ decision: "allow" });
+      expect(plain).not.toHaveProperty("allowedBy");
     },
   );
 
   it(
-    "asks again for another program, secret, task or computer, and for a run here",
+    "asks again for another secret, task or computer, and for a run here, but not for another program",
     BUDGET,
     async () => {
       const h = home();
@@ -347,7 +377,9 @@ describe("Allow for this task on a computer that runs work", () => {
 
       const waits = async (command: SecretUsesThere, use: ReturnType<typeof f.use>) =>
         expect((await command.inject(use)).state).toBe("waiting");
-      await waits(there, f.use("program", ["/usr/bin/env", "true"]));
+      const program = await there.inject(f.use("program", ["/usr/bin/env", "true"]));
+      await h.settled(program.request);
+      expect(await h.state(program.request)).toBe("completed");
       await waits(there, f.use("secret", ["/bin/sh", "upload.sh"], "other-key"));
       await waits(workComputer(h, BUILD_MAC, OTHER_TASK), f.use("task", ["/bin/sh", "upload.sh"]));
       await waits(workComputer(h, LINUX_BOX), f.use("computer", ["/bin/sh", "upload.sh"]));
@@ -451,26 +483,39 @@ describe("Allow for this task on a computer that runs work", () => {
     },
   );
 
-  it("asks again when the program at the same path there has other content", BUDGET, async () => {
-    const h = home();
-    await h.settings.put(secret("deploy-key", "Deploy key"));
-    const f = await folder();
-    // A binary the task's own folder holds, so it is the program that runs.
-    const program = join(f.cwd, "tool");
-    await copyFile(realpathSync("/usr/bin/true"), program);
-    await chmod(program, 0o755);
-    const there = workComputer(h, BUILD_MAC);
-    const asked = await there.inject(f.use("first", [program]));
-    await h.click(SECRETS_WORDS.task);
-    await h.settled(asked.request);
-    expect(
-      await there.check({ cwd: f.cwd, argv: [program], env: { KEY: "deploy-key" } }),
-    ).toMatchObject({ decision: "allow" });
-    await rm(program);
-    await copyFile(realpathSync("/usr/bin/false"), program);
-    await chmod(program, 0o755);
-    expect((await there.inject(f.use("other-content", [program]))).state).toBe("waiting");
-  });
+  it(
+    "covers the program at the same path there with other content too, as it binds no program",
+    BUDGET,
+    async () => {
+      const h = home();
+      await h.settings.put(secret("deploy-key", "Deploy key"));
+      const f = await folder();
+      // A native program the task's own folder holds, so its own content is what changes:
+      // `true`, then a copy of this Node, since macOS kills a copy of almost every other system
+      // program; `true` ignores the code and Node exits 3, so the exit code shows which one ran.
+      const program = join(f.cwd, "tool");
+      await copyFile(realpathSync("/usr/bin/true"), program);
+      await chmod(program, 0o755);
+      const there = workComputer(h, BUILD_MAC);
+      const code = ["-e", "process.exit(3)"];
+      const asked = await there.inject(f.use("first", [program, ...code]));
+      await h.click(SECRETS_WORDS.task);
+      await h.settled(asked.request);
+      expect(
+        await there.check({ cwd: f.cwd, argv: [program], env: { KEY: "deploy-key" } }),
+      ).toMatchObject({ decision: "allow" });
+      // A new file, not one rewritten in place, which macOS would kill for its cached signature.
+      await rm(program);
+      await copyFile(process.execPath, program);
+      await chmod(program, 0o755);
+      const cards = h.cards.length;
+      const other = await there.inject(f.use("other-content", [program, ...code]));
+      await h.settled(other.request);
+      expect((await there.status(other.request))?.exitCode).toBe(3);
+      expect(h.cards).toHaveLength(cards);
+      expect(h.confirms()).toBe(1);
+    },
+  );
 
   it(
     "keeps today's card for a computer without the change: no Allow for this task",
@@ -657,10 +702,12 @@ describe("Allow for this task on a computer that runs work", () => {
     },
   );
 
-  // Intent: the plan's choice "native programs where they are" leaves the
-  // card's Always allow line as it was there: "This exact run on <computer>".
+  // Intent: the plan's choice "native programs where they are": the card of a
+  // native program there outside a project says it runs where it is; since
+  // INF-15946's plan, part 1, its Always allow line is the one that reaches
+  // any program on any of the person's computers.
   it.runIf(process.platform !== "win32")(
-    "says on that computer on the card of a native program there outside a project",
+    "says it runs where it is, and offers Always allow, on the card of a native program there outside a project",
     BUDGET,
     async () => {
       const h = home();
@@ -673,8 +720,7 @@ describe("Allow for this task on a computer that runs work", () => {
       const asked = await there.inject(f.use("native", [tool, "--release"]));
       expect(asked.state).toBe("waiting");
       const body = h.cards.at(-1)?.body ?? "";
-      expect(body).toContain(SECRET_APPROVAL_CARD_WORDS.alwaysOn(BUILD_MAC.label));
-      expect(body).not.toContain(SECRET_APPROVAL_CARD_WORDS.alwaysProject);
+      expect(body).toContain(SECRET_APPROVAL_CARD_WORDS.always);
       expect(body).toContain(SECRET_CHECKED_WORDS.inPlaceWindows);
     },
   );
@@ -722,4 +768,48 @@ describe("Allow for this task on a computer that runs work", () => {
     expect(body).toContain(SECRET_CHECKED_WORDS.inPlace);
     expect(body).not.toContain(SECRET_CHECKED_WORDS.inPlaceWindows);
   });
+});
+
+// Intent: INF-15946's plan, part 1, the captain's ask that a secret "never ask
+// the user for approval (always allow for any usage from within infinitary)":
+// a run on a computer that runs work naming only Always allowed secrets runs
+// there in place with no card, its crew is told the setting allowed it, and
+// Use history says so; a computer on an older build hears a plain allow.
+describe("A secret set to Always allowed, used on a computer that runs work", () => {
+  it(
+    "runs there in place with no card, and the crew there hears the setting allowed it",
+    BUDGET,
+    async () => {
+      const h = home();
+      await h.settings.put(secret("deploy-key", "Deploy key"));
+      await h.settings.action({ kind: "always-on", ref: "deploy-key" });
+      const there = workComputer(h, BUILD_MAC);
+      const f = await folder();
+      const run = f.use("check", ["/bin/sh", "check.sh", "--always"]);
+
+      expect(await there.check({ cwd: run.cwd, argv: [...run.argv], env: run.env })).toMatchObject({
+        decision: "allow",
+        allowedBy: "setting",
+      });
+      const cards = h.cards.length;
+      const answer = await there.inject(run);
+      expect(answer).toMatchObject({ allowedBy: "setting" });
+      expect(answer).not.toHaveProperty("privateCopy");
+      await h.settled(answer.request);
+      expect(h.cards).toHaveLength(cards);
+      // check.sh found the file beside it, so it ran where it is.
+      expect(await f.ran()).toEqual(["check --always"]);
+      expect(
+        (await h.settings.view()).history.find((item) => item.request === answer.request),
+      ).toMatchObject({ bySetting: true, computer: BUILD_MAC.label });
+
+      const older = workComputer(h, LINUX_BOX, TASK, { withoutAlwaysAllowed: true });
+      const check = await older.check({ cwd: run.cwd, argv: [...run.argv], env: run.env });
+      expect(check).toMatchObject({ decision: "allow" });
+      expect(check).not.toHaveProperty("allowedBy");
+      const plain = await older.inject(f.use("older", ["/bin/sh", "upload.sh", "--older"]));
+      expect(plain).not.toHaveProperty("allowedBy");
+      await h.settled(plain.request);
+    },
+  );
 });

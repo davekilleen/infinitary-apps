@@ -394,7 +394,7 @@
     {
       "from": "design",
       "to": "shared",
-      "why": "reads card shapes and risk words"
+      "why": "reads card shapes, risk words and keys"
     },
     {
       "from": "devices",
@@ -424,7 +424,7 @@
     {
       "from": "settings",
       "to": "shared",
-      "why": "reads settings shapes and words"
+      "why": "reads settings shapes and words and recognizes pictures in runbooks"
     },
     {
       "from": "voice",
@@ -489,7 +489,7 @@
     {
       "from": "settings",
       "to": "preload",
-      "why": "reads and saves settings, devices and sign-ins"
+      "why": "reads and saves settings, devices and sign-ins, and browses runbook files"
     },
     {
       "from": "settings",

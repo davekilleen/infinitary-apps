@@ -129,6 +129,12 @@ export type FrameMountSpec = {
   /** A new document of the mount was born (its bridge posted `ready`). */
   onBorn?: () => void;
   onInteraction?: () => void;
+  /**
+   * A press began in the frame, by pointer or key, as its bridge says.
+   * The frame's own script could say it too: whether it was the captain's
+   * is the caller's call (`whenFrameHeld`).
+   */
+  onPressed?: () => void;
   onLiveChange?: () => void;
   onLink?: (href: string) => void;
   /**
@@ -876,6 +882,7 @@ export class FrameController {
       // The window's own press count reads it too (app/presses.ts).
       case "pressed":
         this.pressed += 1;
+        this.spec.onPressed?.();
         return;
       case "key":
         if (message.document === this.documentId) this.spec.onKey?.(message.press);

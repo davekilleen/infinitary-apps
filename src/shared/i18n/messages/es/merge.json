@@ -24,6 +24,7 @@
   "mergeHeldOther": "Otra solicitud de incorporación de cambios pasó a ser el cambio actual de esta tarea después de que apareciera esta tarjeta. Fusionar vuelve cuando la tarjeta la muestre.",
   "mergeHeldPushed": "Se insertó una versión más reciente después de que apareciera esta tarjeta. Fusionar vuelve cuando la tarjeta muestre la versión más reciente.",
   "mergeHeldUnpushed": "La rama de esta tarea tiene commits más recientes que no se insertaron. Fusionar vuelve cuando el tripulante los inserte y muestre esta tarjeta de nuevo.",
+  "mergeLocalConflict": "No se puede fusionar: hay un conflicto con trabajo más reciente en {branch} ({files}). El tripulante está poniendo el cambio al día.",
   "mergeReadingAllLow": "Una directriz fusiona un cambio solo cuando todos los riesgos son bajos.",
   "mergeReadingAskAnyHigh": "Una directriz te reserva un cambio con algún riesgo alto.",
   "mergeReadingAskHigh": "Una directriz te reserva un cambio valorado alto en {dimension}.",
@@ -55,5 +56,10 @@
   "mergeSentForReviewUnnamed": "Se envió {change} a revisión en {place}.",
   "mergeSetByFirstMate": "Lo configuró tu primer oficial para esta tarea.",
   "mergeSetInProject": "Se configura en los ajustes de este proyecto.",
+  "mergeStartHoldChanged": "Tu directriz {id} cambió o se retiró después de empezar esta tarea, así que esta fusión te pregunta.",
+  "mergeStartHoldRisk": "Las calificaciones de riesgo de este cambio no cumplen la regla de riesgo de tu directriz {id}, así que esta fusión te pregunta.",
+  "mergeStartHoldUnread": "El modelo de decisión no tiene una lectura de riesgo clara de tu directriz {id}, así que esta fusión te pregunta.",
+  "mergeStartSet": "Lo configuró tu primer oficial al empezar esta tarea, según tu directriz {id}.",
+  "mergeStartSetItem": "Lo configuró tu primer oficial al empezar esta tarea, según el punto {item} de tu directriz {id}.",
   "mergeWaitsForReview": "Esta fusión espera a que respondas a la revisión:"
 }

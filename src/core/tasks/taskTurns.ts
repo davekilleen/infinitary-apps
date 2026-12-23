@@ -1,6 +1,8 @@
 import { createHash } from "node:crypto";
 import type { CrewResponse } from "@shared/crewResponses";
+import type { CrewStopOwner } from "@shared/crewStopOwners";
 import { reportSummary } from "@shared/feed";
+import { englishOf, said } from "@shared/i18n/said";
 import type { KeptValidationInput } from "@shared/liveValidation";
 import { providerOutageFold, type TypedFailure } from "@shared/plainProblem";
 import type { DecisionRecord, InterruptEventData, SteerEventData } from "@shared/provenance";
@@ -21,6 +23,8 @@ import { declaredWorkWait, type WholeAsks } from "./reportEntry";
 import type { RelayedWords } from "./taskOrigin";
 import type { TaskService } from "./taskService";
 import type { TaskWriter } from "./taskWriter";
+
+const HOLD_LIFTED_SAID = said("recordStatusHoldLifted");
 
 /** A report saved at its call that no counted report followed (`TaskTurns.keptReport`). */
 export type KeptReport = {
@@ -96,9 +100,10 @@ export type ReportDeclaration = {
    * project's instructions, a check asking for a person or the captain's
    * words said to pause or ask, named in `why`, with what it waits until.
    * The task - for a review, the change it reads - goes to the backlog
-   * until a recorded start (`HostOps.crewStop`).
+   * until a recorded start (`HostOps.crewStop`). `owner` says who ends the
+   * wait; a task owner is named in `waitsOn`.
    */
-  stop?: { why: string; until: string };
+  stop?: { why: string; until: string; owner?: CrewStopOwner };
 };
 
 /**
@@ -499,14 +504,16 @@ export class TaskTurns {
         if (event) {
           const gate = gateAfterEventWait(record);
           this.writer.patch(id, { gate, updatedAt: at });
+          const line = said(gate ? "recordStatusCardWaitLifted" : "recordStatusStartWaitLifted", {
+            event,
+          });
           this.writer.addEvent({
             taskId: id,
             at,
             actor: "firstmate",
             kind: "status",
-            // i18n-exempt: an English timeline note, as a hold's own lines are
-            text: `Its ${gate ? "card" : "start"} no longer waits for ${event}`,
-            data: { gate },
+            text: englishOf(line),
+            data: { gate, said: line },
             feed: false,
           });
           return {
@@ -523,8 +530,8 @@ export class TaskTurns {
           at,
           actor: "firstmate",
           kind: "status",
-          text: "Hold lifted",
-          data: { gate: null },
+          text: englishOf(HOLD_LIFTED_SAID),
+          data: { gate: null, said: HOLD_LIFTED_SAID },
           feed: false,
         });
         return { ok: true as const, text: `Lifted the hold on ${name}.` };
@@ -552,13 +559,14 @@ export class TaskTurns {
         recoveryAt: null,
         updatedAt: at,
       });
+      const line = said("recordStatusHeld", { reason });
       this.writer.addEvent({
         taskId: id,
         at,
         actor: "firstmate",
         kind: "status",
-        text: `Held until its wait ends: ${reason}`,
-        data: { gate },
+        text: englishOf(line),
+        data: { gate, said: line },
         feed: false,
       });
       return {
@@ -612,6 +620,7 @@ export class TaskTurns {
     serverReason?: string,
   ): void {
     const at = this.writer.now();
+    const problem = said("recordHitProblem", { error });
     const run = this.writer.write(() => {
       this.writer.patch(id, { updatedAt: at });
       this.writer.addEvent({
@@ -619,10 +628,11 @@ export class TaskTurns {
         at,
         actor: "host",
         kind: "failed",
-        text: `hit a problem: ${error}`,
+        text: englishOf(problem),
         data: {
           error,
           fatal: false,
+          said: problem,
           ...(typed ? { failureSignals: "typed" } : {}),
           ...(typed?.cutOff ? { cutOff: typed.cutOff } : {}),
           ...(typed?.access ? { access: typed.access } : {}),
@@ -856,13 +866,16 @@ export class TaskTurns {
         ...(input.panel ? { panel: input.panel } : {}),
         ...(input.backlog ? { backlog: true as const } : {}),
       };
+      const requested = said(
+        input.mode === "cancel" ? "recordCancelRequested" : "recordInterruptRequested",
+      );
       return this.writer.addEvent({
         taskId: id,
         at,
         actor: input.actor,
         kind: "interrupted",
-        text: input.mode === "cancel" ? "cancel requested" : "interrupt requested",
-        data,
+        text: englishOf(requested),
+        data: { ...data, said: requested },
         ...(input.decision ? { ref: input.decision } : {}),
         feed: false,
       });

@@ -1192,12 +1192,19 @@ export class SessionHost {
         ? { spec: held.spec, resume: crewmateResumeToken(session.resume()), renewal: held.renewal }
         : undefined;
     if (session) await this.releaseConversation(held);
-    const { changed, replaced } = rewriteSessionRecords(folders.sessions, due, rule, asked.legacy);
+    const { changed, replaced, finished } = await rewriteSessionRecords(
+      folders.sessions,
+      due,
+      rule,
+      asked.legacy,
+    );
+    // A file written again each time its replacement was keeps its words until the home asks again.
+    const status = !finished ? "waiting" : replaced > 0 ? "changed" : "unchanged";
     let state: PlacedState | undefined;
     // The home opens it again itself, after routing it (`reattach-only-open.md`).
     if (reopen && asked.holdReopen) {
       held.heldRenewal = reopen.renewal;
-      return { status: replaced > 0 ? "changed" : "unchanged", files: changed, reopen: true };
+      return { status, files: changed, reopen: true };
     }
     if (reopen) {
       try {
@@ -1211,11 +1218,7 @@ export class SessionHost {
         this.log(`${held.task}'s conversation did not open again: ${messageOf(error)}`);
       }
     }
-    return {
-      status: replaced > 0 ? "changed" : "unchanged",
-      files: changed,
-      ...(state ? { state } : {}),
-    };
+    return { status, files: changed, ...(state ? { state } : {}) };
   }
 
   /**

@@ -2,17 +2,21 @@ package com.getinfinitary.app.journeys
 
 import android.os.SystemClock
 import android.view.KeyEvent
+import android.view.MotionEvent
+import android.view.Window
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.Direction
 import org.json.JSONObject
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * The `talk-tasks` part (scripts/android-test-plan.ts), what the iPhone's `testTasksAndSteer` checks: Tasks after a dark
  * and light relaunch pair; a group with no tasks does not show; a row's long press offers the Mac's moves, a move that
- * cannot run dim with the Mac's reason, and Drop task asks in the record's words before the Mac drops it; a row's Start
+ * cannot run dim with the Mac's reason, and Drop task asks in the record's words before the Mac drops it; a long press
+ * that goes down while the app's main thread is busy past the press's usual length still offers them; a row's Start
  * and the long press's Start each send the Mac's start with no ask, and a refusal says why; a start that could not begin
  * says so in the record's bar; Pin lists a row, an open one or a Done one, under Pinned above every group; the search
  * opens by its button and by Ctrl+Shift+F, keeps the groups, and shows the project's tag row, whose tag narrows the list
@@ -41,6 +45,7 @@ class TalkTasksJourney : TalkJourney() {
         val seeded = rowMoves()
         failedStartRecord(seeded)
         pinRow("phone-work")
+        movesThroughABusyMoment("phone-work")
         pinDoneRow(seeded.getString("done"))
         search()
         tagRowAndRecord()
@@ -144,6 +149,41 @@ class TalkTasksJourney : TalkJourney() {
         tap(move("Unpin"))
         requireThat(waitForGone(By.res("group-pinned")), "Pinned stayed after Unpin")
         requireVisible(By.res("task-$id"), "Unpinned, the row lists under its state again")
+    }
+
+    /**
+     * INF-16624: on run 51136300494 the tablet's stage drew frames of over 700 ms as a row's long press went down, the app
+     * read the press's lift before its long press timer ran and the row's moves never showed. The same order here: the
+     * app's main thread is busy for STALL_MS as the down arrives, and the moves still show.
+     */
+    private fun movesThroughABusyMoment(id: String) {
+        busyAsTheFingerGoesDown { openMoves(id) }
+        closeMoves()
+    }
+
+    /**
+     * Runs `press` with the app's main thread kept busy for STALL_MS when the first touch down reaches the activity's
+     * window, before the app reads it. Every touch on the window enters through its callback, so the stall sits there.
+     * A stall that starts only after the app read the down proves nothing: Android holds back the lift until the app has
+     * taken the moves sent before it, which it does at its next frame, after the long press timer has run.
+     */
+    private fun busyAsTheFingerGoesDown(press: () -> Unit) {
+        val window = requireNotNull(resumedActivity()) { "No resumed activity to keep busy" }.window
+        val original = window.callback
+        val downs = AtomicInteger()
+        val busy = object : Window.Callback by original {
+            override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+                if (event.actionMasked == MotionEvent.ACTION_DOWN && downs.getAndIncrement() == 0) SystemClock.sleep(STALL_MS)
+                return original.dispatchTouchEvent(event)
+            }
+        }
+        instrumentation.runOnMainSync { window.callback = busy }
+        try {
+            press()
+        } finally {
+            instrumentation.runOnMainSync { window.callback = original }
+        }
+        requireThat(downs.get() == 1, "The press went down ${downs.get()} times on the window kept busy")
     }
 
     /** A Done row, which the Mac's board offers no menu for, keeps Open record and pins from its long press. */
@@ -414,6 +454,12 @@ class TalkTasksJourney : TalkJourney() {
     companion object {
         /** Longer than the second between the record's own reads, so a hold spans one of them. */
         private const val RECORD_STILL_MS = 1_500L
+        /**
+         * Past the row's 400 ms long press timeout and UiAutomator's fixed lift 600 ms after its down, which the failing
+         * run's busy emulator stretched to 880 ms, and short of the 5 s Android gives an app to take a touch before it
+         * reports the app as not responding.
+         */
+        private const val STALL_MS = 2_000L
         private const val REFUSAL = "This task changed on your computer. Look at it again."
     }
 }

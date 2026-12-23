@@ -10,7 +10,9 @@ import type { TurnOrigin } from "./askCapture";
  * it ran; the captain's click on a first mate card, or the choice that
  * closed an answer task, names the card, the button's words and what they
  * wrote with it; a crewmate's report names its task, and the captain's words
- * it passes on with when he typed them (INF-3202). A script's click is not
+ * it passes on with when he typed them (INF-3202); a reviewer's verdict or
+ * a response a crewmate was asked for names the task that sent it, or the
+ * run an automation leads that task to. A script's click is not
  * the captain's; any other typed wake about a task offers the automation
  * run that task leads back to, and none when it leads to none or tells of
  * the captain's own Start. An automation run is named by its rule's id, and
@@ -76,6 +78,12 @@ export function turnOriginOf(
         refs: [facts.task.id, ...(key ? [key] : [])],
       };
     }
+    case "review-verdict":
+    case "review-unstated":
+    case "review-orphan":
+      return reporterOrigin(facts.task.id, keyOf, leadOf);
+    case "requested-response":
+      return reporterOrigin(facts.contributorTask, keyOf, leadOf);
     default: {
       // A notice about a task an automation leads to offers that automation's
       // run, so work filed while serving it stays the crew's (INF-7712 part
@@ -88,6 +96,26 @@ export function turnOriginOf(
       return { origin: lead, refs: [row.ref, ...(key ? [key] : []), ...runRefs(lead)] };
     }
   }
+}
+
+/**
+ * A crewmate's word that is not a typed report - a reviewer's verdict, a
+ * reviewer's report that states none, a response the first mate asked for -
+ * names the task that sent it by id and key, as a typed report does, so
+ * `origin` takes the reporting task (#2108). Where an automation leads to
+ * that task, it offers that run, as a notice about the task does, so work
+ * filed while serving it keeps the run (INF-7712 part 1).
+ */
+function reporterOrigin(
+  taskId: string,
+  keyOf: (taskId: string) => string | undefined,
+  leadOf: (taskId: string) => AutomationOrigin | undefined,
+): TurnOrigin {
+  const key = keyOf(taskId);
+  const refs = [taskId, ...(key ? [key] : [])];
+  const lead = leadOf(taskId);
+  if (lead) return { origin: lead, refs: [...refs, ...runRefs(lead)] };
+  return { origin: { kind: "report", taskId }, refs };
 }
 
 function runRefs(run: AutomationOrigin): string[] {

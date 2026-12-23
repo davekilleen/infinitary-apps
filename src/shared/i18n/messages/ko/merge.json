@@ -24,6 +24,7 @@
   "mergeHeldOther": "이 카드가 올라온 뒤 다른 끌어오기 요청이 이 작업의 현재 변경이 됐어요. 카드가 그것을 보여 주면 병합이 다시 생겨요.",
   "mergeHeldPushed": "이 카드가 올라온 뒤 더 새로운 버전이 푸시됐어요. 카드가 새 버전을 보여 주면 병합이 다시 생겨요.",
   "mergeHeldUnpushed": "이 작업의 브랜치에 푸시되지 않은 새 커밋이 있어요. 선원이 그 커밋을 푸시하고 이 카드를 다시 보여 주면 병합이 다시 생겨요.",
+  "mergeLocalConflict": "병합할 수 없어요. {branch}의 최신 작업과 충돌해요({files}). 선원이 변경 사항을 최신 상태로 맞추고 있어요.",
   "mergeReadingAllLow": "지침은 모든 위험이 낮음일 때만 변경을 병합합니다.",
   "mergeReadingAskAnyHigh": "지침에 따라 위험이 하나라도 높음인 변경은 직접 결정합니다.",
   "mergeReadingAskHigh": "지침에 따라 {dimension}이(가) 높음인 변경은 직접 결정합니다.",
@@ -55,5 +56,10 @@
   "mergeSentForReviewUnnamed": "{place}에서 {change}의 검토를 요청했어요.",
   "mergeSetByFirstMate": "일등항해사가 이 작업에 맞춰 정했어요.",
   "mergeSetInProject": "이 프로젝트의 설정에서 정했어요.",
+  "mergeStartHoldChanged": "이 작업이 시작된 뒤 지침 {id}이 바뀌거나 폐기되어 이 병합은 직접 확인을 요청합니다.",
+  "mergeStartHoldRisk": "이 변경의 위험도 등급이 지침 {id}의 위험도 규칙을 충족하지 않아 이 병합은 직접 확인을 요청합니다.",
+  "mergeStartHoldUnread": "결정 모델이 지침 {id}의 위험도 기준을 분명히 읽지 못해 이 병합은 직접 확인을 요청합니다.",
+  "mergeStartSet": "이 작업이 시작될 때 지침 {id}에 따라 일등항해사가 정했어요.",
+  "mergeStartSetItem": "이 작업이 시작될 때 지침 {id}의 {item}번 항목에 따라 일등항해사가 정했어요.",
   "mergeWaitsForReview": "이 병합은 검토에 대한 답을 기다려요:"
 }

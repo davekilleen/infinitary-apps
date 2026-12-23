@@ -5,7 +5,9 @@ source:
   "#add-a-project":
     "c5bba8ab6df7d818"
   "#your-github-gitlab-or-bitbucket-sign-in":
-    "8b807317fe0ac828"
+    "bb876d3cdfb6c2ce"
+  "#several-accounts-on-one-host":
+    "706bd5f27a5ff0c5"
   "#several-repositories-in-one-project":
     "32a59e372a5d527f"
   "#move-a-repository-to-another-project":
@@ -17,7 +19,7 @@ source:
   "#focus-on-one-project":
     "063e21dd28f4633a"
   "#how-changes-reach-your-project":
-    "f56819a8637602a0"
+    "a36561fac41b0ed1"
   "#settings-from-a-projects-files":
     "082a97436fcc7e45"
   "#the-accounts-a-project-uses":
@@ -92,6 +94,14 @@ Seu login fica no computador onde seu imediato mora.
 
 Se um login parar de funcionar, um cartão pede que você faça login de novo.
 O trabalho que precisa dele espera até você fazer isso.
+
+### Várias contas em um host de código {#several-accounts-on-one-host}
+
+Você pode fazer login no GitHub, no GitLab, no GitHub Enterprise ou no Bitbucket com mais de uma conta, e cada projeto usa exatamente uma delas para tudo: clonar, fazer push, as solicitações de pull dele e o nome que os commits dele levam.
+Com duas ou mais contas em um host, **Adicionar projeto** tem uma escolha **Conta** que lista os projetos dessa conta, e a página de um projeto em **Ajustes → Projetos** tem uma configuração **Conta**.
+Um link colado, uma pasta adicionada ou um endereço alterado usa a conta que consegue abri-lo, ou, entre essas, a que consegue fazer push; quando isso deixa mais de uma, escolha uma em **Conta** e adicione de novo.
+Projetos que você adicionou antes da segunda conta mantêm a conta que usavam.
+Se a conta de um projeto sair ou perder o acesso, as tarefas dele esperam em um cartão que nomeia a conta e o computador, e nunca usam outra conta.
 
 Em **Configurações → Integrações**, pressione **Alterar** em **Commits como**, abaixo de um login no grupo de um computador, para definir o nome e o e-mail dos novos commits de tarefas nesse computador.
 Escolha **Usar as configurações do Git** para manter o padrão.
@@ -247,6 +257,7 @@ Se uma diretriz permitir a mudança, o aplicativo mescla a versão proposta e in
 Se você pediu para decidir, o cartão espera seu clique.
 Quando um reparo muda um trabalho que você já aprovou, como a correção de um lote parado refeita sobre um trabalho mais novo, o novo cartão de mesclagem é comparado às suas diretrizes da mesma forma, então uma correção que elas abrangem é mesclada sem o seu clique.
 Se nenhuma diretriz decidir, vale a configuração do projeto.
+Seu imediato também pode definir que uma tarefa seja mesclada sozinha ao começar, quando uma das suas diretrizes cita esse tipo de trabalho, como a correção de um lote parado; o cartão de mesclagem dela ainda espera o seu clique quando essa diretriz diz para perguntar sobre a mudança, as avaliações de risco dela não atendem essa diretriz ou o modelo de decisão não tem uma leitura clara dessa diretriz; depois que o cartão aparece, uma mudança posterior nessa diretriz não interrompe a mesclagem.
 Se você adicionar ou mudar uma diretriz enquanto uma mesclagem aprovada por uma delas ainda espera, o modelo lê de novo essa mesma versão: a mesclagem segue se uma diretriz ainda a permitir e, se não, espera por você, e a tarefa diz qual diretriz mudou.
 Desligue-o, e o trabalho que passa nas verificações pode ser mesclado sem perguntar a você.
 

@@ -1121,6 +1121,38 @@ describe("CardService", () => {
     expect(cards.cardRead(asked)?.place).toContain("put aside by the captain");
   });
 
+  // INF-15559's plan, part 2: "put aside on a waiting card saves it to
+  // arrive aside; bring forward on a card waiting for a merge or its
+  // author's answer moves nothing and says when it shows."
+  it("keeps a story note waiting for its merge through every move, saving how it arrives", () => {
+    const { tasks, make } = setup();
+    seedTask(tasks, { id: "t1", title: "Fix the meter", status: "idle" });
+    const cards = make(undefined, undefined, {
+      holdsUntilMerge: (card: Card) => isStoryNote(card),
+      mergedLine: () => undefined,
+    });
+    const note = cards.emitCrewmateCard(
+      "t1",
+      {
+        title: "The meter reads on time",
+        body: `${pendingMergeLine("project")}<p>The story.</p>`,
+        actions: [],
+        risk: STORY_RISK,
+      },
+      "m",
+    );
+    cards.closeOut({ kind: "crewmate", taskId: "t1" }, "idle");
+    const waiting = { place: "waiting", wait: { for: "merge" } };
+    expect(cards.place(note)).toEqual(waiting);
+
+    cards.setMinimized(note, true);
+    expect(cards.place(note)).toEqual(waiting);
+    expect(cards.get(note)?.minimized).toBe(true);
+    cards.showOpenCard(note);
+    expect(cards.place(note)).toEqual(waiting);
+    expect(cards.get(note)?.minimized).toBeUndefined();
+  });
+
   // INF-2533: a merge that keeps the task open has a result too. INF-2678:
   // the held note shows once its receipt says merged and the settle that
   // merged it has ended, with no writer of its own. A record change alone

@@ -1284,6 +1284,7 @@ export class FirstmateAgent {
       holdsWords: (askId) => this.holdsWords(askId),
       unreadSteers: () => this.unreadSteers(),
       besideSources: () => this.besideSources(),
+      heldSources: () => ({ messages: this.heldMessages(), reads: this.turn.sourcesRead }),
       authority: () => this.authority(),
       replyEmote: (emote) => this.replyEmote(emote),
       sessionFile: () => this.sessionFile(),

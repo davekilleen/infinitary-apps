@@ -154,7 +154,9 @@ export function heldWake(
 /**
  * Queues the one wake asking the first mate to undo what the message
  * caused, once per message. The replacement is the newer message whose
- * `correction_of` names it.
+ * `correction_of` names it. A call's spoken request that finished the
+ * message shows in its place (docs/live-voice.md, "The bridge"), so when
+ * nothing came of the message no turn runs to say there was nothing to undo.
  */
 export function queueTakenBackWake(
   tasks: TaskService,
@@ -164,6 +166,7 @@ export function queueTakenBackWake(
   const replacement = tasks.capture.replacementOf(askId);
   const found = facts(tasks, askId, replacement?.text);
   if (!found) return null;
+  if (replacement?.spoken && found.caused.length === 0) return null;
   return inbox.enqueueCaptainOnce(FIRSTMATE_RECIPIENT, takenBackWake(found), TAKEN_BACK_REF);
 }
 
@@ -217,12 +220,15 @@ export class TakeBacks {
 
   /**
    * The message a new one replaces, when it may: the newest and not taken
-   * back. No window applies, since the mark was shown while the draft was open.
+   * back. A view's replacement keeps no window, since the mark was shown
+   * while the draft was open; a call's spoken one shows no draft, so the
+   * window holds for it.
    */
-  replaces(turn: string | { replaces?: string }): string | undefined {
-    const askId = typeof turn === "string" ? undefined : turn.replaces;
-    if (!askId || takeBackRefusal(this.host.tasks, askId, this.host.now(), false)) return undefined;
-    return askId;
+  replaces(turn: string | { replaces?: string; spoken?: true }): string | undefined {
+    if (typeof turn === "string" || !turn.replaces) return undefined;
+    const window = turn.spoken === true;
+    if (takeBackRefusal(this.host.tasks, turn.replaces, this.host.now(), window)) return undefined;
+    return turn.replaces;
   }
 
   /** After the replacement opened, taking `askId` back in the same write. */

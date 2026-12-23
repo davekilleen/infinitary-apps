@@ -1,9 +1,11 @@
 import { WebSocket } from "ws";
 import {
-  cardChangedNote,
   cardInstructions,
   earlierResultNote,
+  FINISHES_LAST,
+  openingCard,
   retoldInstructions,
+  silentCardNote,
 } from "../prompts/liveVoiceCall";
 import type { ProviderEvent, Reopened } from "./callTrace";
 
@@ -29,8 +31,12 @@ export type VoiceEvents = {
   heard(text: string, item?: string): void;
   /** Words the voice said. */
   said(text: string): void;
-  /** The voice asked for work: one request, in the captain's words. */
-  work(call: { id: string; request: string }): void;
+  /**
+   * The voice asked for work: one request, in the captain's words.
+   * `finishesLast` says it is the voice's last request with the captain's
+   * later words joined to it, so it takes that request's place.
+   */
+  work(call: { id: string; request: string; finishesLast?: true }): void;
   /**
    * The voice pressed a move on the card stack or an act on the card in
    * front (`VoiceSetup.tools`' press): `move` is the command's or act's id
@@ -46,7 +52,7 @@ export type VoiceEvents = {
    * provider ended it refusing what the session sent, as Gemini's
    * `GEMINI_REFUSED` close says.
    */
-  closed(how: VoiceClosed, detail?: string): void;
+  closed(how: VoiceClosed, detail?: VoiceClosedDetail): void;
   /** The provider's handle on the conversation so far, which a new session can resume from. */
   resumable?(handle: string): void;
   /** The provider will end the session soon, as Gemini's GoAway says. */
@@ -55,7 +61,7 @@ export type VoiceEvents = {
   taken?(item?: string): void;
   /**
    * An event from the provider, by its type and the audio times it names, for
-   * the call-start trace; audio, transcript and argument deltas are left out.
+   * the call trace; audio, transcript and argument deltas are left out.
    */
   provider?(event: ProviderEvent): void;
   /** The speech detector's highest score in the next piece of the person's audio it read. */
@@ -66,6 +72,44 @@ export type VoiceEvents = {
 
 /** How a session ended (`VoiceEvents.closed`). */
 export type VoiceClosed = "provider-closed" | "provider-refused" | "failed";
+
+/**
+ * What a session's end said, as far as the session heard it, for the call's
+ * trace (`callTrace.ts`): the socket's close code and the provider's reason,
+ * the provider's message that ended it, or what failed.
+ */
+export type VoiceClosedDetail = {
+  /** The WebSocket close code; 1006 when the connection went with no close from the provider. */
+  code?: number;
+  /** The provider's words in its close frame. */
+  reason?: string;
+  /** The provider's message that ended the session, by its type, such as GPT-Live's `session.closed`. */
+  type?: string;
+  /** What failed, with what caused it (`failureOf`). */
+  error?: string;
+};
+
+/** A socket's close as a session's end names it, from ws's `close` event. */
+export function socketClosed(code: unknown, reason: unknown): VoiceClosedDetail {
+  const words = Buffer.isBuffer(reason) ? reason.toString("utf8") : "";
+  return { ...(typeof code === "number" ? { code } : {}), ...(words ? { reason: words } : {}) };
+}
+
+/**
+ * What an error says, with what caused it: a session that could not open
+ * throws `NoVoice`, whose cause holds the provider's own answer, such as
+ * `Unexpected server response: 429`.
+ */
+export function failureOf(error: unknown): string {
+  const words: string[] = [];
+  let at = error;
+  // A cause chain may loop back on itself.
+  for (let depth = 0; at instanceof Error && depth < 4; depth += 1) {
+    if (at.message) words.push(at.message);
+    at = at.cause;
+  }
+  return words.join(": ");
+}
 
 /** One side's words on the call, as a new session is told them. */
 export type Said = { role: "USER" | "ASSISTANT"; text: string };
@@ -124,19 +168,35 @@ export type VoicePressArgs = {
 const PRESS_ARGS = ["card", "question", "value", "words", "button", "version"] as const;
 
 /**
- * One tool a voice may call. `work` takes the captain's `request`; `press`
- * takes a `move` and, for Go to a card, the `card`'s title words, or an act on
- * the card in front and what it names. Each
- * argument is a string; `options` lists the only values it takes.
+ * One tool a voice may call. `work` takes the captain's `request` and the
+ * `finishes_last` flag; `press` takes a `move` and, for Go to a card, the
+ * `card`'s title words, or an act on the card in front and what it names.
+ * Each argument is a string, or true or false when it is a `flag`; `options`
+ * lists the only values it takes.
  */
 export type VoiceTool = {
   kind: "work" | "press";
   name: string;
   description: string;
   parameters: Readonly<
-    Record<string, { description: string; options?: readonly string[]; optional?: true }>
+    Record<
+      string,
+      { description: string; options?: readonly string[]; optional?: true; flag?: true }
+    >
   >;
 };
+
+/** A work call's typed fields; a flag sent as anything but `true` is no flag. */
+export function workCall(
+  id: string,
+  args: { request?: unknown; [FINISHES_LAST]?: unknown } | undefined,
+): { id: string; request: string; finishesLast?: true } {
+  return {
+    id,
+    request: typeof args?.request === "string" ? args.request : "",
+    ...(args?.[FINISHES_LAST] === true ? { finishesLast: true as const } : {}),
+  };
+}
 
 /**
  * A tool's arguments as a JSON schema. Gemini names the types in capitals
@@ -146,7 +206,7 @@ export function toolParameters(tool: VoiceTool, capitals = false): Record<string
   const properties: Record<string, unknown> = {};
   for (const [name, parameter] of Object.entries(tool.parameters))
     properties[name] = {
-      type: capitals ? "STRING" : "string",
+      type: parameter.flag ? (capitals ? "BOOLEAN" : "boolean") : capitals ? "STRING" : "string",
       description: parameter.description,
       ...(parameter.options ? { enum: [...parameter.options] } : {}),
     };
@@ -192,7 +252,7 @@ export function toolCalled(
       } else args[key] = given;
     }
     events.press({ id: call.id, move: text("move"), ...args });
-  } else events.work({ id: call.id, request: text("request") });
+  } else events.work(workCall(call.id, call.args));
 }
 
 /** What a session opens with: the instructions and tools, or `marking` alone. */
@@ -411,6 +471,7 @@ export async function openRealtimeVoice(input: {
   carry?: Carry;
 }): Promise<VoiceSession> {
   const { socket, dialect, carry } = input;
+  const opening = openingCard(Boolean(carry));
   const retold = carry && !carry.resume ? recentTurns(carry.said, RETOLD_BYTES) : [];
   const instructions =
     dialect.retell === "instructions"
@@ -553,15 +614,15 @@ export async function openRealtimeVoice(input: {
       }
     }
   });
-  socket.on("close", () => {
+  socket.on("close", (code: number, reason: Buffer) => {
     if (closed) return;
     closed = true;
-    input.events.closed("provider-closed");
+    input.events.closed("provider-closed", socketClosed(code, reason));
   });
   socket.on("error", (error: Error) => {
     if (closed) return;
     closed = true;
-    input.events.closed("failed", error.message);
+    input.events.closed("failed", { error: error.message });
   });
   return {
     sendAudio(pcm) {
@@ -571,7 +632,7 @@ export async function openRealtimeVoice(input: {
     },
     setCard(note) {
       // Grok reads no conversation item as context, so the card rides the instructions.
-      send(update(dialect.later(tools), cardInstructions(instructions, note)));
+      send(update(dialect.later(tools), cardInstructions(instructions, note, opening())));
     },
     sendResult(id, result, speak) {
       ask(
@@ -655,6 +716,7 @@ export async function openGeminiVoice(input: {
   carry?: Carry;
 }): Promise<VoiceSession> {
   const { carry } = input;
+  const opening = openingCard(Boolean(carry));
   const instructions = carry
     ? cardInstructions(
         carry.resume
@@ -764,15 +826,18 @@ export async function openGeminiVoice(input: {
       });
     }
   });
-  socket.on("close", (code: number) => {
+  socket.on("close", (code: number, reason: Buffer) => {
     if (closed) return;
     closed = true;
-    input.events.closed(code === GEMINI_REFUSED ? "provider-refused" : "provider-closed");
+    input.events.closed(
+      code === GEMINI_REFUSED ? "provider-refused" : "provider-closed",
+      socketClosed(code, reason),
+    );
   });
   socket.on("error", (error: Error) => {
     if (closed) return;
     closed = true;
-    input.events.closed("failed", error.message);
+    input.events.closed("failed", { error: error.message });
   });
   return {
     sendAudio(pcm) {
@@ -791,7 +856,7 @@ export async function openGeminiVoice(input: {
               role: "user",
               parts: [
                 {
-                  text: cardChangedNote(note),
+                  text: silentCardNote(note, opening()),
                 },
               ],
             },

@@ -222,6 +222,7 @@ export class SecretUsesThere implements SecretsCommand {
       const copies = answer.check.inPlace ? [] : copiedSlots(facts);
       return {
         decision: answer.check.decision,
+        ...(answer.check.allowedBy ? { allowedBy: answer.check.allowedBy } : {}),
         program: facts.executable.path,
         ...(facts.interpreter ? { interpreter: facts.interpreter.path } : {}),
         files: facts.inputs.map((file) => file.path),
@@ -258,9 +259,10 @@ export class SecretUsesThere implements SecretsCommand {
       const first = await known.receipt;
       const receipt = this.receiptsSeen.get(first.request);
       if (!receipt) return first;
+      const told = first.allowedBy ? { allowedBy: first.allowedBy } : {};
       return first.privateCopy && !this.ended(receipt)
-        ? { ...receipt, privateCopy: true }
-        : { ...receipt };
+        ? { ...receipt, privateCopy: true, ...told }
+        : { ...receipt, ...told };
     }
     const asked = this.askHome(copied);
     this.intents.set(copied.id, { digest, receipt: asked });
@@ -317,9 +319,10 @@ export class SecretUsesThere implements SecretsCommand {
       request: input.id,
       state: "unavailable" as const,
     };
+    const told = "allowedBy" in answer && answer.allowedBy ? { allowedBy: answer.allowedBy } : {};
     if (this.ended(receipt) || this.running.has(receipt.request)) {
       await recipient.dispose().catch(() => undefined);
-      return receipt;
+      return { ...receipt, ...told };
     }
     let bound = recipient;
     const inPlace = "inPlace" in answer && answer.inPlace === true;
@@ -330,8 +333,8 @@ export class SecretUsesThere implements SecretsCommand {
     this.running.set(receipt.request, bound);
     void this.follow(receipt.request, bound, inPlace ? undefined : input);
     return !inPlace && runsFromPrivateCopy(recipient.facts)
-      ? { ...receipt, privateCopy: true }
-      : receipt;
+      ? { ...receipt, privateCopy: true, ...told }
+      : { ...receipt, ...told };
   }
 
   private checkedAgain(recipient: PreparedRecipient): { checkedAgain?: string[] } {

@@ -22,6 +22,7 @@ import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 import com.getinfinitary.app.MainActivity
 import com.getinfinitary.app.R
+import com.getinfinitary.kit.EmulatorDialog
 import com.getinfinitary.kit.PhoneMessages as Words
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -129,7 +130,7 @@ class PlayListingCapture {
         if (body != null) {
             assertTrue("The sample card body is visible: $name", device.wait(Until.hasObject(By.text(body)), 15_000))
             // Accessibility can see the text before Compose applies the height reported by the WebView.
-            val layout = compose.onNode(hasTestTag("card-body-laid-out") and hasAnyAncestor(hasTestTag(tag)), useUnmergedTree = true)
+            val layout = compose.onNode(hasTestTag(tag) and hasAnyAncestor(hasTestTag("frame-drawn")), useUnmergedTree = true)
             compose.waitUntil(15_000) { layout.isDisplayed() }
         }
         instrumentation.uiAutomation.waitForIdle(250, 5_000)
@@ -157,9 +158,8 @@ class PlayListingCapture {
         var clearedShade = false
         try {
             compose.waitUntil(15_000) {
-                // Only recover the hosted emulator's system and launcher dialogs, never an ANR from the app being photographed.
-                val waiting = device.findObject(By.res("android", "aerr_wait"))
-                if (waiting == null) {
+                // Android's crash and ANR dialogs both have Close app; only the hosted emulator's own are passed, never the app's.
+                if (!device.hasObject(By.res("android", "aerr_close"))) {
                     val foreground = device.currentPackageName
                     if (!clearedShade && foreground == "com.android.systemui" &&
                         focusedWindows().any { it.trimEnd().endsWith(" NotificationShade}") }
@@ -171,19 +171,11 @@ class PlayListingCapture {
                     }
                     return@waitUntil foreground == app
                 }
-                val focus = focusedWindows()
-                val dialogs = focus.mapNotNull { window ->
-                    window.substringAfter(" Application Not Responding: ", "").trimEnd().removeSuffix("}").ifEmpty { null }
-                }
-                if (dialogs.isEmpty()) return@waitUntil false
-                val emulatorProcesses = setOf("com.android.systemui", "com.google.android.apps.nexuslauncher")
-                check(dialogs.size == 1 && dialogs.single() in emulatorProcesses) {
-                    "An unexpected ANR dialog is in front: $focus"
-                }
+                val dialog = EmulatorDialog.inFront(focusedWindows()) ?: return@waitUntil false
                 // An emulator process can recover while Android is reporting the window that owns its dialog.
                 try {
-                    waiting.click()
-                    println("Dismissed the hosted emulator's ${dialogs.single()} dialog before capture")
+                    device.findObject(By.res("android", dialog.button))?.click() ?: return@waitUntil false
+                    println("Dismissed the hosted emulator's ${dialog.process} dialog before capture")
                 } catch (_: StaleObjectException) {
                     return@waitUntil false
                 }

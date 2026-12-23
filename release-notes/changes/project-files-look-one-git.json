@@ -1,0 +1,17 @@
+{
+  "entries": [
+    {
+      "id": "project-files-look-one-git",
+      "kind": "improvement",
+      "area": "projects",
+      "title": "Fewer git reads each minute when you have many projects",
+      "body": "Each minute the app checks every project for changed project files. It used to read each project's default branch with five or more git commands even when nothing had changed, and on Linux, where each one briefly holds the app, a crewmate starting during that check could wait many seconds. Now an unchanged project takes one git command, and the branch is read in full only after it moves.",
+      "noPicture": "Nothing on screen changes; the app does less work each minute, which a still picture cannot show.",
+      "noDocsSite": "No docs site page describes how the app checks your projects for changed project files.",
+      "provenance": {
+        "origin": "change"
+      }
+    }
+  ],
+  "exclusions": []
+}

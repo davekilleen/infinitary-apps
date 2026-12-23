@@ -1,0 +1,8 @@
+{
+  "exclusions": [
+    {
+      "id": "intake-replay-list-seeds-outside",
+      "reason": "Developer-only evaluation tooling: the outside intake replay's list seat now copies the module its list script imports, so the replay runs again; nothing in the app changes."
+    }
+  ]
+}

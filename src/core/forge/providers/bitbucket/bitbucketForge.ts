@@ -17,7 +17,6 @@ import {
   type ForgeChecks,
   ForgeError,
   type ForgeLocation,
-  ForgeMergeUnconfirmed,
   type ForgePull,
   type ForgePullOptions,
   type ForgeReadiness,
@@ -26,6 +25,7 @@ import {
   isSignInForgeFailure,
   type MergeAnswer,
   SEND_DRAFT_OPERATION,
+  unconfirmedMerge,
   type WhichChange,
   whichOf,
 } from "../../forge";
@@ -523,7 +523,7 @@ export class BitbucketForge implements Forge {
         (caught instanceof ForgeError && caught.failure !== "transient")
       )
         throw caught;
-      throw new ForgeMergeUnconfirmed(
+      return unconfirmedMerge(
         // i18n-exempt: served to the crewmate in the merge answer, stays English
         `${this.place} was asked to merge #${id} and its answer could not be read; nothing is sent again until a read shows how it ended.`,
       );
@@ -538,7 +538,7 @@ export class BitbucketForge implements Forge {
     // known, which only a later read of the pull request settles; nothing
     // is sent again.
     const unknown = (why: string) =>
-      new ForgeMergeUnconfirmed(
+      unconfirmedMerge(
         // i18n-exempt: served to the crewmate in the merge answer, stays English
         `${this.place} was asked to merge #${id} and ${why}; nothing is sent again until a read shows how it ended.`,
         task,
@@ -560,13 +560,13 @@ export class BitbucketForge implements Forge {
       }
     } catch {
       // i18n-exempt: served to the crewmate in the merge answer, stays English
-      throw unknown("its answer could not be read");
+      return unknown("its answer could not be read");
     }
     if (queued) return { queued: true };
     // i18n-exempt: served to the crewmate in the merge answer, stays English
-    if (merged.state !== "MERGED") throw unknown("has not finished it");
+    if (merged.state !== "MERGED") return unknown("has not finished it");
     // i18n-exempt: served to the crewmate in the merge answer, stays English
-    if (!mergedHead) throw unknown("did not name the version it merged");
+    if (!mergedHead) return unknown("did not name the version it merged");
     return { ...(sha ? { sha } : {}), mergedHead };
   }
 

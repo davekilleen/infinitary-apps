@@ -16,6 +16,7 @@ import {
 } from "../scripts/affected-phone";
 import { legacyJobName } from "../scripts/ci-job-names.mjs";
 import { AFFECTED_REQUEST_TITLE } from "../scripts/phone-last-pass";
+import { WHOLE_REQUEST_TITLES } from "../scripts/phone-repeat-request";
 import { PHONE_DEVICES, PHONE_PART_TIMES, PHONE_PARTS } from "../scripts/phone-test-plan";
 import { workflowString, workflowValue } from "./helpers/releaseWorkflows";
 
@@ -1122,10 +1123,12 @@ describe("a phone request's last pass", () => {
     expect(title({ affected: true, last_pass: "9f74931a814210031e75483074bfb30113b22f1d" })).toBe(
       AFFECTED_REQUEST_TITLE,
     );
+    // A request of no named parts on one device, or of every part, takes the whole-request title the tmp/ branch
+    // repeat guard reads (tests/phone-repeat-request.test.ts).
+    for (const inputs of [{ affected: false }, { affected: true, device: "ipad" }] as Plain[])
+      expect(title(inputs), JSON.stringify(inputs)).toBe(WHOLE_REQUEST_TITLES.phone[1]);
     for (const inputs of [
-      { affected: false },
       { affected: true, parts: "join-read" },
-      { affected: true, device: "ipad" },
       { affected: true, waits: true },
       { affected: true, tools: true },
     ] as Plain[])

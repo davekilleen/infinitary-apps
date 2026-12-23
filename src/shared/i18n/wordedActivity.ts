@@ -1,42 +1,83 @@
+import { wordedChangeSpan } from "../changeSpan.ts";
 import type { TaskActivityLine, TaskDetail } from "../tasks.ts";
 import type { TimelineReading } from "../timeline.ts";
-import { englishOf, wordedLine } from "./said.ts";
+import { timelineActorWords, timelineSummaryLine } from "../timelineWords.ts";
+import { englishOf, wordedLine, wordSaid } from "./said.ts";
 
 /**
  * A record's Activity with each line the app saved as a fact worded now, in
  * the process's language (docs/i18n.md, "Saved facts"), the timeline reading
- * of each such line's event with it, and each reading that opens with the
- * app's own words (`textSaid`); a panel reads the words.
+ * of each such line's event with it, and each reading's own words of the
+ * app's: who recorded it, its summary (`summarySaid`), the opening of its
+ * text (`textSaid`) and an offer's choices closing it (`choicesSaid`); a
+ * panel reads the words.
  */
 export function wordedActivity(detail: TaskDetail): TaskDetail {
   const lines = wordedLines(detail);
-  if (!lines.timeline?.some((reading) => reading.textSaid)) return lines;
+  if (!lines.timeline) return lines;
   return { ...lines, timeline: lines.timeline.map(wordedReading) };
 }
 
 /**
- * A reading whose text opens with `textSaid`'s English, such as a card's
- * ending, with that opening worded now and the rest, such as the card's
- * author's note, kept as written. A reading whose text does not open with
- * that English, as from a home whose catalog words it otherwise, keeps it.
+ * A reading in the process's language: who recorded it, from its entry's
+ * typed actor; its summary, from the fact it was worded from, cut to one line
+ * as the home cuts it; and a text that opens with `textSaid`'s English, such
+ * as a card's ending, with that opening worded and the rest, such as the
+ * card's author's note, kept as written; and each choice line closing an
+ * offer's text whose fact (`choicesSaid`) has that line's English. A text
+ * that does not open with that English, as from a home whose catalog words
+ * it otherwise, stays as it is; so do a choice line that is not its fact's
+ * English and a summary whose fact this catalog cannot word. The entry agents
+ * read keeps its English; only this reading changes.
  */
-function wordedReading({ textSaid, ...reading }: TimelineReading): TimelineReading {
-  if (!textSaid || reading.text === null) return reading;
-  const english = englishOf(textSaid);
-  if (!english || !reading.text.startsWith(english)) return reading;
-  const worded = wordedLine({ text: english, said: textSaid });
-  return { ...reading, text: worded + reading.text.slice(english.length) };
+function wordedReading({
+  summarySaid,
+  textSaid,
+  choicesSaid,
+  ...reading
+}: TimelineReading): TimelineReading {
+  const summary = summarySaid && wordSaid(summarySaid);
+  return {
+    ...reading,
+    entry:
+      summary === undefined
+        ? reading.entry
+        : { ...reading.entry, summary: timelineSummaryLine(summary) },
+    actorLabel: timelineActorWords(reading.entry.actor),
+    text: wordedChoices(wordedText(reading.text, textSaid), choicesSaid),
+  };
+}
+
+function wordedChoices(text: string | null, said: TimelineReading["choicesSaid"]): string | null {
+  if (!said?.length || text === null) return text;
+  const lines = text.split("\n");
+  const from = lines.length - said.length;
+  if (from < 0) return text;
+  for (const [at, fact] of said.entries()) {
+    const line = lines[from + at];
+    if (fact && line !== undefined && englishOf(fact) === line)
+      lines[from + at] = wordedLine({ text: line, said: fact });
+  }
+  return lines.join("\n");
+}
+
+function wordedText(text: string | null, said: TimelineReading["textSaid"]): string | null {
+  if (!said || text === null) return text;
+  const english = englishOf(said);
+  if (!english || !text.startsWith(english)) return text;
+  return wordedLine({ text: english, said }) + text.slice(english.length);
 }
 
 function wordedLines(detail: TaskDetail): TaskDetail {
   // Each worded line's English, by its event, so the timeline reading the
   // record draws for that event shows the same words (`entry.summary`).
   const english = new Map<number, { from: string; to: string }>();
-  const worded = <L extends TaskActivityLine>({ said, ...line }: L) => {
-    if (!said) return line as L;
+  const worded = <L extends TaskActivityLine>({ said, change, ...line }: L) => {
+    if (!said) return { ...line, ...(change ? { change } : {}) } as L;
     const text = wordedLine({ text: line.text, said });
     english.set(line.id, { from: line.text, to: text });
-    return { ...line, text } as L;
+    const moved = change && wordedChangeSpan(line.text, text, change);
+    return { ...line, text, ...(moved ? { change: moved } : {}) } as L;
   };
   if (!detail.activityLog.some((row) => row.said || row.folded?.some((line) => line.said)))
     return detail;

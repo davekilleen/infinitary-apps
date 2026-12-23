@@ -385,6 +385,44 @@ export async function phoneSwipeCommand(core: Core, route: string): Promise<unkn
   }
   if (route === "POST swipe-held-arrival") return raiseHeldDeckArrival(core);
   if (route === "POST swipe-held-change") return changeHeldDeckFirst(core);
+  if (route === "POST swipe-discard-fixture") {
+    await clearPhoneCards(core);
+    const task = seedTask(core.services.tasks, {
+      id: "buoy-chart",
+      title: "Mark the buoy on the chart",
+      status: "idle",
+    });
+    const cards = core.services.supervisor.cards;
+    const title = "The chart shows the buoy";
+    const id = cards.emitCrewmateCard(
+      task.id,
+      {
+        id: "buoy-merge",
+        title,
+        body: "<p>The chart marks the test buoy outside the channel.</p>",
+        actions: [
+          {
+            id: "discard",
+            label: "Discard",
+            danger: true,
+            confirmDiscard: true,
+            effect: { kind: "settle", mode: "discard" },
+          },
+          {
+            id: "merge",
+            label: "Merge the branch",
+            default: true,
+            effect: { kind: "merge", after: "close" },
+          },
+        ],
+      },
+      task.title,
+    );
+    seededCardIds.set(core, new Map([["buoy-merge", id]]));
+    cards.closeOut({ kind: "crewmate", taskId: task.id }, "idle");
+    cards.flushBroadcast();
+    return { title };
+  }
   if (route === "POST swipe-plan-fixture") return await seedSwipePlanFixture(core);
   if (route === "POST swipe-stopped-note-fixture") return await seedSwipeStoppedNoteFixture(core);
   if (route === "GET swipe-plan-critique") return swipePlanCritique(core);

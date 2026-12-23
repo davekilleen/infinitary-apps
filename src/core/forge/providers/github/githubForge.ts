@@ -23,7 +23,6 @@ import {
   type ForgeComment,
   ForgeError,
   type ForgeLocation,
-  ForgeMergeUnconfirmed,
   ForgeMovedError,
   type ForgeProject,
   type ForgePull,
@@ -38,6 +37,7 @@ import {
   type MergeAnswer,
   SEND_DRAFT_OPERATION,
   type TeamQueueLeftovers,
+  unconfirmedMerge,
   type WhichChange,
   whichOf,
 } from "../../forge";
@@ -48,7 +48,7 @@ import { CODEOWNERS_PATHS, codeOwnersFor, parseCodeOwners } from "./codeOwners";
 import { readCommitFiles, readOwnComments, readPullComments } from "./comments";
 import { GitHubContributions } from "./contributions";
 import { GitHubDownloads } from "./downloads";
-import { failureOf } from "./failures";
+import { failureOf, retryAfterAt } from "./failures";
 import { EXPLAINED_OPEN_REFUSALS, readOpenRefusalFacts } from "./openRefusal";
 import { checksReadRecord } from "./recordChecks";
 import { GitHubReleaseUploads, githubUploadOrigin } from "./releaseUploads";
@@ -70,6 +70,13 @@ export { githubUploadOrigin };
 export const GITHUB_API_URL = "https://api.github.com";
 /** GitHub's page size for a list read that names no `per_page`. */
 const GITHUB_DEFAULT_PER_PAGE = 30;
+/**
+ * GitHub's forward cursor. Its issue listing's next link names `after` with a
+ * `page` it ignores: INF-16131's read of `page=48&per_page=1` beside an
+ * `after` answered the issue right after that cursor. `before` stays a page
+ * placed by number, since notifications take it as a time beside `page`.
+ */
+const GITHUB_CURSOR_PARAMS = ["after"] as const;
 const API_VERSION = "2022-11-28";
 /** GitHub documents its asynchronous merge, the call every merge goes through, at this version. */
 const ASYNC_MERGE_API_VERSION = "2026-03-10";
@@ -160,6 +167,7 @@ type PullStateJson = PullJson & {
 };
 
 type AsyncMergeJson = {
+  unconfirmed?: MergeAnswer["unconfirmed"];
   status?: string;
   details?: { uuid?: string; message?: string; sha?: string };
 };
@@ -210,6 +218,7 @@ export class GitHubForge implements Forge {
     this.api = {
       place: this.place,
       defaultPerPage: GITHUB_DEFAULT_PER_PAGE,
+      cursorParams: GITHUB_CURSOR_PARAMS,
       route: (method, raw, bodyBytes) => parseApiRequest(method, raw, this.apiProject(), bodyBytes),
       nextPath: (link, from) => nextPagePath(link, this.base, this.apiProject(), from),
       call: (method, path, body) => this.apiCall(method, path, body),
@@ -370,6 +379,7 @@ export class GitHubForge implements Forge {
         html_url?: string;
         updated_at?: string;
         private?: boolean;
+        permissions?: { push?: boolean };
       };
       return {
         fullName: repo.full_name,
@@ -377,6 +387,7 @@ export class GitHubForge implements Forge {
         url: repo.html_url ?? null,
         updatedAt: repo.updated_at ?? null,
         private: repo.private === true,
+        ...(typeof repo.permissions?.push === "boolean" ? { canPush: repo.permissions.push } : {}),
       };
     } catch (caught) {
       if (caught instanceof ForgeError && caught.failure === "not-found") return null;
@@ -699,6 +710,7 @@ export class GitHubForge implements Forge {
             { ordinary: true },
           )
         : first;
+    if (reading?.unconfirmed) return { unconfirmed: reading.unconfirmed };
     if (reading?.status === "merged")
       return reading.details?.sha ? { sha: reading.details.sha } : {};
     if (reading?.status === "enqueued") return { queued: true };
@@ -713,7 +725,7 @@ export class GitHubForge implements Forge {
     // else and the merge is never sent again at this version. Its id is kept, so a later read
     // asks GitHub how it ended (`mergeTaskFailed`).
     const uuid = reading?.details?.uuid;
-    throw new ForgeMergeUnconfirmed(
+    return unconfirmedMerge(
       // i18n-exempt: served to the crewmate in the merge answer, stays English
       `${this.place} had not finished merging ${this.label(change)} when the app stopped reading`,
       uuid ? mergeTaskOf(number, uuid) : undefined,
@@ -722,7 +734,7 @@ export class GitHubForge implements Forge {
 
   /**
    * GitHub's word on a background merge it took and had not confirmed, read
-   * by the reference its unconfirmed merge kept (`ForgeMergeUnconfirmed.mergeTask`,
+   * by the reference its unconfirmed merge kept (`MergeAnswer.unconfirmed.mergeTask`,
    * `<N>/<id>`): its result's own words when it failed, as the merge would
    * have answered them had the result been read in time, so nothing went in.
    * Undefined while it runs and once it merged or went into the merge queue.
@@ -871,7 +883,7 @@ export class GitHubForge implements Forge {
           caught.failure === "transient" &&
           !(caught instanceof ForgeAllowanceSpent)
         )
-          throw new ForgeMergeUnconfirmed(
+          return unconfirmedMerge(
             // i18n-exempt: served to the crewmate in the merge answer, stays English
             `${this.place} took the merge and its result could not be read: ${caught.message}`,
             mergeTaskOf(number, uuid),
@@ -1275,6 +1287,7 @@ export class GitHubForge implements Forge {
       commit_title: change.squashSubject ?? change.title ?? "",
       commit_message: change.squashMessage ?? change.body ?? "",
     });
+    if (reading?.unconfirmed) return { status: "unknown", message: reading.unconfirmed.message };
     const message = reading?.details?.message ?? "";
     if (reading?.status === "merged") {
       return reading.details?.sha
@@ -1533,7 +1546,9 @@ export class GitHubForge implements Forge {
     }
     const remaining = response.headers.get("x-ratelimit-remaining");
     const reset = Number(response.headers.get("x-ratelimit-reset"));
-    const retryAfter = Number(response.headers.get("retry-after"));
+    const now = Date.now();
+    const retryAt = retryAfterAt(response.headers.get("retry-after"), now);
+    const retryAfter = retryAt === undefined ? 0 : Math.ceil((retryAt - now) / 1000);
     const answerOf = (body: string): ForgeApiResponse => ({
       status: response.status,
       requestId: response.headers.get("x-github-request-id"),
@@ -1545,7 +1560,7 @@ export class GitHubForge implements Forge {
               resetAt:
                 Number.isFinite(reset) && reset > 0 ? new Date(reset * 1000).toISOString() : null,
             },
-      retryAfterSeconds: Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : null,
+      retryAfterSeconds: retryAfter > 0 ? retryAfter : null,
       link: response.headers.get("link"),
       body,
     });

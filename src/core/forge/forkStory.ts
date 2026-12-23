@@ -3,8 +3,11 @@ import { changePageUrl } from "@shared/forgeKinds";
 import { isForkReview, type MergeReview } from "@shared/mergeReview";
 import {
   API_PER_PAGE_MAX,
+  API_RESPONSE_MAX_BYTES,
   type ApiDialect,
   apiDialectAt,
+  fromPlace,
+  heldFrom,
   OversizedAnswer,
   smallerPage,
 } from "./api";
@@ -87,19 +90,29 @@ export function forkStoryForge(
   };
   const comments = async (): Promise<Comment | undefined> => {
     let path: string | null = `${root}?per_page=${API_PER_PAGE_MAX}`;
+    // The comments at the front of `path`'s page that the last page already held.
+    let skip = 0;
     let found: Comment | undefined;
     while (path) {
       let response: Awaited<ReturnType<typeof call>>;
       try {
-        response = await call("GET", path);
+        response = fromPlace(await call("GET", path), skip);
       } catch (caught) {
         if (!(caught instanceof OversizedAnswer)) throw caught;
-        const smaller = smallerPage(path, caught, api.defaultPerPage);
+        const smaller = smallerPage(
+          path,
+          heldFrom(caught, skip),
+          api,
+          API_RESPONSE_MAX_BYTES,
+          skip,
+        );
         if ("refused" in smaller)
           throw new ForgeError("refused", `${caught.message} ${smaller.refused}`);
         path = api.route("GET", smaller.path).path;
+        skip = smaller.skip;
         continue;
       }
+      skip = 0;
       const rows: unknown = JSON.parse(response.body);
       if (!Array.isArray(rows))
         throw new ForgeError("refused", "The story comments could not be read.");

@@ -156,17 +156,35 @@ export async function collected(): Promise<{ kind: string; what: string }[]> {
   return (await answer.json()) as { kind: string; what: string }[];
 }
 
-/** Whether the page runs at a phone's width, where the notes are a sheet. */
+/** Whether the page runs at a phone's width, where the card shows its notes in its body's place. */
 export function phone(page: Page): boolean {
   return (page.viewportSize()?.width ?? 1280) < 760;
 }
 
-/** Opens the notes: beside the card on a desktop, a sheet from its tab on a phone. */
+/** The card: its head with Point at, its body, its notes once it has any, and the note box with the card's buttons. */
+export function card(page: Page): Locator {
+  return page.locator("article.card");
+}
+
+/**
+ * Shows the card's notes and gives the card: beside the card on a desktop, and on a phone in the body's place, by the
+ * head's switch. A card with no notes has nothing to show.
+ */
 export async function notes(page: Page): Promise<Locator> {
-  if (phone(page)) await page.locator(".tab").click();
-  const rail = page.locator(".rail");
-  await expect(rail).toBeVisible();
-  return rail;
+  const shown = card(page);
+  if (phone(page)) {
+    const switched = shown.getByRole("button", { name: /^Notes · / });
+    if ((await switched.getAttribute("aria-pressed")) !== "true") await switched.click();
+  }
+  await expect(shown.locator(".notes-column")).toBeVisible();
+  return shown;
+}
+
+/** Shows the card's body again: on a phone the head's switch turns the card back from its notes. */
+export async function body(page: Page): Promise<void> {
+  const switched = card(page).getByRole("button", { name: "Card", exact: true });
+  if (phone(page) && (await switched.isVisible())) await switched.click();
+  await expect(card(page).locator(".card-body")).toBeVisible();
 }
 
 /**

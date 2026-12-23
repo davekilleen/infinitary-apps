@@ -74,7 +74,7 @@ type Input = {
  * The Share panel's finished page (docs/card-links.md, "Sharing from a phone"): the copy the computer built, drawn as the
  * Mac's panel draws it, with no script of the card's own. Selected words go to native code, which hides them on a press.
  */
-type Preview = { title: string; html: string; theme: FrameTheme; colorTheme?: PhoneColorTheme; language?: string; textScale?: number };
+type Preview = { revision?: number; title: string; html: string; theme: FrameTheme; colorTheme?: PhoneColorTheme; language?: string; textScale?: number };
 /**
  * INF-5531 piece 2: the live reads and views the open card's crewmate declared, which its body's own script may
  * subscribe to through `inf.subscribe`, as on the Mac (docs/ui-plugins.md, "A card's reads"). Native code passes them
@@ -103,7 +103,7 @@ let frame: HTMLIFrameElement | undefined;
 let documentID: string | undefined;
 let input: Input;
 /** The Share panel's page is on screen instead of a card's body: the frame takes only its size and selected words. */
-let previewing = false;
+let previewRevision: number | undefined;
 /** The shared card's counts from its link, which the author's vote drawing draws once the frame names its questions. */
 let voteInput: CardLinkInput | undefined;
 // A host that rebuilds its accessibility (Android) has the vote drawing rebuild each row it drew, whose radio's name the
@@ -177,7 +177,7 @@ window.addEventListener("message", (event: MessageEvent) => {
   const parsed = frameMessageSchema.safeParse(event.data);
   if (!parsed.success) return;
   const message = parsed.data;
-  if (previewing) { previewHeard(message); return; }
+  if (previewRevision !== undefined) { previewHeard(message); return; }
   if (message.type === "ready") {
     if (documentID || !message.document) return;
     documentID = message.document;
@@ -346,7 +346,7 @@ function previewHeard(message: FrameMessage) {
   if (message.type === "resize") {
     if (message.width === 0 || !frame) return;
     frame.style.height = `${Math.max(48, Math.min(1_000_000, message.height))}px`;
-    if (message.initialized) void native({ type: "drawn", height: message.height }).catch(() => {});
+    if (message.initialized) void native({ type: "drawn", revision: previewRevision, height: message.height }).catch(() => {});
   } else if (message.type === "annotate" && message.target.span) {
     void native({ type: "preview-selection", text: message.target.excerpt.trim() }).catch(() => {});
     send({ type: "annotation", document: documentID, mode: false, queued: [] });
@@ -364,7 +364,7 @@ window.phoneCard = {
     const worded = app === undefined ? wordSaidBody(given.body) : { body: app, at: () => 0 };
     const value = worded.body === given.body ? given : { ...given, body: worded.body, ...(given.marks ? { marks: given.marks.map(worded.at) } : {}) };
     input = value;
-    previewing = false;
+    previewRevision = undefined;
     if (!value.votes) voteInput = undefined;
     scale = textScale(value.textScale);
     subscriptions.drop();
@@ -488,7 +488,7 @@ window.phoneCard = {
   stylesheet() { return cardStylesheet(); },
   async preview(value) {
     setCurrentLanguage(value.language ?? "en");
-    previewing = true;
+    previewRevision = value.revision ?? 0;
     documentID = undefined;
     voteInput = undefined;
     input = { body: "", theme: value.theme, fill: [], readOnly: true, actions: [], width: "regular" };

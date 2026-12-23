@@ -49,7 +49,9 @@ Anything else is a name or an id, and reaches a row only when exactly one row an
 ## Several accounts
 
 Every kind takes another connection for each account the person adds, so a second Notion workspace or Slack team is one more row with its own name, reference, rules, approvals and Automation rules (INF-14501's approved plan, part 1).
-A kind holds one connection only for a reason its binding declares (`IntegrationBinding.one`), with `until` naming the planned work that lets it take several: the inbox and the stand-in hold one for good, and GitHub until each account gets its own sign-in.
+A kind holds one connection only for a reason its binding declares (`IntegrationBinding.one`): the inbox and the stand-in hold one for good.
+GitHub and the other code hosts take one row per account signed in where projects live (`docs/forge.md`, "Several accounts on one host"): the host's first account keeps the fixed id, and each further one gets the fixed id with its sign-in's own suffix (`accountConnectionId`), so each account has its own rules, approvals and name, such as `GitHub (octo)`.
+The open changes list reads every account on a host and lists a change that two accounts both see once, by its address (`changes` in `src/core/forge/homeForges.ts`).
 Settings stops offering a kind that declares one once it is connected, and offers every other kind always.
 A new kind takes several accounts: `src/core/integrations/bindingAccounts.contract.test.ts` builds every registered binding and fails one that holds one connection without a reason, or keeps an identity without declaring one.
 
@@ -288,6 +290,7 @@ GitHub's row tells three events about GitHub Actions runs (`providers/githubRuns
 Each run event takes three filters: the repository as owner/name, which is required; the workflow, by its name, its file or its file without `.yml`, empty for every one; and the branch, empty for every one.
 A GitHub Enterprise row tells the same four events; GitLab's tells none.
 A rule on a run event looks every two minutes through the app's GitHub sign-in (`GithubGatewayService.readForLook`), the host's own read on its tick as the run watch's is, so it spends no task's or the first mate's call allowance; a look that cannot read throws, and the rule keeps its place.
+A look GitHub refuses for its rate limit throws GitHub's wait (`ForgeAllowanceSpent`), which holds every rule on that sign-in (`docs/automation.md`, "When the host says to wait").
 A repository that moved or was renamed is read at its new address: GitHub answers the old one with a redirect to the repository by its number, which the gateway does not follow but names (`ForgeMovedError`), so the look reads that repository's current owner/name and lists its runs there, telling them under the new name.
 The binding keeps where each named repository moved while the app runs, so later looks read the new address at once; the rule keeps the name it was saved with.
 Its cursor is the moment it listens from: each look lists the repository's runs created since then, and the cursor moves to the oldest matching run still going, so a run is read again until it is told, or else to the newest run listed.

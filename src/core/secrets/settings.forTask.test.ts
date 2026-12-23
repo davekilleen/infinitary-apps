@@ -14,18 +14,21 @@ import { SECRET_REQUEST_LIFETIME_MS } from "./requests";
 import { SecretsSettings } from "./settings";
 
 // A `/bin/sh` script runs the real file behind /bin/sh (dash on Debian and
-// Ubuntu), and an allowance names the program that runs.
+// Ubuntu), and Settings names the program whose card granted an allowance.
 const SH = basename(realpathSync("/bin/sh"));
+// Another real program than /bin/sh on macOS and on Debian and Ubuntu.
+const BASH = "/bin/bash";
 
 // Intent: INF-7339's approved plan, piece 4, with the captain's answers: a
 // Secrets ask waits for the captain instead of ending after five minutes; a
 // new ask from the same task for the same secret revises the waiting card in
-// place; Allow for this task lets one program use one secret for that task
-// with any arguments or script, held in memory until the task closes, the app
+// place; Allow for this task, held in memory until the task closes, the app
 // restarts, the secret is replaced or the person ends it in Settings, never
-// for a secret set to ask every time, and runs the script in place so its
-// imports work. Custody and confirmation are disposable stand-ins; every
-// program is a real one this computer runs.
+// for a secret set to ask every time, runs the script in place so its
+// imports work. Since INF-15946's approved plan, part 2, which the captain
+// asked for, it lets any program in that task use the secrets it allowed,
+// not only the program that first ran. Custody and confirmation are
+// disposable stand-ins; every program is a real one this computer runs.
 
 type Raised = Omit<Card, "author" | "priority" | "status" | "createdAt">;
 
@@ -166,14 +169,14 @@ function run(
   w: Awaited<ReturnType<typeof work>>,
   id: string,
   argv: string[],
-  options: { task?: string; ref?: string } = {},
+  options: { task?: string; ref?: string; env?: Record<string, string> } = {},
 ) {
   return f.settings.commandFor({ task: options.task ?? TASK }).inject({
     id,
     reason: "Upload the signed build for review",
     cwd: w.cwd,
     argv,
-    env: { KEY: options.ref ?? "release-key" },
+    env: options.env ?? { KEY: options.ref ?? "release-key" },
   });
 }
 
@@ -276,7 +279,7 @@ describe("a Secrets ask that waits for the captain", () => {
 });
 
 describe("Allow for this task", () => {
-  it("lets the same program use the secret again in that task with other arguments or another script, in place", async () => {
+  it("lets any program use the secret again in that task, with other arguments, another script or another program, in place", async () => {
     const f = fixture();
     await f.put("release-key");
     const w = await work();
@@ -289,15 +292,51 @@ describe("Allow for this task", () => {
     const again = await run(f, w, "check", ["/bin/sh", w.script("check.sh"), "--other", "args"]);
     await f.settled(again.request);
     expect(await f.state(again.request)).toBe("completed");
+    expect(basename(realpathSync(BASH))).not.toBe(SH);
+    const other = await run(f, w, "bash", [BASH, w.script("check.sh"), "--bash"]);
+    await f.settled(other.request);
+    expect(await f.state(other.request)).toBe("completed");
     expect(f.cards).toHaveLength(cards);
     expect(f.confirms()).toBe(1);
     // Each script found the file beside it, so each ran where it is.
-    expect(await w.ran()).toEqual(["--beta", "--other args"]);
+    expect(await w.ran()).toEqual(["--beta", "--other args", "--bash"]);
     const history = (await f.settings.view()).history;
     expect(history.find((item) => item.request === again.request)?.forTask).toBe(true);
+    expect(history.find((item) => item.request === other.request)?.forTask).toBe(true);
     expect((await f.settings.view()).allowances).toMatchObject([
       { program: SH, secrets: ["release-key"], task: "Upload the release build" },
     ]);
+  });
+
+  // INF-15946 part 2: each run still passes every saved rule first, so a rule
+  // saved after the press wins over the task's allowance on this computer.
+  it("meets every saved rule first: an Ask saved later raises a card, a Never refuses", async () => {
+    for (const effect of ["ask", "never"] as const) {
+      const f = fixture();
+      await f.put("release-key");
+      const w = await work();
+      const first = await run(f, w, "upload", ["/bin/sh", w.script("upload.sh"), "--beta"]);
+      await f.click(SECRETS_WORDS.task);
+      await f.settled(first.request);
+      const owner = await f.settings.ready();
+      if (!owner) throw new Error("Secrets did not open.");
+      const proposal = owner.protected.proposeAuthority({
+        rules: [{ id: `${effect}-release`, effect, secret: "release-key" }],
+        devices: owner.protected.authority()?.devices ?? [],
+      });
+      if (!proposal) throw new Error("No proposal.");
+      const proof = await owner.protected.confirmAuthority(
+        proposal.digest,
+        SECRET_REQUEST_LIFETIME_MS * 10,
+        `Save the ${effect} rule`,
+      );
+      expect(await owner.protected.saveAuthority(proposal.authority, proof)).toBe("stored");
+      const cards = f.cards.length;
+      const after = await run(f, w, "after-rule", ["/bin/sh", w.script("check.sh"), "--after"]);
+      expect(after.state).toBe(effect === "ask" ? "waiting" : "denied");
+      expect(f.cards.length).toBe(effect === "ask" ? cards + 1 : cards);
+      expect(await w.ran()).toEqual(["--beta"]);
+    }
   });
 
   // Intent: INF-7917's approved plan, part 1, the captain's choice "Allow
@@ -334,11 +373,12 @@ describe("Allow for this task", () => {
     expect(await w.ran()).toEqual([""]);
   });
 
-  // Intent: the same plan's choice "native programs where they are" leaves
-  // the card's Always allow line as it was: a native program outside any
-  // project runs where it is, and its card still says "from any task".
+  // Intent: the same plan's choice "native programs where they are": a
+  // native program outside any project runs where it is, and its card still
+  // offers Always allow, whose line since INF-15946's plan, part 1, reaches
+  // any program from any task.
   it.runIf(process.platform !== "win32")(
-    "says from any task on the card of a native program outside a project",
+    "offers Always allow on the card of a native program outside a project",
     async () => {
       const f = fixture();
       await f.put("release-key");
@@ -350,7 +390,6 @@ describe("Allow for this task", () => {
       expect(asked.state).toBe("waiting");
       const body = f.cards.at(-1)?.body ?? "";
       expect(body).toContain(SECRET_APPROVAL_CARD_WORDS.always);
-      expect(body).not.toContain(SECRET_APPROVAL_CARD_WORDS.alwaysProject);
     },
   );
 
@@ -380,7 +419,7 @@ describe("Allow for this task", () => {
     expect(check).not.toHaveProperty("firstInPlace");
   });
 
-  it("asks again for another program, another secret or another task", async () => {
+  it("asks again for another secret or another task, but not for another program", async () => {
     const f = fixture();
     await f.put("release-key");
     await f.put("other-key");
@@ -390,7 +429,8 @@ describe("Allow for this task", () => {
       await run(f, w, "upload", ["/bin/sh", w.script("upload.sh")]).then(() => f.cards.at(-1)),
     );
     const program = await run(f, w, "env", ["/usr/bin/env", "true"]);
-    expect(program.state).toBe("waiting");
+    await f.settled(program.request);
+    expect(await f.state(program.request)).toBe("completed");
     const secret = await run(f, w, "other", ["/bin/sh", w.script("upload.sh")], {
       ref: "other-key",
     });
@@ -417,7 +457,47 @@ describe("Allow for this task", () => {
     expect(await check(["/bin/sh", w.script("check.sh")], OTHER)).toMatchObject({
       decision: "ask",
     });
-    expect(await check(["/usr/bin/env", "true"])).toMatchObject({ decision: "ask" });
+    expect(await check(["/usr/bin/env", "true"])).toMatchObject({
+      decision: "allow",
+      allowedBy: "task",
+    });
+  });
+
+  // Intent: INF-15946's approved plan, part 2: a run is covered when every
+  // secret it names is covered for its task, so a run using one of two
+  // allowed secrets runs too, one adding a secret the task was not allowed
+  // asks, and a replaced secret leaves the other one covered.
+  it("covers a run naming fewer of its secrets, asks for one naming another, and a replaced secret leaves the rest", async () => {
+    const f = fixture();
+    await f.put("release-key");
+    const saved = await f.put("other-key");
+    await f.put("third-key");
+    const w = await work();
+    const both = { KEY: "release-key", OTHER: "other-key" };
+    const first = await run(f, w, "both", ["/bin/sh", w.script("upload.sh"), "--both"], {
+      env: both,
+    });
+    await f.click(SECRETS_WORDS.task);
+    await f.settled(first.request);
+    const cards = f.cards.length;
+    const one = await run(f, w, "one", [BASH, w.script("check.sh"), "--one"]);
+    await f.settled(one.request);
+    expect(await f.state(one.request)).toBe("completed");
+    expect(f.cards).toHaveLength(cards);
+    const more = await run(f, w, "more", ["/bin/sh", w.script("upload.sh")], {
+      env: { KEY: "release-key", THIRD: "third-key" },
+    });
+    expect(more.state).toBe("waiting");
+    const entry = saved.entries.find((secret) => secret.ref === "other-key");
+    await f.put("other-key", entry?.version, entry?.revision);
+    const left = await run(f, w, "left", [BASH, w.script("check.sh"), "--left"]);
+    await f.settled(left.request);
+    expect(await f.state(left.request)).toBe("completed");
+    expect(
+      (await run(f, w, "replaced", ["/bin/sh", w.script("upload.sh")], { env: both })).state,
+    ).toBe("waiting");
+    expect(await w.ran()).toEqual(["--both", "--one", "--left"]);
+    expect(f.confirms()).toBe(1);
   });
 
   it("ends when its task closes, the app restarts, the secret is replaced or Settings ends it", async () => {

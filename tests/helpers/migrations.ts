@@ -186,8 +186,10 @@ export const REVERSE_MIGRATION_70 = `${REVERSE_MIGRATION_77}ALTER TABLE cards DR
 export const REVERSE_MIGRATION_69 = "ALTER TABLE cards DROP COLUMN risk_json;\n";
 /** Migration 67's card place, undone: the `cards` column. */
 export const REVERSE_MIGRATION_67 = "ALTER TABLE cards DROP COLUMN place;\n";
-/** What the quiet look reads (docs/saved-data-compatibility.md, "A request's cache lifetime and start"), undone first. */
-export const REVERSE_QUIET_LOOK_FACTS = `
+/** The decision question a ledger row answered (docs/saved-data-compatibility.md, "A decision question's ledger rows"), undone first. */
+export const REVERSE_LEDGER_QUESTION = "ALTER TABLE usage_events DROP COLUMN question;\n";
+/** What the quiet look reads (docs/saved-data-compatibility.md, "A request's cache lifetime and start"), undone after the ledger's question. */
+export const REVERSE_QUIET_LOOK_FACTS = `${REVERSE_LEDGER_QUESTION}
   ALTER TABLE usage_events DROP COLUMN quiet_look;
   ALTER TABLE usage_events DROP COLUMN request_started_at;
   ALTER TABLE usage_events DROP COLUMN cache_lifetime;
@@ -215,8 +217,12 @@ export const REVERSE_MIGRATION_66 = `${REVERSE_USAGE_REQUEST_FACTS}
 `;
 /** Migration 65's live attachment, undone: the `cards` column. */
 export const REVERSE_MIGRATION_65 = "ALTER TABLE cards DROP COLUMN attachment_json;\n";
-/** A project's working branch, the newest project column, undone first. */
-export const REVERSE_PROJECT_WORKING_BRANCH = "ALTER TABLE repos DROP COLUMN working_branch;\n";
+/** The one other repository a project's approved writes may reach (docs/forge.md, "A write that asks"), the newest project column, undone first. */
+export const REVERSE_PROJECT_REHEARSAL = "ALTER TABLE repos DROP COLUMN rehearsal_repository;\n";
+/** The code-host account a project uses (docs/forge.md, "Several accounts on one host"), undone after the later rehearsal repository. */
+export const REVERSE_PROJECT_FORGE_ACCOUNT = `${REVERSE_PROJECT_REHEARSAL}ALTER TABLE repos DROP COLUMN forge_account;\n`;
+/** A project's working branch, undone after the later code-host account. */
+export const REVERSE_PROJECT_WORKING_BRANCH = `${REVERSE_PROJECT_FORGE_ACCOUNT}ALTER TABLE repos DROP COLUMN working_branch;\n`;
 /** Who answers a repository's decision cards (docs/fleet.md, "Decision cards"), undone after the later working branch. */
 export const REVERSE_PROJECT_DECISION_CARDS = `${REVERSE_PROJECT_WORKING_BRANCH}ALTER TABLE repos DROP COLUMN decision_cards;\n`;
 /** Whether a project's merges need a review (docs/forge.md, "A project whose merges need a review"), undone after the later decision cards. */

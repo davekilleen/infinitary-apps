@@ -1,7 +1,7 @@
 /**
  * The emulator's console, offered to a journey (docs/testing.md, "The Android check on request"): a journey runs on the
- * emulator and cannot call `adb emu`, so the runner (scripts/android-journeys.ts) serves it a small HTTP address, forwarded
- * with `adb reverse` and named to the journey as its `deviceControl` argument. `POST /fold`, `/half-fold` and `/unfold`
+ * emulator and cannot call `adb emu`, so the runner (scripts/android-journeys.ts) serves it a small HTTP address, carried
+ * to the emulator by the runner's bridge and named to the journey as its `deviceControl` argument. `POST /fold`, `/half-fold` and `/unfold`
  * put a foldable in that pose through the console (`foldCommand`), answer once the console has, and fail with the
  * console's own words when it refuses, such as on an emulator that is not a foldable.
  */

@@ -15,7 +15,7 @@ source:
   "#talk-instead-of-typing":
     "3adc744187b46873"
   "#call-your-first-mate":
-    "7ecc50eb7213885f"
+    "905c92cd17ca63f6"
   "#answer-it-on-a-card":
     "677d2fa50dbf1d37"
   "#the-whole-conversation":
@@ -106,8 +106,16 @@ Para trocar a tecla ou desativar o ditado, use **Ditado** em [Ajustes → Geral]
 
 Em uma ligação, você fala com o seu imediato em voz alta, e ele responde em voz alta.
 Ele sabe qual cartão está à sua frente e faz o que você pede, como faria com uma mensagem digitada.
-Numa chamada do seu computador, ele também percorre seus cartões assim que você pede: o próximo cartão, o anterior ou o próximo novo, um cartão pelo título, rolar o cartão à sua frente, maximizá-lo, sua conversa e as abas de um cartão de tarefa, e deixar o cartão à sua frente de lado ou trazer todos os cartões de volta.
-Ele também responde por você o cartão da frente: escolhe opções, digita nos campos e na caixa de resposta, responde na conversa dele e aperta um botão dizendo o nome dele; um botão que espera o seu clique, como um merge, continua sendo seu.
+Numa chamada, ele também percorre seus cartões assim que você pede: o próximo cartão, o anterior ou o próximo novo, um cartão pelo título, rolar o cartão à sua frente, maximizá-lo, sua conversa e as abas de um cartão de tarefa, e deixar o cartão à sua frente de lado ou trazer todos os cartões de volta.
+Ele também responde por você o cartão da frente: escolhe opções, digita nos campos e na caixa de resposta, responde na conversa dele e aperta um botão dizendo o nome dele.
+Ele só aperta um botão ou escolhe uma opção quando você pede exatamente o que ela faz.
+Quando você pede algo que nenhum deles faz, como só uma parte do que um botão faria, ele coloca suas palavras na conversa do cartão, e o seu imediato ou o tripulante dono do cartão age de acordo com elas, como você as disse.
+Um botão que espera o seu clique, como um merge, precisa do seu sim: o seu imediato acende o botão, lê o botão para você e pergunta se você tem certeza, e só aperta quando você diz sim em seguida.
+Qualquer outra coisa no meio, como outro cartão vindo para a frente ou o cartão mudando, apaga a luz e não aperta nada.
+Alguns botões continuam sendo o seu próprio clique mesmo assim: permitir sempre ou tornar um sim permanente, um merge passando por cima das regras do branch, um passo que você roda no Terminal, guardar ou trazer segredos e botões que abrem os Ajustes.
+Com os modelos ao vivo do Gemini e o Nova Sonic, que não marcam onde começam as suas falas, um botão que espera o seu clique continua sendo o seu clique.
+Numa chamada de um telefone, os botões que abrem os Ajustes, entregam a você o navegador de uma tarefa ou decidem um pedido de segredos esperam o seu clique no computador.
+Um cartão que você pede pelo título vem para a frente onde quer que esteja, mesmo que você o tenha deixado de lado ou que ele apareça dentro do cartão de uma automação.
 Isso funciona com todo modelo de voz ao vivo, menos o GPT-Live, que só conversa.
 
 Primeiro escolha um modelo de voz ao vivo em Ajustes → **Inteligência** → **Modelos** → **Voz ao vivo**.

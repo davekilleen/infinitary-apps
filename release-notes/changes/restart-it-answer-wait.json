@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "restart-it-answer-wait",
+      "reason": "Test-only repair: the Restart it journey gives its one-second answer wait only to the window over the frozen command, so its first window, beside the run it has just started, waits for that run's answer instead of starting over while the launch reads it; no app behavior or assertion changes."
+    }
+  ]
+}

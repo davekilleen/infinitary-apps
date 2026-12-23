@@ -5,7 +5,9 @@ source:
   "#add-a-project":
     "c5bba8ab6df7d818"
   "#your-github-gitlab-or-bitbucket-sign-in":
-    "8b807317fe0ac828"
+    "bb876d3cdfb6c2ce"
+  "#several-accounts-on-one-host":
+    "706bd5f27a5ff0c5"
   "#several-repositories-in-one-project":
     "32a59e372a5d527f"
   "#move-a-repository-to-another-project":
@@ -17,7 +19,7 @@ source:
   "#focus-on-one-project":
     "063e21dd28f4633a"
   "#how-changes-reach-your-project":
-    "f56819a8637602a0"
+    "a36561fac41b0ed1"
   "#settings-from-a-projects-files":
     "082a97436fcc7e45"
   "#the-accounts-a-project-uses":
@@ -92,6 +94,14 @@ Tu inicio de sesión se queda en la computadora donde vive tu primer oficial.
 
 Si un inicio de sesión deja de funcionar, una tarjeta te pide que vuelvas a iniciar sesión.
 El trabajo que lo necesita espera hasta que lo hagas.
+
+### Varias cuentas en un mismo sitio que aloja el código {#several-accounts-on-one-host}
+
+Puedes iniciar sesión en GitHub, GitLab, GitHub Enterprise o Bitbucket con más de una cuenta, y cada proyecto usa exactamente una de ellas para todo: clonar, insertar, sus solicitudes de incorporación de cambios y el nombre que llevan sus confirmaciones.
+Con dos o más cuentas en un mismo sitio, **Agregar proyecto** tiene una opción **Cuenta** que muestra los proyectos de esa cuenta, y la página de un proyecto en **Configuración → Proyectos** tiene un ajuste **Cuenta**.
+Un enlace pegado, una carpeta agregada o una dirección cambiada usa la cuenta que puede abrirlo, o de esas la que puede insertar; si aun así queda más de una, elige una en **Cuenta** y vuelve a agregarlo.
+Los proyectos que agregaste antes de la segunda cuenta conservan la cuenta que usaban.
+Si la cuenta de un proyecto cierra sesión o pierde el acceso, sus tareas esperan en una tarjeta que nombra la cuenta y la computadora, y nunca usan otra cuenta.
 
 En **Ajustes → Integraciones**, pulsa **Cambiar** en **Confirma como**, debajo de un inicio de sesión en el grupo de una computadora, para elegir el nombre y el correo de las nuevas confirmaciones de las tareas en esa computadora.
 Elige **Usar la configuración de Git** para mantener los valores predeterminados.
@@ -247,6 +257,7 @@ Si una directriz permite el cambio, la aplicación fusiona la versión propuesta
 Si pediste decidir tú, la tarjeta espera tu clic.
 Cuando una reparación cambia trabajo que ya aprobaste, como el arreglo de un lote detenido reconstruido sobre trabajo más reciente, su nueva tarjeta de fusión se compara con tus directrices de la misma forma, así que un arreglo que cubren se fusiona sin tu clic.
 Si ninguna directriz decide, se aplica el ajuste del proyecto.
+Tu primer oficial también puede configurar una tarea para que se fusione sola al empezar, cuando una de tus directrices nombra ese tipo de trabajo, como el arreglo de un lote detenido; su tarjeta de fusión sigue esperando tu clic cuando esa directriz dice que se pregunte por el cambio, sus calificaciones de riesgo no cumplen esa directriz o el modelo de decisiones no tiene una lectura clara de esa directriz; una vez que la tarjeta aparece, un cambio posterior en esa directriz no detiene la fusión.
 Si añades o cambias una directriz mientras espera una fusión que otra de tus directrices aprobó, el modelo vuelve a leer esa misma versión: la fusión sigue si una directriz aún la permite y, si no, te espera, y la tarea indica qué directriz cambió.
 Desactívalo, y el trabajo que supera las comprobaciones puede fusionarse sin preguntarte.
 

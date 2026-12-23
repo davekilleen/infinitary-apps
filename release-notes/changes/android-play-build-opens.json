@@ -1,0 +1,14 @@
+{
+  "entries": [
+    {
+      "id": "android-play-build-opens",
+      "kind": "fix",
+      "area": "devices",
+      "title": "The Android app from Google Play opens instead of stopping at once",
+      "body": "The Android app from Google Play's test said Infinitary keeps stopping as soon as it opened, on every phone and tablet, because the way Play's builds are packed left out a part the home screen widget's background work starts with. It now opens to its first screen, and the widget's updates run as they should.",
+      "noPicture": "The fix is an app that opens to its usual first screen, which looks the same as before the fault in a still picture.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

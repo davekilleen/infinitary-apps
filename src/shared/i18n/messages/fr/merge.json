@@ -24,6 +24,7 @@
   "mergeHeldOther": "Une autre demande de tirage est devenue le changement actuel de cette tâche après l’apparition de cette carte. Fusionner revient quand la carte l’affiche.",
   "mergeHeldPushed": "Une version plus récente a été poussée après l’apparition de cette carte. Fusionner revient quand la carte affiche la version plus récente.",
   "mergeHeldUnpushed": "La branche de cette tâche a des commits plus récents qui n’ont pas été poussés. Fusionner revient quand l’équipier les pousse et affiche à nouveau cette carte.",
+  "mergeLocalConflict": "Fusion impossible : conflit avec un travail plus récent dans {branch} ({files}). L’équipier met la modification à jour.",
   "mergeReadingAllLow": "Une directive fusionne une modification seulement si chaque risque est faible.",
   "mergeReadingAskAnyHigh": "Une directive vous réserve une modification dont un risque est élevé.",
   "mergeReadingAskHigh": "Une directive vous réserve une modification évaluée élevée en {dimension}.",
@@ -55,5 +56,10 @@
   "mergeSentForReviewUnnamed": "{change} envoyée en revue sur {place}.",
   "mergeSetByFirstMate": "Défini par votre second pour cette tâche.",
   "mergeSetInProject": "Défini dans les réglages de ce projet.",
+  "mergeStartHoldChanged": "Votre directive {id} a été modifiée ou retirée après le démarrage de cette tâche : cette fusion vous est donc demandée.",
+  "mergeStartHoldRisk": "Les notes de risque de ce changement ne respectent pas la règle de risque de votre directive {id} : cette fusion vous est donc demandée.",
+  "mergeStartHoldUnread": "Le modèle de décision n’a pas de lecture claire du risque dans votre directive {id} : cette fusion vous est donc demandée.",
+  "mergeStartSet": "Défini par votre second au démarrage de cette tâche, selon votre directive {id}.",
+  "mergeStartSetItem": "Défini par votre second au démarrage de cette tâche, selon le point {item} de votre directive {id}.",
   "mergeWaitsForReview": "Cette fusion attend que vous répondiez à la revue :"
 }

@@ -149,6 +149,7 @@ Only a run on the person's own folder of a flavor reaches any of these, each by 
 - **The app's own files**, cleared at the next start, once the old app no longer writes them: on a Mac its preferences, caches, the updater's downloads, its saved window state and the logs of its run and its work.
   Other systems keep these inside the data folder.
 - **The window's saved-data key**, cleared at the next start before the window opens: the key Chromium keeps in the password store to encrypt the window's cookies, on a Mac the keychain item `<name> Safe Storage` and on Linux the item of Chromium's own schema, each under the app's name.
+  GNOME Keyring loads a keyring that is locked at its start, as after an automatic login, without each item's schema, so on Linux an item under the app's name in a locked keyring reads as the key still there, never as gone, and is left like any locked item (`removeSafeStorage`, `src/main/host/linuxSecretCustody.ts`).
   Windows keeps it inside the data folder.
 
 Every flavor shares some of these: the window's saved-data key, phone keys and the agent skill.

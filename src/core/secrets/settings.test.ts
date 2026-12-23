@@ -15,6 +15,7 @@ import {
 } from "@shared/secrets";
 import { describe, expect, it, vi } from "vitest";
 import { deferred } from "../../../tests/helpers/deferred";
+import { saveEarlierAllow } from "../../../tests/helpers/earlierDecision";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import {
   fixture,
@@ -23,6 +24,8 @@ import {
   TASK_TITLES,
   TOKEN,
 } from "../../../tests/helpers/settingsHome";
+import { asAView } from "../askedFromAView";
+import { PAIRED_SECRET_COPY } from "./fromAWindow";
 import { SHORT_READ_USES } from "./readAccess";
 import type { RecoveryFiles } from "./recoveryArchive";
 import { SECRET_REQUEST_LIFETIME_MS } from "./requests";
@@ -1179,7 +1182,13 @@ describe("trusted Secrets settings", () => {
   }
   const STAGING = SECRET_APPROVAL_CARD_WORDS.titleProgram(["Website deployment"], SH);
 
-  it("Always allow runs the shown use now and saves it, under one confirmation", async () => {
+  // Intent: INF-15946's plan, part 1, from the captain's ask for "a setting
+  // that makes a secret never ask the user for approval (always allow for any
+  // usage from within infinitary)": the card's Always allow runs the shown use
+  // and sets its secret to Always allowed under the card's one confirmation,
+  // saving no exact-run decision, so any later run uses it with no card until
+  // it is switched off on its row; decisions saved before keep their Remove.
+  it("Always allow runs the shown use now and sets its secret to Always allowed, under one confirmation", async () => {
     const f = fixture();
     const { run, cwd } = await deployRun(f);
     const first = await run("deploy-1", ["--staging"]);
@@ -1202,6 +1211,7 @@ describe("trusted Secrets settings", () => {
       "ghost",
     ]);
     expect(card?.body).toContain(SECRET_APPROVAL_CARD_WORDS.reason("Deploy the site"));
+    expect(card?.body).toContain(SECRET_APPROVAL_CARD_WORDS.always);
     // The checked program's own path (the captain's review answer), not the request's word.
     const run1 = `${await realpath("/bin/sh")} deploy.sh --staging`;
     expect(card?.body).toContain(run1);
@@ -1217,25 +1227,53 @@ describe("trusted Secrets settings", () => {
     );
     const view = await f.settings.view();
     expect(view.message).toBe(SECRET_APPROVAL_CARD_WORDS.allowed);
-    expect(view.rules).toMatchObject([{ effect: "allow", secret: "website-staging", note: run1 }]);
+    expect(view.rules).toEqual([]);
+    expect(view.alwaysAllowed).toEqual(["website-staging"]);
 
-    // The same run never asks again; a different one still does.
+    // The same run and a different one both run with no card and no confirmation.
     const cards = f.cards.length;
-    const again = await run("deploy-2", ["--staging"]);
-    await vi.waitFor(async () =>
-      expect(
-        (await f.settings.view()).uses.find((one) => one.request === again.request)?.state,
-      ).toBe("completed"),
-    );
+    for (const [id, args] of [
+      ["deploy-2", ["--staging"]],
+      ["deploy-3", ["--production"]],
+    ] as const) {
+      const again = await run(id, [...args]);
+      await vi.waitFor(async () =>
+        expect(
+          (await f.settings.view()).uses.find((one) => one.request === again.request)?.state,
+        ).toBe("completed"),
+      );
+      expect((await f.settings.view()).history.at(-1)).toMatchObject({
+        request: again.request,
+        bySetting: true,
+      });
+    }
     expect(f.cards).toHaveLength(cards);
     expect(f.confirms()).toBe(before + 1);
-    expect((await run("deploy-3", ["--production"])).state).toBe("waiting");
 
-    // The page removes it with Remove; its question says what it removes, in the page's sentence,
-    // naming the run the approval card showed.
+    // Switching it off asks on its row first; Keep changes nothing, and the answer confirms.
+    const name = secretName(view.entries, "website-staging");
+    const asked = (await f.settings.action({ kind: "always-off", ref: "website-staging" }))
+      .question;
+    expect(asked?.about).toEqual({ kind: "always", ref: "website-staging" });
+    expect(asked?.title).toBe(m.settingsSecretsAlwaysOffTitle({ name }));
+    expect(asked?.keep.label).toBe(m.settingsSecretsAlwaysOffKeep());
+    await f.answer(m.settingsSecretsAlwaysOffKeep());
+    expect((await f.settings.view()).alwaysAllowed).toEqual(["website-staging"]);
+    expect(f.confirms()).toBe(before + 1);
+    await f.settings.action({ kind: "always-off", ref: "website-staging" });
+    const off = await f.answer(m.settingsSecretsAlwaysOffAnswer());
+    expect(f.confirms()).toBe(before + 2);
+    expect(off.alwaysAllowed ?? []).toEqual([]);
+    expect(off.message).toBe(m.settingsSecretsAlwaysOffSaved({ name }));
+    const asks = await run("deploy-4", ["--staging"]);
+    expect(asks.state).toBe("waiting");
+
+    // A decision an earlier build saved for this run keeps its Remove; its
+    // question says what it removes, in the page's sentence, naming the run.
+    await saveEarlierAllow(await f.owner(), asks.request, run1);
     const shown = await f.settings.view();
     const saved = shown.rules[0];
-    if (!saved) throw new Error("Always allow saved no decision");
+    if (!saved) throw new Error("No earlier decision saved");
     const removing = (await f.settings.action({ kind: "save-rules", rules: [] })).question;
     expect(removing?.about).toEqual({ kind: "rule", rule: saved.id });
     expect(removing?.title).toBe(SAVED_DECISION_WORDS.removeTitle);
@@ -1245,12 +1283,13 @@ describe("trusted Secrets settings", () => {
     expect(removing?.lines[0]).toContain(`to ${run1}.`);
     await f.answer(SAVED_DECISION_WORDS.removeConfirm);
     expect((await f.settings.view()).rules).toEqual([]);
-    expect((await run("deploy-4", ["--staging"])).state).toBe("waiting");
+    expect((await run("deploy-5", ["--staging"])).state).toBe("waiting");
   });
 
   // Review of INF-1690 piece 2: the decision was saved only after the run ended,
-  // by when its confirmation could have expired. A run that outlasts it keeps the decision.
-  it("Always allow saves the decision once the run starts, however long the run takes", async () => {
+  // by when its confirmation could have expired. A run that outlasts it keeps
+  // the setting (INF-15946's plan, part 1: Always allow sets it).
+  it("Always allow sets the secret once the run starts, however long the run takes", async () => {
     const f = fixture();
     const { cwd } = await deployRun(f);
     const release = join(cwd, "release");
@@ -1269,13 +1308,7 @@ describe("trusted Secrets settings", () => {
       const running = await f.settings.view();
       expect(running.uses.find((one) => one.request === long.request)?.state).toBe("executing");
       expect(running.message).toBe(SECRET_APPROVAL_CARD_WORDS.allowed);
-      expect(running.rules).toMatchObject([
-        {
-          effect: "allow",
-          secret: "website-staging",
-          note: `${await realpath("/bin/sh")} long.sh`,
-        },
-      ]);
+      expect(running.alwaysAllowed).toEqual(["website-staging"]);
       f.advance(SECRET_REQUEST_LIFETIME_MS * 2);
       await writeFile(release, "");
       await vi.waitFor(async () =>
@@ -1283,13 +1316,13 @@ describe("trusted Secrets settings", () => {
           (await f.settings.view()).uses.find((one) => one.request === long.request)?.state,
         ).toBe("completed"),
       );
-      expect((await f.settings.view()).rules).toHaveLength(1);
+      expect((await f.settings.view()).alwaysAllowed).toEqual(["website-staging"]);
     } finally {
       await writeFile(release, "");
     }
   });
 
-  it("Always allow saves nothing and runs nothing when confirmation fails", async () => {
+  it("Always allow sets nothing and runs nothing when confirmation fails", async () => {
     const f = fixture();
     const { run } = await deployRun(f);
     const first = await run("deploy-1", ["--staging"]);
@@ -1298,6 +1331,7 @@ describe("trusted Secrets settings", () => {
     const view = await f.settings.view();
     expect(view.uses.find((one) => one.request === first.request)?.state).toBe("waiting");
     expect(view.rules).toEqual([]);
+    expect(view.alwaysAllowed ?? []).toEqual([]);
     // The same card comes back, saying nothing was accepted.
     expect(f.cards.at(-1)?.title).toBe(STAGING);
   });
@@ -1371,6 +1405,145 @@ describe("trusted Secrets settings", () => {
     expect(view.message).toBe(SECRETS_WORDS.unavailable);
     f.custody.state = "open";
     expect((await f.settings.view()).availability).toBe("available");
+  });
+
+  // Intent: outside request #1637 - Secrets opened while the store was locked,
+  // as after a restart with automatic login, reads its secrets once the store
+  // is unlocked elsewhere, with no Unlock, window start or Secrets change between.
+  it("reads a store that opened locked again once it is unlocked elsewhere", async () => {
+    const f = fixture();
+    await f.settings.put(INPUT);
+    f.custody.state = "locked";
+    const restarted = f.make();
+    expect((await restarted.view()).availability).toBe("locked");
+    expect((await restarted.view()).availability).toBe("locked");
+    f.custody.state = "open";
+    const view = await restarted.view();
+    expect(view.availability).toBe("available");
+    expect(view.entries.map((entry) => entry.label)).toEqual([INPUT.label]);
+  });
+
+  // Intent: outside request #1637, from the review of its fix: on a computer
+  // with no screen whose keyring is unlocked over SSH after a restart, the
+  // crew's commands, an app service's uses and the other Secrets readers read
+  // the store again once it is unlocked elsewhere, with no Settings read
+  // between. Each reader is the first to open the restarted controller's
+  // store, so no other reader's opening stands in for its own.
+  describe("a reader that opened a locked store reads it again once it is unlocked elsewhere", () => {
+    /** A real script's run that reads the kept secret, and the kept secret's row. */
+    async function work(f: ReturnType<typeof fixture>) {
+      const cwd = await realpath(f.dir);
+      const script = join(cwd, "check-planning.sh");
+      await writeFile(script, 'test -n "$SERVICE_TOKEN"\n');
+      const [kept] = (await f.settings.view()).entries;
+      if (!kept) throw new Error("Secrets kept no secret.");
+      return {
+        f,
+        run: { cwd, argv: ["/bin/sh", script], env: { SERVICE_TOKEN: INPUT.ref } },
+        row: { ref: kept.ref, version: kept.version, revision: kept.revision },
+      };
+    }
+    type Work = Awaited<ReturnType<typeof work>>;
+    type Reading = (settings: SecretsSettings, w: Work) => Promise<void>;
+    const crew = (settings: SecretsSettings) => settings.commandFor({ task: "task-a" });
+    const use = (id: string) => ({
+      id,
+      reason: "Read my next planning meeting",
+      broker: "calendar",
+      input: {},
+    });
+    const fromAMac = (settings: SecretsSettings, w: Work) =>
+      asAView(() => settings.pairedCopy(w.row), {
+        view: "paired-mac",
+        changes: [PAIRED_SECRET_COPY],
+      });
+    const READERS: [string, { locked: Reading; unlocked: Reading }][] = [
+      [
+        "the crew's list",
+        {
+          locked: async (s) => expect(await crew(s).list()).toEqual([]),
+          unlocked: async (s) =>
+            expect((await crew(s).list()).map((one) => one.label)).toEqual([INPUT.label]),
+        },
+      ],
+      [
+        "the crew's check",
+        {
+          locked: async (s, w) =>
+            expect(await crew(s).check(w.run)).toEqual({ problem: "unavailable" }),
+          unlocked: async (s, w) =>
+            expect(await crew(s).check(w.run)).toMatchObject({ decision: "ask" }),
+        },
+      ],
+      [
+        "the crew's inject",
+        {
+          locked: async (s, w) =>
+            expect(
+              (await crew(s).inject({ ...w.run, id: "before", reason: "Check the planning key" }))
+                .state,
+            ).toBe("unavailable"),
+          unlocked: async (s, w) =>
+            expect(
+              (await crew(s).inject({ ...w.run, id: "after", reason: "Check the planning key" }))
+                .state,
+            ).toBe("waiting"),
+        },
+      ],
+      [
+        "an app service's broker",
+        {
+          locked: async (s) => expect((await s.broker(use("before"))).state).toBe("unavailable"),
+          unlocked: async (s) => expect((await s.broker(use("after"))).state).toBe("waiting"),
+        },
+      ],
+      [
+        "an app service's use",
+        {
+          locked: async (s) => expect(await s.use(use("before"))).toEqual({ state: "unavailable" }),
+          unlocked: async (s, w) => {
+            const raised = w.f.cards.length;
+            const using = s.use(use("after"));
+            await vi.waitFor(() => expect(w.f.cards).toHaveLength(raised + 1));
+            await w.f.click(SECRETS_WORDS.once, w.f.cards.at(-1), s);
+            expect(await using).toMatchObject({ state: "completed" });
+          },
+        },
+      ],
+      [
+        "a rehearsal of a run",
+        {
+          locked: async (s, w) => expect(await s.rehearse(w.run)).toBeNull(),
+          unlocked: async (s, w) =>
+            expect(await s.rehearse(w.run)).toMatchObject({ effect: "ask" }),
+        },
+      ],
+      [
+        "exporting the history",
+        {
+          locked: async (s) => expect(await s.exportHistory()).toBeUndefined(),
+          unlocked: async (s) => expect(await s.exportHistory()).toBeTypeOf("string"),
+        },
+      ],
+      [
+        "a paired Mac's copy",
+        {
+          locked: async (s, w) => expect(await fromAMac(s, w)).toEqual({ state: "unavailable" }),
+          // An open store refuses a copy to a Mac it holds no approving key for.
+          unlocked: async (s, w) => expect(await fromAMac(s, w)).toEqual({ state: "refused" }),
+        },
+      ],
+    ];
+    it.each(READERS)("%s", async (_name, reader) => {
+      const f = fixture();
+      await f.settings.put(INPUT);
+      const w = await work(f);
+      f.custody.state = "locked";
+      const restarted = f.make();
+      await reader.locked(restarted, w);
+      f.custody.state = "open";
+      await reader.unlocked(restarted, w);
+    });
   });
 
   it("leaves history until an explicit delete and makes old approval cards inert after restart", async () => {

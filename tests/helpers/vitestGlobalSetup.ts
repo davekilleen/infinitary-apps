@@ -1,11 +1,13 @@
 import { rmSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import type { TestProject } from "vitest/node";
 import {
   type HeavyRunPlace,
+  oneRunMostMib,
   PASSED_HOLD_ENV,
   passHold,
   takeHeavyRunPlace,
+  thisRun,
   vitestRunNeeds,
 } from "../../scripts/heavy-run-place";
 import { closeChromiumTemp, openChromiumTemp } from "./browserChromiumTemp";
@@ -37,7 +39,6 @@ export default async function setup(project: TestProject): Promise<() => Promise
   // Every project inherits this global setup; the first one to run owns the
   // root and the rest share it.
   if (process.env[OWNED]) return async () => undefined;
-  process.env[OWNED] = "1";
   const files = project.vitest.state.pathsSet.size;
   const previousHold = process.env.INFINITARY_LOAD_HOLD;
   const previousPassed = process.env[PASSED_HOLD_ENV];
@@ -50,8 +51,15 @@ export default async function setup(project: TestProject): Promise<() => Promise
     );
     const configured =
       typeof rootMax === "number" && rootMax > 0 ? Math.min(rootMax, projectMax) : projectMax;
-    const sized = vitestRunNeeds(files, configured);
-    runPlace = await takeHeavyRunPlace("vitest", { needs: sized.needs });
+    const sized = vitestRunNeeds(files, configured, oneRunMostMib());
+    // A direct `vitest run` waits as its own hold's program, started again once admitted, so the
+    // runner and esbuild service it loaded its config with go while it waits (scripts/heavy-run-place.ts).
+    // Without `process.execve` (Windows) they would stay beside the second run, so it keeps its place here.
+    const direct = basename(process.argv[1] ?? "") === "vitest.mjs" && Boolean(process.execve);
+    runPlace = await takeHeavyRunPlace("vitest", {
+      needs: sized.needs,
+      ...(direct ? { rerun: thisRun() } : {}),
+    });
     if (runPlace.needs || runPlace.hold) {
       // `pnpm test` asked its own hold before Vitest counted the files (scripts/vitest-run.ts):
       // the workers stay within what that hold holds.
@@ -66,6 +74,8 @@ export default async function setup(project: TestProject): Promise<() => Promise
     }
     if (runPlace.hold) Object.assign(process.env, passHold(runPlace.hold));
   }
+  // Set only once the place is taken: a run started again as its hold's program inherits this environment.
+  process.env[OWNED] = "1";
   const run = await openRunTempRoot("unit");
   openChromiumTemp(run.root);
   // Every home and helper a test starts reads its administrator's policy

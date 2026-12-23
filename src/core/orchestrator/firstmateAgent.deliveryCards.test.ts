@@ -629,10 +629,11 @@ describe("FirstmateAgent answer delivery", () => {
   });
 
   // INF-4667 finding 3: the first mate answers a reply under a required-action
-  // card with emit_card on that id and reply, as the card's own guidance asks.
-  // The host keeps the card and writes only the thread line, so that answer is
-  // a reply on the card: once the captain confirms the step, the message has
-  // its answer and no answer-missing retry follows.
+  // card with emit_card on that id and reply, as the card's own guidance asks,
+  // leaving body out, since the step's card refuses a body (INF-16311). The
+  // host keeps the card and writes only the thread line, so that answer is a
+  // reply on the card: once the captain confirms the step, the message has its
+  // answer and no answer-missing retry follows.
   it("counts the first mate's thread answer on a required-action card as the reply that answers it", async () => {
     const f = setup({ silent: true });
     seedTask(f.tasks, { id: "action-source", title: "Update setup", status: "completed" });
@@ -670,11 +671,13 @@ describe("FirstmateAgent answer delivery", () => {
       id: cardId,
       task_id: action?.id,
       title: shown?.title,
-      body: "<p>The old setup is still running.</p>",
       answers_message: asked,
       reply: "Run it on the computer that still has the old setup.",
     });
-    expect(answered?.content[0]?.text).toContain(cardId);
+    expect(answered?.content[0]?.text).toContain(
+      `Wrote on the thread of card "${shown?.title}" (${cardId})`,
+    );
+    expect(answered?.content[0]?.text).toContain("The card itself is unchanged");
     await finish(f, "Answered on the card.");
     expect(states(f)).toEqual(["covered"]);
     expect(f.supervisor.cards.snapshot().find((card) => card.id === cardId)?.body).toBe(

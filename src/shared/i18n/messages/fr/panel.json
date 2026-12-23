@@ -17,6 +17,7 @@
   "panelChangeAutomationPauseAll": "Mettre en pause toutes les automatisations",
   "panelChangeAutomationState": "Mettre en pause ou reprendre une automatisation",
   "panelChangeCardSize": "Taille des cartes",
+  "panelChangeCardView": "Afficher les cartes en attente en pile ou en liste",
   "panelChangeCopyStop": "Arrêter de garder une copie sur un autre ordinateur",
   "panelChangeCostLimit": "Quand une tâche demande avant de dépenser plus",
   "panelChangeCrewGrouping": "Comment l’animation groupe l’équipage",

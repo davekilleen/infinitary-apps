@@ -26,7 +26,7 @@ import { keepAppToolMentions, renderKeptAppToolMentions } from "../axi/appToolWo
 import { DeviceOutOfReachError } from "../connection/connection";
 import { capWithOverflow } from "../overflow";
 import { crewmateCardPicturesDir, crewmateEvidenceDir, crewmateSourceCardsDir } from "../paths";
-import { verifyKeptValidationEvidence } from "../pi/validationEvidence";
+import { verifyKeptValidationRunsSync } from "../pi/validationEvidence";
 import { tierFor } from "../routing/policy";
 import type { RouteResult } from "../routing/router";
 import { LOCAL_MACHINE_ID } from "../session/session";
@@ -264,12 +264,11 @@ export class Reviews {
     const standing = standingOverride(builder.delivery, headSha);
     const proof = builder.delivery?.liveValidation?.runs.at(-1);
     const proofRuns = runWithCarried(builder.delivery?.liveValidation, proof);
-    if (proofRuns.length)
-      await verifyKeptValidationEvidence(
-        proofRuns.flatMap((run) => run.evidence),
-        crewmateCardPicturesDir(this.options.paths, builder.id),
-        builder.id,
-      );
+    verifyKeptValidationRunsSync(
+      proofRuns,
+      crewmateCardPicturesDir(this.options.paths, builder.id),
+      builder.id,
+    );
     const keptFile = async (name: string): Promise<string> => {
       const file = join(crewmateCardPicturesDir(this.options.paths, builder.id), name);
       if (!device) return file;
@@ -1280,12 +1279,20 @@ export class Reviews {
    * already went and nothing changed since; `again` says this version
    * already went to the reviewer since its verdict.
    */
-  async returnToReview(builder: TaskRecord, excerpt: string): Promise<ReviewReturn> {
-    const review = this.openReviewOf(builder.id);
-    if (!review || !builder.delivery?.reviewedAt) return "none";
+  async returnToReview(reported: TaskRecord, excerpt: string): Promise<ReviewReturn> {
+    if (!this.openReviewOf(reported.id) || !reported.delivery?.reviewedAt) return "none";
+    if (reported.status === "active" && reported.backlogSince != null) return "backlog";
+    const facts = await this.reviewFacts(reported);
+    this.lostReturns.delete(reported.id);
+    // The read waits on git, and the captain's merge click may land
+    // meanwhile: it takes the merge card down and keeps its approval on the
+    // record, so the record read before the read holds neither and the
+    // report would go back as a re-read of the version already judged (a
+    // held batch's Mac journey saw that fifth reviewer steer).
+    const builder = this.options.tasks.get(reported.id);
+    const review = builder ? this.openReviewOf(builder.id) : undefined;
+    if (!builder || !review || !builder.delivery?.reviewedAt) return "none";
     if (builder.status === "active" && builder.backlogSince != null) return "backlog";
-    const facts = await this.reviewFacts(builder);
-    this.lostReturns.delete(builder.id);
     const approval = currentCarefulApproval(builder);
     if (
       approval &&

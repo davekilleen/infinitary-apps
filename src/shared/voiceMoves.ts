@@ -43,11 +43,19 @@ export function isVoiceMove(id: string): id is VoiceMove {
 /**
  * What a call's voice does on the card in front with the same `press` tool
  * (docs/live-voice.md, "Answering the card in front"): pick an option, type
- * into a field or the card's own reply field, press a button, or reply in its
- * thread. The home runs them on the card's draft and its choice, never the
- * window, and only on the card in front of the window holding the call.
+ * into a field or the card's own reply field, press a button, confirm a
+ * button held for the captain's click once they said yes to its read-back
+ * ("Buttons held for the click"), or reply in its thread. The home runs them
+ * on the card's draft and its choice, never the window, and only on the card
+ * in front of the window holding the call.
  */
-export const VOICE_CARD_ACTS = ["card.pick", "card.type", "card.press", "card.reply"] as const;
+export const VOICE_CARD_ACTS = [
+  "card.pick",
+  "card.type",
+  "card.press",
+  "card.confirm",
+  "card.reply",
+] as const;
 
 export type VoiceCardAct = (typeof VOICE_CARD_ACTS)[number];
 
@@ -74,4 +82,38 @@ export const VOICE_MOVE_REFUSALS = {
   waitsOnItsAuthor: (title: string) =>
     // i18n-exempt: served to the call's voice, a model, never shown
     `"${title}" is off the stack, waiting on its author; it comes back once its author answers`,
+  waitsForItsMerge: (title: string) =>
+    // i18n-exempt: served to the call's voice, a model, never shown
+    `"${title}" is off the stack, waiting for its change to merge; it comes back once the change merges`,
+  waitsForATurnEnd: (title: string, writer: "firstmate" | "crewmate" | "author") =>
+    // i18n-exempt: served to the call's voice, a model, never shown
+    `"${title}" is off the stack until ${writer === "firstmate" ? "the first mate's" : writer === "crewmate" ? "its crewmate's" : "its author's"} turn ends; it comes back then`,
+  notBroughtForward: (title: string) =>
+    // i18n-exempt: served to the call's voice, a model, never shown
+    `"${title}" could not be brought forward`,
+} as const;
+
+/**
+ * A phone's own refusals of a voice move it has no view or nothing for
+ * (docs/live-voice.md, "From a phone"), served to the voice and so in
+ * English; the phone's other refusals are `VOICE_MOVE_REFUSALS`. Both phone
+ * kits read them from the generated contract.
+ */
+export const PHONE_VOICE_MOVE_REFUSALS = {
+  // i18n-exempt: served to the call's voice, a model, never shown
+  noCard: "No card is in front",
+  // i18n-exempt: served to the call's voice, a model, never shown
+  noOtherCard: "No other card is on the stack",
+  // i18n-exempt: served to the call's voice, a model, never shown
+  noNewCard: "No card is new",
+  // i18n-exempt: served to the call's voice, a model, never shown
+  fullSize: "This screen shows the card at its full size already",
+  // i18n-exempt: served to the call's voice, a model, never shown
+  noThread: "The card in front has no thread to turn to",
+  // i18n-exempt: served to the call's voice, a model, never shown
+  noTask: "The card in front belongs to no task, so it has no tabs",
+  // i18n-exempt: served to the call's voice, a model, never shown
+  noTab: "The card's task has no such tab on the phone",
+  // i18n-exempt: served to the call's voice, a model, never shown
+  noBrowserTab: "The phone has no Browser tab; the task's browser shows on the computer",
 } as const;

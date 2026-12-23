@@ -58,7 +58,6 @@ import { fillMapPart, MAP_DATA } from "./architectureMap";
 import { budgetTimer, type DeadlineTimer, keepControlConnection } from "./budgets";
 import { claimedPort } from "./claimedPort";
 import { disposableCustody } from "./disposableCustody";
-import { standInDnsSd } from "./dnsSdStandIn";
 import { raiseAskedCard, raiseAskedOriginCards } from "./phoneAskedCards";
 import { phoneBackgroundWaits } from "./phoneBackgroundWaits";
 import { BEFORE_CALLS, startPhoneCall } from "./phoneCall";
@@ -71,6 +70,7 @@ import { controlBody } from "./phoneControlBody";
 import { clearPhoneCards, phoneCrewCardCommand, raiseGoogleQuestionCard } from "./phoneCrewCards";
 import { phoneGoogleControls, startPhoneGoogle } from "./phoneGoogle";
 import { phoneHeavyCards } from "./phoneHeavyCards";
+import { setPhoneHomeEnv } from "./phoneHomeEnv";
 import { phoneHomeUpdateStandIn } from "./phoneHomeUpdate";
 import type {
   PhoneCaretOutcome,
@@ -113,7 +113,7 @@ import { phoneShareControls, startPhoneShare } from "./phoneShareCard";
 import { phoneSshControls } from "./phoneSsh";
 import { phoneTakeOverControls } from "./phoneTakeOver";
 import { phoneTalkControls, TALK_WRITES } from "./phoneTalk";
-import { seedTaskList, updateTaskList } from "./phoneTaskFixtures";
+import { discardChart, longActivity, seedTaskList, updateTaskList } from "./phoneTaskFixtures";
 import { tasksRestCommand } from "./phoneTasksRest";
 import { raiseConversationCard, seedReplyReading, THREAD_WORDS } from "./replyReading";
 import { startScriptedClient } from "./scriptedClient";
@@ -170,8 +170,7 @@ export async function startPhoneHome(
   const homeName = options.name ?? (options.launch ? LAUNCH_HOME_NAME : "Test Mac mini");
   // The move-reach part opens the connection again at another port (`reach-another-start`).
   let port = await claimedPort();
-  process.env.INFINITARY_CONNECTION_LOOPBACK_PORT = String(port);
-  process.env.INFINITARY_DNS_SD = standInDnsSd([]);
+  setPhoneHomeEnv(port);
   const provider = await startMockProvider({ scenarios: [phoneRunCardCrew] });
   const googleStandIn = await startPhoneGoogle();
   // INF-4794: the home's phone sender posts to a stand-in relay, which pushes to the part's simulator.
@@ -2192,16 +2191,12 @@ export async function startPhoneHome(
           };
           break;
         }
-        // INF-944 item 4: an Activity list longer than the screen, so scrolling it makes the tabs recede.
-        case "POST long-activity": {
-          for (let line = 1; line <= 30; line++)
-            core.services.tasks.turns.recordReport(task.id, {
-              text: `Checked the harbour chart (${line})`,
-              summary: `Checked the harbour chart (${line})`,
-            });
-          result = { newest: "Checked the harbour chart (30)" };
+        case "POST discarded-chart":
+          result = discardChart(core.services.tasks);
           break;
-        }
+        case "POST long-activity":
+          result = longActivity(core.services.tasks, task.id);
+          break;
         // INF-944 item 3: minimize the hero card on the computer, as the captain would there.
         case "POST minimize-hero":
           await core.dispatch("inf:cards:minimize", [heroId, true]);

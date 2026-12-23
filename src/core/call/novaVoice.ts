@@ -1,9 +1,15 @@
 import { randomUUID } from "node:crypto";
 import type { ConnectNova, NovaEvent } from "../pi/bedrockVoice";
-import { cardChangedNote, cardInstructions, earlierResultNote } from "../prompts/liveVoiceCall";
+import {
+  cardInstructions,
+  earlierResultNote,
+  openingCard,
+  silentCardNote,
+} from "../prompts/liveVoiceCall";
 import {
   type Carry,
   count,
+  failureOf,
   parse,
   recentTurns,
   type Said,
@@ -11,6 +17,7 @@ import {
   toolParameters,
   VOICE_INPUT_RATE,
   VOICE_SETUP_MS,
+  type VoiceClosedDetail,
   type VoiceEvents,
   type VoicePressArgs,
   type VoiceSession,
@@ -287,6 +294,7 @@ export async function openNovaVoice(input: {
       : {}),
   };
   let note: string | undefined = carry?.card;
+  const opening = openingCard(Boolean(carry));
   let closed = false;
   let openedAt = Date.now();
   let lastSpeech = 0;
@@ -294,7 +302,7 @@ export async function openNovaVoice(input: {
   let voiceUntil = 0;
   let retryAt = 0;
 
-  const close = (how: "provider-closed" | "failed", detail?: string) => {
+  const close = (how: "provider-closed" | "failed", detail?: VoiceClosedDetail) => {
     if (closed) return;
     closed = true;
     clearInterval(beat);
@@ -348,7 +356,7 @@ export async function openNovaVoice(input: {
       }
       if (stream === line.current) close("provider-closed");
     } catch (error) {
-      if (stream === line.current) close("failed", error instanceof Error ? error.message : "");
+      if (stream === line.current) close("failed", { error: failureOf(error) });
     }
   };
 
@@ -428,7 +436,8 @@ export async function openNovaVoice(input: {
     },
     setCard(next) {
       note = next;
-      if (!closed) line.send({ kind: "text", text: cardChangedNote(next), reply: false });
+      const first = opening();
+      if (!closed) line.send({ kind: "text", text: silentCardNote(next, first), reply: false });
     },
     sendResult(id, result, speak) {
       if (closed) return;

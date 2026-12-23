@@ -6,6 +6,7 @@ import {
   checkApproval,
   checkValidationRun,
   emptyValidation,
+  GAP_RUN_VERDICTS,
   type KeptValidationInput,
   LIVE_VALIDATION_WORDS,
   type LiveValidation,
@@ -133,13 +134,13 @@ function gapMismatchReason(
     return `Scenario ${scenario.id} has importance ${scenario.importance}, not required; an exception covers only a required scenario's gap.`;
   // i18n-exempt: served only to crewmates as a report tool refusal
   if (!run)
-    return `The current run recorded no gap for ${scenario.id} because no run is recorded yet. Record an inconclusive run with ${scenario.id} untested first.`;
+    return `The current run recorded no gap for ${scenario.id} because no run is recorded yet. Record a run with ${scenario.id} untested first.`;
   // i18n-exempt: served only to crewmates as a report tool refusal
   if (run.head !== head || run.scenarioRevision !== scenarioRevision)
-    return `The latest run is for head ${run.head} at scenario revision ${run.scenarioRevision}, not current head ${head} at scenario revision ${scenarioRevision}, so the current version has no recorded gap for ${scenario.id}. Record an inconclusive run for ${head} at scenario revision ${scenarioRevision} first.`;
+    return `The latest run is for head ${run.head} at scenario revision ${run.scenarioRevision}, not current head ${head} at scenario revision ${scenarioRevision}, so the current version has no recorded gap for ${scenario.id}. Record a run for ${head} at scenario revision ${scenarioRevision} with ${scenario.id} untested first.`;
   // i18n-exempt: served only to crewmates as a report tool refusal
-  if (run.verdict !== "inconclusive" || observation?.result !== "untested")
-    return `The current run (verdict ${run.verdict}) recorded no gap for ${scenario.id} (observation result: ${observation?.result ?? "missing"}). An exception covers only an untested required scenario in an inconclusive run, never a failure.`;
+  if (!GAP_RUN_VERDICTS.includes(run.verdict) || observation?.result !== "untested")
+    return `The current run (verdict ${run.verdict}) recorded no gap for ${scenario.id} (observation result: ${observation?.result ?? "missing"}). An exception covers only a required scenario left untested in an inconclusive run, or in a no-go run whose failure is another scenario's, never a failure.`;
   // i18n-exempt: served only to crewmates as a report tool refusal
   return `The current run recorded a gap for ${scenario.id} with missingCapability ${JSON.stringify(observation.missingCapability ?? "")} and reason ${JSON.stringify(observation.reason ?? "")}, which does not match request missingCapability ${JSON.stringify(request.missingCapability)} and reason ${JSON.stringify(request.reason)}. Send the exact missingCapability and reason recorded by the current run.`;
 }
@@ -454,7 +455,7 @@ export function recordValidation(
           scenario.importance !== "required" ||
           run?.head !== context.head ||
           run.scenarioRevision !== state.scenarioRevision ||
-          run.verdict !== "inconclusive" ||
+          !GAP_RUN_VERDICTS.includes(run.verdict) ||
           observation?.result !== "untested" ||
           request.missingCapability !== observation.missingCapability ||
           request.reason !== observation.reason

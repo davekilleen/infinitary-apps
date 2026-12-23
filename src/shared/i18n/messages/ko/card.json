@@ -264,6 +264,10 @@
   },
   "cardConsentUsesLine": "{integration} 사용: {names}",
   "cardConsentUsesWhy": "이유(패널의 말): “{why}”",
+  "cardContributionUncredited": {
+    "plural": "count",
+    "other": "커밋 {count}개가 누구의 기여로도 인정되지 않습니다. 작성자 또는 커미터 주소가 어떤 사람과도 연결되어 있지 않습니다"
+  },
   "cardCreditsKeepWaiting": "계속 기다리기",
   "cardCrewRefusedHeld": "다시 시작할 때까지 이 계정에서는 새 크루 작업이 시작되지 않고, 이미 이 계정에서 진행 중인 크루 작업도 기다립니다. 계정 일시 중지나 제거는 계속 설정에서 합니다.",
   "cardCrewRefusedKeep": "보류 유지",
@@ -383,6 +387,8 @@
     "plural": "count",
     "other": "링크에서 온 투표 {count}개"
   },
+  "cardMergeDiscard": "폐기",
+  "cardMergeDiscardConfirm": "병합하지 않고 작업을 종료하지만 작업 내용은 저장됩니다.",
   "cardModelAndEffort": "{model} · 추론: {level}",
   "cardModelCreditsMove": "그때까지 일등항해사를 {model}(으)로 옮길까요?",
   "cardModelCreditsOthers": "다른 모델에는 아직 사용량이 남아 있고, 메시지는 저장돼 있어요.",

@@ -5,13 +5,13 @@ source:
   "#where-integrations-live":
     "911a6a012d9f42d2"
   "#github-gitlab-github-enterprise-and-bitbucket":
-    "236e8b2d97cc0ee8"
+    "6c1edd17fd9cdb12"
   "#google-gmail-calendar-drive-docs-and-sheets":
     "aa0abbcc99135b0a"
   "#mcp-servers":
     "85b4183bd4e027f3"
   "#several-accounts-of-one-service":
-    "250c340851467e32"
+    "b3affd772cd8322a"
   "#use-on":
     "36eb2dec03f1f83f"
   "#on-a-computer-your-organization-manages":
@@ -31,7 +31,7 @@ source:
   "#what-an-integration-can-tell":
     "bd61cabcca4cb06f"
   "#the-infinitary-command":
-    "0f126f1f528ab85f"
+    "74fcf724a8802167"
   "#private-sites":
     "2b9ff9c62d57a5ba"
   "#next":
@@ -94,6 +94,11 @@ Wenn ein anderer Computer Arbeit für dich ausführt, hat er hier seine eigene G
 Siehe [Deine anderen Computer](/de/your-other-computers/).
 
 Wenn du dich bei GitHub abmeldest, funktionieren private Klone und Pull Requests erst wieder, wenn du dich erneut anmeldest.
+
+Um ein weiteres Konto beim selben Code-Host hinzuzufügen, drückst du erneut auf **GitHub** oder auf die Schaltfläche des Hosts und meldest dich auf dessen Seite mit dem anderen Konto an.
+Jedes Konto ist eine eigene Zeile, nach seinem Benutzernamen benannt, mit eigenem **Commits als** und eigenen Regeln und Freigaben.
+Jedes Projekt nutzt eines davon; siehe [Projekte](/de/projects/#several-accounts-on-one-host).
+Entfernst du ein Konto, das Projekte nutzen, werden diese zuerst aufgelistet: Verschiebe sie zu einem anderen Konto, oder lass ihre Aufgaben warten, bis dieses Konto wieder angemeldet ist.
 
 ## Google: Gmail, Kalender, Drive, Docs und Tabellen {#google-gmail-calendar-drive-docs-and-sheets}
 
@@ -216,7 +221,7 @@ Jedes Konto, das du verbindest, ist eine eigene Zeile mit eigenem Namen, eigenen
 Wenn zwei Zeilen denselben Dienst erreichen, nennen dein erster Offizier und deine Crew die Zeile, die sie meinen, und sagen, welches Konto sie benutzt haben.
 Eine Anfrage, die nur den Dienst nennt, etwa Notion, wird abgelehnt statt erraten, und wenn deine Worte das Konto offenlassen, fragen sie dich, bevor etwas gesendet oder geändert wird.
 Die Freigabekarte sagt, welches Konto handeln würde, wenn der Dienst sagt, wer angemeldet ist.
-GitHub und Google nehmen vorerst je ein Konto.
+Google, GitHub, GitLab, GitHub Enterprise und Bitbucket nehmen jeweils mehrere Konten; zu den Code-Hosts siehe unten.
 
 ### Verwenden für {#use-on}
 
@@ -433,6 +438,7 @@ Das Feld **Infinitary-Befehl** ist für Programme, die du auf dem Computer ausf�
 Mit einem einzigen Befehl können sie deine Karten und Aufgaben lesen und bearbeiten und als du mit deinem ersten Offizier sprechen.
 Ein Crewmitglied bekommt ihn nie.
 Jede Karte, die er auflistet, sagt, wo sie ist: vor dir, in der Karte einer Automatisierung, beiseitegelegt, wartend oder beendet und noch sichtbar, bis du sie schließt, damit ein Programm weiß, welche Karten du siehst.
+Er kann auch eine Karte beiseitelegen, eine nach vorn holen oder alle Karten zurückholen, wie dein eigenes Minus.
 
 Er ist aus, bis du ihn einschaltest.
 Ist er an, zeigt das Feld die Zeile zum Ausführen mit **Kopieren**, und **Verknüpfen** bietet, wo es geht, einen kürzeren Namen an.

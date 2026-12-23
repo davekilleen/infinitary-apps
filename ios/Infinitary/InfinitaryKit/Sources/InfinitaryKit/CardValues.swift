@@ -138,7 +138,8 @@ public struct PhoneCard: Decodable, Identifiable, Sendable {
     /// A button's label in the phone's language when the body carries the fact it was saved from, as the Mac's
     /// `wordedCardText`; nil for a button that has none.
     public func label(of action: PhoneJSON) -> String? {
-        action["label"].text.map { PhoneWords.cardText($0, body: value["body"].text) }
+        if action["confirmDiscard"].flag { return PhoneMessages.cardMergeDiscard() }
+        return action["label"].text.map { PhoneWords.cardText($0, body: value["body"].text) }
     }
     /// A live note's one button, Done or Got it, and its rest words, in the phone's language from the facts the computer
     /// sent beside them, as the Mac's `wordedNoteDone`; the words as sent by a computer from before those facts. Nil on a

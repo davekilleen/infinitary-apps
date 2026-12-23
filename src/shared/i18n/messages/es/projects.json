@@ -7,6 +7,7 @@
     "many": "{count} tareas de {project} ahora se hacen en local, sin solicitud de incorporación de cambios.",
     "other": "{count} tareas de {project} ahora se hacen en local, sin solicitud de incorporación de cambios."
   },
+  "projectsForgeAccountUpdate": "{name} debe actualizarse antes de poder trabajar en un proyecto que usa una de varias cuentas en el sitio que aloja su código.",
   "projectsHost": "el sitio que aloja el proyecto",
   "projectsMoveAfterNew": "Un proyecto propio ({key})",
   "projectsMoveAfterRevive": "De nuevo su propio proyecto ({key})",

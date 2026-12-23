@@ -5,6 +5,7 @@
     "plural": "count",
     "other": "{project} 中的 {count} 个任务现在改为在本地构建，不创建拉取请求。"
   },
+  "projectsForgeAccountUpdate": "必须先更新 {name}，它才能处理在代码托管平台上使用多个账户之一的项目。",
   "projectsHost": "项目的托管平台",
   "projectsMoveAfterNew": "单独的项目（{key}）",
   "projectsMoveAfterRevive": "重新成为单独的项目（{key}）",

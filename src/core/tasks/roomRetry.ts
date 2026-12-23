@@ -44,6 +44,19 @@ export function savedStartNotice(raw: string | null | undefined): SavedStartNoti
 }
 
 /**
+ * The failed start an unstarted task still carries: open, back on request,
+ * with a saved notice (`TaskStarts.returnStart`). Its status and wait line
+ * lead with it whatever else it waits on (docs/task-graph.md, "A start that
+ * found no room"), since nothing starts it by itself once those waits clear.
+ */
+export function failedStartOf(
+  record: Pick<TaskRecord, "status" | "startPolicy" | "startNotice">,
+): SavedStartNotice | undefined {
+  if (record.status !== "open" || record.startPolicy !== "on-request") return undefined;
+  return savedStartNotice(record.startNotice);
+}
+
+/**
  * The saved notice without its room, for a stop that ends the retry: its
  * words then promise no start the app will not make (`roomRetryDue` refuses
  * once a newer stop line exists). Unchanged when no room was saved.

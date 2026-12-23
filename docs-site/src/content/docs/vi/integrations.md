@@ -5,13 +5,13 @@ source:
   "#where-integrations-live":
     "911a6a012d9f42d2"
   "#github-gitlab-github-enterprise-and-bitbucket":
-    "236e8b2d97cc0ee8"
+    "6c1edd17fd9cdb12"
   "#google-gmail-calendar-drive-docs-and-sheets":
     "aa0abbcc99135b0a"
   "#mcp-servers":
     "85b4183bd4e027f3"
   "#several-accounts-of-one-service":
-    "250c340851467e32"
+    "b3affd772cd8322a"
   "#use-on":
     "36eb2dec03f1f83f"
   "#on-a-computer-your-organization-manages":
@@ -31,7 +31,7 @@ source:
   "#what-an-integration-can-tell":
     "bd61cabcca4cb06f"
   "#the-infinitary-command":
-    "0f126f1f528ab85f"
+    "74fcf724a8802167"
   "#private-sites":
     "2b9ff9c62d57a5ba"
   "#next":
@@ -94,6 +94,11 @@ Nếu một máy tính khác chạy công việc cho bạn, máy đó có nhóm 
 Xem [Các máy tính khác của bạn](/vi/your-other-computers/).
 
 Đăng xuất khỏi GitHub sẽ dừng việc clone dự án riêng tư và tạo pull request cho đến khi bạn đăng nhập lại.
+
+Để thêm một tài khoản khác trên cùng máy chủ mã nguồn, nhấn **GitHub** lần nữa, hoặc nút của máy chủ đó, rồi đăng nhập trên trang của nó bằng tài khoản kia.
+Mỗi tài khoản là một hàng riêng, mang tên đăng nhập của nó, có **Commit với tên** riêng cùng quy tắc và phê duyệt riêng.
+Mỗi dự án dùng một trong số đó; xem [Dự án](/vi/projects/#several-accounts-on-one-host).
+Khi gỡ một tài khoản mà các dự án đang dùng, các dự án đó được liệt kê trước: chuyển chúng sang tài khoản khác, hoặc để các tác vụ của chúng chờ đến khi tài khoản đó đăng nhập lại.
 
 ## Google: Gmail, Lịch, Drive, Tài liệu và Trang tính {#google-gmail-calendar-drive-docs-and-sheets}
 
@@ -216,7 +221,7 @@ Mỗi tài khoản bạn kết nối là một hàng riêng, có tên, quy tắc
 Khi hai hàng cùng đến một dịch vụ, thuyền phó và thủy thủ đoàn của bạn nêu tên hàng họ muốn dùng và cho biết họ đã dùng tài khoản nào.
 Một yêu cầu chỉ nêu tên dịch vụ, chẳng hạn Notion, sẽ bị từ chối thay vì đoán, và khi lời bạn để ngỏ tài khoản, họ hỏi bạn trước khi gửi hay thay đổi bất cứ điều gì.
 Thẻ phê duyệt cho biết tài khoản nào sẽ thực hiện khi dịch vụ cho biết ai đang đăng nhập.
-Hiện tại GitHub và Google mỗi bên chỉ nhận một tài khoản.
+Google, GitHub, GitLab, GitHub Enterprise và Bitbucket đều nhận nhiều tài khoản; với các dịch vụ lưu trữ mã, xem bên dưới.
 
 ### Dùng cho {#use-on}
 
@@ -433,6 +438,7 @@ Xem [Tự động hóa](/vi/automation/#when-it-runs).
 Chỉ với một lệnh, chúng có thể đọc và xử lý thẻ và tác vụ của bạn, và trò chuyện với thuyền phó thay mặt bạn.
 Thủy thủ không bao giờ được cấp lệnh này.
 Mỗi thẻ được liệt kê cho biết nó đang ở đâu: trước mặt bạn, bên trong thẻ của một tự động hóa, đã đặt sang một bên, đang chờ, hoặc đã kết thúc và vẫn hiện cho đến khi bạn đóng, để chương trình biết bạn đang thấy những thẻ nào.
+Nó cũng có thể đặt một thẻ sang một bên, đưa một thẻ lên trước hoặc đưa mọi thẻ trở lại, như dấu trừ của chính bạn.
 
 Lệnh tắt cho đến khi bạn bật nó.
 Khi đã bật, ô hiển thị dòng lệnh cần chạy, kèm **Sao chép**, và **Liên kết** đề xuất một tên ngắn hơn khi có thể.

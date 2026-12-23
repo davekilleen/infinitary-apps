@@ -1,0 +1,14 @@
+{
+  "entries": [
+    {
+      "id": "architecture-large-map-view",
+      "kind": "fix",
+      "title": "Merge cards draw what a change moves on a large project map",
+      "body": "With Advanced architecture on, a crewmate's change that moves something on a large map, such as one with fifty parts and five hundred links, now carries its live map view to its merge card. Before, the map took too much of the change's story, and the crewmate showed two pictures of the map instead.",
+      "area": "cards",
+      "noPicture": "The merge card's map view looks as it did; it now also fits for a large map, which a picture cannot show apart from the existing view.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

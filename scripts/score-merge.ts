@@ -156,6 +156,8 @@ try {
     const mean = (key: "precision" | "recall" | "f1") => scored.reduce((sum, m) => sum + (m[key] ?? 0), 0) / (scored.length || 1);
     const metrics = {
       question: "reading", model, decisionModel: values["decision-model"] ?? null, answeredBy: countBy(rows.map((r) => r.source)), split: values.split, cases: rows.length, failed: rows.filter((r) => r.failed).length, abstained: rows.filter((r) => r.got === "abstained").length,
+      // How often the model gave an answer the app keeps: neither an abstention nor a failed call.
+      answerRate: fraction(rows.filter((r) => r.got !== "abstained" && !r.failed).length, rows.length),
       loose: rows.filter((r) => r.loose).length, lostAsks: rows.filter((r) => r.lostAsk).length,
       accuracy: fraction(rows.filter((r) => r.correct).length, rows.length),
       macroPrecision: mean("precision"), macroRecall: mean("recall"), macroF1: mean("f1"), seconds: Math.round((Date.now() - started) / 1000),
@@ -193,6 +195,8 @@ try {
     const tp = predicted - wrongMerges;
     const metrics = {
       question: "merge", model, decisionModel: values["decision-model"] ?? null, answeredBy: countBy(rows.map((r) => r.source)), split: values.split, cases: rows.length, failed: rows.filter((r) => r.failed).length, wrongMerges,
+      // How often the merge question itself was answered, whatever the readings then made of it.
+      answerRate: fraction(rows.filter((r) => r.outcome === "answered").length, rows.length),
       precision: fraction(tp, predicted), recall: fraction(tp, positive), f1: fraction(2 * tp, predicted + positive), accuracy: fraction(rows.filter((r) => r.correct).length, rows.length),
       dispositionAccuracy: fraction(rows.filter((r) => r.shouldMerge === r.wouldMerge).length, rows.length),
       directionWordings: kept.size, readingCalls, seconds: Math.round((Date.now() - started) / 1000),

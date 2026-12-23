@@ -16,9 +16,9 @@ import {
   type WebhookMessage,
   WHATS_NEW_URL,
 } from "../scripts/release-announce.ts";
-
+import { type CardPicture, sinceLine } from "../scripts/release-card.ts";
 import { X_API } from "../scripts/x-announcement-auth.ts";
-import { fitXText, sinceLine, type XDraft } from "../scripts/x-announcement-draft.ts";
+import { fitXText, type XDraft } from "../scripts/x-announcement-draft.ts";
 import { connectX } from "../scripts/x-connect.ts";
 import { loadYamlFile, type WorkflowStep, workflowValue } from "./helpers/releaseWorkflows";
 
@@ -60,11 +60,23 @@ function network(discord: DiscordAnswer, { claimRule = false } = {}) {
     [STABLE_RUN, ALPHA_RUN, REHEARSAL_RUN].map((fixture) => [String(fixture.run.id), fixture]),
   );
   const posts: WebhookMessage[] = [];
+  const uploads: { field: string; name: string; type: string; bytes: Buffer }[] = [];
   const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status });
   const fetch: Deps["fetch"] = async (url, init) => {
     const method = init?.method ?? "GET";
     if (url.startsWith(WEBHOOK)) {
-      posts.push(JSON.parse(String(init?.body)) as WebhookMessage);
+      const body = init?.body;
+      if (body instanceof FormData) {
+        posts.push(JSON.parse(String(body.get("payload_json"))) as WebhookMessage);
+        for (const [field, value] of body.entries())
+          if (value instanceof File)
+            uploads.push({
+              field,
+              name: value.name,
+              type: value.type,
+              bytes: Buffer.from(await value.arrayBuffer()),
+            });
+      } else posts.push(JSON.parse(String(body)) as WebhookMessage);
       return discord();
     }
     if (url.startsWith("https://docs.getinfinitary.com/whats-new/"))
@@ -114,7 +126,7 @@ function network(discord: DiscordAnswer, { claimRule = false } = {}) {
     loadLedger: () => LEDGER,
     log: () => {},
   };
-  return { deps, refs, posts };
+  return { deps, refs, posts, uploads };
 }
 
 const options = (more: Partial<Options>): Options => ({
@@ -150,7 +162,7 @@ describe("which release runs post", () => {
     const titles = ["feedback-command", "welcome-asks-where", "usage-cost-per-task"].map(
       (id) => LEDGER.get(id)!.title,
     );
-    const description = post!.embeds[0]!.description;
+    const description = post!.embeds[0]!.description!;
     const at = titles.map((title) => description.indexOf(`**${title}**`));
     expect(at.every((index) => index >= 0)).toBe(true);
     expect(at).toEqual(at.toSorted((a, b) => a - b));
@@ -171,6 +183,63 @@ describe("which release runs post", () => {
       (id) => LEDGER.get(id)!,
     );
     expect(limitProblems(renderMessage("0.8.7", highlights, REPOSITORY))).toEqual([]);
+  });
+});
+
+// INF-16007's approved plan, answer discord=second: the release card goes to Discord as a second picture.
+describe("the release card on Discord", () => {
+  const CARD: CardPicture = {
+    name: "release-card.png",
+    alt: "Infinitary 0.8.7: 34 changes shipped, 1 day since 0.8.6. Thanks to 1 contributor: ysgdepaula.",
+    mime: "image/png",
+    bytes: readFileSync(join(import.meta.dirname, "..", "packaging/build/icon.png")),
+  };
+  const withCard = (more: Partial<Options>) => ({
+    ...afterRun(STABLE_RUN),
+    card: async () => CARD,
+    ...more,
+  });
+
+  it("uploads the card under the highlights with its alt text, once, and the marker's digest covers its bytes", async () => {
+    const { deps, posts, uploads } = network(created);
+    const markers: string[] = [];
+    const fetch = deps.fetch;
+    deps.fetch = async (url, init) => {
+      if (url.endsWith("/git/tags"))
+        markers.push((JSON.parse(String(init?.body)) as { message: string }).message);
+      return fetch(url, init);
+    };
+    expect(await announce(withCard({}), deps)).toMatchObject({ exit: 0, result: "posted" });
+    expect(posts).toHaveLength(1);
+    expect(posts[0]!.embeds.map((embed) => embed.image?.url)).toEqual([
+      `https://raw.githubusercontent.com/${REPOSITORY}/v0.8.7/release-notes/pictures/${LEDGER.get("feedback-command")!.picture!.dark}`,
+      "attachment://release-card.png",
+    ]);
+    expect(posts[0]!.attachments).toEqual([
+      { id: 0, filename: "release-card.png", description: CARD.alt },
+    ]);
+    expect(uploads).toEqual([
+      { field: "files[0]", name: "release-card.png", type: "image/png", bytes: CARD.bytes },
+    ]);
+    const digest = createHash("sha256")
+      .update(JSON.stringify(posts[0]))
+      .update(CARD.bytes)
+      .digest("hex");
+    expect(markers).toEqual([`Discord message 1442250000000000000\nPayload sha256 ${digest}\n`]);
+  });
+
+  it("posts and claims nothing when a GitHub read for the card fails", async () => {
+    const { deps, refs, posts } = network(created);
+    const card: Options["card"] = async (_version, _at, _releasedAt, read) => {
+      await read("/pulls?state=closed&sort=updated&direction=desc&per_page=100&page=1");
+      return CARD;
+    };
+    expect(await announce(withCard({ card }), deps)).toMatchObject({
+      exit: 1,
+      result: "github_error",
+    });
+    expect(posts).toEqual([]);
+    expect(refs.size).toBe(0);
   });
 });
 
@@ -330,9 +399,14 @@ function xNetwork(settings: XNetworkOptions = {}) {
       webhook: undefined,
       version: "0.8.7",
       mode,
-      x: (version, publishedAt, highlights, releasedAt) => ({
+      // The stand-in card records only its days line; the X post's pictures stay the lead's hero.
+      card: async (_, publishedAt, releasedAt) => {
+        since = sinceLine("0.8.6", await releasedAt("0.8.6"), publishedAt);
+        return { name: "release-card.png", alt: "", mime: "image/png", bytes: Buffer.alloc(0) };
+      },
+      x: (version, highlights, card) => ({
         draft: async () => {
-          since = sinceLine("0.8.6", await releasedAt("0.8.6"), publishedAt);
+          await card();
           const lead = highlights[0]!.picture!;
           const text = fitXText(
             version,
@@ -426,6 +500,22 @@ describe("the X announcement", () => {
     ]);
     expect((await announce(opts(), deps)).result).toBe("already_announced");
     expect(postBodies).toHaveLength(1);
+  });
+
+  it("claims, uploads and posts nothing when a GitHub read for the card fails", async () => {
+    const { deps, refs, opts, traffic, postBodies } = xNetwork();
+    const card: Options["card"] = async (_version, _at, _releasedAt, read) => {
+      await read("/pulls?state=closed&sort=updated&direction=desc&per_page=100&page=1");
+      throw new Error("the card read no pull requests");
+    };
+    expect(await announce({ ...opts(), card }, deps)).toMatchObject({
+      exit: 1,
+      result: "invalid",
+      message: expect.stringContaining("Could not build the X draft"),
+    });
+    expect(traffic).not.toContain("upload");
+    expect(postBodies).toEqual([]);
+    expect(refs.size).toBe(0);
   });
 
   it("does not claim or send media or a post if the grant write fails", async () => {
@@ -587,6 +677,20 @@ describe("the announcement workflow", () => {
     expect(
       selected(trigger("workflow_dispatch"), { channel, mode: "replay", version: "0.8.13" }),
     ).toEqual([job]);
+  });
+  // INF-16007's approved plan: the card reads pull requests, issues and their comments, and writes no issue.
+  it("reads issues and pull requests and writes only refs", () => {
+    const permissions = (
+      loadYamlFile(".github/workflows/release-announce.yml") as {
+        permissions: Record<string, string>;
+      }
+    ).permissions;
+    expect(permissions).toEqual({
+      contents: "write",
+      actions: "read",
+      issues: "read",
+      "pull-requests": "read",
+    });
   });
   it("runs X preview with all four X credential values withheld", () => {
     const github = trigger("workflow_dispatch");

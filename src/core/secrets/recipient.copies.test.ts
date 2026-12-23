@@ -169,7 +169,7 @@ describe.runIf(process.platform === "darwin" || process.platform === "linux")(
         }),
       );
       expect(recipient.operations).toEqual([recipient.operation, earlier]);
-      // Its earlier key names no project, so its card's Always allow says "from any task".
+      // Its earlier key names no project.
       expect(recipient.follows).toBeUndefined();
       expect(recipient.checkedAgain).toEqual([recipient.facts.executable.path]);
       expect(

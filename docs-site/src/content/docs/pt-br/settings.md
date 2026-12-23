@@ -5,13 +5,13 @@ source:
   "#the-sections":
     "08a7ecd211af637e"
   "#general":
-    "0b527c3fb40bd1dd"
+    "ef468c456f3982f6"
   "#appearance":
     "639faa02c09bcb75"
   "#fonts":
     "1aabbfb466bd221d"
   "#language":
-    "37425fed18206a47"
+    "f15e166776720f31"
   "#sound":
     "ce8c318fad843683"
   "#runbooks":
@@ -60,7 +60,7 @@ Veja [Seus outros computadores](/pt-br/your-other-computers/).
 
 ## Geral {#general}
 
-- **Abrir ao fazer login** abre o Infinitary quando você faz login no seu computador.
+- **Abrir ao fazer login** inicia seu imediato quando você faz login no computador onde ele mora.
 - **Mostrar no Dock**, no Mac, esconde o ícone do Dock quando está desligado, e a janela continua.
 - **Avisar quando meu imediato precisar de mim** manda um aviso discreto para decisões e relatórios enquanto a janela está em segundo plano.
   Vale só para seus computadores: celulares e tablets seguem os próprios ajustes de notificação.
@@ -141,7 +141,7 @@ Cada uma oferece a fonte própria do Infinitary, **Fonte deste computador** ou u
 
 **Idioma** define as palavras que o Infinitary mostra e o idioma em que seu imediato e sua tripulação escrevem para você.
 Inglês é o padrão.
-Os outros são chinês simplificado, chinês tradicional, japonês, coreano, espanhol, francês, alemão, português do Brasil, vietnamita, árabe, russo e polonês, cada um com o nome no próprio idioma.
+Os outros são chinês simplificado, chinês tradicional, japonês, coreano, espanhol, francês, alemão, português do Brasil, vietnamita, árabe, russo, polonês e tcheco, cada um com o nome no próprio idioma.
 Algumas partes do Infinitary ainda aparecem em inglês.
 
 ### Som {#sound}

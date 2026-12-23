@@ -24,15 +24,16 @@ It runs under the same boundary a crewmate run does (`claudeEnvFor`, see `docs/c
 ## How the two catalogs are compared
 
 The client's rows are aliases as much as models, so they are normalized to the runnable id Infinitary would name.
-These rows illustrate the current Fable and Sonnet families and earlier Opus/Fable catalog reads, not one historical snapshot:
+These rows illustrate the current Opus, Fable and Sonnet families (Claude Code 2.1.356) and earlier catalog reads, not one historical snapshot:
 
 | Client row (`value` → `resolvedModel`) | Canonical id |
 | --- | --- |
-| `default` → `claude-opus-5-5[1m]` | `claude-opus-5-5` |
-| `opus[1m]` → `claude-opus-5-5[1m]` | `claude-opus-5-5` (deduplicated) |
-| `claude-fable-5-2` → `claude-fable-5-2` (2.1.321) | `claude-fable-5-2` |
+| `default` → `claude-opus-5-6` (2.1.356) | `claude-opus-5-6` |
+| `opus` → `claude-opus-5-6` (2.1.356) | `claude-opus-5-6` (deduplicated) |
+| `opus[1m]` → `claude-opus-5-5[1m]` (earlier) | `claude-opus-5-5` |
+| `fable` → `claude-fable-5-2` (2.1.356) | `claude-fable-5-2` |
 | `claude-fable-5-1[1m]` → `claude-fable-5-1` | `claude-fable-5-1` |
-| `sonnet` → `claude-sonnet-5-5` | `claude-sonnet-5-5` |
+| `sonnet` → `claude-sonnet-5-6` (2.1.356) | `claude-sonnet-5-6` |
 | `haiku` → `claude-haiku-5-5` (2.1.293 onward) | `claude-haiku-5-5` |
 | `haiku` → `claude-haiku-4-5-20251001` (older client) | `claude-haiku-4-5` |
 | `claude-opus-4-8` → `claude-opus-4-8` | `claude-opus-4-8` |

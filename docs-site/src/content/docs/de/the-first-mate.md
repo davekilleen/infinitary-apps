@@ -15,7 +15,7 @@ source:
   "#talk-instead-of-typing":
     "3adc744187b46873"
   "#call-your-first-mate":
-    "7ecc50eb7213885f"
+    "905c92cd17ca63f6"
   "#answer-it-on-a-card":
     "677d2fa50dbf1d37"
   "#the-whole-conversation":
@@ -106,8 +106,16 @@ Um die Taste zu ändern oder das Diktat auszuschalten, nutz **Diktat** unter [Ei
 
 Bei einem Anruf sprichst du laut mit deinem ersten Offizier, und er antwortet laut.
 Er weiß, welche Karte vor dir liegt, und tut, worum du ihn bittest, wie bei einer getippten Nachricht.
-Bei einem Anruf von deinem Computer blättert er außerdem sofort durch deine Karten, sobald du darum bittest: die nächste, vorherige oder nächste neue Karte, eine Karte nach ihrem Titel, die Karte vor dir scrollen, sie maximieren, ihren Verlauf und die Tabs einer Aufgabenkarte, und die Karte vor dir beiseitelegen oder alle Karten zurückholen.
-Es beantwortet auch die Karte vorne für dich: Es wählt Optionen, tippt in ihre Felder und ihr Antwortfeld, antwortet in ihrem Verlauf und drückt eine Schaltfläche, deren Worte es dabei sagt; eine Schaltfläche, die auf deinen Klick wartet, etwa ein Merge, drückst weiterhin du.
+Bei einem Anruf blättert er außerdem sofort durch deine Karten, sobald du darum bittest: die nächste, vorherige oder nächste neue Karte, eine Karte nach ihrem Titel, die Karte vor dir scrollen, sie maximieren, ihren Verlauf und die Tabs einer Aufgabenkarte, und die Karte vor dir beiseitelegen oder alle Karten zurückholen.
+Es beantwortet auch die Karte vorne für dich: Es wählt Optionen, tippt in ihre Felder und ihr Antwortfeld, antwortet in ihrem Verlauf und drückt eine Schaltfläche, deren Worte es dabei sagt.
+Es drückt eine Schaltfläche oder wählt eine Option nur, wenn du genau um das bittest, was sie tut.
+Bittest du um etwas, das keine davon tut, etwa um einen Teil dessen, was eine Schaltfläche täte, schreibt es deine Worte stattdessen in den Verlauf der Karte, und dein erster Offizier oder das Crewmitglied, dem die Karte gehört, handelt danach, wie du sie gesagt hast.
+Eine Schaltfläche, die auf deinen Klick wartet, etwa ein Merge, braucht dein Ja: Dein erster Offizier hebt sie hervor, liest sie dir vor und fragt, ob du sicher bist, und drückt sie erst, wenn du als Nächstes Ja sagst.
+Alles andere dazwischen, etwa eine andere Karte vorne oder eine geänderte Karte, löscht die Hervorhebung und drückt nichts.
+Einige Schaltflächen bleiben auch dann dein eigener Klick: immer erlauben oder ein Ja dauerhaft machen, ein Merge an den Branch-Regeln vorbei, ein Schritt, den du im Terminal ausführst, Geheimnisse speichern oder hereinholen und Schaltflächen, die die Einstellungen öffnen.
+Mit den Live-Modellen von Gemini und Nova Sonic, die nicht markieren, wo deine Redebeiträge beginnen, bleibt eine Schaltfläche, die auf deinen Klick wartet, dein Klick.
+Bei einem Anruf vom Telefon warten Schaltflächen, die die Einstellungen öffnen, dir den Browser einer Aufgabe übergeben oder über eine Anfrage zu Geheimnissen entscheiden, auf deinen Klick am Computer.
+Eine Karte, die du nach ihrem Titel nennst, kommt nach vorn, wo immer sie ist, auch wenn du sie beiseitegelegt hast oder sie in der Karte einer Automatisierung gezeigt wird.
 Das klappt mit jedem Live-Sprachmodell außer GPT-Live, das nur spricht.
 
 Wähl zuerst ein Live-Sprachmodell unter Einstellungen → **Intelligenz** → **Modelle** → **Live-Sprache**.

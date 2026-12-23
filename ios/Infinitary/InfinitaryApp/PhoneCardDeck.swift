@@ -1053,8 +1053,8 @@ extension PhoneCards {
             return
         }
         let state = currentDeckCardState()
-        // Choices handled on the computer or through Secrets custody run their exact button path immediately.
-        if PhoneSwipeDecision.onMac(rowItem.action, on: live)
+        // A question must open on the card, not send a choice through the deck’s Undo hold.
+        if rowItem.action["confirmDiscard"].flag || PhoneSwipeDecision.onMac(rowItem.action, on: live)
             || PhoneSwipeDecision.isSecretAction(rowItem.action, isSecretsApproval: state.isSecretsApproval) {
             glideDeckBack(speed: nil)
             deckBridge.runDirectAction?(rowItem.action)

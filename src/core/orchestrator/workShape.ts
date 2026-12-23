@@ -216,6 +216,9 @@ export function workShape(
     // work, not of the attempt that failed, so it rides the lineage the
     // way the posture does.
     const autonomyAsk = ask?.autonomy_ask ?? inherited?.autonomy_ask;
+    // The direction behind it goes with it, so a retry still holds as it did.
+    const autonomyDirection =
+      ask?.autonomy_ask !== undefined ? ask.autonomy_direction : inherited?.autonomy_direction;
     // So is the captain's word on where it runs (docs/helper.md, "A
     // task's own Runs on").
     const runsOnAsk = ask?.runs_on_ask ?? inherited?.runs_on_ask;
@@ -244,6 +247,9 @@ export function workShape(
       ...(ask?.rigor_ask ? { rigor_ask: ask.rigor_ask } : {}),
       ...(deliveryAsk ? { delivery_ask: deliveryAsk } : {}),
       ...(autonomyAsk !== undefined ? { autonomy_ask: autonomyAsk } : {}),
+      ...(autonomyAsk === true && autonomyDirection
+        ? { autonomy_direction: autonomyDirection }
+        : {}),
       ...(runsOnAsk ? { runs_on_ask: runsOnAsk } : {}),
       ...((ask?.placement_requirements ?? inherited?.placement_requirements)
         ? {
@@ -272,6 +278,9 @@ export function workShape(
     ...(ask?.rigor_ask ? { rigor_ask: ask.rigor_ask } : {}),
     ...(ask?.delivery_ask ? { delivery_ask: ask.delivery_ask } : {}),
     ...(ask?.autonomy_ask !== undefined ? { autonomy_ask: ask.autonomy_ask } : {}),
+    ...(ask?.autonomy_ask === true && ask.autonomy_direction
+      ? { autonomy_direction: ask.autonomy_direction }
+      : {}),
     ...(ask?.runs_on_ask?.trim() ? { runs_on_ask: ask.runs_on_ask.trim() } : {}),
     ...(ask?.placement_requirements ? { placement_requirements: ask.placement_requirements } : {}),
     ...(ask?.internal_step ? { internal_step: true } : {}),
@@ -427,6 +436,16 @@ export const UNSAFE_DATA_READER_ANSWERS = `${UNSAFE_DATA_READER_ANSWERS_RULE} No
 /** What a record's shape says it delivers; a pre-axis row shipped a change. */
 export function deliverableOf(record: TaskRecord | undefined): Deliverable {
   return record?.shape?.deliverable ?? "change";
+}
+
+/**
+ * Whether settling the task can merge or land it: only a change that is not
+ * a review. An answer and an operation ship nothing, and a review's copy is
+ * read, never delivered. A merge's last look and the discard refusal's
+ * "instead" way both read this, so the way is never one the merge refuses.
+ */
+export function hasMerge(record: Pick<TaskRecord, "shape">, deliverable: Deliverable): boolean {
+  return deliverable === "change" && record.shape?.kind !== "review";
 }
 
 /**
@@ -612,6 +631,15 @@ export function branchFromSource(
   return {
     refused: `branch_from ${key} has no branch or saved work to start from: name a task that has started work in this project.`,
   };
+}
+
+/** Start again carries only the replaced change's own work in this repository, never a basis or a retry. */
+export function restartWork(tasks: TaskService, record: TaskRecord) {
+  const task = tasks.graph.startedAgainFrom(record);
+  if (!task || task.repoId !== record.repoId || deliverableOf(task) !== "change") return undefined;
+  const ref = keptRefOf(tasks, task.id);
+  if (ref || sourceComingHome(tasks, task.id, record.repoId, record.id)) return { task, ref };
+  return undefined;
 }
 
 /**

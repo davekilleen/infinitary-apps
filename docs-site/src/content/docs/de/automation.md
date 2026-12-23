@@ -23,7 +23,7 @@ source:
   "#notes":
     "5f18c1eb44373f41"
   "#kept-running":
-    "09b619aef95c8a72"
+    "573c0cd70aaa461d"
   "#the-automation-panel":
     "1b9072414d50d0fb"
 title: Automatisierung
@@ -163,7 +163,7 @@ Sie sind Ratschläge, nie Anweisungen.
 
 ## Läuft weiter {#kept-running}
 
-Unter der Liste zeigt **Läuft weiter** Jobs, die ein Crewmitglied auf deine Bitte eingerichtet hat und die nach dem Schließen seiner Aufgabe weiterlaufen.
+Unter der Liste zeigt **Läuft weiter** Jobs, die ein Crewmitglied auf deine Bitte eingerichtet hat und die weiterlaufen, wenn seine Aufgabe geschlossen wird oder auf einen anderen Computer wechselt.
 **Prüfen** sieht nach, ob ein Job noch läuft, und **Entfernen** nimmt ihn weg.
 
 ## Das Automatisierungs-Panel {#the-automation-panel}

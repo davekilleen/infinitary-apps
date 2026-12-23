@@ -34,8 +34,8 @@ import { seedTask } from "../tasks/seedTask";
 const EVIDENCE = "The meter reads on time on the bench.";
 const WORDS = "Close the meter task, the pull request can stay.";
 
-function recorded(world: SettleWorld) {
-  const close = world.tasks.timeline(TASK).find((event) => event.data?.deliveryFacts);
+function recorded(world: SettleWorld, id = TASK) {
+  const close = world.tasks.timeline(id).find((event) => event.data?.deliveryFacts);
   return { data: close?.data ?? undefined, facts: deliveryFactsOf(close?.data ?? undefined) };
 }
 
@@ -73,7 +73,14 @@ describe("the task's own pull request", () => {
     const world = settleWorld();
     const held = await world.done.close(TASK, { why: "finished", evidence: EVIDENCE });
     expect(held).toMatchObject({ ok: false });
-    expect(held.text).toContain(`its own pull request #${PR} is still open`);
+    expect(held.text).toContain(
+      `its own pull request #${PR} is still open. Its merge card merges it: steer its crewmate with steer_crewmate to show it.`,
+    );
+    expect(held.text).toContain(
+      "When another task carries its work, close this one with why carried_on.",
+    );
+    // The first mate cannot close a pull request where the project lives.
+    expect(held.text).not.toContain("close it where the project lives");
     expect(held.text).toContain("Soft hold proof");
     expect(world.tasks.get(TASK)?.status).toBe("active");
 
@@ -96,6 +103,27 @@ describe("the task's own pull request", () => {
     });
   });
 
+  // Intent: the weekly reach audit's finding that the refusal offers a way
+  // out that works; a contribution's pull request has no merge card, since
+  // the original project's maintainers merge it.
+  it("names the original project's maintainers, not a merge card, for a contribution's pull request", async () => {
+    const world = settleWorld();
+    seedDelivery(world.tasks, TASK, {
+      contribution: {
+        upstream: { id: 11, fullName: "acme/meter", origin: "https://github.com/acme/meter.git" },
+        fork: { id: 12, fullName: "o/meter", origin: "https://github.com/o/meter.git" },
+        destination: "upstream",
+      },
+      contributionState: { number: PR, state: "open" },
+    });
+    const held = await world.done.close(TASK, { why: "finished", evidence: EVIDENCE });
+    expect(held).toMatchObject({ ok: false });
+    expect(held.text).toContain(
+      `its own pull request #${PR} to the original project is still open, and that project's maintainers merge it: leave this task open while its crewmate follows their answer.`,
+    );
+    expect(held.text).not.toContain("merge card");
+  });
+
   it("closes over one it cannot read, recording it unread", async () => {
     const world = settleWorld();
     world.live.pull = undefined;
@@ -106,6 +134,102 @@ describe("the task's own pull request", () => {
       basis: "unread",
       text: `Its own pull request #${PR} could not be read`,
     });
+  });
+});
+
+/**
+ * Intent: a task that reviews or checks someone else's pull request closes
+ * while that pull request stays open, and the refusal names only a pull
+ * request the task opened (the weekly reach audit's finding). A review of a
+ * contributor's pull request was refused as if that pull request were its
+ * own, naming a merge card such a task does not have.
+ */
+describe("a pull request the task did not open", () => {
+  const REVIEWER = "review-164";
+  const NUMBER = 164;
+  const ANSWER = "Posted the requested changes on pull request #164.";
+  const fromFork: MergeReview = {
+    id: "mr-164",
+    kind: "github",
+    host: "github.com",
+    owner: "o",
+    name: "meter",
+    number: NUMBER,
+    headSha: "1".repeat(40),
+    headRepo: "contributor/meter",
+    headRepoId: 991,
+    base: "main",
+    branch: "whole-paste",
+    method: "squash",
+    title: "Send a long paste whole",
+    at: 900,
+  };
+  const inProject: MergeReview = {
+    ...fromFork,
+    id: "mr-164-branch",
+    headRepo: "o/meter",
+    headRepoId: 990,
+    branch: "keep-last-row",
+    title: "Keep the last row",
+  };
+
+  /** The reviewer, its answer reported and idle, having read `review` as `check_change` pull leaves it. */
+  function reviewerWorld(review: MergeReview): SettleWorld {
+    const world = settleWorld();
+    world.live.deliverable = "answer";
+    seedTask(world.tasks, {
+      id: REVIEWER,
+      title: `Review outside pull request #${NUMBER}`,
+      status: "idle",
+      repoId: "project",
+      repoDir: "/not-mounted/project",
+      worktreeDir: "/not-mounted/review",
+      branch: "inf/review-outside-164",
+      outcome: ANSWER,
+    });
+    seedDelivery(world.tasks, REVIEWER, {
+      prNumber: NUMBER,
+      headSha: review.headSha,
+      mergeReviews: [review],
+      checkTarget: review,
+      finishedAt: 950,
+    });
+    world.live.pull = {
+      number: NUMBER,
+      state: "open",
+      merged: false,
+      headSha: review.headSha,
+      ...(review.headRepo ? { headRepo: review.headRepo } : {}),
+      branch: review.branch,
+      base: "main",
+      readiness: "clean",
+    };
+    return world;
+  }
+
+  it.each([
+    { source: "a contributor's fork", review: fromFork },
+    { source: "another branch of its own project", review: inProject },
+  ])("closes a review of one from $source while it stays open", async ({ review }) => {
+    const world = reviewerWorld(review);
+    const closed = await world.done.close(REVIEWER, { why: "answered" });
+    expect(closed.text).not.toContain(`#${NUMBER} is still open`);
+    expect(closed).toMatchObject({ ok: true });
+    expect(world.tasks.get(REVIEWER)).toMatchObject({ status: "done", closedReason: "answered" });
+    expect(recorded(world, REVIEWER).facts.filter((fact) => fact.kind === "pull-request")).toEqual(
+      [],
+    );
+    // Someone else's pull request stays open: the close sends nothing to it.
+    expect(world.log.filter((line) => line.startsWith("close pull request"))).toEqual([]);
+  });
+
+  it("still holds the close on one its open_change opened on another branch", async () => {
+    const world = reviewerWorld({ ...inProject, opened: true });
+    world.live.deliverable = "change";
+    const held = await world.done.close(REVIEWER, { why: "finished", evidence: ANSWER });
+    expect(held).toMatchObject({ ok: false });
+    expect(held.text).toContain(`its own pull request #${NUMBER} is still open.`);
+    expect(world.tasks.get(REVIEWER)?.status).toBe("active");
   });
 });
 
@@ -1074,13 +1198,6 @@ it("refuses settle_task done on a step before consulting captain words", async (
 describe("a close refusal names a wait's own owner and the first mate's way first", () => {
   it.each([
     {
-      gate: "an allowance reset",
-      arrange: (world: SettleWorld) =>
-        world.tasks.placement.setGate(TASK, { kind: "quota-reset", ref: "bucket:high" }),
-      owner:
-        "it waits until a high model has allowance again. The captain owns no part of this wait: its crewmate goes on by itself then, so leave it waiting and close it once that turn reports.",
-    },
-    {
       gate: "a running job's check-back",
       arrange: (world: SettleWorld) => {
         const until = Date.UTC(2026, 11, 19, 23, 0);
@@ -1124,6 +1241,22 @@ describe("a close refusal names a wait's own owner and the first mate's way firs
       expect(closed).toMatchObject({ ok: true });
     },
   );
+
+  // INF-16161: only open work's start sweep ends an allowance gate
+  // (`IdleLadder.sweepGates`), so on started work nothing ends it: a refusal
+  // to wait on it would never end, and only the captain's words would pass it.
+  it("lets the first mate close started work an allowance gate holds, since nothing ends that gate there", async () => {
+    const world = settleWorld();
+    world.live.pull = merged(PR);
+    world.tasks.placement.setGate(TASK, { kind: "quota-reset", ref: "bucket:high" });
+    expect(world.tasks.get(TASK)?.status).toBe("active");
+
+    const closed = await world.done.close(TASK, { why: "finished", evidence: EVIDENCE });
+
+    expect(closed, closed.text).toMatchObject({ ok: true });
+    expect(world.tasks.get(TASK)).toMatchObject({ status: "done", closedReason: "finished" });
+    expect(recorded(world).data).not.toHaveProperty("captainWords");
+  });
 
   it("still names a parked decision as the captain's", async () => {
     const world = settleWorld();

@@ -86,4 +86,36 @@ describe("the origin a served wake offers", () => {
       turnOriginOf(row({ ...report, captainWords: words } as WakeFacts), keyed)?.origin,
     ).toEqual({ kind: "report", taskId: "t-3106", words });
   });
+
+  // Outside issue #2108: origin refused the task that sent a reviewer's
+  // report or a requested response, though a typed report's task passes.
+  it("names the task that sent a reviewer's report or a requested response, or the run that leads to it", () => {
+    const keyed = (id: string) => ({ rv: "INF-21", t3: "INF-23" })[id];
+    const unstated = {
+      kind: "review-unstated",
+      task: { id: "rv", title: "Review Ship the docs" },
+      builder: { id: "t1", title: "Ship the docs" },
+      crewmate: "crewmate",
+      excerpt: "Standing by for the next head.",
+    } as unknown as WakeFacts;
+    expect(turnOriginOf(row(unstated), keyed)).toEqual({
+      origin: { kind: "report", taskId: "rv" },
+      refs: ["rv", "INF-21"],
+    });
+    const response = {
+      kind: "requested-response",
+      requestId: "rq-1",
+      responseId: "resp-1",
+      taskId: "t1",
+      contributorTask: "t3",
+      status: "answered",
+      question: "Which journey is slow?",
+      excerpt: "The sign-in journey.",
+    } as unknown as WakeFacts;
+    const run = { kind: "automation", ruleId: "r-sweep", name: "Backlog sweep", run: 7 } as const;
+    expect(turnOriginOf(row(response), keyed, (id) => (id === "t3" ? run : undefined))).toEqual({
+      origin: run,
+      refs: ["t3", "INF-23", "r-sweep", "r-sweep#7"],
+    });
+  });
 });

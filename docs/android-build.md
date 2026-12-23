@@ -19,7 +19,7 @@ The same run draws each screen's pictures into `android/app/build/outputs/robora
 `PhoneScreensTest` covers joining and the workspace, `PhoneHomeCardScreensTest` covers the Home card stage, and `PhoneSettingsScreensTest` covers Settings and its computer and appearance pages.
 All three use `PhoneScreenFixture` for their Compose rule and stand-in session.
 `./gradlew :app:connectedDebugAndroidTest` runs the emulator journeys on a running emulator or a connected phone.
-`./gradlew :app:fetchJourneyInputs` builds and downloads every file those journeys read with no device, which the Android check's fill on `main` runs after a passing build so its Gradle cache holds them (`docs/testing.md`, "The Android check on request").
+`./gradlew :app:fetchJourneyInputs` builds and downloads every file those journeys read with no device, which the Android check's fill on `main` runs after a passing build, with `:app:bundleRelease`, so its Gradle cache holds what the journeys and the release launch check's build read (`docs/testing.md`, "The Android check on request").
 
 ## Tailscale
 
@@ -76,7 +76,21 @@ The release build shrinks and renames the app with R8 in full mode, and every ot
 So `:kit:releaseBuildCheck`, part of `:kit:check` and so of the Android check's `:kit:build`, runs on the JVM with no Android SDK: it puts the kit, its test words and `src/releaseCheck` through the R8 that AGP's builder carries at the pinned AGP version, with the release build's rules, AGP's `proguard-android-optimize.txt` from AGP's own jar and `android/app/proguard-rules.pro`.
 The shrunk `ReleaseBuildCheck` then words every saved fact of `PhoneWords.generated.json` as the desktop does and reads `src/releaseCheck/fixtures/board-with-saved-wait.json`, a board a computer answered with a start wait saved with its fact, as the session reads it.
 A Play build that could not find its fills table refused every such board and showed no line saved with a fact (#1955); this check fails on that build.
-It is not AGP's own R8 run of the app, which also adds the rules libraries ship and those AGP writes for the app's activities and services; only a release build on a device runs that.
+It is not AGP's own R8 run of the app, which also adds the rules libraries ship and those AGP writes for the app's activities and services; the release launch check runs that.
+
+## The release launch check
+
+`android-release-launch.yml` installs a release bundle on an emulator and holds that the app keeps running, since a library's own rules can keep a class R8 then strips the constructor of.
+Build 15 died at its start that way: glance-appwidget brings WorkManager 2.7.1 and Room 2.2.5, whose rules keep `WorkDatabase_Impl` and `OverwritingInputMerger` but not the constructors they are made with by reflection, so `android/app/proguard-rules.pro` keeps those constructors.
+`node scripts/android-release-launch.ts <app-release.aab> <bundletool.jar> <output-folder>` runs on the connected emulator: bundletool, the release jar the workflow pins by its SHA-256 at the version the pinned AGP builds bundles with, makes the APKs Play would serve that device and installs them, signed with the app's public debug key since Play signs what it serves with its own.
+The jar carries the Kotlin library and aapt2 that bundletool's Maven artifact leaves out, and needs no Gradle in the job.
+The app then starts, and the check presses Look around a sample, Home, the card pager's next card and Tasks by the tags the app publishes as resource names, waiting for each to show; the first screen draws before Home, the cards, Tasks and the sample's data are read.
+It then asks WorkManager for its diagnostics (`androidx.work.diagnostics.REQUEST_DIAGNOSTICS`), which runs one one-time work in the app's process, the way the widget's work runs.
+At least 30 seconds after the start it fails when the app's process died or was replaced, a step never showed, the crash buffer holds anything, an ANR names the app, or WorkManager gave no success for that work.
+Its artifact keeps the screen and window after each step, the reading it judged and the device's log.
+
+The Android check runs it wherever it runs the journeys, on a bundle it builds unsigned (`android.yml`, the `release-launch` job).
+A release runs it again on the signed bundle the bundle job keeps, in a job with no key or Play credential, and the upload to Play's internal track waits for it (`android-release.yml`; `docs/android.md`, "Releases on Google Play").
 
 ## Frame timing
 

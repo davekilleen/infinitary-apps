@@ -7,11 +7,11 @@ source:
   "#2-your-first-mate-takes-it":
     "d40fcd89239331ef"
   "#3-a-crewmate-does-the-work":
-    "974293cbde085de0"
+    "4659684f3091eabb"
   "#4-the-merge-card":
     "e2cebaa298c2fa5b"
   "#5-merge-it":
-    "4535876858be7b50"
+    "a002dae10d49ad94"
   "#6-after-the-merge":
     "77229c584df7e6f0"
   "#merging-without-asking":
@@ -49,6 +49,7 @@ Jede Bitte bekommt ein Protokoll unter „Aufgaben“, rechts im Fenster.
 Das Crewmitglied arbeitet in einer eigenen Arbeitskopie deines Projekts, deine eigenen Dateien bleiben also, wie sie sind.
 Während es arbeitet, umkreist es deinen ersten Offizier in der Mitte des Fensters.
 Bei mehr als 48 Crewmitgliedern entfalten sich ihre zwei Umlaufbahnen zu einer langsam kreisenden Galaxie.
+Bei mehr als 96 wird die Galaxie zu einem langsam kreisenden Netz aus Lichtpunkten, in dem jedes Crewmitglied mit seinen nächsten Nachbarn aus demselben Projekt verbunden ist.
 Kurze Zeilen darüber, was es gerade tut, erscheinen links unter „Aktivität“.
 
 Du musst nicht zusehen.
@@ -82,7 +83,8 @@ Lies die Karte und wähl dann:
   Bei einem Projekt, das nur auf dem Computer liegt, auf dem dein erster Offizier lebt, heißt die Schaltfläche **Branch zusammenführen**.
 - **Sorgfältig prüfen**, bei einem Pull Request, bittet zuerst um ein unabhängiges Review.
   Sobald das Review bestanden ist, kommt eine neue Karte zum Zusammenführen.
-- **Verwerfen** gibt die Arbeit auf.
+- **Verwerfen** bittet um Bestätigung, bevor die Aufgabe ohne Zusammenführen endet.
+  Deine Arbeit bleibt gespeichert.
 
 Wenn die Überprüfungen noch laufen, heißt die Schaltfläche **Zusammenführen, sobald die Überprüfungen erfolgreich sind**.
 Klick darauf, und Infinitary führt zusammen, sobald sie erfolgreich sind.

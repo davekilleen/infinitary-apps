@@ -292,6 +292,19 @@ const SCENARIOS: { file: string; trigger: string; scenario: Scenario }[] = [
       needs: { fill: { result: "failure" } },
     },
   })),
+  // The check images' fill (check-images.yml, docs/linux-packages.md "The images"): a push that changes what a check
+  // installs, its daily run and a request.
+  ...(
+    [
+      ["Main push", "push"],
+      ["Daily", "schedule"],
+      ["Manual request", "workflow_dispatch"],
+    ] as const
+  ).map(([trigger, event_name]) => ({
+    file: "check-images.yml",
+    trigger,
+    scenario: { github: { event_name } },
+  })),
   {
     file: "android.yml",
     trigger: "Manual request",
@@ -754,6 +767,7 @@ describe("CI job names (INF-2410 scheme A, trigger first)", () => {
     const called = new Set([
       "alpha-wait.yml",
       "android-play-pictures.yml",
+      "android-release-launch.yml",
       "batch-checks.yml",
       "linux-startup.yml",
       "mac-installer.yml",
@@ -787,6 +801,7 @@ describe("CI job names (INF-2410 scheme A, trigger first)", () => {
     expect(callOnly.toSorted()).toEqual([
       "alpha-wait.yml",
       "android-play-pictures.yml",
+      "android-release-launch.yml",
       "batch-checks.yml",
       "linux-startup.yml",
       "mac-installer.yml",

@@ -19,7 +19,7 @@ source:
   "#a-runbook-from-a-project":
     "ce40ee6e52aa7420"
   "#from-another-computer":
-    "3dcf50c7e7a414fe"
+    "c3b48cdcab31fb00"
   "#use-the-keyboard":
     "5a468dbc69944e02"
 title: 操作手册
@@ -182,7 +182,7 @@ Infinitary 用它自己对实际检查内容的记录来填写这张表，所以
 ## 从另一台电脑 {#from-another-computer}
 
 在从别处控制你的大副的电脑上，开关会更改你的大副所在电脑上的操作手册。
-**查看** 和 **打开文件夹** 只在那台电脑上可用，文件夹那一行会写出它的名称。
+**查看** 和 **打开文件夹** 会列出那台电脑上的文件，你可以在这个窗口中只读查看。
 请参阅[你的其他电脑](/zh-hans/your-other-computers/)。
 
 ## 使用键盘 {#use-the-keyboard}

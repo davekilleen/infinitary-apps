@@ -1,7 +1,9 @@
+import { askedFromAView, askingView } from "../askedFromAView";
 import type { FreshAuthentication, LocalApprovals } from "./approvals";
 import type { ProtectedAuthority } from "./authority";
 import type { MoveSeal } from "./carriedApprovers";
 import type { UseJournal } from "./journal";
+import { approveMove, type MoveWindow } from "./moveApproval";
 import {
   clearRecovery,
   type RecoveryContents,
@@ -34,7 +36,7 @@ export class RecoverySealing {
    * here and spent by the first seal that asks, whatever it names.
    */
   private movePass:
-    | { move: string; lock: { device: string; key: string; pq?: string } }
+    | { move: string; revision?: number; lock: { device: string; key: string; pq?: string } }
     | undefined;
 
   constructor(
@@ -187,7 +189,7 @@ export class RecoverySealing {
   }
 
   /**
-   * The captain's fresh confirmation, on this computer, that the Secrets go
+   * The captain's fresh confirmation, where Move now was pressed, that the Secrets go
    * with the first mate's move to another computer (docs/devices.md,
    * "Secrets in a move"). A yes gives one pass, bound to the move and the
    * destination's lock, which `sealForMove` spends; a later ask replaces it.
@@ -196,9 +198,29 @@ export class RecoverySealing {
     move: string,
     lock: { device: string; key: string; pq?: string },
     reason: string,
+    remote?: { window: MoveWindow; name: string },
   ): Promise<"confirmed" | "refused" | "unavailable"> {
     this.movePass = undefined;
     if (!this.ready || this.host.stopped()) return "unavailable";
+    if (askedFromAView()) {
+      // Never fall through to the source's native prompt, even when the requesting view disappears.
+      if (!remote || remote.window.paired !== askingView()) return "refused";
+      // Keep the same public lock across the round trip, even if the caller reuses its object.
+      const destination = { ...lock };
+      const { authority } = this.ready;
+      const revision = await approveMove(
+        remote.window,
+        () => authority.authority,
+        this.host.now,
+        move,
+        destination,
+        remote.name,
+      );
+      if (revision === undefined || this.host.stopped() || !(await this.host.current()))
+        return "refused";
+      this.movePass = { move, lock: destination, revision };
+      return "confirmed";
+    }
     if (!(await this.ready.local.available())) return "unavailable";
     // No way to confirm here is no answer at all, never the captain's no.
     if (!(await this.host.canConfirm())) return "unavailable";
@@ -233,8 +255,12 @@ export class RecoverySealing {
     const pass = this.movePass;
     this.movePass = undefined;
     if (!pass || pass.move !== move) return Promise.resolve("unavailable");
-    return this.sealForStandbys((files, home) =>
-      seal(files, home, pass.lock, this.ready?.authority.authority.devices ?? []),
-    );
+    return this.sealForStandbys((files, home) => {
+      const authority = this.ready?.authority.authority;
+      // An enrollment changed since the signature: never carry a different set of approvers.
+      if (pass.revision !== undefined && authority?.revision !== pass.revision)
+        return "unavailable" as const;
+      return seal(files, home, pass.lock, authority?.devices ?? []);
+    });
   }
 }

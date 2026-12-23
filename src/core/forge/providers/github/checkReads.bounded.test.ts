@@ -2,18 +2,24 @@ import { describe, expect, it } from "vitest";
 import { checkSnapshotSummary } from "../../../../shared/checkSnapshot";
 import { GitHubChecks } from "./checkReads";
 
-// Bounded check of when an earlier workflow run's check stops holding a
-// version (INF-12323, after captain F26 and INF-4584). The rule, written from
-// the approved plan before the code: for runs of one workflow started by one
-// event at one version, a version reads green only when every run finished
-// and each check name's newest check passed, except that a newest check whose
-// job was cancelled before it started holds nothing once a later run of that
-// workflow and event passed; a failed, timed-out or action-required check, or
-// one cancelled after it started, is decided only by a later check of its name.
+// Bounded check of when an earlier workflow run, or its check, stops holding
+// a version (INF-12323, after captain F26 and INF-4584; INF-16066). The rule,
+// written from the approved plan and the task's goal before the code: for runs
+// of one workflow started by one event at one version, a version reads green
+// only when every run finished or a later run passed, no check is still
+// running, and each check name's newest check passed, except that a newest
+// check whose job was cancelled before it started holds nothing once a later
+// run passed; a failed, timed-out or action-required check, or one cancelled
+// after it started, is decided only by a later check of its name, and a
+// newest check waits while a later run that may still make its name runs.
 type RunState = "in_progress" | "success" | "failure" | "cancelled";
-/** `unstarted` is a job cancelled before a runner took it; `cancelled` one stopped after. */
+/**
+ * `unstarted` is a job cancelled before a runner took it; `cancelled` one
+ * stopped after; `running` one still going, which only a run still going has.
+ */
 type CheckState =
   | "absent"
+  | "running"
   | "success"
   | "unstarted"
   | "cancelled"
@@ -24,24 +30,29 @@ type Run = { state: RunState; checks: CheckState[] };
 
 const HEAD = "800210ea1e751e235d5896065f0b39c6d047f6a7";
 
-/** What the rule says the reading of finished runs is; while one runs, it is never green. */
+/** What the rule says the reading is; a check that holds red outweighs one still waiting. */
 function expected(runs: Run[], names: number): "green" | "red" | "pending" {
-  if (runs.some((run) => run.state === "in_progress")) return "pending";
+  const passedAfter = (at: number) => runs.slice(at + 1).some((run) => run.state === "success");
+  let red = false;
+  let waiting = runs.some((run, at) => run.state === "in_progress" && !passedAfter(at));
   let passed = false;
   for (let name = 0; name < names; name++) {
     const newest = runs.findLastIndex((run) => run.checks[name] !== "absent");
     if (newest === -1) continue;
     const state = runs[newest]?.checks[name];
-    if (state === "success") {
-      passed = true;
-      continue;
-    }
-    const passedLater = runs.slice(newest + 1).some((run) => run.state === "success");
-    if (state === "unstarted" && passedLater) continue;
-    return "red";
+    if (state === "running" || runs.slice(newest + 1).some((run) => run.state === "in_progress"))
+      waiting = true;
+    else if (state === "success") passed = true;
+    else if (!(state === "unstarted" && passedAfter(newest))) red = true;
   }
+  if (red) return "red";
   // A reading left with no check at all stays pending (the empty-reading rule).
-  return passed ? "green" : "pending";
+  return waiting || !passed ? "pending" : "green";
+}
+
+function conclusionOf(state: CheckState) {
+  if (state === "running") return null;
+  return state === "unstarted" ? "cancelled" : state;
 }
 
 async function overall(runs: Run[]) {
@@ -63,8 +74,8 @@ async function overall(runs: Run[]) {
             {
               id: 10_000 + at * 10 + name,
               name: `job ${name}`,
-              status: "completed",
-              conclusion: state === "unstarted" ? "cancelled" : state,
+              status: state === "running" ? "in_progress" : "completed",
+              conclusion: conclusionOf(state),
               check_suite: { id: 1000 + at },
             },
           ],
@@ -79,8 +90,8 @@ async function overall(runs: Run[]) {
             {
               id: 10_000 + at * 10 + name,
               run_id: 100 + at,
-              status: "completed",
-              conclusion: state === "unstarted" ? "cancelled" : state,
+              status: state === "running" ? "in_progress" : "completed",
+              conclusion: conclusionOf(state),
               runner_id: state === "unstarted" ? null : 1,
               runner_name: state === "unstarted" ? null : "runner",
               steps: state === "unstarted" ? [] : [{ number: 1 }],
@@ -118,15 +129,14 @@ function* sequences<T>(choices: readonly T[], length: number): Generator<T[]> {
 async function sweep(runStates: RunState[], checkStates: CheckState[], names: number) {
   const perRun: Run[] = [];
   for (const state of runStates)
-    for (const checks of sequences(checkStates, names)) perRun.push({ state, checks });
+    for (const checks of sequences(checkStates, names))
+      if (state === "in_progress" || !checks.includes("running")) perRun.push({ state, checks });
   let cases = 0;
   for (let length = 1; length <= 3; length++)
     for (const runs of sequences(perRun, length)) {
       const want = expected(runs, names);
       const read = await overall(runs);
-      const finished = runs.every((run) => run.state !== "in_progress");
-      if (finished ? read !== want : read === "green")
-        expect({ runs, read }).toEqual({ runs, read: want });
+      if (read !== want) expect({ runs, read }).toEqual({ runs, read: want });
       cases++;
     }
   return cases;
@@ -144,6 +154,7 @@ describe("an earlier run's check against later runs of its workflow (bounded)", 
   it("every case of up to 3 runs and 1 check name in each state", async () => {
     const states: CheckState[] = [
       "absent",
+      "running",
       "success",
       "unstarted",
       "cancelled",
@@ -151,6 +162,7 @@ describe("an earlier run's check against later runs of its workflow (bounded)", 
       "timed_out",
       "action_required",
     ];
-    expect(await sweep(RUN_STATES, states, 1)).toBe(28 + 28 ** 2 + 28 ** 3);
+    // A run still going takes each of the 8 states; a finished one the 7 but running.
+    expect(await sweep(RUN_STATES, states, 1)).toBe(29 + 29 ** 2 + 29 ** 3);
   });
 });

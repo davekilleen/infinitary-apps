@@ -17,6 +17,7 @@ import {
   AttachmentUploadError,
   CONTRIBUTION_DELIVERY_WORDS,
   changeTitle,
+  contributionCredit,
   type Forge,
   type ForgeChange,
   ForgeError,
@@ -26,12 +27,14 @@ import {
   isSignInForgeFailure,
   PresentationAroundError,
   presentationLines,
+  uncreditedCommitWords,
   whichIs,
 } from "../forge";
 import { currentChange, storyNeverSent } from "../storage/changeProjection";
 import type { TaskRecord } from "../storage/taskRecords";
 import { earlyPublication, unresolvedPublication } from "../tasks/liveValidation";
 import { git, gitFailure, renamedFrom } from "../workspace/git";
+import { checkLocalMergeTree, LocalMergeConflict, landingBranch } from "../workspace/localLand";
 import { checkedOutRefFor } from "../workspace/workspaceService";
 import type { ChangeChecks } from "./changeChecks";
 import {
@@ -166,6 +169,7 @@ export class ChangePublication {
         if (!this.options.presentations) return said("Saved change stories are unavailable.");
         const elsewhere = await this.localBranchElsewhere(taskId);
         if (elsewhere) return said(LOCAL_BRANCH_WORDS.prepare(elsewhere.own, elsewhere.checkedOut));
+        await this.checkLocalMerge(taskId, await this.presentationHead(taskId));
         const revision = await this.options.presentations.prepare(taskId, staged, local, how);
         const fallback = await this.options.presentations.recordFallbackWords(taskId, revision);
         return {
@@ -398,6 +402,20 @@ export class ChangePublication {
     return checkedOut && checkedOut !== own ? { own, checkedOut } : undefined;
   }
 
+  async checkLocalMerge(taskId: string, head: string): Promise<void> {
+    const record = this.options.tasks.get(taskId);
+    if (!record?.branch) return;
+    const previous = record.delivery?.localConflict;
+    if (previous?.head === head) throw new LocalMergeConflict(previous);
+    const repo = record.repoId ? this.options.repos.get(record.repoId) : undefined;
+    // presentationHead brought a placed branch home before this read.
+    const dir = this.context.projectDir(record.repoId, record.repoDir);
+    const into = await landingBranch(dir, branchWorkGoesInto(record, repo));
+    if (!into) throw new Error("Check out the landing branch before showing the merge card.");
+    const target = await git(dir, ["rev-parse", `refs/heads/${into}^{commit}`]);
+    await checkLocalMergeTree(dir, into, target, head);
+  }
+
   /**
    * The local story's committed version, checked before its merge card shows
    * and again before the local merge. The version read is the working copy's
@@ -420,6 +438,7 @@ export class ChangePublication {
     if (this.localStoryDestination(taskId)) {
       if (!this.options.presentations) throw new Error("Saved change stories are unavailable.");
       const head = await this.validateLocalStory(taskId);
+      await this.checkLocalMerge(taskId, head);
       return {
         ...(await this.options.presentations.completion(taskId, revision, head)),
         revision,
@@ -827,7 +846,7 @@ export class ChangePublication {
       // The route determines which commit range this change carries:
       // a held batch's fix from its held version only where its batch carries it as its own
       // difference; any other route opens a pull request that merges the branch whole.
-      await this.context.validateRange(
+      const range = await this.context.checkRange(
         record,
         branch,
         forge,
@@ -837,6 +856,12 @@ export class ChangePublication {
         // goes onto, so its range starts there.
         onto.base,
       );
+      // A contribution opens whatever its commits credit, as the captain chose for this
+      // check ("warn"); its card and this answer say how many credit nobody.
+      const credit =
+        contributesUpstream(current.delivery?.contribution) && range.rangeBase
+          ? await contributionCredit(range.dir, range.rangeBase, read)
+          : undefined;
       if (batchRoute) {
         if (input.around) return BATCH_OPEN_WORDS.around;
         const confirmed = await presentations.confirmBranch(
@@ -874,14 +899,30 @@ export class ChangePublication {
       }
       // A project whose merges need a review gets the crew's own pull request
       // as a draft, so no teammate is asked before the captain's click
-      // (docs/forge.md, "A project whose merges need a review").
+      // (docs/forge.md, "A project whose merges need a review"). Its record is
+      // kept the moment the host answers the opening, before the story's
+      // read-back can fail. An opening whose answer never came kept no number,
+      // and an update always names one, so a draft found under such a story
+      // is this opening's and gets its record once the story is reconciled.
+      const unansweredOpening =
+        existing?.draft === true &&
+        ledger?.publication !== undefined &&
+        ledger.publication.state !== "confirmed" &&
+        ledger.publication.number === undefined &&
+        !ledger.published;
       const reviewDraft =
         own &&
-        !existing &&
+        (!existing || unansweredOpening) &&
         !prerequisite &&
         !contributesUpstream(current.delivery?.contribution) &&
         hasChangeRequests(forge.kind) &&
         (await this.reviewGated(current, located.repo, forge, base));
+      const keepReviewDraft = (opened: ForgeChange) => {
+        if (opened.number !== undefined)
+          this.options.tasks.delivery.recordChangeEvidence(taskId, {
+            reviewDraft: { number: opened.number, draft: opened.draft === true },
+          });
+      };
       let change: ForgeChange;
       let described = "";
       if (usesStory) {
@@ -904,7 +945,7 @@ export class ChangePublication {
                   ...(prerequisite && !existing ? { draft: hasChangeRequests(forge.kind) } : {}),
                 }
               : {}),
-            ...(reviewDraft ? { draft: true } : {}),
+            ...(reviewDraft ? { draft: true, opened: keepReviewDraft } : {}),
             ...(selectedRequest !== undefined ? { selectedRequest } : {}),
             ...(base ? { onto: { base, number: existing?.number } } : {}),
             ...(known ? { known: known.number } : {}),
@@ -968,10 +1009,7 @@ export class ChangePublication {
           { head: validationHead ?? "" },
         );
       change = await this.readiness.readyPrerequisite(record.id, forge, change);
-      if (reviewDraft && change.number !== undefined)
-        this.options.tasks.delivery.recordChangeEvidence(taskId, {
-          reviewDraft: { number: change.number, draft: change.draft === true },
-        });
+      if (reviewDraft) keepReviewDraft(change);
       const origin = this.context.approvedOrigin(taskId);
       if (
         own &&
@@ -1003,7 +1041,10 @@ export class ChangePublication {
         });
       else if (!own) await this.selectOpened(record, forge, change, base);
       this.checks.noteChange(record.id, { change, forge });
+      if (credit)
+        this.options.tasks.delivery.recordChangeEvidence(taskId, { contributionCredit: credit });
       const next = [
+        credit?.uncredited ? uncreditedCommitWords(credit) : "",
         contributesUpstream(current.delivery?.contribution)
           ? CONTRIBUTION_DELIVERY_WORDS
           : `Read its checks with ${appTool("check_change")}. If the rest of your work needs this merged first, list it in the story's afterMerge and end this task with the merge card after the checks pass.`,
@@ -1422,7 +1463,8 @@ export class ChangePublication {
 
   /**
    * A change open_change opened from an existing branch (INF-2184) becomes
-   * the task's current change, selected the way a named pull request is.
+   * the task's current change, selected the way a named pull request is,
+   * by a review that says the task opened it (`MergeReview.opened`).
    * A host with no pull requests keeps no selection: its branch is read by
    * name. One opened in another managed project names that project
    * (INF-2510).
@@ -1452,7 +1494,7 @@ export class ChangePublication {
         { host: origin.host, owner: origin.owner, name: origin.name },
         { ...change, number: change.number, base },
         this.context.now(),
-        elsewhere ? { repoId: elsewhere.id } : {},
+        { opened: true, ...(elsewhere ? { repoId: elsewhere.id } : {}) },
       ),
     );
   }

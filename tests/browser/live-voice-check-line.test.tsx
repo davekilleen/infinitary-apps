@@ -11,10 +11,12 @@ import { freshHome } from "./freshHome";
 
 /**
  * A Gemini model that refuses a pick's test call is marked, and Settings says
- * it cannot hold a call (docs/live-voice.md, "Which models"). The pick that
+ * it cannot hold a call (docs/live-voice.md, "Settings"). The pick that
  * failed keeps the earlier one, so the line under the row names the model
  * the test call tried: naming the earlier pick, as it once did, says the
- * model the person kept cannot hold a call.
+ * model the person kept cannot hold a call. The home keeps that model with
+ * the check, so Settings opened again names it too, where it once showed no
+ * line.
  */
 
 const EARLIER = { source: "gemini", model: "gemini-3.8-live", name: "Gemini 3.8 Live" } as const;
@@ -66,6 +68,31 @@ test("a refused pick's line names the model its test call tried, not the earlier
     expect(bridge.requests("inf:settings:live-voice:set")).toEqual([
       [{ pick: { source: TRANSCRIBE.source, model: TRANSCRIBE.model } }],
     ]);
+  } finally {
+    root.unmount();
+    mount.remove();
+  }
+});
+
+test("Settings opened again names the model the home says the refused test call tried", async () => {
+  const bridge = fakeBridge(freshHome());
+  bridge.answer("inf:settings:live-voice", {
+    ...REFUSED,
+    tried: { source: TRANSCRIBE.source, model: TRANSCRIBE.model },
+  });
+  Object.defineProperty(window, "infinitary", { value: bridge.api, configurable: true });
+  const mount = document.createElement("div");
+  document.body.append(mount);
+  const root = createRoot(mount);
+  const line = () => document.querySelector('[data-slot-group="live-voice"] [role="status"]');
+  try {
+    useShellStore.setState({ callsShown: true });
+    flushSync(() => root.render(<LiveVoiceGroup />));
+
+    await expect
+      .poll(() => line()?.textContent)
+      .toBe(m.settingsLiveVoiceCheckRefused({ model: TRANSCRIBE.name }));
+    expect(bridge.requests("inf:settings:live-voice:set")).toEqual([]);
   } finally {
     root.unmount();
     mount.remove();

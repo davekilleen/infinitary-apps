@@ -293,9 +293,6 @@ export const outboxThread: OutboxTransportFactory = (news, lost) => {
     eval: true,
     workerData: { retryMs: OUTBOX_RETRY_MS },
   });
-  // It holds nothing open: the helper's stop drains it (`close`), and a
-  // process that ends without one keeps what was synced, as after a crash.
-  worker.unref();
   let closing: (() => void) | undefined;
   let ended = false;
   worker.on("message", (message: OutboxNews | { kind: "closed" }) => {
@@ -311,6 +308,11 @@ export const outboxThread: OutboxTransportFactory = (news, lost) => {
     // i18n-exempt: a line in this computer's own log, read in English like its others
     else lost("the outbox writer stopped");
   });
+  // It holds nothing open but its close: the helper's stop drains it, and a
+  // process that ends without one keeps what was synced, as after a crash.
+  // After the listeners: adding a worker's first "message" listener refs it
+  // again in Node.
+  worker.unref();
   return {
     send: (order) => worker.postMessage(order),
     close: () =>
@@ -318,6 +320,7 @@ export const outboxThread: OutboxTransportFactory = (news, lost) => {
         ? Promise.resolve()
         : new Promise<void>((resolve) => {
             closing = resolve;
+            worker.ref();
             worker.postMessage({ kind: "close" });
           }),
   };

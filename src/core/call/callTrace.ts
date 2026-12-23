@@ -1,24 +1,30 @@
 import { createWriteStream, type WriteStream } from "node:fs";
 import { mkdir, readdir, stat, unlink } from "node:fs/promises";
 import { join } from "node:path";
+import type { CallOutput } from "@shared/liveVoice";
 import { isAlphaVersion } from "@shared/semver";
-import { VOICE_INPUT_RATE } from "./voiceSession";
+import { redactObserveText } from "../observe/redact";
+import { VOICE_INPUT_RATE, type VoiceClosedDetail } from "./voiceSession";
 
 /**
- * The call-start trace (docs/live-voice.md, "The record and usage"): for the
- * first `TRACE_MS` of each call, and of each session a quiet call opens again,
- * one JSON line per event in a file of its own under the logs folder on the
- * first mate's computer. It keeps how loud each piece of the person's audio
- * was, what the speech detector read, the provider's events by type and time,
- * how many words were heard and said, and how long the card note was. It never
- * keeps words or audio and is never sent anywhere; files go after
- * `TRACE_KEEP_MS`.
+ * The call trace (docs/live-voice.md, "The call trace"): for the first
+ * `TRACE_MS` of each call, and of each session a quiet call opens again, one
+ * JSON line per event in a file of its own under the logs folder on the first
+ * mate's computer, and one line for the call's end whenever it comes. It
+ * keeps how loud each piece of the person's audio was, what the speech
+ * detector read, the provider's events by type and time, how many words were
+ * heard and said, how long the card note was, where a phone played the voice
+ * (loudspeaker, earpiece, wired, Bluetooth or other, never a device's name),
+ * and when and why the call ended. It never keeps words or audio and is never
+ * sent anywhere; files go after `TRACE_KEEP_MS`.
  */
 
 /** How much of a call's start, or of a reopened session's, is traced. */
 export const TRACE_MS = 20_000;
 /** How long a trace file is kept. */
 export const TRACE_KEEP_MS = 7 * 24 * 60 * 60_000;
+/** The most of a provider's close reason or a failure's words an end line keeps. */
+export const END_WORDS_CHARS = 300;
 
 const TRACE_FILE = /^call-.*\.jsonl$/;
 /**
@@ -55,6 +61,8 @@ export type CallTrace = {
   /** The first mate's computer told the window the call is live. */
   live(): void;
   card(note: { chars: number; sent: number }): void;
+  /** Where the phone that started the call plays the voice, as it said at the start and on each change. */
+  output(kind: CallOutput): void;
   /** A piece of the person's audio as it reached the first mate's computer. */
   piece(pcm: Buffer): void;
   /** The speech detector's highest score in the next piece it read. */
@@ -68,8 +76,11 @@ export type CallTrace = {
   words(who: "heard" | "said", text: string): void;
   /** A quiet call opened a new session; its audio starts at `fromAudioMs` of the call's. */
   session(why: Reopened, fromAudioMs: number): void;
-  /** The call ended; resolves once the file holds every line. */
-  end(why: string): Promise<void>;
+  /**
+   * The call ended, however long after its start: `detail` is what its
+   * session's end said. Resolves once the file holds every line.
+   */
+  end(why: string, detail?: VoiceClosedDetail): Promise<void>;
 };
 
 export type CallTraces = { open(callId: string): CallTrace };
@@ -80,6 +91,7 @@ export const NO_TRACES: CallTraces = {
     voice() {},
     live() {},
     card() {},
+    output() {},
     piece() {},
     score() {},
     provider() {},
@@ -90,6 +102,13 @@ export const NO_TRACES: CallTraces = {
 };
 
 const round = (value: number) => Math.round(value * 1_000) / 1_000;
+
+/**
+ * A provider's close reason or a failure's words as an end line keeps them: a
+ * library's words may carry an address with its token, so credentials go
+ * first.
+ */
+const endWords = (text: string) => redactObserveText(text).slice(0, END_WORDS_CHARS);
 
 /** Deletes trace files older than `TRACE_KEEP_MS`; a file it cannot read or delete waits for the next look. */
 export async function pruneCallTraces(dir: string, now = Date.now()): Promise<void> {
@@ -136,16 +155,18 @@ export function callTraces(dir: string, clock: () => number = Date.now): CallTra
       let ended = false;
       /** The side speaking now: its words so far stay in memory, and only their count is written. */
       let turn: { who: "heard" | "said"; at: number; text: string } | undefined;
-      const write = (event: string, fields: Record<string, unknown> = {}, at = clock()) => {
-        if (ended || at - from >= TRACE_MS) return;
+      const line = (event: string, fields: Record<string, unknown>, at: number) => {
         if (!stream) {
           stream = createWriteStream(path, { flags: "a" });
           // A trace that cannot be written never touches the call it traces.
           stream.on("error", () => {});
         }
-        const line = `${JSON.stringify({ ms: at - from, event, ...fields })}\n`;
+        const text = `${JSON.stringify({ ms: at - from, event, ...fields })}\n`;
         const target = stream;
-        void opened.then(() => target.write(line));
+        void opened.then(() => target.write(text));
+      };
+      const write = (event: string, fields: Record<string, unknown> = {}, at = clock()) => {
+        if (!ended && at - from < TRACE_MS) line(event, fields, at);
       };
       const count = () => {
         if (turn) write(turn.who, { words: wordCount(turn.text) }, turn.at);
@@ -155,6 +176,7 @@ export function callTraces(dir: string, clock: () => number = Date.now): CallTra
       return {
         voice: (model) => write("voice", { provider: model.provider, model: model.id }),
         live: () => write("live"),
+        output: (kind) => write("output", { kind }),
         card: (note) =>
           write("card", { chars: note.chars, sent: note.sent, cut: note.sent < note.chars }),
         piece(pcm) {
@@ -187,9 +209,22 @@ export function callTraces(dir: string, clock: () => number = Date.now): CallTra
           from = at;
           write("session", { why, callMs: at - startedAt, fromAudioMs: Math.round(fromAudioMs) });
         },
-        async end(why) {
+        async end(why, detail = {}) {
+          if (ended) return;
           count();
-          write("end", { why });
+          const at = clock();
+          line(
+            "end",
+            {
+              why,
+              callMs: at - startedAt,
+              ...(detail.code !== undefined ? { code: detail.code } : {}),
+              ...(detail.reason ? { reason: endWords(detail.reason) } : {}),
+              ...(detail.type ? { type: detail.type } : {}),
+              ...(detail.error ? { error: endWords(detail.error) } : {}),
+            },
+            at,
+          );
           ended = true;
           const target = stream;
           stream = undefined;

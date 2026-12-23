@@ -281,6 +281,11 @@
   },
   "cardConsentUsesLine": "Uses {integration}: {names}",
   "cardConsentUsesWhy": "Why, in its words: “{why}”",
+  "cardContributionUncredited": {
+    "plural": "count",
+    "one": "{count} commit credits nobody: its author or committer address belongs to no person",
+    "other": "{count} commits credit nobody: their author or committer address belongs to no person"
+  },
   "cardCreditsKeepWaiting": "Keep waiting",
   "cardCrewRefusedHeld": "No new crew work starts on this account, and crew work already on it waits, until you resume it. Pausing or removing the account stays in Settings.",
   "cardCrewRefusedKeep": "Keep it held",
@@ -408,6 +413,8 @@
     "one": "{count} vote from the link",
     "other": "{count} votes from the link"
   },
+  "cardMergeDiscard": "Discard",
+  "cardMergeDiscardConfirm": "This ends the task without merging, but keeps your work saved.",
   "cardModelAndEffort": "{model} · Reasoning: {level}",
   "cardModelCreditsMove": "Move your first mate to {model} until then?",
   "cardModelCreditsOthers": "Its other models still have allowance, and your messages are kept.",

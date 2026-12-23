@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import ts from "typescript";
 import { CODE_FILE, VITEST_FILE } from "./unit-files.ts";
@@ -514,6 +514,7 @@ export const CONTRACT_DEPENDENCIES: ReadonlyArray<ContractDependency> = [
       "src/core/placed/placedSignIns.test.ts",
       "src/core/placed/placedStuckStop.test.ts",
       "src/core/placed/placedUpdateSave.test.ts",
+      "src/core/placed/placedWorkingCopies.moves.test.ts",
       "src/core/placed/placedWorkingCopies.test.ts",
       "src/core/tailscale/admissionEquivalence.test.ts",
       "src/main/shell.beside.restart.test.ts",
@@ -1509,8 +1510,59 @@ export const CONTRACT_DEPENDENCIES: ReadonlyArray<ContractDependency> = [
       path.startsWith("android/app/src/androidTest/kotlin/com/getinfinitary/app/journeys/"),
     readers: ["tests/affected-android.test.ts"],
   },
+  // The outside intake replay seat (scripts/evals/intakeScripts.ts) copies the
+  // intake scripts by name from fixed lists, so an import a script gains that
+  // the lists leave out fails only there: owed-items.mjs's new import of
+  // outside.mjs passed its branch check and held a batch (INF-16142's fix 3).
+  // A deleted script still owns the row by its folder.
+  {
+    owns: (path, root) => path.startsWith(INTAKE_SCRIPTS) || intakeSeatModules(root).has(path),
+    readers: ["tests/intake-replay-set.test.ts"],
+  },
+  // The Dec 21 audit (INF-16338): late faults in tests the import walk drops. @shared/keyboard
+  // has 26 test importers, one over TWO_HOP_IMPORTER_CAP, so the command table's own tests are
+  // linked by name (INF-14512, INF-15064).
+  {
+    owns: (path) => path === "src/shared/keyboardCommands.ts",
+    readers: [
+      "src/renderer/src/app/commandRows.test.ts",
+      "src/renderer/src/settings/keyboardLayers.test.ts",
+    ],
+  },
+  // CrewmateCards' own test reaches it only through a helper 263 tests import (INF-14947).
+  {
+    owns: (path) => path === "src/core/orchestrator/crewmateCards.ts",
+    readers: ["src/core/orchestrator/crewmateCards.test.ts"],
+  },
   ...SPLIT_OWNER_DEPENDENCIES,
 ];
+
+const INTAKE_SCRIPTS = "scripts/intake/";
+const intakeSeatCache = new Map<string, ReadonlySet<string>>();
+
+/** Every project module an intake script imports, followed through relative imports to the end. */
+function intakeSeatModules(root: string): ReadonlySet<string> {
+  const known = intakeSeatCache.get(root);
+  if (known) return known;
+  const folder = join(root, INTAKE_SCRIPTS);
+  const pending = existsSync(folder)
+    ? readdirSync(folder)
+        .filter((name) => name.endsWith(".mjs"))
+        .map((name) => `${INTAKE_SCRIPTS}${name}`)
+    : [];
+  const files = new Set<string>();
+  while (pending.length > 0) {
+    const file = pending.pop()!;
+    if (files.has(file) || !existsSync(join(root, file))) continue;
+    files.add(file);
+    for (const [, specifier] of readFileSync(join(root, file), "utf8").matchAll(
+      /(?:from|import)\s*\(?\s*["'](\.{1,2}\/[^"']+)["']/g,
+    ))
+      pending.push(relative(root, resolve(root, dirname(file), specifier!)));
+  }
+  intakeSeatCache.set(root, files);
+  return files;
+}
 
 const MCP_BINDING = "src/core/integrations/providers/mcp/mcpIntegration.ts";
 const ACTION_CATALOG = "src/shared/actions.ts";

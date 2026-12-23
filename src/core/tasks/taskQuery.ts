@@ -11,6 +11,7 @@ import type { TaskTime } from "@shared/taskTime";
 import { attachmentPath } from "../attachments";
 import { readerResolvedEvent, readerTimeline, servedTaskTitle } from "../orchestrator/readerData";
 import type { CardResolution } from "../storage/cardStore";
+import { currentReceipt } from "../storage/changeProjection";
 import type { TaskEventActor } from "../storage/taskEventStore";
 import type { TaskDelivery, TaskRecord, TaskStatus } from "../storage/taskRecords";
 import type { TaskSelection, TaskSelectionInput } from "../storage/taskSelection";
@@ -629,6 +630,7 @@ function toRow(
   repoName: (repoId: string) => string | undefined,
   cardBody?: (taskId: string) => string | undefined,
 ): TaskQueryRow {
+  const mergeCommit = isMergedOrLanded(record) ? currentReceipt(record)?.sha : undefined;
   const history = cardBody ? tasks.timeline(record.id) : [];
   const reports = cardBody ? tasks.reportEntries(record.id).map(reportRead) : [];
   const result = cardBody ? tasks.latestResult(record.id) : undefined;
@@ -699,9 +701,7 @@ function toRow(
   return {
     key: record.key || record.id,
     task_id: record.id,
-    ...(isMergedOrLanded(record) && record.delivery?.mergedSha
-      ? { merge_commit: record.delivery.mergedSha }
-      : {}),
+    ...(mergeCommit ? { merge_commit: mergeCommit } : {}),
     ...(record.delivery?.captainAction ? { required_action: record.delivery.captainAction } : {}),
     ...(cardBody && record.delivery?.requiredActionOffer?.chain
       ? { plan_parts: record.delivery.requiredActionOffer.chain.parts }

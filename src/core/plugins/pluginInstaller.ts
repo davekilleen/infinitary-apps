@@ -119,6 +119,8 @@ export type PluginInstallerOptions = {
   reservedIds: () => Promise<string[]>;
   hasOwnPanel?: (id: string) => Promise<boolean>;
   offPanel?: (id: string) => Promise<OffPanel | null>;
+  /** Forgets the captain's press in the panels whose slices `which` names (`PersonalExtensions.forgetSlicePresses`). */
+  forgetPresses?: (which: (slice: string) => boolean) => void;
   /** Whether the one switch has the panels on (A3a); an add while off says so. */
   panelsOn: () => boolean;
   fetch?: PluginFetcher;
@@ -596,6 +598,8 @@ export class PluginInstaller {
     keptSharedState ??= record.kind === "panel" && (await this.options.hasOwnPanel?.(id));
     if (!keptSharedState) this.options.store.clearExtension(id);
     for (const slice of slices) this.options.store.clearExtension(slice);
+    // A press is kept whether or not the panel saved data, so it goes by the runbook's name.
+    if (record.kind === "runbook") this.options.forgetPresses?.((slice) => slice.startsWith(owned));
     await this.options.refresh();
     return { removed: true, title, ...(keptSharedState ? { keptSharedState } : {}) };
   }

@@ -2,6 +2,7 @@ import { z } from "zod";
 import { inLanguage } from "./i18n/current.ts";
 import { SOURCE_LANGUAGE } from "./i18n/languages.ts";
 import * as m from "./i18n/messages.generated.ts";
+import { type SaidPart, saidPart } from "./i18n/said.ts";
 
 /**
  * The reasoning a crewmate's session opened at (FI3-439), as its backend
@@ -27,6 +28,22 @@ const LEVEL_WORD: Record<Reasoning["level"], () => string> = {
   max: m.settingsReasoningMax,
   default: m.settingsReasoningModelsOwn,
 };
+
+const LEVEL_MESSAGE = {
+  off: "settingsReasoningNone",
+  minimal: "settingsReasoningMinimal",
+  low: "settingsReasoningLow",
+  medium: "settingsReasoningMedium",
+  high: "settingsReasoningHigh",
+  xhigh: "settingsReasoningExtraHigh",
+  max: "settingsReasoningMax",
+  default: "settingsReasoningModelsOwn",
+} as const satisfies Record<Reasoning["level"], string>;
+
+/** A reasoning level's word as a saved fact's blank, worded in the reader's language (docs/i18n.md, "Saved facts"). */
+export function reasoningWordPart(level: Reasoning["level"]): SaidPart {
+  return saidPart(LEVEL_MESSAGE[level]);
+}
 
 /** The summary's word for a reasoning level ("Extra high"), in the app's language. */
 export function reasoningWord(reasoning: Reasoning): string {

@@ -9,6 +9,7 @@ import { actionValue } from "../pi/appTools";
  */
 const OWN_BRANCH: readonly ActionName[] = [
   "ambient-music",
+  "card-aside",
   "crew-reasoning",
   "crew-slots",
   "crew-slots-reset",

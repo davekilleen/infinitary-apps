@@ -12,6 +12,12 @@ import { scratchDir } from "./scratchDirs";
  * process. SQLite's native module stays where it is installed, named by its
  * full path, as the app's build keeps it outside the bundle: inlined into an
  * ES module, its `require.main` check throws before the command answers.
+ *
+ * Each language's catalog module stays outside too. The command process never
+ * loads one, so the built file is the same byte for byte, but Rollup parses
+ * every module a dynamic import names before it drops the unused ones, and the
+ * language modules alone raise the build's peak heap by about 1 GB. Built
+ * inside a test worker, that peak ran past the 2 GB heap a Mac runner gives.
  */
 export async function bundleAxiProcess(): Promise<string> {
   buildLoadSupervisor();
@@ -39,7 +45,7 @@ export async function bundleAxiProcess(): Promise<string> {
       minify: false,
       target: "node24",
       rollupOptions: {
-        external: ["better-sqlite3"],
+        external: ["better-sqlite3", /\/i18n\/translations\/[^/]+\.generated\.ts$/],
         output: {
           format: "es",
           entryFileNames: "axiProcess.mjs",

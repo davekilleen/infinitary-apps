@@ -9,7 +9,6 @@ Vietnamese does not inflect nouns for plural, so every plural message gives only
 ## Terms
 
 | English | Vietnamese | Note |
-| rehearsal repository | Kho lưu trữ diễn tập | The Changes setting for a GitHub.com destination that can reuse an existing approval; it is not an approval. |
 | --- | --- | --- |
 | a panel by <name> | bảng của <tên> | |
 | A phone (the item under Devices) | Một điện thoại | |
@@ -21,11 +20,12 @@ Vietnamese does not inflect nouns for plural, so every plural message gives only
 | agent plugins | plugin tác nhân | Only the plugins turned on in the person's coding agent; a panel stays "bảng". |
 | AI-powered agent (what Google's Gmail and Calendar servers serve) | tác nhân dùng AI | "các tác nhân AI" for AI agents in general. |
 | Allow (secrets approval button) | Cho phép | |
-| Allow for this task (secrets approval button) | Cho phép trong tác vụ này | Lets the same program use the secret again within one task. |
+| Allow for this task (secrets approval button) | Cho phép trong tác vụ này | Lets any program in one task use the secret until the task closes. |
 | allowance left | hạn mức còn lại | "còn 40% hạn mức". |
 | allowance reader (a command that reads an allowance Infinitary cannot) | trình đọc hạn mức | The row's menu item and its tag's short form follow it. |
 | allowance reading (one measurement of an allowance) | lần đọc hạn mức | “Chưa đọc hạn mức” when none was read. |
-| Always allow (secrets approval button) | Luôn cho phép | Saves one exact run for any task. |
+| Always allow (secrets approval button) | Luôn cho phép | Sets the secrets its run names to Always allowed. |
+| Always allowed (a secret's or an integration action's setting) | “Luôn cho phép” | Quoted mid-sentence; the status line writes it bare. |
 | Appearance | Giao diện | |
 | approval mode (`allowedApprovalModes`) | chế độ phê duyệt | One of the Crew actions modes an organization's policy allows. |
 | Approve and build / Save and defer (a plan card's buttons) | Duyệt và xây dựng / Lưu và để sau | |
@@ -33,6 +33,7 @@ Vietnamese does not inflect nouns for plural, so every plural message gives only
 | Ask before merging | Hỏi trước khi gộp | |
 | Ask first | Hỏi trước | a Crew actions mode |
 | Asks first | Hỏi trước | |
+| Asks you (the other choice of that setting) | “Hỏi bạn” | |
 | audit log, audit event (sent to an organization's collector) | nhật ký kiểm tra, sự kiện kiểm tra | What the crew did outside the person's projects, sent through Claude Code's managed settings. |
 | Automatic review | Rà soát tự động | a Crew actions mode |
 | automation | tự động hóa | The Settings section and each scheduled prompt in it. |
@@ -58,6 +59,7 @@ Vietnamese does not inflect nouns for plural, so every plural message gives only
 | claim (a recorded relationship) | nhận định | "Đã ghi nhận nhận định". |
 | clipboard | bộ nhớ tạm | Where Copy value puts a secret's value. |
 | clone | sao chép kho (clone) | "đã clone", never "sao chép tệp". |
+| code host (where a project's repositories live, such as GitHub) | máy chủ mã nguồn | Matches "máy chủ dự án". |
 | collector (an organization's OpenTelemetry collector) | bộ thu thập | "bộ thu thập OpenTelemetry"; the product keeps its name, OpenTelemetry Collector. |
 | command search | tìm kiếm lệnh | |
 | commit | commit | Standard in Vietnamese Git and GitHub usage. |
@@ -74,6 +76,7 @@ Vietnamese does not inflect nouns for plural, so every plural message gives only
 | crew | thủy thủ đoàn | |
 | Crew actions | Thao tác của thủy thủ đoàn | Settings → General's setting |
 | crew sections (a runbook's) | các mục cho thủy thủ đoàn | What a runbook tells its crewmates. |
+| Crew use (a secret's label for Always allowed or Asks you) | Quyền dùng của thủy thủ đoàn | |
 | crew's browser (a task's own browser) | trình duyệt của thủy thủ đoàn | |
 | crewmate | thủy thủ | Pairs directly with thuyền trưởng, thuyền phó and thủy thủ đoàn. |
 | custom API | API tùy chỉnh | |
@@ -93,6 +96,7 @@ Vietnamese does not inflect nouns for plural, so every plural message gives only
 | dropdown (a card question's closed list of options) | danh sách thả xuống | A long list of like names, such as projects, on a card. |
 | early run (a held batch's checks run with its fix before the fix is approved) | lượt chạy sớm | |
 | End access (on a secret's row) | Kết thúc quyền truy cập | Ends what Allow for this task allowed. |
+| end-to-end encrypted (a phone's card notifications) | được mã hóa đầu cuối | The ask after joining says only that phone can read them; say what it means, never "sealed". |
 | error (never said) | what happened | "Không thể gộp", "không thể thực hiện", never "lỗi" where a plain reason works. |
 | evidence | bằng chứng | "Bằng chứng khác nhau", "Mở bằng chứng". |
 | exclusive full screen (a game's display mode) | toàn màn hình độc quyền | As games name it in their display settings. |
@@ -211,6 +215,7 @@ Vietnamese does not inflect nouns for plural, so every plural message gives only
 | rebase merges, merge commits (the host's settings) | gộp kiểu rebase, commit gộp | Named only as the settings where the project lives; the app's own action stays "cập nhật". |
 | rebase, conflict (never said) | cập nhật, không khớp với | "không khớp với công việc mới hơn trong dự án". |
 | Recommended (an option's tag on a card question) | Đề xuất | |
+| rehearsal repository | Kho lưu trữ diễn tập | The Changes setting for a GitHub.com destination that can reuse an existing approval; it is not an approval. |
 | relay (Infinitary's push relay) | trạm chuyển tiếp của Infinitary | Passes sealed notifications and notes it cannot read; a sealed note is "ghi chú niêm phong". |
 | released (closed through an outside process) | đã phát hành | "Đã phát hành bên ngoài tác vụ này". |
 | remote access | quyền truy cập từ xa | What `disableRemoteAccess` turns off: every connection from or to another device. |

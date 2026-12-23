@@ -1,5 +1,6 @@
 {
   "uiButtonPending": "处理中...",
+  "uiCallArmed": "正在等待许可",
   "uiCallConnecting": "连接中…",
   "uiCallControls": "与你的大副通话",
   "uiCallEnd": "结束通话",

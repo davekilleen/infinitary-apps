@@ -29,7 +29,7 @@ Start with the app’s own folders, by part and by task.
 Your own evidence folder’s path names the app’s data folder on this computer; measure its parts from there:
 
 - each task’s evidence and temporary folders and its working copy, by task;
-- the trash and pool of working copies (`worktree-trash`, `worktree-pool`);
+- the trash and pool of working copies (`worktree-trash`, `worktree-pool`), and the one clean checkout per project that new working copies are cloned from (`worktree-seeds`);
 - the folder where a move’s files wait (`home-arriving`) and where a move prepares them (`home-moving`);
 - a first mate’s record an earlier move set aside (`moved-away`), and a kept copy of the record (`standby`);
 - the jobs the captain asked to keep running (`kept`).

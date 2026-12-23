@@ -26,6 +26,13 @@ import { escalationFloor } from "../routing/policy";
  * over on every steer.
  */
 export const BACKLOG_PARK_LABEL = "Park it in the backlog until something changes";
+/**
+ * The stall way for a crewmate waiting on another task's close (INF-15889's
+ * plan, part wait-owner): the link is that wait's record, read by the idle
+ * ladder and the next-move check, so the close wakes whoever comes next.
+ */
+// i18n-exempt: served to the first mate in the idle-stall ways, never shown by the host
+export const LINK_WAIT_LABEL = "Link it to the task whose close it waits on";
 /** The stall way that keeps a started task waiting quietly (INF-5145). */
 export const HOLD_UNTIL_LABEL = "Hold it until its wait ends";
 
@@ -34,7 +41,13 @@ export type HoldWay = {
   hold?: HoldKind;
   approach?: RecoveryWay["approach"];
   label: string;
-  tool: "steer_crewmate" | "spawn_crewmate" | "settle_task" | "interrupt_crewmate" | "update_task";
+  tool:
+    | "steer_crewmate"
+    | "spawn_crewmate"
+    | "settle_task"
+    | "interrupt_crewmate"
+    | "update_task"
+    | "link_tasks";
   args: Record<string, unknown>;
 };
 
@@ -100,9 +113,10 @@ export function crewHoldWays(
  * The ways out of an idle stall (docs/report-sort.md, "The idle ladder"):
  * a crewmate that stopped with nothing running, no card up and nothing
  * queued, after the host's own nudge did not move it. Tell it what to do,
- * park it in the backlog with its work kept until news reaches it or a
- * Start (INF-3143's direction A: a blocker no steer can change parks
- * where its wait shows, rather than starting the cycle again), hold it
+ * link it to the task whose close it waits on, park it in the backlog
+ * with its work kept until news reaches it or a Start (INF-3143's
+ * direction A: a blocker no steer can change parks where its wait shows,
+ * rather than starting the cycle again), hold it
  * started until a time when it waits on something no message speeds
  * (INF-5145), drop the task, or throw the work away. Its host card
  * offers the captain the same steer, park and discard if the Firstmate
@@ -116,6 +130,13 @@ export function idleStallWays(taskId: string): HoldWay[] {
       label: "Tell it what to do next",
       tool: "steer_crewmate",
       args: { task_id: taskId },
+    },
+    {
+      hold: "waits",
+      approach: "workaround",
+      label: LINK_WAIT_LABEL,
+      tool: "link_tasks",
+      args: { from: "<task whose close it waits on>", to: taskId, type: "blocks" },
     },
     {
       hold: "waits",

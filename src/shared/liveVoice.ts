@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { shellBrowserSchema } from "./cards";
 import * as m from "./i18n/messages.generated";
 import { GROK_PROVIDER_ID } from "./providers";
 import { VOICE_MOVES } from "./voiceMoves";
@@ -41,10 +42,12 @@ export const NOVA_VOICE_MODELS = [
   { model: "amazon.nova-2-5-sonic", name: "Nova 2.5 Sonic" },
   { model: "amazon.nova-2-sonic-v1:0", name: "Nova 2 Sonic" },
 ] as const;
-export const GPT_LIVE_MODEL = "gpt-live-1.1";
+export const GPT_LIVE_MODEL = "gpt-live-1.2";
+/** The GPT-Live an earlier build offered; a pick saved on it reads as `GPT_LIVE_MODEL`. */
+export const EARLIER_GPT_LIVE_MODEL = "gpt-live-1.1";
 // i18n-exempt: products' own names
 export const OPENAI_VOICE_MODELS = [
-  { model: GPT_LIVE_MODEL, name: "GPT-Live 1.1" },
+  { model: GPT_LIVE_MODEL, name: "GPT-Live 1.2" },
   { model: "gpt-realtime-2.1", name: "GPT-Realtime-2.1" },
 ] as const;
 export const OPENROUTER_GROK_VOICE_MODEL = "x-ai/grok-voice";
@@ -115,6 +118,12 @@ export const liveVoiceViewSchema = z.strictObject({
   approvalVersion: z.number().int().positive(),
   /** The newest pick's test call, until the next write. */
   check: liveVoiceCheckSchema.optional(),
+  /**
+   * The model that test call tried, beside `check`: a failed one keeps the
+   * earlier pick, so `pick` never names it. A home from before it sends none
+   * (`src/shared/contract-changes/live-voice-check-tried.md`).
+   */
+  tried: liveVoicePickSchema.optional(),
 });
 export type LiveVoiceView = z.infer<typeof liveVoiceViewSchema>;
 
@@ -225,6 +234,14 @@ export const CALL_AUDIO_OUT_RATE = 24_000;
 export const callAudioSchema = z.string().max(Math.ceil((CALL_AUDIO_IN_RATE * 2 * 4) / 3) + 4);
 
 /**
+ * Where a phone plays the first mate's voice on a call (`call-output`): its
+ * kind alone, never a device's name, kept in the call-start trace.
+ */
+export const CALL_OUTPUTS = ["loudspeaker", "earpiece", "wired", "bluetooth", "other"] as const;
+export const callOutputSchema = z.enum(CALL_OUTPUTS);
+export type CallOutput = z.infer<typeof callOutputSchema>;
+
+/**
  * The hum a call plays under the voice from the moment it is live until it
  * ends. Many USB speakers, sound adapters and headsets switch their
  * amplifier off in quiet stretches and take a quarter to half a second to
@@ -283,6 +300,28 @@ export const callLiveSchema = z.discriminatedUnion("kind", [
     moveId: z.string().min(1).max(128),
     move: z.enum(VOICE_MOVES),
     card: z.string().max(200).optional(),
+  }),
+  /**
+   * The button a call's voice got ready on the card in front, which waits for
+   * the captain's yes to its read-back (docs/live-voice.md, "Buttons held for
+   * the click"): the window lights it, and `cardId` null puts the light out.
+   * Only a window whose connection lists `call-voice-held-presses` hears one.
+   */
+  z.strictObject({
+    kind: z.literal("armed"),
+    callId: z.string(),
+    cardId: z.string().min(1).max(128).nullable(),
+    actionId: z.string().min(1).max(128).optional(),
+  }),
+  /**
+   * A browser hand-off the voice pressed after the captain's yes: the window
+   * opens the task's browser view as the button's click would. Only a window
+   * whose connection lists `call-voice-held-presses` hears one.
+   */
+  z.strictObject({
+    kind: z.literal("browser"),
+    callId: z.string(),
+    browser: shellBrowserSchema,
   }),
 ]);
 export type CallLive = z.infer<typeof callLiveSchema>;

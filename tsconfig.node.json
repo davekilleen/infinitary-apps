@@ -84,6 +84,7 @@
     "src/renderer/src/settings/levelDrops.ts",
     "src/renderer/src/character/crew/orbitalPlanes.ts",
     "src/renderer/src/character/crew/largeFleet.ts",
+    "src/renderer/src/character/crew/crewWeb.ts",
     "src/renderer/src/character/crew/fixedStars.ts",
     // The native scene generator consumes desktop geometry and motion without React.
     "src/renderer/src/character/targets.ts",

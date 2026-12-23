@@ -22,6 +22,7 @@ import { defaultClaudeConfigDir } from "../claude/claudeQuota";
 import { createClaudeSessionFactory } from "../claude/session";
 import { protectedPlaces } from "../files/fileReach";
 import { ForgeSignInStore } from "../forge";
+import { accountCommitAs } from "../forge/commitAs";
 import { captureLoginPath, hostEnv } from "../hostEnv";
 import { PlanRefusals } from "../image/imageService";
 import { JobManager } from "../jobs/jobManager";
@@ -333,6 +334,10 @@ export async function startConversations(options: {
   const copies = new WorkingCopies(options.dataDir, {
     signedInTo: (host) =>
       new ForgeSignInStore(computerForgesDir(options.dataDir)).hosts().includes(host),
+    signedInAs: (host, account) =>
+      new ForgeSignInStore(computerForgesDir(options.dataDir))
+        .accounts(host)
+        .some((held) => held.user === account),
     knownHosts: () => computerKnownHosts(options.dataDir),
   });
   // Here a task owns the branch the home named for its working copy, and a
@@ -345,6 +350,7 @@ export async function startConversations(options: {
       return branch ? [branch] : [];
     },
     workingBranches: (forgeHost, repository) => copies.workingBranchesOf(forgeHost, repository),
+    accountFor: (owner, forgeHost, repository) => copies.accountFor(owner, forgeHost, repository),
   });
   copies.sweep();
   const tasks = options.tasks;
@@ -409,8 +415,12 @@ export async function startConversations(options: {
   host = new SessionHost({
     tasks,
     copies,
-    commitName: (cwd, taskId) =>
-      sessionCommitName(cwd, { taskId }, (host) => forgeStore.commitIdentity(host)),
+    commitName: async (cwd, taskId) =>
+      sessionCommitName(
+        cwd,
+        { taskId },
+        accountCommitAs(forgeStore, await copies.accountOfTask(taskId)),
+      ),
     secretRunsDir,
     ...(options.commandFolders ? { commandFolders: options.commandFolders } : {}),
     personal: new PersonalCopy(join(options.dataDir, "personal")),

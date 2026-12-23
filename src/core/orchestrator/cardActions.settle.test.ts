@@ -908,16 +908,14 @@ describe("CrewSupervisor: the card thread", () => {
     ]);
     const answer =
       "I have asked the crew to repair the setup files. Keep the rebuild unconfirmed until it succeeds.";
+    // The step's card takes the first mate's answer as a reply alone, the
+    // write emit_card makes with body left out (docs/required-actions.md).
     expect(
-      h.supervisor.addFirstmateCard({
-        id: card.id,
-        title: "Ignored replacement",
-        body: "<p>Ignored instructions</p>",
-        actions: [],
-        reply: answer,
-        answersMessage: askedOn(h.supervisor, card.id),
-      }),
-    ).toBe(card.id);
+      h.supervisor.cards.replyAs(
+        { actor: "firstmate" },
+        { cardId: card.id, text: answer, answersMessage: askedOn(h.supervisor, card.id) },
+      ),
+    ).toMatchObject({ cardId: card.id, effect: "reply-only" });
     const current = h.supervisor.cards.snapshot().find((entry) => entry.id === card.id);
     expect(current).toMatchObject({
       body: card.body,

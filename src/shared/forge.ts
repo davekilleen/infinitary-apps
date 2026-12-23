@@ -308,3 +308,21 @@ export function hostOfAddress(address: string): string | null {
   const located = /^[a-z][a-z0-9+.-]*:\/\//i.test(raw) || /^[^@/\s]+@[^:/\s]+:/.test(raw);
   return forgeOf(located ? raw : `https://${raw}`).host;
 }
+
+/**
+ * Whether a project's origin is this repository on this host, as the
+ * endpoint names it (`owner/name`, with or without `.git`).
+ */
+export function isRepository(
+  origin: string | undefined,
+  host: string,
+  repository: string,
+): boolean {
+  const parsed = forgeOf(origin);
+  if (parsed.host !== host.toLowerCase() || !("owner" in parsed)) return false;
+  const named = repository
+    .replace(/\/+$/, "")
+    .replace(/\.git$/, "")
+    .toLowerCase();
+  return `${parsed.owner}/${parsed.name}`.toLowerCase() === named;
+}

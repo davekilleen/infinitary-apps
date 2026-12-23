@@ -14,10 +14,14 @@ import { launchSecrets, type SecretsJourneyGlobal } from "./secretsHarness";
 import { shownCard } from "./stack";
 import { pressKey, runFromSearch } from "./windowKeys";
 
-// Intent: INF-7339's approved plan, piece 5: Always allow on a run inside a
-// task's working copy follows the project, so a later task of the same
-// project runs the unchanged script and arguments with no card, while an
-// edited script, other arguments or another project each raise a card.
+// Intent: INF-15946's plan, part 1, from the captain's ask for "a setting
+// that makes a secret never ask the user for approval (always allow for any
+// usage from within infinitary)": Always allow on a run inside a task's
+// working copy sets the key to Always allowed, so a later task of the same
+// project, other arguments, another project and an edited script all run with
+// no card and no confirmation. (Before it, INF-7339's plan, piece 5, saved one
+// exact run that followed the project; settings.forProject.test.ts keeps such
+// an earlier decision matching.)
 // Data: two seeded projects and three tasks, each with a working copy in the
 // app's own working copies folder holding the same real `/bin/sh` script and
 // an invented key; the app, renderer, card, protected owner and sealed files
@@ -32,7 +36,7 @@ const DEPLOY = 'test -n "$DEPLOY_TOKEN" && echo "$*" >> "$PWD/ran"\n';
 const SH = basename(realpathSync("/bin/sh"));
 const TITLE = SECRET_APPROVAL_CARD_WORDS.titleProgram([secretName([ENTRY], ENTRY.ref)], SH);
 
-test("Always allow in one task lets a later task of the same project run the same script with no card", async () => {
+test("Always allow in one task sets the key to Always allowed, so any later run of it needs no card", async () => {
   const userDataDir = scratchDir("infinitary-secret-project-");
   const worktrees = join(userDataDir, "worktrees");
   const db = openDatabase(userDataDir);
@@ -89,11 +93,9 @@ test("Always allow in one task lets a later task of the same project run the sam
         confirmations: f.confirmations,
       };
     }, request);
-  const saved = () =>
-    app.evaluate(
-      async () =>
-        (await (globalThis as SecretsJourneyGlobal).secretsJourney.core.services.secrets.view())
-          .rules.length,
+  const view = () =>
+    app.evaluate(async () =>
+      (globalThis as SecretsJourneyGlobal).secretsJourney.core.services.secrets.view(),
     );
   const ran = (task: string) => {
     try {
@@ -121,7 +123,8 @@ test("Always allow in one task lets a later task of the same project run the sam
       "Enter",
     );
     await expect.poll(() => state(first.request)).toEqual({ state: "completed", confirmations: 1 });
-    await expect.poll(saved).toBe(1);
+    await expect.poll(async () => (await view()).alwaysAllowed).toEqual([ENTRY.ref]);
+    expect((await view()).rules).toEqual([]);
 
     // Tuesday's task is another copy of the same project: the same run needs no card.
     const later = await run("deploy-tuesday", "deploy-2", ["--staging"]);
@@ -129,14 +132,20 @@ test("Always allow in one task lets a later task of the same project run the sam
     await expect(shownCard(page, TITLE)).toHaveCount(0);
     expect(ran("deploy-tuesday")).toBe("--staging\n");
 
-    // Other arguments, another project and an edited script are other runs.
-    expect((await run("deploy-tuesday", "deploy-3", ["--production"])).state).toBe("waiting");
-    expect((await run("docs-deploy", "deploy-4", ["--staging"])).state).toBe("waiting");
+    // Other arguments, another project and an edited script need none either.
+    const other = await run("deploy-tuesday", "deploy-3", ["--production"]);
+    await expect.poll(() => state(other.request)).toEqual({ state: "completed", confirmations: 1 });
+    const docs = await run("docs-deploy", "deploy-4", ["--staging"]);
+    await expect.poll(() => state(docs.request)).toEqual({ state: "completed", confirmations: 1 });
     writeFileSync(join(copies["deploy-tuesday"] ?? "", "deploy.sh"), `${DEPLOY}echo edited\n`);
-    expect((await run("deploy-tuesday", "deploy-5", ["--staging"])).state).toBe("waiting");
-    expect(ran("docs-deploy")).toBe("");
-    expect(ran("deploy-tuesday")).toBe("--staging\n");
-    expect(await saved()).toBe(1);
+    const edited = await run("deploy-tuesday", "deploy-5", ["--staging"]);
+    await expect
+      .poll(() => state(edited.request))
+      .toEqual({ state: "completed", confirmations: 1 });
+    await expect(shownCard(page, TITLE)).toHaveCount(0);
+    expect(ran("docs-deploy")).toBe("--staging\n");
+    expect(ran("deploy-tuesday")).toBe("--staging\n--production\n--staging\n");
+    expect((await view()).history.filter((item) => item.bySetting)).toHaveLength(4);
   } finally {
     await close();
   }

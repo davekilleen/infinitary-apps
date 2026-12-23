@@ -438,6 +438,22 @@ export class ModelSlots {
     return this.read().reasoning?.[offeringKey(ref)]?.[slot];
   }
 
+  /**
+   * The reasoning a coding session on `ref` asked for `requested` would open
+   * at, as the session's own opening caps it (`openingReasoning`): the
+   * model's fixed entry, else the nearest level it offers at or below, one
+   * rung lower for Quick care. Undefined when this Mac cannot say what the
+   * model offers.
+   */
+  servedReasoning(
+    ref: PiModelRef,
+    requested: ReasoningChoice,
+    quick: boolean,
+  ): Reasoning | undefined {
+    const capabilities = this.options.reasoningCapabilities?.(ref);
+    return capabilities ? effectiveReasoning(capabilities, requested, quick) : undefined;
+  }
+
   speed(ref: PiModelRef): CrewSpeed {
     return this.read().speed?.[offeringKey(ref)] ?? "standard";
   }
@@ -740,11 +756,13 @@ function listedKeysIn(models: readonly PiModelRef[], kept: ReadonlySet<string>):
 /**
  * The reasoning a level's row shows a model running at for the level it
  * asks for: the model's fixed entry, else the asked level or the nearest
- * below it the model offers, as a session opening on it sends.
+ * below it the model offers, one rung lower for Quick care, as a session
+ * opening on it sends.
  */
 export function effectiveReasoning(
   capabilities: ReasoningCapabilities,
   requested: ReasoningChoice,
+  quick = false,
 ): Reasoning {
   if (capabilities.fixed) return { level: capabilities.fixed };
   return (
@@ -752,7 +770,7 @@ export function effectiveReasoning(
       ["low", "medium", "high", "xhigh", "max"],
       capabilities.levels,
       requested,
-      false,
+      quick,
     ) ?? {
       level: "default",
     }

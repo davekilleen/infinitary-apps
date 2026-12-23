@@ -25,6 +25,7 @@ import {
   overrideTakenBackWords,
   standingOverrideWords,
 } from "@shared/holds";
+import { type LeftoversReport, leftoversKept, leftoversParts } from "@shared/leftoverPrograms";
 import type { PanelFailingRead } from "@shared/personal/manifest";
 import type { PlanCritiqueFinding } from "@shared/planCritique";
 import { formatDurationShort } from "@shared/quotaSignals";
@@ -379,6 +380,20 @@ export type NoticeFacts =
       kept?: { sha: string; ref: string };
       /** The task now runs on the computer whose repository holds that ref. */
       here: boolean;
+    }
+  | {
+      /**
+       * The task left a computer that runs work while still open, as a move
+       * off it does, and the close of its conversation there ran its stops,
+       * ended programs or left a kept job running (docs/leftover-programs.md,
+       * "A job the captain asked to keep"). Guidance for the next turn, told
+       * once per close.
+       */
+      kind: "left-computer-leftovers";
+      /** The computer, as Devices names it. */
+      computer: string;
+      /** What the close there did, as its timeline line names it. */
+      leftovers: LeftoversReport;
     }
   | {
       /**
@@ -812,7 +827,7 @@ function renderBatchHeld(facts: Extract<WakeFacts, { kind: "batch-held" }>): str
     ? ` Earlier send-backs from batches: ${history.join(". ")}. Put them in the repair's brief, with the checks that never ran there.`
     : "";
   // i18n-exempt: a wake served to the first mate, never shown to a person
-  return `${BATCH_HELD_OPENING} "${facts.project.name}" (repo_id ${facts.project.id}): ${facts.change}${facts.url ? ` (${facts.url})` : ""} at ${facts.head} failed ${facts.checks.length ? facts.checks.join(", ") : "its checks"}. It carries, in order: ${members}.${earlier} Changes approved meanwhile wait in line behind it. ${facts.repair ? `${facts.repair} is recorded as this batch's repair and is still open: steer it with this pull request and version, and start no other task.` : `Start one task in that project now, with no card first and repairs_batch true in its shape, whose brief names the batch-repair skill, that pull request and that version: it accounts for every failed test against every change in the batch, then sends back the change or changes at fault, each with its reason, or fixes forward with a change it declares the batch's fix, or does both in one declaration, or runs the failed checks again when it judges a flake, which still gets an owner. If a task is already repairing this batch, start nothing.`} Put up no card about the hold: the Batches panel and Settings show who is repairing it, and Settings keeps Try again and Send back with a reason.`;
+  return `${BATCH_HELD_OPENING} "${facts.project.name}" (repo_id ${facts.project.id}): ${facts.change}${facts.url ? ` (${facts.url})` : ""} at ${facts.head} failed ${facts.checks.length ? facts.checks.join(", ") : "its checks"}. It carries, in order: ${members}.${earlier} Changes approved meanwhile wait in line behind it. ${facts.repair ? `${facts.repair} is recorded as this batch's repair and is still open: steer it with this pull request and version, and start no other task.` : `Start one task in that project now, with no card first and repairs_batch true in its shape, whose brief names the batch-repair skill, that pull request and that version: it accounts for every failed test against every change in the batch, then sends back the change or changes at fault, each with its reason, or fixes forward with a change it declares the batch's fix, or does both in one declaration, or runs the failed checks again when it judges a flake, which still gets an owner. While the merge decision use is on and a standing direction heard from the captain lets a held batch's fix merge on its own, spawn it with autonomy_ask true, passing direction with that direction's id and direction_item with its item. If a task is already repairing this batch, start nothing.`} Put up no card about the hold: the Batches panel and Settings show who is repairing it, and Settings keeps Try again and Send back with a reason.`;
 }
 
 export const BATCH_STALLED_OPENING =
@@ -1050,6 +1065,7 @@ export const NOTICE_WORDS: KindWords<NoticeFacts> = {
   "batch-unmerged": (facts) => renderBatchUnmerged(facts),
   "away-copy-kept": (facts) => awayCopyKeptWords(facts),
   "computer-move-ended": (facts) => moveEndedWords(facts),
+  "left-computer-leftovers": (facts) => leftComputerWords(facts),
   "work-handed-over": ({ running }) =>
     // i18n-exempt: a notice served to a crewmate, never shown to a person
     `Your first mate moved to the computer your task already ran on and took over the work that computer ran for it. Your conversation reopened here as it was. Your working copy stays at the same path, and your evidence, your card bodies and your handed files were moved into the folders your instructions name now. Paths in your earlier messages that name your task's folders name the old ones, so use the ones your instructions name now. ${running ? "Your turn was under way when the work was handed over, and it stopped where nothing was lost: read your task's record, then carry on from where it stopped." : "Keep working without restarting; this notice changes nothing else."}`,
@@ -1130,6 +1146,40 @@ function moveEndedWords(facts: Extract<NoticeFacts, { kind: "computer-move-ended
       ? "None of its heavy runs left the line for the move."
       : `${runs.length === 1 ? "A heavy run" : `${runs.length} heavy runs`} ${MOVE_KEPT_PLACES} ${runs.length === 1 ? "its place" : "their places"}: ${runs.join("; ")}. Run the same command again with the same processors and memory, and it rejoins ${facts.computer}'s line at its place, its wait counted from when it first joined; a run with other processors or memory joins at the back.`;
   return facts.goesOn ? `${where} ${places} ${CONTEXT_CONTINUE_TEXT}` : `${where} ${places}`;
+}
+
+/** What a crewmate is told once the close on a computer its open task left did something there. */
+function leftComputerWords(
+  facts: Extract<NoticeFacts, { kind: "left-computer-leftovers" }>,
+): string {
+  const { computer, leftovers } = facts;
+  const kept = leftovers.kept ?? [];
+  const ended =
+    leftovers.stops.some((stop) => stop.outcome === "ran") ||
+    leftovers.programs.some((program) => program.outcome !== "survived");
+  const left = leftoversKept(leftovers);
+  const stayed = left.stops.length > 0 || left.programs.length > 0;
+  const one = kept.length === 1;
+  // i18n-exempt: a notice served to a crewmate, never shown to a person
+  return [
+    `Your task no longer runs on ${computer}, and the app closed its conversation there: ${leftoversParts(leftovers).join("; ")}.`,
+    ...(ended
+      ? [
+          "Nothing that stopped there starts again for you: if your work still needs it, such as a server, start it where your task runs now and register its stop there.",
+        ]
+      : []),
+    ...(stayed
+      ? [
+          `What did not stop may still run on ${computer}, and no cleanup look there will find it, since the task's folder there goes: name it in your report so the captain can stop it.`,
+        ]
+      : []),
+    ...(kept.length > 0
+      ? [
+          `${one ? "The job" : "The jobs"} the captain asked you to keep ${one ? "keeps" : "keep"} running on ${computer} and ${one ? "is" : "are"} listed under Kept running, so do not set ${one ? "it" : "them"} up again; your task's close decides ${one ? "it" : "them"} as it decides any job you keep.`,
+        ]
+      : []),
+    "Keep working without restarting; this notice changes nothing else.",
+  ].join(" ");
 }
 
 /** What a crewmate is told once a computer its task moved off while out of reach is back. */

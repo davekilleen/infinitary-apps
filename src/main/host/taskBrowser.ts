@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { GUARD_SIGN_IN_HOST } from "@core/browser/connectionGuard";
 import {
   FORM_RESEND,
+  FRESH_PROFILES_FOLDER,
   type HostBrowserCookies,
   type HostBrowserOpen,
   type HostBrowserPage,
@@ -20,6 +21,7 @@ import {
   type InstalledBrowser,
 } from "@core/host";
 import { hostEnv } from "@core/hostEnv";
+import { keptBrowserFolder } from "@core/keptProfiles";
 import { hostPlatform } from "@core/platform";
 import { systemPolicyIo } from "@core/policy/readPolicy";
 import { settingFrom } from "@shared/envSettings";
@@ -34,7 +36,12 @@ import {
   type WebContents,
 } from "electron";
 import { deferCoreDisposal } from "../lifecycle";
-import { type ChromeEngine, ChromeUnavailable, createChromeEngine } from "./chrome/chromeEngine";
+import {
+  type ChromeEngine,
+  ChromeUnavailable,
+  createChromeEngine,
+  removeCachesOutside,
+} from "./chrome/chromeEngine";
 import { readInstalledBrowserPolicy } from "./chrome/chromePolicy";
 import { findInstalledBrowser, ownBrowserArguments } from "./chrome/findChrome";
 import { installedEngineOrder, openInEngine } from "./engineChoice";
@@ -920,6 +927,19 @@ export function createTaskBrowserHost(
   // Leftovers of browsers' own profiles from a run that ended without
   // closing them go before any browser makes its own there.
   const cleared = rm(freshProfiles(), { recursive: true, force: true }).catch(() => undefined);
+  // So does each profile's folder in the cache folder, where an older version
+  // left Chrome's disk cache, outside the profile the files command refuses.
+  void removeCachesOutside(
+    [
+      ...(["chrome", "edge"] as const).flatMap((browser) => [
+        emptyBrowserProfile(browser),
+        keptBrowserProfile(browser),
+      ]),
+      freshProfiles(),
+    ],
+    hostPlatform(),
+    hostEnv(),
+  );
   deferCoreDisposal(app, async () => {
     await Promise.all([...freshEngines].map((engine) => engine.stop()));
   });
@@ -973,14 +993,19 @@ export function createTaskBrowserHost(
   };
 }
 
+/** The profile folder of an installed browser's empty contexts under the app's data. */
+function emptyBrowserProfile(browser: InstalledBrowser): string {
+  return join(app.getPath("userData"), `task-browser-${browser}`);
+}
+
 /** An installed browser's kept profile folder under the app's data (docs/task-browser.md, "Signed-in sites"). */
 function keptBrowserProfile(browser: InstalledBrowser): string {
-  return join(app.getPath("userData"), `task-browser-${browser}-kept`);
+  return join(app.getPath("userData"), keptBrowserFolder(browser));
 }
 
 /** Where each browser's own profile under the managed key is made, under the app's data. */
 function freshProfiles(): string {
-  return join(app.getPath("userData"), "task-browser-profiles");
+  return join(app.getPath("userData"), FRESH_PROFILES_FOLDER);
 }
 
 /**
@@ -1064,7 +1089,6 @@ function chromeEngine(
     fresh?: { stopped: () => void };
   } = {},
 ): ChromeEngine {
-  const data = app.getPath("userData");
   const executable = (): string | undefined =>
     findInstalledBrowser(browser, hostPlatform(), process.env, homedir());
   const engine = createChromeEngine({
@@ -1073,7 +1097,7 @@ function chromeEngine(
     platform: hostPlatform(),
     profileDir:
       options.profileDir ??
-      (options.kept ? keptBrowserProfile(browser) : join(data, `task-browser-${browser}`)),
+      (options.kept ? keptBrowserProfile(browser) : emptyBrowserProfile(browser)),
     downloadsDir:
       options.downloadsDir ??
       join(

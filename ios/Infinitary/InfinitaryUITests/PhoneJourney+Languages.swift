@@ -4,7 +4,7 @@ import XCTest
 extension PhoneJourney {
     /// The approved plan for the phone's languages (INF-3675, piece 4): the phone speaks a catalog language iOS picks
     /// for it, right to left in Arabic, and Settings → Appearance's Language row names it and opens iOS Settings.
-    /// INF-4241 keeps Arabic (right to left) and Japanese (another script) of the nine catalog languages: that every
+    /// INF-4241 keeps Arabic (right to left) and Japanese (another script) of the catalog languages: that every
     /// catalog language ships its string files, word for word with the catalog and listed in Info.plist, is
     /// `generate-messages.ts --check`'s and tests/generate-messages.test.ts's ("write every catalog language's string files").
     /// INF-5005, the captain's answer to its review ("Translate the move card"): a move card the home saved in English

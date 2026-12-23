@@ -32,6 +32,7 @@ it("selects Android for each script the workflow and Android runner read", () =>
   const scripts = new Set(
     [
       loadYamlFile(".github/workflows/android.yml"),
+      loadYamlFile(".github/workflows/android-release-launch.yml"),
       loadYamlFile(".github/actions/android-tailscale/action.yml"),
     ].flatMap((yaml) => JSON.stringify(yaml).match(/\bscripts\/[\w-]+\.(?:ts|sh)\b/g) ?? []),
   );

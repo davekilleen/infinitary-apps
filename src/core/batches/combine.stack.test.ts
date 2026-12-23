@@ -520,7 +520,7 @@ describe("a stacked pull request in a batch", () => {
         if (place === "absent") {
           expect(result.members, label).toEqual([]);
           expect(result.leftOut, label).toEqual([
-            { change: version, reason: LEFT_OUT_WORDS.stacked(parser.branch) },
+            { change: version, reason: LEFT_OUT_WORDS.stacked(parser.branch), stacked: true },
           ]);
         } else {
           expect(result.leftOut, label).toEqual([]);

@@ -1,9 +1,8 @@
 {
-  "shareAddNote": "添加批注",
-  "shareAddNoteOnWords": "添加批注",
   "shareAddYourName": "添加你的名字",
   "shareAuthorNote": "{name}（分享了这张卡片）",
   "shareCancel": "取消",
+  "shareCardView": "卡片",
   "shareClearAnchor": "移除",
   "shareClearAnchorLabel": "让这条批注不再指向它",
   "shareClose": "关闭",
@@ -38,12 +37,17 @@
   "shareNameLabel": "你的名字",
   "shareNamePlaceholder": "你的名字（可选）",
   "shareNameUnchecked": "{name}（名字未经核实）",
-  "shareNoNotes": "还没有批注。选中卡片中的文字或指向某个部分，即可留下批注。",
   "shareNotSent": "没有发送成功。请一分钟后再试。",
   "shareNoteLabel": "你的批注",
   "shareNotePlaceholder": "你的批注。所有拥有链接的人都能看到。",
+  "shareNotesCollapse": "收起批注",
+  "shareNotesCount": {
+    "plural": "count",
+    "other": "{count} 条批注"
+  },
   "shareNotesFull": "这张卡片的批注已达上限。",
   "shareNotesHeading": "批注",
+  "shareNotesShow": "显示批注，{notes}",
   "shareNotesTab": {
     "plural": "count",
     "other": "批注 · {count}"
@@ -54,7 +58,6 @@
   "sharePicture": "图片",
   "sharePlaceIn": "所在位置：{excerpt}",
   "sharePointAt": "指向",
-  "sharePointing": "指向中：选择一个部分",
   "sharePost": "发布",
   "shareQuestionsFull": "这张卡片不再接受更多问题的投票。",
   "shareReasonCopyright": "抄袭他人的作品",

@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import {
   keepsAtClose,
@@ -20,7 +20,7 @@ import { processRoots } from "../placed/processRoots";
 import { hostPlatform } from "../platform";
 import { removeAll } from "../removeWhole";
 import type { TaskRecord } from "../storage/taskRecords";
-import { type KeptJobs, keptJobsAt } from "./keptJobs";
+import { type KeptJob, type KeptJobs, keptJobsAt } from "./keptJobs";
 import { keepLeftovers, LeftBehindHere, type LeftBehindOptions } from "./leftBehind";
 import { handOverStops, takeKeeps, takeStops } from "./taskStops";
 import { TEMP_DIR_NAME } from "./taskTemp";
@@ -112,6 +112,29 @@ export function runStop(stop: TaskStop, fallbackCwd: string, timeMs: number): Pr
   });
 }
 
+/**
+ * Runs one kept job's command in its kept folder. A close's remove and Kept
+ * running's Check and Remove all run through it, so a command written with
+ * a relative path does the same at each. A folder that is gone is made
+ * again, readable only by the user, so the command never runs in the folder
+ * that holds every other job's; one that cannot be made runs nothing and
+ * counts as failed, so a close goes on to its other leftovers.
+ */
+export function runKeptCommand(
+  label: string,
+  command: string,
+  folder: string,
+  timeMs: number,
+): Promise<StopOutcome> {
+  try {
+    mkdirSync(folder, { recursive: true, mode: 0o700 });
+  } catch {
+    return Promise.resolve({ label, outcome: "failed" });
+  }
+  const stop: TaskStop = { id: "s1", label, command, cwd: folder, at: 0 };
+  return runStop(stop, dirname(folder), timeMs);
+}
+
 export function leftBehindHere(
   options: Omit<LeftBehindOptions, "runStop"> & { stopTimeMs?: number },
 ): LeftBehindHere {
@@ -144,19 +167,23 @@ export async function sweepLeftovers(input: LeftoverSweep): Promise<LeftoversRep
     for (const stop of takeStops(input.taskFolder))
       ran.push({ stop, outcome: await runStop(stop, input.taskFolder, timeMs) });
     const keeps = takeKeeps(input.taskFolder);
-    // A merged or answered close leaves the job running, its folder kept.
+    // A merged or answered close, or one of a task still open, as after a
+    // move off this computer, leaves the job running, its folder kept.
     if (input.keeps === "keep") kept = keeps.map(({ cwd: _cwd, at: _at, ...job }) => job).reverse();
-    // Any other close removes it, once, as a stop runs, after the stops.
+    // Any other close removes it, once, after the stops, in its kept folder as
+    // Kept running's Remove does, never in the shell's folder the keep was
+    // recorded in, usually the working copy. A remove kept unfinished keeps
+    // that folder, so a cleanup look's rerun runs it there too.
     else
       for (const keep of keeps) {
         const stop: TaskStop = {
           id: keep.id,
           label: keep.label,
           command: keep.remove,
-          ...(keep.cwd ? { cwd: keep.cwd } : {}),
+          cwd: keep.folder,
           at: keep.at,
         };
-        const outcome = await runStop(stop, input.taskFolder, timeMs);
+        const outcome = await runKeptCommand(keep.label, keep.remove, keep.folder, timeMs);
         // A job removed cleanly takes its kept folder; a failed remove keeps both for a later look.
         // A folder the job left read-only is made writable once; one still not gone stays, never stopping the close.
         if (outcome.outcome === "ran") removeAll(keep.folder);
@@ -308,6 +335,12 @@ export type LeftoverProgramsOptions = {
   crewmatesDir: string;
   /** The home's record of the jobs closes kept running; at `<userData>/kept` when absent. */
   keptJobs?: KeptJobs;
+  /**
+   * Runs a recorded job's remove where it runs, as Kept running's Remove
+   * does (`KeptRunning.remove`), saying how it went; for the jobs a task
+   * left running on a computer it moved off, which its discard removes.
+   */
+  removeKept?: (job: KeptJob, say: (text: string) => void) => Promise<{ removed: boolean }>;
   pauses?: DiskPauses;
   tasks: TasksPart;
   stopTimeMs?: number;
@@ -344,6 +377,8 @@ export function noteLeftovers(
  */
 export class LeftoverPrograms {
   private readonly sweeps = new Map<string, Promise<void>>();
+  /** The task's last decision on the jobs it left running elsewhere (`decideKept`), which the next waits for. */
+  private readonly deciding = new Map<string, Promise<void>>();
   /** The home's record of the jobs closes kept running, which piece 2 lists (`KeptJobs`). */
   readonly keptJobs: KeptJobs;
 
@@ -452,6 +487,91 @@ export class LeftoverPrograms {
         `could not record the kept jobs of ${taskId}: ${caught instanceof Error ? caught.message : String(caught)}`,
       );
     }
+    await this.decideKept(taskId);
+  }
+
+  /**
+   * Decides the jobs a closed task left running on computers it moved off
+   * while still open (`KeptJobs.untilClose`), one decision at a time per
+   * task. Its close sweep asks, and so does a close order there answered
+   * after the task closed (`PlacedCloses.closeThere`), whose jobs that sweep
+   * could not see yet.
+   */
+  decideKept(taskId: string): Promise<void> {
+    const next = (this.deciding.get(taskId) ?? Promise.resolve())
+      .then(async () => {
+        const record = this.options.tasks.get(taskId);
+        if (!record || !closed(record)) return;
+        await this.closeKeptElsewhere(record, openSuccessor(this.options.tasks, record));
+      })
+      .catch((caught: unknown) =>
+        this.options.log?.(
+          // i18n-exempt: a log line, never shown to a person
+          `could not close the jobs ${taskId} kept on computers it left: ${caught instanceof Error ? caught.message : String(caught)}`,
+        ),
+      );
+    this.deciding.set(taskId, next);
+    void next.finally(() => {
+      if (this.deciding.get(taskId) === next) this.deciding.delete(taskId);
+    });
+    return next;
+  }
+
+  /**
+   * At start: the closed tasks whose jobs a quit left undecided, since
+   * nothing resumes a close sweep the quit cut short.
+   */
+  decideLeftKept(): Promise<void> {
+    const tasks = new Set(
+      this.keptJobs
+        .list()
+        .filter((job) => job.untilClose)
+        .map((job) => job.task),
+    );
+    return Promise.all([...tasks].map((task) => this.decideKept(task))).then(() => undefined);
+  }
+
+  /**
+   * The jobs the task left running on a computer it moved off while still
+   * open (`KeptJobs.untilClose`), decided as its close decides the keeps it
+   * holds (docs/leftover-programs.md, "A job the captain asked to keep"):
+   * a task carried on hands them to the task that goes on, wherever that
+   * runs; a merged or answered close keeps them; any other runs each one's
+   * remove where it runs, and one that did not finish stays under Kept
+   * running with how it went.
+   */
+  private async closeKeptElsewhere(
+    record: TaskRecord,
+    carrier: TaskRecord | undefined,
+  ): Promise<void> {
+    const jobs = this.keptJobs.untilClose(record.id);
+    if (jobs.length === 0) return;
+    if (carrier) {
+      this.keptJobs.settle(jobs, { task: carrier.id, key: carrier.key || carrier.id });
+      return;
+    }
+    const remove = this.options.removeKept;
+    if (remove && keepsAtClose(record.closedReason) === "remove")
+      for (const job of jobs) {
+        let said: string | undefined;
+        // One that throws, such as a job the captain removed meanwhile, keeps
+        // neither the rest nor the settle from going.
+        const removed = await remove(job, (text) => {
+          said = text;
+        }).then(
+          (done) => done.removed,
+          (caught: unknown) => {
+            this.options.log?.(
+              // i18n-exempt: a log line, never shown to a person
+              `could not remove the kept job "${job.label}" of ${record.id}: ${caught instanceof Error ? caught.message : String(caught)}`,
+            );
+            return false;
+          },
+        );
+        // One that stays listed is news: it may still run on that computer.
+        if (said) this.options.tasks.note(record.id, said, { news: !removed });
+      }
+    this.keptJobs.settle(jobs);
   }
 }
 
@@ -460,10 +580,12 @@ export function leftoverProgramsAt(
   crewmatesDir: string,
   keptJobs: KeptJobs,
   tasks: LeftoverProgramsOptions["tasks"],
+  removeKept: NonNullable<LeftoverProgramsOptions["removeKept"]>,
 ): LeftoverPrograms {
   return new LeftoverPrograms({
     crewmatesDir,
     keptJobs,
+    removeKept,
     pauses: diskPausesAt(dirname(crewmatesDir)),
     tasks,
     log: (line) => console.warn(`[leftovers] ${line}`),

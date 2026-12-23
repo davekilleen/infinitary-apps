@@ -426,7 +426,8 @@ export function approvedFixInLine(
     return record;
   if (options.approved(trial.task, trial.version, repo) !== true) return record;
   const { commit: _commit, fix: _fix, generatedKept: _kept, ...change } = fix;
-  return { ...record, line: [...record.line, { ...change, at: options.now() }] };
+  const now = options.now();
+  return { ...record, line: [...record.line, { ...change, at: now, admitted: now }] };
 }
 
 /**

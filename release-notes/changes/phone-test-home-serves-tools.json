@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "phone-test-home-serves-tools",
+      "reason": "The phone test home now serves its scripted crewmates the app's tools, as the desktop journeys' hermetic start does, so the iPhone and Android journeys that wait on a crewmate's card pass again; no app behavior changes."
+    }
+  ]
+}

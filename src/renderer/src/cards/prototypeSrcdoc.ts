@@ -270,7 +270,7 @@ export const CARD_CHANGES_STYLE = `
     position: absolute; inset-inline-start: calc(var(--space-1) - 2px); width: 2px;
     top: anchor(top); bottom: anchor(bottom);
     position-visibility: anchors-visible;
-    border-radius: var(--radius-pill); background: var(--accent); pointer-events: none;
+    background: var(--accent); pointer-events: none;
   }
 `;
 

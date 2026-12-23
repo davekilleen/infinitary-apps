@@ -195,6 +195,38 @@ describe("Critique on a ready plan card", () => {
     expect(brief).not.toContain("your review assignment carries");
   });
 
+  // INF-16549: the captain's words a first mate's review_of start carried
+  // reached no critic, while a code review's start keeps its own.
+  it("serves the words a review_of start carried to its critic under their own line, never as press words", async () => {
+    const h = await planned();
+    const asked = "Critique the meter plan; I worry the poll misses the first paint.";
+    await h.supervisor.intake.commission({
+      title: "Critique the plan",
+      intent: intentOf(asked),
+      shape: { review_of: h.taskId },
+    });
+    await briefed(h.critic);
+    const brief = h.critic.promptCalls[0] ?? "";
+    expect(brief).toContain(
+      "The captain's words the plan was made for, verbatim:\nplan reading the meter on its first paint\n\nThe plan's goal: plan reading the meter on its first paint\n\nThe captain's words the first mate started this critique with, verbatim:\nCritique the meter plan; I worry the poll misses the first paint.\n",
+    );
+    expect(brief).not.toContain("sent with the Critique press");
+    // The press's words are what the planner's notice quotes, so a start without a press leaves none.
+    expect(h.tasks.get(h.taskId)?.delivery?.planCritique?.run).toMatchObject({ state: "running" });
+    expect(h.tasks.get(h.taskId)?.delivery?.planCritique?.run?.words).toBeUndefined();
+  });
+
+  it("serves no start words when a review_of start carried the plan's own words", async () => {
+    const h = await planned();
+    await h.supervisor.intake.commission({
+      title: "Critique the plan",
+      intent: intentOf("plan reading the meter on its first paint"),
+      shape: { review_of: h.taskId },
+    });
+    await briefed(h.critic);
+    expect(h.critic.promptCalls[0]).not.toContain("the first mate started this critique with");
+  });
+
   it("draws its line and hides Critique without the card reading as revised", async () => {
     const h = await planned();
     const before = h.shown();
@@ -383,6 +415,59 @@ describe("Critique on a ready plan card", () => {
       }),
     ).rejects.toThrow(
       `No sign-in on ${plannerKey}'s computer serves claude-fable-5-1, the model named for this review`,
+    );
+    await tick();
+    expect(h.critiques()).toEqual([]);
+  });
+
+  it("serves the constraints and delivery note a review_of spawn passed to its critic, and keeps them on its record", async () => {
+    const h = await planned();
+    const ask = "Weigh whether part two still holds once the poll starts at once.";
+    const note = "The captain wants the findings named by part.";
+    await h.supervisor.intake.commission({
+      title: "Critique the plan",
+      intent: {
+        ...intentOf("critique the meter plan before I approve it"),
+        constraints: [{ kind: "read-only" }, { kind: "free", text: ask }],
+        deliveryNote: note,
+      },
+      shape: { review_of: h.taskId },
+    });
+    await briefed(h.critic);
+    expect(h.critic.promptCalls[0]).toContain(
+      `Constraints this critique was started with:\n- ${ask}\nDelivery note this critique was started with: ${note}\n`,
+    );
+    expect(h.critiques()[0]?.intent).toMatchObject({
+      constraints: [{ kind: "read-only" }, { kind: "free", text: ask }],
+      deliveryNote: note,
+    });
+  });
+
+  it("serves no started-with lines to a critique the press started", async () => {
+    const h = await planned();
+    h.press("Look hard at part two");
+    await briefed(h.critic);
+    expect(h.critic.promptCalls[0]).not.toContain("this critique was started with");
+    expect(h.critiques()[0]?.intent).toEqual(
+      expect.objectContaining({ constraints: [{ kind: "read-only" }] }),
+    );
+    expect(h.critiques()[0]?.intent?.deliveryNote).toBeUndefined();
+  });
+
+  it("refuses a review_of spawn that asks the critique for an operation, and says what starts it", async () => {
+    const h = await planned();
+    const plannerKey = h.tasks.get(h.taskId)?.key || h.taskId;
+    await expect(
+      h.supervisor.intake.commission({
+        title: "Critique the plan",
+        intent: {
+          ...intentOf("critique the meter plan"),
+          constraints: [{ kind: "operation", text: "post the findings on the issue" }],
+        },
+        shape: { review_of: h.taskId },
+      }),
+    ).rejects.toThrow(
+      `A critique of ${plannerKey}'s plan reads it and changes nothing, so it takes no operation constraint. The same call without operation starts the critique`,
     );
     await tick();
     expect(h.critiques()).toEqual([]);

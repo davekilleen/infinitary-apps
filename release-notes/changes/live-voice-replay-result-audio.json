@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "live-voice-replay-result-audio",
+      "reason": "Internal: the call replay, a script run by hand to measure voice models, now counts a result as spoken and a request as answered only when audio plays for the voice's words about that request, so audio that answers the next request no longer counts; nothing in the app changes."
+    }
+  ]
+}

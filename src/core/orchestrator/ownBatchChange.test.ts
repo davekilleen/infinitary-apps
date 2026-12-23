@@ -548,8 +548,8 @@ describe("the merge of a change that joins a batch", () => {
 
   // Intent: a batched change approved by the app under autonomy, or by the first mate on
   // the captain's words, waits on an open crewmate question, a recorded captain wait, or a
-  // captain, time or allowance gate on its task before it goes in line, as a merge of its
-  // own pull request does. The captain's own click passes them.
+  // captain or time gate on its task before it goes in line, as a merge of its own pull
+  // request does. The captain's own click passes them.
   describe("at the last look before it goes in line", () => {
     type Hold = (at: ReturnType<typeof home>, kept: ReturnType<typeof keptMerge>) => () => void;
     /** A standing approval at `head`: the app's under autonomy, or the captain's click. */
@@ -646,14 +646,6 @@ describe("the merge of a change that joins a batch", () => {
         "the task is parked on the captain",
       ],
       [
-        "an allowance gate",
-        (at) => {
-          at.tasks.placement.setGate(TASK, { kind: "quota-reset", ref: "bucket:high" });
-          return () => at.tasks.placement.setGate(TASK, null);
-        },
-        "the task is waiting for your plan's allowance",
-      ],
-      [
         "a scheduled continuation",
         (at) => {
           at.tasks.placement.setGate(TASK, { kind: "at-time", until: 1_200_000 });
@@ -683,6 +675,23 @@ describe("the merge of a change that joins a batch", () => {
         expect(await carried(at)).toEqual([[TASK, HEAD]]);
       },
     );
+
+    // Intent: this change's own goal - a merge the captain did not click, on started work
+    // carrying an allowance gate, is not held as the captain's decision, since only open
+    // work's start sweep ends that gate and nothing ends it on started work.
+    it("puts the app's approval under autonomy in line while an allowance gate stands on its started task", async () => {
+      const at = home();
+      const kept = keptMerge(at, { autonomy: true });
+      await at.confirmed();
+      approved(at, "autonomy");
+      at.tasks.placement.setGate(TASK, { kind: "quota-reset", ref: "bucket:high" });
+
+      await kept.runMergeAuthorization(TASK);
+      expect(await carried(at)).toEqual([[TASK, HEAD]]);
+      expect(
+        at.tasks.timeline(TASK).some((event) => event.text?.includes("your plan's allowance")),
+      ).toBe(false);
+    });
 
     it("holds the app's approval that the first mate runs on the captain's words passing only asking first", async () => {
       const at = home();

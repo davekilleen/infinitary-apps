@@ -1,0 +1,19 @@
+{
+  "entries": [
+    {
+      "id": "policy-read-hold",
+      "kind": "improvement",
+      "area": "settings",
+      "title": "A computer that is briefly too busy to answer keeps your organization's policy as it was",
+      "body": "When Windows or a Mac gives Infinitary no answer within 10 seconds while it reads your organization's policy, the policy it last read keeps applying for up to 60 seconds, instead of every setting turning off and the crew falling back to Ask first at once. Settings, General shows a Policy not answering row that says since when and until when the last reading applies. After 60 seconds without an answer, the policy counts as unreadable, as before. A refusal or a value Infinitary cannot read still counts as unreadable at once, and nothing is kept across a restart.",
+      "picture": {
+        "dark": "policy-read-hold-dark.webp",
+        "light": "policy-read-hold-light.webp",
+        "alt": "Settings, General, Set by your organization: the Policy not answering row says the computer gave no answer within 10 seconds, since when, and until when its last reading applies."
+      },
+      "docsSite": ["manage-in-your-organization"],
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

@@ -11,6 +11,7 @@
 type LeaseState = {
   /** Live client sessions holding the store open. */
   readers: number;
+  mirrors: Set<() => Promise<void>>;
   /** A one-shot store task is running right now. */
   writer: boolean;
   /** Resolvers waiting for the current writer to finish. */
@@ -22,7 +23,7 @@ const leases = new Map<string, LeaseState>();
 function stateFor(configDir: string): LeaseState {
   let state = leases.get(configDir);
   if (!state) {
-    state = { readers: 0, writer: false, waiting: [] };
+    state = { readers: 0, mirrors: new Set(), writer: false, waiting: [] };
     leases.set(configDir, state);
   }
   return state;
@@ -46,18 +47,28 @@ export type StoreLeaseResult<T> =
  * one-shot task (bounded by that task's own timeout) so a session never starts
  * while the store is mid-rewrite, then registers before any client is spawned.
  */
-export async function acquireSessionLease(configDir: string): Promise<() => void> {
+export async function acquireSessionLease(
+  configDir: string,
+  mirror?: () => Promise<void>,
+): Promise<() => void> {
   const state = stateFor(configDir);
   while (state.writer) {
     await new Promise<void>((resolve) => state.waiting.push(resolve));
   }
   state.readers += 1;
+  if (mirror) state.mirrors.add(mirror);
   let released = false;
   return () => {
     if (released) return;
     released = true;
+    if (mirror) state.mirrors.delete(mirror);
     state.readers = Math.max(0, state.readers - 1);
   };
+}
+
+/** Save the live tails before logout can erase them, without waiting for a turn to end. */
+export async function mirrorBeforeLogout(configDir: string): Promise<void> {
+  await Promise.all(Array.from(stateFor(configDir).mirrors, (mirror) => mirror()));
 }
 
 /** Whether a live client session currently holds this account's store. */

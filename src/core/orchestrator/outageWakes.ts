@@ -14,6 +14,9 @@ import type { KindWords, TypedWake, WakeFacts, WakeTask } from "./wakes";
 
 /** The facts of the honest retry's and the cut-off wakes. */
 export type OutageFacts =
+  | ({
+      kind: "claude-disconnected";
+    } & import("../accounts/claudeAccountCardsHost").ClaudeDisconnect)
   | {
       /** The honest retry: an outage's first provider failure on a lane with guidance. */
       kind: "outage-failed";
@@ -452,6 +455,15 @@ function cutOffWayBack(facts: CutOffFacts, timeZone?: string): string {
 }
 
 export const OUTAGE_WORDS: KindWords<OutageFacts> = {
+  // i18n-exempt: served to the first mate, never shown to a person
+  "claude-disconnected": ({ label, moving, remaining }) =>
+    `[fm-op] The captain disconnected the Claude account ${label} on purpose. Do not ask them to sign back in.` +
+    (moving.length
+      ? ` The host moved or queued these tasks for another allowed Claude account and retries any interrupted turn automatically: ${moving.join(", ")}. Do not resend their guidance.`
+      : "") +
+    (remaining.length
+      ? ` These tasks did not move: ${remaining.join(", ")}. Check which accounts their projects can use.`
+      : ""),
   "outage-failed": (facts) =>
     `[fm-op] ${facts.crewmate}'s turn on task ${facts.task.id} "${facts.task.title}" failed at the provider: ${facts.error}.${serverReasonWords(facts.serverReason)}${keptReportWords(facts.keptReport)}${sameAccountWords(facts.sameAccount)} Nothing was set aside: the host keeps its guidance and retries it on its own, backing off to every 15 minutes, so do not resend it. You will hear when it answers again, and if it is still failing in 15 minutes. You can still steer or interrupt it.`,
   "outage-still-down": (facts) =>

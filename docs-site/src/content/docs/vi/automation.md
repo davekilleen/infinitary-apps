@@ -23,7 +23,7 @@ source:
   "#notes":
     "5f18c1eb44373f41"
   "#kept-running":
-    "09b619aef95c8a72"
+    "573c0cd70aaa461d"
   "#the-automation-panel":
     "1b9072414d50d0fb"
 title: Tự động hóa
@@ -163,7 +163,7 @@ Chúng là lời khuyên, không bao giờ là chỉ thị.
 
 ## Vẫn đang chạy {#kept-running}
 
-Bên dưới danh sách, **Vẫn đang chạy** hiện các công việc mà một thủy thủ đã thiết lập theo yêu cầu của bạn và vẫn tiếp tục chạy sau khi tác vụ của chúng đóng lại.
+Bên dưới danh sách, **Vẫn đang chạy** hiện các công việc mà một thủy thủ đã thiết lập theo yêu cầu của bạn và vẫn tiếp tục chạy sau khi tác vụ của chúng đóng lại hoặc chuyển sang máy tính khác.
 **Kiểm tra** xem một công việc còn chạy hay không, và **Gỡ bỏ** loại bỏ nó.
 
 ## Bảng Tự động hóa {#the-automation-panel}

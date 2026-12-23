@@ -430,6 +430,8 @@ export type CoreServices = {
   forgeChanges: () => Promise<ForgeChangesView>;
   forgeProjects: (host: string) => Promise<import("@shared/forges").ForgeProject[]>;
   forgeProjectsListed: (host: string) => Promise<import("@shared/forges").ForgeProjectListing>;
+  /** The code-host account a project at an origin is added with (`HomeForges.accountToAdd`). */
+  forgeAccountToAdd: (origin: string) => Promise<import("./forge/homeForges").AccountToAdd>;
   /** The one event seam: feed, Observe, and the renderer. */
   broadcastEvent: (event: FmEvent) => void;
   /**
@@ -457,6 +459,9 @@ export type CoreServices = {
    * Terminal's login is asked for its one sign-in again (`ClaudeAccountCards.signInEnded`).
    */
   claudeSignInEnded: (accountId: string) => void;
+  moveBeforeDisconnect: (
+    accountKey: string,
+  ) => Promise<import("./accounts/claudeAccountCardsHost").ClaudeDisconnect | undefined>;
   /**
    * Uses one of a Codex account's saved resets (docs/codex-client.md) and
    * says what it came to in the feed; with `deviceId` on that computer that

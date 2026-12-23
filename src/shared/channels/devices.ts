@@ -42,6 +42,7 @@ import {
   homeDialAskSchema,
   homeMoveProgressSchema,
   homeMoveReadySchema,
+  moveChallengeSchema,
 } from "../homeMove";
 import {
   joinAtAnswerSchema,
@@ -66,6 +67,7 @@ import {
 } from "../remoteLogin";
 import { repoViewSchema } from "../repos";
 import { computerResourcesSchema } from "../resources";
+import { remoteProofSchema } from "../secrets";
 import {
   deviceSignInsSchema,
   forgeHostSchema,
@@ -852,6 +854,13 @@ export const deviceChannels = {
     surface: "host",
     request: z.tuple([]),
     response: tailscaleStatusSchema,
+  },
+  // Only the initiating window's program answers over inf:view:ask, never its renderer.
+  "inf:devices:confirm-move": {
+    effect: "change",
+    surface: "host",
+    request: z.tuple([moveChallengeSchema]),
+    response: remoteProofSchema.nullable(),
   },
   // Dials the addresses a first mate's computer asks, pinned to the key it
   // names, for your devices' check before it moves its first mate there

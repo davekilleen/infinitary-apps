@@ -903,20 +903,23 @@ export class CrewUpdates {
    * The tasks whose turn an update stopped and which have not started
    * again, by title, under the computer that update was of - this
    * computer's own under `LOCAL_MACHINE_ID` - read once for every
-   * computer's Resuming work.
+   * computer's Resuming work. The devices list reads it again on each task
+   * write while a task resumes, so it reads only the inbox's turn-resumed
+   * rows (`allOfKind`, kept until the next inbox write) and each task's
+   * title, never every row on every lane.
    */
   resumingByComputer(): Map<string, string[]> {
+    const onByTask = new Map<string, Set<string>>();
+    for (const row of this.options.inbox.allOfKind("turn-resumed")) {
+      if (row.facts.stopped !== "update") continue;
+      const taskId = row.recipient;
+      const on = onByTask.get(taskId) ?? new Set<string>();
+      on.add(row.facts.computer === undefined ? LOCAL_MACHINE_ID : this.host.machineOf(taskId));
+      onByTask.set(taskId, on);
+    }
     const byComputer = new Map<string, string[]>();
-    for (const taskId of this.options.inbox.recipientsWithRows()) {
-      const on = new Set<string>();
-      for (const row of this.options.inbox.allFor(taskId))
-        if (
-          row.deliveredAt === null &&
-          row.facts?.kind === "turn-resumed" &&
-          row.facts.stopped === "update"
-        )
-          on.add(row.facts.computer === undefined ? LOCAL_MACHINE_ID : this.host.machineOf(taskId));
-      const title = on.size > 0 ? this.options.tasks.get(taskId)?.title : undefined;
+    for (const [taskId, on] of onByTask) {
+      const title = this.options.tasks.get(taskId)?.title;
       if (title)
         for (const computer of on)
           byComputer.set(computer, [...(byComputer.get(computer) ?? []), title]);

@@ -1,0 +1,8 @@
+{
+  "exclusions": [
+    {
+      "id": "boot-idle-sweep-own-turn",
+      "reason": "Shortens the same pause at the app's start that the start-long-record-no-pause note describes: boot recovery's idle sweep and the quota's first reading each run on a turn of their own, the start's presentation pass and first board push wait for the start to end, and the sweep reads its tasks' parts once, so nothing new reaches a person beyond that note."
+    }
+  ]
+}

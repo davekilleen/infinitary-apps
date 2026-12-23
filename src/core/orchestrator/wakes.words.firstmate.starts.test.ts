@@ -386,7 +386,7 @@ const CASES: WordsCases<FirstmateStartWakeKind> = {
         },
       },
       words:
-        '[fm-op] the captain pressed Start on task 479823ee INF-2696 "Restructure the wakes file". It shows Starting and waits for you. Apply every standing direction that bears on it with update_task (delivery, care, model, runs_on; merging only when the merge decision use is off), passing direction with each direction\'s id, then update_task start_now. A direction about which computer runs it, or at which hours, needs no runs_on from you while it is automatic, which follows it. Never decline their Start; if no direction applies, just start_now.',
+        "[fm-op] the captain pressed Start on task 479823ee INF-2696 \"Restructure the wakes file\". It shows Starting and waits for you. Apply every standing direction that bears on it with update_task (delivery, care, model, runs_on; merging when the merge decision use is off, or while it is on only from a heard direction naming this task's kind, with direction_item), passing direction with each direction's id, then update_task start_now. A direction about which computer runs it, or at which hours, needs no runs_on from you while it is automatic, which follows it. Never decline their Start; if no direction applies, just start_now.",
     },
     {
       // INF-14679: the computer use off, or a native decision model answering, so nothing but the first mate applies a direction's hours.
@@ -401,7 +401,7 @@ const CASES: WordsCases<FirstmateStartWakeKind> = {
         },
       },
       words:
-        '[fm-op] the captain pressed Start on task 479823ee INF-2696 "Restructure the wakes file". It shows Starting and waits for you. Apply every standing direction that bears on it with update_task (delivery, care, model, runs_on; merging only when the merge decision use is off), passing direction with each direction\'s id, then update_task start_now. Never decline their Start; if no direction applies, just start_now.',
+        "[fm-op] the captain pressed Start on task 479823ee INF-2696 \"Restructure the wakes file\". It shows Starting and waits for you. Apply every standing direction that bears on it with update_task (delivery, care, model, runs_on; merging when the merge decision use is off, or while it is on only from a heard direction naming this task's kind, with direction_item), passing direction with each direction's id, then update_task start_now. Never decline their Start; if no direction applies, just start_now.",
     },
     {
       // The captain's choice on the plan chain's review: Start on a saved plan's build behaves as
@@ -431,7 +431,7 @@ const CASES: WordsCases<FirstmateStartWakeKind> = {
         },
       },
       words:
-        '[fm-op] the captain queued task 479823ee INF-2696 "Restructure the wakes file". Apply every standing direction that bears on it with update_task (delivery, care, model, runs_on; merging only when the merge decision use is off), passing direction with each direction\'s id. A direction about which computer runs it, or at which hours, needs no runs_on from you while it is automatic, which follows it. Do not start it: the host starts it when its wait ends.',
+        "[fm-op] the captain queued task 479823ee INF-2696 \"Restructure the wakes file\". Apply every standing direction that bears on it with update_task (delivery, care, model, runs_on; merging when the merge decision use is off, or while it is on only from a heard direction naming this task's kind, with direction_item), passing direction with each direction's id. A direction about which computer runs it, or at which hours, needs no runs_on from you while it is automatic, which follows it. Do not start it: the host starts it when its wait ends.",
     },
     {
       name: "queue, while Automatic reads none",
@@ -439,7 +439,7 @@ const CASES: WordsCases<FirstmateStartWakeKind> = {
         facts: { kind: "captain-start", task: { ...TASK, key: "INF-2696" }, move: "queue", at: AT },
       },
       words:
-        '[fm-op] the captain queued task 479823ee INF-2696 "Restructure the wakes file". Apply every standing direction that bears on it with update_task (delivery, care, model, runs_on; merging only when the merge decision use is off), passing direction with each direction\'s id. Do not start it: the host starts it when its wait ends.',
+        "[fm-op] the captain queued task 479823ee INF-2696 \"Restructure the wakes file\". Apply every standing direction that bears on it with update_task (delivery, care, model, runs_on; merging when the merge decision use is off, or while it is on only from a heard direction naming this task's kind, with direction_item), passing direction with each direction's id. Do not start it: the host starts it when its wait ends.",
     },
   ],
   // The captain's "shouldn't queued starts still go through first mate?" (INF-9500's plan):
@@ -457,13 +457,13 @@ const CASES: WordsCases<FirstmateStartWakeKind> = {
         },
       },
       words:
-        '[fm-op] queued task 479823ee INF-2696 "Restructure the wakes file" is ready to start for the first time. It shows Starting and waits for you. Apply every standing direction that bears on it with update_task (delivery, care, model, runs_on; merging only when the merge decision use is off), passing direction with each direction\'s id, then update_task start_now. A direction about which computer runs it, or at which hours, needs no runs_on from you while it is automatic, which follows it. Otherwise hold it only when a direction says when such work starts: update_task start_policy on-request with that reason, or link it to the task it waits on. If no direction applies, just start_now; a turn that does neither starts it as it is.',
+        "[fm-op] queued task 479823ee INF-2696 \"Restructure the wakes file\" is ready to start for the first time. It shows Starting and waits for you. Apply every standing direction that bears on it with update_task (delivery, care, model, runs_on; merging when the merge decision use is off, or while it is on only from a heard direction naming this task's kind, with direction_item), passing direction with each direction's id, then update_task start_now. A direction about which computer runs it, or at which hours, needs no runs_on from you while it is automatic, which follows it. Otherwise hold it only when a direction says when such work starts: update_task start_policy on-request with that reason, or link it to the task it waits on. If no direction applies, just start_now; a turn that does neither starts it as it is.",
     },
     {
       name: "while Automatic reads none",
       wake: { facts: { kind: "ready-start", task: { ...TASK, key: "INF-2696" }, at: AT } },
       words:
-        '[fm-op] queued task 479823ee INF-2696 "Restructure the wakes file" is ready to start for the first time. It shows Starting and waits for you. Apply every standing direction that bears on it with update_task (delivery, care, model, runs_on; merging only when the merge decision use is off), passing direction with each direction\'s id, then update_task start_now. Hold it only when a direction says when such work starts: update_task start_policy on-request with that reason, or link it to the task it waits on. If no direction applies, just start_now; a turn that does neither starts it as it is.',
+        "[fm-op] queued task 479823ee INF-2696 \"Restructure the wakes file\" is ready to start for the first time. It shows Starting and waits for you. Apply every standing direction that bears on it with update_task (delivery, care, model, runs_on; merging when the merge decision use is off, or while it is on only from a heard direction naming this task's kind, with direction_item), passing direction with each direction's id, then update_task start_now. Hold it only when a direction says when such work starts: update_task start_policy on-request with that reason, or link it to the task it waits on. If no direction applies, just start_now; a turn that does neither starts it as it is.",
     },
   ],
   // INF-8452, the captain's "assigned to first mate": a start the first mate
@@ -716,11 +716,12 @@ const CASES: WordsCases<FirstmateStartWakeKind> = {
   "nothing-merged": [
     {
       // INF-7198's plan, part 3: a side-effect task whose every wait closed with nothing merged.
-      name: "its one wording",
+      name: "a merge moment",
       wake: {
         facts: {
           kind: "nothing-merged",
           task: { id: "b9299a73", key: "INF-2697", title: "Tell issue #78 how it ended" },
+          moment: "merge",
           waits: [
             { id: "c1d2e3f4", key: "INF-2695", title: "Reproduce issue #78", closed: "answered" },
             { ...TASK, key: "INF-2696", closed: "done" },
@@ -728,7 +729,23 @@ const CASES: WordsCases<FirstmateStartWakeKind> = {
         },
       },
       words:
-        '[fm-op] queued side-effect task b9299a73 INF-2697 "Tell issue #78 how it ended" stays unstarted: every task it waits on closed with nothing merged (INF-2695 "Reproduce issue #78" (answered), INF-2696 "Restructure the wakes file" (done)), so nothing has shipped for its outside action to tell. Read its goal before asking the captain: it may already record their word on what the outside item hears.',
+        '[fm-op] queued side-effect task b9299a73 INF-2697 "Tell issue #78 how it ended" stays unstarted: every task it waits on closed with nothing merged (INF-2695 "Reproduce issue #78" (answered), INF-2696 "Restructure the wakes file" (done)), so nothing has shipped for its outside action to tell. Read its goal and the person\'s standing directions first: they may already record the captain\'s word on what the outside item hears. When another task now carries the work it tells of, link it with link_tasks blocks from that task to INF-2697, so it waits on that work. When its goal says the outside item hears anyway, start it with update_task start_now. When nothing is left to tell, drop it with update_task drop and a reason, with replaced_by naming the task that covers it when one does. Ask the captain on a card naming it in task_id only when neither its goal nor the directions say.',
+    },
+    {
+      // INF-15889's plan, part wait-owner: a tag-moment task with nothing merged refuses start_now.
+      name: "a tag moment",
+      wake: {
+        facts: {
+          kind: "nothing-merged",
+          task: { id: "b9299a73", key: "INF-2697", title: "Tell issue #78 how it ended" },
+          moment: "tag",
+          waits: [
+            { id: "c1d2e3f4", key: "INF-2695", title: "Reproduce issue #78", closed: "answered" },
+          ],
+        },
+      },
+      words:
+        '[fm-op] queued side-effect task b9299a73 INF-2697 "Tell issue #78 how it ended" stays unstarted: every task it waits on closed with nothing merged (INF-2695 "Reproduce issue #78" (answered)), so nothing has shipped for its outside action to tell. Read its goal and the person\'s standing directions first: they may already record the captain\'s word on what the outside item hears. When another task now carries the work it tells of, link it with link_tasks blocks from that task to INF-2697, so it waits on that work. Its moment is a tag, which work with nothing merged never reaches, so update_task start_now is refused. When nothing is left to tell, drop it with update_task drop and a reason, with replaced_by naming the task that covers it when one does. Ask the captain on a card naming it in task_id only when neither its goal nor the directions say.',
     },
   ],
   "tag-projects": [

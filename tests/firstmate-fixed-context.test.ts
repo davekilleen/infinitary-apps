@@ -166,38 +166,40 @@ const verdictFacts = (): WakeFacts => ({
   cards: [],
 });
 
+const LINE_WAIT = {
+  kind: "line-wait",
+  computerId: "mac-mini",
+  label: "Mac mini",
+  run: {
+    id: "6f1c2b7e-1f0a-4c55-9d3e-2b8a4f6c9e10",
+    taskId: BUILDER.id,
+    demand: { cpu: 4, memoryBytes: 8_589_934_592 },
+    state: "waiting",
+    ahead: 1,
+    reason: "line",
+    ageMs: 1_800_000,
+    key: "INF-2413",
+    taskState: "open",
+  },
+  running: [],
+  destinations: [
+    { computerId: null, label: "This computer", room: { cpu: 8, memoryBytes: 16_000_000_000 } },
+  ],
+  card: "line-move-mac-mini",
+  movable: [
+    {
+      taskId: BUILDER.id,
+      key: "INF-2413",
+      ageMs: 1_800_000,
+      to: [{ computerId: null, label: "This computer", moveTo: "this-mac" }],
+    },
+  ],
+} satisfies WakeFacts;
+
 /** The wakes a ledger rule lives on, as the host serves them (FI3-566 cut C, INF-490). */
 const WAKES = {
   findings: verdictFacts(),
-  "line wait": {
-    kind: "line-wait",
-    computerId: "mac-mini",
-    label: "Mac mini",
-    run: {
-      id: "6f1c2b7e-1f0a-4c55-9d3e-2b8a4f6c9e10",
-      taskId: BUILDER.id,
-      demand: { cpu: 4, memoryBytes: 8_589_934_592 },
-      state: "waiting",
-      ahead: 1,
-      reason: "line",
-      ageMs: 1_800_000,
-      key: "INF-2413",
-      taskState: "open",
-    },
-    running: [],
-    destinations: [
-      { computerId: null, label: "This computer", room: { cpu: 8, memoryBytes: 16_000_000_000 } },
-    ],
-    card: "line-move-mac-mini",
-    movable: [
-      {
-        taskId: BUILDER.id,
-        key: "INF-2413",
-        ageMs: 1_800_000,
-        to: [{ computerId: null, label: "This computer", moveTo: "this-mac" }],
-      },
-    ],
-  },
+  "line wait": LINE_WAIT,
   // Session audit finding E: the fixer preamble now reaches the builder directly.
   "builder findings": {
     kind: "review-handoff",
@@ -255,6 +257,25 @@ const WAKES = {
   // INF-6987's approved plan, piece P: the one ask to confirm the directions
   // saved before heard marks were kept.
   "directions to confirm": { kind: "directions-to-confirm", directions: ["d:squash-merges"] },
+  // Since the trim that followed the direction-text trim, these wakes alone say what
+  // update_task unstick and correction_case's offer fields carry.
+  "provider stuck": {
+    kind: "provider-stuck",
+    task: BUILDER,
+    crewmate: "crewmate 61",
+    key: "INF-3570",
+    error: "Bad Request",
+    since: Date.UTC(2026, 10, 11, 0, 55),
+    refusals: 3,
+    moveTo: "Claude Opus 5.5",
+    provider: "OpenAI",
+  },
+  "line wait with a kept task": { ...LINE_WAIT, kept: ["INF-11061"] },
+  "flagged correction": {
+    kind: "correction-review",
+    inputId: 1,
+    source: { key: "ask:source-one", kind: "composer", askId: "source-one", at: 1_000 },
+  },
 } satisfies Record<string, WakeFacts>;
 
 /**
@@ -673,7 +694,7 @@ const LEDGER: { rule: string; home: Home; says: string }[] = [
   {
     rule: "the captain's Start applies his directions, then starts",
     home: { wake: "captain start" },
-    says: "Apply every standing direction that bears on it with update_task (delivery, care, model, runs_on; merging only when the merge decision use is off), passing direction with each direction's id, then update_task start_now.",
+    says: "Apply every standing direction that bears on it with update_task (delivery, care, model, runs_on; merging when the merge decision use is off, or while it is on only from a heard direction naming this task's kind, with direction_item), passing direction with each direction's id, then update_task start_now.",
   },
   {
     rule: "the captain's Start does not pin a computer for a direction Automatic follows",
@@ -959,6 +980,53 @@ const LEDGER: { rule: string; home: Home; says: string }[] = [
     home: { tool: "emit_card", parameter: "required_actions" },
     says: "Merge never performs them; only the captain can.",
   },
+  // The trim that followed the direction-text trim took out of tool text what a wake, a guide or
+  // the core already says; these entries name where each moved rule is said.
+  {
+    rule: "a rejected result is the escalation guide's",
+    home: "core",
+    says: "read the escalation guide when the user rejects a result in their own words",
+  },
+  {
+    rule: "unstick restart continues in a fresh conversation and move takes the app's pick off the provider",
+    home: { wake: "provider stuck" },
+    says: "unstick restart, to continue in a fresh conversation from its brief and record; or update_task task INF-3570 unstick move, to move it to Claude Opus 5.5 off OpenAI.",
+  },
+  {
+    rule: "a review of a planning task critiques its ready plan card",
+    home: { guide: "delivery" },
+    says: "On a planning task the review critiques the ready plan card instead.",
+  },
+  {
+    rule: "start_plan files every part and step the approved plan's card declared",
+    home: { guide: "start-plan" },
+    says: "update_task start_plan, on an approved plan's key, files every part and step its card declared",
+  },
+  {
+    rule: "a side_effect task's waits_for names an outside event, such as a deploy run",
+    home: { guide: "outside-actions" },
+    says: "waits_for {integration, event, filter?, why} keeps it unstarted until that outside event, such as a deploy run",
+  },
+  {
+    rule: "secondReach is the other reach the captain would plausibly want, for a second Keep",
+    home: { wake: "flagged correction" },
+    says: "Give secondReach as the other reach the captain would plausibly want instead, such as everywhere beside a project, so the card offers both Keeps.",
+  },
+  {
+    rule: "an offer that rewords a kept direction names its directionId",
+    home: { wake: "flagged correction" },
+    says: "When the correction changes what a kept direction in inspect's keptDirections says, offer its whole new wording with that directionId and expectedRevision",
+  },
+  {
+    rule: "untilTask names the task whose finish retires the rule",
+    home: { wake: "flagged correction" },
+    says: "offer it with untilTask: the app retires it once that task is done.",
+  },
+  {
+    rule: "a task the captain kept in its line stays off later move cards",
+    home: { wake: "line wait with a kept task" },
+    says: "Tasks under kept were already kept on this computer by the captain and stay off the card.",
+  },
 ];
 
 /**
@@ -995,6 +1063,18 @@ const PROTECTED: { intent: ProtectedIntent; rule: string; home: Home; says: stri
     rule: "a direction saved before heard marks is no yes until the captain ticks it",
     home: { wake: "directions to confirm" },
     says: "Until the captain is heard, each stays an instruction, and no check approval or visible validation effect rests on it.",
+  },
+  {
+    intent: "what reaches the captain",
+    rule: "an agreed follow-up asks once about only its uncovered scope or cost",
+    home: { guide: "plans" },
+    says: "If authority is missing, reuse a reachable question or ask once about just the uncovered scope or cost.",
+  },
+  {
+    intent: "consent",
+    rule: "arranging a conditional check does not release the protected action",
+    home: { guide: "plans" },
+    says: "Do not lift a stop to arrange the check.",
   },
   {
     intent: "what reaches the captain",

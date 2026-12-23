@@ -169,6 +169,11 @@ export class ManagedCheckout {
     return existsSync(repoDir) ? this.branchWorkFollows(repoDir) : "";
   }
 
+  async folderCheckedOut(repoDir: string): Promise<string> {
+    if (!existsSync(repoDir)) return "";
+    return git(repoDir, ["symbolic-ref", "--quiet", "--short", "HEAD"]).catch(() => "");
+  }
+
   /** The working branch when set, otherwise the default branch origin declares. */
   private async branchWorkFollows(repoDir: string): Promise<string> {
     return this.workingBranch(repoDir)?.trim() || (await this.originDefaultBranch(repoDir));
@@ -181,12 +186,16 @@ export class ManagedCheckout {
       .catch(() => "");
   }
 
-  async folderCurrent(repoDir: string, branch: string, reach?: string): Promise<boolean> {
+  async folderClean(repoDir: string, branch: string): Promise<boolean> {
     const current = await git(repoDir, ["symbolic-ref", "--quiet", "--short", "HEAD"]).catch(
       () => "",
     );
     if (!branch || current !== branch) return false;
-    if (await git(repoDir, ["status", "--porcelain"]).catch(() => "dirty")) return false;
+    return !(await git(repoDir, ["status", "--porcelain"]).catch(() => "dirty"));
+  }
+
+  async folderCurrent(repoDir: string, branch: string, reach?: string): Promise<boolean> {
+    if (!(await this.folderClean(repoDir, branch))) return false;
     const head = await resolveCommit(repoDir, `refs/heads/${branch}`);
     const target = reach ?? (await resolveCommit(repoDir, `refs/remotes/origin/${branch}`));
     if (!head || !target) return false;

@@ -1,13 +1,13 @@
 ---
 source:
   start:
-    "d12644a3b9a4eb38"
+    "5ffdeffef38e862c"
   "#add-a-subscription":
     "94df10e72b4de4bf"
   "#name-your-accounts":
-    "3efac4dd913976b8"
+    "891f52ee74c926b6"
   "#more-than-one-claude-subscription":
-    "038426480d37ea99"
+    "128b403c969dd821"
   "#your-google-ai-plan-through-antigravity":
     "a07c13bd659ada50"
   "#read-your-plans-allowance":
@@ -56,6 +56,8 @@ description: Wie du deine KI-Abos hinzufügst, das Kontingent deines Tarifs able
 
 Dein erster Offizier und deine Crew arbeiten über die KI-Abos, die du schon hast.
 Du verwaltest sie in den Einstellungen unter **Intelligenz** in der Liste **KI-Abos**.
+Mit einem Computer, der Arbeit für dich ausführt, zeigt die Liste einen Computer nach dem anderen: Wähl oben in der Liste den Namen eines Computers, um seine eigenen Konten zu sehen.
+Ein Punkt nach dem Namen eines Computers heißt, dass ein Konto dort deine Anmeldung braucht oder dieser Computer nicht erreichbar ist.
 
 ## Ein Abo hinzufügen {#add-a-subscription}
 
@@ -91,12 +93,15 @@ Wenn du deinen ersten Offizier über eine Pause-Karte zu einem anderen Anbieter 
 Hat kein Konto, das das Projekt nutzen darf, noch Kontingent, wartet die Arbeit auf das Zurücksetzen.
 Bietet dein erster Offizier auf einer Karte an, wartende Claude-Arbeit auf ein anderes Konto zu verschieben, zählt die Karte die bis zum Zurücksetzen angehaltenen Aufgaben getrennt von ruhenden Aufgaben, die mit demselben Klick umziehen.
 
+Wenn du ein Claude-Konto trennst, behält jede gestartete Aufgabe ihr Gespräch, sofern ein anderes Claude-Konto auf diesem Computer noch Kontingent hat und das Projekt bedienen darf.
+Unterbricht das Trennen einen Durchgang, wiederholt Infinitary ihn dort automatisch.
+
 ## Mehr als ein Claude-Abo {#more-than-one-claude-subscription}
 
 Auf dem Computer, auf dem dein erster Offizier lebt, fügst du für jedes Claude-Abo, das du hast, ein Claude-Konto hinzu: Jedes meldet sich wie oben in einem eigenen Ordner an, sodass deine Crew sie nebeneinander nutzen kann.
 
 Ein Computer, der Arbeit für dich ausführt, hält seine Claude-Konten auf dieselbe Weise.
-Drück unter diesem Computer in **Einstellungen → Intelligenz** unter **Konto hinzufügen** auf **Claude**, öffne den Link, melde dich in deinem Browser bei Claude an und füge den Code, den Claude zeigt, in das Feld ein: Er geht einmal an diesen Computer.
+Drück auf dem Tab dieses Computers in **Einstellungen → Intelligenz** unter **Konto hinzufügen** auf **Claude**, öffne den Link, melde dich in deinem Browser bei Claude an und füge den Code, den Claude zeigt, in das Feld ein: Er geht einmal an diesen Computer.
 Jedes Konto bewahrt seine Anmeldung dort in einem eigenen Ordner auf, sodass die Claude-Anmeldung, die ein Terminal dort nutzt, bleibt, wie sie ist.
 Um dort ein weiteres Claude-Abo hinzuzufügen, drück **Weiteres Claude-Konto hinzufügen** und melde dich auf dieselbe Weise an.
 Arbeit, die auf diesem Computer läuft, nutzt dessen eigene Claude-Konten, zuerst das Konto, das auf **Für Crew-Arbeit bevorzugen** gesetzt ist, dann das mit dem meisten verbleibenden Kontingent.

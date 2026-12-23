@@ -334,6 +334,27 @@ export class IntegrationAsks {
     return result;
   }
 
+  /**
+   * An unsafe data reader's report declared its work finished, so no page it
+   * waited to open is still wanted (docs/agents-reach.md, "Web pages"): each
+   * retires, never opened, and leaves its card. Its writes, integration calls
+   * and offer rows stay where they are, since each still asks the captain; a
+   * card left with none comes down, and the next card of its chain comes up.
+   * Answers the pages retired.
+   */
+  retirePages(taskId: string, why: string): WebReadAsk[] {
+    const pages = waitingPages(this.options.tasks.get(taskId)?.delivery?.writeAsks);
+    if (pages.length === 0) return [];
+    const refused = this.options.tasks.delivery.refuseWriteAsks(
+      taskId,
+      pages.map((ask) => ({ askId: ask.id, why })),
+    );
+    for (const card of new Set(refused.map(({ ask }) => cardOf(ask))))
+      if (this.up(card)) this.showAsks(taskId, card);
+    this.showWaiting(taskId);
+    return refused.flatMap(({ ask }) => (ask.kind === "web" ? [ask] : []));
+  }
+
   /** The captain's rule now for the action a place's question is about, when its connection is still the one asked. */
   private actionRule(ask: IntegrationAsk): IntegrationRule | undefined {
     return this.options.integrations?.actionRule?.(ask.integration, ask.connection, ask.action);
@@ -526,6 +547,23 @@ function withoutJoined(body: string): string {
 /** The waiting asks a crewmate's approval card lists as rows, and its click answers, in arrival order. */
 export function listedOn(asks: readonly WriteAsk[] | undefined, cardId: string): WriteAsk[] {
   return waitingOn(asks, cardId);
+}
+
+/** The pages an unsafe data reader still waits to open (`WebReadAsk`), on any of its cards. */
+export function waitingPages(asks: readonly WriteAsk[] | undefined): WebReadAsk[] {
+  return (asks ?? []).filter(
+    (ask): ask is WebReadAsk => ask.kind === "web" && ask.sentAt === undefined,
+  );
+}
+
+/**
+ * Whether a reader's approval card asks the captain only to open pages: a
+ * close of its task retires them, never opened, so the card holds no close
+ * (`DoneClose`), while a write, a call or an offer row on it still does.
+ */
+export function asksOnlyPages(asks: readonly WriteAsk[] | undefined, cardId: string): boolean {
+  const listed = waitingOn(asks, cardId);
+  return listed.length > 0 && listed.every((ask) => ask.kind === "web");
 }
 
 function closedCardWhy(by: "crewmate" | "duplicate"): string {

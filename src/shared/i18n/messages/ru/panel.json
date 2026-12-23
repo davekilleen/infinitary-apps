@@ -17,6 +17,7 @@
   "panelChangeAutomationPauseAll": "Поставить на паузу все автоматизации",
   "panelChangeAutomationState": "Поставить на паузу или возобновить автоматизацию",
   "panelChangeCardSize": "Размер карточек",
+  "panelChangeCardView": "Показывать ждущие карточки стопкой или списком",
   "panelChangeCopyStop": "Перестать хранить копию на другом компьютере",
   "panelChangeCostLimit": "Когда задача спрашивает, прежде чем потратить больше",
   "panelChangeCrewGrouping": "Как анимация группирует экипаж",

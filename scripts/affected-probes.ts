@@ -241,6 +241,16 @@ export const PROBES = [
     ],
   },
   {
+    why: "the Claude client against a stand-in API, behind the evaluation's input gate",
+    files: ["tests/input-gate-claude-client.test.ts"],
+    paths: [
+      "scripts/evals/inputGate.ts",
+      "scripts/evals/inputAdmission.ts",
+      "tests/e2e/mockClaudeClient.ts",
+      "tests/helpers/anthropicDialect.ts",
+    ],
+  },
+  {
     why: "the installed Google Chrome as the task browser's second engine, which updates itself",
     files: [
       "src/main/host/chrome/chromeEngine.integration.test.ts",

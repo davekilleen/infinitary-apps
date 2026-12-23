@@ -1,0 +1,14 @@
+{
+  "entries": [
+    {
+      "id": "arriving-record-sign-ins-refused",
+      "kind": "fix",
+      "area": "devices",
+      "title": "Crewmates can no longer copy your first mate's keys from a computer it is moving to",
+      "body": "While your first mate moves to another computer, that computer holds a copy of its record, including the key your devices trust and your integrations' settings, and keeps it after a move that stopped before it finished. A crewmate copying files from that computer could copy them. Crewmates are now refused these files, as they are on your first mate's computer.",
+      "noPicture": "No screen changes: a crewmate is refused these files when it asks to copy them.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

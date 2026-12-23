@@ -17,6 +17,7 @@ import { automationWords } from "./orchestrator/scheduler";
 import { createAppTools } from "./pi/appTools";
 import { catalogRefreshesSettled } from "./pi/modelRuntime";
 import { NO_PLACED_TASK } from "./placed/placedWork";
+import { validateToolArgs } from "./session/toolArgs";
 import { seedTask } from "./tasks/seedTask";
 import { keptRoot } from "./tasks/taskStops";
 
@@ -630,8 +631,13 @@ describe("the core, driven with no Electron in the process", () => {
         })
       ).text,
     ).toMatch(/extra/);
-    const lines = JSON.parse((await state.run({})).text);
-    expect(lines.map((line: { action: string }) => line.action)).toEqual(ACTION_NAMES);
+    const index = JSON.parse((await state.run({})).text) as { areas: { area: string }[] };
+    const lines = (await Promise.all(index.areas.map(({ area }) => state.run({ area })))).flatMap(
+      (read) => JSON.parse(read.text),
+    );
+    expect(lines.map((line: { action: string }) => line.action).sort()).toEqual(
+      [...ACTION_NAMES].sort(),
+    );
     expect(
       lines.every(
         (line: {
@@ -773,6 +779,64 @@ describe("the core, driven with no Electron in the process", () => {
   // and is refused any change to a rule that holds them, judged on the rule
   // as saved when the change is made, so an edit it opened before another
   // device added times cannot take them away.
+  // INF-16337 finding 2, which the captain chose to build: a bare read answers
+  // a short index of each area's action names, and an area or a named action
+  // answers in full. The full list once ran past what a conversation holds.
+  it("answers a bare app_state read with each area's action names, and an area or action in full", async () => {
+    const state = createAppTools({
+      dispatch: core.dispatch,
+      actor: () => ({ kind: "firstmate", wake: "captain" }),
+    }).find((tool) => tool.name === "app_state");
+    if (!state) throw new Error("Missing app_state");
+    const bare = (await state.run({})).text;
+    const index = JSON.parse(bare) as {
+      areas: { area: string; actions: string[] }[];
+      next: string;
+    };
+    for (const { area, actions } of index.areas)
+      expect(actions).toEqual(ACTION_NAMES.filter((name) => ACTIONS[name].area === area));
+    expect(index.areas.flatMap(({ actions }) => actions).sort()).toEqual([...ACTION_NAMES].sort());
+    expect(index.next).toBe(
+      "area <area> answers an area's actions in full, action <name> one action; area reads lists the reads.",
+    );
+    expect(bare).not.toContain("valueSchema");
+    const general = (await state.run({ area: "general" })).text;
+    expect(bare.length * 10).toBeLessThan(general.length);
+    const lines = JSON.parse(general) as { action: string; valueSchema: unknown }[];
+    expect(lines.map((line) => line.action)).toEqual(
+      ACTION_NAMES.filter((name) => ACTIONS[name].area === "general"),
+    );
+    // INF-16543 finding 4, which the captain chose to add here: saving one
+    // standing direction read whole areas of about 100,000 characters, so a
+    // read naming one action answers only its value format, current value and
+    // who may act, and a refused area or read names that flag.
+    const one = JSON.parse((await state.run({ action: "notifications" })).text);
+    expect(Object.keys(one).sort()).toEqual([
+      "action",
+      "allowedNow",
+      "captainAllowed",
+      "current",
+      "firstmateAllowed",
+      "valueSchema",
+    ]);
+    expect(one).toMatchObject(
+      Object.fromEntries(
+        Object.entries(lines.find((line) => line.action === "notifications") ?? {}).filter(
+          ([key]) => key in one,
+        ),
+      ),
+    );
+    expect((await state.run({ action: "no-such-action" })).text).toBe(
+      `No such app action "no-such-action". ${index.next}`,
+    );
+    const pointer =
+      "action <name> answers one action's value format, current value and who may act.";
+    expect((await state.run({ read: "no-such-read" })).text.endsWith(` ${pointer}`)).toBe(true);
+    const refusedArea = validateToolArgs(state, { area: "settings" });
+    expect(refusedArea.ok).toBe(false);
+    expect(!refusedArea.ok && refusedArea.message.endsWith(` ${pointer}`)).toBe(true);
+  });
+
   it("refuses an older view a change to a rule with several times, judged on the saved rule", async () => {
     const scheduler = core.services.scheduler;
     const older = { kind: "captain" as const, view: "phone-older", viewChanges: [] };

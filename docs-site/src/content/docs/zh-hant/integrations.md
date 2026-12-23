@@ -5,13 +5,13 @@ source:
   "#where-integrations-live":
     "911a6a012d9f42d2"
   "#github-gitlab-github-enterprise-and-bitbucket":
-    "236e8b2d97cc0ee8"
+    "6c1edd17fd9cdb12"
   "#google-gmail-calendar-drive-docs-and-sheets":
     "aa0abbcc99135b0a"
   "#mcp-servers":
     "85b4183bd4e027f3"
   "#several-accounts-of-one-service":
-    "250c340851467e32"
+    "b3affd772cd8322a"
   "#use-on":
     "36eb2dec03f1f83f"
   "#on-a-computer-your-organization-manages":
@@ -31,7 +31,7 @@ source:
   "#what-an-integration-can-tell":
     "bd61cabcca4cb06f"
   "#the-infinitary-command":
-    "0f126f1f528ab85f"
+    "74fcf724a8802167"
   "#private-sites":
     "2b9ff9c62d57a5ba"
   "#next":
@@ -94,6 +94,11 @@ Infinitary 如何用它來複製專案、提出變更，請看 [專案](/zh-hant
 請看 [你的其他電腦](/zh-hant/your-other-computers/)。
 
 登出 GitHub 後，在你重新登入之前，私人存放庫的複製和 pull request 都會停止。
+
+要在同一個程式碼主機上加入另一個帳號，再按一次 **GitHub** 或該主機的按鈕，然後在它的頁面上用另一個帳號登入。
+每個帳號都是獨立的一列，以它的登入名稱命名，有自己的 **提交身分**，也有自己的規則和核准。
+每個專案使用其中一個帳號；請看 [專案](/zh-hant/projects/#several-accounts-on-one-host)。
+移除有專案在用的帳號時，會先列出這些專案：把它們移到另一個帳號，或讓它們的任務一直等到那個帳號重新登入。
 
 ## Google：Gmail、日曆、雲端硬碟、文件和試算表 {#google-gmail-calendar-drive-docs-and-sheets}
 
@@ -216,7 +221,7 @@ Infinitary 會保留已儲存的金鑰、檢查新程式的動作，並在新程
 當兩列連到同一服務時，你的大副和船員會說明他們指的是哪一列，並說出用了哪個帳號。
 只寫了服務名稱的請求（例如 Notion）會被拒絕而不是猜測；當你的話沒有說清用哪個帳號時，他們會在傳送或變更任何內容之前先問你。
 當服務說明是誰登入時，核准卡片會寫明將由哪個帳號執行。
-目前 GitHub 和 Google 各只接受一個帳號。
+Google、GitHub、GitLab、GitHub Enterprise 和 Bitbucket 都可以用多個帳號；程式碼託管平台見下文。
 
 ### 用於 {#use-on}
 
@@ -433,6 +438,7 @@ Gmail 自動化會在郵件抵達後約六分鐘內得知哪個對話收到了�
 只要一個指令，它們就能讀取並處理你的卡片和任務，也能以你的身分和大副對話。
 船員永遠不會拿到它。
 它列出的每張卡片都會說明所在位置：在你面前、在某個自動化的卡片裡、已放到一旁、正在等待，或已結束但在你關閉前仍顯示，這樣程式就知道你看得到哪些卡片。
+它也可以把卡片放到一旁、把一張卡片調到前面，或把所有卡片拿回來，就像你自己的減號一樣。
 
 在你開啟之前，它是關閉的。
 開啟後，方塊會顯示要執行的那一行，附有 **複製**，可以的話，**建立連結** 會提供一個較短的名稱。

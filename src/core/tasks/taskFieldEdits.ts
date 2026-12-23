@@ -286,9 +286,15 @@ export function updateTaskFields(
         "A model can only be named on open work that no crewmate has taken.",
       );
     }
-    if (patch.reasoning !== undefined && (record.status !== "open" || record.kind !== "work")) {
+    // Started work takes it too: every reopen reads the task's own effort,
+    // and the crew reopens a running conversation at it when its turn ends
+    // (`EffortSwitches`).
+    if (
+      patch.reasoning !== undefined &&
+      (record.kind !== "work" || record.status === "done" || record.status === "dropped")
+    ) {
       throw new TaskGraphRefusal(
-        "A reasoning effort can only be named on open work that no crewmate has taken.",
+        "A reasoning effort can only be named on work that is open or started, never on finished or dropped work or on a question, decision or operation.",
       );
     }
 
@@ -579,6 +585,10 @@ export function updateTaskFields(
         ...mergePolicies,
         revision: (shape.policies?.revision ?? 0) + 1,
       };
+      // A direction cited at start stands only beside the autonomy edit it came
+      // with: the captain's own words, or a reset, set it without one.
+      if (mergePolicies.autonomy !== undefined && mergePolicies.autonomyDirection === undefined)
+        delete policies.autonomyDirection;
       update.shape = { ...shape, policies };
       const next = service.policiesOf({ ...record, shape: update.shape });
       if (!next) throw new TaskGraphRefusal("This task has no delivery policies.");

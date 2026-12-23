@@ -55,6 +55,7 @@ import { crewRefusedOf } from "./refusedAccounts";
 import { REQUIRED_ACTION_TERMINAL } from "./requiredActionCard";
 import { describeStatus } from "./settleService";
 import { planUnfiledWake } from "./startWakes";
+import type { ChoiceSource } from "./voiceClickOnly";
 
 function startWaitRefusal(
   record: TaskRecord,
@@ -198,11 +199,13 @@ export class HostOps {
   checkFseventsdPress(
     card: { id: string; author: string },
     effect: HostEffect,
-    source: "chrome" | "frame",
+    source: ChoiceSource,
   ): void {
     const restart = effect.op === FSEVENTSD_RESTART_OP || effect.op === FSEVENTSD_AUTO_RESTART_OP;
     if (!restart && effect.op !== FSEVENTSD_AUTO_OFF_OP) return;
-    if (source !== "chrome" || card.author !== "host" || effect.arg !== card.id)
+    // A call's voice may press it after its read-back and the captain's yes:
+    // the Mac's own administrator prompt still asks before anything runs.
+    if (source === "frame" || card.author !== "host" || effect.arg !== card.id)
       throw new CardChoiceUnavailableError("undeclared");
     if (restart) this.checkFseventsd(card.id, effect.op === FSEVENTSD_AUTO_RESTART_OP);
     else this.checkFseventsdOff(card.id);
@@ -236,10 +239,11 @@ export class HostOps {
    */
   checkTerminalStep(
     chosen: CardAction,
-    source: "chrome" | "frame",
+    source: ChoiceSource,
     cardTaskId: string | undefined,
   ): void {
     if (chosen.effect?.kind !== "host" || chosen.effect.op !== TERMINAL_STEP_OP) return;
+    // Only the captain's own click runs a step in their terminal; a call's voice never does (`clickOnlyForVoice`).
     if (source !== "chrome" || chosen.id !== REQUIRED_ACTION_TERMINAL)
       throw new CardChoiceUnavailableError("undeclared");
     const refusal: TerminalStepRefusal | undefined = this.terminalSteps
@@ -921,7 +925,11 @@ export class HostOps {
     const blockers = this.core.options.tasks.graph
       .blockers(record.id)
       .filter((blocker) => !TaskService.blockerCleared(blocker));
-    if (blockers.length > 0) return startWaitRefusal(record, handle, blockers, audience);
+    // The ready query starts a part whose only waits are its approved prerequisite and what that
+    // base carries (`approvedBase`). Refused here, the ready-start wake's start_now could not
+    // start it, and the turn's end started it without the captain's directions (INF-16076).
+    if (blockers.length > 0 && !this.core.options.tasks.graph.approvedBase(record))
+      return startWaitRefusal(record, handle, blockers, audience);
     if (!this.core.options.tasks.graph.tagStartable(record))
       return tagWaitRefusal(handle, audience);
     return undefined;

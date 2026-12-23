@@ -28,7 +28,7 @@ import {
   isForkReview,
 } from "../forge";
 import type { StepRunner } from "../freeze/passSteps";
-import { currentChange, storyNumberOf } from "../storage/changeProjection";
+import { currentChange, openedByTask, storyNumberOf } from "../storage/changeProjection";
 import type { TaskRecord } from "../storage/taskRecords";
 import type { TaskService } from "../tasks/taskService";
 import { checkoutOf, git } from "../workspace/git";
@@ -405,14 +405,20 @@ export class ChangeContext {
    * review that named it. The review is kept either way.
    */
   select(record: TaskRecord, review: MergeReview, readURL?: string | null): void {
+    // The slot keeps only the newest MERGE_REVIEW_CAP reviews, so a pull
+    // request the task opened stays opened on each later review of it.
+    const named =
+      review.opened || !openedByTask(record, review.number, review.repoId ?? record.repoId)
+        ? review
+        : { ...review, opened: true as const };
     const kept = [
-      review,
+      named,
       ...(record.delivery?.mergeReviews ?? []).filter((item) => item.id !== review.id),
     ].slice(0, MERGE_REVIEW_CAP);
     const own = review.branch === record.branch && !isForkReview(review);
     this.options.tasks.delivery.recordPermissionRecords(record.id, {
       mergeReviews: kept,
-      ...(own ? {} : { checkTarget: review }),
+      ...(own ? {} : { checkTarget: named }),
     });
     if (own) this.options.tasks.delivery.selectOwnChange(record.id, { ...review, url: readURL });
   }
@@ -701,7 +707,7 @@ export function reviewOf(
     headRepoId?: number;
   },
   at: number,
-  more: Partial<Pick<MergeReview, "repoId" | "absentChecks" | "skips" | "batch">> = {},
+  more: Partial<Pick<MergeReview, "repoId" | "absentChecks" | "skips" | "batch" | "opened">> = {},
 ): MergeReview {
   const { repoId, ...added } = more;
   return {

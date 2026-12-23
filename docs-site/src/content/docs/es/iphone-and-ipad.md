@@ -5,7 +5,7 @@ source:
   "#getting-it":
     "bdcf9aaa5370aeb3"
   "#join-your-computer":
-    "980a5ef60c911993"
+    "cab3b9b0fefecd83"
   "#look-around-a-sample":
     "1b8a8ac29e9d0ee5"
   "#more-than-one-computer":
@@ -35,7 +35,7 @@ source:
   "#settings-on-the-phone":
     "554e13f8183ecd46"
   "#when-your-computer-is-out-of-reach":
-    "1d0d31fff0d1c4de"
+    "cf4c2031d74d70f7"
   "#tailscale-in-this-app":
     "12d0371968b9a16a"
   "#leave-or-remove":
@@ -73,7 +73,8 @@ La demo muestra un teléfono que se une con **Pega su enlace** y luego responde 
 
 El código funciona una vez, durante diez minutos.
 Si la cámara no está permitida, pega el enlace.
-**Unirse por su dirección** recibe la dirección que usas con SSH para tu computadora, como `you@studio.local`, cuando Sesión remota está activada ahí.
+**Unirse por su dirección** llega a una Mac o a una computadora Linux.
+Recibe la dirección que usas con SSH para ella, como `you@desktop.local`, cuando Sesión remota está activada en una Mac o el servidor SSH en Linux.
 
 Tu teléfono y tu computadora necesitan compartir una red: la misma Wi-Fi, o la misma red privada cuando estás fuera.
 Únete solo a tu propia computadora.
@@ -242,6 +243,7 @@ El teléfono guarda la dirección solo si tu computadora responde allí con su p
 Antes de que tu primer oficial se mude a otra computadora, tu teléfono también comprueba que puede alcanzarla, como tus otros dispositivos.
 
 Con las notificaciones activadas, tu teléfono muestra una notificación por cada tarjeta nueva, incluso mientras Infinitary está cerrado ahí.
+Las notificaciones están cifradas de extremo a extremo, así que solo tu teléfono puede leerlas: Infinitary Labs y Apple pueden saber que llegó una, pero nunca lo que dice.
 Tu teléfono sigue solo su propia configuración de notificaciones: **Avisarme cuando mi primer oficial me necesite** en la configuración de tu computadora cubre solo tus computadoras.
 Mientras estás en un computador que muestra a tu primer oficial, tu teléfono se queda en silencio; las tarjetas que llegaron entretanto le llegan en cuanto te vas, tras cinco minutos sin teclado ni ratón o en cuanto se bloquea la pantalla, y una tarjeta que ya viste ahí nunca le llega.
 Con más de una computadora conservada, cada una envía las suyas, y la notificación nombra la computadora de la que viene; al tocarla, se muestra esa computadora y se abre la tarjeta.

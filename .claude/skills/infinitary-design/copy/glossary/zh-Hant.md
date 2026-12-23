@@ -10,7 +10,6 @@ Words the person meets on GitHub follow what Taiwan's developers and Microsoft's
 ## Terms
 
 | English | Traditional Chinese (Taiwan) | Note |
-| rehearsal repository | 演練儲存庫 | The Changes setting for a GitHub.com destination that can reuse an existing approval; it is not an approval. |
 | --- | --- | --- |
 | a panel by <name> | {name} 製作的面板 | Avoids 外掛 and 擴充功能 (plugin, extension). |
 | A phone (the item under Devices) | 「手機」 |  |
@@ -22,17 +21,19 @@ Words the person meets on GitHub follow what Taiwan's developers and Microsoft's
 | administrative template (Windows) | 系統管理範本 | Microsoft's own Taiwan name, as Group Policy's「系統管理範本」node shows it. |
 | agent plugins | 代理程式外掛 | Only the plugins turned on in the person's coding agent; a panel stays 面板, never 外掛. |
 | AI-powered agent (what Google's Gmail and Calendar servers serve) | AI 代理程式 | The same 代理程式 as agent plugins. |
-| Allow for this task (secrets approval button) | 在此任務中允許 | Lets the same program use the secret again within one task. |
+| Allow for this task (secrets approval button) | 在此任務中允許 | Lets any program in one task use the secret until the task closes. |
 | allowance left | 剩餘 {percent}% | The meter's own short form. |
 | allowance reader (a command that reads an allowance Infinitary cannot) | 額度讀取器 | The row's menu item and its tag's short form follow it. |
 | allowance reading (one measurement of an allowance) | 讀數 | 「沒有讀數」, as the spent-allowance card says. |
-| Always allow (secrets approval button) | 一律允許 | Saves one exact run for any task. |
+| Always allow (secrets approval button) | 一律允許 | Sets the secrets its run names to Always allowed. |
+| Always allowed (a secret's or an integration action's setting) | 「一律允許」 | Quoted mid-sentence; the status line writes it bare. |
 | Always use | 一律使用 | The setting that sends all crew work to one model; quoted as「一律使用」in sentences. |
 | Appearance | 外觀 | Standard. |
 | approval mode (`allowedApprovalModes`, what Crew actions picks) | 核准模式 | The administrator guide's word for Full access, Automatic review and Ask first together. |
 | Approves secret uses (switch) | 核准使用機密 | The computer's Settings → Devices should show the same words. |
 | Ask first | 先問過你 | a Crew actions mode |
 | Asks first | 先問過你 | Warmer than 先詢問 and still short. |
+| Asks you (the other choice of that setting) | 「詢問你」 | |
 | audit log / audit event (sent to an organization's collector) | 稽核日誌 / 稽核事件 | Taiwan's 稽核, as Microsoft Taiwan writes it; 審計 reads as mainland. |
 | Automatic review | 自動審查 | a Crew actions mode |
 | Automation | 自動化 | Standard. |
@@ -56,6 +57,7 @@ Words the person meets on GitHub follow what Taiwan's developers and Microsoft's
 | check (of a finding) | 查證 | Kept apart from 檢查, which is a pull request's checks. |
 | clipboard | 剪貼簿 | Where Copy value puts a secret's value. |
 | clone | 複製 | Microsoft Taiwan's word for git clone (複製存放庫); 克隆 reads as mainland. |
+| code host (where a project's repositories live, such as GitHub) | 程式碼主機 | Matches 專案的主機; 程式碼 is Taiwan's word for code. |
 | collector (an organization's OpenTelemetry collector) | 收集器 | OpenTelemetry Collector stays in English as the product's name. |
 | command (run in Terminal) | 指令 | The one-time command run in「終端機」, macOS's own Taiwan name for Terminal. |
 | command search | 指令搜尋 | Taiwan writes 指令 and 搜尋. |
@@ -71,6 +73,7 @@ Words the person meets on GitHub follow what Taiwan's developers and Microsoft's
 | crew | 船員 | Chinese needs no plural; the orbit label reads 船員 and counts take 位. |
 | Crew actions | 船員操作 | Settings → General's setting |
 | crew sections (a runbook's) | 船員章節 | What a runbook tells its crewmates. |
+| Crew use (a secret's label for Always allowed or Asks you) | 船員使用 | |
 | crewmate | 船員 | Same word as crew; context and the 位 counter carry the singular. |
 | custom API (a connection the person adds) | 自訂 API | Taiwan writes 自訂, not 自定義; a saved one is a 連線, and Disconnect is 中斷連線. |
 | Decision cards (a project's setting) / Ask me / Recommend defaults / Decide automatically | 決定卡片 / 問我 / 推薦預設 / 自動決定 | |
@@ -87,6 +90,7 @@ Words the person meets on GitHub follow what Taiwan's developers and Microsoft's
 | Dynamic routing | 動態分配 | Plain words for sending work to a level and then to the model with the most allowance left. |
 | early run (a held batch's checks run with its fix before the fix is approved) | 提前執行 | |
 | End access (on a secret's row) | 結束存取 | Ends what Allow for this task allowed. |
+| end-to-end encrypted (a phone's card notifications) | 端對端加密 | The ask after joining says only that phone can read them; say what it means, never "sealed". |
 | escalation (never said) | 更強的模型 | Never 升級處理. |
 | estimate / estimated (cost) | 估計 | As in 估計美元. |
 | evidence / source | 證據 / 來源 | A finding's support and what it cites. |
@@ -205,6 +209,7 @@ Words the person meets on GitHub follow what Taiwan's developers and Microsoft's
 | recovery key | 復原金鑰 | Taiwan writes 復原, not 恢復. |
 | redacted (decision records) | 去識別化 | Taiwan's word for records with personal details stripped. |
 | registry key, registry value (Windows) | 登錄機碼、登錄值 | Microsoft's own Taiwan names. |
+| rehearsal repository | 演練儲存庫 | The Changes setting for a GitHub.com destination that can reuse an existing approval; it is not an approval. |
 | relay (Infinitary's push relay) | Infinitary 的中繼服務 | It passes sealed notifications and notes it cannot read; a sealed note is 封好的信. |
 | Remote Login (macOS's own name) | 遠端登入 | macOS's own Taiwan name in Sharing, quoted as「遠端登入」in sentences. |
 | Remove (a device) | 移除 | Standard. |

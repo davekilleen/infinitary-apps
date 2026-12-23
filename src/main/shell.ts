@@ -36,15 +36,12 @@ export type { ShellOptions } from "./shellOptions";
 
 /**
  * The pushes about a first mate's own work - the ones a view shows from the
- * first mate it controls, an open card's draft, and its standby copies and
- * home move, which Settings -> Devices takes from any push - kept out of a
+ * first mate it controls and an open card's draft - kept out of a
  * window showing another first mate.
  */
 const FIRST_MATE_PUSHES: ReadonlySet<PushChannel> = new Set<PushChannel>([
   ...VIEW_PUSHES,
   "inf:cards:draft",
-  "inf:standby:views",
-  "inf:home-move:progress",
 ]);
 
 /**
@@ -63,7 +60,8 @@ const FIRST_MATE_PUSHES: ReadonlySet<PushChannel> = new Set<PushChannel>([
  * it always has: the core stops and the window starts over as the other
  * Mac's. Leaving the last first mate, or being removed there, switches back:
  * the core starts - once per process, so a second start means relaunching
- * the app.
+ * the app, as a window opened beside a command does, since its own profile
+ * is not the data folder.
  */
 export class Shell {
   readonly preferences = new SwitchablePreferences();

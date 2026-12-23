@@ -1,19 +1,31 @@
 package com.getinfinitary.app
 
 import android.app.Application
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import com.getinfinitary.kit.PhoneCall
 import com.getinfinitary.kit.PhoneCallAudio
+import com.getinfinitary.kit.PhoneCallOutput
 import com.getinfinitary.kit.PhoneContract
 import com.getinfinitary.kit.PhoneMessages
 import com.getinfinitary.kit.PhoneRequest
+import com.getinfinitary.kit.PhoneSession
+import com.getinfinitary.kit.PhoneVoiceMoveRefusal
 import com.getinfinitary.kit.StandInComputer
 import com.getinfinitary.kit.get
+import com.getinfinitary.kit.list
 import com.getinfinitary.kit.text
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.contentOrNull
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -65,6 +77,64 @@ class CallScreensTest : PhoneScreenFixture() {
         assertTrue(session.canChange)
         compose.onNodeWithTag("call-start").assertDoesNotExist()
     }
+
+    /**
+     * The voice's window moves run on the phone's own stack (docs/live-voice.md, "From a phone"): next shows the stack's
+     * next card, Chart the northern entrance to The buoy count is in, and the phone answers with it in front; a turn to
+     * the thread of a card with none is refused in the words the voice hears.
+     */
+    @Test fun runsTheVoicesMovesOnItsOwnStack() {
+        val (computer, session) = liveCall()
+        until { session.call.shown.value.stage == PhoneCall.Stage.Live && chartShows() }
+        says(computer, "kind" to "move", "moveId" to "move-1", "move" to "cards.next")
+        until { computer.answer(); moved(computer, "move-1") != null }
+        assertEquals(mapOf("ran" to true, "cardId" to "c-buoys"), moved(computer, "move-1"))
+        says(computer, "kind" to "move", "moveId" to "move-2", "move" to "cards.thread")
+        until { computer.answer(); moved(computer, "move-2") != null }
+        assertEquals(mapOf("ran" to false, "refusal" to PhoneVoiceMoveRefusal.noThread), moved(computer, "move-2"))
+    }
+
+    /** The button the voice got ready waits lit for the captain's yes, and goes out when the home puts it out. */
+    @Test fun lightsTheButtonTheVoiceGotReady() {
+        val (computer, session) = liveCall()
+        until { session.call.shown.value.stage == PhoneCall.Stage.Live && chartShows() }
+        says(computer, "kind" to "armed", "cardId" to "c-chart", "actionId" to "publish")
+        until { computer.answer(); session.call.shown.value.armed != null }
+        compose.onNodeWithTag("card-action-publish").assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, PhoneMessages.`uiCallArmed`()))
+        compose.onNodeWithTag("card-action-hold").assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.StateDescription))
+        whole("card-action-publish")
+        picture("call-armed-light")
+        says(computer, "kind" to "armed", "cardId" to null)
+        until { computer.answer(); session.call.shown.value.armed == null }
+        compose.onNodeWithTag("card-action-publish").assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.StateDescription))
+    }
+
+    private fun liveCall(): Pair<StandInComputer, PhoneSession> {
+        phoneCallSound = { _, _ -> Silence }
+        val computer = StandInComputer(OFFERS + mapOf(
+            PhoneRequest.`liveVoice`.raw to StandInComputer.json(mapOf("state" to "ready")),
+            PhoneRequest.`callStart`.raw to StandInComputer.json(mapOf("started" to true, "callId" to CALL)),
+            PhoneRequest.`callMoved`.raw to StandInComputer.json(true),
+        ))
+        val session = inReach(computer, changes = listOf(PhoneContract.callsOffered, PhoneContract.callVoiceMoves, PhoneContract.callVoiceHeldPresses))
+        until { computer.answer(); session.homeOffersCalls.value }
+        compose.onNodeWithTag("call-start").performClick()
+        until { computer.answer(); computer.invokes.any { it["channel"].text == PhoneRequest.`callStart`.raw } }
+        until {
+            computer.answer()
+            says(computer, "kind" to "state", "state" to "live")
+            session.call.shown.value.stage == PhoneCall.Stage.Live
+        }
+        return computer to session
+    }
+
+    /** Home shows Chart the northern entrance, the stack's first card, whose Publish no other card has. */
+    private fun chartShows() = compose.onAllNodesWithTag("card-action-publish").fetchSemanticsNodes().isNotEmpty()
+
+    /** What the phone answered the home for a move, as plain values. */
+    private fun moved(computer: StandInComputer, moveId: String): Map<String, Any?>? =
+        computer.invokes.lastOrNull { it["channel"].text == PhoneRequest.`callMoved`.raw && it["args"].list[1].text == moveId }
+            ?.let { invoke -> (invoke["args"].list[2] as JsonObject).mapValues { (_, value) -> (value as? JsonPrimitive)?.let { it.booleanOrNull ?: it.contentOrNull } } }
 
     private fun drawCall(look: String, dark: Boolean = false, wide: Boolean = false) {
         phoneCallSound = { _, _ -> Silence }
@@ -123,7 +193,7 @@ class CallScreensTest : PhoneScreenFixture() {
 
     private object Silence : PhoneCallAudio {
         override suspend fun allowed() = true
-        override suspend fun start(hear: (FloatArray) -> Unit, lost: () -> Unit) {}
+        override suspend fun start(hear: (FloatArray) -> Unit, lost: () -> Unit, played: (PhoneCallOutput) -> Unit) {}
         override fun play(pcm: ByteArray) {}
         override fun cut() {}
         override fun stop() {}

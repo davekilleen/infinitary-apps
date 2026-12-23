@@ -15,8 +15,9 @@ import type { KindWords, TypedWake } from "./wakes";
  * `cacheHour.ts`.
  *
  * Everything it decides on is a typed fact: the wait the record holds, the
- * usage ledger's newest rows, and what holds the task's lane. A look leaves
- * the task as it was (`CrewTurns.beginTurn`, `endTurn`).
+ * usage ledger's newest rows of the task's own conversation, and what holds
+ * the task's lane. A look leaves the task as it was (`CrewTurns.beginTurn`,
+ * `endTurn`).
  */
 
 /** Quiet looks in a row, with no other turn among them, after which looks rest until one. */
@@ -51,7 +52,10 @@ export type QuietLookFacts = {
    * waits for an update.
    */
   held: boolean;
-  /** The task's newest ledger rows, newest first (`UsageStore.cacheReadings`). */
+  /**
+   * The newest ledger rows of the task's own conversation, newest first,
+   * leaving out decision questions asked about it (`UsageStore.cacheReadings`).
+   */
   readings: () => readonly CacheReading[];
 };
 

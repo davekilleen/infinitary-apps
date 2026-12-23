@@ -247,6 +247,36 @@ describe("the last turn above the input (./LastTurn, docs/composer.md)", () => {
     expect(state().lastTurn).toBe(before);
   });
 
+  // The captain's choice on the review of a call's finished request
+  // (docs/live-voice.md, "The bridge"): words that finish a spoken request
+  // replace its message, which the receipt does not name, so only the
+  // core's read shows the whole request alone.
+  it("reads the last turn again after a spoken message, so the message it finished leaves", async () => {
+    const older = {
+      askId: "older",
+      you: "What is waiting for me?",
+      reply: { text: "Two cards are waiting." },
+      spoken: true as const,
+      sentAt: T0,
+    };
+    useShellStore.setState({
+      lastTurn: {
+        askId: "first",
+        you: "Show me the next.",
+        reply: null,
+        spoken: true,
+        sentAt: T0 + 1_000,
+        previous: older,
+      },
+    });
+    const text = "Show me the next important card.";
+    const receipt = { askId: "whole", sentAt: T0 + 3_000, spoken: true as const };
+    lastTurn.mockResolvedValueOnce({ you: text, reply: null, ...receipt, previous: older });
+    state().applyEvent({ type: "user_turn", text, ...receipt });
+    await vi.waitFor(() => expect(state().lastTurn?.previous?.askId).toBe("older"));
+    expect(state().lastTurn).toMatchObject({ askId: "whole", you: text });
+  });
+
   it("puts no reply up before any message, and leaves emote words to the reply line", () => {
     state().applyEvent({ type: "firstmate_reply", text: "Got it" });
     expect(state().lastTurn).toBeNull();

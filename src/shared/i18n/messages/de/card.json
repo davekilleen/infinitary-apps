@@ -281,6 +281,11 @@
   },
   "cardConsentUsesLine": "Nutzt {integration}: {names}",
   "cardConsentUsesWhy": "Warum, in seinen Worten: „{why}“",
+  "cardContributionUncredited": {
+    "plural": "count",
+    "one": "{count} Commit wird niemandem gutgeschrieben: Seine Autor- oder Committer-Adresse gehört keiner Person",
+    "other": "{count} Commits werden niemandem gutgeschrieben: Ihre Autor- oder Committer-Adresse gehört keiner Person"
+  },
   "cardCreditsKeepWaiting": "Weiter warten",
   "cardCrewRefusedHeld": "Auf diesem Konto startet keine neue Crew-Arbeit, und Crew-Arbeit, die schon darauf läuft, wartet, bis du es fortsetzt. Pausieren oder Entfernen des Kontos bleibt in den Einstellungen.",
   "cardCrewRefusedKeep": "Zurückgehalten lassen",
@@ -408,6 +413,8 @@
     "one": "{count} Stimme über den Link",
     "other": "{count} Stimmen über den Link"
   },
+  "cardMergeDiscard": "Verwerfen",
+  "cardMergeDiscardConfirm": "Die Aufgabe endet ohne Zusammenführen, aber deine Arbeit bleibt gespeichert.",
   "cardModelAndEffort": "{model} · Denkaufwand: {level}",
   "cardModelCreditsMove": "Deinen ersten Offizier bis dahin zu {model} wechseln?",
   "cardModelCreditsOthers": "Die anderen Modelle haben noch Kontingent, und deine Nachrichten bleiben gespeichert.",

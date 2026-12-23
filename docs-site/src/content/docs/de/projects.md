@@ -5,7 +5,9 @@ source:
   "#add-a-project":
     "c5bba8ab6df7d818"
   "#your-github-gitlab-or-bitbucket-sign-in":
-    "8b807317fe0ac828"
+    "bb876d3cdfb6c2ce"
+  "#several-accounts-on-one-host":
+    "706bd5f27a5ff0c5"
   "#several-repositories-in-one-project":
     "32a59e372a5d527f"
   "#move-a-repository-to-another-project":
@@ -17,7 +19,7 @@ source:
   "#focus-on-one-project":
     "063e21dd28f4633a"
   "#how-changes-reach-your-project":
-    "f56819a8637602a0"
+    "a36561fac41b0ed1"
   "#settings-from-a-projects-files":
     "082a97436fcc7e45"
   "#the-accounts-a-project-uses":
@@ -92,6 +94,14 @@ Deine Anmeldung bleibt auf dem Computer, auf dem dein erster Offizier lebt.
 
 Wenn eine Anmeldung nicht mehr funktioniert, bittet dich eine Karte, dich erneut anzumelden.
 Arbeit, die sie braucht, wartet, bis du das getan hast.
+
+### Mehrere Konten bei einem Code-Host {#several-accounts-on-one-host}
+
+Du kannst dich bei GitHub, GitLab, GitHub Enterprise oder Bitbucket mit mehr als einem Konto anmelden, und jedes Projekt nutzt für alles genau eines davon: zum Klonen, zum Pushen, für seine Pull Requests und für den Namen, den seine Commits tragen.
+Mit zwei oder mehr Konten bei einem Host hat **Projekt hinzufügen** eine Auswahl **Konto**, die die Projekte dieses Kontos auflistet, und die Seite eines Projekts unter **Einstellungen → Projekte** hat eine Einstellung **Konto**.
+Ein eingefügter Link, ein hinzugefügter Ordner oder eine geänderte Adresse nutzt das Konto, das ihn öffnen kann, oder unter diesen das, das pushen kann; bleiben dann mehrere übrig, wähl eines unter **Konto** und füg es noch einmal hinzu.
+Projekte, die du vor dem zweiten Konto hinzugefügt hast, behalten das Konto, das sie genutzt haben.
+Ist das Konto eines Projekts abgemeldet oder verliert es den Zugriff, warten seine Aufgaben auf einer Karte, die das Konto und den Computer nennt, und nutzen nie ein anderes Konto.
 
 Drücke unter **Einstellungen → Integrationen** bei **Commits als**, unter einer Anmeldung in der Gruppe eines Computers, auf **Ändern**, um Namen und E-Mail-Adresse für neue Aufgaben-Commits auf diesem Computer festzulegen.
 Mit **Git-Einstellungen verwenden** behältst du die Voreinstellung.
@@ -247,6 +257,7 @@ Erlaubt eine deiner Anweisungen die Änderung, führt die App die angebotene Ver
 Hast du die Entscheidung dir selbst vorbehalten, wartet die Karte auf deinen Klick.
 Ändert eine Reparatur Arbeit, die du schon bestätigt hast, etwa die Reparatur eines angehaltenen Bündels, die auf neuere Arbeit neu aufgebaut wurde, wird ihre neue Karte zum Zusammenführen genauso mit deinen Anweisungen verglichen, sodass eine Reparatur, die sie abdecken, ohne deinen Klick zusammengeführt wird.
 Entscheidet keine Anweisung, gilt die Projekteinstellung.
+Dein erster Offizier kann eine Aufgabe auch beim Start selbst zusammenführen lassen, wenn eine deiner Anweisungen diese Art Arbeit nennt, etwa die Reparatur eines angehaltenen Bündels; ihre Karte zum Zusammenführen wartet trotzdem auf deinen Klick, wenn diese Anweisung sagt, bei der Änderung zu fragen, ihre Risikobewertungen diese Anweisung nicht erfüllen oder das Entscheidungsmodell diese Anweisung nicht eindeutig lesen kann; sobald die Karte angezeigt wird, stoppt eine spätere Änderung dieser Anweisung die Zusammenführung nicht mehr.
 Fügst du eine Anweisung hinzu oder änderst sie, während eine von einer deiner Anweisungen erlaubte Zusammenführung noch wartet, liest das Entscheidungsmodell dieselbe Version erneut: Erlaubt eine Anweisung sie weiterhin, geht die Zusammenführung weiter, sonst wartet sie auf dich, und die Aufgabe nennt die geänderte Anweisung.
 Schalte es aus, und Arbeit, die die Überprüfungen besteht, darf ohne Rückfrage zusammengeführt werden.
 

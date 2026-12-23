@@ -581,9 +581,12 @@ describe("a change built on another change's approved version", () => {
     ]);
   });
 
-  // Formal verification (bounded check): every 5-item approval permutation across four
-  // dependency topologies places every stacked child right behind its parent (before unrelated
-  // later changes), never before its parent, and carries every ready change exactly once.
+  // Formal verification (bounded check): every 5-item approval permutation across eight
+  // dependency topologies places every child - a part built on its parent's version (`after`)
+  // or a pull request stacked on its parent's branch (`base` alone, INF-15989) - right behind
+  // its parent (before unrelated later changes), never before its parent, carries every ready
+  // change exactly once, and keeps a change stacked on a branch no change in line has in its
+  // approval turn.
   it("satisfies right-behind-parent ordering across all 5-item permutations and topologies", () => {
     const ids = ["a", "b", "c", "d", "e"] as const;
     const permute = <T>(items: readonly T[]): T[][] => {
@@ -595,14 +598,29 @@ describe("a change built on another change's approved version", () => {
       }
       return out;
     };
-    const topologies: readonly { name: string; after: Partial<Record<string, string>> }[] = [
+    type Topology = {
+      name: string;
+      /** Each part's parent, by task. */
+      after: Partial<Record<string, string>>;
+      /** Each stacked change's parent, by task; `x` is a branch no change in line has. */
+      stacked?: Partial<Record<string, string>>;
+    };
+    const topologies: readonly Topology[] = [
       { name: "single-child", after: { b: "a" } },
       { name: "chain-3", after: { b: "a", c: "b" } },
       { name: "two-siblings", after: { b: "a", c: "a" } },
       { name: "two-pairs", after: { b: "a", d: "c" } },
+      { name: "stacked-single", after: {}, stacked: { b: "a" } },
+      { name: "stacked-chain-3", after: {}, stacked: { b: "a", c: "b" } },
+      { name: "stacked-on-a-part", after: { b: "a" }, stacked: { c: "b" } },
+      { name: "stacked-elsewhere", after: {}, stacked: { b: "x" } },
     ];
     let checked = 0;
     for (const topology of topologies) {
+      const stacked = topology.stacked ?? {};
+      const parents: Partial<Record<string, string>> = { ...topology.after };
+      for (const [child, parent] of Object.entries(stacked))
+        if (ids.some((id) => id === parent)) parents[child] = parent;
       for (const order of permute(ids)) {
         const changes: BatchChange[] = order.map((id, index) => ({
           ...PARSER,
@@ -612,14 +630,18 @@ describe("a change built on another change's approved version", () => {
           at: (index + 1) * 1_000,
           ...(topology.after[id]
             ? { after: topology.after[id], base: `fm/${topology.after[id]}` }
-            : {}),
+            : stacked[id]
+              ? { base: `fm/${stacked[id]}` }
+              : {}),
         }));
         const record = changes.reduce(enqueue, EMPTY_BATCH_RECORD);
         const result = carried(record).map((entry) => entry.taskId);
         expect(result).toHaveLength(ids.length);
         expect(new Set(result).size).toBe(ids.length);
+        // With no parent in line, the line goes in approval order.
+        if (Object.keys(parents).length === 0) expect(result).toEqual(order);
         const atById = new Map(changes.map((c) => [c.taskId, c.at]));
-        for (const [child, parent] of Object.entries(topology.after)) {
+        for (const [child, parent] of Object.entries(parents)) {
           const parentAt = result.indexOf(parent as string);
           const childAt = result.indexOf(child);
           expect(childAt).toBeGreaterThan(parentAt);
@@ -633,7 +655,7 @@ describe("a change built on another change's approved version", () => {
           // No unblocked earlier-approved unrelated change is ever jumped over by child.
           for (const other of ids) {
             if (other === child || (atById.get(other) ?? 0) >= childTime) continue;
-            const otherParent = topology.after[other];
+            const otherParent = parents[other];
             const otherReadyBeforeChild =
               otherParent === undefined || result.indexOf(otherParent) < childAt;
             if (otherReadyBeforeChild) expect(result.indexOf(other)).toBeLessThan(childAt);
@@ -740,6 +762,105 @@ describe("a change built on another change's approved version", () => {
     expect(after.open?.members.map((entry) => entry.taskId)).toEqual(["t-parser"]);
     expect(after.line.map((change) => change.taskId)).toEqual(["t-panel"]);
     expect(carried(after, "line").map((change) => change.taskId)).toEqual(["t-parser"]);
+  });
+});
+
+// Intent: INF-15989's answer to the captain's "what is this guy that's not checked?": INF-15353's
+// pull request, stacked on INF-15303's branch and approved a minute before it, stood 20th in line
+// and INF-15303 24th, so every combine left it out untried. A change stacked on the branch of
+// another change in line now goes right behind that change, as a part goes behind its base.
+// The branches, versions and titles are the incident's own.
+describe("a change stacked on the branch of another change in line", () => {
+  const ENOTEMPTY: BatchChange = {
+    taskId: "INF-15303",
+    branch: "inf/delete-all-tasks-stops-at-enotempty-while-a-0f01",
+    head: "3618fe1032d629233b507d76b5f135362207854d",
+    title: "fix(tasks): remove a still-closing session's folder at the end of the purge's wait",
+    body: "- Delete all tasks no longer stops at ENOTEMPTY while a crewmate writes.",
+    // Dec 19, 5:43 PM Pacific.
+    at: Date.UTC(2026, 11, 20, 1, 43),
+  };
+  const PURGED: BatchChange = {
+    taskId: "INF-15353",
+    branch: "inf/remove-a-purged-tasks-folder-left-by-a-session-c9d6",
+    head: "0a7b73711a5ef6e02576c9ea5416d24a1a34ee65",
+    title:
+      "fix(tasks): remove at the next start a purged task's folder a closing session wrote into",
+    body: "- A purged task's folder a closing session wrote into goes at the next start.",
+    at: ENOTEMPTY.at - 60_000,
+    base: ENOTEMPTY.branch,
+  };
+  /** Approved between the two, so it stands between them in line. */
+  const BETWEEN: BatchChange = { ...LEGEND, at: ENOTEMPTY.at - 30_000 };
+
+  it("goes right behind that change, whatever order the approvals came in", () => {
+    const line = [PURGED, BETWEEN, ENOTEMPTY].reduce(enqueue, EMPTY_BATCH_RECORD);
+    expect(line.line.map((change) => change.taskId)).toEqual([
+      PURGED.taskId,
+      BETWEEN.taskId,
+      ENOTEMPTY.taskId,
+    ]);
+    expect(carried(line).map((change) => change.taskId)).toEqual([
+      BETWEEN.taskId,
+      ENOTEMPTY.taskId,
+      PURGED.taskId,
+    ]);
+    expect(standing(line, PURGED.taskId, PURGED.head)).toEqual({ state: "waiting", place: "line" });
+  });
+
+  it("goes in its own turn while that branch is no change's in line, for the combine to judge", () => {
+    const line = [PURGED, BETWEEN].reduce(enqueue, EMPTY_BATCH_RECORD);
+    expect(carried(line).map((change) => change.taskId)).toEqual([PURGED.taskId, BETWEEN.taskId]);
+  });
+
+  it("joins a later batch behind that change's open batch", () => {
+    const open = combined(
+      enqueue(EMPTY_BATCH_RECORD, ENOTEMPTY),
+      combineOf([member(ENOTEMPTY, PARSER_COMMIT)]),
+      { branch: "infinitary-batch/2071", at: ENOTEMPTY.at + 60_000 },
+    );
+    const waiting = enqueue(open, PURGED);
+    expect(carried(waiting, "line").map((change) => change.taskId)).toEqual([
+      ENOTEMPTY.taskId,
+      PURGED.taskId,
+    ]);
+  });
+
+  it("goes back in line with that change when it leaves the open batch", () => {
+    const joined = combined(
+      [PURGED, BETWEEN, ENOTEMPTY].reduce(enqueue, EMPTY_BATCH_RECORD),
+      combineOf([
+        member(BETWEEN, LEGEND_COMMIT),
+        member(ENOTEMPTY, PARSER_COMMIT),
+        member(PURGED, EXPORT_COMMIT),
+      ]),
+      { branch: "infinitary-batch/2071", at: ENOTEMPTY.at + 60_000 },
+    );
+    const after = withdraw(joined, ENOTEMPTY.taskId);
+    expect(after.open?.members.map((entry) => entry.taskId)).toEqual([BETWEEN.taskId]);
+    expect(after.line.map((change) => change.taskId)).toEqual([PURGED.taskId]);
+    expect(carried(after).map((change) => change.taskId)).toEqual([BETWEEN.taskId]);
+    expect(standing(after, PURGED.taskId, PURGED.head)).toEqual({
+      state: "waiting",
+      place: "line",
+    });
+    const back = enqueue(after, { ...ENOTEMPTY, at: ENOTEMPTY.at + 2 * 60_000 });
+    expect(carried(back, "line").map((change) => change.taskId)).toEqual([
+      BETWEEN.taskId,
+      ENOTEMPTY.taskId,
+      PURGED.taskId,
+    ]);
+  });
+
+  it("names the loop when two changes are each stacked on the other's branch", () => {
+    const first: BatchChange = { ...ENOTEMPTY, base: PURGED.branch };
+    const line = [PURGED, first].reduce(enqueue, EMPTY_BATCH_RECORD);
+    expect(carried(line)).toEqual([]);
+    expect(standing(line, PURGED.taskId, PURGED.head)).toEqual({
+      state: "waiting",
+      place: "line",
+      loop: { path: [ENOTEMPTY.taskId] },
+    });
   });
 });
 

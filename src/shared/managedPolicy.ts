@@ -97,6 +97,7 @@ export const POLICY_KEY_RULES = {
   disableDiagnostics: { kind: "switch" },
   disableCardSharing: { kind: "switch" },
   disableUsageConnection: { kind: "switch" },
+  disableSecretsWithoutAsking: { kind: "switch" },
   disablePersonalResources: { kind: "switch" },
   disableClaudePluginSkills: { kind: "switch" },
   disableRepositorySkills: { kind: "switch" },
@@ -295,7 +296,10 @@ export type PolicySourceProblem = z.infer<typeof policySourceProblemSchema>;
  * first key at fault where there is one (`problemKey`), and since when it
  * has been unreadable while its computer kept reading it (`unreadableSince`,
  * ISO time); a source from an older computer says none of them
- * (`policy-read-reason.md`).
+ * (`policy-read-reason.md`). A `read` source whose computer's read got no
+ * answer and that still applies its last answered reading says since when
+ * the reads have gone unanswered (`notAnsweringSince`) and until when that
+ * reading applies (`heldUntil`), both ISO times (`policy-read-hold.md`).
  */
 export type PolicySourceOf<T extends PolicyRules> = {
   kind: PolicySourceKind;
@@ -308,6 +312,8 @@ export type PolicySourceOf<T extends PolicyRules> = {
   problem?: PolicySourceProblem;
   problemKey?: string;
   unreadableSince?: string;
+  notAnsweringSince?: string;
+  heldUntil?: string;
 };
 
 /**
@@ -358,7 +364,7 @@ export type PolicyAddressProblem = z.infer<typeof policyAddressProblemSchema>;
  */
 export type PolicyAddressSourceOf<T extends PolicyRules> = Omit<
   PolicySourceOf<T>,
-  "kind" | "problem" | "problemKey" | "unreadableSince"
+  "kind" | "problem" | "problemKey" | "unreadableSince" | "notAnsweringSince" | "heldUntil"
 > & {
   kind: "address";
   serial: number | null;
@@ -448,6 +454,8 @@ export function policySchemasFor<T extends PolicyRules>(rules: T) {
     problem: policySourceProblemSchema.optional(),
     problemKey: z.string().max(POLICY_KEY_LENGTH_MAX).optional(),
     unreadableSince: z.string().max(64).optional(),
+    notAnsweringSince: z.string().max(64).optional(),
+    heldUntil: z.string().max(64).optional(),
   }) as unknown as z.ZodType<PolicySourceOf<T>>;
   const addressSchema = z.object({
     kind: z.literal("address"),
@@ -869,6 +877,8 @@ export function policyKeyTitle(key: ManagedPolicyKey): string {
       return m.settingsPolicyCardSharing();
     case "disableUsageConnection":
       return m.settingsPolicyUsageConnection();
+    case "disableSecretsWithoutAsking":
+      return m.settingsPolicySecretsWithoutAsking();
     case "disablePersonalResources":
       return m.settingsPolicyPersonal();
     case "disableClaudePluginSkills":

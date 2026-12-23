@@ -99,6 +99,23 @@ describe("a change in line names the task out of the line it waits behind", () =
     expect(wordsOf(record, OTHER)).toBe("Waiting for the batch check");
   });
 
+  // INF-15989: the line holds a pull request stacked on a waiting change's branch behind that
+  // change, as it holds a part, so its place walks through that change the same way.
+  it("walks a pull request stacked on a waiting change's branch to the task out of the line", () => {
+    // Approved before the change it is stacked on.
+    const onBuilt: BatchChange = { ...OTHER, at: 500, base: BUILT.branch };
+    const record = [BUILT, onBuilt].reduce(enqueue, EMPTY_BATCH_RECORD);
+    expect(carried(record)).toEqual([]);
+    expect(standing(record, onBuilt.taskId, onBuilt.head)).toEqual({
+      state: "waiting",
+      place: "line",
+      behind: { taskId: BASE.taskId, via: [BUILT.taskId] },
+    });
+    expect(wordsOf(record, onBuilt)).toBe(
+      "Waiting for task-11628, which waits for task-11625, which is not in line",
+    );
+  });
+
   it("drops the name once the built-on task's change is back in line", () => {
     const record = enqueue(outOfLine(), { ...BASE, at: 5_000 });
     expect(standing(record, BUILT.taskId, BUILT.head)).toEqual({ state: "waiting", place: "line" });

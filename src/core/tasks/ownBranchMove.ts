@@ -1,4 +1,4 @@
-import { MERGE_RESET, storyLedgers } from "../storage/changeProjection";
+import { storyLedgers } from "../storage/changeProjection";
 import { type TaskWriter, withShapeKey } from "./taskWriter";
 
 /** Where the task's work moved, the old branch's tip, and the timeline's line. */
@@ -55,7 +55,7 @@ export function moveOwnBranch(writer: TaskWriter, id: string, move: OwnBranchMov
       ciStartedAt: undefined,
       ciFinishedAt: undefined,
       mainChecks: undefined,
-      ...MERGE_RESET,
+      handedToQueue: undefined,
     });
     // Its own line: an observation would copy every story ledger onto the timeline.
     writer.addEvent({

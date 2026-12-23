@@ -17,8 +17,81 @@
   "taskBrowserStoppedIdle": "闲置 30 分钟后已停止",
   "taskBrowserStoppedQuit": "Infinitary 退出时已停止",
   "taskBrowserStoppedTaskClosed": "任务关闭时已停止",
+  "taskChecksAllowedToFail": "允许失败",
+  "taskChecksAllowedToFailCount": {
+    "plural": "count",
+    "other": "{count} 项允许失败"
+  },
+  "taskChecksCancelled": "已取消",
+  "taskChecksCancelledCount": {
+    "plural": "count",
+    "other": "{count} 项已取消"
+  },
+  "taskChecksDidNotStart": "未开始",
+  "taskChecksDidNotStartCount": {
+    "plural": "count",
+    "other": "{count} 项未开始"
+  },
+  "taskChecksError": "出错",
+  "taskChecksErrorCount": {
+    "plural": "count",
+    "other": "{count} 项出错"
+  },
+  "taskChecksFailed": "未通过",
+  "taskChecksFailedCount": {
+    "plural": "count",
+    "other": "{count} 项未通过"
+  },
+  "taskChecksIncomplete": "读取不完整",
+  "taskChecksNeedsDecision": "需要决定",
+  "taskChecksNeedsDecisionCount": {
+    "plural": "count",
+    "other": "{count} 项需要决定"
+  },
+  "taskChecksNeutral": "中性",
+  "taskChecksNeutralCount": {
+    "plural": "count",
+    "other": "{count} 项中性"
+  },
+  "taskChecksNone": "没有检查",
+  "taskChecksNoneReported": "未报告任何检查",
+  "taskChecksOutOfDate": "已过时",
+  "taskChecksOutOfDateCount": {
+    "plural": "count",
+    "other": "{count} 项已过时"
+  },
+  "taskChecksPassed": "已通过",
+  "taskChecksPassedCount": {
+    "plural": "count",
+    "other": "{count} 项已通过"
+  },
   "taskChecksRequiredNotReported": "必需，未报告",
+  "taskChecksRequiredNotReportedCount": {
+    "plural": "count",
+    "other": "{count} 项必需，未报告"
+  },
+  "taskChecksRunning": "运行中",
+  "taskChecksRunningCount": {
+    "plural": "count",
+    "other": "{count} 项运行中"
+  },
+  "taskChecksSkipped": "已跳过",
+  "taskChecksSkippedCount": {
+    "plural": "count",
+    "other": "{count} 项已跳过"
+  },
+  "taskChecksTimedOut": "已超时",
+  "taskChecksTimedOutCount": {
+    "plural": "count",
+    "other": "{count} 项已超时"
+  },
+  "taskChecksUnreadable": "无法读取全部检查：{problem}",
   "taskChecksWaitingForBatch": "等待这批改动",
+  "taskChecksWaitingToStart": "等待启动",
+  "taskChecksWaitingToStartCount": {
+    "plural": "count",
+    "other": "{count} 项等待启动"
+  },
   "taskFilesListen": "收听",
   "taskFilesNone": "这个任务的卡片还没有文件、图片、录屏或声音片段。",
   "taskFilesOpenPicture": "打开图片：{alt}",
@@ -84,7 +157,9 @@
   "taskPostureReview": "正在等待 {who} 审查",
   "taskPostureReviewUnnamed": "正在等待必需的审查",
   "taskPostureWaitingFor": "正在等待 {who}",
+  "taskQueueWaitCouldNotStartAlso": "无法开始。{reason} 另外：{wait}",
   "taskQueueWaitCouldNotStartRetries": "无法开始。{reason} 那里的订阅有余量后，它会自动重新开始。",
+  "taskQueueWaitCouldNotStartRetriesAlso": "无法开始。{reason} 那里的订阅有余量后，它会自动重新开始。另外：{wait}",
   "taskQueueWaitEvent": "正在等待 {event}",
   "taskQueueWaitFilingUnread": "你的大副还没有看过",
   "taskQueueWaitFilingYours": "等待你按下开始",

@@ -66,6 +66,10 @@ A task lane has nowhere else to go, exactly as the first mate's lane has none.
 - A provider error Pi retries inside the same prompt is not a `turn_failed` until that retry fails or is cancelled (`holdingRecoverableAttempt`, `src/core/pi/failedTurns.ts`).
   A retry that succeeds is a clean turn: its report is kept, and the guidance is acknowledged.
   Each attempt's measured usage is recorded either way; only the provisional failure and its closing text are withheld.
+- A turn the client began by itself, such as a Claude crewmate's turn after a background command ended (`docs/claude-client.md`), carries no lane row.
+  When the provider fails it, the host leaves one carry-on row on the lane (`turn-resumed`, `stopped: "provider"`) and releases it through `releaseAfterProviderFailure` at once, so it rides the same backoff, wakes the first mate once as an outage, and goes out as the crewmate's next turn when it is due; a carry-on row already waiting from such a failure counts one more failure instead of a second row (`CrewTurns.endTurn`).
+  A lost sign-in, a turn too long for its model and a context-limit failure leave no row and keep their own paths.
+  The restart's carry-on notice does not count that row, since it waits on the provider, not on a restart (`CrewWatch.announceCarryOn`).
 - The provider answering on a lane - any clean turn - ends its outage (`InboxStore.endOutage`): every row still backing off is due at once.
 - Attempts still count what the ladder was built for: a steer or a resume that throws, and a sign-in failure (which also raises the sign-in card, once).
   A sign-in the provider refuses as a turn starts, thrown instead of reported, is the same failed turn: the task stays open and idle with its working copy, and the sign-in card names it by its key and title.
@@ -80,7 +84,7 @@ A task lane has nowhere else to go, exactly as the first mate's lane has none.
   Each failure is still its own line on the task's timeline, and identical repeats keep deduping as they always have.
 - The feed says what happened and that the app tries again on its own, never asking anyone to try again: each failure the retry takes records its outage on its timeline row (`data.retry`: how many tries failed and since when), and the outage's rows share one fold (`providerOutageFold`, by when it began), so Activity shows one line per outage, updated by each failure and by the crewmate answering again (`answeringAgainLine`).
   A crewmate's turn the provider refused, its 400, reads "the provider refused the crewmate's request" (`crewProblem`); the first mate's own failure and a forge's answer keep `plainProblem`'s words.
-  A failure the retry does not take tells the first mate instead, so its line never asks anyone to try again either: a task that fails closes, or closes as its merge when its change already merged, and its crewmate's failure is sent to the first mate (`CrewSessions.finish`); a failed turn on a task that lives on, such as a report set aside, a failure with no guidance in flight or a lost sign-in, wakes it with that failure (`CrewTurns.turnComplete`), and a cut-off's account wake tells it once for every crewmate on that account.
+  A failure the retry does not take tells the first mate instead, so its line never asks anyone to try again either: a task that fails closes, or closes as its merge when its change already merged, and its crewmate's failure is sent to the first mate (`CrewSessions.finish`); a failed turn on a task that lives on, such as a report set aside, a lost sign-in or a turn too long for its model, wakes it with that failure (`CrewTurns.turnComplete`), and a cut-off's account wake tells it once for every crewmate on that account.
   A turn that failed on the model's context limit says instead that the crewmate goes on in a new conversation, whatever words the provider used (`contextOverflow` on its record).
   Words no rule names read "something went wrong - your first mate is told" on both a Failed and a Problem line, and a program's task, which has no crewmate, reads "something went wrong" on its Failed line (`unretriedProblemSaid`).
   A named line that would ask to try again, such as "could not reach the provider", ends "your first mate is told" instead, and a program's task keeps only what happened.
@@ -440,13 +444,16 @@ The inbox row is the envelope `{v, origin, ref, facts, ways?, text?}`: `origin` 
   The content dedupe above cannot carry this: it sees only a lane's newest row and one ack for five minutes, and these wakes carry per-emission measurements.
   No record that already existed could either - the task timeline is the captain's history, and the whose-turn ledger names no fact and records no outage wake.
   A task's close purges its names with its rows.
+  Heartbeat updates one `heartbeat-inspection` timestamp per cause in the same table.
+  An `ask:` or `start-after:` cause is not a task ID, so a task closing does not purge that stamp.
+  It records inspection, not resolution.
   Reversible: dropping the table undoes migration 49.
   A host steer on a task lane can name one too (the check watch's, and a browser return's, by its run, browser and count of returns): `enqueueSteerOnce` records it with the row, about the task, and the emitter reads `woken` before it steers.
 - **A captain's Start is a wake (`captain-start`).**
   Start, a drag to Working, Start again and a host card's start-task press hold the task as Starting (`HostOps.askFirstmateFirst`) and queue `captain-start {move: "start"}` on the first mate's lane with the press's `via` and `panel`.
   A held Start bypasses the operational wake-coalescing window, so an idle first mate reads it without the three-second batching delay.
   A Start on a task assigned to the first mate is held by no one and queues no `captain-start`: it hands the task to the first mate at once and queues `firstmate-task-handed` (`docs/task-graph.md`, "A task assigned to the first mate"), which bypasses the window the same way.
-  With the merge decision use on, Start leaves standing merge directions for the merge offer, and only the person’s explicit words set merging for this task.
+  With the merge decision use on, Start leaves standing merge directions for the merge offer, except one heard from the person whose item names this task's kind, which the first mate cites with `direction` and `direction_item` to set merging before the task starts (`docs/delivery-rigor.md`, "Merging set at start from a direction"); otherwise only the person’s explicit words set merging for this task.
   The first mate applies the other standing directions that bear on the task with `update_task` (`direction` names each one on the history line), then `start_now`, which finishes the held Start as the captain's own.
   The inbox row is the saved copy: after a quit the next shared tick (`resumePendingStarts`) shows the task Starting again, and the row is redelivered as every in-flight row is.
   Once `start_now` has finished it, the start runs behind the first mate's answer with the task queued (`docs/task-board.md`), so a quit before the crewmate begins leaves it for the next launch's ready sweep after its row is spent.

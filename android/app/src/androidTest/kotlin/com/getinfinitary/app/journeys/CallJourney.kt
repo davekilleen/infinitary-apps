@@ -10,6 +10,7 @@ import androidx.test.uiautomator.BySelector
 import com.getinfinitary.app.PhoneCallSound
 import com.getinfinitary.app.phoneCallSound
 import com.getinfinitary.kit.PhoneCallAudio
+import com.getinfinitary.kit.PhoneCallOutput
 import com.getinfinitary.kit.PhoneContract
 import com.getinfinitary.kit.PhoneMessages
 import org.junit.After
@@ -247,7 +248,7 @@ class CallJourney : TalkJourney() {
         private var playedOutAt = 0L
 
         override suspend fun allowed() = ask()
-        override suspend fun start(hear: (FloatArray) -> Unit, lost: () -> Unit) {
+        override suspend fun start(hear: (FloatArray) -> Unit, lost: () -> Unit, played: (PhoneCallOutput) -> Unit) {
             val rate = PhoneContract.callAudioInRate
             val piece = FloatArray(rate / 10) { (0.2 * sin(it * 2 * PI * 220 / rate)).toFloat() }
             main.post(object : Runnable {

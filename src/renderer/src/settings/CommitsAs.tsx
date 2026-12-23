@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Button, Input } from "../design";
 import { focusWithRing } from "../design/focus";
 
-type Connection = Pick<ForgeSignInView, "host" | "commitIdentity" | "identityRevision">;
+type Connection = Pick<ForgeSignInView, "host" | "key" | "commitIdentity" | "identityRevision">;
 
 /**
  * A sign-in's Commits as row (docs/forge.md, "Commit identity on a
@@ -42,7 +42,7 @@ export function CommitsAs({
     });
   };
   return (
-    <div data-commit-identity={connection.host}>
+    <div data-commit-identity={connection.key ?? connection.host}>
       <div className="fm-forges-row fm-forges-identity" data-commit-identity-row="">
         <span aria-hidden="true" />
         <span className="fm-forges-identity-label">{m.settingsForgeCommitsAs()}</span>
@@ -76,7 +76,7 @@ export function CommitsAs({
       </div>
       {open && (
         <CommitIdentityForm
-          host={connection.host}
+          host={connection.key ?? connection.host}
           pair={pair}
           clearable={saved !== null}
           revision={revision}

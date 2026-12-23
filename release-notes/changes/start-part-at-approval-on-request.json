@@ -1,0 +1,14 @@
+{
+  "entries": [
+    {
+      "id": "start-part-at-approval-on-request",
+      "kind": "fix",
+      "area": "tasks",
+      "title": "A part that starts when an earlier part is approved now starts when asked",
+      "body": "A part that builds on an earlier part's approved merge starts once you approve that merge. Before, your first mate's start was refused with \"it waits on\" the earlier part, so the part started without your standing directions, such as which computer it runs on. Your first mate's start and your own Start now begin it with your directions applied.",
+      "noPicture": "No view changes: the part's start now goes ahead where it was refused, and its tile and record look as for any other start.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

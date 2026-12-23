@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { availableParallelism } from "node:os";
+import { said } from "@shared/i18n/said";
 import { type IntelligenceBucket, intelligenceBucketSchema } from "@shared/modelSlots";
 import type { WorkShape, WorkShapeAsk } from "@shared/routingPolicy";
 import { shortTaskTitle } from "@shared/taskTitle";
@@ -857,7 +858,7 @@ export class CrewPrograms {
             status: "done",
             reason: "answered",
             actor: "host",
-            text: "answered - its program read its result",
+            said: said("recordClosedProgramRead"),
           })
           .catch((caught: unknown) => console.warn("[program] a part did not close:", caught))
           .finally(resolve);
@@ -957,7 +958,7 @@ export class CrewPrograms {
         status: "dropped",
         reason: "superseded",
         actor: "host",
-        text: "superseded - its program ended without waiting for it",
+        said: said("recordClosedProgramEnded"),
         feed: false,
       });
     }
@@ -995,7 +996,7 @@ export class CrewPrograms {
         status: "dropped",
         reason: "failed",
         actor: "host",
-        text: `its script stopped: ${error}`,
+        said: said("recordClosedScriptStopped", { error }),
         error,
       });
       this.host.retireCards(program.id, "failed", { keepNotes: false });
@@ -1015,7 +1016,7 @@ export class CrewPrograms {
         status: "done",
         reason: "finished",
         actor: "host",
-        text: "its script finished",
+        said: said("recordClosedScriptFinished"),
       });
       this.host.retireCards(program.id, "finished", { keepNotes: true });
     }

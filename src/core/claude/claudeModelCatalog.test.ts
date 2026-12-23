@@ -1,4 +1,6 @@
 import type { Options, SDKUserMessage } from "@anthropic-ai/claude-agent-sdk";
+import { staleDefaults } from "@shared/modelListing";
+import { HELD_BACK } from "@shared/modelSlots";
 import { describe, expect, it } from "vitest";
 import { checkCatalog } from "../models/catalogChecks";
 import {
@@ -82,30 +84,31 @@ describe("normalizing the client's catalog rows", () => {
 });
 
 /**
- * Current Fable 5.2, Haiku 5.5 and Sonnet 5.5 with the earlier generations a client
- * may re-list. A composite fixture, not one historical catalog snapshot
- * (docs/claude-model-probe.md).
+ * The catalog the installed Claude Code 2.1.356 answered with on 2026-12-22,
+ * row for row (docs/claude-model-probe.md): Opus 5.6, Fable 5.2, Sonnet 5.6
+ * and Haiku 5.5 by alias, then the Opus 5.5 and Sonnet 5.5 starters they
+ * have not replaced and the earlier generations the client re-lists.
  */
-// Fable 5.2 row: the installed 2.1.321 client's live listing, verified for the catalog update.
 const RELISTED_ROWS: ClaudeModelRow[] = [
-  { value: "claude-fable-5-2", resolvedModel: "claude-fable-5-2", displayName: "Fable 5.2" },
+  { value: "default", resolvedModel: "claude-opus-5-6", displayName: "Default (recommended)" },
+  { value: "opus", resolvedModel: "claude-opus-5-6", displayName: "Opus 5.6" },
+  { value: "fable", resolvedModel: "claude-fable-5-2", displayName: "Fable 5.2" },
+  { value: "sonnet", resolvedModel: "claude-sonnet-5-6", displayName: "Sonnet 5.6" },
   { value: "haiku", resolvedModel: "claude-haiku-5-5", displayName: "Haiku 5.5" },
-  { value: "default", resolvedModel: "claude-opus-5-5", displayName: "Default (recommended)" },
-  { value: "opus", resolvedModel: "claude-opus-5-5", displayName: "Opus 5.5" },
+  { value: "claude-opus-5-5", resolvedModel: "claude-opus-5-5", displayName: "Opus 5.5" },
+  { value: "claude-sonnet-5-5", resolvedModel: "claude-sonnet-5-5", displayName: "Sonnet 5.5" },
   { value: "claude-fable-5-1", resolvedModel: "claude-fable-5-1", displayName: "Fable 5.1" },
-  { value: "sonnet", resolvedModel: "claude-sonnet-5-5", displayName: "Sonnet 5.5" },
   {
-    value: "claude-haiku-4-5",
+    value: "claude-haiku-4-5-20251001",
     resolvedModel: "claude-haiku-4-5-20251001",
     displayName: "Haiku 4.5",
   },
-  { value: "claude-opus-5", resolvedModel: "claude-opus-5", displayName: "Opus 5" },
   { value: "claude-sonnet-5", resolvedModel: "claude-sonnet-5", displayName: "Sonnet 5" },
+  { value: "claude-opus-5", resolvedModel: "claude-opus-5", displayName: "Opus 5" },
   { value: "claude-fable-5", resolvedModel: "claude-fable-5", displayName: "Fable 5" },
   { value: "claude-opus-4-8", resolvedModel: "claude-opus-4-8", displayName: "Opus 4.8" },
   { value: "claude-opus-4-7", resolvedModel: "claude-opus-4-7", displayName: "Opus 4.7" },
   { value: "claude-opus-4-6", resolvedModel: "claude-opus-4-6", displayName: "Opus 4.6" },
-  { value: "claude-sonnet-4-6", resolvedModel: "claude-sonnet-4-6", displayName: "Sonnet 4.6" },
 ];
 
 const SHIPPED = CLAUDE_MODELS.map((model) => model.id);
@@ -138,11 +141,25 @@ describe("Haiku catalog metadata compatibility", () => {
 
 describe("the Claude catalog check (docs/model-lists.md)", () => {
   it("passes when the client re-lists earlier generations - they are digest, not drift", () => {
-    // Both re-listed older generations and the Sonnet replaced by 5.5
-    // remain reachable by name, without making the current starter stale.
+    // Fourteen served models: four family heads, the two held-back starters,
+    // and eight earlier generations reachable by name.
     const result = check(canonicalClaudeModelIds(RELISTED_ROWS));
     expect(result.failures).toEqual([]);
-    expect(result.digest).toContain("9 more by name only");
+    expect(result.digest).toContain("8 more by name only");
+  });
+
+  // INF-16633: Claude Code 2.1.356 serves Opus 5.6 and Sonnet 5.6; moving the
+  // high and medium starters to them is a captain call (docs/model-lists.md).
+  it("holds back only the Opus 5.5 and Sonnet 5.5 starters behind the client's 5.6 rows", () => {
+    const held = HELD_BACK["anthropic-claude"] ?? {};
+    expect(held["claude-opus-5-5"]).toBeTruthy();
+    expect(held["claude-sonnet-5-5"]).toBeTruthy();
+    expect(staleDefaults("anthropic-claude", canonicalClaudeModelIds(RELISTED_ROWS))).toEqual([
+      { id: "claude-opus-5-5", newer: "claude-opus-5-6", heldBack: held["claude-opus-5-5"] },
+      { id: "claude-sonnet-5-5", newer: "claude-sonnet-5-6", heldBack: held["claude-sonnet-5-5"] },
+    ]);
+    // The hold names nothing else, so it hides no other stale Claude starter.
+    expect(Object.keys(held).sort()).toEqual(["claude-opus-5-5", "claude-sonnet-5-5"]);
   });
 
   it("fails when a family's newest generation is missing from CLAUDE_MODELS", () => {

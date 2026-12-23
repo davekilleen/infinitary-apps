@@ -3,6 +3,7 @@ import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { type BatchChange, type BatchRecord, EMPTY_BATCH_RECORD } from "@shared/batches";
 import type { ChangePresentation } from "@shared/changePresentation";
+import { MERGE_REVIEW_CAP } from "@shared/mergeReview";
 import { RISK_DIMENSIONS, type RiskDeclaration } from "@shared/risk";
 import { describe, expect, it, vi } from "vitest";
 import { BATCH_BASE, BatchHostForge, METER_DESTINATION } from "../../../tests/helpers/batchHost";
@@ -13,6 +14,7 @@ import {
   insertTask,
   setup,
 } from "../../../tests/helpers/prCiHarness";
+import { storyFixture } from "../../../tests/helpers/savedStory";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { seedDelivery } from "../../../tests/helpers/taskDelivery";
 import type { Batches } from "../batches/batches";
@@ -20,9 +22,11 @@ import {
   AttachmentUploadError,
   type ForgeChange,
   ForgeError,
+  type ForgePull,
   ForgeWriteError,
   GITLAB_PRIVATE_MEDIA_REFUSAL,
 } from "../forge";
+import { openedByTask } from "../storage/changeProjection";
 import type { MergeAuthorization } from "../storage/taskRecords";
 import { readChangeReading } from "../workspace/changeReading";
 import { git } from "../workspace/git";
@@ -457,6 +461,66 @@ describe("ChangePublication", () => {
       "facts: ",
     );
     expect(tasks.get("ab12cd34")?.delivery?.checkTarget).toBeUndefined();
+  });
+
+  // Intent: the weekly reach audit's finding that a task's close is held only
+  // by a pull request the task opened, never one it only reviewed or checked.
+  // The slot keeps the newest MERGE_REVIEW_CAP reviews, so the one open_change
+  // left would be gone after that many later reviews of the same pull request.
+  it("keeps a pull request open_change opened on another branch the task's own through every later review of it, and one it only reviewed is not", async () => {
+    const forge = new FakeForge();
+    forge.change = null;
+    const { tasks, repos, service } = setup({ forge });
+    await insertDirectPrTask(tasks, repos);
+    const task = () => {
+      const record = tasks.get("ab12cd34");
+      if (!record?.repoId) throw new Error("The seeded task has no project");
+      return { ...record, repoId: record.repoId };
+    };
+    repos.configure(task().repoId, { origin: "https://github.com/x/y.git" });
+    const release = "release-please--branches--main";
+    const contributed = "contributor-fix";
+    forge.opened = {
+      number: 57,
+      url: "https://github.com/x/y/pull/57",
+      headSha: "beef0057",
+      title: "chore(main): release 0.1.8",
+    };
+    Object.assign(forge, {
+      pull: async (number: number) => ({
+        number,
+        state: "open",
+        merged: false,
+        headSha: number === 57 ? "beef0057" : "beef0058",
+        base: "main",
+        branch: number === 57 ? release : contributed,
+        headRepo: "x/y",
+        title: number === 57 ? "chore(main): release 0.1.8" : "fix: keep the last row",
+        readiness: "clean",
+      }),
+    });
+    expect(
+      await service.publication.open("ab12cd34", {
+        title: "chore(main): release 0.1.8",
+        body: "The release the captain asked to open.",
+        branch: release,
+      }),
+    ).toContain("Opened pull request #57");
+    for (let read = 0; read < MERGE_REVIEW_CAP; read += 1)
+      expect(await service.checkTool.checkForCrew("ab12cd34", { pull: 57 })).toContain(
+        "Merge review mr",
+      );
+    const reviewed = task();
+    expect(reviewed.delivery?.mergeReviews).toHaveLength(MERGE_REVIEW_CAP);
+    expect(openedByTask(reviewed, 57)).toBe(true);
+
+    expect(await service.checkTool.checkForCrew("ab12cd34", { pull: 58 })).toContain(
+      "Merge review mr",
+    );
+    const other = task();
+    expect(other.delivery?.checkTarget).toMatchObject({ number: 58, branch: contributed });
+    expect(openedByTask(other, 58)).toBe(false);
+    expect(openedByTask(other, 57)).toBe(true);
   });
 
   // INF-2510, the captain's INF-1868 answer 2: a change may open in any
@@ -1515,5 +1579,159 @@ describe("the crew's pull request in a project whose merges need a review", () =
     await racing.open();
     expect(racing.forge.drafts).toEqual([false]);
     expect(racing.repos.get(racing.repoId)?.reviewGate).toMatchObject({ state: "off" });
+  });
+});
+
+// #2109 part 2: the crew's review draft opened, its story's read-back failed,
+// and the task lost the record that lets the captain's one click mark it
+// ready and merge it. The rule, from docs/forge.md ("A project whose merges
+// need a review" and "Sending an existing draft without approving its
+// merge"): one merge click marks a draft ready and merges it only when the
+// app's own opening under the review rule made that draft, whatever the
+// first story write lost; a draft a person opened keeps Send for review only.
+// A bounded check: every loss of the first story write, for either opener,
+// run on the real publication, checks and merge.
+describe("the crew's review draft keeps its record whatever its story's first write lost (bounded)", () => {
+  type Loss = "nothing" | "answer" | "read-back";
+  const LOSSES: Loss[] = ["nothing", "answer", "read-back"];
+  const OPENERS = ["the review rule", "a person"] as const;
+  const head = storyFixture().head;
+  const destination = {
+    host: "github.com",
+    projectId: 1422452335,
+    fullName: "x/y",
+    visibility: "public",
+  } as const;
+
+  /** GitHub as the first story write meets it: the write lands, then its answer or the read after it is lost. */
+  class LossyForge extends FakeForge {
+    lose: Loss = "nothing";
+    private dropRead = false;
+    reviewRequired = async () => true;
+    branchHead = async () => head;
+    attachments = {
+      destination: async () => destination,
+      upload: async (): Promise<{ url: string }> => {
+        throw new Error("No upload expected");
+      },
+    };
+    override async openChange(input: Parameters<FakeForge["openChange"]>[0]) {
+      const opened = await super.openChange(input);
+      this.change = { ...opened, body: input.body, draft: input.draft === true };
+      return this.landed({ ...this.change });
+    }
+    override async updateChangeBody(change: ForgeChange, body: string, title?: string) {
+      await super.updateChangeBody(change, body, title);
+      this.landed(undefined);
+    }
+    override async changeFor(branch: string) {
+      if (this.dropRead) {
+        this.dropRead = false;
+        throw new ForgeError("transient", "GitHub answered 502 to GET /repos/x/y/pulls/42");
+      }
+      return super.changeFor(branch);
+    }
+    private landed<T>(answer: T): T {
+      const lost = this.lose;
+      this.lose = "nothing";
+      if (lost === "answer")
+        throw new ForgeError("transient", "The connection closed before GitHub answered.");
+      if (lost === "read-back") this.dropRead = true;
+      return answer;
+    }
+    async pull(number: number): Promise<ForgePull> {
+      const change = this.change as ForgeChange;
+      return {
+        number,
+        state: "open",
+        merged: false,
+        headSha: change.headSha,
+        base: "main",
+        branch: change.branch,
+        headRepo: "x/y",
+        url: change.url ?? undefined,
+        title: change.title,
+        readiness: change.draft ? "draft" : "clean",
+        review: change.draft ? { state: "none", asks: [{ name: "alice" }] } : { state: "approved" },
+      };
+    }
+    override async putIn(change: ForgeChange, sha: string) {
+      if (this.change?.draft) {
+        this.calls.push(`putIn ${change.branch} ${sha} refused as a draft`);
+        throw new ForgeError("refused", "GitHub answered 405: Pull Request is still a draft");
+      }
+      return super.putIn(change, sha);
+    }
+  }
+
+  async function run(opener: (typeof OPENERS)[number], lose: Loss) {
+    const forge = new LossyForge();
+    forge.opened = { ...forge.opened, headSha: head };
+    forge.change =
+      opener === "a person"
+        ? { ...forge.opened, branch: "fm/task-ab12cd34", body: "", draft: true }
+        : null;
+    const { tasks, repos, service, readHead } = setup({ forge });
+    await insertDirectPrTask(tasks, repos);
+    repos.configure(tasks.get("ab12cd34")?.repoId as string, {
+      origin: "https://github.com/x/y.git",
+    });
+    readHead.mockResolvedValue(head);
+    tasks.delivery.updateChangePresentation("ab12cd34", () => ({
+      revisions: [{ ...storyFixture(), destination }],
+      receipts: [],
+    }));
+    const open = () =>
+      service.publication.open("ab12cd34", { title: "fix: ship it", presentation: 1 });
+    forge.lose = lose;
+    await open();
+    // The crewmate's next open_change reconciles the write whose outcome was lost.
+    if (lose !== "nothing") await open();
+    forge.states = ["success"];
+    await service.checks.run("ab12cd34");
+    const before = forge.calls.length;
+    const click = await service.merges.merge("ab12cd34", {
+      head,
+      prNumber: 42,
+      approval: "click-1",
+      unattended: false,
+      beforeDispatch: () => undefined,
+    });
+    return {
+      published: tasks.delivery.changePresentation("ab12cd34")?.published?.state,
+      delivery: tasks.get("ab12cd34")?.delivery,
+      opened: [...forge.drafts],
+      click,
+      sent: forge.calls.slice(before).filter((call) => /^(markReady|putIn)/.test(call)),
+    };
+  }
+
+  it(`holds for every loss of ${LOSSES.join(", ")} for ${OPENERS.join(" and ")}`, async () => {
+    let cases = 0;
+    for (const opener of OPENERS)
+      for (const lose of LOSSES) {
+        cases += 1;
+        const where = `${opener}, losing ${lose}`;
+        const seen = await run(opener, lose);
+        expect(seen.published, where).toBe("confirmed");
+        if (opener === "the review rule") {
+          expect(seen.opened, where).toEqual([true]);
+          expect(seen.delivery?.draftHandoff, where).toBeUndefined();
+          expect(seen.click.ok, where).toBe(true);
+          expect(seen.sent, where).toEqual([`markReady ${head}`, `putIn fm/task-ab12cd34 ${head}`]);
+          expect(seen.delivery?.reviewDraft, where).toMatchObject({
+            number: 42,
+            draft: false,
+            sent: { head, approval: "click-1" },
+          });
+        } else {
+          expect(seen.opened, where).toEqual([]);
+          expect(seen.delivery?.reviewDraft, where).toBeUndefined();
+          expect(seen.delivery?.draftHandoff, where).toMatchObject({ number: 42, draft: true });
+          expect(seen.click, where).toMatchObject({ ok: false, stop: "draft" });
+          expect(seen.sent, where).toEqual([]);
+        }
+      }
+    expect(cases).toBe(OPENERS.length * LOSSES.length);
   });
 });

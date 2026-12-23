@@ -1,4 +1,3 @@
-import { mkdirSync } from "node:fs";
 import { basename, dirname, resolve } from "node:path";
 import {
   KEPT_JOB_ORDER,
@@ -8,21 +7,22 @@ import {
   type KeptRemoveResult,
   keptJobOrders,
 } from "@shared/keptJobs";
-import type { StopOutcome, TaskStop } from "@shared/leftoverPrograms";
+import type { StopOutcome } from "@shared/leftoverPrograms";
 import { contractChange, listsChange } from "../connection/contractChanges";
 import type { WorkDevices } from "../placed/workDevices";
 import { removeAll } from "../removeWhole";
 import type { KeptJob, KeptJobs } from "./keptJobs";
-import { runStop, STOP_TIME_MS } from "./leftoverPrograms";
+import { runKeptCommand, STOP_TIME_MS } from "./leftoverPrograms";
 
 /**
  * Kept running (docs/leftover-programs.md, "Kept running"; INF-4381's
  * approved plan, piece 2): the jobs the captain asked to keep past their
  * task's close, as the home records them (`KeptJobs`), and each one's own
- * check and remove, run on the computer the job runs on - here as a close
- * runs a stop, or there through `inf:computer:kept-job`. A remove that ran
- * cleanly takes the job off the record and its kept folder with it; one
- * that did not finish keeps the job listed with how it went.
+ * check and remove, run in its kept folder as a close runs its remove
+ * (`runKeptCommand`), on the computer the job runs on - here, or there
+ * through `inf:computer:kept-job`. A remove that ran cleanly takes the job
+ * off the record and its kept folder with it; one that did not finish keeps
+ * the job listed with how it went.
  */
 
 /** Asking a computer that runs work to run a kept job's command (`kept-job-orders.md`). */
@@ -192,22 +192,6 @@ export class KeptRunning {
   private now(): number {
     return (this.options.now ?? Date.now)();
   }
-}
-
-/**
- * Runs one kept job's command in its kept folder, as a close runs a stop.
- * A folder that is gone is made again, readable only by the user, so the
- * command never runs in the kept folder that holds every other job's.
- */
-function runKeptCommand(
-  label: string,
-  command: string,
-  folder: string,
-  timeMs: number,
-): Promise<StopOutcome> {
-  mkdirSync(folder, { recursive: true, mode: 0o700 });
-  const stop: TaskStop = { id: "s1", label, command, cwd: folder, at: 0 };
-  return runStop(stop, dirname(folder), timeMs);
 }
 
 /**

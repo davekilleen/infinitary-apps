@@ -50,7 +50,6 @@ import { zodRefusal } from "@shared/zodRefusal";
 import {
   branchStories,
   currentChange,
-  MERGE_RESET,
   type StoryRequest,
   storyKeptFor,
   storyLedgerOf,
@@ -404,7 +403,7 @@ export class TaskDeliveries {
       ciStartedAt: undefined,
       ciFinishedAt: undefined,
       mainChecks: undefined,
-      ...MERGE_RESET,
+      handedToQueue: undefined,
     });
   }
 

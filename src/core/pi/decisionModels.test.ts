@@ -122,7 +122,7 @@ it("uses the selected account's Pi sign-in, bounds choices, records the served m
   let signedIn = true;
   const picks: string[] = [];
   const renewals: string[] = [];
-  const usage: ({ taskId: string } & DecisionUsage)[] = [];
+  const usage: ({ taskId: string; question: string } & DecisionUsage)[] = [];
   const adapter: DecisionModel = {
     id: "adapted",
     native: false,
@@ -225,7 +225,9 @@ it("uses the selected account's Pi sign-in, bounds choices, records the served m
       model: "typesafe/jev-1.13",
     });
     expect(picks).toEqual(["decision-check"]);
-    expect(usage.map((burn) => burn.taskId)).toEqual(["decision-check"]);
+    expect(usage.map(({ taskId, question }) => ({ taskId, question }))).toEqual([
+      { taskId: "decision-check", question: "decision-check" },
+    ]);
     // Span answers yes/no alone: its refused test question leaves the pick as it
     // was and marks the model on this home.
     const span = await service.setSettings({
@@ -282,6 +284,7 @@ it("uses the selected account's Pi sign-in, bounds choices, records the served m
     const reported = { input: 100, output: 0, cost: 0.0000317, costSource: "reported" };
     expect(usage[0]).toEqual({
       taskId: "task-test",
+      question: "kind",
       accountId: "acct-selected",
       model: { provider: "openrouter", id: "typesafe/jev-1.13" },
       usage: { ...reported, models: [{ ...reported, model: "typesafe/jev-1.13-20260917" }] },

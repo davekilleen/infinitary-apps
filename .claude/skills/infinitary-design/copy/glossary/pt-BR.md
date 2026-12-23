@@ -10,7 +10,6 @@ The plural forms are "one", "many" and "other"; "many" repeats the "other" wordi
 ## Terms
 
 | English | Portuguese (Brazil) | Note |
-| rehearsal repository | Repositório de ensaio | The Changes setting for a GitHub.com destination that can reuse an existing approval; it is not an approval. |
 | --- | --- | --- |
 | a panel by <name> | um painel de <nome> | |
 | A phone (the item under Devices) | Um celular |  |
@@ -20,14 +19,16 @@ The plural forms are "one", "many" and "other"; "many" repeats the "other" wordi
 | administrative template (Windows) | modelo administrativo | Windows' own Brazilian word; the Group Policy editor's folder is “Modelos Administrativos”. |
 | agent plugins | plugins de agente | Only the plugins turned on in the person's coding agent; a panel stays "painel". |
 | AI-powered agent (what Google's Gmail and Calendar servers serve) | agente com IA | "agentes de IA" for AI agents in general. |
-| Allow for this task (secrets approval button) | Permitir nesta tarefa | Lets the same program use the secret again within one task. |
+| Allow for this task (secrets approval button) | Permitir nesta tarefa | Lets any program in one task use the secret until the task closes. |
 | allowance reader (a command that reads an allowance Infinitary cannot) | leitor de franquia | The row's menu item and its tag's short form follow it. |
 | allowance reading (one measurement of an allowance) | leitura | “Sem leitura”, “nenhuma leitura diz…”. |
-| Always allow (secrets approval button) | Sempre permitir | Saves one exact run for any task. |
+| Always allow (secrets approval button) | Sempre permitir | Sets the secrets its run names to Always allowed. |
+| Always allowed (a secret's or an integration action's setting) | “Sempre permitida” | Quoted mid-sentence; the status line writes it bare. |
 | app | app | Short and common in Brazil; "o app". |
 | Appearance | Aparência | |
 | Approves secret uses (switch) | Aprova usos de segredos | The computer's Settings → Devices should show the same words. |
 | Ask first | Perguntar antes | a Crew actions mode |
+| Asks you (the other choice of that setting) | “Pergunta a você” | |
 | audit log, audit event (sent to an organization's collector) | registro de auditoria, evento de auditoria | What the crew did outside the person's projects, sent through Claude Code's managed settings. |
 | Automatic review | Revisão automática | a Crew actions mode |
 | automation | automação | The Settings section and each scheduled prompt in it; feminine ("criada pelo seu imediato"). |
@@ -50,6 +51,7 @@ The plural forms are "one", "many" and "other"; "many" repeats the "other" wordi
 | claim (a recorded relationship) | afirmação | "Afirmação registrada". |
 | clipboard | área de transferência | Where Copy value puts a secret's value. |
 | clone | clonar | "clonado", never "copiado". |
+| code host (where a project's repositories live, such as GitHub) | host de código | Masculine; matches "o host do projeto". |
 | collector (an organization's OpenTelemetry collector) | coletor | "coletor OpenTelemetry"; the product keeps its name, OpenTelemetry Collector. |
 | command search | busca de comandos | |
 | commit | commit | GitHub's Portuguese docs keep "commit"; masculine. |
@@ -66,6 +68,7 @@ The plural forms are "one", "many" and "other"; "many" repeats the "other" wordi
 | credits (X's pay-per-use credits, bought on its developer console) | créditos | The same word as a provider's credits; "créditos de pagamento por uso" where the sense matters. |
 | crew | tripulação | |
 | Crew actions | Ações da tripulação | Settings → General's setting |
+| Crew use (a secret's label for Always allowed or Asks you) | Uso pela tripulação | |
 | crew's browser (a task's own browser) | navegador da tripulação | |
 | crewmate | tripulante | Masculine by default ("o tripulante"). |
 | custom API | API personalizada | Feminine: "uma API personalizada". |
@@ -85,6 +88,7 @@ The plural forms are "one", "many" and "other"; "many" repeats the "other" wordi
 | dropdown (a card question's closed list of options) | lista suspensa | A long list of like names, such as projects, on a card. |
 | early run (a held batch's checks run with its fix before the fix is approved) | execução antecipada | |
 | End access (on a secret's row) | Encerrar acesso | Ends what Allow for this task allowed. |
+| end-to-end encrypted (a phone's card notifications) | criptografadas de ponta a ponta | The ask after joining says only that phone can read them; say what it means, never "sealed". |
 | exclusive full screen (a game's display mode) | tela cheia exclusiva | As games name it in their display settings. |
 | exempt (from a host's rule set) | isento | The rule set applies none of its rules to that sign-in. |
 | extra usage (Claude's credits past the allowance) | uso extra | |
@@ -190,6 +194,7 @@ The plural forms are "one", "many" and "other"; "many" repeats the "other" wordi
 | reading (of the allowance) | leitura, ler | "a última leitura está desatualizada", "lendo…". |
 | Reasoning | Raciocínio | |
 | rebase merges, merge commits (the host's settings) | mesclagens com rebase, commits de mesclagem | Named only as the settings where the project lives, as GitHub's Portuguese docs say them; the app's own action stays "atualizar". |
+| rehearsal repository | Repositório de ensaio | The Changes setting for a GitHub.com destination that can reuse an existing approval; it is not an approval. |
 | relay (Infinitary's push relay) | retransmissor do Infinitary | It passes sealed notifications and notes it cannot read; a sealed note is "bilhete lacrado". |
 | released (a task's close) | publicada | Closed through an outside release process. |
 | remote access | acesso remoto | What `disableRemoteAccess` turns off: every connection from or to another device. |

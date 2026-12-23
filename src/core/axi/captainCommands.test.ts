@@ -415,6 +415,49 @@ describe("infinitary-axi", () => {
     expect(unknown.stdout).toContain("No place nowhere");
   });
 
+  // INF-15559's plan, part 2: the captain asked to "move the cards either
+  // from put aside to in front of the user or the other way".
+  it("puts a card aside and brings it forward through the window's own requests", async () => {
+    const cardId = "card-stall-axi-place";
+    const { cards } = core.services.supervisor;
+    // A move from the command is the captain's own, as the window's minus is:
+    // it writes no Activity line, which the first mate's card-aside does.
+    const lines: unknown[] = [];
+    const detach = core.events.subscribe((channel, payload) => {
+      if (channel === "inf:event" && (payload as { type?: string }).type === "personalized")
+        lines.push(payload);
+    });
+    const aside = answer((await run(["card", "aside", cardId])).stdout);
+    expect(aside).toMatchObject({ card: cardId, moved: cardId });
+    expect(aside.place).toMatch(/^aside: /);
+    expect(cards.place(cardId)).toEqual({ place: "aside" });
+    expect(answer((await run(["card", "aside", cardId])).stdout)).toMatchObject({
+      aside: "already",
+    });
+
+    const forward = answer((await run(["card", "forward", cardId])).stdout);
+    expect(forward).toMatchObject({ card: cardId, moved: cardId });
+    expect(forward.place).toMatch(/^on_stack: /);
+    expect(cards.place(cardId)).toEqual({ place: "on_stack" });
+
+    const shown = cards.snapshot().filter((one) => cards.place(one.id)?.place === "on_stack");
+    const two = shown.slice(0, 2).map((one) => one.id);
+    expect(two).toHaveLength(2);
+    for (const id of two) await run(["card", "aside", id]);
+    const back = answer((await run(["card", "forward", "--all"])).stdout);
+    expect(back.brought).toEqual(two.map((id) => ({ id, place: "on_stack" })));
+    for (const id of two) expect(cards.place(id)).toEqual({ place: "on_stack" });
+    expect((await run(["card", "forward", "--all"])).stdout).toContain("0 cards put aside");
+
+    const unknown = await run(["card", "forward", "card-never-there"]);
+    expect(unknown.exitCode).toBe(1);
+    expect(unknown.stdout).toContain("No open card card-never-there");
+    const misplaced = await run(["card", "list", "--all"]);
+    expect(misplaced.exitCode).toBe(2);
+    detach();
+    expect(lines).toEqual([]);
+  });
+
   it("changes as you, and records each change as yours from the command", async () => {
     // INF-1895, piece 2 of INF-1880's plan: changes as the captain, recorded in
     // the trail as from the command so the record tells them from a window click.

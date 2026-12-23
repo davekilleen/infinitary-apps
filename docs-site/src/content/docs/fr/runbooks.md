@@ -19,7 +19,7 @@ source:
   "#a-runbook-from-a-project":
     "ce40ee6e52aa7420"
   "#from-another-computer":
-    "3dcf50c7e7a414fe"
+    "c3b48cdcab31fb00"
   "#use-the-keyboard":
     "5a468dbc69944e02"
 title: Procédures
@@ -182,7 +182,7 @@ Toute autre modification s’affiche sous la procédure avec chaque fichier modi
 ## Depuis un autre ordinateur {#from-another-computer}
 
 Sur un ordinateur qui pilote votre second depuis ailleurs, les interrupteurs changent les procédures là où vit votre second.
-**Voir** et **Ouvrir le dossier** ne fonctionnent que sur cet ordinateur, et la ligne du dossier le nomme.
+**Voir** et **Ouvrir le dossier** affichent les fichiers de cet ordinateur pour vous permettre de les lire dans cette fenêtre sans les modifier.
 Voir [Vos autres ordinateurs](/fr/your-other-computers/).
 
 ## Utiliser le clavier {#use-the-keyboard}

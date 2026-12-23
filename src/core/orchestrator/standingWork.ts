@@ -1,8 +1,7 @@
 import type { BatchChange, BatchRecord } from "@shared/batches";
 import { formatDurationShort } from "@shared/quotaSignals";
 import { encode } from "@toon-format/toon";
-import { receiptAt } from "../batches/line";
-import { lineBehind } from "../batches/lineBehind";
+import { receiptAt, standing } from "../batches/line";
 import type { InboxStore } from "../storage/inboxStore";
 import type { TaskRecord } from "../storage/taskRecords";
 import { liveFirstmateTask } from "../tasks/firstmateTasks";
@@ -121,11 +120,12 @@ export type StandingRow =
     })
   | (RowBase & {
       /**
-       * Approved work a batch formed without: its change waits in its
-       * project's batch line, or its kept approval stands with no change in
-       * the line or the open batch, approved before that project's newest
-       * batch formed, which did not carry it. Its since is that formation, so
-       * each batch formed without it reads new again.
+       * Approved work a batch formed without: its change joined its
+       * project's batch line before that project's newest batch formed, or
+       * its kept approval, given before that batch formed, stands with no
+       * change in the line or the open batch, and that batch did not carry
+       * it. Its since is that formation, so each batch formed without it
+       * reads new again.
        */
       kind: "passed-over";
       /** The project whose batches it waits for. */
@@ -133,13 +133,13 @@ export type StandingRow =
     } & (
         | {
             place: "line";
-            /** When its version was approved into the line. */
-            inLineSince: number;
+            /** When its version joined the line; absent for an entry saved before that was kept. */
+            inLineSince?: number;
             /**
              * The task out of the line it waits behind, by key (`lineBehind`), with the changes
              * in line between and where that task's own kept merge stopped.
              */
-            behind?: { key: string; via?: string[]; stop?: KeptMergeStop };
+            behind?: { taskId: string; key: string; via?: string[]; stop?: KeptMergeStop };
           }
         | {
             /** Its kept approval stands with no change in the line or the open batch. */
@@ -278,17 +278,20 @@ function batchedProjects(host: StandingWorkHost): Map<string, BatchedProject> {
  * Each change in a project's line that the project's newest batch formed
  * without (INF-12070 fix 2), by task: INF-10838's approved change sat in
  * line while three batches formed without it, and the kept merge resting
- * there (`mergeInLine`) kept it off the idle row. A change approved after
- * that batch formed has not met a batch yet, and a change that batch carried
+ * there (`mergeInLine`) kept it off the idle row. A version that joined the
+ * line after that batch formed (`BatchChange.admitted`) has not met a batch
+ * yet, however long ago it was approved, as INF-16005's version repaired
+ * under its kept approval joined after a batch formed; a change that batch carried
  * before it came back to the line, or that a batch merged at its version
- * (`receiptAt`), is not passed over. One built on another
- * task's approved version (`after`) while that task is open waits in line
- * with no note (forge.md's "Batches of your own") until that task's change is
- * carried, so it is passed over only while that task has no change in the
- * line or the open batch and no batch merged its change (`lineBehind`): then no batch can carry it, as no
- * batch carried INF-11625's five dependents on Dec 11 (INF-12323), and its
- * row names that task (`behind`, by task id, the changes in line between
- * first).
+ * (`receiptAt`), is not passed over. One built on another task's approved
+ * version (`after`), or stacked on the branch of another change in line
+ * (`goesBehind`), while that task is open waits in line with no note
+ * (forge.md's "Batches of your own") until that task's change is carried, so
+ * it is passed over only while the walk through the line reaches a task with
+ * no change in the line or the open batch that no batch merged
+ * (`lineBehind`): then no batch can carry it, as no batch carried INF-11625's
+ * five dependents on Dec 11 (INF-12323), and its row names that task
+ * (`behind`, by task id, the changes in line between first).
  */
 function passedOverChanges(
   host: StandingWorkHost,
@@ -300,12 +303,16 @@ function passedOverChanges(
     return task === undefined || TaskService.isClosed(task);
   };
   for (const { name, record, formed, carried } of projects.values()) {
+    const line = standing(record, closed);
     for (const change of record.line) {
-      if (change.at >= formed || carried.has(change.taskId)) continue;
-      if (receiptAt(record, change.taskId, change.head)) continue;
-      if (change.after !== undefined && !closed(change.after)) {
-        const behind = lineBehind(record, change.taskId, closed);
-        if (!behind || restsOnChecks(host.tasks.get(behind.taskId)?.delivery)) continue;
+      // An entry saved before admission times were kept is judged by its approval, the earliest
+      // it could have joined: it may be listed though it joined later, but never missed.
+      if ((change.admitted ?? change.at) >= formed || carried.has(change.taskId)) continue;
+      const place = line.passedOver(change);
+      if (!place) continue;
+      const { behind } = place;
+      if (behind) {
+        if (restsOnChecks(host.tasks.get(behind.taskId)?.delivery)) continue;
         found.set(change.taskId, {
           project: name,
           change,
@@ -399,10 +406,11 @@ function passedOver(
     since: line.formed,
     project: line.project,
     place: "line",
-    inLineSince: line.change.at,
-    ...(chain && behindKey
+    ...(line.change.admitted !== undefined ? { inLineSince: line.change.admitted } : {}),
+    ...(chain && behindId && behindKey
       ? {
           behind: {
+            taskId: behindId,
             key: behindKey,
             ...(chain.length > 1 ? { via: chain.slice(0, -1) } : {}),
             ...(behindStop ? { stop: behindStop } : {}),
@@ -535,7 +543,7 @@ function savedPlan(tasks: TaskService, record: TaskRecord): boolean {
   return plan?.status === "done" && plan.shape?.deliverable === "answer";
 }
 
-export function standingWork(host: StandingWorkHost, now: number): StandingWork {
+export function standingInventory(host: StandingWorkHost, now: number): StandingWork {
   const { tasks } = host;
   const found: Unmarked[] = [];
   const filedForLater = { under3Days: 0, days3To14: 0, over14Days: 0 };
@@ -587,16 +595,39 @@ export function standingWork(host: StandingWorkHost, now: number): StandingWork 
   marked.sort(
     (a, b) => Number(b.new) - Number(a.new) || a.since - b.since || a.key.localeCompare(b.key),
   );
-  const rows = marked.slice(0, STANDING_ROW_CAP);
-  return { rows, more: marked.length - rows.length, filedForLater, savedPlans };
+  return { rows: marked, more: 0, filedForLater, savedPlans };
 }
 
+export function standingWork(host: StandingWorkHost, now: number): StandingWork {
+  const list = standingInventory(host, now);
+  const rows = list.rows.slice(0, STANDING_ROW_CAP);
+  return { ...list, rows, more: list.rows.length - rows.length };
+}
+
+export type StandingAudit = {
+  openAsks: number;
+  groups: {
+    row?: StandingRow;
+    evidence: {
+      open_asks: string[];
+      work: string[];
+      blocks: string[];
+      signals: string[];
+      previous_inspection?: string;
+    };
+  }[];
+};
 /**
  * The list in the first mate's context format (TOON), each title as the
  * context serves it and each wait's reason between reader-data marks, with
  * the one reminder after them.
  */
-export function standingWorkText(tasks: TaskService, list: StandingWork, now: number): string {
+export function standingWorkText(
+  tasks: TaskService,
+  list: StandingWork,
+  now: number,
+  audit?: StandingAudit,
+): string {
   const iso = (at: number) => new Date(at).toISOString();
   const title = (task: { taskId: string; title: string }) =>
     servedTaskTitle({ id: task.taskId, title: task.title }, tasks.graph, "line");
@@ -631,7 +662,7 @@ export function standingWorkText(tasks: TaskService, list: StandingWork, now: nu
         return row.place === "line"
           ? {
               project: row.project,
-              in_line_since: iso(row.inLineSince),
+              ...(row.inLineSince !== undefined ? { in_line_since: iso(row.inLineSince) } : {}),
               ...(row.behind
                 ? {
                     waits_behind: row.behind.key,
@@ -669,7 +700,7 @@ export function standingWorkText(tasks: TaskService, list: StandingWork, now: nu
         };
     }
   };
-  const rows = list.rows.map((row) => ({
+  const detail = (row: StandingRow) => ({
     kind: row.kind,
     task: row.key,
     title: title(row),
@@ -677,10 +708,17 @@ export function standingWorkText(tasks: TaskService, list: StandingWork, now: nu
     waited: formatDurationShort(now - row.since),
     new: row.new,
     ...fields(row),
-  }));
+  });
+  const rows = audit
+    ? audit.groups.map((g) => ({ ...g.evidence, ...(g.row ? detail(g.row) : {}) }))
+    : list.rows.map(detail);
   const standing_work = {
-    // i18n-exempt: sent to the first mate in English; a heartbeat's History shows it as sent
-    note: `Waiting work: parked parts, waits nothing ends, holds over a day, waits on unstarted work, work idle over ${IDLE_ROW_MS / 3_600_000} hours that nothing runs or watches, approved changes a newer batch formed without (in its line, or out of it with the kept merge's stop and the red checks in the host's own reading), and tasks assigned to you that you have not closed, rows marked new first, then oldest first. A row is new when it joins the list and again at 1, 3 and 7 days, then every 7 days. Reading it grants no permission.`,
+    ...(audit ? { open_ask_count: audit.openAsks } : {}),
+    note: audit
+      ? // i18n-exempt: the audit prompt is served to the first mate in English
+        "Due handoffs grouped by cause. Open requests locate work but grant no authority. A previous inspection is not a receipt."
+      : // i18n-exempt: the standing inventory is served to the first mate in English
+        `Waiting work: parked parts, waits nothing ends, holds over a day, waits on unstarted work, work idle over ${IDLE_ROW_MS / 3_600_000} hours that nothing runs or watches, approved changes a newer batch formed without (in its line, or out of it with the kept merge's stop and the red checks in the host's own reading), and tasks assigned to you that you have not closed, rows marked new first, then oldest first. A row is new when it joins the list and again at 1, 3 and 7 days, then every 7 days. Reading it grants no permission.`,
     rows,
     ...(list.more > 0 ? { more: list.more } : {}),
     filed_for_later: {

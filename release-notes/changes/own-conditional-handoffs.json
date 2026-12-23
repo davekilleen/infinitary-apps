@@ -1,0 +1,14 @@
+{
+  "entries": [
+    {
+      "id": "own-conditional-handoffs",
+      "kind": "fix",
+      "area": "firstmate",
+      "title": "Agreed follow-up checks no longer wait for you to ask again",
+      "body": "When you agree to a check after a repair, the first mate looks for someone already responsible. If nobody owns it, the first mate arranges the check without starting the work that still needs its result. If the check needs more of your allowance, the first mate asks about that cost.",
+      "noPicture": "The first mate uses existing tasks and decisions; no screen or control changes.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

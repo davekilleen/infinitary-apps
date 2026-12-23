@@ -295,6 +295,11 @@ export type StartFacts =
        */
       kind: "nothing-merged";
       task: WakeKeyedTask;
+      /**
+       * Its moment: a tag-moment task with nothing merged never reaches a
+       * tag, so its start is refused and only a link or a drop moves it.
+       */
+      moment: "merge" | "tag";
       /** Each wait, with how it closed (its closed reason, or done). */
       waits: (WakeKeyedTask & { closed: string })[];
     }
@@ -582,11 +587,11 @@ export const START_WORDS: KindWords<StartFacts> = {
       ? // i18n-exempt: a wake served to the first mate's model
         `[fm-op] the captain pressed Start on task ${facts.task.id} ${facts.task.key} "${facts.task.title}", the saved build of plan ${facts.savedPlan.key} "${facts.savedPlan.title}", whose card declared parts. It shows Starting and waits for you. Their Start approves that plan as Approve and build would have: call ${seatTool("update_task")} start_plan on ${facts.savedPlan.key}, with changes for any words the captain sent when saving, and no start_now; start_plan files the plan's parts in place of ${facts.task.key}.`
       : facts.move === "start"
-        ? `[fm-op] the captain pressed Start on task ${facts.task.id} ${facts.task.key} "${facts.task.title}". It shows Starting and waits for you. Apply every standing direction that bears on it with ${seatTool("update_task")} (delivery, care, model, runs_on; merging only when the merge decision use is off), passing direction with each direction's id, then ${seatTool("update_task")} start_now.${automaticFollows(facts)} Never decline their Start; if no direction applies, just start_now.`
-        : `[fm-op] the captain queued task ${facts.task.id} ${facts.task.key} "${facts.task.title}". Apply every standing direction that bears on it with ${seatTool("update_task")} (delivery, care, model, runs_on; merging only when the merge decision use is off), passing direction with each direction's id.${automaticFollows(facts)} Do not start it: the host starts it when its wait ends.`,
+        ? `[fm-op] the captain pressed Start on task ${facts.task.id} ${facts.task.key} "${facts.task.title}". It shows Starting and waits for you. Apply every standing direction that bears on it with ${seatTool("update_task")} (delivery, care, model, runs_on; merging when the merge decision use is off, or while it is on only from a heard direction naming this task's kind, with direction_item), passing direction with each direction's id, then ${seatTool("update_task")} start_now.${automaticFollows(facts)} Never decline their Start; if no direction applies, just start_now.`
+        : `[fm-op] the captain queued task ${facts.task.id} ${facts.task.key} "${facts.task.title}". Apply every standing direction that bears on it with ${seatTool("update_task")} (delivery, care, model, runs_on; merging when the merge decision use is off, or while it is on only from a heard direction naming this task's kind, with direction_item), passing direction with each direction's id.${automaticFollows(facts)} Do not start it: the host starts it when its wait ends.`,
   "ready-start": (facts) =>
     // i18n-exempt: a wake served to the first mate's model
-    `[fm-op] queued task ${facts.task.id} ${facts.task.key} "${facts.task.title}" is ready to start for the first time. It shows Starting and waits for you. Apply every standing direction that bears on it with ${seatTool("update_task")} (delivery, care, model, runs_on; merging only when the merge decision use is off), passing direction with each direction's id, then ${seatTool("update_task")} start_now.${automaticFollows(facts)} ${facts.automaticReadsHours ? "Otherwise hold" : "Hold"} it only when a direction says when such work starts: ${seatTool("update_task")} start_policy on-request with that reason, or link it to the task it waits on. If no direction applies, just start_now; a turn that does neither starts it as it is.`,
+    `[fm-op] queued task ${facts.task.id} ${facts.task.key} "${facts.task.title}" is ready to start for the first time. It shows Starting and waits for you. Apply every standing direction that bears on it with ${seatTool("update_task")} (delivery, care, model, runs_on; merging when the merge decision use is off, or while it is on only from a heard direction naming this task's kind, with direction_item), passing direction with each direction's id, then ${seatTool("update_task")} start_now.${automaticFollows(facts)} ${facts.automaticReadsHours ? "Otherwise hold" : "Hold"} it only when a direction says when such work starts: ${seatTool("update_task")} start_policy on-request with that reason, or link it to the task it waits on. If no direction applies, just start_now; a turn that does neither starts it as it is.`,
   "firstmate-task-handed": (facts) =>
     // i18n-exempt: a wake served to the first mate's model
     `[fm-op] ${facts.by === "captain" ? `the captain pressed Start on task ${facts.task.id} ${facts.task.key} "${facts.task.title}", which is assigned to you` : `task ${facts.task.id} ${facts.task.key} "${facts.task.title}", assigned to you, is ready: nothing it waits for is still open`}. It is yours now and no crewmate starts on it. Its goal: ${facts.goal} ${seatWords(FIRSTMATE_TASK_CLOSE_WORDS)}`,
@@ -621,7 +626,7 @@ export const START_WORDS: KindWords<StartFacts> = {
   "nothing-merged": (facts) => {
     const waits = facts.waits.map((wait) => `${wait.key} "${wait.title}" (${wait.closed})`);
     // i18n-exempt: a wake served to the first mate's model
-    return `[fm-op] queued side-effect task ${facts.task.id} ${facts.task.key} "${facts.task.title}" stays unstarted: every task it waits on closed with nothing merged (${waits.join(", ")}), so nothing has shipped for its outside action to tell. Read its goal before asking the captain: it may already record their word on what the outside item hears.`;
+    return `[fm-op] queued side-effect task ${facts.task.id} ${facts.task.key} "${facts.task.title}" stays unstarted: every task it waits on closed with nothing merged (${waits.join(", ")}), so nothing has shipped for its outside action to tell. Read its goal and the person's standing directions first: they may already record the captain's word on what the outside item hears. When another task now carries the work it tells of, link it with ${seatTool("link_tasks")} blocks from that task to ${facts.task.key}, so it waits on that work. ${facts.moment === "tag" ? `Its moment is a tag, which work with nothing merged never reaches, so ${seatTool("update_task")} start_now is refused.` : `When its goal says the outside item hears anyway, start it with ${seatTool("update_task")} start_now.`} When nothing is left to tell, drop it with ${seatTool("update_task")} drop and a reason, with replaced_by naming the task that covers it when one does. Ask the captain on a card naming it in task_id only when neither its goal nor the directions say.`;
   },
   "tag-projects": (facts) => {
     const shares = facts.projects.map(
@@ -693,7 +698,7 @@ export const START_WORDS: KindWords<StartFacts> = {
  * since is new information.
  */
 export function nothingMergedWake(
-  record: Pick<TaskRecord, "id" | "key" | "title">,
+  record: Pick<TaskRecord, "id" | "key" | "title" | "shape">,
   waits: readonly Pick<TaskRecord, "id" | "key" | "title" | "closedReason">[],
 ): TypedWake & { once: string } {
   const keyed = (task: Pick<TaskRecord, "id" | "key" | "title">) => ({
@@ -705,6 +710,7 @@ export function nothingMergedWake(
     facts: {
       kind: "nothing-merged",
       task: keyed(record),
+      moment: record.shape?.side_effect_moment === "tag" ? "tag" : "merge",
       waits: waits.map((wait) => ({ ...keyed(wait), closed: wait.closedReason ?? "done" })),
     },
     once: `nothing-merged:${waits

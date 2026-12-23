@@ -72,6 +72,13 @@ export type JournalEntry =
        * predates it reads a use with no approval.
        */
       forTask?: true;
+      /**
+       * Every secret it names is set to Always allowed (docs/secrets.md,
+       * "Always allowed"), so the setting allowed it: Use history says so
+       * beside its approval. It rides the request, as `forTask` does, so a
+       * build that predates it reads a saved decision.
+       */
+      bySetting?: true;
     }
   | { kind: "approved"; request: string; method: ApprovalMethod; device?: string }
   /** Written and synced before the recipient starts; the effect may follow. */
@@ -123,6 +130,8 @@ export type HistoryItem = {
   brought?: string;
   /** The captain copied the value in Settings (docs/secrets.md, "Copying a value"). */
   copied?: true;
+  /** Every secret it named is set to Always allowed, which allowed it (docs/secrets.md, "Always allowed"). */
+  bySetting?: true;
   device?: string;
   reconciled?: true;
   recoveredFrom?: string;
@@ -467,6 +476,7 @@ export class UseJournal {
           ...(entry.brought ? { brought: entry.brought } : {}),
           ...(entry.copied ? { copied: true as const } : {}),
           ...(entry.forTask ? { forTask: true as const } : {}),
+          ...(entry.bySetting ? { bySetting: true as const } : {}),
         });
         continue;
       }

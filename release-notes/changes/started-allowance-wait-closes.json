@@ -1,0 +1,15 @@
+{
+  "entries": [
+    {
+      "id": "started-allowance-wait-closes",
+      "kind": "fix",
+      "area": "firstmate",
+      "title": "Your first mate closes finished work that still shows an allowance wait",
+      "body": "Your first mate can now close a started task that still shows a wait for a model's allowance once its work is done. Before, it was told the task's crewmate would go on by itself when the allowance came back, which never happens for started work, so the task stayed open until you said to close it.",
+      "noPicture": "No screen changes: one fewer question about waiting work reaches you.",
+      "noDocsSite": "The docs site does not describe how your first mate closes tasks; this fix changes when it may close one, not anything you do.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

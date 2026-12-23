@@ -323,6 +323,23 @@ fun PhoneWorkspace(
     LaunchedEffect(stageIds) { pastId?.let { if (it in stageIds) pastId = null } }
     val past = pastId?.let { id -> pastCards.firstOrNull { it.id == id } }
     val homeStage = past?.let(::listOf) ?: stage
+    // A call's voice runs its window moves on this window's stack (docs/live-voice.md, "From a phone").
+    val voiceMover = remember(session) { PhoneVoiceMover(session, scope) }
+    SideEffect {
+        voiceMover.stage = homeStage
+        voiceMover.front = { homeCard }
+        voiceMover.pagerKeys = pagerKeys
+        voiceMover.focus = focus
+        voiceMover.maximized = maximizedChoice
+        voiceMover.maximize = foldPrefs::maximize
+        voiceMover.home = { sheet = PhoneSheet.None; sceneRecord = null; tab = PhoneTab.Home }
+        voiceMover.openRecord = { id -> tab = PhoneTab.Tasks; rail = PhoneTab.Tasks; record = id; sceneRecord = null }
+    }
+    DisposableEffect(voiceMover) {
+        val mover = voiceMover.run
+        session.call.mover = mover
+        onDispose { if (session.call.mover === mover) session.call.mover = null }
+    }
     // A panel's pointing, from the captain's own tap in its page (docs/android.md, "Panels").
     panels.onDraft = { words ->
         draft.put(words)
@@ -570,6 +587,7 @@ fun PhoneWorkspace(
             }
             val panelShown = if (wide) !folded && !maximized else shown != PhoneTab.Home
             val sizeControl = if (wide && homeStage.isNotEmpty()) CardSizeControl(maximized) { foldPrefs.maximize(!maximized) } else null
+            SideEffect { voiceMover.sizeOffered = sizeControl != null }
             CompositionLocalProvider(LocalStylus provides stylus, LocalCrewGrouping provides phoneGrouping) {
             PhonePagesBox(room, choices, pages, keyboard, Modifier.weight(1f).fillMaxWidth()) {
                 if (panelShown) {

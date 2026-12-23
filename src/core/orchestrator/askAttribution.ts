@@ -2,6 +2,7 @@ import { formatRefusalList } from "@shared/refusalList";
 import { type TObject, Type } from "typebox";
 import type { BoundTool } from "../session/tools";
 import type { AskCapture } from "./askCapture";
+import { type HeldRead, unnamedAuthority } from "./turnSources";
 
 // These actions reach AskCapture.attach, including operation/card filing.
 export const ATTRIBUTING_TOOLS: ReadonlySet<string> = new Set([
@@ -124,16 +125,79 @@ function steerBesideSourceRefusal(askIds: readonly string[], sources: readonly s
   return `This turn holds ${messages} mid-turn beside another source: name the one this work answers, the message with ask_id (or "" if unrelated) or the source with origin${sourceList}.`;
 }
 
-function unknownOriginRefusal(named: unknown, sources: readonly string[]): string {
+/** The captain's messages the running turn holds, and the other sources it read, as the host holds them. */
+export type HeldSources = { messages: readonly string[]; reads: readonly HeldRead[] };
+
+const NONE_HELD: HeldSources = { messages: [], reads: [] };
+
+// i18n-exempt: a refusal part served to the first mate, never shown to a person
+const READ_REST = "read the turn's inbox wakes for the rest";
+
+/**
+ * An `origin` the turn cannot name. The refusal names every source the turn
+ * holds and offers only calls the host then lets through (docs/principles.md,
+ * "A refusal carries what passes"): each name `origin` takes, each message
+ * the turn holds by `ask_id`, and `ask_id ""` or `origin` left out where the
+ * checks after this one take it. A wake no origin names is listed as one, so
+ * a turn that read wakes never reads as having read none (#2108).
+ */
+function unknownOriginRefusal(
+  named: unknown,
+  held: HeldSources,
+  capture: AskCapture,
+  filing: boolean,
+): string {
   const given = typeof named === "string" ? `"${named}"` : String(named);
-  if (sources.length === 0) {
-    // i18n-exempt: a refusal served to the first mate, never shown to a person
-    return `origin ${given} names no automation run, card choice or crewmate report this turn has read; this turn read none. Name the captain's message with ask_id, or omit origin.`;
+  const origins = [...new Set([...capture.readSourceNames(), ...capture.toldChoiceNames()])];
+  const unnamed = [
+    ...new Set(held.reads.filter((read) => !read.turnOrigin?.refs.length).map((read) => read.name)),
+  ];
+  const { messages } = held;
+  // Filing among several runs, or a run beside another source, keeps a run
+  // only when the call names one, so neither ask_id "" nor leaving origin
+  // out passes there (severalRunsRefusal, unnamedRunRefusal).
+  const namesRun =
+    filing && (capture.severalRuns().length > 0 || capture.unnamedRunSources().length > 0);
+  const calls: string[] = [];
+  if (origins.length > 0)
+    calls.push(
+      // i18n-exempt: a refusal part served to the first mate, never shown to a person
+      `origin set to ${origins.length > 1 ? "one of " : ""}${formatRefusalList(origins, READ_REST)}`,
+    );
+  if (messages.length > 0)
+    calls.push(
+      // i18n-exempt: a refusal part served to the first mate, never shown to a person
+      `ask_id set to ${messages.length > 1 ? "one of " : ""}${messages.join(", ")} for the captain's message`,
+    );
+  // With no message held, leaving origin out takes what the turn's sources
+  // agree on, and ask_id "" takes the least they give where they disagree
+  // (unnamedAuthority, leastAuthority); beside a message, only ask_id ""
+  // leaves the message out. A filing that leaves origin out takes the
+  // turn's latest message, even one it does not hold, and is refused beside
+  // a run (messageBesideRunRefusal).
+  if (!namesRun) {
+    const omits =
+      messages.length === 0 &&
+      !(filing && capture.current() && capture.runNames().length > 0) &&
+      !("refused" in unnamedAuthority(held.reads));
+    calls.push(
+      omits
+        ? // i18n-exempt: a refusal part served to the first mate, never shown to a person
+          "origin left out"
+        : // i18n-exempt: a refusal part served to the first mate, never shown to a person
+          `ask_id "" for work that answers none of the captain's messages`,
+    );
   }
+  const readNone = messages.length === 0 && held.reads.length === 0 && origins.length === 0;
+  const holds =
+    unnamed.length > 0
+      ? // i18n-exempt: a refusal part served to the first mate, never shown to a person
+        ` This turn holds ${formatRefusalList(unnamed, READ_REST)}.`
+      : "";
+  const last = calls.pop();
+  const ways = calls.length > 0 ? `${calls.join("; ")}; or ${last}` : last;
   // i18n-exempt: a refusal served to the first mate, never shown to a person
-  const listed = formatRefusalList(sources, "read the turn's inbox wakes for the rest");
-  // i18n-exempt: a refusal served to the first mate, never shown to a person
-  return `origin ${given} names no automation run, card choice or crewmate report this turn has read. This turn read ${listed}; pass one of those as origin, or name the captain's message with ask_id.`;
+  return `origin ${given} names no automation run, card choice or crewmate report this turn has read${readNone ? "; this turn read none" : ""}.${holds} Call again with ${ways}.`;
 }
 
 // Work keeps one source: a message makes it the captain's, a run its rule's,
@@ -183,6 +247,7 @@ export function withAskAttribution<Tool extends BoundTool>(
   nameRefusal: (askId: string) => string | undefined = () => UNREAD,
   unreadSteers: () => readonly string[] = () => [],
   besideSources: () => string | undefined = () => undefined,
+  held: () => HeldSources = () => NONE_HELD,
 ): AttributedTool<Tool> {
   const parameters = {
     ...tool.parameters,
@@ -253,10 +318,7 @@ export function withAskAttribution<Tool extends BoundTool>(
       }
       const runs = answered || !filing ? [] : capture.severalRuns();
       if (runs.length > 0) throw new Error(severalRunsRefusal(capture.runNames()));
-      if (!answered)
-        throw new Error(
-          unknownOriginRefusal(named, [...capture.readSourceNames(), ...capture.toldChoiceNames()]),
-        );
+      if (!answered) throw new Error(unknownOriginRefusal(named, held(), capture, filing));
       return capture.withAsk(askId, () => tool.run(input, signal), answered, declares, also);
     },
   } as unknown as AttributedTool<Tool>;

@@ -55,7 +55,7 @@ export type AccountSwitchDeps = {
 export type SwitchMove = [
   taskId: string,
   accountId: string,
-  ranOut?: { fromLabel?: string; queueIfBusy?: boolean },
+  ranOut?: { fromLabel?: string; queueIfBusy?: boolean; disconnect?: true },
 ];
 
 /**
@@ -98,6 +98,7 @@ export async function switchTaskAccount(
       runtime.turn.queueAccountSwitch({
         providerId: routed.model.provider,
         fallbackAccountId: accountId,
+        ...(ranOut.disconnect ? { disconnect: true as const } : {}),
       });
       return { ok: true, said: said("crewmateSwitchAfterTurn", { task }) };
     }
@@ -177,16 +178,18 @@ export async function switchTaskAccount(
     }
     const oneActive = isOneActiveProvider(targetModel.provider);
     const line = saidLine(
-      ranOut?.fromLabel
-        ? said("crewmateClaudeRanOutMoved", { from: ranOut.fromLabel, account: label })
-        : oneActive
-          ? said("crewmateAccountSwitchedNewConversation", { account: label })
-          : said("crewmateClaudeSwitched", { account: label }),
+      ranOut?.disconnect
+        ? said("crewmateSwitchDone", { task, account: label })
+        : ranOut?.fromLabel
+          ? said("crewmateClaudeRanOutMoved", { from: ranOut.fromLabel, account: label })
+          : oneActive
+            ? said("crewmateAccountSwitchedNewConversation", { account: label })
+            : said("crewmateClaudeSwitched", { account: label }),
     );
     options.tasks.placement.recordMove(taskId, {
       model: targetModel,
       accountId: there ? null : accountId,
-      actor: ranOut?.fromLabel ? "host" : "captain",
+      actor: ranOut?.disconnect || ranOut?.fromLabel ? "host" : "captain",
       text: line.text,
       data: {
         moved: { from: record.model, to: offeringKey(targetModel), accountId },
@@ -229,7 +232,7 @@ export function runQueuedTaskAccountSwitch(
     CrewSupervisorOptions,
     "tasks" | "router" | "machines" | "accounts" | "broadcastEvent"
   >,
-  switchAccount: (taskId: string, accountId: string) => ReturnType<typeof switchTaskAccount>,
+  switchAccount: (...move: SwitchMove) => ReturnType<typeof switchTaskAccount>,
   task: TaskRuntime,
   onFallback: () => void,
 ): boolean {
@@ -260,7 +263,10 @@ export function runQueuedTaskAccountSwitch(
     onFallback();
     return true;
   }
-  void switchAccount(taskId, target)
+  const move: SwitchMove = queued.disconnect
+    ? [taskId, target, { disconnect: true }]
+    : [taskId, target];
+  void switchAccount(...move)
     .then((answer) => {
       if (!answer.ok) {
         options.broadcastEvent({

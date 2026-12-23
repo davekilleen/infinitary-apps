@@ -17,8 +17,95 @@
   "taskBrowserStoppedIdle": "stopped after 30 minutes unused",
   "taskBrowserStoppedQuit": "stopped when Infinitary quit",
   "taskBrowserStoppedTaskClosed": "stopped when the task closed",
+  "taskChecksAllowedToFail": "allowed to fail",
+  "taskChecksAllowedToFailCount": {
+    "plural": "count",
+    "one": "{count} allowed to fail",
+    "other": "{count} allowed to fail"
+  },
+  "taskChecksCancelled": "cancelled",
+  "taskChecksCancelledCount": {
+    "plural": "count",
+    "one": "{count} cancelled",
+    "other": "{count} cancelled"
+  },
+  "taskChecksDidNotStart": "did not start",
+  "taskChecksDidNotStartCount": {
+    "plural": "count",
+    "one": "{count} did not start",
+    "other": "{count} did not start"
+  },
+  "taskChecksError": "error",
+  "taskChecksErrorCount": {
+    "plural": "count",
+    "one": "{count} error",
+    "other": "{count} error"
+  },
+  "taskChecksFailed": "failed",
+  "taskChecksFailedCount": {
+    "plural": "count",
+    "one": "{count} failed",
+    "other": "{count} failed"
+  },
+  "taskChecksIncomplete": "reading incomplete",
+  "taskChecksNeedsDecision": "needs a decision",
+  "taskChecksNeedsDecisionCount": {
+    "plural": "count",
+    "one": "{count} needs a decision",
+    "other": "{count} needs a decision"
+  },
+  "taskChecksNeutral": "neutral",
+  "taskChecksNeutralCount": {
+    "plural": "count",
+    "one": "{count} neutral",
+    "other": "{count} neutral"
+  },
+  "taskChecksNone": "no checks",
+  "taskChecksNoneReported": "none reported",
+  "taskChecksOutOfDate": "out of date",
+  "taskChecksOutOfDateCount": {
+    "plural": "count",
+    "one": "{count} out of date",
+    "other": "{count} out of date"
+  },
+  "taskChecksPassed": "passed",
+  "taskChecksPassedCount": {
+    "plural": "count",
+    "one": "{count} passed",
+    "other": "{count} passed"
+  },
   "taskChecksRequiredNotReported": "required, not reported",
+  "taskChecksRequiredNotReportedCount": {
+    "plural": "count",
+    "one": "{count} required, not reported",
+    "other": "{count} required, not reported"
+  },
+  "taskChecksRunning": "running",
+  "taskChecksRunningCount": {
+    "plural": "count",
+    "one": "{count} running",
+    "other": "{count} running"
+  },
+  "taskChecksSkipped": "skipped",
+  "taskChecksSkippedCount": {
+    "plural": "count",
+    "one": "{count} skipped",
+    "other": "{count} skipped"
+  },
+  "taskChecksTimedOut": "timed out",
+  "taskChecksTimedOutCount": {
+    "plural": "count",
+    "one": "{count} timed out",
+    "other": "{count} timed out"
+  },
+  "taskChecksUnreadable": "cannot read all checks: {problem}",
   "taskChecksWaitingForBatch": "waiting for its batch",
+  "taskChecksWaitingToStart": "waiting to be started",
+  "taskChecksWaitingToStartCount": {
+    "plural": "count",
+    "one": "{count} waiting to be started",
+    "other": "{count} waiting to be started"
+  },
   "taskFilesListen": "Listen",
   "taskFilesNone": "No card of this task holds a file, picture, recording or sound clip yet.",
   "taskFilesOpenPicture": "Open picture: {alt}",
@@ -86,7 +173,9 @@
   "taskPostureReview": "Waiting for review from {who}",
   "taskPostureReviewUnnamed": "Waiting for a required review",
   "taskPostureWaitingFor": "Waiting for {who}",
+  "taskQueueWaitCouldNotStartAlso": "Could not start. {reason} Also: {wait}",
   "taskQueueWaitCouldNotStartRetries": "Could not start. {reason} It starts again by itself once a subscription there has room.",
+  "taskQueueWaitCouldNotStartRetriesAlso": "Could not start. {reason} It starts again by itself once a subscription there has room. Also: {wait}",
   "taskQueueWaitEvent": "Waiting for {event}",
   "taskQueueWaitFilingUnread": "Your first mate has not looked at it yet",
   "taskQueueWaitFilingYours": "Waits for your Start",

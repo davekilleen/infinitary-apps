@@ -29,8 +29,10 @@ import { focusOn, pressKey, runFromSearch } from "./windowKeys";
 /**
  * Lean model lists (captain, 2026-09-23; docs/model-lists.md), end to end
  * against the app's real runtime read of a Claude account's catalog - the
- * stand-in client answers the SDK's model list with the current four
- * models and nine older generations, plus what each test adds.
+ * stand-in client answers the SDK's model list as the installed client
+ * does: each family's newest generation, the Opus 5.5 and Sonnet 5.5
+ * starters held back behind them, and eight older generations, plus what
+ * each test adds.
  *
  * The two rules under test are the captain's: nothing waits on a read, and
  * a failed read falls back to the shipped catalog silently. And the lean
@@ -56,26 +58,28 @@ const MEDIUM_STARTER = claudeStarter("medium");
 
 type Row = { value: string; displayName: string };
 
-// The approved Fable 5.2 update follows the installed 2.1.321 client's listing.
+// The installed Claude Code 2.1.356 client's listing, each alias row by the
+// id it resolves to (the stand-in answers ids only).
 const CLAUDE_CURRENT: Row[] = [
+  { value: "claude-opus-5-6", displayName: "Opus 5.6" },
   { value: "claude-fable-5-2", displayName: "Fable 5.2" },
-  { value: "claude-fable-5-1", displayName: "Fable 5.1" },
+  { value: "claude-sonnet-5-6", displayName: "Sonnet 5.6" },
+  { value: "claude-haiku-5-5", displayName: "Haiku 5.5" },
   { value: "claude-opus-5-5", displayName: "Opus 5.5" },
   { value: "claude-sonnet-5-5", displayName: "Sonnet 5.5" },
-  { value: "claude-haiku-5-5", displayName: "Haiku 5.5" },
+  { value: "claude-fable-5-1", displayName: "Fable 5.1" },
   { value: "claude-haiku-4-5", displayName: "Haiku 4.5" },
+  { value: "claude-sonnet-5", displayName: "Sonnet 5" },
   { value: "claude-opus-5", displayName: "Opus 5" },
   { value: "claude-fable-5", displayName: "Fable 5" },
   { value: "claude-opus-4-8", displayName: "Opus 4.8" },
   { value: "claude-opus-4-7", displayName: "Opus 4.7" },
   { value: "claude-opus-4-6", displayName: "Opus 4.6" },
-  { value: "claude-sonnet-5", displayName: "Sonnet 5" },
-  { value: "claude-sonnet-4-6", displayName: "Sonnet 4.6" },
 ];
 
 /** A future generation that the shipped list has not named yet. */
-const WITH_SONNET_5_6: Row[] = [
-  { value: "claude-sonnet-5-6", displayName: "Sonnet 5.6" },
+const WITH_SONNET_5_7: Row[] = [
+  { value: "claude-sonnet-5-7", displayName: "Sonnet 5.7" },
   ...CLAUDE_CURRENT,
 ];
 
@@ -179,13 +183,13 @@ test("a Claude account read at runtime: the newest generations, a kept model tha
   seedClaudeAccount(userDataDir);
 
   await test.step("lists each family's newest generation, says so once, and leaves the rest by name", async () => {
-    writeClaudeModelListing(listing, WITH_SONNET_5_6);
+    writeClaudeModelListing(listing, WITH_SONNET_5_7);
     const app = await claudeLaunch(userDataDir, { listModelsFile: listing });
     try {
       await expectClaudeConnected(app.page, CLAUDE_ACCOUNT);
       // One line for the new generation once the read lands, and none for
-      // the nine older ones.
-      await expect(feedLine(app.page, modelAddedNote(CLAUDE, "claude-sonnet-5-6", []))).toBeVisible(
+      // the older ones.
+      await expect(feedLine(app.page, modelAddedNote(CLAUDE, "claude-sonnet-5-7", []))).toBeVisible(
         { timeout: 25_000 },
       );
       await expect(feedLine(app.page, holding(modelAddedLead(CLAUDE)))).toHaveCount(1);
@@ -194,12 +198,16 @@ test("a Claude account read at runtime: the newest generations, a kept model tha
       await expect(
         models
           .locator('[data-slot-group="off"]')
-          .getByRole("button", { name: "Claude Sonnet 5.6", exact: true }),
+          .getByRole("button", { name: "Claude Sonnet 5.7", exact: true }),
       ).toBeVisible({ timeout: 25_000 });
-      // Five rows for fourteen served ids: each family's newest, plus the
-      // Sonnet 5.5 starter it has not replaced yet.
+      // Six rows for fifteen served ids: each family's newest and the two
+      // held-back starters. Sonnet 5.6, no longer Sonnet's newest, is by
+      // name only.
       expect(await claudeRows(app.page)).toEqual(
-        [...SHIPPED_ROWS, rowKey("claude-sonnet-5-6")].sort(),
+        [
+          ...SHIPPED_ROWS.filter((key) => key !== rowKey("claude-sonnet-5-6")),
+          rowKey("claude-sonnet-5-7"),
+        ].sort(),
       );
 
       // An older generation is reachable by name from a slot's picker, and
@@ -226,7 +234,7 @@ test("a Claude account read at runtime: the newest generations, a kept model tha
     // Claude drops Opus 4.8 between launches; the person had kept it in low.
     writeClaudeModelListing(
       listing,
-      WITH_SONNET_5_6.filter((row) => row.value !== "claude-opus-4-8"),
+      WITH_SONNET_5_7.filter((row) => row.value !== "claude-opus-4-8"),
     );
     const app = await claudeLaunch(userDataDir, { listModelsFile: listing });
     try {
@@ -247,7 +255,7 @@ test("a Claude account read at runtime: the newest generations, a kept model tha
     const app = await claudeLaunch(userDataDir, { listModelsFile: listing });
     try {
       await expectClaudeConnected(app.page, CLAUDE_ACCOUNT);
-      // A failure is not evidence a model left: no line about Sonnet 5.6,
+      // A failure is not evidence a model left: no line about Sonnet 5.7,
       // once the read has failed. The app logs the failed read before the
       // models and their news follow it (`ServedModels`, as
       // quota-live-sensor.spec.ts waits); a line the core sent then reached
@@ -266,14 +274,14 @@ test("a Claude account read at runtime: the newest generations, a kept model tha
         feedLine(app.page, modelGoneNote(CLAUDE, "claude-opus-4-8", ["low"])),
       ).toBeVisible();
       await expect(
-        feedLine(app.page, holding(`${modelGoneLead(CLAUDE)}claude-sonnet-5-6`)),
+        feedLine(app.page, holding(`${modelGoneLead(CLAUDE)}claude-sonnet-5-7`)),
       ).toHaveCount(0);
 
       const models = await openModels(app.page);
-      // Shipped: Sonnet 5.6 is not in it, so its row goes; the current
-      // four serve on.
+      // Shipped: Sonnet 5.7 is not in it, so its row goes; the shipped
+      // rows serve on.
       await expect(
-        models.getByRole("button", { name: "Claude Sonnet 5.6", exact: true }),
+        models.getByRole("button", { name: "Claude Sonnet 5.7", exact: true }),
       ).toHaveCount(0, { timeout: 25_000 });
       await expect(
         models
@@ -338,7 +346,7 @@ test("opening Settings reads a list again: a model the account gained since show
     await expect.poll(readCount, { timeout: 25_000 }).toBeGreaterThanOrEqual(1);
     const first = readCount();
     // The account gains a model after its last read, with the app open.
-    writeClaudeModelListing(listing, WITH_SONNET_5_6);
+    writeClaudeModelListing(listing, WITH_SONNET_5_7);
 
     // The person comes back to Settings later: the opening reads the list.
     // Leaving the Intelligence tab and coming back mounts it again.
@@ -355,9 +363,9 @@ test("opening Settings reads a list again: a model the account gained since show
     const picker = low.getByRole("group", { name: `Add a model to ${levelList(["low"])}` });
     await picker
       .getByRole("textbox", { name: `Find a model to add to ${levelList(["low"])}` })
-      .fill("sonnet 5.6");
+      .fill("sonnet 5.7");
     await expect(
-      picker.getByRole("button", { name: `Add Claude Sonnet 5.6 to ${levelList(["low"])}` }),
+      picker.getByRole("button", { name: `Add Claude Sonnet 5.7 to ${levelList(["low"])}` }),
     ).toBeVisible({ timeout: 25_000 });
     await regionShot(low, test.info().outputPath("evidence", "settings-open-gained-model.png"));
 
@@ -389,7 +397,7 @@ test("Check for new models reads an account's list now, from its row's menu or c
     await expect.poll(readCount, { timeout: 25_000 }).toBeGreaterThanOrEqual(1);
     // The account gains a model just after Settings opened, inside the ten
     // minutes that keep Settings from reading it again.
-    writeClaudeModelListing(listing, WITH_SONNET_5_6);
+    writeClaudeModelListing(listing, WITH_SONNET_5_7);
     const before = readCount();
 
     const row = app.page.locator(`[data-account-row="${CLAUDE_ACCOUNT}"]`);
@@ -414,9 +422,9 @@ test("Check for new models reads an account's list now, from its row's menu or c
     const picker = low.getByRole("group", { name: `Add a model to ${levelList(["low"])}` });
     await picker
       .getByRole("textbox", { name: `Find a model to add to ${levelList(["low"])}` })
-      .fill("sonnet 5.6");
+      .fill("sonnet 5.7");
     await expect(
-      picker.getByRole("button", { name: `Add Claude Sonnet 5.6 to ${levelList(["low"])}` }),
+      picker.getByRole("button", { name: `Add Claude Sonnet 5.7 to ${levelList(["low"])}` }),
     ).toBeVisible({ timeout: 25_000 });
 
     // From command search, wherever the person is: every such row checks.

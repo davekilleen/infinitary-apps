@@ -53,7 +53,11 @@ import {
   cleanRenewalText,
   refreshLineCollector,
 } from "./claudeRenewalRecord";
-import { runExclusiveStoreTask, tryExclusiveStoreTask } from "./claudeStoreLease";
+import {
+  mirrorBeforeLogout,
+  runExclusiveStoreTask,
+  tryExclusiveStoreTask,
+} from "./claudeStoreLease";
 import { OWN_FOLDER_PREFIX } from "./claudeTranscript";
 import { askClaudeUsage, renewalStepEnd } from "./claudeUsageRead";
 
@@ -803,6 +807,7 @@ export class ClaudeAuthBackend implements AccountBackend {
    */
   async logout(account: AccountRef): Promise<LogoutOutcome> {
     const own = readOwnFolder(account.dir);
+    if (own) await mirrorBeforeLogout(own);
     const made = await this.signOutMadeLogin(join(account.dir, MADE_LOGIN_FILE));
     clearKeychainLock(this.configDir());
     clearClaudeCredentialCache(this.configDir());

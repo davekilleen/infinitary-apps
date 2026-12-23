@@ -5,6 +5,7 @@
     "plural": "count",
     "other": "{project} のタスク{count}件は、プルリクエストを作らずにローカルで作業するようになりました。"
   },
+  "projectsForgeAccountUpdate": "コードのホストで複数あるアカウントの 1 つを使うプロジェクトで作業する前に、{name} を更新する必要があります。",
   "projectsHost": "プロジェクトのホスト",
   "projectsMoveAfterNew": "単独のプロジェクト（{key}）",
   "projectsMoveAfterRevive": "再び単独のプロジェクト（{key}）",

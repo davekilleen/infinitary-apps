@@ -39,7 +39,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -404,7 +403,7 @@ private fun NoteLink(label: String, enabled: Boolean, tag: String, onClick: () -
 private fun Modifier.noteBar(color: androidx.compose.ui.graphics.Color): Modifier = drawBehind {
     val width = 2.dp.toPx()
     val x = if (layoutDirection == androidx.compose.ui.unit.LayoutDirection.Rtl) size.width - width else 0f
-    drawRoundRect(color, topLeft = androidx.compose.ui.geometry.Offset(x, 0f), size = Size(width, size.height), cornerRadius = CornerRadius(1.dp.toPx()))
+    drawRect(color, topLeft = androidx.compose.ui.geometry.Offset(x, 0f), size = Size(width, size.height))
 }
 
 /** How long the keyboard's slide takes to settle before the comment is brought back into view. */

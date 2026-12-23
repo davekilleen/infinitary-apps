@@ -158,6 +158,8 @@ export type IdleFacts =
        * waited on closed done: that work, the reason a start may cite.
        */
       cleared?: NamedTask;
+      /** Work it waited on that closed without finishing, so that wait never ends. */
+      dropped?: NamedTask[];
     }
   | {
       /**
@@ -322,10 +324,18 @@ export type NextMoveBegun =
 /**
  * A change its crew stopped (#357): the first mate starts it only on the
  * captain's words or on the reason that cleared, and the host keeps every
- * review handoff until that start.
+ * review handoff until that start. The stop's owner (INF-15889's plan, part
+ * wait-owner) leads the moves, so a wait another task, the first mate or
+ * someone outside ends is settled without the captain.
  */
 function crewStopWake(
-  facts: { key: string; task: WakeTask; standingMs: number; cleared?: NamedTask },
+  facts: {
+    key: string;
+    task: WakeTask;
+    standingMs: number;
+    cleared?: NamedTask;
+    dropped?: NamedTask[];
+  },
   stop: CrewStop,
 ) {
   // i18n-exempt: served to the first mate's model, never shown to a person
@@ -334,13 +344,70 @@ function crewStopWake(
   const cleared = facts.cleared
     ? ` The last work it waited on closed done: ${facts.cleared.key} "${facts.cleared.title}". If that is what it waits until, start it with ${seatTool("update_task")} start_now and reason naming that close.`
     : "";
-  return `[fm-op] task ${facts.key} "${facts.task.title}" was stopped by ${who} ${formatDurationShort(facts.standingMs)} ago and waits in the backlog: ${stop.why}.${cleared} ${crewStopRule(stop)}; otherwise put the stop to the captain on a card naming it in task_id, and when they say to keep it waiting, record that with ${seatTool("update_task")} captain_stop true; or drop it with ${seatTool("update_task")} drop and a reason if it is no longer needed. ${CAPTAIN_WAIT_WORDS} You are told this once: if it still stands after this turn, the app shows the captain one card about it.`;
+  return `[fm-op] task ${facts.key} "${facts.task.title}" was stopped by ${who} ${formatDurationShort(facts.standingMs)} ago and waits in the backlog: ${stop.why}.${cleared}${droppedWaitWords(facts.key, facts.dropped)} ${crewStopRule(stop)}. ${stopOwnerWords(facts.key, stop)} ${CAPTAIN_WAIT_WORDS} You are told this once: if it still stands after this turn, the app shows the captain one card about it.`;
 }
 
 /** What a crew stop holds and the only starts it takes, for each wake that meets one. */
 function crewStopRule(stop: CrewStop): string {
   // i18n-exempt: served to the first mate's model, never shown to a person
   return `It waits until ${stop.until}. While it waits nothing returns to review and no review handoff reaches it. Start it with ${seatTool("update_task")} start_now only on the captain's words to start it (from naming where they are, or this turn's) or once what it waits for has cleared (reason naming what cleared)`;
+}
+
+/**
+ * Who the stop said ends its wait, and the moves the tools take for started
+ * work in the backlog: a link, a start naming what cleared, a close, and
+ * the captain's part last, only for a wait the captain owns. A stop saved
+ * before owners were typed names none, so every move is listed.
+ */
+function stopOwnerWords(key: string, stop: CrewStop): string {
+  // i18n-exempt: served to the first mate's model, never shown to a person
+  const lead =
+    stop.owner === "task"
+      ? "Its stop said other work ends the wait, and that work closed."
+      : stop.owner === "firstmate"
+        ? "Its stop said you end the wait: do what it waits until, then start it with reason naming what you did."
+        : stop.owner === "outside"
+          ? "Its stop said someone outside the captain and crew ends the wait: once that has happened, start it with reason naming it."
+          : stop.owner === "captain"
+            ? "Its stop said the captain ends the wait."
+            : "Its stop names no owner, so read its why and until for who ends the wait.";
+  // i18n-exempt: served to the first mate's model, never shown to a person
+  const kept = `, and when they say to keep it waiting, record that with ${seatTool("update_task")} captain_stop true`;
+  return `${lead} ${backlogMoves(key, stop.owner === "captain" ? "owns" : "may-own", kept)}`;
+}
+
+/**
+ * The moves the tools take for started work waiting in the backlog. A drop
+ * is refused there (`Intake.dropTask`), so its close is settle_task's.
+ */
+function backlogMoves(key: string, captain: "owns" | "may-own" = "may-own", kept = ""): string {
+  // i18n-exempt: served to the first mate's model, never shown to a person
+  const link = `When another task's close ends the wait, link it with ${seatTool("link_tasks")} blocks from that task to ${key}: nothing asks about it while that task is open.`;
+  // i18n-exempt: served to the first mate's model, never shown to a person
+  const close = `When it is no longer needed, close it with ${seatTool("settle_task")} done why carried_on and carried_by naming the task that carries its work, or discard when nothing worth keeping is unmerged.`;
+  // i18n-exempt: served to the first mate's model, never shown to a person
+  const ask = `${captain === "owns" ? "Put" : "Only when the captain owns the wait, put"} it to them on a card naming it in task_id${kept}.`;
+  return `${link} ${close} ${ask}`;
+}
+
+/** The moves the tools take for open work waiting on request. */
+function openMoves(): string {
+  // i18n-exempt: served to the first mate's model, never shown to a person
+  return `When another task's close ends the wait, queue it behind that task with ${seatTool("update_task")} start_policy when-ready and blocked_by naming that task: it starts once that task closes, and nothing asks about it meanwhile. When it is no longer needed, drop it with ${seatTool("update_task")} drop and a reason, with replaced_by naming the task that covers it when one does. Only when the captain owns the wait, put it to them on a card naming it in task_id.`;
+}
+
+/**
+ * Work it waited on that closed without finishing, so that wait can never
+ * end, and its start stays refused while that edge stands
+ * (`HostOps.backlogStartRefusal`): a new link leaves the dead edge, so only
+ * its removal or a replaced-by link, which moves the wait, frees the start.
+ */
+function droppedWaitWords(key: string, dropped: readonly NamedTask[] | undefined): string {
+  if (!dropped?.length) return "";
+  const named = dropped.map((task) => `${task.key} "${task.title}"`).join(", ");
+  const edges = dropped.map((task) => `blocks ${task.key} -> ${key}`).join(", ");
+  // i18n-exempt: served to the first mate's model, never shown to a person
+  return ` Work it waited on closed without finishing, so that wait never ends and its start is refused while the dead edge stands: ${named}. When another task carries that work, move the wait onto it with ${seatTool("link_tasks")} replaced-by from the closed task to that task; otherwise remove the dead edge (${edges}) with ${seatTool("link_tasks")} remove, or close it.`;
 }
 
 function begunWords(begun: Exclude<NextMoveBegun, { why: "filed" }>): string {
@@ -498,9 +565,11 @@ export const IDLE_WORDS: KindWords<IdleFacts> = {
   },
   "backlog-news": (facts) => {
     // i18n-exempt: served to the first mate's model, never shown to a person
+    const link = `If it waits on another task's close, link it with ${seatTool("link_tasks")} blocks from that task to ${facts.task.id}, so that close reaches you.`;
+    // i18n-exempt: served to the first mate's model, never shown to a person
     const next = facts.stop
-      ? `${facts.stop.by === "review" ? `Its review ${facts.stop.review ?? ""}` : "Its crewmate"} stopped it there: ${facts.stop.why}. ${crewStopRule(facts.stop)}; otherwise leave it parked.`
-      : `If the news means it can move, start it with ${seatTool("update_task")} start_now; otherwise leave it parked.`;
+      ? `${facts.stop.by === "review" ? `Its review ${facts.stop.review ?? ""}` : "Its crewmate"} stopped it there: ${facts.stop.why}. ${crewStopRule(facts.stop)}; otherwise leave it parked. ${link}`
+      : `If the news means it can move, start it with ${seatTool("update_task")} start_now; otherwise leave it parked. ${link}`;
     return `[fm-op] task ${facts.task.id} "${facts.task.title}" has waited in the backlog for ${formatDurationShort(facts.waitedMs)}, and news from the app reached it there; its crewmate hears it only once it starts again. ${next} You are told this once per stay in the backlog. The news: ${facts.news}`;
   },
   "next-move": (facts) => {
@@ -514,13 +583,14 @@ export const IDLE_WORDS: KindWords<IdleFacts> = {
       ? `has waited on request for ${formatDurationShort(facts.standingMs)} for a start nobody has given`
       : `went back to the backlog ${formatDurationShort(facts.standingMs)} ago and waits there for a start`;
     const start = open
-      ? `start it with ${seatTool("update_task")} start_now, or start_policy when-ready to start once nothing holds it`
+      ? `start it with ${seatTool("update_task")} start_now, or start_policy when-ready with blocked_by naming what it waits on ([] for nothing) to start once nothing holds it`
       : `start it with ${seatTool("update_task")} start_now`;
     // i18n-exempt: served to the first mate's model, never shown to a person
     const cleared = facts.cleared
       ? ` The last work it waited on closed done: ${facts.cleared.key} "${facts.cleared.title}"; start it with ${seatTool("update_task")} start_now and reason naming that close.`
       : "";
-    return `[fm-op] task ${facts.key} "${facts.task.title}" is begun work (${begunWords(facts.begun)}), and nothing will move it: it ${stands}, no card of it asks the captain anything, and no stop from the captain is recorded on it.${cleared} Begun work is always moving, waiting on the captain with a card up, or stopped by the captain. First read its history with ${seatTool("tasks")}: if the captain asked for it to wait, record that with ${seatTool("update_task")} captain_stop true and leave it. ${CAPTAIN_WAIT_WORDS} Otherwise give it a next move: ${start}; put what holds it to the captain on a card naming it in task_id or related; or drop it with ${seatTool("update_task")} drop and a reason if it is no longer needed. You are told this once: if it still stands after this turn, the app shows the captain one card about it.`;
+    const moves = open ? openMoves() : backlogMoves(facts.key);
+    return `[fm-op] task ${facts.key} "${facts.task.title}" is begun work (${begunWords(facts.begun)}), and nothing will move it: it ${stands}, no card of it asks the captain anything, and no stop from the captain is recorded on it.${cleared}${droppedWaitWords(facts.key, facts.dropped)} Begun work is always moving, waiting on the captain with a card up, or stopped by the captain. First read its history with ${seatTool("tasks")}: if the captain asked for it to wait, record that with ${seatTool("update_task")} captain_stop true and leave it. ${CAPTAIN_WAIT_WORDS} Otherwise give it a next move: ${start}. ${moves} You are told this once: if it still stands after this turn, the app shows the captain one card about it.`;
   },
   "idle-owed": (facts, wake) => {
     if (facts.held !== "captain-gate") return retiredCountHold(facts.task);

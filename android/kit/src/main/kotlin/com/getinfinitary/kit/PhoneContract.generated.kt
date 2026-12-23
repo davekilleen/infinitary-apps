@@ -46,6 +46,9 @@ object PhoneContract {
     const val connectionPort = 47623
     const val callsOffered = "calls-offered"
     const val liveVoiceSources = "live-voice-sources"
+    const val callVoiceMoves = "call-voice-moves"
+    const val callVoiceHeldPresses = "call-voice-held-presses"
+    const val callOutput = "call-output"
     const val callLive = "inf:call:live"
     const val callAudioInRate = 16000
     const val callAudioOutRate = 24000
@@ -85,6 +88,7 @@ object PhoneContract {
     const val welcomeTitle = "How we work"
     const val cardWordsMark = "data-inf-card-words"
     const val saidList = "[list]"
+    const val saidTally = "[tally]"
     const val placeOn = "placeOn"
 }
 
@@ -210,6 +214,8 @@ enum class PhoneRequest(val raw: String) {
     `callAudio`("inf:call:audio"),
     `callCard`("inf:call:card"),
     `callEnd`("inf:call:end"),
+    `callMoved`("inf:call:moved"),
+    `callOutput`("inf:call:output"),
     `crewGrouping`("inf:settings:crew-grouping:get"),
     `ownThemes`("inf:settings:own-themes:get"),
     `sentPicture`("inf:pictures:sent"),
@@ -232,13 +238,32 @@ enum class PhoneRequest(val raw: String) {
 
     val changes: Boolean
         get() = when (this) {
-            `converse`, `run`, `pin`, `steer`, `interrupt`, `secretEnroll`, `secretDecide`, `secretKeep`, `secretBring`, `signIn`, `signInReturn`, `signInCancel`, `integrationRemove`, `keepClient`, `integrationCheck`, `otherAccount`, `automationApply`, `automationState`, `automationPauseAll`, `automationSave`, `projectConfigure`, `runbookSet`, `runbookApply`, `homeUpdateInstall`, `homeUpdateLater`, `homeUpdateCheck`, `devicesPush`, `takeBack`, `callStart`, `callAudio`, `callCard`, `callEnd`, `viewAnswer`, `devicesAddedAddressAdd`, `report`, `cardLinkCreate`, `cardLinkUpdate`, `cardLinkEnd`, `cardLinkDecision`, `cardLinkRemove` -> true
+            `converse`, `run`, `pin`, `steer`, `interrupt`, `secretEnroll`, `secretDecide`, `secretKeep`, `secretBring`, `signIn`, `signInReturn`, `signInCancel`, `integrationRemove`, `keepClient`, `integrationCheck`, `otherAccount`, `automationApply`, `automationState`, `automationPauseAll`, `automationSave`, `projectConfigure`, `runbookSet`, `runbookApply`, `homeUpdateInstall`, `homeUpdateLater`, `homeUpdateCheck`, `devicesPush`, `takeBack`, `callStart`, `callAudio`, `callCard`, `callEnd`, `callMoved`, `callOutput`, `viewAnswer`, `devicesAddedAddressAdd`, `report`, `cardLinkCreate`, `cardLinkUpdate`, `cardLinkEnd`, `cardLinkDecision`, `cardLinkRemove` -> true
             else -> false
         }
 
     companion object {
         fun of(raw: String): PhoneRequest? = entries.firstOrNull { it.raw == raw }
     }
+}
+
+/** What the phone answers a call's voice when a move moves nothing, served to the voice and so in English (src/shared/voiceMoves.ts). */
+object PhoneVoiceMoveRefusal {
+    const val scrollsNoFurther = "The card scrolls no further that way"
+    const val nothingPutAside = "No card is put aside"
+    const val sayWhichCard = "Say which card to show"
+    fun noTitleMatches(words: String): String = "No card's title matches \"${words}\""
+    fun waitsOnItsAuthor(words: String): String = "\"${words}\" is off the stack, waiting on its author; it comes back once its author answers"
+    fun waitsForItsMerge(words: String): String = "\"${words}\" is off the stack, waiting for its change to merge; it comes back once the change merges"
+    fun notBroughtForward(words: String): String = "\"${words}\" could not be brought forward"
+    const val noCard = "No card is in front"
+    const val noOtherCard = "No other card is on the stack"
+    const val noNewCard = "No card is new"
+    const val fullSize = "This screen shows the card at its full size already"
+    const val noThread = "The card in front has no thread to turn to"
+    const val noTask = "The card in front belongs to no task, so it has no tabs"
+    const val noTab = "The card's task has no such tab on the phone"
+    const val noBrowserTab = "The phone has no Browser tab; the task's browser shows on the computer"
 }
 
 object PhoneLimits {

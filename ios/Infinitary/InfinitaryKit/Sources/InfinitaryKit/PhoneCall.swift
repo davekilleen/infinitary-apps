@@ -13,6 +13,11 @@ public enum PhoneCallLive: Sendable, Equatable {
     case heard(String), said(String)
     /// Requests the call started that have no result yet.
     case working(Int)
+    /// A move the voice made on the phone's cards, which the phone runs and answers (`call-voice-moves`).
+    case move(PhoneVoiceMove)
+    /// The button the voice got ready on a card, lit while it waits for the captain's yes; nil puts the light out
+    /// (`call-voice-held-presses`).
+    case armed(PhoneCallArmed?)
 
     /// The call it is about and what it says, or nil for a shape this phone does not know.
     public static func read(_ payload: PhoneJSON) -> (callID: String, live: PhoneCallLive)? {
@@ -36,10 +41,78 @@ public enum PhoneCallLive: Sendable, Equatable {
                 }
             }
         case "working": payload["open"].numeric.map { .working(Int($0)) }
+        case "move":
+            payload["moveId"].text.flatMap { id in
+                payload["move"].text.map { .move(PhoneVoiceMove(id: id, move: $0, card: payload["card"].text)) }
+            }
+        case "armed":
+            .armed(payload["cardId"].text.flatMap { card in payload["actionId"].text.map { PhoneCallArmed(card: card, action: $0) } })
         default: nil
         }
         return live.map { (id, $0) }
     }
+}
+
+/// A move a call's voice made on the phone's cards (docs/live-voice.md, "From a phone"): one of the window's card
+/// commands by its id, such as `cards.next`, and for `cards.go-to` the title words the captain said.
+public struct PhoneVoiceMove: Sendable, Equatable {
+    public let id: String
+    public let move: String
+    public let card: String?
+    public init(id: String, move: String, card: String? = nil) { self.id = id; self.move = move; self.card = card }
+}
+
+/// What the phone's run of a voice move came to: it ran, with the card in front once it had and, for a card it
+/// brought back from being put aside, `aside`; or it moved nothing, with its English words for why.
+public enum PhoneVoiceMoved: Sendable, Equatable {
+    case ran(card: String?, from: String? = nil)
+    case refused(String)
+
+    /// `inf:call:moved`'s shape (`callMovedSchema`, `src/shared/liveVoice.ts`).
+    var payload: [String: Any] {
+        switch self {
+        case .ran(let card, let from):
+            var ran: [String: Any] = ["ran": true, "cardId": card ?? NSNull()]
+            if let from { ran["from"] = from }
+            return ran
+        case .refused(let refusal): return ["ran": false, "refusal": String(refusal.prefix(300))]
+        }
+    }
+}
+
+/// The button a call's voice got ready on a card, which waits for the captain's yes to its read-back.
+public struct PhoneCallArmed: Sendable, Equatable {
+    public let card: String
+    public let action: String
+    public init(card: String, action: String) { self.card = card; self.action = action }
+}
+
+/// The title words a voice's Go to a card is matched by, as the window matches them (`goToCard`,
+/// `src/renderer/src/call/voiceMove.ts`).
+public enum PhoneVoiceMoves {
+    /// The card whose title holds most of the spoken words, each the start of a title word; the first wins a tie,
+    /// and none when no word is found.
+    public static func goTo(_ spoken: String, among cards: [(id: String, title: String)]) -> String? {
+        let said = words(spoken)
+        var best: (id: String, score: Int)?
+        for card in cards {
+            let title = words(card.title)
+            let score = said.filter { word in title.contains { $0.hasPrefix(word) } }.count
+            if score > (best?.score ?? 0) { best = (card.id, score) }
+        }
+        return best?.id
+    }
+
+    /// Lowercase runs of letters and digits of any script.
+    public static func words(_ text: String) -> [String] {
+        text.lowercased().split { !($0.isLetter || $0.isNumber) }.map(String.init)
+    }
+}
+
+/// Where the phone plays the first mate's voice on a call (`call-output`, `src/shared/liveVoice.ts`): its kind alone, never
+/// a device's name, which the home keeps in the call-start trace.
+public enum PhoneCallOutput: String, Sendable, CaseIterable {
+    case loudspeaker, earpiece, wired, bluetooth, other
 }
 
 /// The home's answer to a call's start.
@@ -63,6 +136,10 @@ struct PhoneCallsShown: Decodable, Sendable { let shown: Bool }
     func startCall(card: String?) async throws -> PhoneCallStarted
     func sendSpeech(_ callID: String, _ pcm: Data) async throws
     func showOnCall(_ callID: String, card: String?) async throws
+    /// Where the phone plays the voice now (`inf:call:output`); a home without `call-output` is told nothing.
+    func tellOutput(_ callID: String, _ output: PhoneCallOutput) async throws
+    /// What the phone's run of the voice's move came to (`inf:call:moved`).
+    func answerMove(_ callID: String, _ moveID: String, _ moved: PhoneVoiceMoved) async throws
     func endCall(_ callID: String) async throws
 }
 
@@ -71,8 +148,10 @@ struct PhoneCallsShown: Decodable, Sendable { let shown: Bool }
 @MainActor public protocol PhoneCallAudio: AnyObject {
     /// Asks once for the microphone; false while the phone keeps it shut.
     func allowed() async -> Bool
-    /// `hear` gets 16 kHz mono samples in order; `lost` runs when the phone takes the sound away, as a phone call does.
-    func start(hear: @escaping @MainActor ([Float]) -> Void, lost: @escaping @MainActor () -> Void) async throws
+    /// `hear` gets 16 kHz mono samples in order; `lost` runs when the phone takes the sound away, as a phone call does;
+    /// `played` gets where the voice plays once the sound is open and again on each change.
+    func start(hear: @escaping @MainActor ([Float]) -> Void, lost: @escaping @MainActor () -> Void,
+               played: @escaping @MainActor (PhoneCallOutput) -> Void) async throws
     func play(_ pcm: Data)
     func cut()
     func stop()
@@ -183,6 +262,8 @@ struct PhoneCallCaptions {
     public private(set) var caption: PhoneCallCaption?
     public private(set) var muted = false
     public private(set) var working = false
+    /// The button the voice got ready and waits on the captain's yes for, lit on its card.
+    public private(set) var armed: PhoneCallArmed?
     public var on: Bool { stage != .idle }
 
     /// Read by the drawn level on each frame, never observed.
@@ -192,6 +273,9 @@ struct PhoneCallCaptions {
 
     /// The phone's sound, given by the app before a call starts.
     @ObservationIgnored public var audio: (any PhoneCallAudio)?
+    /// Runs a voice's move on the cards Home shows, as the captain's own controls would; given by Home while it is
+    /// drawn. Without it a move answers that no card is in front.
+    @ObservationIgnored public var mover: (@MainActor (PhoneVoiceMove) async -> PhoneVoiceMoved)?
     @ObservationIgnored weak var link: (any PhoneCallLink)?
 
     /// One press of Call, from its start to its end. An answer that comes after the hang-up finds it over and opens
@@ -206,6 +290,10 @@ struct PhoneCallCaptions {
         var card: String?
         /// Pieces of speech sent that the home has not answered.
         var unanswered = 0
+        /// Where the voice played as the home was last told.
+        var output: PhoneCallOutput?
+        /// The newest move's run: moves run one after another, in the order the voice made them.
+        var moving: Task<Void, Never>?
     }
     @ObservationIgnored private var current: Attempt?
     /// The attempt whose start is out: what the home pushes before it answers is about this one.
@@ -273,6 +361,7 @@ struct PhoneCallCaptions {
         do {
             try await audio.start { [weak self] samples in self?.hear(call, samples) }
                 lost: { [weak self] in self?.lost(call) }
+                played: { [weak self] output in self?.played(call, output) }
         } catch {
             if !call.over { endAndFinish(call, .notStarted) }
             return
@@ -334,6 +423,20 @@ struct PhoneCallCaptions {
         case .working(let open):
             working = open > 0
             if open == 0 { captions.answered() }
+        case .move(let move): run(move, on: call, callID)
+        case .armed(let lit): if armed != lit { armed = lit }
+        }
+    }
+
+    /// Runs the voice's move after the one before it and answers what it came to, unless the call ended meanwhile.
+    private func run(_ move: PhoneVoiceMove, on call: Attempt, _ callID: String) {
+        let before = call.moving
+        call.moving = Task { [weak self] in
+            await before?.value
+            guard let self, !call.over else { return }
+            let moved = await self.mover?(move) ?? .refused(PhoneVoiceMoveRefusal.noCard)
+            guard !call.over else { return }
+            try? await self.link?.answerMove(callID, move.id, moved)
         }
     }
 
@@ -344,6 +447,12 @@ struct PhoneCallCaptions {
             try? await link?.sendSpeech(id, piece)
             call.unanswered -= 1
         }
+    }
+
+    private func played(_ call: Attempt, _ output: PhoneCallOutput) {
+        guard !call.over, let id = call.id, call.output != output else { return }
+        call.output = output
+        Task { [link] in try? await link?.tellOutput(id, output) }
     }
 
     private func lost(_ call: Attempt) { if !call.over { endAndFinish(call, .dropped) } }
@@ -365,11 +474,11 @@ struct PhoneCallCaptions {
     /// Ends the call on this phone, whoever ended it.
     private func finish(_ call: Attempt, _ problem: Problem?) {
         guard !call.over else { return }
-        call.over = true; call.early = []
+        call.over = true; call.early = []; call.moving = nil
         if call.sound { call.sound = false; audio?.stop() }
         current = nil
         gate = PhoneSpeechGate(); captions = PhoneCallCaptions()
-        stage = .idle; liveAt = nil; muted = false; working = false
+        stage = .idle; liveAt = nil; muted = false; working = false; armed = nil
         self.problem = problem
     }
 

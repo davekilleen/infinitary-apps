@@ -138,9 +138,9 @@ describe("the card note a call gives the voice", () => {
       words: "Tell support first",
       notes: [],
     };
-    expect(cardNote(release, draft, (id) => id === "merge")).toBe(
+    expect(cardNote(release, draft, (id) => (id === "merge" ? "yes" : undefined))).toBe(
       'Title: "Pick the release day". Version: offer-7/life-2. The release is ready. Release day Tuesday Thursday Something else Release name ' +
-        'Buttons: ship "Ship it" (recommended); merge "Merge" (waits for the captain\'s click). ' +
+        'Buttons: ship "Ship it" (recommended); merge "Merge" (needs the captain\'s yes). ' +
         'Questions: day (radio, "Release day", required): tue "Tuesday" (recommended), thu "Thursday", a Something else row; picked Something else "Friday after lunch"; ' +
         'release_name (text, "Release name"); now "Blue". ' +
         'Its reply field holds: "Tell support first".',

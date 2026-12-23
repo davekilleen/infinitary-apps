@@ -2,7 +2,8 @@ import { type ChildProcess, spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import { copyFile, mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { homedir } from "node:os";
+import { dirname, isAbsolute, join, relative, sep } from "node:path";
 import type { Readable, Writable } from "node:stream";
 import type {
   HostBrowserCookies,
@@ -140,6 +141,11 @@ export function chromeMajor(product: string): number | undefined {
  * the computer's login and its disk (docs/task-browser.md, "Signed-in sites").
  * Chrome neither installs nor wakes Google's updater, which would outlive it
  * (the updater the person's own Chrome set up still keeps Chrome current).
+ * Chrome keeps its disk cache, the pages and scripts its sites sent, inside
+ * the profile folder (`--disk-cache-dir`), as it does on Windows: on a Mac or
+ * Linux it would keep it in the cache folder (`chromeCacheFolder`), where the
+ * files command does not refuse it and neither a fresh profile's stop nor
+ * Remove all deletes it.
  */
 export function chromeArguments(
   profileDir: string,
@@ -152,6 +158,10 @@ export function chromeArguments(
     // is the kept guard, loopback included, as an empty context's is.
     ...(proxy ? [`--proxy-server=${proxy}`, "--proxy-bypass-list=<-loopback>"] : []),
     `--user-data-dir=${profileDir}`,
+    // Chrome puts the profile's own folder under this one, `Default` as with
+    // `--user-data-dir`, so its cache lands in `Default/Cache` and
+    // `Default/Code Cache` inside the profile.
+    `--disk-cache-dir=${profileDir}`,
     "--remote-debugging-pipe",
     "--no-first-run",
     "--no-default-browser-check",
@@ -166,6 +176,80 @@ export function chromeArguments(
     ...(platform === "darwin" ? ["--use-mock-keychain"] : []),
     ...(platform === "linux" ? ["--password-store=basic"] : []),
   ];
+}
+
+/**
+ * Where Chrome keeps a profile's disk cache when not told where: a profile
+ * folder under the system's folder for app data has its cache at the same
+ * path under the system's folder for caches (`chrome::GetUserCacheDirectory`).
+ * On a Mac those are `~/Library/Application Support` and `~/Library/Caches`,
+ * where `~` is CoreFoundation's home, which `CFFIXED_USER_HOME` overrides; on
+ * Linux `$XDG_CONFIG_HOME` and `$XDG_CACHE_HOME`, or `~/.config` and
+ * `~/.cache`. Windows, and a folder anywhere else, keep the cache inside the
+ * profile: there is none outside it. `env` is the environment Chrome starts with.
+ */
+export function chromeCacheFolder(
+  profileDir: string,
+  platform: NodeJS.Platform,
+  env: NodeJS.ProcessEnv,
+): string | undefined {
+  let data: string;
+  let caches: string;
+  if (platform === "darwin") {
+    const home = env.CFFIXED_USER_HOME || homedir();
+    // i18n-exempt: folder names macOS gives, never words shown to a person
+    data = join(home, "Library", "Application Support");
+    // i18n-exempt: folder names macOS gives, never words shown to a person
+    caches = join(home, "Library", "Caches");
+  } else if (platform === "linux") {
+    const home = env.HOME || homedir();
+    data = env.XDG_CONFIG_HOME || join(home, ".config");
+    caches = env.XDG_CACHE_HOME || join(home, ".cache");
+  } else {
+    return undefined;
+  }
+  const inside = placeUnder(data, profileDir);
+  if (!inside) return undefined;
+  const outside = join(caches, inside);
+  // With the cache folder set to the app data folder, Chrome's path is the
+  // profile itself, which removing would delete with its sign-ins: never a
+  // folder that is the profile, holds it or lies inside it.
+  if (
+    placeUnder(outside, profileDir) !== undefined ||
+    placeUnder(profileDir, outside) !== undefined
+  )
+    return undefined;
+  return outside;
+}
+
+/** `path`'s place under `folder`: "" for the folder itself, none for a path elsewhere. */
+function placeUnder(folder: string, path: string): string | undefined {
+  const inside = relative(folder, path);
+  return inside === ".." || inside.startsWith(`..${sep}`) || isAbsolute(inside)
+    ? undefined
+    : inside;
+}
+
+/**
+ * Remove what Chrome keeps for these profile folders in the cache folder
+ * (`chromeCacheFolder`): a disk cache it kept there before it was told to keep
+ * one inside the profile, and the empty folder it still makes there at each start.
+ */
+export async function removeCachesOutside(
+  profileDirs: readonly string[],
+  platform: NodeJS.Platform,
+  env: NodeJS.ProcessEnv,
+): Promise<void> {
+  await Promise.all(
+    profileDirs.map((profileDir) => {
+      const outside = chromeCacheFolder(profileDir, platform, env);
+      return outside
+        ? rm(outside, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }).catch(
+            () => undefined,
+          )
+        : undefined;
+    }),
+  );
 }
 
 /**
@@ -387,6 +471,18 @@ export function createChromeEngine(options: ChromeEngineOptions): ChromeEngine {
   // Each Chrome still on its way out, so a stop can wait until its profile is let go.
   const exiting = new Set<Promise<void>>();
 
+  /** One browser's own profile folder, and what Chrome kept for it in the cache folder. */
+  const removeFreshProfile = async (): Promise<void> => {
+    // Chrome's helpers may still be letting go of the folder: tried a few times.
+    await rm(options.profileDir, {
+      recursive: true,
+      force: true,
+      maxRetries: 5,
+      retryDelay: 200,
+    }).catch(() => undefined);
+    await removeCachesOutside([options.profileDir], options.platform, options.env());
+  };
+
   /**
    * A start that failed. One browser's own Chrome never reaches its stop
    * then, so its folders go here once any Chrome it spawned has exited, and
@@ -399,12 +495,7 @@ export function createChromeEngine(options: ChromeEngineOptions): ChromeEngine {
       if (child && child.exitCode === null && child.signalCode === null)
         await new Promise<void>((resolve) => child.once("exit", () => resolve()));
       await rm(options.downloadsDir, { recursive: true, force: true }).catch(() => undefined);
-      await rm(options.profileDir, {
-        recursive: true,
-        force: true,
-        maxRetries: 5,
-        retryDelay: 200,
-      }).catch(() => undefined);
+      await removeFreshProfile();
       fresh.stopped();
     })();
     exiting.add(gone);
@@ -574,13 +665,7 @@ export function createChromeEngine(options: ChromeEngineOptions): ChromeEngine {
       async () => {
         await rm(options.downloadsDir, { recursive: true, force: true }).catch(() => undefined);
         if (!options.fresh) return;
-        // Chrome's helpers may still be letting go of the folder: tried a few times.
-        await rm(options.profileDir, {
-          recursive: true,
-          force: true,
-          maxRetries: 5,
-          retryDelay: 200,
-        }).catch(() => undefined);
+        await removeFreshProfile();
         options.fresh.stopped();
       },
     );

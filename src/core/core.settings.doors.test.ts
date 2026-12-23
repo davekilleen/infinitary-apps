@@ -134,6 +134,70 @@ describe("the doors that bring a card or a release note forward, driven through 
     }
   });
 
+  // INF-15559's plan, part 2, and the captain's answer to its question: the
+  // first mate may put a card aside "only when you ask, never on its own".
+  it("puts a card aside and brings every card back for the first mate through the minus's own requests", async () => {
+    const events: FmEvent[] = [];
+    const detach = core.events.subscribe((channel, payload) => {
+      if (channel === "inf:event") events.push(payload as FmEvent);
+    });
+    const tools = createAppTools({
+      dispatch: core.dispatch,
+      actor: () => ({ kind: "firstmate", wake: "captain" }),
+    });
+    const change = tools.find((t) => t.name === "app_change");
+    const state = tools.find((t) => t.name === "app_state");
+    if (!change || !state) throw new Error("Missing app tools");
+    const ask = async (action: string, cardId: string) =>
+      JSON.parse(
+        (await change.run({ action, value: { cardId }, evidence: "put the weekly note aside" }))
+          .text,
+      ) as { action: string; current: { off_stack: { id: string; place: string }[] } };
+    const lines = () =>
+      events.filter((e) => e.type === "personalized").map((e) => [e.text, e.actor]);
+    const supervisor = core.services.supervisor;
+    try {
+      supervisor.cards.hostCards.addSystemNoteCard("card-move-one", "Weekly note", "On the stage.");
+      supervisor.cards.hostCards.addSystemNoteCard("card-move-two", "Second note", "Also there.");
+      const line = JSON.parse((await state.run({ area: "general" })).text).find(
+        (l: { action: string }) => l.action === "card-aside",
+      );
+      expect(line).toMatchObject({ tier: "asked", firstmateAllowed: true, allowedNow: true });
+      expect(line.line).toContain("only when the captain asks you to");
+
+      const aside = await ask("card-aside", "card-move-one");
+      expect(aside.current.off_stack).toContainEqual({ id: "card-move-one", place: "aside" });
+      expect(supervisor.cards.place("card-move-one")).toEqual({ place: "aside" });
+      expect(lines()).toEqual([['put the card "Weekly note" aside', "firstmate"]]);
+      // The captain's own minus is the same request and writes no line.
+      await core.dispatch("inf:cards:minimize", ["card-move-two", true]);
+      expect(supervisor.cards.place("card-move-two")).toEqual({ place: "aside" });
+      expect(lines()).toHaveLength(1);
+      // card-aside only puts aside: a bring back is show-card's.
+      await expect(
+        core.dispatch("inf:cards:minimize", ["card-move-one", false], {
+          kind: "firstmate",
+          wake: "captain",
+          action: "card-aside",
+          evidence: "bring it back",
+        }),
+      ).rejects.toThrow("Bring a card back with show-card");
+
+      // Every card back: each one show-card's current lists aside, brought forward.
+      const listed = (await ask("show-card", "card-move-one")).current.off_stack;
+      expect(listed).toContainEqual({ id: "card-move-two", place: "aside" });
+      for (const { id } of listed.filter((one) => one.place === "aside"))
+        await ask("show-card", id);
+      for (const id of ["card-move-one", "card-move-two"])
+        expect(supervisor.cards.place(id)).toEqual({ place: "on_stack" });
+      expect((await ask("show-card", "card-move-two")).current.off_stack).toEqual([]);
+    } finally {
+      detach();
+      supervisor.pressNote("card-move-one");
+      supervisor.pressNote("card-move-two");
+    }
+  });
+
   it("brings a release note forward through the one What's new door for the captain and Firstmate alike", async () => {
     const events: FmEvent[] = [];
     const detach = core.events.subscribe((channel, payload) => {

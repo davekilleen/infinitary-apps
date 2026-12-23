@@ -420,6 +420,71 @@ describe("ReadExecutor", () => {
     expect(read).toHaveBeenCalledTimes(2);
   });
 
+  // Intent: a shown record has two readers, its card and its body's frame,
+  // and each rebuilt the whole record on the home for every board move and
+  // every crewmate's model response, almost all other tasks'; the freeze
+  // recorder caught those rebuilds as most of the main thread's stalls on a
+  // busy computer.
+  it("shares one read of a shown record and re-reads it only for board moves and model responses that touch it", async () => {
+    const { fake, read, set, push, emit, listeners } = api();
+    // A board row and a record carry many more fields; these are the ones a board move is weighed by.
+    const part = { id: "p", key: "INF-2", parentId: "r", status: "done" };
+    const record = {
+      id: "r",
+      key: "INF-1",
+      parentId: null,
+      blockedBy: [],
+      blocks: [],
+      basis: null,
+      activityLog: [],
+    };
+    set({ ...record, parts: [part], title: "One" });
+    const delta = (seq: number, upserts: unknown[]) => ({
+      baseSeq: seq - 1,
+      seq,
+      at: seq,
+      upserts,
+      removed: [],
+      projects: [],
+      links: { added: [], removed: [] },
+    });
+    const executor = new ReadExecutor(fake);
+    const card: unknown[] = [];
+    const frame: unknown[] = [];
+    executor.subscribe(
+      "tasks.detail",
+      { id: "r" },
+      { onValue: (v) => card.push(v), onError: () => {} },
+    );
+    executor.subscribe(
+      "tasks.detail",
+      { id: "r" },
+      { onValue: (v) => frame.push(v), onError: () => {} },
+    );
+    await flush();
+    expect(read).toHaveBeenCalledTimes(1);
+    expect(frame).toEqual([{ ...record, parts: [part], title: "One" }]);
+    expect(listeners().pushes.get("inf:tasks:delta")?.size).toBe(1);
+    // Another task moves on the board.
+    push("inf:tasks:delta", delta(2, [{ id: "x", key: "INF-9", parentId: null }]));
+    await vi.advanceTimersByTimeAsync(COALESCE_MS * 2);
+    expect(read).toHaveBeenCalledTimes(1);
+    // Its part moves.
+    set({ ...record, parts: [part], title: "Two" });
+    push("inf:tasks:delta", delta(3, [part]));
+    await vi.advanceTimersByTimeAsync(COALESCE_MS * 2);
+    expect(read).toHaveBeenCalledTimes(2);
+    expect(card.at(-1)).toEqual({ ...record, parts: [part], title: "Two" });
+    expect(frame).toEqual(card);
+    // Another crewmate's model request ends its turn; nothing under this record is open.
+    emit({ type: "turn_end", taskId: "x" });
+    await vi.advanceTimersByTimeAsync(COALESCE_MS * 2);
+    expect(read).toHaveBeenCalledTimes(2);
+    emit({ type: "turn_end", taskId: "r" });
+    await vi.advanceTimersByTimeAsync(COALESCE_MS * 2);
+    expect(read).toHaveBeenCalledTimes(3);
+  });
+
   it("joins a reader that arrives mid-read to that read, and retries one that follows a failure", async () => {
     const { fake } = api();
     let settle: { resolve: (v: unknown) => void; reject: (e: Error) => void } | undefined;

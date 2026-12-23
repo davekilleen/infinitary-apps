@@ -1,3 +1,4 @@
+import { isInsideOpenFence } from "@shared/enterKeys";
 import { setCurrentLanguage } from "@shared/i18n/current";
 import { formatNumber, formatTime } from "@shared/i18n/format";
 import { resolveLanguage, textDirection } from "@shared/i18n/languages";
@@ -27,6 +28,7 @@ import {
 import { CardFrame } from "./cardFrame";
 import { linkVerdict } from "./links";
 import { typedName } from "./names";
+import { noteEnter, noteFieldHeight } from "./noteBox";
 import { type NoteThread, noteThreads, type OpenNote, openNote } from "./notes";
 import {
   type CardGone,
@@ -95,6 +97,29 @@ function button(
   return made;
 }
 
+/** A line icon in the app's style (Lucide's shapes on a 24-unit grid), drawn for the eye alone. */
+function icon(size: number, ...shapes: [string, Record<string, string>][]): SVGSVGElement {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  for (const [name, value] of Object.entries({
+    width: String(size),
+    height: String(size),
+    viewBox: "0 0 24 24",
+    fill: "none",
+    stroke: "currentColor",
+    "stroke-width": "1.5",
+    "stroke-linecap": "round",
+    "stroke-linejoin": "round",
+    "aria-hidden": "true",
+  }))
+    svg.setAttribute(name, value);
+  for (const [tag, attributes] of shapes) {
+    const shape = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    for (const [name, value] of Object.entries(attributes)) shape.setAttribute(name, value);
+    svg.append(shape);
+  }
+  return svg;
+}
+
 /** Stands where a name goes while a catalog sentence is split around it; no catalog sentence holds it. */
 const NAME_SLOT = "\uFFFC";
 
@@ -125,6 +150,15 @@ function speak(): void {
 }
 
 const light = matchMedia("(prefers-color-scheme: light)");
+const touch = matchMedia("(pointer: coarse)");
+/** Wide enough for the notes column beside the card; page.css draws the same 760 px line. */
+const wide = matchMedia("(min-width: 760px)");
+/** The copy key as this computer names it, shown on Copy as the app shows it. */
+const COPY_KEY = /Mac|iPhone|iPad/.test(navigator.userAgent) ? "⌘C" : "Ctrl+C";
+/** How long Copy reads Copied after its press, as in the app. */
+const COPIED_MS = 1500;
+/** The most of a selection's words the card's frame sends (`frameAnnotationTargetSchema`). */
+const FRAME_EXCERPT_MAX = 240;
 const theme = (): FrameTheme => (light.matches ? "light" : "dark");
 
 /** A whole-page state in place of the card: why it cannot be shown, and what, if anything, to do. */
@@ -206,17 +240,36 @@ class SharedPage {
   private verifying = false;
   private draft: Draft = {};
   private pointing = false;
-  private sheetOpen = false;
+  /** The notes column folded back into the card by its Collapse; this page's view only, never sent. */
+  private collapsed = false;
+  /** Below 760 px the notes take the body's place in the card while this is `notes`. */
+  private view: "card" | "notes" = "card";
   private banner = el("div", { class: "banner", role: "status", hidden: true });
   private toast = el("div", { class: "toast", role: "status", "aria-live": "polite" });
+  private panel = el("article", { class: "card", "aria-labelledby": "card-title" });
   private cardBox = el("div", { class: "card-body" });
   private foot = el("div", { class: "card-foot" });
-  private rail = el("aside", { class: "rail", "aria-labelledby": "notes-heading" });
+  private notesColumn = el("aside", { class: "notes-column", "aria-labelledby": "notes-heading" });
+  private threadFoot = el("div", { class: "notes-foot" });
   private list = el("div", { class: "notes" });
+  private latest = el("button", { type: "button", class: "latest" });
+  private views = el("div", { class: "views", role: "group" });
+  private cardView = el("button", { type: "button" }, m.shareCardView());
+  private notesView = el("button", { type: "button" });
   private composer = el("form", { class: "composer" });
+  private choicesHeading = el("h2", { id: "choices-heading" }, m.shareWhatWouldYouDo());
+  private choices = el("div", {
+    class: "choices",
+    role: "group",
+    "aria-labelledby": "choices-heading",
+  });
+  private under = el("p", { class: "under" });
+  /** What a person who voted may do next (name themselves, say why, take the vote back), under the ballot's rows. */
+  private voteActs = el("p", { class: "vote-acts" });
+  private ballotHead = el("div", { class: "ballot-head" }, this.choicesHeading, this.under);
   private anchor = el("div", { class: "anchor", hidden: true });
   private text = el("textarea", {
-    rows: "3",
+    rows: "1",
     maxlength: String(SHARED_NOTE_MAX),
     "aria-label": m.shareNoteLabel(),
     placeholder: m.shareNotePlaceholder(),
@@ -228,21 +281,63 @@ class SharedPage {
     "aria-label": m.shareNameLabel(),
     placeholder: m.shareNamePlaceholder(),
   });
-  private offer = el(
+  /** Post, drawn as the app's Chat under a card's reply field: its speech bubble, and ⏎, which posts from the field. */
+  private postButton = el(
     "button",
-    { type: "button", class: "offer", hidden: true },
-    m.shareAddNoteOnWords(),
+    { type: "submit", class: "chat" },
+    icon(14, ["path", { d: "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" }]),
+    m.sharePost(),
+    el("span", { class: "key", "aria-hidden": "true" }, "⏎"),
   );
-  private tab = el("button", { type: "button", class: "tab", "aria-expanded": "false" });
+  /** Copy and Annotate under selected words, as the app offers them on a card. */
+  private copyButton = el("button", { type: "button" });
+  private annotateButton = el(
+    "button",
+    { type: "button", "aria-keyshortcuts": "Enter" },
+    m.cardNoteAnnotate(),
+    el("span", { class: "key", "aria-hidden": "true" }, "⏎"),
+  );
+  private offer = el("div", { class: "offer", hidden: true }, this.copyButton, this.annotateButton);
+  private copied: ReturnType<typeof setTimeout> | undefined;
+  private placeholderBox = el("div", { class: "note-measure", "aria-hidden": "true" });
+  /** The field's draw waiting for the page's type to land, so a draw made while it loads is redone once. */
+  private fontWait: Promise<void> | undefined;
+  /** The selected words Copy and Annotate are offered for, while the offer shows. */
+  private pending: FrameAnnotationTarget | undefined;
+  /** Point at, the first button in the card's head as in the app, its outline pointer arrow. */
   private pointButton = el(
     "button",
-    { type: "button", class: "quiet", "aria-pressed": "false" },
-    m.sharePointAt(),
+    {
+      type: "button",
+      class: "icon",
+      "aria-pressed": "false",
+      "aria-label": m.sharePointAt(),
+      "data-label": m.sharePointAt(),
+    },
+    icon(16, ["path", { d: "m4 4 7.07 17 2.51-7.39L21 11.07 4 4z" }]),
+  );
+  private collapseButton = el(
+    "button",
+    {
+      type: "button",
+      class: "icon",
+      "aria-label": m.shareNotesCollapse(),
+      "data-label": m.shareNotesCollapse(),
+    },
+    icon(
+      16,
+      ["rect", { width: "18", height: "18", x: "3", y: "3", rx: "2" }],
+      ["path", { d: "M15 3v18" }],
+      ["path", { d: "m11 15-3-3 3-3" }],
+    ),
   );
   private viewing: { pictures: FramePicture[]; index: number } | undefined;
   private hearing: Promise<void> = Promise.resolve();
-  /** The sealed note this browser sent and the service has not yet sent back; its words stay until it does. */
-  private posting: string | undefined;
+  /**
+   * The note this browser is sending, from the press until the service sends it back or refuses it; `sealed` once it
+   * is sealed. Its words stay in the box until the service takes it.
+   */
+  private posting: { sealed?: string } | undefined;
   private parsed: { html: string; document: Document } | undefined;
 
   constructor(
@@ -271,42 +366,95 @@ class SharedPage {
 
   private drawShell(): void {
     this.name.value = viewerName() ?? "";
-    const heading = el("h2", { id: "notes-heading" }, m.shareNotesHeading());
-    this.rail.replaceChildren(
-      el(
-        "div",
-        { class: "rail-head" },
-        heading,
-        this.pointButton,
-        button(m.shareClose(), () => this.openSheet(false), { class: "quiet sheet-close" }),
+    const nameLabel = el(
+      "label",
+      { class: "name" },
+      icon(
+        14,
+        ["path", { d: "M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" }],
+        ["circle", { cx: "12", cy: "7", r: "4" }],
       ),
-      this.list,
-      this.composer,
+      this.name,
     );
-    this.pointButton.addEventListener("click", () => this.point(!this.pointing));
+    // The captain's pick among the foot's designs, "Ballot, then note": the card's buttons as rows of a ballot under
+    // its question and the votes' line, then the note box, then the name and Post on one row. One form, so it moves
+    // between the card's foot and the notes column whole, its words and focus kept.
     this.composer.replaceChildren(
+      this.ballotHead,
+      this.choices,
+      this.voteActs,
       this.anchor,
       this.text,
+      el("div", { class: "post-row" }, nameLabel, this.postButton),
+    );
+    this.notesColumn.replaceChildren(
       el(
         "div",
-        { class: "composer-row" },
-        this.name,
-        el("button", { type: "submit", class: "primary" }, m.sharePost()),
+        { class: "notes-head" },
+        el("h2", { id: "notes-heading" }, m.shareNotesHeading()),
+        this.collapseButton,
       ),
+      this.list,
+      this.threadFoot,
     );
+    this.pointButton.addEventListener("click", () => this.point(!this.pointing));
+    this.collapseButton.addEventListener("click", () => this.collapse(true));
+    this.latest.addEventListener("click", () => this.collapse(false));
+    this.views.replaceChildren(this.cardView, this.notesView);
+    this.cardView.addEventListener("click", () => this.show("card"));
+    this.notesView.addEventListener("click", () => this.show("notes"));
     this.composer.addEventListener("submit", (event) => {
       event.preventDefault();
+      // The caret goes back to the note's words, as a post by Enter leaves it there.
+      this.text.focus();
       void this.post();
     });
     this.text.addEventListener("keydown", (event) => {
-      if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
-        event.preventDefault();
-        void this.post();
-      }
+      if (event.key !== "Enter") return;
+      // Every Enter is decided here, never by the browser's default, so a line is only added on purpose
+      // (docs/composer.md, "Keys"); keyCode 229 marks a keydown an input method is still working on.
+      event.preventDefault();
+      const action = noteEnter(
+        {
+          shift: event.shiftKey,
+          alt: event.altKey,
+          meta: event.metaKey,
+          ctrl: event.ctrlKey,
+          composing: event.isComposing || event.keyCode === 229,
+          inFence: isInsideOpenFence(this.text.value, this.text.selectionStart),
+          repeat: event.repeat,
+        },
+        touch.matches,
+      );
+      if (action === "newline") this.typeLine();
+      else if (action === "send") void this.post();
     });
+    this.text.addEventListener("input", () => this.drawField());
+    // The field's lines depend on its width, which changes as it moves into the notes column or the window turns.
+    let width = 0;
+    new ResizeObserver(([entry]) => {
+      const now = entry?.contentRect.width ?? 0;
+      if (now !== width) {
+        width = now;
+        this.drawField();
+      }
+    }).observe(this.text);
     this.name.addEventListener("change", () => keepViewerName(this.name.value));
-    this.offer.addEventListener("click", () => this.frame?.annotateSelection());
-    this.tab.addEventListener("click", () => this.openSheet(!this.sheetOpen));
+    // A press on the offer leaves the focus, and so the selection, in the card's frame.
+    this.offer.addEventListener("mousedown", (event) => event.preventDefault());
+    // A press elsewhere on the page closes the offer, as a press outside the app's offer does; a press in the card's
+    // frame closes it through the frame's own message.
+    document.addEventListener("pointerdown", (event) => {
+      if (
+        !this.offer.hidden &&
+        !(event.target instanceof Node && this.offer.contains(event.target))
+      )
+        this.hideOffer();
+    });
+    this.copyButton.addEventListener("click", () => void this.copySelection());
+    this.annotateButton.addEventListener("click", () => this.frame?.annotateSelection());
+    this.drawCopy(false);
+    wide.addEventListener("change", () => this.drawNotes());
     const top = el(
       "header",
       { class: "top" },
@@ -318,12 +466,22 @@ class SharedPage {
           : [m.shareSharedCard()]),
       ),
     );
-    const cardPanel = el(
-      "article",
-      { class: "card", "data-width": this.card.width, "aria-labelledby": "card-title" },
-      el("h1", { id: "card-title" }, this.card.title),
-      this.cardBox,
-      this.foot,
+    this.panel.dataset.width = this.card.width;
+    this.panel.replaceChildren(
+      el(
+        "div",
+        { class: "card-col" },
+        el(
+          "header",
+          { class: "card-head" },
+          el("h1", { id: "card-title" }, this.card.title),
+          this.views,
+          this.pointButton,
+        ),
+        this.cardBox,
+        this.foot,
+      ),
+      this.notesColumn,
     );
     document.body.replaceChildren(
       el(
@@ -331,18 +489,14 @@ class SharedPage {
         { class: "page" },
         top,
         this.banner,
-        el("div", { class: "cols" }, el("main", { class: "main" }, cardPanel), this.rail),
+        el("main", { class: "main" }, this.panel),
         footer(() => this.reportDialog(), this.author),
       ),
       this.offer,
-      this.tab,
       this.toast,
     );
     this.drawNotes();
     this.drawFoot();
-    addEventListener("keydown", (event) => {
-      if (event.key === "Escape" && this.sheetOpen) this.openSheet(false);
-    });
   }
 
   /**
@@ -416,11 +570,21 @@ class SharedPage {
         break;
       }
       case "note": {
-        if (message.note.mine && message.note.sealed === this.posting) this.posted();
+        const own =
+          message.note.mine &&
+          this.posting?.sealed !== undefined &&
+          message.note.sealed === this.posting.sealed;
+        if (own) this.posted();
         const note = await openNote(this.keys, message.note);
         if (!note) break;
         this.notes.set(note.id, note);
+        // A new note opens a folded notes column, as a new line opens a card's thread, so nothing written goes
+        // unseen; on a narrow screen only this browser's own note turns the card to its notes, since anyone's would
+        // take the card away from whoever is reading it.
+        this.collapsed = false;
+        if (own) this.view = "notes";
         this.drawNotes();
+        if (own) this.noteInView(note.id);
         break;
       }
       case "unnote":
@@ -464,7 +628,7 @@ class SharedPage {
   }
 
   private refused(error: string): void {
-    this.posting = undefined;
+    this.stopPosting();
     if (error === "verify-failed" || error === "not-configured") {
       this.verifying = false;
       this.waiting = [];
@@ -504,6 +668,7 @@ class SharedPage {
       lost: m.shareLiveLost(),
     };
     this.live = undefined;
+    this.stopPosting();
     this.showBanner(
       words[end],
       end === "day" || end === "refused" ? undefined : [m.shareReconnect(), () => this.reconnect()],
@@ -580,12 +745,10 @@ class SharedPage {
           this.send({ t: "unvote", q: ballot.q });
       }
     } else if (message.act === "name") {
-      this.openSheet(true);
       this.name.focus();
     } else if (message.act === "why") {
       this.draft = { at: message.part, parent: undefined };
       this.drawNotes();
-      this.openSheet(true);
       this.text.focus();
     }
   }
@@ -601,6 +764,7 @@ class SharedPage {
   /** Sends what needs a person: before this browser's first vote or note, it passes the bot check once. */
   private send(message: LiveSend): void {
     if (!this.live) {
+      this.stopPosting();
       this.say(m.shareLiveLost());
       return;
     }
@@ -620,7 +784,7 @@ class SharedPage {
       if (!("token" in check)) {
         this.verifying = false;
         this.waiting = [];
-        this.posting = undefined;
+        this.stopPosting();
         if (check.failed) this.say(m.shareVerifyFailed());
         this.drawVotes();
         return;
@@ -642,36 +806,48 @@ class SharedPage {
     this.drawFoot();
   }
 
-  /** "What would you do?": the card's buttons, each a vote, never anything that acts. */
+  /**
+   * "What would you do?": the card's buttons, each a vote, never anything that acts. They are a ballot's rows above the
+   * note box, each with its mark, and once the split shows its count and a bar as long as its share of the votes; a
+   * press carries the box's words as a note, as a card's button carries its field's words with the choice.
+   */
   private drawFoot(): void {
-    if (this.card.buttons.length === 0) {
-      this.foot.replaceChildren();
+    const plain = this.card.buttons.length === 0;
+    this.ballotHead.hidden = plain;
+    if (plain) {
+      this.choices.replaceChildren();
+      this.under.replaceChildren();
+      this.voteActs.replaceChildren();
       return;
     }
     const state = buttonState(this.book, this.tallies, this.closed, this.counter());
-    const row = el("div", {
-      class: "choices",
-      role: "group",
-      "aria-labelledby": "choices-heading",
-    });
-    for (const choice of this.card.buttons) {
-      const ballot = this.book.buttons.get(choice.id);
-      const count = state.counts.get(choice.id) ?? 0;
-      const mine = state.mine === choice.id;
-      const made = el(
-        "button",
-        {
-          type: "button",
-          class: "choice",
-          "aria-pressed": String(mine),
-          disabled: this.closed || !ballot,
-        },
-        el("span", {}, choice.label),
-        state.shown && el("span", { class: "count" }, formatNumber(count)),
-      );
-      made.addEventListener("click", () => ballot && this.vote(ballot));
-      row.append(made);
-    }
+    const total = [...state.counts.values()].reduce((sum, count) => sum + count, 0);
+    this.choices.replaceChildren(
+      ...this.card.buttons.map((choice) => {
+        const ballot = this.book.buttons.get(choice.id);
+        const count = state.counts.get(choice.id) ?? 0;
+        const made = el(
+          "button",
+          {
+            type: "button",
+            class: "choice",
+            "aria-pressed": String(state.mine === choice.id),
+            disabled: this.closed || !ballot,
+          },
+          el("span", { class: "pick", "aria-hidden": "true" }),
+          el("span", { class: "label" }, choice.label),
+          state.shown && el("span", { class: "count" }, formatNumber(count)),
+        );
+        if (state.shown && total > 0)
+          made.style.setProperty("--share", `${(count / total) * 100}%`);
+        made.addEventListener("click", () => {
+          if (!ballot) return;
+          this.vote(ballot);
+          if (this.text.value.trim()) void this.post();
+        });
+        return made;
+      }),
+    );
     const acts = state.acts.map((act) =>
       button(
         act.label,
@@ -679,22 +855,14 @@ class SharedPage {
           if (act.act === "unvote") {
             const ballot = state.mine ? this.book.buttons.get(state.mine) : undefined;
             if (ballot) this.send({ t: "unvote", q: ballot.q });
-          } else if (act.act === "name") {
-            this.openSheet(true);
-            this.name.focus();
-          } else {
-            this.openSheet(true);
-            this.text.focus();
-          }
+          } else if (act.act === "name") this.name.focus();
+          else this.text.focus();
         },
         { class: "link" },
       ),
     );
-    this.foot.replaceChildren(
-      el("h2", { id: "choices-heading" }, m.shareWhatWouldYouDo()),
-      row,
-      el("p", { class: "under" }, state.line, ...acts),
-    );
+    this.under.replaceChildren(state.line);
+    this.voteActs.replaceChildren(...acts);
   }
 
   // Notes
@@ -715,12 +883,8 @@ class SharedPage {
     const { now, earlier } = noteThreads([...this.notes.values()], this.version, (start) =>
       this.partText(start),
     );
-    const count = [...this.notes.values()].length;
-    this.tab.textContent = count ? m.shareNotesTab({ count }) : m.shareAddNote();
+    const count = this.notes.size;
     this.list.replaceChildren(
-      ...(now.length || earlier.length
-        ? []
-        : [el("p", { class: "muted empty" }, m.shareNoNotes())]),
       ...now.map((thread) => this.thread(thread)),
       ...(earlier.length
         ? [
@@ -729,12 +893,91 @@ class SharedPage {
           ]
         : []),
     );
+    // Before the first note there is no notes column, as a card has no thread before its first message. From 760 px
+    // the notes sit beside the card in the same box and the note box moves under them, with the card's buttons;
+    // folded, they leave a latest line above the box at the card's foot. Narrower, the card's head switches its body
+    // for its notes in place, and the box stays at the card's foot.
+    if (count === 0) this.view = "card";
+    const open = count > 0 && !this.collapsed && wide.matches;
+    this.panel.dataset.thread = count === 0 ? "none" : this.collapsed ? "collapsed" : "open";
+    this.panel.dataset.view = this.view;
+    this.views.hidden = count === 0;
+    this.notesView.textContent = m.shareNotesTab({ count: count || 1 });
+    this.cardView.setAttribute("aria-pressed", String(this.view === "card"));
+    this.notesView.setAttribute("aria-pressed", String(this.view === "notes"));
+    this.latest.hidden = !(count > 0 && this.collapsed && wide.matches);
+    if (!this.latest.hidden) this.drawLatest(count);
+    if (this.latest.parentElement !== this.foot) this.foot.prepend(this.latest);
+    this.placeReply(open ? this.threadFoot : this.foot);
+    this.foot.hidden = open;
     this.frame?.annotate({
       mode: this.pointing,
       queued: now.flatMap((thread) => (thread.note.note.at ? [thread.note.note.at] : [])),
       ...(this.draft.at ? { current: this.draft.at } : {}),
     });
     this.drawAnchor();
+  }
+
+  /** The folded notes' latest line: who wrote last, what they wrote, and how many notes there are. */
+  private drawLatest(count: number): void {
+    const newest = [...this.notes.values()].reduce((last, note) =>
+      note.at > last.at ? note : last,
+    );
+    this.latest.setAttribute(
+      "aria-label",
+      m.shareNotesShow({ notes: m.shareNotesCount({ count }) }),
+    );
+    this.latest.replaceChildren(
+      el("span", { class: "who" }, ...this.who(newest)),
+      el("span", { class: "said" }, newest.note.text),
+      el("span", { class: "total" }, m.shareNotesCount({ count })),
+      icon(
+        14,
+        ["rect", { width: "18", height: "18", x: "3", y: "3", rx: "2" }],
+        ["path", { d: "M15 3v18" }],
+        ["path", { d: "m8 9 3 3-3 3" }],
+      ),
+    );
+  }
+
+  /** Moves the note box to the card's foot or the notes column's, keeping its words, focus and caret. */
+  private placeReply(home: HTMLElement): void {
+    if (this.composer.parentElement === home) return;
+    const focused = document.activeElement;
+    const kept =
+      focused instanceof HTMLTextAreaElement || focused instanceof HTMLInputElement
+        ? focused
+        : undefined;
+    const caret = kept ? [kept.selectionStart, kept.selectionEnd] : undefined;
+    const had =
+      focused instanceof HTMLElement && this.composer.contains(focused) ? focused : undefined;
+    home.append(this.composer);
+    if (!had) return;
+    had.focus({ preventScroll: true });
+    if (had === kept && caret) kept.setSelectionRange(caret[0] ?? null, caret[1] ?? null);
+  }
+
+  /** Folds the notes column into the card, or opens it again. */
+  private collapse(folded: boolean): void {
+    const typing = this.composer.contains(document.activeElement);
+    this.collapsed = folded;
+    this.drawNotes();
+    // The box keeps the focus through either move; otherwise it goes to the control that undoes the move.
+    if (!typing) (folded ? this.latest : this.collapseButton).focus();
+  }
+
+  /** Below 760 px: the card's body, or its notes in the body's place. */
+  private show(view: "card" | "notes"): void {
+    this.view = view;
+    if (view === "notes" && this.pointing) this.pointing = false;
+    this.pointButton.setAttribute("aria-pressed", String(this.pointing));
+    this.drawNotes();
+  }
+
+  private noteInView(id: string): void {
+    this.list
+      .querySelector<HTMLElement>(`[data-note="${CSS.escape(id)}"]`)
+      ?.scrollIntoView({ block: "nearest" });
   }
 
   private who(note: OpenNote): Child[] {
@@ -826,6 +1069,11 @@ class SharedPage {
   private async post(): Promise<void> {
     const text = this.text.value.trim();
     if (!text) return this.text.focus();
+    // Enter posts, so a second press before the service takes the first note would post it twice.
+    if (this.posting) return;
+    const posting: { sealed?: string } = {};
+    this.posting = posting;
+    this.drawField();
     keepViewerName(this.name.value);
     const name = viewerName();
     const note: SharedNote = {
@@ -836,7 +1084,9 @@ class SharedPage {
       version: this.version,
     };
     const sealed = await sealJson(this.keys.note, note);
-    this.posting = sealed;
+    // A refusal or a cancelled check while it was sealing ended this press.
+    if (this.posting !== posting) return;
+    posting.sealed = sealed;
     this.send({ t: "note", sealed, ...(this.draft.parent ? { parent: this.draft.parent } : {}) });
   }
 
@@ -847,17 +1097,90 @@ class SharedPage {
     this.draft = {};
     this.frame?.annotate({ mode: false, queued: [], clear: true });
     this.drawNotes();
+    this.drawField();
   }
 
+  /** The note on its way will not arrive: its words stay in the box, and Post can send them again. */
+  private stopPosting(): void {
+    this.posting = undefined;
+    this.drawField();
+  }
+
+  /** A line at the caret, as typing one would, in the browser's own undo where it keeps one. */
+  private typeLine(): void {
+    if (document.execCommand?.("insertText", false, "\n")) return;
+    this.text.setRangeText("\n", this.text.selectionStart, this.text.selectionEnd, "end");
+    this.drawField();
+  }
+
+  /**
+   * The field as the app's reply field draws it: as tall as its words up to five lines, then scrolling; and Post lit
+   * while there are words to post and no note on its way.
+   */
+  private drawField(): void {
+    const field = this.text;
+    const style = getComputedStyle(field);
+    const line = Number.parseFloat(style.lineHeight);
+    if (Number.isFinite(line) && line > 0 && field.clientWidth > 0) {
+      // Setting the height to auto moves the caret in some engines; it is put back, or a line typed mid-note would
+      // land at its end.
+      const { selectionStart, selectionEnd } = field;
+      field.style.height = "auto";
+      const padding = Number.parseFloat(style.paddingTop) + Number.parseFloat(style.paddingBottom);
+      const { height, scrolls } = noteFieldHeight({
+        line,
+        padding,
+        border:
+          Number.parseFloat(style.borderTopWidth) + Number.parseFloat(style.borderBottomWidth),
+        // An empty field is as tall as its placeholder's lines, so the placeholder, which says who sees a note, is
+        // never cut off; engines differ on whether the placeholder counts in scrollHeight, so it is measured apart.
+        scrollHeight:
+          field.value === "" ? this.placeholderHeight(field, style) + padding : field.scrollHeight,
+      });
+      field.style.height = `${height}px`;
+      field.style.overflowY = scrolls ? "auto" : "hidden";
+      if (document.activeElement === field) field.setSelectionRange(selectionStart, selectionEnd);
+      // The words' lines are measured in the page's own type, which can land after the first draw and wraps the
+      // placeholder on a phone. WebKit fires no loadingdone for a stylesheet's fonts, so a draw made while they load is
+      // redone once the font set is ready.
+      if (document.fonts.status === "loading" && !this.fontWait)
+        this.fontWait = document.fonts.ready.then(() => {
+          this.fontWait = undefined;
+          this.drawField();
+        });
+    }
+    this.postButton.toggleAttribute("data-lit", field.value.trim() !== "" && !this.posting);
+  }
+
+  /** The height of the field's placeholder laid out at the field's width in the field's type. */
+  private placeholderHeight(field: HTMLTextAreaElement, style: CSSStyleDeclaration): number {
+    const box = this.placeholderBox;
+    box.textContent = field.placeholder;
+    box.style.width = `${field.clientWidth - Number.parseFloat(style.paddingLeft) - Number.parseFloat(style.paddingRight)}px`;
+    for (const name of [
+      "fontFamily",
+      "fontSize",
+      "fontWeight",
+      "lineHeight",
+      "letterSpacing",
+    ] as const)
+      box.style[name] = style[name];
+    if (!box.isConnected) document.body.append(box);
+    return box.getBoundingClientRect().height;
+  }
+
+  /** Point at on or off; on, the card shows its body, as the app's press turns an in-place thread back to the card. */
   private point(on: boolean): void {
     this.pointing = on;
     this.pointButton.setAttribute("aria-pressed", String(on));
-    this.pointButton.textContent = on ? m.sharePointing() : m.sharePointAt();
-    if (on) this.openSheet(false);
+    if (on) {
+      this.view = "card";
+      this.hideOffer();
+    }
     this.drawNotes();
   }
 
-  /** The card said words were selected or a part picked: offer a note on them, or start one when asked. */
+  /** The card said words were selected or a part picked: offer Copy and Annotate, or start a note when asked. */
   private annotated(
     target: FrameAnnotationTarget,
     focus: boolean,
@@ -870,41 +1193,59 @@ class SharedPage {
         JSON.stringify(note.note.at.span) === JSON.stringify(target.span),
     );
     if (existing && !this.pointing && focus) {
-      this.openSheet(true);
-      this.list
-        .querySelector<HTMLElement>(`[data-note="${CSS.escape(existing.id)}"]`)
-        ?.scrollIntoView({ block: "nearest" });
+      this.collapsed = false;
+      if (!wide.matches) this.view = "notes";
+      this.drawNotes();
+      this.noteInView(existing.id);
       return;
     }
     if (!focus && target.span) {
-      // Words selected: the page offers a note beside them, under the frame's own box.
+      // Words selected: Copy and Annotate under them, below the frame's own box and inside the window.
       const frame = this.frame?.element.getBoundingClientRect();
       if (!frame) return;
       this.pending = target;
+      // The frame sends at most 240 characters of the words, so Copy shows only for words it sent whole; the
+      // browser's own copy key still copies a longer selection in the card.
+      this.copyButton.hidden = target.excerpt.length >= FRAME_EXCERPT_MAX;
+      this.drawCopy(false);
       this.offer.hidden = false;
+      const room = document.documentElement.clientWidth - this.offer.offsetWidth - 8;
       this.offer.style.top = `${Math.round(frame.top + box.bottom + scrollY + 6)}px`;
-      this.offer.style.insetInlineStart = `${Math.round(frame.left + Math.max(0, box.left))}px`;
+      this.offer.style.left = `${Math.round(Math.max(8, Math.min(frame.left + Math.max(0, box.left), room)) + scrollX)}px`;
       return;
     }
     this.hideOffer();
     this.draft = { at: target };
     this.point(false);
-    this.openSheet(true);
     this.text.focus();
   }
-  private pending: FrameAnnotationTarget | undefined;
 
   private hideOffer(): void {
     this.offer.hidden = true;
     this.pending = undefined;
   }
 
-  /** Below 760 px the notes are a sheet over the card's foot; at and above they sit beside the card. */
-  private openSheet(open: boolean): void {
-    this.sheetOpen = open;
-    this.rail.toggleAttribute("data-open", open);
-    this.tab.setAttribute("aria-expanded", String(open));
-    document.body.toggleAttribute("data-sheet", open);
+  /** Copy's face: Copy with the copy key, or Copied for a moment after a press. */
+  private drawCopy(copied: boolean): void {
+    this.copyButton.replaceChildren(
+      copied ? m.cardNoteCopied() : m.cardNoteCopy(),
+      el("span", { class: "key", "aria-hidden": "true" }, COPY_KEY),
+    );
+  }
+
+  /** Copies the selected words whole, leaving the selection and the frame's focus as they are. */
+  private async copySelection(): Promise<void> {
+    const words = this.pending?.excerpt;
+    if (!words) return;
+    try {
+      await navigator.clipboard.writeText(words);
+    } catch {
+      // Refused: Copy never turns to Copied, so it never claims words it did not copy.
+      return;
+    }
+    this.drawCopy(true);
+    clearTimeout(this.copied);
+    this.copied = setTimeout(() => this.drawCopy(false), COPIED_MS);
   }
 
   // Links, pictures and reports
@@ -1049,7 +1390,6 @@ class SharedPage {
           },
         };
         dialog.close();
-        this.openSheet(true);
         this.drawNotes();
         this.text.focus();
       };

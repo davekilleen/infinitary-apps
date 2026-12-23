@@ -24,7 +24,15 @@ function deferred<T>() {
   return { promise, resolve };
 }
 
-type Item = { store: string; slot: CustodySlot; value: Buffer; locked: boolean };
+// `schemaHidden`: GNOME Keyring loads a keyring that is locked at its start
+// without each item's xdg:schema, which only an unlock reads again.
+type Item = {
+  store: string;
+  slot: CustodySlot;
+  value: Buffer;
+  locked: boolean;
+  schemaHidden?: boolean;
+};
 function fixture() {
   const items = new Map<string, Item>();
   let collectionLocked = false;
@@ -55,10 +63,22 @@ function fixture() {
         locked: selected.filter(([, item]) => item.locked).map(([path]) => path),
       };
     }),
-    // Chromium's own key items stand here under the store "safe-storage:<application>".
+    // Chromium's own key items stand here under the store "safe-storage:<application>",
+    // and another schema's items carrying the application's name under "other-schema:<application>".
     searchSafeStorage: vi.fn(async (application: string) => {
       const selected = [...items].filter(
-        ([, item]) => item.store === `safe-storage:${application}`,
+        ([, item]) => item.store === `safe-storage:${application}` && !item.schemaHidden,
+      );
+      return {
+        unlocked: selected.filter(([, item]) => !item.locked).map(([path]) => path),
+        locked: selected.filter(([, item]) => item.locked).map(([path]) => path),
+      };
+    }),
+    searchByApplication: vi.fn(async (application: string) => {
+      const selected = [...items].filter(
+        ([, item]) =>
+          item.store === `safe-storage:${application}` ||
+          item.store === `other-schema:${application}`,
       );
       return {
         unlocked: selected.filter(([, item]) => !item.locked).map(([path]) => path),
@@ -121,7 +141,10 @@ function fixture() {
       if (password.toString() !== keyringPassword) throw new LibsecretFailure(false);
       if (collection !== COLLECTION) return;
       collectionLocked = false;
-      for (const item of items.values()) item.locked = false;
+      for (const item of items.values()) {
+        item.locked = false;
+        item.schemaHidden = false;
+      }
     }),
     createWithPassword: vi.fn(async (_label: string, password: Buffer) => {
       keyringPassword = password.toString();
@@ -134,7 +157,10 @@ function fixture() {
       if (!acceptUnlock) return;
       if (paths.includes(COLLECTION)) collectionLocked = false;
       for (const [path, item] of items)
-        if (paths.includes(COLLECTION) || paths.includes(path)) item.locked = false;
+        if (paths.includes(COLLECTION) || paths.includes(path)) {
+          item.locked = false;
+          item.schemaHidden = false;
+        }
     }),
   } satisfies LibsecretService;
   const api = libsecretFromService(service);
@@ -148,6 +174,22 @@ function fixture() {
     lock() {
       collectionLocked = true;
       for (const item of items.values()) item.locked = true;
+    },
+    /** The keyring's store restarted and loaded it from its file still locked. */
+    restartLocked() {
+      collectionLocked = true;
+      for (const item of items.values()) {
+        item.locked = true;
+        item.schemaHidden = true;
+      }
+    },
+    /** Another program unlocked the keyring, as Seahorse or a typed password over SSH does. */
+    unlockElsewhere() {
+      collectionLocked = false;
+      for (const item of items.values()) {
+        item.locked = false;
+        item.schemaHidden = false;
+      }
     },
     noCollection() {
       collectionExists = false;
@@ -191,13 +233,34 @@ describe("noninteractive Linux custody", () => {
     const f = fixture();
     f.add("root", ROOT, "safe-storage:infinitary");
     f.add("root", ROOT, "safe-storage:another-app");
+    f.add("root", ROOT, "other-schema:infinitary");
     expect(await f.api.removeSafeStorage("infinitary")).toBe("removed");
-    expect([...f.items.values()].map((item) => item.store)).toEqual(["safe-storage:another-app"]);
+    expect([...f.items.values()].map((item) => item.store)).toEqual([
+      "safe-storage:another-app",
+      "other-schema:infinitary",
+    ]);
     expect(await f.api.removeSafeStorage("infinitary")).toBe("absent");
     f.add("root", ROOT, "safe-storage:infinitary");
     f.lock();
     expect(await f.api.removeSafeStorage("infinitary")).toEqual({ kind: "error", locked: true });
     expect(f.service.unlock).not.toHaveBeenCalled();
+  });
+
+  // Intent: INF-16357 - on a keyring loaded locked, as after an automatic
+  // login, the search naming Chromium's schema finds nothing, and Reset read
+  // the window key as absent while it stayed. It reads locked, starts no
+  // unlock, and removes the key once the keyring is unlocked elsewhere.
+  it("reads the window key in a keyring loaded locked as locked, and removes it once unlocked elsewhere", async () => {
+    const f = fixture();
+    f.add("root", ROOT, "safe-storage:infinitary");
+    f.restartLocked();
+    expect(await f.api.removeSafeStorage("infinitary")).toEqual({ kind: "error", locked: true });
+    expect([...f.items.values()].map((item) => item.store)).toEqual(["safe-storage:infinitary"]);
+    expect(f.service.unlock).not.toHaveBeenCalled();
+    f.unlockElsewhere();
+    expect(await f.api.removeSafeStorage("infinitary")).toBe("removed");
+    expect(f.items.size).toBe(0);
+    expect(await f.api.removeSafeStorage("infinitary")).toBe("absent");
   });
 
   it("reports a locked item without reading its value, unlocking or creating anything", async () => {

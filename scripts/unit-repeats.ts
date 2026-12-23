@@ -4,7 +4,15 @@ import { tmpdir } from "node:os";
 import { join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { changedPaths, PROBE_FILES } from "./affected-probes.ts";
-import { ownHoldPayload, passHold, takeHeavyRunPlace, thisRun, unitRepeatsNeeds } from "./heavy-run-place.ts";
+import {
+  mayAskLine,
+  oneRunMostMib,
+  ownHoldPayload,
+  passHold,
+  takeHeavyRunPlace,
+  thisRun,
+  unitRepeatsNeeds,
+} from "./heavy-run-place.ts";
 import { MAC_UNIT_FILES } from "./mac-unit-tests.ts";
 import { prRuns } from "./pr-paths.ts";
 import { workingTree } from "./rebase-recheck.ts";
@@ -18,6 +26,7 @@ import {
 import { unitFiles, VITEST_FILE } from "./unit-files.ts";
 import { directUnitReach } from "./unit-reach.ts";
 import { PNPM_LOCKFILE } from "./unit-reach-links.ts";
+import { windowsOnlyTests } from "./windows-paths.ts";
 import {
   narrowToPass,
   type RecordedPass,
@@ -33,7 +42,8 @@ import {
  * INF-2394 measure 3 adds one local round for unedited direct importers and
  * literal path readers; a data file counts as part of the module importing it
  * (INF-2426), and so does served text such as the generated runbook fallback
- * (INF-2925). No other transitive reach or added CI jobs; the pull request's
+ * (INF-2925). A round of `WIDE_ONCE_FILES` readers or more leaves those the branch check runs to it (INF-16598).
+ * No other transitive reach or added CI jobs; the pull request's
  * build check runs each edited file once more on Linux (`--reach`). Native files still require a Mac.
  *
  *   node scripts/unit-repeats.ts [--base <ref>] [--head <ref>] [--workers <n>] [--shard <index/count>] [--full] [--run]
@@ -45,6 +55,8 @@ import {
  *     version's selection has that part, as its `run` output)
  *   node scripts/unit-repeats.ts --reach [--base <ref>] --later-parts   (the code checks job: the parts past
  *     REACH_PARTS_AT_ONCE, as the job matrix that runs them)
+ *   node scripts/unit-repeats.ts --reach [--base <ref>] --windows   (the journeys list job: the selected files
+ *     windows.yml's tests job runs, as its `tests` output, for the branch check's Windows job)
  *
  * The existing changed-path reader owns selection. Fresh rounds stop at the
  * first failure or interruption, without retries. An unreadable base fails.
@@ -59,20 +71,36 @@ export const REPEATS = 3;
 
 export type Selection = { repeat: string[]; onMac: string[] };
 export type LocalSelection = Selection & { once: string[] };
+/** `toBranchCheck` holds the unedited readers a wide round leaves to the branch check (`WIDE_ONCE_FILES`). */
+export type LocalPick = LocalSelection & { toBranchCheck: string[] };
 
-/** Edited tests own three rounds; unedited direct readers own just one. */
+/**
+ * A round of this many unedited readers or more runs locally only the ones the branch check cannot: Mac-listed readers,
+ * probes, which only main's full check runs, and the selector's own checks. The branch check's `--reach` run runs the
+ * rest once on Linux already. 46 is where `unitRepeatsNeeds` reaches its most worker share, 15 GiB, at two workers:
+ * from Dec 21 to 22 such runs took 73% of the Mac mini's declared memory-hours from 42 of 730 heavy runs, and one
+ * asking 12 GiB or more stood first in its load line for 5.7 of 10.3 hours (INF-16598, the captain's pick).
+ */
+export const WIDE_ONCE_FILES = 46;
+
+/** Edited tests own three rounds; unedited direct readers own just one, locally unless the round is wide. */
 export function selectLocalUnits(
   changed: readonly string[],
   root = ROOT,
   lockfilePatch = "",
-): LocalSelection {
+): LocalPick {
   const edited = selectRepeats(changed, (file) => existsSync(join(root, file)));
-  const once = directUnitReach(changed, unitFiles(root), root, lockfilePatch);
+  const readers = directUnitReach(changed, unitFiles(root), root, lockfilePatch);
   const mac = new Set<string>(MAC_UNIT_FILES);
+  const probes = new Set<string>(PROBE_FILES);
+  const staysLocal = (file: string) => mac.has(file) || probes.has(file) || SELECTOR_GATES.includes(file);
+  const wide = readers.length >= WIDE_ONCE_FILES;
+  const once = wide ? readers.filter(staysLocal) : readers;
   return {
     ...edited,
     once,
     onMac: [...edited.onMac, ...once.filter((file) => mac.has(file))].sort(),
+    toBranchCheck: wide ? readers.filter((file) => !staysLocal(file)) : [],
   };
 }
 
@@ -97,7 +125,13 @@ export function selectLocalUnits(
  */
 export const REACH_PROJECTS = ["pure", "unit", "unit-isolated", "integration", "browser"];
 
-export type LinuxReach = { run: string[]; elsewhere: { file: string; where: string }[] };
+/**
+ * `windows` holds the selected files windows.yml's tests job runs (scripts/windows-paths.ts windowsOnlyTests). They
+ * stay in `run` too, for any case they hold that runs anywhere, but their Windows cases skip on Linux, so the branch
+ * check also runs them through that job on Windows: bf9c0f3b05 broke readPolicy.registry.integration.test.ts, whose
+ * branch check passed with every Windows case skipped, and held a batch (INF-16142's fix 3).
+ */
+export type LinuxReach = { run: string[]; elsewhere: { file: string; where: string }[]; windows: string[] };
 
 export function selectLinuxReach(
   changed: readonly string[],
@@ -110,10 +144,12 @@ export function selectLinuxReach(
   // This list leaves out a rename's old path, which that step reads too, so
   // at worst a browser file runs in both steps, and never in neither.
   const browserStep = prRuns(changed).browser;
-  const reach: LinuxReach = { run: [], elsewhere: [] };
+  const reach: LinuxReach = { run: [], elsewhere: [], windows: [] };
+  const windowsOnly = new Set(windowsOnlyTests(root));
   const edited = new Set(selectRepeats(changed, (file) => existsSync(join(root, file))).repeat);
   const readers = directUnitReach(changed, unitFiles(root), root, lockfilePatch);
   for (const file of [...new Set([...edited, ...readers])].toSorted()) {
+    if (windowsOnly.has(file)) reach.windows.push(file);
     // Linux runs every file, a Mac-listed one's portable cases included
     // (scripts/mac-unit-tests.ts), so an edited one runs here too: #1420's
     // edited tests/run-temp-root.test.ts is Mac-listed and failed on Linux.
@@ -450,10 +486,14 @@ export function runLocalUnits(
   return runRepetitions(selection.repeat, shard, run, report, workers);
 }
 
-/** The one place every local round of `runLocalUnits` runs in, sized to its widest round. */
-export function localRunNeeds(selection: LocalSelection, workers?: number): ReturnType<typeof unitRepeatsNeeds> {
+/** The one place every local round of `runLocalUnits` runs in, sized to its widest round, within `mostMib`. */
+export function localRunNeeds(
+  selection: LocalSelection,
+  workers?: number,
+  mostMib?: number,
+): ReturnType<typeof unitRepeatsNeeds> {
   const gates = selection.once.filter((file) => SELECTOR_GATES.includes(file)).length;
-  return unitRepeatsNeeds(Math.max(selection.repeat.length, gates, selection.once.length - gates), workers);
+  return unitRepeatsNeeds(Math.max(selection.repeat.length, gates, selection.once.length - gates), workers, mostMib);
 }
 
 /**
@@ -474,11 +514,11 @@ export function runKeepingPass(
   return status;
 }
 
-function summaryLines(
+export function summaryLines(
   base: string,
-  selection: LocalSelection,
+  selection: LocalPick,
   shard?: string,
-  whole?: LocalSelection,
+  whole?: LocalPick,
 ): string[] {
   if (whole && whole !== selection) return sincePassLines(selection, whole);
   const { repeat, once, onMac } = selection;
@@ -502,11 +542,21 @@ function summaryLines(
       "These included files need a Mac (scripts/mac-unit-tests.ts); they are not excluded from local rounds:",
       ...onMac.map((file) => `- \`${file}\``),
     );
-  return lines;
+  return [...lines, ...branchCheckLines(selection)];
+}
+
+/** The wide round's readers this run leaves to the branch check, and that its place is sized without them. */
+function branchCheckLines({ once, toBranchCheck }: LocalPick): string[] {
+  if (toBranchCheck.length === 0) return [];
+  return [
+    "",
+    `This change reaches ${once.length + toBranchCheck.length} unedited readers, ${WIDE_ONCE_FILES} or more, so ${toBranchCheck.length} of them run once in the branch check's Linux round instead of here; only Mac-listed readers, probes and the selector's own checks run once locally, and this run's place is sized from what stays:`,
+    ...toBranchCheck.map((file) => `- \`${file}\``),
+  ];
 }
 
 /** A run narrowed to a kept pass, in words that say why each file runs again. */
-function sincePassLines({ repeat, once, onMac }: LocalSelection, whole: LocalSelection): string[] {
+function sincePassLines({ repeat, once, onMac }: LocalSelection, whole: LocalPick): string[] {
   const list = (files: readonly string[]) => files.map((file) => `- \`${file}\``);
   const edited = once.filter((file) => whole.repeat.includes(file));
   const readers = once.filter((file) => !whole.repeat.includes(file));
@@ -534,7 +584,7 @@ function sincePassLines({ repeat, once, onMac }: LocalSelection, whole: LocalSel
       "These included files need a Mac (scripts/mac-unit-tests.ts); they are not excluded from local rounds:",
       ...list(onMac),
     );
-  return lines;
+  return [...lines, ...branchCheckLines(whole)];
 }
 
 async function main(): Promise<void> {
@@ -578,7 +628,16 @@ async function main(): Promise<void> {
       )
     : "";
   if (args.includes("--reach")) {
-    const { run, elsewhere } = selectLinuxReach(changed, ROOT, lockfilePatch);
+    const { run, elsewhere, windows } = selectLinuxReach(changed, ROOT, lockfilePatch);
+    if (args.includes("--windows")) {
+      console.log(
+        windows.length > 0
+          ? `The change reaches ${windows.length} Windows-only test file${windows.length === 1 ? "" : "s"}, which run on Windows beside this check: ${windows.join(" ")}`
+          : "The change reaches no Windows-only test file.",
+      );
+      if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `tests=${windows.join(" ")}\n`);
+      return;
+    }
     const timings = reachTimings();
     const parts = reachParts(run, timings);
     const seconds = (files: readonly string[]) =>
@@ -627,6 +686,12 @@ async function main(): Promise<void> {
         "Test files this round leaves to another run:",
         ...elsewhere.map(({ file, where }) => `- \`${file}\` (${where})`),
       );
+    if (windows.length > 0)
+      lines.push(
+        "",
+        "Windows-only test files, whose Windows cases skip here and run in the branch check's Windows job:",
+        ...windows.map((file) => `- \`${file}\``),
+      );
     if (parts.length > 1)
       lines.push(
         "",
@@ -674,7 +739,11 @@ async function main(): Promise<void> {
   const requestedWorkers = workers !== undefined ? Number(workers) : undefined;
   if (requestedWorkers !== undefined && (!Number.isInteger(requestedWorkers) || requestedWorkers < 1))
     throw new Error(`Invalid worker count: ${workers}`);
-  const sized = localRunNeeds(selection, requestedWorkers);
+  const sized = localRunNeeds(selection, requestedWorkers, oneRunMostMib());
+  if (sized.measuredMib !== undefined && !ownHoldPayload() && mayAskLine())
+    report([
+      `This computer's load line gives one run at most ${sized.needs.memoryMib} MiB, so this run asks that, below the ${sized.measuredMib} MiB a round this wide asks where it fits; it may use more than it declares.`,
+    ]);
   const place = await takeHeavyRunPlace("unit-repeats", { needs: sized.needs, rerun: thisRun() });
   try {
     const effectiveWorkers = place.needs || place.hold ? String(sized.workers) : workers;
@@ -696,10 +765,10 @@ async function main(): Promise<void> {
 
 /** What still runs beside a kept pass, and the lines that name the pass and what it leaves to run. */
 function sinceKeptPass(
-  whole: LocalSelection,
+  whole: LocalPick,
   kept: RecordedPass,
   tree: string,
-): { selection: LocalSelection; lines: string[] } {
+): { selection: LocalPick; lines: string[] } {
   const named = `The pass kept at ${kept.head.slice(0, 12)} (${kept.at})`;
   const since = treeDifference(kept.tree, tree, ROOT);
   const narrowed =
@@ -719,7 +788,7 @@ function sinceKeptPass(
     };
   const shown = since ?? [];
   return {
-    selection: { repeat: narrowed.repeat, once: narrowed.once, onMac: narrowed.onMac },
+    selection: { repeat: narrowed.repeat, once: narrowed.once, onMac: narrowed.onMac, toBranchCheck: whole.toBranchCheck },
     lines: [
       `${named} stands for ${narrowed.reused.length} of the ${whole.repeat.length + whole.once.length} selected files, which nothing changed since reaches.`,
       shown.length === 0

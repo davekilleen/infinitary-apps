@@ -41,6 +41,7 @@ export function startHomeChangeDelivery({
   repos,
   forgeFor,
   accountForge,
+  accountOfSignIn,
   directions,
   placed,
   paths,
@@ -58,6 +59,7 @@ export function startHomeChangeDelivery({
   repos: RepoRegistry;
   forgeFor: ConstructorParameters<typeof WorkflowEvidenceService>[0]["forgeFor"];
   accountForge: ConstructorParameters<typeof GithubGatewayService>[0]["accountForge"];
+  accountOfSignIn?: ConstructorParameters<typeof GithubGatewayService>[0]["accountOfSignIn"];
   /** The standing directions, whose heard captain-origin rows a kept write may name as its yes. */
   directions: Pick<StandingDirections, "standing">;
   placed: Pick<
@@ -193,6 +195,7 @@ export function startHomeChangeDelivery({
     repos,
     forgeFor,
     accountForge: accountForge,
+    ...(accountOfSignIn ? { accountOfSignIn } : {}),
     readChecks: (taskId) => changeDelivery.checkTool.checkForCrew(taskId),
     beforeValidationWrite: (taskId, request, write): Promise<void> =>
       later.supervisor().reportIntake.consumeValidationEffect(taskId, request, write),

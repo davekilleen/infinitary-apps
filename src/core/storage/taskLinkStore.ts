@@ -1,6 +1,8 @@
 import type { AppDatabase } from "./db";
+import { presentationRead } from "./presentationReads";
 import { prepared } from "./statements";
 import type { TaskEventActor } from "./taskEventStore";
+import type { TaskRecord } from "./taskRecordTypes";
 
 /**
  * Typed edges between tasks (task-system design section 4.3). `blocks`:
@@ -30,6 +32,14 @@ export type TaskLink = {
    */
   holdsMerge: boolean;
 };
+
+export type ClosedBlocker = Pick<
+  TaskRecord,
+  "id" | "key" | "parentId" | "createdAt" | "closedAt" | "activity"
+> & { status: "done" | "dropped" };
+
+// The board orders equal-time links by endpoint, but listTo breaks ties by type and insertion.
+const insertion = new WeakMap<TaskLink, number>();
 
 type Row = {
   from_id: string;
@@ -178,10 +188,12 @@ export class TaskLinkStore {
             this.db,
             "SELECT * FROM task_links WHERE to_id = ? AND type = ? ORDER BY created_at, type, rowid",
           ).all(toId, type)
-        : prepared(
-            this.db,
-            "SELECT * FROM task_links WHERE to_id = ? ORDER BY created_at, type, rowid",
-          ).all(toId)
+        : presentationRead(this.db, "task_links", toId, "incoming", () =>
+            prepared(
+              this.db,
+              "SELECT * FROM task_links WHERE to_id = ? ORDER BY created_at, type, rowid",
+            ).all(toId),
+          )
     ) as Row[];
     return rows.map(fromRow);
   }
@@ -237,10 +249,60 @@ export class TaskLinkStore {
     return rows.map(fromRow);
   }
 
+  /** Only a shown row has its complete incoming list, including an empty one. */
+  shareIncoming(id: string, links: readonly TaskLink[]): void {
+    const shared = this.shared();
+    if (!shared || shared.linksTo.has(id)) return;
+    shared.linksTo.set(
+      id,
+      [...links].sort(
+        (a, b) =>
+          a.createdAt - b.createdAt ||
+          (a.type < b.type ? -1 : a.type > b.type ? 1 : 0) ||
+          (insertion.get(a) ?? 0) - (insertion.get(b) ?? 0),
+      ),
+    );
+  }
+
   /** Every edge from or to one of these tasks, oldest first, as `listAll` orders them. */
-  listTouching(ids: readonly string[]): TaskLink[] {
+  listTouching(ids: readonly string[], closed?: Map<string, ClosedBlocker>): TaskLink[] {
     if (ids.length === 0) return [];
     const json = JSON.stringify(ids);
+    if (closed) {
+      const rows = prepared(
+        this.db,
+        // i18n-exempt: SQL, never shown to a person
+        `SELECT l.*, l.rowid AS insertion, t.key, t.parent_id, t.status, t.activity,
+              t.created_at AS task_created_at, t.closed_at
+       FROM task_links l LEFT JOIN tasks t ON l.type = 'blocks' AND t.id = l.from_id AND t.status IN ('done','dropped')
+       WHERE l.from_id IN (SELECT value FROM json_each(?))
+          OR l.to_id IN (SELECT value FROM json_each(?))
+       ORDER BY l.created_at, l.from_id, l.to_id`,
+      ).all(json, json) as (Row & {
+        insertion: number;
+        key: string | null;
+        parent_id: string | null;
+        status: ClosedBlocker["status"] | null;
+        activity: ClosedBlocker["activity"];
+        task_created_at: number;
+        closed_at: number | null;
+      })[];
+      return rows.map((row) => {
+        const link = fromRow(row);
+        insertion.set(link, row.insertion);
+        if (row.status)
+          closed.set(link.fromId, {
+            id: link.fromId,
+            key: row.key ?? "",
+            parentId: row.parent_id,
+            status: row.status,
+            activity: row.activity,
+            createdAt: row.task_created_at,
+            closedAt: row.closed_at,
+          });
+        return link;
+      });
+    }
     const rows = prepared(
       this.db,
       `SELECT * FROM task_links

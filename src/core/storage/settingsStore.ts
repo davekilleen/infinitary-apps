@@ -42,6 +42,8 @@ import {
 import { readSavedKeymap, type SavedKeymap, type SavedKeymapRead } from "@shared/keymap";
 import {
   DEFAULT_LIVE_VOICE,
+  EARLIER_GPT_LIVE_MODEL,
+  GPT_LIVE_MODEL,
   type LiveVoiceSettings,
   liveVoiceSettingsSchema,
 } from "@shared/liveVoice";
@@ -163,6 +165,9 @@ const panelArrangementRowSchema = z.strictObject({
 
 /** The `panel-projects` row: the projects each panel shows in (`src/shared/panelProjects.ts`). */
 const panelProjectsRowSchema = z.strictObject({ panels: panelProjectsSchema });
+
+/** The `pressed-panels` row: the panels the captain has pressed in, by their keys (`PanelPresses`). */
+const pressedPanelsRowSchema = z.strictObject({ panels: z.array(z.string().min(1)) });
 
 /** The `card-maximize` row: whether Keep cards maximized is on, and whether cards are maximized now. */
 const cardMaximizeRowSchema = z.strictObject({
@@ -550,11 +555,18 @@ export class SettingsStore {
   /**
    * The Live voice row (docs/live-voice.md): the picked live voice model and
    * each source's approval, never a key. Absent, or a row this build cannot
-   * read, is no pick, so no call opens.
+   * read, is no pick, so no call opens. A pick an earlier build saved on the
+   * GPT-Live it offered reads as this build's GPT-Live, and the row keeps it
+   * as saved, so that earlier build still finds its own pick
+   * (docs/saved-data-compatibility.md, "A GPT-Live pick saved as 1.1").
    */
   getLiveVoice(): LiveVoiceSettings {
     const parsed = liveVoiceSettingsSchema.safeParse(this.get("live-voice"));
-    return parsed.success ? parsed.data : DEFAULT_LIVE_VOICE;
+    if (!parsed.success) return DEFAULT_LIVE_VOICE;
+    const { pick } = parsed.data;
+    return pick?.source === "openai" && pick.model === EARLIER_GPT_LIVE_MODEL
+      ? { ...parsed.data, pick: { source: "openai", model: GPT_LIVE_MODEL } }
+      : parsed.data;
   }
 
   setLiveVoice(settings: LiveVoiceSettings): void {
@@ -895,6 +907,17 @@ export class SettingsStore {
 
   setPersonalPanels(panels: PersonalPanels): void {
     this.set("panels", panels);
+  }
+
+  /** The panels the captain has pressed in (`PanelPresses`); a row that cannot be read holds none. */
+  getPressedPanels(): string[] {
+    const parsed = pressedPanelsRowSchema.safeParse(this.get("pressed-panels"));
+    return parsed.success ? parsed.data.panels : [];
+  }
+
+  setPressedPanels(panels: readonly string[]): void {
+    if (panels.length === 0) this.remove("pressed-panels");
+    else this.set("pressed-panels", { panels: [...panels] });
   }
 
   /**

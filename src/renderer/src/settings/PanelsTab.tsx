@@ -511,7 +511,6 @@ export function PanelsTab() {
                             paddingInlineStart: "calc(var(--space-6) + var(--space-2))",
                             paddingInlineEnd: "var(--space-3)",
                             background: "var(--bg-2)",
-                            borderInlineStart: "2px solid var(--accent)",
                           }}
                         >
                           <ProjectsPicker

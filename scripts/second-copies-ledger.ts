@@ -57,8 +57,8 @@ export const LEDGER: Ledger = {
     "src/core/orchestrator/changePublication.ts": [stands("one record", BRANCH_HOME, 5)],
     "src/core/orchestrator/checkedOutHead.ts": [stands("one record", BRANCH_HOME, 2)],
     "src/core/orchestrator/crewBrief.ts": [stands("owns", "the brief names the folders and files of the computer that runs the task", 8)],
-    "src/core/orchestrator/computerMoveEligibility.ts": [stands("link", MOVES, 7)],
-    "src/core/orchestrator/computerMoves.ts": [stands("link", MOVES, 13)],
+    "src/core/orchestrator/computerMoveEligibility.ts": [stands("link", MOVES, 10)],
+    "src/core/orchestrator/computerMoves.ts": [stands("link", MOVES, 14)],
     "src/core/orchestrator/crewFacts.ts": [
       stands("link", "a task on another computer is read from the copy the home keeps of its conversation, which that computer reports over the connection", 2),
       stands("older", "a computer on an older contract does not report its conversation's folds", 1),
@@ -85,6 +85,7 @@ export const LEDGER: Ledger = {
     "src/core/orchestrator/crewSessions.ts": [
       stands("owns", "a crewmate's session, its folders, files and tools are made on the computer that runs the task, so the home takes the placed way for another computer", 16),
       stands("older", "a crewmate is told of the app's own search tool only where its computer's contract has the change that adds it", 1),
+      stands("link", "a moved task's new conversation is told what the crossing map leaves on the computer it left, which reads whether it left this Mac", 1),
     ],
     "src/core/orchestrator/customConnection.ts": [
       stands("owns", "a custom connection lives on the computer that runs the task, so its removal is read from that computer's own accounts", 1),
@@ -97,8 +98,10 @@ export const LEDGER: Ledger = {
     ],
     "src/core/orchestrator/crewSteer.ts": [stands("older", "a computer takes a response expectation only where its contract lists the change that adds it", 1), stands("owns", "a file kept for a message is copied to the computer that runs the task", 1)],
     "src/core/orchestrator/crewSupervisor.ts": [
-      stands("one record", "a task on another computer is adopted from the home's record of it, which keeps where it runs", 1),
       stands("owns", "a turn the home's own quit stopped is resumed at the home; a computer that runs a task resumes its own", 1),
+    ],
+    "src/core/orchestrator/crewSessionPlacement.ts": [
+      stands("one record", "a task on another computer is adopted from the home's record of it, which keeps where it runs", 1),
     ],
     "src/core/orchestrator/crewToolHooks.ts": [
       stands("owns", TOOLS_THERE, 9),
@@ -283,7 +286,7 @@ export const LEDGER: Ledger = {
       stands: "link",
       why: "a secret use, ask or bring from another computer crosses the connection in its own wire shape",
       sides: [
-        { path: "src/shared/secrets.ts", name: "SecretUseAnswer" },
+        { path: "src/shared/secretUseAnswer.ts", name: "SecretUseAnswer" },
         { path: "src/shared/workSecrets.ts", name: "PlacedSecretUseAnswer" },
         { path: "src/core/secrets/asks.ts", name: "SecretAskInput" },
         { path: "src/shared/workSecrets.ts", name: "PlacedSecretAskInput" },
@@ -363,7 +366,7 @@ export const LEDGER: Ledger = {
 
   flags: {
     "src/core/files/fileRouter.ts": [stands("owns", FILES_THERE, 3)],
-    "src/core/orchestrator/changePublication.ts": [stands("one record", BRANCH_HOME, 10)],
+    "src/core/orchestrator/changePublication.ts": [stands("one record", BRANCH_HOME, 11)],
     "src/core/orchestrator/crewBrief.ts": [stands("owns", "the brief names the folders and files of the computer that runs the task", 2)],
     "src/core/orchestrator/crewFacts.ts": [stands("link", OUT_OF_REACH, 1)],
     "src/core/orchestrator/crewSessions.ts": [stands("owns", OWN_SESSION, 7)],
@@ -495,6 +498,7 @@ export const LEDGER: Ledger = {
         "src/core/orchestrator/changePublication.ts": [stands("one record", FOLDER_RECORD, 4)],
         "src/core/orchestrator/changeRebuild.ts": [stands("one record", FOLDER_RECORD, 1)],
         "src/core/orchestrator/checkedOutHead.ts": [stands("one record", FOLDER_RECORD, 4)],
+        "src/core/orchestrator/computerMoveEligibility.ts": [stands("one record", FOLDER_RECORD, 2)],
         "src/core/orchestrator/computerMoves.ts": [merges("copy-shape", 5)],
         "src/core/orchestrator/crewBrief.ts": [stands("one record", FOLDER_RECORD, 1)],
         "src/core/orchestrator/crewSessions.ts": [stands("one record", FOLDER_RECORD, 1)],
@@ -552,7 +556,10 @@ export const LEDGER: Ledger = {
           stands("owns", "the yes a computer's own policy asks for is that computer's alone, kept by its own process for the devices that would drive it", 1),
         ],
         "src/core/runbooks/homeRunbooks.ts": [stands("owns", OWN_POLICY, 4)],
-        "src/core/services.ts": [stands("owns", OWN_POLICY, 1)],
+        "src/core/services.ts": [
+          stands("owns", OWN_POLICY, 1),
+          stands("owns", "the home's Secrets decide every crew use of a kept secret on any computer, so the home's own policy says whether a key may be used without asking", 1),
+        ],
         "src/core/settingsChannels.ts": [merges("policy-shape", 2)],
         "src/core/sharing/homeSharing.ts": [stands("owns", OWN_POLICY, 1)],
         "src/core/tailscale/homeTailscale.ts": [stands("owns", OWN_POLICY, 1)],

@@ -1,0 +1,22 @@
+{
+  "entries": [
+    {
+      "id": "merging-set-at-start",
+      "kind": "feature",
+      "area": "tasks",
+      "title": "Work your directions name merges on its own from the start",
+      "body": "When one of your standing directions names a kind of work, such as the fix for a held batch or a file split, your first mate can set that task to merge on its own as it starts. Its merge card says which direction and item set it. The card still waits for your click when that direction says to ask about the change, when its risk ratings do not meet that direction, when the decision model has no clear reading of that direction, or when the direction changed between the task's start and its merge card. Once the card is up, a later change to that direction does not stop the merge.",
+      "picture": {
+        "dark": "merging-set-at-start-dark.webp",
+        "light": "merging-set-at-start-light.webp",
+        "alt": "A merge card that merges on its own, saying your first mate set it at the start from item 1 of your direction d:d-9yi5fx"
+      },
+      "docsSite": [
+        "projects"
+      ],
+      "provenance": {
+        "origin": "change"
+      }
+    }
+  ]
+}

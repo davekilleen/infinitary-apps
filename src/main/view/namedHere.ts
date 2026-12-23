@@ -142,10 +142,14 @@ function namedReading(reading: TimelineReading, name: string): TimelineReading {
   const details = reading.details === undefined ? undefined : hereAs(reading.details, name);
   if (summary === reading.entry.summary && text === reading.text && details === reading.details)
     return reading;
+  // A fact would word this computer again; the named English stands without it.
+  const { summarySaid, textSaid, ...rest } = reading;
   return {
-    ...reading,
+    ...rest,
     entry: { ...reading.entry, summary },
+    ...(summarySaid && summary === reading.entry.summary ? { summarySaid } : {}),
     text,
+    ...(textSaid && text === reading.text ? { textSaid } : {}),
     ...(details === undefined ? {} : { details }),
   };
 }

@@ -88,6 +88,11 @@ export type LibsecretService = {
   search(store: string, slot: CustodySlot): Promise<{ unlocked: string[]; locked: string[] }>;
   /** Chromium's own safe-storage key items for the application name. */
   searchSafeStorage(application: string): Promise<{ unlocked: string[]; locked: string[] }>;
+  /**
+   * Items of any schema that carry the application name, as Chromium's own
+   * search for its key finds them. Read only for what stays locked; never deleted.
+   */
+  searchByApplication(application: string): Promise<{ unlocked: string[]; locked: string[] }>;
   read(path: string): Promise<Buffer | undefined>;
   replace(path: string, password: Buffer): Promise<void>;
   collection(): Promise<{ path: string; locked: boolean } | undefined>;
@@ -308,7 +313,21 @@ export function libsecretFromService(service: LibsecretService): LibsecretApi {
       }),
     remove: (store, slot) => run(() => removeFound(service.search(store, slot))),
     removeSafeStorage: (application) =>
-      run(() => removeFound(service.searchSafeStorage(application))),
+      run(async () => {
+        const answer = await removeFound(service.searchSafeStorage(application));
+        if (answer !== "absent") return answer;
+        // GNOME Keyring loads a keyring that is locked at its start without
+        // each item's xdg:schema, so the search naming Chromium's schema finds
+        // nothing there. An item carrying the app's name in a locked keyring
+        // may be the key: it reads locked, never absent while the key may stay.
+        try {
+          return (await service.searchByApplication(application)).locked.length
+            ? { kind: "error", locked: true }
+            : "absent";
+        } catch (error) {
+          return failure(error);
+        }
+      }),
     setup: () =>
       run(async () => {
         try {
@@ -625,9 +644,14 @@ function bindLibsecret(): LibsecretService {
   ]);
 
   const schemaName = "app.infinitary.Secrets";
+  // SECRET_SCHEMA_DONT_MATCH_NAME: searches match store and slot alone. GNOME
+  // Keyring loads a keyring that is locked at its start without each item's
+  // plain xdg:schema, so a search naming the schema finds nothing there and a
+  // locked root would read absent, then lost (#1637). Writes still set
+  // xdg:schema on each item (`create`).
   const schema = schemaNew(
     schemaName,
-    0,
+    2,
     "const char *",
     "store",
     "int",
@@ -642,7 +666,8 @@ function bindLibsecret(): LibsecretService {
   if (isNull(schema)) throw new LibsecretFailure(false);
   // Chromium's own schema for the key that encrypts a window's saved data
   // (its cookies), kept under the app's name. Searching with it matches the
-  // schema name too, so another Chromium app's key is never found.
+  // schema name too, so Reset never deletes an item of another schema that
+  // carries the app's name; another Chromium app's key carries its own name.
   const safeStorageSchema = schemaNew(
     CHROMIUM_KEY_SCHEMA,
     0,
@@ -654,6 +679,20 @@ function bindLibsecret(): LibsecretService {
     null,
   );
   if (isNull(safeStorageSchema)) throw new LibsecretFailure(false);
+  // The same schema with SECRET_SCHEMA_DONT_MATCH_NAME, as Chromium itself
+  // declares it: it finds an item by the app's name alone, as Chromium finds
+  // its key, also in a keyring loaded locked, whose items' schema is hidden.
+  const byApplicationSchema = schemaNew(
+    CHROMIUM_KEY_SCHEMA,
+    2,
+    C_STRING,
+    CHROMIUM_KEY_ATTRIBUTE,
+    "int",
+    0,
+    "void *",
+    null,
+  );
+  if (isNull(byApplicationSchema)) throw new LibsecretFailure(false);
 
   const checked = (error: unknown) => {
     if (isNull(error)) return;
@@ -1022,6 +1061,22 @@ function bindLibsecret(): LibsecretService {
           safeStorageSchema,
           attributesBuild(
             safeStorageSchema,
+            C_STRING,
+            CHROMIUM_KEY_ATTRIBUTE,
+            C_STRING,
+            application,
+            "void *",
+            null,
+          ),
+        ),
+      ),
+    searchByApplication: (application) =>
+      withService((service) =>
+        searchWith(
+          service,
+          byApplicationSchema,
+          attributesBuild(
+            byApplicationSchema,
             C_STRING,
             CHROMIUM_KEY_ATTRIBUTE,
             C_STRING,

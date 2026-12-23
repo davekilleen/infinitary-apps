@@ -1,4 +1,5 @@
 import type { SecretConsumer } from "@shared/secrets";
+import { namedSecrets } from "./authority";
 import { type BrokeredUse, type SecretBroker, validBrokeredUse } from "./brokers";
 import type { ProtectedSecrets } from "./protected";
 import { newReference } from "./references";
@@ -99,7 +100,16 @@ export class SecretAppServices {
     if (!validBrokeredUse(copied)) throw new Error("Invalid brokered request.");
     const owner = await this.host.ready();
     if (!owner) return { request: copied.id, state: "unavailable" };
-    const receipt = await owner.requests.broker(copied);
+    return this.brokerOn(owner, copied, task);
+  }
+
+  /**
+   * `broker` on an owner its caller already opened: a store unlocked
+   * elsewhere between two openings gives the second a new owner, and a use
+   * must read its receipt and result from the owner that holds it.
+   */
+  private async brokerOn(owner: Owner, input: BrokeredUse, task?: string): Promise<UseReceipt> {
+    const receipt = await owner.requests.broker(input);
     if (task) this.host.track(owner, receipt, task);
     if (receipt.state === "waiting") await this.host.offerUse(owner, receipt.request);
     return receipt;
@@ -121,7 +131,9 @@ export class SecretAppServices {
     });
     const owner = await this.host.ready();
     if (!owner) return { state: "unavailable" };
-    const receipt = await this.broker(input);
+    const copied = structuredClone(input);
+    if (!validBrokeredUse(copied)) throw new Error("Invalid brokered request.");
+    const receipt = await this.brokerOn(owner, copied);
     let final: UseReceipt = receipt;
     if (receipt.state === "waiting" || receipt.state === "executing") {
       this.ending.set(receipt.request, resolve);
@@ -144,7 +156,7 @@ export class SecretAppServices {
         this.ending.delete(receipt.request);
       }
     }
-    // Always allow saves its rule once the use has begun: the consumer's next use waits for it.
+    // Always allow sets its secrets once the use has begun: the consumer's next use waits for that save.
     await this.host.deciding.get(`use-${final.request}`);
     if (final.state !== "completed") return { state: final.state };
     return { state: "completed", result: owner.protected.takeBrokerResult(final.request) };
@@ -248,7 +260,7 @@ export class SecretAppServices {
     const entries = await owner.protected.metadata();
     const ref = newReference(label, [
       ...entries.map((entry) => entry.ref),
-      ...(owner.protected.authority()?.rules.map((rule) => rule.secret) ?? []),
+      ...namedSecrets(owner.protected.authority()),
       ...owner.protected.history().flatMap((item) => item.secrets),
       ...this.unwritten,
     ]);

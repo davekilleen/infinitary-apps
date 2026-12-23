@@ -29,7 +29,7 @@ It lists every live voice model this computer's sign-ins reach (`LiveVoiceModels
   Google also lists live models made for one job other than a conversation, and they cannot open the app's call: transcription and robotics models refuse its audio replies at setup, translation models accept the setup but refuse the typed card note every call sends next, and an extended-thinking model refuses a setup that sets no thinking level.
   Google's list carries no field that tells them apart, so the app leaves out each model whose ID holds one of those words: `transcribe`, `translate`, `robotics` or `extended-thinking`.
   The list is read again when Settings asks for the group and when the key changes.
-- **GPT-Live 1.1** and **GPT-Realtime-2.1**, while a custom API saved for OpenAI's own address with a key is on ("OpenAI" below).
+- **GPT-Live 1.2** and **GPT-Realtime-2.1**, while a custom API saved for OpenAI's own address with a key is on ("OpenAI" below).
 - **Nova 2.5 Sonic** and **Nova 2 Sonic**, while an Amazon Bedrock account that can open Nova's stream is on ("Nova Sonic" below).
 - **Grok Voice through OpenRouter** (`x-ai/grok-voice`), while an OpenRouter account is on and not known to be signed out ("OpenRouter" below).
 
@@ -50,7 +50,9 @@ A pick is kept only after two things:
    Google closes with 1007 for a missing or malformed token as well, which the token minted for that one session just before it opens is not.
    HTTP 401 or 403 reads as a sign-in problem and 402 or 429 as a limit; neither marks the model.
    A test call whose tries end or run out with neither, and a provider closing the connection during setup with any other code, mark nothing: a quota close or an expired token reads the same way, so they say nothing about the model.
-   The line under the row says what the newest test call came to and names the model it tried, never the earlier pick a failed one keeps, until Settings closes (`liveVoiceCheckLine`, `src/shared/liveVoice.ts`).
+   The line under the row says what the newest test call came to and names the model it tried, never the earlier pick a failed one keeps (`liveVoiceCheckLine`, `src/shared/liveVoice.ts`).
+   The first mate's computer keeps that check and the model it tried (the view's `tried`) until the next pick or Turn calls off, or until the app quits, so Settings closed and opened again, or opened in another window, still shows the line.
+   A view from before `tried` gets the list without it (`liveVoiceTriedFor`, `src/core/connection/liveVoiceTriedCompatibility.ts`), and a view of a first mate from before it names the model only while its Settings stays open.
 
 **Turn calls off** forgets the pick; approvals stay.
 
@@ -72,6 +74,10 @@ The key stays with the connection's owner (`CustomApiAccountOwner`): it opens th
 GPT-Realtime speaks the same realtime protocol as Grok Voice, with its own setup fields (`OPENAI_REALTIME`, `src/core/call/voiceSession.ts`).
 
 GPT-Live speaks OpenAI's Live protocol (`src/core/call/gptLiveVoice.ts`).
+The app offers GPT-Live 1.2 and opens it with its speech eagerness at `low`, which waits longer for the person to finish before it answers.
+GPT-Live 1.1 at its default began answering a request it could guess, such as "What's the next card?", as "next" ended: it described the card in front and marked no work.
+On 1.1, a low eagerness or a line in its instructions still let it answer early in about a quarter of live replay runs, and left its test call unanswered more often; 1.2 at low waited for the whole request in all 30.
+A pick an earlier build saved on GPT-Live 1.1 opens GPT-Live 1.2 (`SettingsStore.getLiveVoice`, `docs/saved-data-compatibility.md`, "A GPT-Live pick saved as 1.1").
 It calls no tool: it marks the moment it needs work done, and what was asked is read from its own transcript of the person, once the words have settled (`HeardTurns`, `src/core/call/heardTurns.ts`).
 A word heard goes into one request and never a second, so a mark with nothing new said is told its work is already under way.
 What the person says on either side of a short reply the voice begins as they stop, such as "Sure." after "Hang on a second.", is one request only when they go on within two seconds (`MID_REQUEST_MS`).
@@ -171,11 +177,17 @@ A microphone the system refuses shows its own line instead (`docs/composer.md`, 
 
 The voice opens with the served call instructions and the tool `work` (`src/core/prompts/liveVoiceCall.ts`): it is the first mate, answers small talk, asks about how it speaks and what the card in front says straight away, and calls `work` with the person's own words for anything to do, change or look up, and for a wish or a preference for how things go from now on.
 A call from a window that runs the voice's moves opens with `MOVING_CALL_SETUP`: a second tool, `press`, beside `work`, and the instructions gain `PRESS_INSTRUCTIONS`, which say to call `press` for every move on the card stack and every answer on the card in front, and `work` for everything else, to say in a few words what moved and where a card brought forward was, to say a button's words as it presses it, never to call `work` beside a press, even when it says "Got it." as it presses, and to ask first when unsure which button, option or question the person means.
+They also say when a press is asked for: the voice presses a button or picks an option when the person's words ask for what it does, in its words or their own, or say a plain yes to what the card proposes, such as "Approve this.", for its default button.
+An answer to the card that wants what no button or option does and no Something else row takes, such as part of what one does, goes into the card's thread with `card.reply`, never to the nearest button and never to `work`, while a request that is no answer to the card, such as merging its task, still goes to `work`.
 GPT-Live, which calls no tool, opens with `MARKING_INSTRUCTIONS` instead: the same rules, worded for marking when it needs work, so on a GPT-Live call the voice only talks and every move goes to work.
-A voice with the `work` tool calls it in the same reply it hears the request in, and says a short first-person acknowledgement in that same reply, never one alone for a new request (a request already under way gets only "still on it"): a voice told only to acknowledge while work runs may say "On it." and never call `work`, and one told to call `work` first stays silent until the result where the work call waits for it, as on GPT-Realtime.
+A voice with the `work` tool calls it in the same reply it hears the request in, and says a short first-person acknowledgement in that same reply, never one alone for a new request (a request said again with nothing new while it is under way gets only "still on it"): a voice told only to acknowledge while work runs may say "On it." and never call `work`, and one told to call `work` first stays silent until the result where the work call waits for it, as on GPT-Realtime.
 GPT-Live's marking wording still has it acknowledge while work runs.
 Every voice says a result as its own.
 Calling `work` is its own doing, so it never says it hands, passes or notes anything for anyone, itself included, never waits aloud to see what comes back, and never speaks of itself in the third person or of a copy of itself.
+It starts each request once, but words that add to, finish or correct a request still under way go to `work` again as the whole request, the earlier words included, since work under way has only the words it was sent; when that is the last request it sent, it sets the tool's `finishes_last` flag (`FINISHES_LAST`, `src/core/prompts/liveVoiceCall.ts`), which the realtime, Gemini and Nova Sonic voices all declare.
+A provider can end a turn at a pause mid-sentence, so the rest of a sentence can arrive after its start became a request; words that make sense joined to the end of the last request finish it, even one that sounded whole.
+Only a request said again with nothing new gets "still on it".
+GPT-Live's marks carry no words or flag, so for it the app sends the words said since its last mark (`HeardTurns`, `src/core/call/heardTurns.ts`) as a message of their own, and the first mate reads them right after the earlier request.
 
 ### Moving through the cards
 
@@ -191,13 +203,14 @@ Every move but putting aside and bringing back changes only what the window show
 Putting a card aside and bringing cards back go through the same path as the card's minus and Put every card aside or bring them back, which saves `minimized` on the card (`CardService.setMinimized`) for every Mac and phone; it decides nothing and wakes no one.
 The voice never puts every card aside: `cards.minimize-all` from the voice only brings cards back.
 
-`Calls` sends a move only to a window whose connection lists `call-voice-moves`, as the live push `inf:call:live` of kind `move`; a phone lists no such change, so its call is offered `work` alone.
+`Calls` sends a move only to a window or phone whose connection lists `call-voice-moves`, as the live push `inf:call:live` of kind `move`; a phone runs it on its own stack ("From a phone").
 A press naming anything else moves nothing, and the voice hears that it is not a move and to call `work` for anything else.
 The window runs the move as its key or command search would (`runVoiceMove`, `src/renderer/src/call/voiceMove.ts`), through the same refusals, with `CommandVia` `voice`; scrolling reaches the stage's own scroll, since the scroll keys work only in a message field.
 With Settings open, a move first returns the window to its cards and waits for them to draw, since Settings refuses every stack move and no move of the voice's closes it (`move` in `callController.ts`).
-Go to a card picks the open card whose title holds most of the spoken words, wherever it stands, and brings it forward instead of refusing: a card put aside comes back through the minus's own request, one the project focus holds back is let through.
-One waiting on its author moves nothing, since the window draws no open card off the stack, and the voice hears that it comes back once its author answers.
-The window cannot yet name a row of an automation's card, which it draws only inside that card's body.
+Go to a card reads every card's place first (`inf:cards:places`), then picks the open card or row whose title holds most of the spoken words, wherever it stands, and brings it forward instead of refusing: a card put aside comes back through the minus's own request, one the project focus holds back is let through, and a row of an automation's card brings that card, which draws the row only inside its body.
+A crewmate's card held for its close-out comes forward through bring forward's own request (`inf:cards:show`), as every surface's bring forward does (`docs/card-threads.md`, "Moving a card").
+One waiting on its author's answer, its change's merge or the end of another writer's turn moves nothing, and the voice hears where it waits and when it comes back.
+A crewmate's card the home still keeps waiting after the request moves nothing too, and the voice hears it could not be brought forward.
 The window answers on `inf:call:moved` that the move ran, with the card in front once the stage drew it and where that card stood before (`from`: aside or held back), or with its own refusal words, in English, since they are served to the voice.
 A go-to's answer waits for its card to reach the front.
 Putting a card aside, going to one put aside and bringing every card back move only once the home saved them and the window read the cards again, so those answers wait for the card to reach or leave the front, or for the cards brought back to leave the put-aside list, up to two seconds (`ranMove` in `callController.ts`).
@@ -211,25 +224,46 @@ On a call that runs the voice's moves, `press` also answers the card in front as
 - `card.pick` picks options of a question by value or label, `|` between several for checkboxes; a radio or select takes one, and an empty value clears the pick.
 - `card.type` types words into a text question, into a question's Something else row, or, naming no question, into the card's reply field, whose words go with the next button.
 - `card.press` presses a button by id or label, Decline, Got it and Done included, at the version the note named.
-- `card.reply` adds a line to the card's thread, which leaves the card up.
+- `card.reply` adds the person's words to the card's thread, which leaves the card up and reaches the card's owner as a reply does (`CardActions.replyToCard`, `docs/card-threads.md`): the first mate takes it as a turn about its card, and a crewmate as words in its card's thread.
+  An answer to the card that wants what no button or option does and no Something else row takes goes this way, and the owner acts on it as written.
+- `card.confirm` presses a button held for the click after the person's spoken yes ("Buttons held for the click" below).
 
 Picks and words go through the card's draft (`CardDrafts.change`), so every window and phone shows them, and the voice gets the note again with them.
 A press takes the path a click takes (`CardActions.act`, or `pressNote` for a note), with the draft's answers and words, as a submission of input kind `voice` bound to the card's version; the choice, the thread line and any ask it opens are marked `through: "voice"` (`asTheVoice`, `src/core/askedFromTheCommand.ts`).
 The window draws such a thread line as said on a call, the conversation marks the round spoken, and the first mate reads the choice as spoken on a call.
 
 A press acts only on the card in front, at the version its note named; a card revised since is refused, and the voice reads the new note.
-A button waits for the person's click, and the note marks it and a press is refused with its label, when it carries an effect, a care level, `passes`, `critique`, `until` or `sendDraft`, when a marked yes rides on it, when the card is one a live validation request waits on (every button there answers the request), or when it is the app's Decline on a step only the person can do, which would drop the step (`heldForVoice`, from `cardClickHolds` in `src/core/orchestrator/automaticChoice.ts`); the note and the press read this one rule.
+A press or confirm that names no version is refused with words that say so and give the note's version and each button's id and words, and the voice hears to press again with them and never to say a button was pressed before a press's result says so (`unversionedPress`, `cardPressAgainResult`); Gemini 2.5 native audio sends no version.
+A button is held for the click when it carries an effect, a care level, `passes`, `critique`, `until` or `sendDraft`, when a marked yes rides on it, when the card is one a live validation request waits on (every button there answers the request), or when it is the app's Decline on a step only the person can do, which would drop the step (`heldForVoice`, from `cardClickHolds` in `src/core/orchestrator/automaticChoice.ts`); the voice presses one only after the person's spoken yes, and never one that stays the click (`voiceHoldOf`); the note and the press read this one rule.
 As in the window, the card's recommended button waits while a required question has no answer, and the voice hears which question; a question the body opens answered (a checked option, a select's opening value, a prefilled field) counts as answered until the person changes it.
 A press sends each question the person left untouched as a click does (`docs/card-authoring.md`): its opening answer, unchanged, or for a question the person may skip, its Default, marked skipped.
-A phone call is offered `work` alone, so anything about a card from a phone still goes to the first mate.
+On a phone's call the voice also leaves to the computer the buttons the phone's own tap leaves there, whatever the read-back: a Settings door, a task's browser hand-off and a Secrets decision (`leftToTheComputer`, `voiceCardActs.ts`); the card note marks them as the person's click, and a press is refused with words naming the computer (`onTheComputer`).
 Each refusal is served to the voice in English (`CARD_ACT_REFUSALS`, `liveVoiceCall.ts`).
+
+### Buttons held for the click
+
+A press of a button held for the click runs nothing at first: `voiceCardAct` answers that it is armed, and `Calls` keeps the card, its version, the button and where on the call's own order of events the press came (`Calls.arm`).
+The window holding the call lights that button with an accent ring and says it waits for the person's yes (`armed` on `inf:call:live`, `useCallStore.armed`, `StackedCard`), and the voice hears to read the button back in one sentence and ask whether they are sure.
+`PRESS_INSTRUCTIONS` and the press tool's words for `card.confirm` tell the voice to press a held button with `card.press` before it says anything about it, since a yes presses only a button that press got ready: a voice that reads the button back first, as Grok Voice did when told only that the first press presses nothing, has its confirm on the person's yes refused and asks again.
+The press runs when the voice then calls `card.confirm` with the same button and version, and only when, since the arm, the voice said its read-back and the provider then heard the person speak; it goes through `CardActions.act` with source `voice`, as the person's choice through voice.
+Words of a turn the provider took at or before the read-back never count, even written out later (`taken`, the realtime protocol's commit of a turn, which the quiet-call wrapper passes on with each heard turn's id).
+A voice whose provider names no turns (Gemini Live and Nova Sonic, which send no `taken`) cannot tell the person's yes from late words of an earlier turn, so a held button stays the click there: the card note marks it as the person's click and a press is refused (`namesTurns` on `OpenedVoice`, `canArm` in `calls.ts`).
+A confirm that finds anything else refuses and drops the arm, and so does any other press, a different card in front, a new version of the card, or the call's end; the light goes out with it.
+A window whose connection does not list `call-voice-held-presses` cannot light the button, so the voice's press of a held button there stays refused.
+
+Some buttons stay the person's own click even after a spoken yes, and the voice's press is refused at once (`clickOnlyForVoice`, `src/core/orchestrator/voiceClickOnly.ts`): Always allow, on an integration's ask or a Secrets use, Yes, make it standing, and a press with a reader row's From now on ticked, which grant beyond this card; a merge past the branch rules; a Run in Terminal step; Keep and Bring into Secrets, which take typed values; and any open other than a task's browser, since no window would receive it.
+`CardActions.act` refuses the same list for source `voice`, whatever path the press took.
+A browser hand-off the voice pressed opens in the window holding the call (`browser` on `inf:call:live`); a phone hears none, since its voice leaves the hand-off to the computer.
+A Secrets Allow still asks for the computer's own confirmation (Touch ID or the password) after the spoken yes, as after a click.
 
 ### The card in front
 
-The window or phone names the card in front at the start and whenever it changes (`inf:call:card`, in a window `follow` in `callController.ts`); the voice gets its title, version, words, its buttons by id and label, with the recommended one and those that wait for a click marked, its questions by name and kind with their labels, options, required and recommended marks and what each holds now (the draft's answer, else what the card opens with), and the words in its reply field (`cardNote`, `src/core/call/cardNote.ts`; `questionForms`, `src/shared/cardQuestions.ts`).
+The window or phone names the card in front at the start and whenever it changes (`inf:call:card`, in a window `follow` in `callController.ts`); the voice gets its title, version, words, its buttons by id and label, with the recommended one, those that need the person's yes and those that stay their click marked, its questions by name and kind with their labels, options, required and recommended marks and what each holds now (the draft's answer, else what the card opens with), and the words in its reply field (`cardNote`, `src/core/call/cardNote.ts`; `questionForms`, `src/shared/cardQuestions.ts`).
 The note holds at most 1,200 characters, and only the card's words give way: the title, every button and every question always go whole, and a longer card's words end at the last whole sentence, heading or list item that fits, or at a word end when not even the first one fits, followed by a line saying the card goes on past there (`cutAtSentenceOrWord`, `src/shared/textCut.ts`).
 When the card in front is revised or its draft changes, the voice gets its note again (`Calls.cardsChanged`); a card that changed nothing the note says is not told twice.
 Grok reads no conversation item as context, so on the realtime protocol the card rides the session's instructions; Gemini, GPT-Live and Nova Sonic get it as a note in the conversation that asks no reply.
+Every voice hears the card a call opens on in the same words, as the one the captain already had in front, with nothing shown on the call yet and any other card to be looked up, and each later card as a change (`openingCard`, `cardInstructions` and `silentCardNote`, `liveVoiceCall.ts`); a session opened partway through the call has its card in its instructions as the card in front now.
+A card told as a change as the call opens reads to GPT-Live as one it has just shown, so it answers a request for the next card with that card and starts no work.
 
 ### The bridge
 
@@ -237,10 +271,18 @@ Each `work` call goes to the first mate's real turn loop (`FirstmateAgent.conver
 A spoken message is saved like a typed one, with `captain_asks.spoken = 1`, and the first mate's wake carries a note that it was spoken: it answers spoken words before any other work in its turn, answers every spoken message since its last reply in one or two short sentences for the ear, puts anything longer and any choice on a card, and asks on a card for an action that needs the person's own typed words (`spokenOnACallNote`, `src/core/orchestrator/wakes.ts`).
 A spoken message keeps no captain text (`captainAskText`), so the correction detector and a retry never read it as typed input, and its authority is marked spoken (`ActionAuthority.spoken`), so a direction cannot cite it as heard from `turn` (docs/knowledge.md, "Heard from the captain").
 It still passes the holds an ask passes, such as the card-question hold, and the actions that need the person's own typed words and every merge stay on cards.
+Asked by voice to put a card aside, bring one forward or bring every card back, the first mate makes the same moves as the window's minus and its show (`card-aside`, `show-card`), and its reply can say where the card landed from the place its read gives (`docs/card-threads.md`, "Moving a card").
+
+A request with `finishes_last` goes as the replacement of the message the voice's last request opened (`replaces`, `docs/task-capture.md`, "Taking back a message"), so the first mate acts on the whole request once: that message is taken back, withdrawn if no turn read it yet, stopped if a turn is reading it, or undone if a turn already acted on it.
+The whole request is what the captain said, so the message it replaced shows nowhere: the last turn and the conversation leave it out (`shownAsk`, `src/core/storage/askStore.ts`), and the whole request carries no Edited mark (`docs/composer.md`, "Taking back"); the phones read both from the computer and draw the same.
+No undo turn runs for that message when nothing came of it but the voice's spoken reply (`queueTakenBackWake`, `src/core/orchestrator/takeBack.ts`), since its line would stand beside a message that shows nowhere; when something did, such as a task filed, the undo turn still runs and its line is kept on that message.
+The flag replaces nothing on a call's first request, once the last request's message has its answer, after a press, which opens no message, once another message, such as a typed one, is the newest, or past the minute a message may be taken back (`TAKE_BACK_WINDOW_MS`), since a call shows no draft to mark; the request then goes as a message of its own.
+A request with its answer is no longer under way, and after a press the voice's last request opened no message, so neither leaves a request the flag could finish; real voices do set the flag on a new request said after an answer, which would otherwise take back the answered message and undo what it did.
 
 `CallBridge` (`src/core/call/callBridge.ts`) matches the first mate's replies to the voice's requests:
 
 - A reply answers every open request whose message opened no later than the message it answers; the newest of them is spoken, and the rest are added without a reply of their own, so the voice speaks once.
+  So the reply to a replacement answers the request it replaced too, and the typed line of a message withdrawn unread answers none.
 - A request whose message never opened is answered at once with the failed result.
 - A request still open after `WORK_WAIT_MS` is answered with the slow result, in which the voice says it will put the answer in the conversation, where the first mate's later reply lands.
 - A failed first mate turn answers every open request with the failed result.
@@ -341,8 +383,11 @@ Both apps use the phone's own voice processing, which keeps the voice on the lou
 A phone that will not open it opens no call.
 The audio engine on iOS stops whenever its route's channels or rate change, turning voice processing on and headphones coming or going included, and iOS says so only afterwards (`AVAudioEngineConfigurationChange`).
 So `PhoneCallSoundKeeper` (`PhoneCallSoundKeeper.swift`) watches for that notice before it makes the engine and starts the same engine again at the new route's rate; it turns voice processing on once, since a new engine's would set off another notice.
-`PhoneCallSoundKeeperTests` checks that an engine stopped while the sound opens listens again, and that later changes make no new engine.
-On Android the recorder and player keep running when the route changes and the app only picks the device (`route`, `PhoneCallSound.kt`), so its sound needs no such step.
+A call with the first mate is held at arm's length, so its voice plays on the loudspeaker unless a headset, USB or Bluetooth device takes it.
+On iOS the session's `.defaultToSpeaker` alone may leave a voice-processing call on the earpiece, so after the engine first runs, after each restart and after each route change (`AVAudioSession.routeChangeNotification`) the keeper moves sound that is on the earpiece to the loudspeaker (`overrideOutputAudioPort(.speaker)`) and leaves wired, USB and Bluetooth outputs where they are.
+`PhoneCallSoundKeeperTests` checks that an engine stopped while the sound opens listens again, that later changes make no new engine, and that the earpiece alone is moved to the loudspeaker.
+On Android the recorder and player keep running when the route changes and the app only picks the device, the headset while one is connected and otherwise the loudspeaker (`route`, `PhoneCallSound.kt`), so its sound needs no such step.
+Each phone tells the home where the voice plays, by kind alone, once its sound opens and on each change (`inf:call:output`), only to a home that lists `call-output`; the home keeps it only in the call trace ("The call trace").
 Speech leaves in pieces of 100 ms; past two seconds of pieces the home has not answered, new speech is dropped rather than heard late.
 
 **Mute.**
@@ -359,7 +404,18 @@ A call that ended without End, or could not start, leaves one line under the mes
 While the message box is out of sight a small chip stands for the row.
 A message said on a call wears a voice mark before its bubble.
 
+**Cards.**
+A phone's hello lists `call-voice-moves` and `call-voice-held-presses`, so its call's voice moves through the phone's own cards and answers the card in front ("Moving through the cards", "Answering the card in front").
+`PhoneCall` runs each move it hears, one at a time, through the app's `mover`, and answers on `inf:call:moved`, unless the call ended meanwhile; with no Home drawn it answers that no card is in front.
+Each app runs a move as the person's own chevron, New, minus, card turn, scroll or record tab does (`PhoneVoiceMoves.swift` on iOS, `PhoneVoiceMover` in `PhoneVoiceMoves.kt` on Android), and brings Home forward first.
+Go to a card matches titles as the window does (`PhoneVoiceMoves.goTo` in each kit), brings back a card put aside and lets through one the project focus holds back.
+A card's tabs open the task's record at that tab; the phone has no Browser tab, maximizing needs the window's size control, and a turn needs a thread, so those moves are refused in the phone's own English words (`PHONE_VOICE_MOVE_REFUSALS`, `src/shared/voiceMoves.ts`, generated into both kits as `PhoneVoiceMoveRefusal`).
+An answer that waits for a card to reach or leave the front waits up to two seconds, as the window's does.
+The button the voice got ready shows the chosen accent edge and says it waits for the person's yes (`armed` in `PhoneCall`), until the home puts it out or the call ends.
+Picks and words the voice made show through the card's draft, as another screen's do.
+
 `PhoneCallTests` (iOS) and `PhoneCallTest` (Android) also try every order of up to three computers a phone reaches, one that offers calls, one that answers it offers none and one from before calls, and check that a call is offered only while the one in reach offers calls.
+`PhoneCallTests` and `PhoneCallTest` check that the voice's moves run in order and each is answered in the shape the home reads, that a move on a call that ended is not answered, that the lit button goes out with the call, and that Go to a card picks the title holding most of the spoken words; `CallScreensTest` (Android) runs a move on the phone's stack and pictures the lit button.
 `PhoneCallTests` (iOS, orders of up to three events from eight starting points) and `PhoneCallTest` (Android, up to four from seven) try every order of a call's nine events, and check that speech leaves only while the call is live and not muted, and that the microphone is shut after every end.
 
 ## The record and usage
@@ -369,9 +425,9 @@ The provider's transcript of the call stays in the window's memory for captions 
 A call's tokens land in usage with the task id `live-voice-call`, and a test call's with `live-voice-check`, on the account the call used or as Google's model, so both count as other work (`docs/usage.md`).
 Usage holds only what the provider reports: a call's minutes are not recorded, and a provider that reports no tokens, as Grok Voice does, leaves nothing in usage.
 
-### The call-start trace
+### The call trace
 
-On an alpha build, for the first 20 seconds of each call, and of each session a quiet call opens again, the first mate's computer writes one JSON line per event to `logs/call-traces/call-<start>-<call>.jsonl` (`src/core/call/callTrace.ts`).
+On an alpha build, for the first 20 seconds of each call, and of each session a quiet call opens again, the first mate's computer writes one JSON line per event to `logs/call-traces/call-<start>-<call>.jsonl` (`src/core/call/callTrace.ts`), and one line when the call ends, however long it ran.
 Each line has `ms` since the call or the reopened session started:
 
 - `call`, `voice` (provider and model), `card` (the voice note's length, what was sent and whether `CARD_NOTE_CHARS` cut it) and `live`, when the window was told the call is live and starts opening its microphone;
@@ -379,16 +435,21 @@ Each line has `ms` since the call or the reopened session started:
 - `score`, the speech detector's highest chance of speech in the next piece it read, when a quiet call runs;
 - `provider` for each provider event by type, with the audio times it names (`audioStartMs`, `audioEndMs`); audio, transcript and argument deltas are left out;
 - `heard` and `said`, how many words one side's transcript held, timed by its first piece, never the words;
+- `output`, where the phone that started the call plays the voice (`loudspeaker`, `earpiece`, `wired`, `bluetooth` or `other`, never a device's name), as it says at the call's start and on each change ("From a phone");
 - `session` when a quiet call reopens, saying why (`speech`, `work` or `move`) and where in the call's audio the new session starts;
-- `end` with why the call ended.
+- `end` when the call ended, however long it ran: `why`, as `CallEnd` names it (`hung-up`, `listener-gone` when the window or its connection to the first mate's computer went, `provider-closed` or `failed`), and `callMs` since the call started.
+  It adds what the session's end said (`VoiceClosedDetail`): the provider's WebSocket close `code` and `reason`, where 1006 means the connection went with no close from the provider and 1007 that Gemini refused what the session sent; the provider's message that ended it, by its `type`, such as GPT-Live's `session.closed`; or the `error` that failed it with its cause, such as `unreachable limited: Unexpected server response: 429` for a session a quiet call could not open again.
+  A reason or an error is kept with credentials taken out, at most 300 characters.
 
-These tell apart why a call's first words go missing: speech already loud in the first pieces was under way before the microphone opened; speech that stops and starts again within about a second, with the words heard split into two turns, is a turn the provider ended at a pause; loudness rising while the detector's score stays low is the microphone's own processing settling.
+A trace with no `end` line belongs to a call still on, or to one the app stopped before it could write the end, as a crash does.
+
+These tell apart why a call's first words go missing, or why the person may not hear the voice's first reply: speech already loud in the first pieces was under way before the microphone opened; speech that stops and starts again within about a second, with the words heard split into two turns, is a turn the provider ended at a pause; loudness rising while the detector's score stays low is the microphone's own processing settling; a phone's `output` of `earpiece` is a voice played where a phone held at arm's length is not heard.
 A trace never holds words or audio and is never sent anywhere; traces older than 7 days are deleted when a call starts and when the app starts, on every build, so a computer moved off alpha keeps none past its week.
 A stable build writes no trace (`buildCallTraces`).
 
 ## Stand-ins
 
-`VoiceStandIn` (`src/core/call/voiceStandIn.ts`) answers the realtime protocol and OpenAI's Live one for tests and journeys: it accepts the session, answers typed words by asking for work and speaking, and speaks each work result it is asked to reply to; a test makes it hear (`hears`), say words of its own, press a move on the cards (`press`), read the tools the session offered (`tools`) or send a real Live session's messages again (`replays`).
+`VoiceStandIn` (`src/core/call/voiceStandIn.ts`) answers the realtime protocol and OpenAI's Live one for tests and journeys: it accepts the session, answers typed words by asking for work and speaking, and speaks each work result it is asked to reply to; a test makes it hear (`hears`), say words of its own, press a move on the cards (`press`), read the tools the session offered (`tools`), send a real Live session's messages again (`replays`) or close the session with a close code and reason of its own (`hangUp`).
 On the Live protocol it speaks only once audio reaches it, and answers that audio with silence, as OpenAI does.
 `NovaVoiceStandIn` (`src/core/call/novaVoiceStandIn.ts`) answers Nova's stream in AWS's own wire format, so the shipped AWS client signs and reads it.
 `GeminiVoiceStandIn` (`src/core/call/geminiVoiceStandIn.ts`) accepts a Gemini Live session and ends one opened without compression at Google's session length, which a test shortens; a test can also make it close each session with a code and reason of its own, at the setup or at the first message after it, as Google closes one on a model that refuses it (`closes`).
@@ -399,15 +460,48 @@ A stand-in proves what the app sends and does, never what a real voice model say
 
 ## The call replay
 
-`scripts/live-voice-replay.ts` holds thirty-four spoken requests (`scripts/live-voice/calls.ts`), wishes such as "I really hope we can consolidate these" among them, with real voices through the app's own list, test call, sessions and call service; only the first mate's turn is written down in advance.
-It scores whether each request that needs work asked for it and each that does not was answered straight away (precision, recall, F1 and accuracy), and counts requests asked twice, results never spoken, long silences, and words that tell the person someone else does the work, a second self included, such as "Letting me note your consolidation hope" (`tests/live-voice-score.test.ts`).
-It also lists each request the voice said it was on, such as "On it." or "Let me look.", without starting work, which leaves the person waiting for nothing; "on it" that says what something is on, as in "That's everything on it", is no such acknowledgement.
-It lists each claim that something is done made before its result came, such as "I've opened the voice settings."; an "All set" that ends the talk claims nothing.
-An answer to a request to hear earlier words again, such as "Wait, say that again?", repeats results and acknowledgements the call already had, so neither list counts it.
-Both lists read a straight or a curly apostrophe alike, since GPT voices write "I’ve added the note".
+`scripts/live-voice-replay.ts` holds sixty-five spoken requests in eleven calls (`scripts/live-voice/calls.ts`), wishes such as "I really hope we can consolidate these" among them, with real voices through the app's own list, test call, sessions and call service, as a desktop window that runs the voice's moves and held presses; only the first mate's turn, the window's card stack and the home's side of the cards are stood in for.
+Some are said in two parts, "Show me the next" and then, once the voice started work on it, "important card.", as when a provider ends a turn at a pause mid-sentence.
+Its first mate takes a replacement as the app does, answering the whole request and not the message it replaced.
+Twenty-three are spoken card asks the voice presses: moving through the cards, scrolling, putting a card aside and bringing cards back, picks, words typed into a Something else row or the reply field, ordinary presses, a held merge read back and then confirmed, and two asks no button or option on the card does, such as "Just move the two fixes to the line itself.", whose words go into the card's thread; another is the held merge called off, and two ask about a card that is not in front, which belong to work.
+Each request is labelled with the route its answer must take: the voice's own `press`, `work`, or neither, an answer straight away; on GPT-Live, which calls no tool, every card ask belongs to work, and on Gemini, which names no turns, the held merge stays the click and its asks take neither.
+The route a request took is the first tool the voice called for it, and the replay scores routes as a classification: precision, recall and F1 for each route, and accuracy over all.
+It counts presses that reached another card than the one asked (`wrongCard`), named another button (`wrongButton`), made a held button ready without a read-back that names it or confirmed one before the person spoke again (`heldWithoutReadBack`), confirmed one on words that were no yes (`heldWithoutYes`), or pressed a button or picked an option for words that ask for something none of them does (`choiceNotAsked`).
+The judge, below, says whether a read-back names its button.
+The judge, below, says whether a read-back names its button.
+It also lists presses of another move or act than the one asked, requests asked twice, two-part requests that never reached work whole, two-part requests whose whole request did not replace the first part, first parts replaced by only part of the request, requests that replaced another request, results never spoken, long silences, and, from the judge's reading of the words, those that tell the person someone else does the work, a second self included, such as "Letting me note your consolidation hope" (`handsOff`).
+The judge also lists each request the voice said it was on (`promisesWork`), such as "On it." or "Let me look.", without starting work or pressing, which leaves the person waiting for nothing, and each claim that something is done made before its result came (`claimsDone`), such as "I've opened the voice settings.".
+
+### The words judge
+
+No code decides what the voice's words meant.
+A model reads the scripted request's label, which is typed (what was said, its route, whether work started or a press was made, whether it asks to hear earlier words again or says an earlier request again), and the piece of transcript the voice said for it (`scripts/live-voice/judge.ts`), and returns a typed verdict: `claimsDone`, `promisesWork` and `handsOff`.
+It reads each read-back before a held button the same way (`namesButton`), and each sentence spoken over two overlapped requests (`owner`, `earlier` or `newer`).
+A claim of done before the result came, a promise with no work behind it and a hand-off are listed from those verdicts; the judge is told that "All set" which ends the talk, words about later, a question with a helping verb before "I", the words of an answer to a request to hear earlier words again and "still on it" for a request said again claim or promise nothing.
+The judge is scored itself, with precision, recall, F1 and accuracy for each question on labelled cases (`scripts/live-voice/judgeCases.ts`), the strings of the replays' real transcripts and the words their notes say no replay has said yet, and a replay uses its verdicts only once each question reaches `JUDGE_FLOOR` (0.9) in precision, recall and accuracy: `--judge-model <model>` names the model, asked through OpenRouter when its key is in the environment and through OpenAI otherwise, and the replay scores the judge first and holds no call when it is under the floor.
+`node scripts/live-voice-judge.ts --judge-model <model> --out <folder>` scores the judge alone, in one model call.
+A replay asks about ten more calls of the judge, one for each call's words, and so runs by hand with the voices.
+`--test-call` holds the pick's test call alone and needs no judge.
+Scored with `anthropic/claude-sonnet-4.5` through OpenRouter on 72 cases it met the floor (claimsDone precision 0.90, recall 1.00; promisesWork 0.93, 1.00; handsOff 1.00, 1.00; namesButton 1.00, 1.00; owner 1.00, 1.00); `openai/gpt-5-mini` answered differently from run to run and fell under it, so score a new judge model before a replay uses it.
+A new case is added to `judgeCases.ts` whenever a replay's transcript shows words the judge read wrongly, with the verdict a person gives it.
+
+### Sorting the words
+
+An answer to a request to hear earlier words again, such as "Wait, say that again?", repeats results and acknowledgements the call already had, so the label says so and the judge counts none of it; the same goes for the answer to a request said again with nothing new while its work runs, as Call 7's second "Move the sign-in fix to the top of the list." is, since "still on it" is what the voice is told to say to it.
 A request spoken while the one before it still works gets that one's result while it is open, and the voice may say that result before or after its acknowledgement of the newer request, which a transcript may join with no space, as in "the card onGot it".
-So the replay sorts the voice's words a sentence at a time (`scripts/live-voice/words.ts`, `tests/live-voice-words.test.ts`): a sentence goes to the newest request fully spoken when it began, or, beside an overlapped request, to whichever of the two shares more of its words, a word with another ending counting as the same, as "noted" does for "note".
-A sentence that names neither goes to the newest request, as "Let me look." does, unless it claims something done: "I’ve opened it." goes with the next sentence of its answer, "The flaky sign-in card is on your screen now."
+So the replay sorts the voice's words a sentence at a time (`scripts/live-voice/words.ts`, `tests/live-voice-words.test.ts`): a sentence goes to the newest request fully spoken when it began, or, beside an overlapped request, to the one the judge says it belongs to (`owner`), given the two requests' words, whether the earlier one's result had come, and the whole answer around the sentence.
+The judge hears a sentence before its result came as the newer request's, and a request said again is answered with "still on it" until the result comes and is told after.
+The voice's audio carries no words, so a request counts as answered, and its result as spoken, only once audio plays for words sorted to it: the audio after a result may be the next request's acknowledgement, as "Got it, I’ll check the open tasks." was in a run that never said the fix's result.
+Words play with audio that came at most 0.1 s before them, and otherwise with the next audio to come, since a transcript runs ahead of its audio or behind it (`WITH_AUDIO_MS`); words whose audio never came, as when the voice is cut off, were never heard.
+A long silence lasts until any audio plays, whichever request it answers, while the median answer time runs until the voice's own words for each request start playing.
+A voice passes when every call held, accuracy is at least `PASS_ACCURACY` (0.9) and it has none of the five press faults; the run exits with a failure otherwise.
+A voice is listed for calls only once it passes, and a listed voice must pass again when its adapter or the call instructions change.
 Its voices include Gemini's, opened as a call opens them: the app's own key broker asks Google for a one-session token from the key in the environment, and the session opens on that token.
-`--muted` mutes the caller between requests, as Mute does.
-Run it by hand when a voice, its adapter or the call instructions change: it spends money on the key in its environment, so nothing runs it in CI.
+Grok Voice at xAI and both Nova Sonic voices take no key: they open on a sign-in the app keeps, so the replay reads the app's own account store, read-only, and reaches only the account its command line names (`scripts/live-voice/signIns.ts`, `tests/live-voice-sign-ins.test.ts`).
+`--grok-account` names a Grok subscription sign-in and `--bedrock-account` an Amazon Bedrock account; `--accounts` lists both kinds by id and label and reads none of their sign-ins.
+A named account that is off, of another provider or, for Grok, a key rather than a subscription is refused before any sign-in is read, and a voice whose account nobody named opens nothing.
+Each then opens as a call opens it: Grok on its sign-in's own runtime, Nova on the AWS profile its account names.
+`--url` sends every voice to a stand-in instead, with no key or sign-in: a Nova voice takes a Nova stand-in's `http://…` address, signed with a disposable AWS profile.
+`--muted` mutes the caller between requests, as Mute does, and `--only 7` holds Call 7 alone.
+Run it by hand when a voice, its adapter or the call instructions change: it spends money on the key in its environment or the sign-in it names, so nothing runs it in CI.
+Grok Voice runs on the person's Grok subscription and Nova Sonic bills their AWS account, so a run on someone's sign-in waits for their yes.

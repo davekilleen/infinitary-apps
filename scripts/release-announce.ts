@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { printErrors } from "./github-errors.ts";
+import { type CardPicture, drawReleaseCard, type Read } from "./release-card.ts";
 import { announceOnX, type XChannel } from "./x-announcement.ts";
 import { saveXGrant } from "./x-announcement-auth.ts";
 
@@ -45,7 +46,7 @@ export const WHATS_NEW_WAIT_MS = 30 * 60_000;
 const WHATS_NEW_EVERY_MS = 30_000;
 const DISCORD_TIMEOUT_MS = 30_000;
 /** Discord's documented limits for a webhook message's embed. */
-export const DISCORD_LIMITS = { title: 256, description: 4096, embedTotal: 6000 } as const;
+export const DISCORD_LIMITS = { title: 256, description: 4096, embedTotal: 6000, attachmentDescription: 1024 } as const;
 
 export type Mode = "normal" | "preview" | "replay";
 export type Http = (url: string, init?: RequestInit) => Promise<Response>;
@@ -67,13 +68,18 @@ export type Options = {
   apiUrl: string;
   token: string;
   webhook?: string;
-  /** releasedAt reads another stable's publication date from its release record. */
-  x?: (
+  /**
+   * Draws the stable's release card, which both channels post; releasedAt reads another stable's
+   * publication date from its release record, and read is a GitHub read of this repository.
+   */
+  card?: (
     version: string,
     publishedAt: string,
-    highlights: readonly LedgerEntry[],
     releasedAt: (stable: string) => Promise<string>,
-  ) => XChannel;
+    read: Read,
+  ) => Promise<CardPicture>;
+  /** card draws the same release card the Discord job posts. */
+  x?: (version: string, highlights: readonly LedgerEntry[], card: () => Promise<CardPicture>) => XChannel;
 };
 
 export type Deps = {
@@ -114,11 +120,13 @@ export type WebhookMessage = {
   avatar_url: string;
   allowed_mentions: { parse: string[] };
   embeds: {
-    title: string;
-    url: string;
-    description: string;
+    title?: string;
+    url?: string;
+    description?: string;
     image?: { url: string };
   }[];
+  /** The uploaded files' alt text, by their index in the multipart body. */
+  attachments?: { id: number; filename: string; description: string }[];
 };
 
 export type Release = {
@@ -174,11 +182,15 @@ function rawFile(repository: string, version: string, path: string): string {
   return `https://raw.githubusercontent.com/${repository}/v${version}/${path}`;
 }
 
-/** The one message a stable posts: its highlights, the lead's picture and two links, notifying nobody. */
+/**
+ * The one message a stable posts: its highlights, the lead's picture and two links, then the release
+ * card as a second embed showing the uploaded file, notifying nobody.
+ */
 export function renderMessage(
   version: string,
   highlights: readonly LedgerEntry[],
   repository: string,
+  card?: Pick<CardPicture, "name" | "alt">,
 ): WebhookMessage {
   const whatsNew = whatsNewPage(version);
   const lines = highlights.map(
@@ -197,7 +209,9 @@ export function renderMessage(
         description: lines.join("\n\n"),
         ...(lead ? { image: { url: rawFile(repository, version, `release-notes/pictures/${lead}`) } } : {}),
       },
+      ...(card ? [{ image: { url: `attachment://${card.name}` } }] : []),
     ],
+    ...(card ? { attachments: [{ id: 0, filename: card.name, description: card.alt }] } : {}),
   };
 }
 
@@ -205,16 +219,21 @@ export function renderMessage(
 export function limitProblems(message: WebhookMessage): string[] {
   const problems: string[] = [];
   for (const embed of message.embeds) {
-    if (embed.title.length > DISCORD_LIMITS.title)
-      problems.push(`The embed title is ${embed.title.length} characters; Discord takes ${DISCORD_LIMITS.title}.`);
-    if (embed.description.length > DISCORD_LIMITS.description)
+    const title = embed.title ?? "";
+    const description = embed.description ?? "";
+    if (title.length > DISCORD_LIMITS.title)
+      problems.push(`The embed title is ${title.length} characters; Discord takes ${DISCORD_LIMITS.title}.`);
+    if (description.length > DISCORD_LIMITS.description)
       problems.push(
-        `The embed description is ${embed.description.length} characters; Discord takes ${DISCORD_LIMITS.description}.`,
+        `The embed description is ${description.length} characters; Discord takes ${DISCORD_LIMITS.description}.`,
       );
-    const total = embed.title.length + embed.description.length;
+    const total = title.length + description.length;
     if (total > DISCORD_LIMITS.embedTotal)
       problems.push(`The embed is ${total} characters; Discord takes ${DISCORD_LIMITS.embedTotal}.`);
   }
+  for (const { filename, description } of message.attachments ?? [])
+    if (description.length > DISCORD_LIMITS.attachmentDescription)
+      problems.push(`${filename}'s description is ${description.length} characters; Discord takes ${DISCORD_LIMITS.attachmentDescription}.`);
   return problems;
 }
 
@@ -333,14 +352,22 @@ async function tagCommit(github: GitHub, version: string): Promise<string> {
 
 type Posted = { kind: "posted"; id: string } | { kind: "refused"; status: number } | { kind: "unclear"; why: string };
 
+/** The webhook request's body: the message as JSON, or with a card, a multipart body uploading it as files[0]. */
+function webhookBody(message: WebhookMessage, card?: CardPicture): RequestInit {
+  if (!card) return { headers: { "content-type": "application/json" }, body: JSON.stringify(message) };
+  const form = new FormData();
+  form.append("payload_json", JSON.stringify(message));
+  form.append("files[0]", new Blob([new Uint8Array(card.bytes)], { type: card.mime }), card.name);
+  return { body: form };
+}
+
 /** One post, with ?wait=true so Discord answers with the message it created. */
-async function postOnce(webhook: string, message: WebhookMessage, deps: Deps): Promise<Posted | { kind: "slow"; after: number }> {
+async function postOnce(webhook: string, message: WebhookMessage, deps: Deps, card?: CardPicture): Promise<Posted | { kind: "slow"; after: number }> {
   let response: Response;
   try {
     response = await deps.fetch(`${webhook}${webhook.includes("?") ? "&" : "?"}wait=true`, {
       method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(message),
+      ...webhookBody(message, card),
       signal: AbortSignal.timeout(DISCORD_TIMEOUT_MS),
     });
   } catch (error) {
@@ -367,12 +394,12 @@ async function postOnce(webhook: string, message: WebhookMessage, deps: Deps): P
 }
 
 /** Posts once; a rate limit waits its retry_after once and tries again, since Discord created nothing. */
-async function post(webhook: string, message: WebhookMessage, deps: Deps): Promise<Posted> {
-  const first = await postOnce(webhook, message, deps);
+async function post(webhook: string, message: WebhookMessage, deps: Deps, card?: CardPicture): Promise<Posted> {
+  const first = await postOnce(webhook, message, deps, card);
   if (first.kind !== "slow") return first;
   deps.log(`Discord asked to wait ${Math.ceil(first.after / 1000)} s; posting once more after it.`);
   await deps.sleep(first.after);
-  const second = await postOnce(webhook, message, deps);
+  const second = await postOnce(webhook, message, deps, card);
   return second.kind === "slow" ? { kind: "refused", status: 429 } : second;
 }
 
@@ -439,21 +466,35 @@ async function run(options: Options, deps: Deps, github: GitHub): Promise<Outcom
 
   const picked = highlightEntries(pickedHighlights(release.body), deps.loadLedger(version));
   if ("problem" in picked) return { exit: 1, result: "invalid", version, message: `${picked.problem} Nothing posted.` };
+  const publishedAt = release.published_at;
+  if (options.card && (!publishedAt || !Number.isFinite(Date.parse(publishedAt))))
+    return { exit: 1, result: "invalid", version, message: "The release card needs a publication date. Nothing posted." };
+  const releasedAt = async (stable: string) => {
+    const at = (await github.read<Release>(`/releases/tags/v${stable}`)).published_at;
+    if (!at || !Number.isFinite(Date.parse(at))) throw new Error(`The release record of ${stable} has no publication date.`);
+    return at;
+  };
+  const drawCard = async () => {
+    if (!options.card || !publishedAt) throw new Error("No release card is configured.");
+    return options.card(version, publishedAt, releasedAt, (path) => github.read(path));
+  };
   if (options.x) {
-    if (!release.published_at || !Number.isFinite(Date.parse(release.published_at)))
-      return { exit: 1, result: "invalid", version, message: "The X release card needs a publication date." };
-    const releasedAt = async (stable: string) => {
-      const at = (await github.read<Release>(`/releases/tags/v${stable}`)).published_at;
-      if (!at || !Number.isFinite(Date.parse(at))) throw new Error(`The release record of ${stable} has no publication date.`);
-      return at;
-    };
-    return announceOnX(mode, version, options.x(version, release.published_at, picked.entries, releasedAt), deps, {
+    return announceOnX(mode, version, options.x(version, picked.entries, drawCard), deps, {
       call: (method, path, body) => github.call(method, path, body),
       exists: (ref) => refExists(github, ref),
       commit: () => tagCommit(github, version),
     }, () => whatsNewLists(version, deps), () => waitForWhatsNew(version, deps));
   }
-  const payload = renderMessage(version, picked.entries, options.repository);
+  let card: CardPicture | undefined;
+  if (options.card) {
+    try {
+      card = await drawCard();
+    } catch (error) {
+      if (error instanceof GitHubError) throw error;
+      return { exit: 1, result: "invalid", version, message: `Could not draw the release card: ${error instanceof Error ? error.message : "unknown error"}. Nothing posted.` };
+    }
+  }
+  const payload = renderMessage(version, picked.entries, options.repository, card);
   const tooLong = limitProblems(payload);
   if (tooLong.length > 0) return { exit: 1, result: "invalid", version, payload, message: `${tooLong.join(" ")} Nothing posted.` };
 
@@ -515,7 +556,7 @@ async function run(options: Options, deps: Deps, github: GitHub): Promise<Outcom
     if (created.status !== 201) throw new GitHubError(`Creating ${claim} answered ${created.status}.`);
   }
 
-  const answer = await post(webhook, payload, deps);
+  const answer = await post(webhook, payload, deps, card);
   if (answer.kind === "refused") {
     if (mode === "replay")
       return {
@@ -545,7 +586,10 @@ async function run(options: Options, deps: Deps, github: GitHub): Promise<Outcom
 
   // Printed before the marker writes, so a failure or hang there still leaves the id in the log.
   deps.log(`Discord created message ${answer.id} for ${version}.`);
-  const digest = createHash("sha256").update(JSON.stringify(payload)).digest("hex");
+  // The digest covers the card's bytes too, since the payload names the upload only by file name.
+  const hash = createHash("sha256").update(JSON.stringify(payload));
+  if (card) hash.update(card.bytes);
+  const digest = hash.digest("hex");
   const tag = await github.call("POST", "/git/tags", {
     tag: `announced-discord-v${version}`,
     message: `Discord message ${answer.id}\nPayload sha256 ${digest}\n`,
@@ -611,14 +655,17 @@ async function main(): Promise<void> {
   const repository = process.env.GITHUB_REPOSITORY || source.repository;
   const x = args.channel === "x" ? await import("./x-announcement-draft.ts") : undefined;
   const channelName = x ? "X" : "Discord";
+  const chrome = process.env.RELEASE_CARD_CHROME || "google-chrome";
   const outcome = await announce(
     {
       ...args,
       repository,
       apiUrl: process.env.GITHUB_API_URL || "https://api.github.com",
       token,
-      ...(x ? { x: (version, publishedAt, highlights, releasedAt) => ({
-        draft: () => x.buildXDraft(ROOT, version, publishedAt, releasedAt, highlights, whatsNewPage(version), process.env.X_ANNOUNCE_CHROME || "google-chrome"),
+      card: (version, publishedAt, releasedAt, read) =>
+        drawReleaseCard({ root: ROOT, version, publishedAt, releasedAt, read, fetch: (url, init) => fetch(url, init), chrome }),
+      ...(x ? { x: (version, highlights, card) => ({
+        draft: () => x.buildXDraft(ROOT, version, card, highlights, whatsNewPage(version)),
         preview: (draft) => {
           x.writeXPreview(process.env.X_ANNOUNCE_PREVIEW_DIR || "x-announcement-preview", draft);
           const report = `${draft.text}\n\nWeight: ${draft.weight}/280\n`;

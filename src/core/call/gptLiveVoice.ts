@@ -2,10 +2,11 @@ import { randomUUID } from "node:crypto";
 import { WebSocket } from "ws";
 import {
   ALREADY_UNDER_WAY,
-  cardChangedNote,
   cardInstructions,
   earlierResultNote,
   missedRequestNote,
+  openingCard,
+  silentCardNote,
   wholeResult,
 } from "../prompts/liveVoiceCall";
 import { HeardTurns, MID_REQUEST_MS } from "./heardTurns";
@@ -17,8 +18,10 @@ import {
   RETOLD_BYTES,
   recentTurns,
   type Socket,
+  socketClosed,
   untilReady,
   upsampler,
+  type VoiceClosedDetail,
   type VoiceEvents,
   type VoiceSession,
   type VoiceSetup,
@@ -144,6 +147,11 @@ export async function openGptLiveVoice(input: {
             instructions: marking,
             ...(history.length > 0 ? { input: history } : {}),
             audio: { format, output: { voice: "marin" } },
+            // At its default eagerness GPT-Live can begin answering "What's the
+            // next card?" as "next" ends, describe the card in front and mark
+            // nothing; at low, 1.2 waited for the whole request in live replay
+            // runs. It takes this only in the session's start.
+            speech_eagerness: "low",
             delegation: { type: "client" },
           },
         }),
@@ -168,6 +176,7 @@ export async function openGptLiveVoice(input: {
   let lastWords = 0;
   let asked = false;
   let card: string | undefined = carry?.card;
+  const opening = openingCard(Boolean(carry));
   // The session's clock moves only with the audio it is sent: without any, it
   // reads no note and never speaks.
   let lastAudioIn = 0;
@@ -247,7 +256,7 @@ export async function openGptLiveVoice(input: {
       events.said(message.delta);
     }
   };
-  const end = (how: "provider-closed" | "failed", detail?: string) => {
+  const end = (how: "provider-closed" | "failed", detail?: VoiceClosedDetail) => {
     if (closed) return;
     closed = true;
     clearTimeout(timer);
@@ -289,12 +298,14 @@ export async function openGptLiveVoice(input: {
         break;
       }
       case "session.closed":
-        end("provider-closed");
+        end("provider-closed", { type: "session.closed" });
         break;
     }
   });
-  socket.on("close", () => end("provider-closed"));
-  socket.on("error", (error: Error) => end("failed", error.message));
+  socket.on("close", (code: number, reason: Buffer) =>
+    end("provider-closed", socketClosed(code, reason)),
+  );
+  socket.on("error", (error: Error) => end("failed", { error: error.message }));
 
   return {
     sendAudio(pcm) {
@@ -306,9 +317,10 @@ export async function openGptLiveVoice(input: {
     setCard(note) {
       // Every call starts with no card, and a note saying so talks over the
       // words the session opened with.
+      const first = opening();
       if (note === card) return;
       card = note;
-      append("thinking", null, cardChangedNote(note));
+      append("thinking", null, silentCardNote(note, first));
     },
     sendResult(id, result, speak) {
       results.push({ id, result, speak, until: Date.now() + ANSWER_MS });

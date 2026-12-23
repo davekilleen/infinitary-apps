@@ -71,7 +71,7 @@ extension PhoneJourney {
         )
         try await appearances("tailscale-settings-on", showing: toggle)
 
-        tapOnPhone(toggle)
+        toggleOnPhone(toggle)
         XCTAssertEqual(
             waitForPhonePredicate(NSPredicate(format: "value == '0'"), object: toggle, timeout: 10),
             .completed,
@@ -81,7 +81,7 @@ extension PhoneJourney {
                       "Free Tailscale account sign-up link must show while off")
         picture("tailscale-settings-off")
 
-        tapOnPhone(toggle)
+        toggleOnPhone(toggle)
         XCTAssertEqual(
             waitForPhonePredicate(NSPredicate(format: "label CONTAINS '100.64.0.42'"), object: state, timeout: 10),
             .completed,

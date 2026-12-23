@@ -240,7 +240,7 @@ It runs at the Careful level on the strongest model, so a second crewmate review
   When only text every task needs is left and it still does not fit, the trim stops.
   It reports each reading's measured size and how much of it every task needs, and asks the captain about the budget on a card.
 - **The list and its marks.**
-  `node scripts/served-sentences.ts` lists every served sentence a change removed or altered, before and after, for both instruction sets, from the text the budget tests count (`SERVED_TEXT_OUT` in `tests/helpers/promptBudget.ts`), including bridged task-command help (`commandHelp`).
+  `node scripts/served-sentences.ts` lists every served sentence a change removed or altered, before and after, for both instruction sets, from the text the budget tests count (`SERVED_TEXT_OUT` in `tests/helpers/promptBudget.ts`), including bridged task-command help (`commandHelp`) and each seat's call template lines (`src/core/axi/seatTemplates.generated.txt`).
   `tests/crewmate-fixed-context.test.ts` also counts the bridged command lines and each command's help, and `tests/app-tool-command-help.test.ts` checks per command that each verb's `--help --full` carries every sentence of its tools' descriptions and field descriptions.
   It compares the working copy with where it left `origin/main`, or any two versions with `--base` and `--head`.
   The script only lists.
@@ -273,7 +273,7 @@ Each input the first mate is served opens with one context, and a context carrie
   A fold of the conversation, a restart and a new session each reset the view, so the next context is complete again.
   An input sent before the reset and read after that complete context still counts, in read order, so a stale fact it puts back goes again in the next input.
 - **The saved sections.**
-  `project_scopes`, `repos` (by repo id), `crew` (by task id), `computers`, `computer_versions`, `backlog`, `firstmate_tasks` (by task id), `open_cards` (by card id), `open_asks_note`, `open_asks` (by ask id), `introduction`, `schedules` (by id), `recent_fleet_outcomes`, `directions`, `saved_knowledge`, `surfaces`, `integrations`, `models_by_intelligence_bucket`, `quota`, `captain_time_zone`, `captain_language` and `self_source`.
+  `project_scopes`, `repos` (by repo id), `crew` (by task id), `computers`, `computer_versions`, `backlog`, `firstmate_tasks` (by task id), `open_cards_note`, `open_cards` (by card id), `open_asks_note`, `open_asks` (by ask id), `introduction`, `schedules` (by id), `recent_fleet_outcomes`, `directions`, `saved_knowledge`, `surfaces`, `integrations`, `models_by_intelligence_bucket`, `quota`, `captain_time_zone`, `captain_language` and `self_source`.
   A row carries the time a fact runs from, never an elapsed time, so it changes when its fact does and never with the clock; `as_of` says when the input was read.
   `directions` is one section: when any direction changes, every current direction goes again whole under its authority line, so the model never holds part of the set.
   `saved_knowledge` says only how much the captain's collection holds, never a saved entry; the first mate searches it when a message needs it (`docs/knowledge.md`, "Knowledge as needed").
@@ -294,6 +294,7 @@ Each input the first mate is served opens with one context, and a context carrie
 - **A fold reads open work back.**
   After a fold, the next context carries `recovery` (`FOLD_RECOVERY`): before going on, the first mate reads `open_work` with `index`, one short row for every message of the captain's not yet ended and every open card as the app holds them now, and reads a row whole by `ask` or `card` before acting on it.
   A bare `open_work` reads the full overview: each message's first 400 characters and the tasks it lists, and each card's choices and the captain's words it still owes an answer to.
+  `open_work` with `search` lists cards open or closed whose title or task's title holds every word, newest first, twenty a page, each with its task, and its place or when it closed; `next` reads the following page.
   A card the stack does not draw carries its `place` in the index, the overview and `open_cards`, and a card read always does (`docs/card-threads.md`, "Where a card is").
   The messages include those still in a turn or waiting to be read, which the answer check judges only once their turn closes; `open_asks` lists them too.
   A message read whole carries its pictures as the pictures themselves, each checked against its saved copy, and a thread carries the settings the captain sent with each reply.
@@ -351,6 +352,17 @@ The report may never have reached the first mate while its planner's decision ca
 The context's recent choice line is a summary, not the full offer; the keyed task read remains the durable source.
 Reading these typed records and filing their already-accepted work belongs to the first mate, not a retrieval crewmate.
 HANDOFF still decides what the choice authorizes, and the pieces guide still decides how to reuse successors and link real prerequisites.
+
+## An agreed conditional follow-up
+
+A choice can keep one task parked while accepting a check that establishes when it may move.
+The first mate reads the plans guide on that choice, or on a report that hands on an agreed step, and checks the source decision and existing owners.
+An existing task that will do the check, after-merge step, first-mate assignment or event watch needs no second owner.
+If none exists, the first mate arranges the agreed work in that turn and verifies its owner and trigger on the record.
+A check that must run on merged main waits for the merge, not just approval of the repair's version.
+A missing allowance or scope decision goes to the captain once; an unaccepted recommendation is not authority.
+The first mate reads the check's verdict before applying the ordinary start rules to the parked work.
+Nothing parses a choice's prose, records a promise on every report, or makes a task closing count as a passing result.
 
 ## An approved plan's chain
 

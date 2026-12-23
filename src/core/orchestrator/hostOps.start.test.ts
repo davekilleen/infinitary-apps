@@ -20,10 +20,14 @@ import {
   tick,
 } from "../../../tests/helpers/crewHarness";
 import { firstmateCard } from "../../../tests/helpers/firstmateHarness";
+import { scratchDir } from "../../../tests/helpers/scratchDirs";
+import { standingApproval } from "../../../tests/helpers/settleHarness";
+import { seedDelivery } from "../../../tests/helpers/taskDelivery";
 import { FIRSTMATE_RECIPIENT } from "../storage/inboxStore";
 import type { TaskGate } from "../storage/taskRecords";
 import { seedTask } from "../tasks/seedTask";
 import { TaskService } from "../tasks/taskService";
+import { seedProject } from "../workspace/seedProject";
 import { CLOSE_AS_DONE_PRESS } from "./doneClose";
 import { IDLE_NUDGE_TEXT } from "./idleWakes";
 
@@ -209,6 +213,27 @@ describe("the task graph (R1)", () => {
       });
       expect(workspace.removeTaskWorktree).not.toHaveBeenCalled();
       expect(tasks.graph.listReady().map((ready) => ready.id)).not.toContain(task.id);
+    });
+
+    // INF-16076: crew status read "queued, Waiting for INF-15804" for two parts whose start
+    // had failed, so the first mate expected them to start at the merge and set no check-back.
+    it("reads a failed start as could not start in crew status, ahead of the wait it still has", async () => {
+      const { supervisor, tasks, task, sessions } = hooked();
+      vi.mocked(sessions.open).mockRejectedValueOnce(new Error("Claude is not signed in here."));
+      expect(await supervisor.starts.startQueuedNow(task.id)).toContain("is starting.");
+      await vi.waitFor(() => expect(sessions.open).toHaveBeenCalledTimes(1));
+      await tick();
+      const base = seedTask(tasks, { id: "base", title: "Approve the base", status: "running" });
+      tasks.graph.link(base.id, task.id, "blocks", "firstmate");
+      const row = supervisor.facts.crewStatus(task.id)[0];
+      expect(row?.status).toBe("could not start");
+      expect(row?.gate?.split(" · ")[0]).toBe(
+        `Could not start. Claude is not signed in here. Also: Waiting for ${base.key}`,
+      );
+      expect(await supervisor.moves.requestMove(task.id, { by: "firstmate" })).toEqual({
+        ok: false,
+        text: `${task.key} "${task.title}" is could not start; only started work moves.`,
+      });
     });
 
     it("shows a Start saved in the inbox as Starting again after a quit", async () => {
@@ -561,6 +586,82 @@ describe("the task graph (R1)", () => {
       cards.length = 0;
       await sweep();
       expect(asks().map((row) => row.facts?.kind)).toEqual(["ready-start"]);
+    });
+
+    // Intent: INF-16076's finding, fix 2: the ready query starts a part on batched pull
+    // requests at its prerequisite's approval (docs/task-graph.md, "A part that starts at
+    // approval"), so the ready-start wake's start_now starts it too, rather than refusing it
+    // and leaving the turn's end to start it without the captain's standing directions.
+    it("starts a part waiting only on its prerequisite's approval on the ready-start wake's start_now", async () => {
+      const { supervisor, tasks, inbox, workspace, db } = setup(fakeCrewmate());
+      supervisor.setFirstmateHooks({
+        notifyOp: (wake, origin, ref) => inbox.enqueueWake(FIRSTMATE_RECIPIENT, wake, origin, ref),
+        firstmateCannotAnswer: () => undefined,
+        retryConverse: vi.fn(),
+      });
+      seedProject(db, {
+        id: "meter",
+        name: "Meter",
+        path: scratchDir("inf-approval-start-"),
+        origin: "https://github.com/o/meter.git",
+        delivery: "queue-pr",
+      });
+      // The earlier part finished on its pushed branch; the captain approved its merge, which
+      // waits in the batch line.
+      const branch = "inf/fix-reading-a1b2";
+      const head = "0f3c9a1e4b7d2c6a8e5f1b3d9c7a2e4f6b8d0c1a";
+      seedTask(tasks, {
+        id: "reading",
+        title: "Fix the negative reading",
+        status: "completed",
+        repoId: "meter",
+        worktreeDir: "/work/reading",
+        branch,
+      });
+      const { prNumber: _none, ...target } = standingApproval().target;
+      seedDelivery(tasks, "reading", {
+        mode: "queue-pr",
+        headSha: head,
+        mergeAuthorization: standingApproval({
+          target: { ...target, repoId: "meter", branch },
+          approvedHead: head,
+          waiting: { on: "queue", head, at: 1 },
+        }),
+      });
+      seedTask(tasks, {
+        id: "export",
+        title: "Export the readings",
+        status: "queued",
+        startPolicy: "when-ready",
+        repoId: "meter",
+        blockedBy: ["reading"],
+      });
+      // The stand-in workspace holds the approved version, as a project that fetched it does.
+      const approvedBaseAt = vi.fn(async (_repo: string, sha: string, ref: string) => ({
+        sha,
+        ref,
+        fetch: "none" as const,
+      }));
+      Object.assign(workspace, { approvedBaseAt });
+      await supervisor.watch.sweepGates(Date.now());
+      await tick();
+      const asks = inbox.allFor(FIRSTMATE_RECIPIENT).filter((row) => row.ref === "export");
+      expect(asks.map((row) => row.facts)).toEqual([
+        expect.objectContaining({ kind: "ready-start", waits: ["reading"] }),
+      ]);
+      expect(await supervisor.starts.startQueuedNow("export")).toContain("is starting.");
+      await tick();
+      expect(tasks.get("export")?.status).toBe("active");
+      expect(approvedBaseAt).toHaveBeenCalledWith(expect.any(String), head, branch);
+      expect(tasks.get("export")?.shape?.built_on).toEqual({
+        task: tasks.get("reading")?.key,
+        branch,
+        head,
+      });
+      expect(tasks.starts.hadGo("export")).toBe(true);
+      const notes = tasks.timeline("export").map((event) => event.text);
+      expect(notes.some((text) => text.startsWith(AS_IS))).toBe(false);
+      expect(tasks.get("reading")?.delivery?.mergeAuthorization?.status).toBe("standing");
     });
 
     it("leaves a ready start queued when the first mate's turn ends with its card asking", async () => {

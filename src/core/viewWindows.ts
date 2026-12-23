@@ -60,7 +60,7 @@ export class ViewWindows {
      * `change`, a contract change the window must list beyond `window-asks`;
      * `waitMs`, a shorter wait for its answer than `WINDOW_ANSWER_WAIT_MS`.
      */
-    options: { change?: string; waitMs?: number } = {},
+    options: { change?: string; waitMs?: number; unavailable?: string } = {},
   ): Promise<{ result: unknown; before?: unknown }> {
     // The window is asked only what the contract admits, and its answer is
     // used only once the contract admits it too.
@@ -90,7 +90,7 @@ export class ViewWindows {
       )
     ) {
       this.waiting.delete(asked.id);
-      throw new Error(WINDOW_ASK_WORDS.noWindow(window.name));
+      throw new Error(options.unavailable ?? WINDOW_ASK_WORDS.noWindow(window.name));
     }
     const answer = await answered;
     if (!answer) throw new Error(WINDOW_ASK_WORDS.noAnswer(window.name));

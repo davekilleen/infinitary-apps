@@ -90,6 +90,14 @@ export const LABEL_STYLE = {
   color: "var(--fg-3)",
 } as const;
 
+/** The list's box: one computer's group alone, or the computer tabs' box around every group. */
+export const LIST_BOX_STYLE = {
+  background: "var(--bg-1)",
+  border: "1px solid var(--line-1)",
+  borderRadius: "var(--radius-m)",
+  overflow: "hidden",
+} as const;
+
 /** What only the first mate's own computer's rows offer: its models, its own account and Retry. */
 export type RowExtras = {
   isFlagship?: boolean;
@@ -127,6 +135,7 @@ export function AccountGroup({
   extras,
   foot,
   inviteRename,
+  framed = true,
   children,
 }: {
   /** `HOME_GROUP` or the computer's id, as an arrival names it. */
@@ -150,6 +159,8 @@ export function AccountGroup({
   foot?: Pick<ProviderChipsProps, "providers" | "signInOff" | "place" | "custom">;
   /** A new account to rename at once, unless its sign-in named it. */
   inviteRename?: string | null;
+  /** False inside the computer tabs' box, which draws the list's edge for every computer. */
+  framed?: boolean;
   /** Rows of its own below the accounts, such as its custom connections and its empty line. */
   children?: React.ReactNode;
 }) {
@@ -292,12 +303,7 @@ export function AccountGroup({
       ref={groupRef}
       data-subscriptions-list=""
       data-account-group={group}
-      style={{
-        background: "var(--bg-1)",
-        border: "1px solid var(--line-1)",
-        borderRadius: "var(--radius-m)",
-        overflow: "hidden",
-      }}
+      style={framed ? LIST_BOX_STYLE : undefined}
     >
       {listed.map((account) => {
         const more = extras?.(account) ?? {};

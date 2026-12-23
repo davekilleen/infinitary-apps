@@ -1,0 +1,19 @@
+{
+  "entries": [
+    {
+      "id": "stacked-change-waits-for-its-base-task",
+      "kind": "fix",
+      "area": "projects",
+      "title": "A change built on an unapproved change's branch says which change it waits for",
+      "body": "When you approved a change built on the branch of another change you had not approved yet, the Batches panel counted it as not checked yet. It now says it waits for that change, by its key, in the counts under the changes waiting and in the details.",
+      "picture": {
+        "dark": "stacked-change-waits-for-its-base-task-dark.webp",
+        "light": "stacked-change-waits-for-its-base-task-light.webp",
+        "alt": "The Batches panel with four changes waiting, its counts line reading 3 fit and 1 waits for METE-4, above Start now and Resume"
+      },
+      "noDocsSite": "The docs site's Batches section already says a change waiting for another change it is built on is named by that change's key.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

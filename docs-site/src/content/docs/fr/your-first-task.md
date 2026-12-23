@@ -7,11 +7,11 @@ source:
   "#2-your-first-mate-takes-it":
     "d40fcd89239331ef"
   "#3-a-crewmate-does-the-work":
-    "974293cbde085de0"
+    "4659684f3091eabb"
   "#4-the-merge-card":
     "e2cebaa298c2fa5b"
   "#5-merge-it":
-    "4535876858be7b50"
+    "a002dae10d49ad94"
   "#6-after-the-merge":
     "77229c584df7e6f0"
   "#merging-without-asking":
@@ -49,6 +49,7 @@ Chaque demande reçoit une fiche dans Tâches, à droite de la fenêtre.
 L’équipier travaille dans sa propre copie de travail de votre projet, si bien que vos propres fichiers restent tels quels.
 Pendant qu’il travaille, il tourne autour de votre second au milieu de la fenêtre.
 Au-delà de 48 équipiers, leurs deux orbites se déroulent en une galaxie qui tourne lentement.
+Au-delà de 96, la galaxie devient un réseau de points de lumière qui tourne lentement, chaque équipier relié à ses plus proches voisins du même projet.
 De courtes lignes sur ce qu’il fait apparaissent dans Activité, à gauche.
 
 Vous n’avez pas besoin de surveiller.
@@ -82,7 +83,8 @@ Lisez la carte, puis choisissez :
   Pour un projet conservé uniquement sur l’ordinateur où vit votre second, le bouton indique **Fusionner la branche**.
 - **Revoir minutieusement**, sur une demande de tirage, demande d’abord une revue indépendante.
   Une nouvelle carte de fusion revient une fois la revue réussie.
-- **Abandonner** écarte le travail.
+- **Abandonner** demande confirmation avant de terminer la tâche sans fusion.
+  Votre travail reste enregistré.
 
 Si les vérifications sont encore en cours, le bouton indique **Fusionner une fois les vérifications réussies**.
 Cliquez dessus, et Infinitary fusionne dès qu’elles réussissent.

@@ -142,6 +142,26 @@ describe("the rows Set by your organization for list keys", () => {
     ]);
   });
 
+  // INF-15837's approved plan, part policy-read-hold (#2124): while a
+  // source's reads get no answer and its last reading still applies, its
+  // row says so, since when, and until when.
+  it("says a silent source's last reading applies, since when and until when", () => {
+    const since = "2026-12-19T22:00:20.080Z";
+    const until = "2026-12-19T22:01:20.080Z";
+    const markup = render([
+      source(
+        DROP_IN,
+        { disableBrowser: true },
+        { kind: "mac-profile", notAnsweringSince: since, heldUntil: until },
+      ),
+    ]);
+    expect(rows(markup).at(-1)).toEqual([
+      "policy-held",
+      `${m.settingsPolicyHeld()}${m.settingsPolicyUnreadableNoAnswer()} ${m.settingsPolicyHeldSince({ when: formatDateTime(Date.parse(since)) })} ${m.settingsPolicyHeldDescription({ when: formatDateTime(Date.parse(until)) })}${DROP_IN}`,
+    ]);
+    expect(rows(markup).map(([id]) => id)).not.toContain("policy-unreadable");
+  });
+
   it("names the source of a list item the key does not know", () => {
     const markup = render([
       source(

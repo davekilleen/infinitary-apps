@@ -3,7 +3,7 @@ source:
   start:
     "996347c04e756ac3"
   "#what-you-can-turn-off":
-    "4bb3c12c24754c83"
+    "8ee3f598bb8cade7"
   "#allow-only-some-kinds-of-remote-connection":
     "b459c032b5882e9b"
   "#ask-the-person-before-another-device-drives-a-computer":
@@ -47,7 +47,7 @@ source:
   "#how-each-computer-reads-it":
     "191d5d4a4676b70b"
   "#what-people-see-on-a-managed-computer":
-    "0b5335b5ec2b7cf1"
+    "bcfe0124791f5e50"
   "#what-the-keys-leave-out":
     "cd605f70e0780c4b"
   "#send-usage-errors-and-an-audit-log-to-your-collector":
@@ -91,10 +91,12 @@ Jede Einstellung ist ein Schalter: `true` schaltet ihren Teil aus, und `false` o
 | `disableDiagnostics` | Die Diagnose. Infinitary behält und sendet keine Diagnose vom verwalteten Computer oder den damit gekoppelten Telefonen und vergisst seine Installations-ID und die Ereignisse, die auf das Senden warten. |
 | `disableCardSharing` | Das Teilen von Karten als Link. Keine Karte bietet **Teilen** an, und offene Links bleiben in den Einstellungen aufgelistet, zum Kopieren oder Beenden. |
 | `disableUsageConnection` | Die eigenen Nutzungsberichte der Person. In den Einstellungen lässt sich keine Berichtsverbindung hinzufügen oder bearbeiten, und eine bereits gespeicherte sendet nichts, während **Entfernen** weiter angeboten wird. Eine Berichtseinrichtung der Firma in den verwalteten Einstellungen von Claude Code ist nicht diese Verbindung und berichtet weiter. |
+| `disableSecretsWithoutAsking` | **Immer erlaubt** für aufbewahrte Geheimnisse. Einstellungen → **Geheimnisse** zeigt die Wahl ausgeschaltet, die Karte eines Geheimnisses bietet kein **Immer erlauben** an, und jedes Geheimnis auf Immer erlaubt fragt wieder vor jeder Nutzung. Die Einstellung bleibt gespeichert und gilt wieder, sobald die Richtlinie aufgehoben wird. |
 
 Jeder Computer liest seine eigene Richtlinie.
 Läuft eine Aufgabe auf einem anderen Computer der Person, folgt sie der strengeren der Richtlinien beider Computer, sodass eine Richtlinie auf dem Computer, auf dem der erste Offizier lebt, auch für Arbeit gilt, die er anderswohin schickt.
 Diagnose, die Verbindung für Nutzungsberichte und geteilte Karten senden nur von dem Computer, auf dem der erste Offizier lebt, daher wirken `disableDiagnostics`, `disableUsageConnection` und `disableCardSharing` dort.
+Secrets entscheidet auch jede Nutzung auf diesem Computer, daher wirkt `disableSecretsWithoutAsking` dort.
 
 Eine Version von Infinitary, die einen Schlüssel nicht kennt, listet ihn in den Einstellungen auf und schaltet dafür nichts aus.
 
@@ -511,6 +513,7 @@ Einstellungen → **Allgemein** zeigt **Von deiner Organisation festgelegt**, nu
 Dort lässt sich in der App nichts ändern.
 Ein Ort, der nicht gelesen werden kann, und Schlüssel oder Werte, die diese Version nicht kennt, bekommen jeweils eine eigene Zeile.
 Die Zeile eines Orts, der nicht gelesen werden kann, sagt auch, warum, etwa keine Antwort innerhalb von 10 Sekunden oder ein Schlüssel mit einem Wert des falschen Typs, und seit wann.
+Antwortet ein Profil oder Registrierungsschlüssel, der schon einmal gelesen wurde, nicht innerhalb von 10 Sekunden, gilt sein zuletzt gelesener Stand noch bis zu 60 Sekunden, und eine Zeile sagt, seit wann er nicht antwortet und bis wann dieser Stand gilt; danach zählt er als Ort, der nicht gelesen werden kann.
 
 <img class="picture-dark" src="/pictures/organization-policy-dark.webp" alt="Die Einstellungen auf „Allgemein“, mit „Von deiner Organisation festgelegt“ zwischen „Infinitary zurücksetzen“ und „Teilen“: „Aufgabenbrowser“ und „Verbindungen von anderen Geräten“ stehen beide auf „Aus“, aus dem Konfigurationsprofil." width="984" height="492" />
 <img class="picture-light" src="/pictures/organization-policy-light.webp" alt="Die Einstellungen auf „Allgemein“, mit „Von deiner Organisation festgelegt“ zwischen „Infinitary zurücksetzen“ und „Teilen“: „Aufgabenbrowser“ und „Verbindungen von anderen Geräten“ stehen beide auf „Aus“, aus dem Konfigurationsprofil." width="984" height="492" />

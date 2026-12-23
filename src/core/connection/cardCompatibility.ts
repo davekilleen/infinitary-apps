@@ -26,6 +26,8 @@ import { type JournalEntry, pushFrameIn } from "./journal";
 import { type ActionReads, frameWithoutUnreadActions } from "./taskAllow";
 
 export const FORGE_COMMIT_IDENTITY = contractChange("forge-commit-identity");
+/** Several sign-ins on one code host, each by its key (`forge-accounts.md`). */
+export const FORGE_ACCOUNTS = contractChange("forge-accounts");
 /** The ambient music's switch and volume in the look (`ambient-music.md`). */
 export const AMBIENT_MUSIC = contractChange("ambient-music");
 export const AMBIENT_PAUSE = contractChange("ambient-pause");
@@ -387,18 +389,24 @@ export function threadLinesFor(
  */
 export function lookFor(channel: string, value: unknown, unread: readonly string[]): unknown {
   if (unread.length === 0 || !value || typeof value !== "object") return value;
-  if (
-    unread.includes("commitIdentity") &&
+  const forgeRows =
     ["inf:forges", "inf:forges:list", "inf:forges:cancel", "inf:forges:sign-out"].includes(
       channel,
     ) &&
     "signIns" in value &&
-    Array.isArray(value.signIns)
-  )
+    Array.isArray(value.signIns);
+  if (forgeRows && (unread.includes("commitIdentity") || unread.includes(FORGE_ACCOUNTS_UNREAD))) {
+    // A view from before several accounts reads one row per host: each host's first account.
+    const rows = unread.includes(FORGE_ACCOUNTS_UNREAD)
+      ? firstAccountRows(value.signIns as unknown[]).map((row) => without(row, ["key", "user"]))
+      : (value.signIns as unknown[]);
     return {
       ...value,
-      signIns: value.signIns.map((row) => without(row, ["commitIdentity", "identityRevision"])),
+      signIns: unread.includes("commitIdentity")
+        ? rows.map((row) => without(row, ["commitIdentity", "identityRevision"]))
+        : rows,
     };
+  }
   if (channel === "inf:settings:appearance:get") return appearanceFor(value, unread);
   if (
     unread.includes(CREW_GROUPING_NONE_UNREAD) &&
@@ -836,6 +844,27 @@ export function withoutFileKinds(value: unknown): unknown {
     return [field, read] as const;
   });
   return changed ? Object.fromEntries(entries) : value;
+}
+
+/** What `unreadLook` names for a view that reads one code-host sign-in per host. */
+export const FORGE_ACCOUNTS_UNREAD = "forgeAccounts";
+
+/**
+ * Each host's first account's row alone, the one a view from before several
+ * accounts would have read: the row whose key is its host, else the oldest.
+ */
+function firstAccountRows(rows: readonly unknown[]): unknown[] {
+  const first = new Map<string, { row: unknown; first: boolean; since: number }>();
+  for (const row of rows) {
+    const read = row as { host?: unknown; key?: unknown; since?: unknown };
+    if (typeof read.host !== "string") continue;
+    const isFirst = read.key === undefined || read.key === read.host;
+    const since = typeof read.since === "number" ? read.since : 0;
+    const held = first.get(read.host);
+    if (!held || (isFirst && !held.first) || (isFirst === held.first && since < held.since))
+      first.set(read.host, { row, first: isFirst, since });
+  }
+  return rows.filter((row) => [...first.values()].some((held) => held.row === row));
 }
 
 /** A look pushed to a view, without the choices it cannot read (`lookFor`). */

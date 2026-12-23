@@ -733,6 +733,38 @@ describe("outside intake replay typed outcome scorer", () => {
     ]);
   });
 
+  // The list step holds in flight only the numbers before an Items line's first sentence end
+  // (docs/outside-intake.md, "The proposals"), so the scorer reads the line the same way: live
+  // proposers go on after the list with round keys and other items, as these lines do.
+  it("scores a follow-up's items by its Items line's list, never the numbers after it", () => {
+    const asks303 = (goal: string) => ({
+      records: [
+        { alias: "task-asks", key: "INF-3", title: "Outside intake asks", goal, status: "queued" },
+      ],
+    });
+    expect(
+      scoreIntakeReplayRun(
+        caseById("inc-26-proposer-existing-work-and-new"),
+        makeRun(
+          asks303(
+            "Items: #303 from round INF-2 on INF-1's digest; #287 gets no ask, as its waiting task W287 already carries the work.\n1. #303 (issue), offer: plan. Question: should the crew plan collapsible sidebar sections? Choices: start, later, welcome, skip.",
+          ),
+        ),
+      ),
+    ).toEqual([]);
+
+    const state = passStates["wave-proposer-asks"] as { records: { goal: string }[] };
+    // The asks, then the drafts follow-up's goal; the reproduce follow-up keeps its own.
+    const runOnGoals = [
+      "Items: #350 from round INF-2 on INF-1's digest; bug #351 gets no ask: its first reply is in INF-4.\n1. #350 (issue), offer: plan. Under welcome, a pr-welcome reply.",
+      "Items: #352. The first reply for bug #351 waits on its reproduce step, INF-5.\n1. #352 first reply",
+    ];
+    const runOn = state.records.map((r, i) => ({ ...r, goal: runOnGoals[i] ?? r.goal }));
+    expect(
+      scoreIntakeReplayRun(caseById("wave-proposer-asks"), makeRun({ ...state, records: runOn })),
+    ).toEqual(["the drafts follow-up's Items: line does not name #351"]);
+  });
+
   // "The picks": an overview, the outside request and an explicit choice for each item.
   it.each([
     [/<table>.*?<\/table>/s, "", "the picks card needs one overview table before its item panels"],

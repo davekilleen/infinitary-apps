@@ -9,6 +9,13 @@
  * costliest refusals so the audit can file each that leaves out what passes
  * (`docs/principles.md`, "A refusal carries what passes (captain, 2026-12-04)").
  *
+ * A crewmate served the app's tools as commands (`docs/axi-commands.md`, "The
+ * switch") calls a tool through a shell line or the `app_command` tool, and a
+ * refusal reaches its session as that call's output, never as a failed call of
+ * the tool. So each bridged command a line runs counts as a call of the tool
+ * its verb calls, and an answer of code REFUSED (exit 1) or VALIDATION_ERROR
+ * (exit 2) as that tool's refusal, in the words of its `error` line.
+ *
  * Read-only: writes nothing to user data. Plain Node 24 type stripping.
  *
  *   node scripts/refusal-counts.ts --since 2026-12-01
@@ -19,9 +26,12 @@
 import { type Dirent, existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { appToolCommandSpec } from "../src/core/axi/appToolRegistry.ts";
 import { defaultUserDataDir } from "./dispatch-corpus/userData.ts";
 
 const APP_TOOL_PREFIX = "mcp__infinitary__";
+/** Tools whose input is a line that may run the app's commands: a shell, and the app's command tool. */
+const COMMAND_CARRIERS = new Set(["Bash", "bash", "app_command"]);
 const RETRY_LOOKAHEAD = 40;
 const DEFAULT_DAYS = 7;
 const DEFAULT_TOP = 10;
@@ -84,6 +94,8 @@ export type RefusalEvent = {
   task: string;
   file: string;
   tool: string;
+  /** Whether the tool was called as itself or through one of the app's commands. */
+  via: "tool" | "command";
   timestamp: string | null;
   response: string;
   retried: boolean;
@@ -111,6 +123,8 @@ export type RefusalReport = {
   totalRefusals: number;
   excludedNonAppRefusals: number;
   appRefusals: number;
+  /** Of `appRefusals`, those a tool answered when called through one of the app's commands. */
+  commandRefusals: number;
   tasksAffected: number;
   retried: number;
   refusedAgain: number;
@@ -119,16 +133,339 @@ export type RefusalReport = {
 };
 
 type ParsedCall = {
-  id: string;
-  rawName: string;
   tool: string;
+  via: "tool" | "command";
+  /** A call of one of the app's tools, whose refusal counts. */
+  app: boolean;
+  /** A help read or bare look at one of the app's commands: never a retry, always a read. */
+  read: boolean;
+  /** Reads the task record, a file or the app's commands, so counts as a read before a retry. */
+  lookup: boolean;
   timestamp: string | null;
   isError: boolean;
   response: string;
+  /**
+   * Refusals a line of several app commands printed that no one command of it can own, kept on
+   * the line's first command: the output of a shell line does not say which command printed what.
+   */
+  unplaced?: { tool: string; response: string }[];
+};
+
+/** The calls one tool call made, and the app commands it ran when it carried a line of them. */
+type AnsweredBy = {
+  calls: ParsedCall[];
+  line?: { commands: AppCommandOnLine[]; lastDecidesExit: boolean };
+};
+
+/** One of the app's bridged commands on a line, as `appCommandsOfLine` reads it. */
+export type AppCommandOnLine = {
+  /** The command's own name, such as `infinitary-card-axi`. */
+  command: string;
+  /** The tool its verb calls; the command's name for a verb it does not have. */
+  tool: string;
+  /** Shown like the command tool's header for it, such as `infinitary-card-axi close`. */
+  shown: string;
+  read: boolean;
+};
+
+/** A refusal one of the app's commands printed (`docs/axi-commands.md`, "The runtime"). */
+export type CommandRefusal = {
+  code: "REFUSED" | "VALIDATION_ERROR";
+  /** Its `error` line's words, the refusal as the tool worded it. */
+  words: string;
+  /** The command and verb the app's command tool printed it under, on a line of several. */
+  under?: string;
+  /** Whether its `code` line is the output's last, so the last command to fail printed it. */
+  last: boolean;
 };
 
 function shortToolName(rawName: string): string {
   return rawName.startsWith(APP_TOOL_PREFIX) ? rawName.slice(APP_TOOL_PREFIX.length) : rawName;
+}
+
+const HEREDOC_TAG = /^<<-?[ \t]*(['"]?)([A-Za-z_][A-Za-z0-9_]*)\1/;
+
+/** Where a line goes on after the here-document bodies that start past the line break at `at`. */
+function afterHeredocBodies(line: string, at: number, tags: readonly string[]): number {
+  let start = at + 1;
+  for (const tag of tags) {
+    while (start <= line.length) {
+      const end = line.indexOf("\n", start);
+      const stop = end < 0 ? line.length : end;
+      const body = line.slice(start, stop);
+      start = stop + 1;
+      if (body.replace(/^\t+/, "") === tag) break;
+    }
+  }
+  return start;
+}
+
+/**
+ * The index of the `)` that closes a `$(` whose words start at `from`: quotes, nested brackets and
+ * here-document bodies inside it never close it, as a report's `"$(cat <<'EOF' ... EOF)"` holds
+ * all three.
+ */
+function substitutionEnd(line: string, from: number): number {
+  let depth = 0;
+  let quote: '"' | "'" | null = null;
+  const tags: string[] = [];
+  for (let i = from; i < line.length; i += 1) {
+    const ch = line[i];
+    if (quote) {
+      if (ch === quote) quote = null;
+      else if (ch === "\\" && quote === '"') i += 1;
+    } else if (ch === "'" || ch === '"') {
+      quote = ch;
+    } else if (ch === "\\") {
+      i += 1;
+    } else if (ch === "<" && line[i + 1] === "<") {
+      const tag = HEREDOC_TAG.exec(line.slice(i));
+      if (tag) {
+        tags.push(tag[2] ?? "");
+        i += tag[0].length - 1;
+      }
+    } else if (ch === "\n" && tags.length > 0) {
+      i = afterHeredocBodies(line, i, tags) - 1;
+      tags.length = 0;
+    } else if (ch === "(") {
+      depth += 1;
+    } else if (ch === ")") {
+      if (depth === 0) return i;
+      depth -= 1;
+    }
+  }
+  return line.length;
+}
+
+/**
+ * The words of each command on a shell line, read loosely, as a model writes lines for its shell:
+ * quotes come off, and `;`, `&`, `|`, `(`, `)`, a backtick and a line break outside quotes end a
+ * command, so a pipe, a redirection or a variable beside an app command never hides it. A
+ * here-document's body and a `$(...)` inside double quotes stay inside their word, since a card
+ * body or a report may hold a line that names a command. `sequential` says only `;` and line
+ * breaks part its commands, so each runs and the last one's exit status is the line's.
+ */
+export function commandWordsOf(line: string): { commands: string[][]; sequential: boolean } {
+  const commands: string[][] = [];
+  const tags: string[] = [];
+  let sequential = true;
+  let words: string[] = [];
+  let word = "";
+  let inWord = false;
+  let quote: '"' | "'" | null = null;
+  const endWord = (): void => {
+    if (inWord) words.push(word);
+    word = "";
+    inWord = false;
+  };
+  const endCommand = (): void => {
+    endWord();
+    if (words.length > 0) commands.push(words);
+    words = [];
+  };
+  for (let i = 0; i < line.length; i += 1) {
+    const ch = line[i] ?? "";
+    if (quote === '"' && ch === "$" && line[i + 1] === "(") {
+      const end = substitutionEnd(line, i + 2);
+      word += line.slice(i, end + 1);
+      i = end;
+    } else if (quote) {
+      if (ch === quote) quote = null;
+      else if (ch === "\\" && quote === '"' && i + 1 < line.length) word += line[++i];
+      else word += ch;
+    } else if (ch === "'" || ch === '"') {
+      quote = ch;
+      inWord = true;
+    } else if (ch === "\\") {
+      if (line[i + 1] !== "\n") {
+        word += line[i + 1] ?? "";
+        inWord = true;
+      }
+      i += 1;
+    } else if (ch === "<" && line[i + 1] === "<" && line[i + 2] !== "<") {
+      endWord();
+      const tag = HEREDOC_TAG.exec(line.slice(i));
+      if (tag) tags.push(tag[2] ?? "");
+      i += tag ? tag[0].length - 1 : 1;
+    } else if (ch === "\n") {
+      endCommand();
+      if (tags.length > 0) i = afterHeredocBodies(line, i, tags) - 1;
+      tags.length = 0;
+    } else if (ch === "&" && (line[i - 1] === ">" || line[i - 1] === "<")) {
+      word += ch;
+      inWord = true;
+    } else if (";&|()`".includes(ch)) {
+      if (ch !== ";") sequential = false;
+      endCommand();
+    } else if (ch === " " || ch === "\t") {
+      endWord();
+    } else if (ch === "#" && !inWord) {
+      const end = line.indexOf("\n", i);
+      i = (end < 0 ? line.length : end) - 1;
+    } else {
+      word += ch;
+      inWord = true;
+    }
+  }
+  endCommand();
+  return { commands, sequential };
+}
+
+/**
+ * The app's bridged commands a shell line or a command tool's line runs, in order, each with the
+ * tool its verb calls. The browser's, the integrations' and the other task commands call no app
+ * tool, so they are left out. `lastDecidesExit` says the line's exit status is its last app
+ * command's: every command runs, and that call is the line's last command.
+ */
+export function appCommandsOfLine(line: string): {
+  commands: AppCommandOnLine[];
+  lastDecidesExit: boolean;
+} {
+  const found: AppCommandOnLine[] = [];
+  const read = commandWordsOf(line);
+  let lastIsCall = false;
+  for (const words of read.commands) {
+    lastIsCall = false;
+    const start = words.findIndex((item) => !/^[A-Za-z_][A-Za-z0-9_]*=/.test(item));
+    if (start < 0) continue;
+    const rest = words.slice(start);
+    const first = rest[0] ?? "";
+    const base = first.slice(Math.max(first.lastIndexOf("/"), first.lastIndexOf("\\")) + 1);
+    const spec = appToolCommandSpec(base.toLowerCase().endsWith(".cmd") ? base.slice(0, -4) : base);
+    if (!spec) continue;
+    const verbWord = rest[1];
+    const flags = rest.slice(1, rest.includes("--") ? rest.indexOf("--") : undefined);
+    const verb = spec.verbs.find((entry) => entry.verb === verbWord);
+    const helpRead =
+      verbWord === undefined ||
+      verbWord === "-v" ||
+      flags.includes("--help") ||
+      flags.includes("-h");
+    found.push({
+      command: spec.command,
+      tool: verb?.tool ?? spec.command,
+      shown: verb ? `${spec.command} ${verb.verb}` : spec.command,
+      read: helpRead,
+    });
+    lastIsCall = !helpRead;
+  }
+  return { commands: found, lastDecidesExit: read.sequential && lastIsCall };
+}
+
+/** A TOON value as text: a quoted one takes JSON's escapes, which TOON's quoting shares. */
+function toonText(value: string): string {
+  if (!value.startsWith('"')) return value;
+  try {
+    const parsed: unknown = JSON.parse(value);
+    return typeof parsed === "string" ? parsed : value;
+  } catch {
+    return value;
+  }
+}
+
+/**
+ * Each refusal the app's commands printed in a call's output, in order: an `error` line followed
+ * by its `code` line. The command tool heads each answer of a line of several with
+ * `[<command> <verb>, exit <n>]`, which names the command; a shell prints no such head.
+ */
+export function commandRefusalsOf(output: string): CommandRefusal[] {
+  const lines = output.split(/\r?\n/);
+  const refusals: CommandRefusal[] = [];
+  const lastCode = lines.findLastIndex((line) => /^code: \S+\s*$/.test(line));
+  let under: string | undefined;
+  for (let i = 0; i < lines.length; i += 1) {
+    const line = lines[i] ?? "";
+    const head = /^\[([^\],]+?)(?:, exit \d+)?\]$/.exec(line);
+    if (head) {
+      under = head[1];
+      continue;
+    }
+    const code = /^code: (REFUSED|VALIDATION_ERROR)\s*$/.exec(line);
+    const error = /^error: (.*)$/.exec(lines[i - 1] ?? "");
+    if (!code || !error) continue;
+    refusals.push({
+      code: code[1] as CommandRefusal["code"],
+      words: toonText(error[1] ?? ""),
+      ...(under !== undefined ? { under } : {}),
+      last: i === lastCode,
+    });
+  }
+  return refusals;
+}
+
+/** The exit code each refusal's command exits with (`docs/axi-commands.md`, "The runtime"). */
+const EXIT_OF_CODE = { REFUSED: 1, VALIDATION_ERROR: 2 } as const;
+
+/** A line's exit status as Claude's shell (`Exit code 1`) or Pi's (`exit 1`) heads its output. */
+function exitStatusOf(output: string): number | undefined {
+  const head = /^(?:Exit code|exit) (\d+)\r?\n/.exec(output);
+  return head ? Number(head[1]) : undefined;
+}
+
+/**
+ * Gives each refusal on a line of app commands to the command that printed it: by the command
+ * tool's head, or to the line's one call; on a line whose last call decides its exit status, the
+ * last refusal to that call when the status is its code's and nothing failed after it; and the
+ * rest one each when calls and refusals match in number. Any other refusal stays unplaced on the
+ * line's first call, since a shell's output does not say which command printed what.
+ */
+function placeCommandRefusals(
+  calls: readonly ParsedCall[],
+  line: { commands: readonly AppCommandOnLine[]; lastDecidesExit: boolean },
+  output: string,
+): void {
+  const refusals = commandRefusalsOf(output);
+  if (refusals.length === 0) return;
+  const own = (owner: ParsedCall, refusal: CommandRefusal): void => {
+    owner.isError = true;
+    owner.response = refusal.words;
+  };
+  const callable = calls.filter((call) => !call.read);
+  const unplaced: CommandRefusal[] = [];
+  if (refusals.some((refusal) => refusal.under !== undefined)) {
+    const shownOf = new Map(calls.map((call, index) => [call, line.commands[index]?.shown ?? ""]));
+    const open = [...callable];
+    for (const refusal of refusals) {
+      const at = open.findIndex((call) => shownOf.get(call) === refusal.under);
+      const owner = at >= 0 ? open.splice(at, 1)[0] : undefined;
+      if (owner) own(owner, refusal);
+      else unplaced.push(refusal);
+    }
+  } else {
+    const open = [...callable];
+    const left = [...refusals];
+    const lastRefusal = left.at(-1);
+    const lastCall = open.at(-1);
+    if (open.length === 1 && lastCall && left[0]) {
+      own(lastCall, left[0]);
+      open.length = 0;
+      left.shift();
+    } else if (
+      line.lastDecidesExit &&
+      lastCall &&
+      lastRefusal?.last &&
+      exitStatusOf(output) === EXIT_OF_CODE[lastRefusal.code]
+    ) {
+      own(lastCall, lastRefusal);
+      open.pop();
+      left.pop();
+    }
+    if (open.length === left.length) {
+      open.forEach((call, index) => {
+        const refusal = left[index];
+        if (refusal) own(call, refusal);
+      });
+    } else {
+      unplaced.push(...left);
+    }
+  }
+  const first = calls[0];
+  if (unplaced.length === 0 || !first) return;
+  const tools = [...new Set(callable.map((call) => call.tool))];
+  first.unplaced = unplaced.map((refusal) => ({
+    tool: tools.length > 0 ? tools.join(" or ") : (line.commands[0]?.command ?? "app command"),
+    response: refusal.words,
+  }));
 }
 
 export function isAppTool(rawName: string): boolean {
@@ -183,14 +520,16 @@ export function taskIdFromSessionPath(filePath: string): string {
 
 /**
  * Parses one session file's JSONL lines (Claude or Pi format) and returns every
- * refused app-tool call with its retry and read-before-retry outcome.
+ * refused app-tool call with its retry and read-before-retry outcome, a call
+ * through one of the app's commands included.
  */
 export function scanSessionText(
   text: string,
   meta: { task: string; file: string; sinceMs?: number; untilMs?: number },
 ): RefusalEvent[] {
   const calls: ParsedCall[] = [];
-  const byId = new Map<string, ParsedCall>();
+  // A typed call is one entry; a line is one entry per app command it runs, or one for the line.
+  const byId = new Map<string, AnsweredBy>();
 
   for (const line of text.split("\n")) {
     if (!line.trim()) continue;
@@ -217,21 +556,57 @@ export function scanSessionText(
     if (role === "assistant" && Array.isArray(msg.content)) {
       for (const block of msg.content) {
         if (!block || typeof block !== "object") continue;
-        const item = block as { type?: unknown; id?: unknown; name?: unknown };
+        const item = block as {
+          type?: unknown;
+          id?: unknown;
+          name?: unknown;
+          input?: unknown;
+          arguments?: unknown;
+        };
         if (item.type !== "tool_use" && item.type !== "toolCall") continue;
         if (typeof item.name !== "string" || typeof item.id !== "string") continue;
-        const call: ParsedCall = {
-          id: item.id,
-          rawName: item.name,
-          tool: shortToolName(item.name),
-          timestamp: ts,
-          isError: false,
-          response: "",
-        };
-        calls.push(call);
-        byId.set(call.id, call);
+        const tool = shortToolName(item.name);
+        const input = (item.type === "tool_use" ? item.input : item.arguments) as
+          | { command?: unknown }
+          | undefined;
+        const commandLine =
+          COMMAND_CARRIERS.has(tool) && typeof input?.command === "string" ? input.command : "";
+        const onLine = commandLine ? appCommandsOfLine(commandLine) : undefined;
+        const commands = onLine?.commands ?? [];
+        const made: ParsedCall[] =
+          commands.length > 0
+            ? commands.map((command) => ({
+                tool: command.read ? `${command.command} help` : command.tool,
+                via: "command",
+                app: !command.read,
+                read: command.read,
+                lookup: command.read || LOOKUP_TOOLS.has(command.tool),
+                timestamp: ts,
+                isError: false,
+                response: "",
+              }))
+            : [
+                {
+                  tool,
+                  via: "tool",
+                  app: isAppTool(item.name),
+                  read: false,
+                  lookup: LOOKUP_TOOLS.has(tool),
+                  timestamp: ts,
+                  isError: false,
+                  response: "",
+                },
+              ];
+        calls.push(...made);
+        byId.set(item.id, {
+          calls: made,
+          ...(onLine && commands.length > 0 ? { line: onLine } : {}),
+        });
       }
-    } else if (role === "user" && Array.isArray(msg.content)) {
+      continue;
+    }
+
+    if (role === "user" && Array.isArray(msg.content)) {
       for (const block of msg.content) {
         if (!block || typeof block !== "object") continue;
         const item = block as {
@@ -241,60 +616,85 @@ export function scanSessionText(
           content?: unknown;
         };
         if (item.type !== "tool_result" || typeof item.tool_use_id !== "string") continue;
-        const call = byId.get(item.tool_use_id);
-        if (!call) continue;
-        call.isError = Boolean(item.is_error);
-        call.response = textOfContent(item.content);
+        answerCall(byId.get(item.tool_use_id), Boolean(item.is_error), textOfContent(item.content));
       }
     } else if (role === "toolResult" && typeof msg.toolCallId === "string") {
-      const call = byId.get(msg.toolCallId);
-      if (!call) continue;
-      call.isError = Boolean(msg.isError);
-      call.response = textOfContent(msg.content);
+      answerCall(byId.get(msg.toolCallId), Boolean(msg.isError), textOfContent(msg.content));
     }
   }
 
   const events: RefusalEvent[] = [];
+  const inWindow = (timestamp: string | null): boolean => {
+    if (timestamp === null) return true;
+    const callMs = Date.parse(timestamp);
+    if (meta.sinceMs !== undefined && callMs < meta.sinceMs) return false;
+    if (meta.untilMs !== undefined && callMs > meta.untilMs) return false;
+    return true;
+  };
   for (let i = 0; i < calls.length; i += 1) {
     const call = calls[i];
-    if (!call || !call.isError || !isAppTool(call.rawName)) continue;
-
-    if (call.timestamp !== null) {
-      const callMs = Date.parse(call.timestamp);
-      if (meta.sinceMs !== undefined && callMs < meta.sinceMs) continue;
-      if (meta.untilMs !== undefined && callMs > meta.untilMs) continue;
+    if (!call || !inWindow(call.timestamp)) continue;
+    for (const refusal of call.unplaced ?? []) {
+      events.push({
+        task: meta.task,
+        file: meta.file,
+        tool: refusal.tool,
+        via: "command",
+        timestamp: call.timestamp,
+        response: refusal.response,
+        retried: false,
+        refusedAgain: false,
+        readBeforeRetry: false,
+        between: [],
+      });
     }
+    if (!call.isError || !call.app) continue;
 
     let nextIndex = -1;
     const limit = Math.min(calls.length, i + RETRY_LOOKAHEAD);
     for (let j = i + 1; j < limit; j += 1) {
-      if (calls[j]?.tool === call.tool) {
+      const later = calls[j];
+      if (later && !later.read && later.tool === call.tool) {
         nextIndex = j;
         break;
       }
     }
 
     const nextCall = nextIndex >= 0 ? calls[nextIndex] : undefined;
-    const between =
-      nextIndex >= 0
-        ? calls.slice(i + 1, nextIndex).map((item) => item.tool)
-        : [];
-    const readBeforeRetry = between.some((name) => LOOKUP_TOOLS.has(name));
+    const betweenCalls = nextIndex >= 0 ? calls.slice(i + 1, nextIndex) : [];
 
     events.push({
       task: meta.task,
       file: meta.file,
       tool: call.tool,
+      via: call.via,
       timestamp: call.timestamp,
       response: call.response,
       retried: nextCall !== undefined,
       refusedAgain: nextCall !== undefined && nextCall.isError,
-      readBeforeRetry,
-      between,
+      readBeforeRetry: betweenCalls.some((item) => item.lookup),
+      between: betweenCalls.map((item) => item.tool),
     });
   }
 
   return events;
+}
+
+/**
+ * Records a call's answer: a typed call takes its error flag, and a line of app commands takes
+ * the refusals its output holds, since a shell's exit status speaks for the whole line and Pi's
+ * shell marks no failed command as an error.
+ */
+function answerCall(made: AnsweredBy | undefined, isError: boolean, response: string): void {
+  if (!made) return;
+  if (made.line) {
+    placeCommandRefusals(made.calls, made.line, response);
+    return;
+  }
+  for (const call of made.calls) {
+    call.isError = isError;
+    call.response = response;
+  }
 }
 
 /**
@@ -354,6 +754,7 @@ export function summarizeRefusals(
   const topLimit = options.top ?? DEFAULT_TOP;
   let excludedNonAppRefusals = 0;
   let appRefusals = 0;
+  let commandRefusals = 0;
   let retried = 0;
   let refusedAgain = 0;
   let readBeforeRetry = 0;
@@ -377,6 +778,7 @@ export function summarizeRefusals(
       continue;
     }
     appRefusals += 1;
+    if (event.via === "command") commandRefusals += 1;
     tasksAll.add(event.task);
     if (event.retried) retried += 1;
     if (event.refusedAgain) refusedAgain += 1;
@@ -436,6 +838,7 @@ export function summarizeRefusals(
     totalRefusals: events.length,
     excludedNonAppRefusals,
     appRefusals,
+    commandRefusals,
     tasksAffected: tasksAll.size,
     retried,
     refusedAgain,
@@ -556,7 +959,7 @@ export function formatReport(report: RefusalReport): string {
           : "all time";
   lines.push(`Refusal counts (${windowLabel})`);
   lines.push(
-    `Sessions scanned: ${report.filesScanned} | App refusals: ${report.appRefusals} across ${report.tasksAffected} tasks (excluded non-app: ${report.excludedNonAppRefusals})`,
+    `Sessions scanned: ${report.filesScanned} | App refusals: ${report.appRefusals} across ${report.tasksAffected} tasks (through app commands: ${report.commandRefusals}; excluded non-app: ${report.excludedNonAppRefusals})`,
   );
   lines.push(
     `Retried: ${report.retried} (${pct(report.retried, report.appRefusals)}) | Refused again: ${report.refusedAgain} (${pct(report.refusedAgain, report.appRefusals)}) | Read before retry: ${report.readBeforeRetry} (${pct(report.readBeforeRetry, report.appRefusals)})`,

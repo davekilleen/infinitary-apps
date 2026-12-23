@@ -24,6 +24,7 @@
   "mergeHeldOther": "Một pull request khác đã trở thành thay đổi hiện tại của tác vụ này sau khi thẻ này xuất hiện. Nút Gộp sẽ trở lại khi thẻ này hiển thị pull request đó.",
   "mergeHeldPushed": "Một phiên bản mới hơn đã được đẩy lên sau khi thẻ này xuất hiện. Nút Gộp sẽ trở lại khi thẻ này hiển thị phiên bản mới hơn đó.",
   "mergeHeldUnpushed": "Nhánh của tác vụ này có các commit mới hơn chưa được đẩy lên. Nút Gộp sẽ trở lại khi thủy thủ đẩy chúng lên và hiển thị lại thẻ này.",
+  "mergeLocalConflict": "Không thể gộp: xung đột với công việc mới hơn trong {branch} ({files}). Thủy thủ đang cập nhật thay đổi.",
   "mergeReadingAllLow": "Chỉ dẫn chỉ hợp nhất thay đổi khi mọi rủi ro đều thấp.",
   "mergeReadingAskAnyHigh": "Theo chỉ dẫn, bạn quyết định thay đổi có rủi ro cao.",
   "mergeReadingAskHigh": "Theo chỉ dẫn, bạn quyết định thay đổi được đánh giá cao ở {dimension}.",
@@ -55,5 +56,10 @@
   "mergeSentForReviewUnnamed": "Đã gửi {change} đi rà soát trên {place}.",
   "mergeSetByFirstMate": "Do thuyền phó của bạn đặt cho tác vụ này.",
   "mergeSetInProject": "Được đặt trong cài đặt của dự án này.",
+  "mergeStartHoldChanged": "Chỉ dẫn {id} của bạn đã thay đổi hoặc bị rút lại sau khi tác vụ này bắt đầu, nên lần hợp nhất này hỏi bạn.",
+  "mergeStartHoldRisk": "Mức đánh giá rủi ro của thay đổi này không đáp ứng quy tắc rủi ro trong chỉ dẫn {id} của bạn, nên lần hợp nhất này hỏi bạn.",
+  "mergeStartHoldUnread": "Mô hình quyết định chưa đọc rõ mức rủi ro trong chỉ dẫn {id} của bạn, nên lần hợp nhất này hỏi bạn.",
+  "mergeStartSet": "Do thuyền phó của bạn đặt khi tác vụ này bắt đầu, theo chỉ dẫn {id} của bạn.",
+  "mergeStartSetItem": "Do thuyền phó của bạn đặt khi tác vụ này bắt đầu, theo mục {item} trong chỉ dẫn {id} của bạn.",
   "mergeWaitsForReview": "Lần gộp này đang chờ bạn trả lời lượt rà soát:"
 }

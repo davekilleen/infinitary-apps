@@ -8,9 +8,13 @@ import { levelGateEnd } from "./intake";
  * (INF-15889's plan, "close refusals name the first mate's own way"): a
  * question reaches the captain only when the captain owns the wait. A
  * crewmate's declared wait on the captain (`captainWait`) or a parked
- * decision (`captain`) is theirs; an allowance reset, a time, an app update
- * or a running job's check-back each ends by itself, so the refusal names
- * that owner and the first mate's way instead of the captain's decision.
+ * decision (`captain`) is theirs; a time, an app update, a running job's
+ * check-back and an allowance reset on open work each ends by itself, so the
+ * refusal names that owner and the first mate's way instead of the captain's
+ * decision. Only open work's start sweep reads an allowance reset
+ * (`IdleLadder.sweepGates`), so on started work nothing ends that gate and it
+ * holds nothing, as the next-move check reads it: waiting on it would never
+ * end, and only the captain's words would pass a refusal for it.
  * Undefined when no gate holds the task.
  */
 export function gateOwnerWords(
@@ -23,7 +27,7 @@ export function gateOwnerWords(
       text: `its crewmate's last report waits on the captain's decision. If the record or the captain's earlier answers already settle what it asks, give its crewmate that answer with ${seatTool("steer_crewmate")}, which ends the wait; only a question the captain alone can answer goes to them on a card.`,
     };
   const gate = record.gate;
-  if (!gate) return undefined;
+  if (!gate || (gate.kind === "quota-reset" && record.status !== "open")) return undefined;
   // i18n-exempt: served to the first mate inside a close's refusal, never shown to a person
   if (gate.kind === "captain")
     return { owner: "captain", text: "it still waits on the captain's decision." };

@@ -281,7 +281,7 @@ describe("combining approved changes at home", () => {
     });
     expect(alone.members).toEqual([]);
     expect(alone.leftOut).toEqual([
-      { change: stacked, reason: LEFT_OUT_WORDS.stacked("fm/task-parser") },
+      { change: stacked, reason: LEFT_OUT_WORDS.stacked("fm/task-parser"), stacked: true },
     ]);
 
     // Behind the change it builds on, it adds only its own work.

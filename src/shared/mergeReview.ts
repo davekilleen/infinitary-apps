@@ -72,6 +72,15 @@ export type MergeReview = {
   title: string;
   absentChecks?: AbsentChecksDeclaration;
   /**
+   * The task's own `open_change` opened this pull request, or answered the
+   * one already open for the branch it named, for the task to deliver it
+   * (`ChangePublication.selectOpened`). A pull request the task only reviewed
+   * or checked has none, so it never holds the task's close as done
+   * (`openedByTask`). A later review of the same pull request keeps it
+   * (`ChangeContext.select`). A review saved before it has none.
+   */
+  opened?: true;
+  /**
    * The review read that the captain's click puts this outside pull request
    * in line for the project's next batch instead of merging it alone
    * (docs/forge.md, "An outside pull request in a batch"): a pull request from

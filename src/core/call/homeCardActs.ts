@@ -30,15 +30,15 @@ export function homeVoiceCardHost(input: {
       cardClickHolds(card.taskId ? tasks.get(card.taskId)?.delivery : undefined, card),
     press: (cardId, actionId, answers, submission) => {
       try {
-        supervisor.cardActions.act(
+        const { effect } = supervisor.cardActions.act(
           cardId,
           actionId,
-          "chrome",
+          "voice",
           answers.length > 0 ? { answers } : null,
           submission,
         );
         supervisor.cards.flushBroadcast();
-        return {};
+        return effect ? { effect } : {};
       } catch (error) {
         return refusalOf(error);
       }

@@ -58,6 +58,11 @@ See [Your other computers](/your-other-computers/).
 
 Signing out of GitHub stops private clones and pull requests until you sign in again.
 
+To add another account on the same host, press **GitHub** again, or the host's button, and sign in on its page as the other account.
+Each account is a row of its own, named by its login, with its own **Commits as** and its own rules and approvals.
+Each project uses one of them; see [Projects](/projects/#several-accounts-on-one-host).
+Removing an account that projects use lists them first: move them to another account, or leave their tasks waiting until that account signs in again.
+
 ## Google: Gmail, Calendar, Drive, Docs and Sheets
 
 Google is one sign-in for Gmail, Calendar, Drive, Docs and Sheets.
@@ -179,7 +184,7 @@ Each account you connect is a row of its own, with its own name, rules and appro
 When two rows reach the same service, your first mate and your crew name the row they mean and say which account they used.
 A request that names only the service, such as Notion, is refused rather than guessed, and when your words leave the account open, they ask you before anything is sent or changed.
 The approval card says which account would act when the service says who is signed in.
-GitHub and Google take one account each for now.
+Google, GitHub, GitLab, GitHub Enterprise and Bitbucket each take several accounts; for the code hosts, see below.
 
 ### Use on
 
@@ -396,6 +401,7 @@ The **Infinitary command** box is for programs you run on the computer where you
 With one command, they can read and act on your cards and tasks and talk to your first mate as you.
 A crewmate never gets it.
 Each card it lists says where it is: in front of you, inside an automation's card, put aside, waiting, or ended and still shown until you close it, so a program can tell which cards you can see.
+It can also put a card aside, bring one forward, or bring every card back, as your own minus does.
 
 It is off until you turn it on.
 Once it is on, the box shows the line to run, with **Copy**, and **Link it** offers a shorter name where it can.

@@ -20,6 +20,15 @@ import { encodeClaudeProjectDir } from "../claude/claudeTranscript";
 export const HOME_MOVING = "home-moving";
 
 /**
+ * The folder in the work folder where a move's files wait until it arrives,
+ * and its arrival is kept after; a removal takes it (`cleanUp`).
+ */
+export const HOME_ARRIVING_DIR = "home-arriving";
+
+/** The record in a move's folder of `HOME_ARRIVING_DIR`, laid out as the data folder it came from. */
+export const ARRIVING_FILES = "files";
+
+/**
  * The record a home move carries (docs/devices.md, "Moving the first
  * mate"): the first mate's own data - its database and knowledge, the
  * crew's conversations, cards, evidence and kept answers, integrations'

@@ -492,6 +492,17 @@
     <plurals name="batchesPanelBatchTitle">
         <item quantity="other">일괄 끌어오기 요청 #%2$s · 변경 %1$s개</item>
     </plurals>
+    <string name="batchesPanelChangeClashesTrial">#%1$s의 조기 실행에서 충돌</string>
+    <string name="batchesPanelChangeFits">들어갈 수 있음</string>
+    <string name="batchesPanelChangeFix">보류된 일괄 끌어오기 요청의 수정</string>
+    <string name="batchesPanelChangeRebuilding">재구성 중</string>
+    <string name="batchesPanelChangeRebuildingAhead">재구성 중 (%1$s와 충돌)</string>
+    <string name="batchesPanelChangeUnchecked">아직 확인 전</string>
+    <string name="batchesPanelChangeWaitsBatchCombine">#%1$s의 재결합을 기다리는 중</string>
+    <string name="batchesPanelChangeWaitsBatchRepair">#%1$s의 복구를 기다리는 중</string>
+    <string name="batchesPanelChangeWaitsFor">%1$s을(를) 기다리는 중</string>
+    <string name="batchesPanelChangeWaitsRepair">이전 복구를 기다리는 중</string>
+    <string name="batchesPanelChangeWaitsRepairAhead">%1$s의 복구를 기다리는 중</string>
     <string name="batchesPanelChecking">검사 중 %1$s</string>
     <string name="batchesPanelCheckingFix">승인 전에 수정 %1$s을 포함해 검사 중</string>
     <string name="batchesPanelCheckingFixFor">수정 검사 중 %1$s</string>
@@ -500,11 +511,16 @@
     <string name="batchesPanelClosed">닫힘</string>
     <string name="batchesPanelClosedNumber">#%1$s 닫힘</string>
     <string name="batchesPanelColumnBatch">일괄 끌어오기 요청</string>
+    <string name="batchesPanelColumnChange">변경</string>
     <string name="batchesPanelColumnChanges">변경</string>
     <string name="batchesPanelColumnEnded">종료</string>
     <string name="batchesPanelColumnFormed">생성</string>
     <string name="batchesPanelColumnHeld">보류 횟수</string>
+    <string name="batchesPanelColumnJoins">들어가는 때</string>
+    <string name="batchesPanelColumnNext">다음 단계</string>
+    <string name="batchesPanelColumnState">상태</string>
     <string name="batchesPanelColumnTook">소요 시간</string>
+    <string name="batchesPanelColumnWhy">이유</string>
     <string name="batchesPanelCombining">묶는 중</string>
     <string name="batchesPanelCountFailed">실패 %1$s</string>
     <string name="batchesPanelCountPassed">통과 %1$s</string>
@@ -524,6 +540,13 @@
     <string name="batchesPanelHoldUnconfirmed">%1$s부터 보류 중: 프로젝트가 있는 곳에서 병합이 확인되지 않았고 끌어오기 요청이 아직 열려 있어요</string>
     <string name="batchesPanelHours">%1$s시간 %2$s분</string>
     <string name="batchesPanelInQueue">병합 대기열에 있음</string>
+    <string name="batchesPanelJoinsAfterBatch">#%1$s 다음</string>
+    <string name="batchesPanelJoinsBehind">%1$s 바로 뒤</string>
+    <string name="batchesPanelJoinsChecked">확인한 뒤</string>
+    <string name="batchesPanelJoinsHeld">보류된 일괄 끌어오기 요청</string>
+    <string name="batchesPanelJoinsNext">다음 일괄 끌어오기 요청</string>
+    <string name="batchesPanelJoinsPaused">시작하거나 재개한 뒤</string>
+    <string name="batchesPanelJoinsRebuilt">재구성한 뒤</string>
     <string name="batchesPanelLastDay">최근 하루</string>
     <string name="batchesPanelLeftOut">제외됨</string>
     <string name="batchesPanelLeftOutAhead">%2$s (%1$s 다음)</string>
@@ -636,24 +659,7 @@
         <item quantity="other">%1$s개 대기 중</item>
     </plurals>
     <string name="batchesPanelWaitingHeading">대기 중</string>
-    <string name="batchesPanelWaitsAfter">기반인 %1$s 바로 뒤에 들어가요</string>
-    <string name="batchesPanelWaitsBase">다음 일괄 끌어오기 요청용으로 확인하기 전에 %1$s을(를) 기다려요</string>
-    <string name="batchesPanelWaitsBatch">#%1$s 다음 일괄 끌어오기 요청에 들어가요</string>
-    <string name="batchesPanelWaitsBatchCombine">다음 일괄 끌어오기 요청용으로 확인하기 전에 #%1$s의 재결합을 기다려요</string>
-    <string name="batchesPanelWaitsBatchRepair">다음 일괄 끌어오기 요청용으로 확인하기 전에 #%1$s의 복구를 기다려요</string>
-    <string name="batchesPanelWaitsClashesTrial">#%1$s의 조기 실행에서 충돌해요. 그 실행이 일괄 버전이 되면 재구성해요</string>
-    <string name="batchesPanelWaitsFits">다음 배치에 적합합니다</string>
-    <string name="batchesPanelWaitsFitsAfter">%1$s 바로 뒤에서 다음 배치에 적합합니다</string>
-    <string name="batchesPanelWaitsFix">보류된 일괄 끌어오기 요청에 수정으로 들어가요</string>
     <string name="batchesPanelWaitsForWords">%2$s 기다리는 중 %1$s</string>
-    <string name="batchesPanelWaitsGap">%1$s에 다음 일괄 끌어오기 요청에 들어가요</string>
-    <string name="batchesPanelWaitsNow">다음 일괄 끌어오기 요청에 들어가요</string>
-    <string name="batchesPanelWaitsPaused">새 일괄 끌어오기 요청을 시작하거나 재개하면 다음 일괄 끌어오기 요청에 들어가요</string>
-    <string name="batchesPanelWaitsPracticed">%1$s. %2$s</string>
-    <string name="batchesPanelWaitsRebuilding">다음 배치를 위해 재구성 중</string>
-    <string name="batchesPanelWaitsRebuildingAhead">다음 배치를 위해 재구성 중 (%1$s와 충돌)</string>
-    <string name="batchesPanelWaitsRepair">재구성 전 이전 복구를 기다리는 중</string>
-    <string name="batchesPanelWaitsRepairAhead">재구성 전 %1$s의 복구를 기다리는 중</string>
     <string name="batchesPanelWhoApprove">%1$s이(가) 수정을 만들었습니다. 승인하면 이 배치가 병합됩니다.</string>
     <string name="batchesPanelWhoCard">%1$s이(가) 계속하려면 답변이 필요합니다.</string>
     <string name="batchesPanelWhoFixFailed">%1$s의 수정을 포함한 검사가 실패했습니다.</string>
@@ -946,6 +952,9 @@
     </plurals>
     <string name="cardConsentUsesLine">%1$s 사용: %2$s</string>
     <string name="cardConsentUsesWhy">이유(패널의 말): “%1$s”</string>
+    <plurals name="cardContributionUncredited">
+        <item quantity="other">커밋 %1$s개가 누구의 기여로도 인정되지 않습니다. 작성자 또는 커미터 주소가 어떤 사람과도 연결되어 있지 않습니다</item>
+    </plurals>
     <string name="cardCreditsKeepWaiting">계속 기다리기</string>
     <string name="cardCrewRefusedHeld">다시 시작할 때까지 이 계정에서는 새 크루 작업이 시작되지 않고, 이미 이 계정에서 진행 중인 크루 작업도 기다립니다. 계정 일시 중지나 제거는 계속 설정에서 합니다.</string>
     <string name="cardCrewRefusedKeep">보류 유지</string>
@@ -1057,6 +1066,8 @@
     <plurals name="cardLinkVotesFromLink">
         <item quantity="other">링크에서 온 투표 %1$s개</item>
     </plurals>
+    <string name="cardMergeDiscard">폐기</string>
+    <string name="cardMergeDiscardConfirm">병합하지 않고 작업을 종료하지만 작업 내용은 저장됩니다.</string>
     <string name="cardModelAndEffort">%2$s · 추론: %1$s</string>
     <string name="cardModelCreditsMove">그때까지 일등항해사를 %1$s(으)로 옮길까요?</string>
     <string name="cardModelCreditsOthers">다른 모델에는 아직 사용량이 남아 있고, 메시지는 저장돼 있어요.</string>
@@ -1780,6 +1791,17 @@
     <plurals name="crewmateEarlier">
         <item quantity="other">앞의 %1$s줄은 보이지 않아요.</item>
     </plurals>
+    <string name="crewmateEffortAskedCaptain">내가 차례가 끝나면 추론을 %1$s(으)로 바꾸도록 요청했어요</string>
+    <string name="crewmateEffortAskedFirstmate">일등항해사가 차례가 끝나면 추론을 %1$s(으)로 바꾸도록 요청했어요</string>
+    <string name="crewmateEffortChangedCaptain">내가 추론을 %1$s에서 %2$s(으)로 바꿨어요</string>
+    <string name="crewmateEffortChangedFirstmate">일등항해사가 추론을 %1$s에서 %2$s(으)로 바꿨어요</string>
+    <string name="crewmateEffortChangedToCaptain">내가 추론을 %1$s(으)로 바꿨어요</string>
+    <string name="crewmateEffortChangedToFirstmate">일등항해사가 추론을 %1$s(으)로 바꿨어요</string>
+    <string name="crewmateEffortKeptCaptain">내가 %1$s 추론을 유지했어요. %2$s(으)로의 변경은 끝났어요</string>
+    <string name="crewmateEffortKeptCurrentCaptain">내가 현재 추론을 유지했어요. %1$s(으)로의 변경은 끝났어요</string>
+    <string name="crewmateEffortKeptCurrentFirstmate">일등항해사가 현재 추론을 유지했어요. %1$s(으)로의 변경은 끝났어요</string>
+    <string name="crewmateEffortKeptFirstmate">일등항해사가 %1$s 추론을 유지했어요. %2$s(으)로의 변경은 끝났어요</string>
+    <string name="crewmateEffortReopenFailed">추론 변경으로 다시 열지 못했어요: %1$s</string>
     <string name="crewmateEmpty">아직 보여 줄 대화 내용이 없어요.</string>
     <string name="crewmateFailed">이번 차례가 실패했어요:</string>
     <string name="crewmateField">선원에게 보낼 메시지</string>
@@ -1804,6 +1826,20 @@
     <string name="crewmateMoveCancelAsked">%2$s(으)로의 이동을 취소하는 중이에요. %1$s이(가) 취소를 확인하면 %1$s에 남아요</string>
     <string name="crewmateMoveCancelConfirmed">%1$s이(가) 취소를 확인해서 그곳에 남아요</string>
     <string name="crewmateMoveCancelled">%2$s(으)로의 이동이 취소됐어요. %1$s에 남아요</string>
+    <string name="crewmateMoveNoAnswer">%1$s이(가) 작업을 받을 수 있는지 응답하지 않았어요(%2$s). 응답하면 다시 요청하세요.</string>
+    <string name="crewmateMoveNoAnswerWaiting">%1$s이(가) 작업을 받을 수 있는지 응답하지 않았어요(%2$s). 이동은 기다렸다가 다시 확인해요.</string>
+    <string name="crewmateMoveNotStarted">%3$s(으)로의 이동이 시작되지 않았어요: %2$s %1$s에 남아요.</string>
+    <string name="crewmateMoveRefusedBranchCheckedOut">%1$s 분기가 이 작업이 옮겨 갈 곳의 다른 작업 사본에 체크아웃되어 있어서 이동은 그대로 두었어요. 그곳의 어떤 작업 사본도 체크아웃하지 않으면 작업이 그곳으로 옮겨 가요.</string>
+    <string name="crewmateMoveRefusedBranchHoldsMore">이 작업이 옮겨 갈 곳의 %1$s 분기에 이 작업에 없는 커밋이 있어서 이동은 그대로 두었어요. 그 분기가 없어지거나 작업에 있는 커밋만 담으면 작업이 그곳으로 옮겨 가요.</string>
+    <string name="crewmateMoveRefusedBranchOtherTask">이 작업이 옮겨 갈 곳의 %1$s 분기는 다른 작업의 것이어서 이동은 그대로 두었어요. 그 분기가 없어지면 작업이 그곳으로 옮겨 가요.</string>
+    <string name="crewmateMoveRefusedBranchTaken">%1$s 분기는 %2$s의 이 프로젝트에서 이미 쓰이고 있어서 이동은 그대로 두었어요. 그 분기가 없어지거나 이 작업의 것이 되면 작업이 그곳으로 옮겨 가요.</string>
+    <string name="crewmateMoveRefusedClosed">옮겨 갈 곳에 있는 이 작업의 이전 대화가 닫혔지만 아직 지워지지 않아서 옮겨 온 작업을 받지 않아요. 그 대화가 지워지면 작업이 그곳으로 옮겨 가요.</string>
+    <string name="crewmateMoveRefusedFolder">이 작업의 작업 사본이 들어갈 폴더에 다른 작업이 있어서 이동은 그대로 두었어요. 그 폴더가 없어지면 작업이 그곳으로 옮겨 가요.</string>
+    <string name="crewmateMoveRefusedNoAccount">%1$s에는 사용 한도가 남아 있고 %2$s을(를) 제공하는 로그인된 계정이 없어요. 그런 계정이 생기면 작업이 그곳으로 옮겨 가요.</string>
+    <string name="crewmateMoveRefusedNoRepository">%1$s에는 이 작업을 위한 저장소가 없어서 옮길 수 없었어요.</string>
+    <string name="crewmateMoveRefusedOtherOrigin">옮겨 갈 컴퓨터에 다른 주소에서 가져온 프로젝트 복제본이 있어요. 그 복제본이 지워지면 작업이 그곳으로 옮겨 가요.</string>
+    <string name="crewmateMoveRefusedSpace">옮겨 갈 컴퓨터에는 작업 사본이 들어갈 곳에 %1$s가 비어 있고, 작업에는 약 %2$s가 필요해요. 그만큼 비면 작업이 그곳으로 옮겨 가요.</string>
+    <string name="crewmateMoveRefusedUnreachable">옮겨 갈 컴퓨터가 프로젝트가 있는 곳에 연결하지 못해서 작업 사본을 만들 수 없었어요. 그 컴퓨터가 프로젝트를 가져올 수 있게 되면(예를 들어 프로젝트가 있는 곳에 로그인하면) 작업이 그곳으로 옮겨 가요.</string>
     <string name="crewmateMoveReviewAsksFirstmate">일등항해사가 독립 검토에 답하면</string>
     <string name="crewmateMoveReviewReadsValidation">독립 검토가 실제 검증을 읽으면</string>
     <string name="crewmateMoveSourceConfirms">%1$s이(가) 이동을 확인하면</string>
@@ -2311,6 +2347,7 @@
     <string name="feedCaptainSaid">선장: %1$s</string>
     <string name="feedCaptainSet">선장 · %1$s</string>
     <string name="feedCaptainSetInPanel">선장, %1$s 패널에서 · %2$s</string>
+    <string name="feedCardView">%3$s%1$s · %2$s</string>
     <string name="feedCareQuick">빠르게</string>
     <string name="feedCareReviewed">신중하게</string>
     <string name="feedCareStandard">기본</string>
@@ -2354,6 +2391,7 @@
     <string name="feedDeliveryPull">끌어오기 요청</string>
     <string name="feedDirectionRetiredAtClose">이 작업이 끝날 때까지 유지한 지침을 종료했어요: %1$s</string>
     <string name="feedDiscarded">폐기함</string>
+    <string name="feedDiscardedSaved">폐기함. 작업이 저장되었습니다. 작업 기록에서 ‘다시 시작’을 선택하면 복원됩니다.</string>
     <string name="feedDiskFilling">디스크가 차고 있음 · %1$s</string>
     <string name="feedDiskLow">디스크 공간 부족 · %1$s</string>
     <string name="feedDiskWriterPaused">%1$s 일시 정지: 디스크 공간 부족</string>
@@ -2394,6 +2432,8 @@
     <string name="feedProgramPartsStopped">%1$s/%4$s개 부분 완료 · %2$s개 중지 · %3$s</string>
     <string name="feedProjectCloned">%2$s프로젝트 %1$s · 복제됨</string>
     <string name="feedProjectCreated">%2$s프로젝트 %1$s · 만듦</string>
+    <string name="feedProjectFolderBack">프로젝트 폴더가 돌아왔어요. %1$s 분기에 있고, 커밋하지 않은 변경이 없어요.</string>
+    <string name="feedProjectFolderUpToDate">프로젝트 폴더가 최신 상태예요. %1$s 분기에 있고, 커밋하지 않은 변경이 없어요.</string>
     <string name="feedProjectLinked">%2$s프로젝트 %1$s · 연결됨</string>
     <string name="feedProjectRemoved">%2$s프로젝트 %1$s · 제거됨</string>
     <string name="feedProjectRepositoryAdded">%3$s프로젝트 %2$s · %1$s 추가됨</string>
@@ -3159,6 +3199,7 @@
     <string name="mergeHeldOther">이 카드가 올라온 뒤 다른 끌어오기 요청이 이 작업의 현재 변경이 됐어요. 카드가 그것을 보여 주면 병합이 다시 생겨요.</string>
     <string name="mergeHeldPushed">이 카드가 올라온 뒤 더 새로운 버전이 푸시됐어요. 카드가 새 버전을 보여 주면 병합이 다시 생겨요.</string>
     <string name="mergeHeldUnpushed">이 작업의 브랜치에 푸시되지 않은 새 커밋이 있어요. 선원이 그 커밋을 푸시하고 이 카드를 다시 보여 주면 병합이 다시 생겨요.</string>
+    <string name="mergeLocalConflict">병합할 수 없어요. %1$s의 최신 작업과 충돌해요(%2$s). 선원이 변경 사항을 최신 상태로 맞추고 있어요.</string>
     <string name="mergeReadingAllLow">지침은 모든 위험이 낮음일 때만 변경을 병합합니다.</string>
     <string name="mergeReadingAskAnyHigh">지침에 따라 위험이 하나라도 높음인 변경은 직접 결정합니다.</string>
     <string name="mergeReadingAskHigh">지침에 따라 %1$s이(가) 높음인 변경은 직접 결정합니다.</string>
@@ -3190,6 +3231,11 @@
     <string name="mergeSentForReviewUnnamed">%2$s에서 %1$s의 검토를 요청했어요.</string>
     <string name="mergeSetByFirstMate">일등항해사가 이 작업에 맞춰 정했어요.</string>
     <string name="mergeSetInProject">이 프로젝트의 설정에서 정했어요.</string>
+    <string name="mergeStartHoldChanged">이 작업이 시작된 뒤 지침 %1$s이 바뀌거나 폐기되어 이 병합은 직접 확인을 요청합니다.</string>
+    <string name="mergeStartHoldRisk">이 변경의 위험도 등급이 지침 %1$s의 위험도 규칙을 충족하지 않아 이 병합은 직접 확인을 요청합니다.</string>
+    <string name="mergeStartHoldUnread">결정 모델이 지침 %1$s의 위험도 기준을 분명히 읽지 못해 이 병합은 직접 확인을 요청합니다.</string>
+    <string name="mergeStartSet">이 작업이 시작될 때 지침 %1$s에 따라 일등항해사가 정했어요.</string>
+    <string name="mergeStartSetItem">이 작업이 시작될 때 지침 %1$s의 %2$s번 항목에 따라 일등항해사가 정했어요.</string>
     <string name="mergeWaitsForReview">이 병합은 검토에 대한 답을 기다려요:</string>
     <string name="mergedAt">%1$s에 병합됨</string>
     <string name="mergedChangeNewerOn">%2$s에서 %1$s 병합됨, 승인된 버전 이후의 푸시가 포함됨</string>
@@ -3464,6 +3510,7 @@
     <string name="panelChangeAutomationPauseAll">모든 자동화 일시 중지</string>
     <string name="panelChangeAutomationState">자동화 일시 중지 또는 재개</string>
     <string name="panelChangeCardSize">카드 크기</string>
+    <string name="panelChangeCardView">대기 중인 카드를 스택이나 목록으로 표시</string>
     <string name="panelChangeCopyStop">다른 컴퓨터의 사본 보관 중지</string>
     <string name="panelChangeCostLimit">작업이 더 쓰기 전에 묻는 시점</string>
     <string name="panelChangeCrewGrouping">선원 애니메이션이 선원을 묶는 방식</string>
@@ -3628,7 +3675,7 @@
     <string name="phoneAddressCopyKeyInstead">또는 이 휴대폰의 키를 그곳의 계정에 복사한 다음 다시 시도하세요.</string>
     <string name="phoneAddressKeyRefused">%1$s에서 이 휴대폰의 키를 받아들이지 않았고, 암호도 받지 않아요. 그곳 계정의 승인된 키에 이 키를 추가한 다음 다시 시도하세요.</string>
     <string name="phoneAddressKeyRefusedPassword">%1$s에서 아직 이 휴대폰의 키를 받아들이지 않았어요. 그곳의 암호를 한 번 입력하면 Infinitary가 키를 등록해요. 암호는 전혀 보관하지 않아요.</string>
-    <string name="phoneAddressLooking">이 네트워크에서 원격 로그인이 켜진 컴퓨터를 찾는 중…</string>
+    <string name="phoneAddressLooking">이 네트워크에서 SSH 로그인을 받는 컴퓨터를 찾는 중…</string>
     <string name="phoneAddressLookingFailed">이 네트워크에서 컴퓨터를 찾을 수 없었어요. 주소를 직접 입력할 수도 있어요.</string>
     <string name="phoneAddressLookingNotAllowed">iOS가 Infinitary에 이 네트워크의 컴퓨터를 찾도록 허용하지 않았어요. 설정에서 Infinitary의 로컬 네트워크를 허용하세요. 주소를 직접 입력할 수도 있어요.</string>
     <string name="phoneAddressNoNetwork">이 휴대폰은 살펴볼 수 있는 네트워크에 있지 않아요. 주소를 직접 입력할 수도 있어요.</string>
@@ -3651,7 +3698,7 @@
     <string name="phoneAddressTrustLine">이 휴대폰은 전에 %1$s에 로그인한 적이 없어요. 지문은 다음과 같아요:</string>
     <string name="phoneAddressTrustNamed">%1$s 신뢰</string>
     <string name="phoneAddressTrustWarning">내 네트워크나 내 컴퓨터에서만 계속하세요. 이 휴대폰은 한 번만 묻고, 지문이 바뀌면 멈춰요.</string>
-    <string name="phoneAddressTypingHelp">로그인할 때처럼 계정과 컴퓨터를 입력하세요. Mac의 공유 설정에서 원격 로그인을 켜거나, Linux에서는 SSH를 켜야 해요.</string>
+    <string name="phoneAddressTypingHelp">로그인할 때처럼 계정과 컴퓨터를 입력하세요. Mac에서는 공유 설정에서 원격 로그인을, Linux에서는 SSH 서버를 켜세요.</string>
     <string name="phoneAppHideKeyboard">키보드 숨기기</string>
     <string name="phoneAppYourComputer">내 컴퓨터</string>
     <string name="phoneApprovalChanged">이 휴대폰에 저장된 비밀 정보 승인이 바뀌어서 아무것도 교체하지 않았어요.</string>
@@ -3721,6 +3768,7 @@
     <string name="phoneCardsAddPhotos">사진 추가</string>
     <string name="phoneCardsAnswerRequiredFirst">필수 질문에 먼저 모두 답하세요.</string>
     <string name="phoneCardsApprovalAsks">여기에서 허용할 때마다 %1$s을(를) 요청해요.</string>
+    <string name="phoneCardsApprovalComputer">비밀 사용 승인용으로 설정한 Mac 또는 Windows PC를 사용하세요.</string>
     <string name="phoneCardsApprovalOnDevices">%1$s은(는) 본인인지 확인할 수 없어요. %2$s에서 이번 한 번만 허용하세요.</string>
     <string name="phoneCardsApprovalStillWaiting">%1$s에서 이 결정을 받아들이지 않았어요. 사용은 아직 기다리고 있어요.</string>
     <string name="phoneCardsApprovalTurnOn">여기에서 허용하려면 설정에서 비밀 정보 사용 승인을 켜세요. %1$s에서 허용할 수도 있어요.</string>
@@ -3846,7 +3894,7 @@
     <string name="phoneHomeUpdateStillAvailable">버전 %1$s은(는) 여전히 사용할 수 있어요.</string>
     <string name="phoneIdentityNotKept">이 휴대폰의 신원 정보를 읽거나 보관할 수 없어요. 휴대폰 잠금을 해제하고 다시 시도하세요.</string>
     <string name="phoneIdentityUnreadable">이 휴대폰의 신원 정보를 읽을 수 없어요.</string>
-    <string name="phoneJoinAddressLine">원격 로그인이 켜진 컴퓨터, 예: kun@studio.</string>
+    <string name="phoneJoinAddressLine">SSH로 로그인하는 Mac 또는 Linux 컴퓨터.</string>
     <string name="phoneJoinAddressTitle">주소로 연결</string>
     <string name="phoneJoinAgain">다시 연결</string>
     <string name="phoneJoinCameraFailed">카메라를 열 수 없어요. 대신 링크를 붙여 넣으세요.</string>
@@ -3881,7 +3929,7 @@
     <string name="phoneJoinUnavailable">컴퓨터에 연락이 닿지 않아요. Infinitary가 열려 있고 두 기기가 같은 네트워크에 있는지 확인하세요.</string>
     <string name="phoneJoinUnconfirmed">변경을 확인할 수 없었어요. 다시 보내기 전에 컴퓨터를 확인하세요.</string>
     <string name="phoneJoinUnfinished">이 휴대폰이 연결을 마치지 못했어요. 컴퓨터의 기기에서 새 링크로 다시 시도하세요.</string>
-    <string name="phoneJoinWelcomeLine">일등항해사는 Mac에 있어요. 연결하면 여기에서 카드와 활동을 볼 수 있어요.</string>
+    <string name="phoneJoinWelcomeLine">일등항해사는 컴퓨터에 있어요. 연결하면 여기에서 카드와 활동을 볼 수 있어요.</string>
     <string name="phoneJoinWelcomeTitle">Infinitary 승선을 환영해요</string>
     <string name="phoneJoinWrongComputer">링크가 가리키는 컴퓨터가 아니에요. 아무것도 보내지 않았어요.</string>
     <string name="phoneJoinYourComputer">내 컴퓨터</string>
@@ -3919,9 +3967,9 @@
     <string name="phoneNoticeNewCard">새 카드</string>
     <string name="phoneNoticeOpenHint">카드를 열어요</string>
     <string name="phoneNoticeReply">답장</string>
-    <string name="phonePairLinkSpent">이 링크는 더 이상 쓸 수 없어요. Mac의 기기에서 새 링크를 만드세요.</string>
-    <string name="phonePairRefused">Mac에서 이 휴대폰을 추가할 수 없었어요. 기기에서 새 링크를 만들고 다시 시도하세요.</string>
-    <string name="phonePairUpdateMac">이 휴대폰을 연결하기 전에 Mac의 Infinitary를 업데이트하세요.</string>
+    <string name="phonePairLinkSpent">이 링크는 더 이상 쓸 수 없어요. 컴퓨터의 기기에서 새 링크를 만드세요.</string>
+    <string name="phonePairRefused">컴퓨터에서 이 휴대폰을 추가할 수 없었어요. 기기에서 새 링크를 만들고 다시 시도하세요.</string>
+    <string name="phonePairUpdateComputer">이 휴대폰을 연결하기 전에 컴퓨터의 Infinitary를 업데이트하세요.</string>
     <string name="phonePanelFileMismatch">받은 파일이 이 패널이 보관한 것과 맞지 않아요. 다시 시도하세요.</string>
     <string name="phonePanelFileWaiting">%1$s 기다리는 중</string>
     <string name="phonePanelIntegrity">파일 하나가 컴퓨터가 알려 준 내용과 맞지 않아 실행하지 않았어요.</string>
@@ -3932,11 +3980,11 @@
     <string name="phonePanelWebTooLarge">패널이 너무 커요.</string>
     <string name="phonePromptCamera">Infinitary는 이 휴대폰이 컴퓨터에 연결할 수 있도록 컴퓨터의 기기에서 연 코드를 스캔하고, 답장에 추가할 사진을 찍어요.</string>
     <string name="phonePromptFaceId">Infinitary는 이 기기에서 허용하는 비밀 정보 사용마다 먼저 Face ID를 요청해요.</string>
-    <string name="phonePromptLocalNetwork">Infinitary는 네트워크에서 컴퓨터를 찾아 그 카드와 활동을 읽고, 주소로 연결할 때 원격 로그인이 켜진 컴퓨터를 여기에 나열해요.</string>
+    <string name="phonePromptLocalNetwork">Infinitary는 네트워크에서 컴퓨터를 찾아 그 카드와 활동을 읽고, 주소로 연결할 때 SSH 로그인을 받는 컴퓨터를 여기에 나열해요.</string>
     <string name="phonePromptMicrophone">일등항해사와 통화하는 동안 Infinitary가 말한 내용을 컴퓨터로 보내고, 컴퓨터는 이를 고르신 실시간 음성 모델로 보내요.</string>
     <string name="phonePromptPhotosAdd">카드 파일의 사진이나 동영상을 선택하면 Infinitary가 사진에 저장해요.</string>
-    <string name="phonePushAskLine">%1$s은(는) 새 카드와 답장을 이 %2$s만 열 수 있게 봉인해요. Infinitary 중계 서버는 그것을 Apple에 전달할 뿐 읽을 수 없어요.</string>
-    <string name="phonePushAskLineGoogle">%1$s은(는) 새 카드와 답장을 이 %2$s만 열 수 있게 봉인해요. Infinitary 중계 서버는 그것을 Google에 전달할 뿐 읽을 수 없어요.</string>
+    <string name="phonePushAskLine">%1$s은(는) 새 카드와 답장마다 이 %2$s에 알림을 보내요. 알림은 종단간 암호화되어 이 %2$s만 읽을 수 있어요. Infinitary Labs와 Apple은 알림이 왔다는 것만 알 수 있고, 내용은 절대 알 수 없어요.</string>
+    <string name="phonePushAskLineGoogle">%1$s은(는) 새 카드와 답장마다 이 휴대폰에 알림을 보내요. 알림은 종단간 암호화되어 이 휴대폰만 읽을 수 있어요. Infinitary Labs와 Google은 알림이 왔다는 것만 알 수 있고, 내용은 절대 알 수 없어요.</string>
     <string name="phonePushAskTitle">카드마다 알림을 받을까요?</string>
     <string name="phonePushCardReady">카드가 준비됐어요</string>
     <string name="phonePushChannel">카드</string>
@@ -4357,13 +4405,13 @@
     <plurals name="phoneShortcutWorking">
         <item quantity="other">작업 %1$s개가 진행 중이에요.</item>
     </plurals>
-    <string name="phoneSshJoinAddressInvalid">주소를 계정과 컴퓨터로 입력하세요. 예: kun@studio.</string>
+    <string name="phoneSshJoinAddressInvalid">주소를 계정과 컴퓨터로 입력하세요. 예: you@desktop.</string>
     <string name="phoneSshJoinComputerTooOld">이 휴대폰이 주소로 연결하려면 %1$s의 Infinitary를 업데이트해야 해요.</string>
     <string name="phoneSshJoinFailed">%1$s에 로그인할 수 없었어요. 다시 시도하세요.</string>
     <string name="phoneSshJoinHostChanged">이 휴대폰이 %1$s을(를) 신뢰한 뒤로 지문이 바뀌었어요. 아무것도 보내지 않았어요. 직접 바꾼 것이 아니라면 다른 누군가가 그 주소에서 응답하고 있을 수 있어요.</string>
     <string name="phoneSshJoinKeyRefused">%1$s에서 이 휴대폰의 키를 받아들이지 않았어요.</string>
     <string name="phoneSshJoinKeyRefusedNoPassword">%1$s에서 이 휴대폰의 키를 받아들이지 않았고, 암호도 받지 않아요. 이 휴대폰의 키를 그곳의 계정에 복사한 다음 다시 시도하세요.</string>
-    <string name="phoneSshJoinLoginOff">%1$s이(가) 응답했지만 로그인은 받지 않아요. Mac의 공유 설정에서 원격 로그인을 켜거나, Linux에서는 SSH 서버를 켜세요.</string>
+    <string name="phoneSshJoinLoginOff">%1$s이(가) 응답했지만 로그인은 받지 않아요. Mac에서는 공유 설정에서 원격 로그인을, Linux에서는 SSH 서버를 켜세요.</string>
     <string name="phoneSshJoinNoCurl">이 휴대폰이 연결하려면 %1$s에 curl이 필요해요. 그곳에 curl을 설치한 다음 다시 시도하세요.</string>
     <string name="phoneSshJoinNoLink">%1$s의 Infinitary가 링크를 만들 수 없었어요. 그곳의 기기를 열어 이유를 확인하세요.</string>
     <string name="phoneSshJoinNotOpen">%1$s에서 Infinitary가 열려 있지 않아요. 그곳에서 연 다음 다시 시도하세요.</string>
@@ -4686,6 +4734,7 @@
     <plurals name="projectsContributionBuildLocally">
         <item quantity="other">%2$s의 작업 %1$s개는 이제 끌어오기 요청 없이 로컬에서 진행됩니다.</item>
     </plurals>
+    <string name="projectsForgeAccountUpdate">코드 호스트에서 여러 계정 중 하나를 쓰는 프로젝트에서 작업하려면 먼저 %1$s을(를) 업데이트해야 해요.</string>
     <string name="projectsHost">프로젝트 호스트</string>
     <string name="projectsMoveAfterNew">별도 프로젝트(%1$s)</string>
     <string name="projectsMoveAfterRevive">다시 별도 프로젝트(%1$s)</string>
@@ -4772,6 +4821,45 @@
     <string name="projectsTagTitle">%1$s에서만 표시</string>
     <string name="projectsWorkingBranchMissing">%1$s은(는) 이 프로젝트가 있는 곳의 브랜치가 아니므로 거기서 작업을 시작할 수 없습니다.</string>
     <string name="projectsWorkingBranchUpdate">새 작업을 %1$s에서 시작하기 전에 %2$s을(를) 업데이트해야 합니다.</string>
+    <string name="recordAbout">%2$s %1$s</string>
+    <string name="recordAboutAnswered">답변을 받았어요.</string>
+    <string name="recordAboutBlocker">이 작업이 기다리는 %1$s은(는)</string>
+    <string name="recordAboutBuiltOn">이 작업을 바탕으로 한 %1$s은(는)</string>
+    <string name="recordAboutCarriedOn">닫혔고, %1$s에서 작업을 이어서 진행해요.</string>
+    <string name="recordAboutClosed">닫혔어요.</string>
+    <string name="recordAboutCouldNotMerge">병합하지 못했어요.</string>
+    <string name="recordAboutDiscarded">폐기됐어요.</string>
+    <string name="recordAboutDropped">중단됐어요.</string>
+    <string name="recordAboutDroppedFor">%1$s(으)로 대체되어 중단됐어요.</string>
+    <string name="recordAboutDroppedWhy">중단됐어요: %1$s.</string>
+    <string name="recordAboutFailed">실패했어요.</string>
+    <string name="recordAboutFiled">등록됐어요.</string>
+    <string name="recordAboutFiledFrom">%1$s 작업 중에 등록됐어요.</string>
+    <string name="recordAboutFinished">끝났어요.</string>
+    <string name="recordAboutFollowUp">이 작업이 등록한 %1$s은(는)</string>
+    <string name="recordAboutMerged">병합됐어요.</string>
+    <string name="recordAboutMergedBranch">분기 %1$s을(를) 병합했어요.</string>
+    <string name="recordAboutMergedPullRequest">끌어오기 요청 %1$s을(를) 병합했어요.</string>
+    <string name="recordAboutNoLongerFiledFrom">이제 %1$s에서 비롯된 작업이 아니에요.</string>
+    <string name="recordAboutNoLongerRelated">%1$s은(는) 이제 이 작업과 관련이 없어요.</string>
+    <string name="recordAboutNoLongerReplaces">%1$s은(는) 이제 이 작업을 대체하지 않아요.</string>
+    <string name="recordAboutNoLongerWaits">%1$s은(는) 이제 이 작업을 기다리지 않아요.</string>
+    <string name="recordAboutOpenedPull">끌어오기 요청을 열었어요.</string>
+    <string name="recordAboutOpenedPullRequest">끌어오기 요청 %1$s을(를) 열었어요.</string>
+    <string name="recordAboutOrigin">이 작업이 비롯된 %1$s은(는)</string>
+    <string name="recordAboutParent">이 작업의 상위 작업인 %1$s은(는)</string>
+    <string name="recordAboutPart">이 작업의 부분인 %1$s은(는)</string>
+    <string name="recordAboutPushedBranch">분기 %1$s을(를) 푸시했어요.</string>
+    <string name="recordAboutRelated">%1$s은(는) 이 작업과 관련이 있어요.</string>
+    <string name="recordAboutRelatedTask">이 작업과 관련된 %1$s은(는)</string>
+    <string name="recordAboutReleased">릴리스됐어요.</string>
+    <string name="recordAboutReplaced">이 작업이 대체한 %1$s은(는)</string>
+    <string name="recordAboutReplacement">이 작업을 대체한 %1$s은(는)</string>
+    <string name="recordAboutReplaces">%1$s이(가) 이 작업을 대체해요.</string>
+    <string name="recordAboutStarted">시작했어요.</string>
+    <string name="recordAboutVia">%2$s을(를) 대체한 %1$s은(는)</string>
+    <string name="recordAboutWaiter">이 작업을 기다리는 %1$s은(는)</string>
+    <string name="recordAboutWaits">%1$s이(가) 이 작업을 기다려요.</string>
     <plurals name="recordAgeDays">
         <item quantity="other">%1$s일 전</item>
     </plurals>
@@ -4786,6 +4874,7 @@
     <string name="recordAgeShortHours">%1$s시간</string>
     <string name="recordAgeShortMinutes">%1$s분</string>
     <string name="recordAgeShortNow">지금</string>
+    <string name="recordCancelRequested">취소 요청됨</string>
     <string name="recordCardClosed">닫힘</string>
     <string name="recordCardDecision">결정</string>
     <string name="recordCardNote">알림</string>
@@ -4794,15 +4883,72 @@
     <string name="recordCareCareful">신중하게</string>
     <string name="recordCareDefault">기본</string>
     <string name="recordCareQuick">빠르게</string>
+    <string name="recordChecksFailed">검사가 실패했어요.</string>
+    <string name="recordChecksFailedOnBranch">분기 %1$s의 검사가 실패했어요.</string>
+    <string name="recordChecksFailedOnBranchRound">분기 %1$s의 검사가 실패했어요. 기록된 회차: %2$s.</string>
+    <string name="recordChecksFailedOnPullRequest">끌어오기 요청 %1$s의 검사가 실패했어요.</string>
+    <string name="recordChecksFailedOnPullRequestRound">끌어오기 요청 %1$s의 검사가 실패했어요. 기록된 회차: %2$s.</string>
+    <string name="recordChecksFailedRound">검사가 실패했어요. 기록된 회차: %1$s.</string>
+    <string name="recordChecksMergedOutside">끌어오기 요청이 앱 밖에서 병합됐어요.</string>
+    <string name="recordChecksMergedOutsideNamed">끌어오기 요청 %1$s이(가) 앱 밖에서 병합됐어요.</string>
+    <string name="recordChecksPassed">검사를 통과했어요.</string>
+    <string name="recordChecksPassedOnBranch">분기 %1$s의 검사를 통과했어요.</string>
+    <string name="recordChecksPassedOnPullRequest">끌어오기 요청 %1$s의 검사를 통과했어요.</string>
+    <string name="recordChecksRead">검사: %1$s.</string>
+    <string name="recordChecksReadOnBranch">분기 %1$s의 검사: %2$s.</string>
+    <string name="recordChecksReadOnPullRequest">끌어오기 요청 %1$s의 검사: %2$s.</string>
+    <string name="recordChecksRunning">검사가 실행 중이에요.</string>
+    <string name="recordChecksRunningOnBranch">분기 %1$s의 검사가 실행 중이에요.</string>
+    <string name="recordChecksRunningOnPullRequest">끌어오기 요청 %1$s의 검사가 실행 중이에요.</string>
+    <string name="recordClosedAllFinished">하위 작업이 모두 끝남</string>
+    <string name="recordClosedAnswered">답변함</string>
+    <string name="recordClosedBeforeStart">시작하기 전에 이 작업을 닫았어요.</string>
+    <string name="recordClosedBuilderClosed">대체됨 - 빌더 작업이 닫힘</string>
+    <string name="recordClosedCancelled">취소됨</string>
+    <string name="recordClosedCardGone">카드가 없어짐</string>
+    <string name="recordClosedChose">\"%1$s\" 선택함</string>
+    <string name="recordClosedDiscarded">폐기함</string>
+    <string name="recordClosedDroppedWhy">중단함 - %1$s</string>
+    <string name="recordClosedFailed">실패: %1$s</string>
+    <string name="recordClosedFailedUnknown">실패: 알 수 없는 오류</string>
+    <string name="recordClosedFinished">끝남</string>
+    <string name="recordClosedFinishedWith">끝남: %1$s</string>
+    <string name="recordClosedLanded">기본 분기에 병합됨</string>
+    <string name="recordClosedLandedFastForward">기본 분기에 병합됨 (빨리 감기)</string>
+    <string name="recordClosedLandedMerge">기본 분기에 병합됨 (병합 커밋)</string>
+    <string name="recordClosedLandedPr">기본 분기에 병합됨 (PR)</string>
+    <string name="recordClosedMerged">병합됨</string>
+    <string name="recordClosedNoLongerWanted">중단함 - 더 이상 필요 없음</string>
+    <string name="recordClosedNoneWentAhead">하위 작업이 하나도 진행되지 않음</string>
+    <string name="recordClosedParentClosed">대체됨 - 상위 작업 \"%1$s\" 닫힘</string>
+    <string name="recordClosedParentDropped">대체됨 - 상위 작업 \"%2$s\" (%1$s) 중단됨</string>
+    <string name="recordClosedProgramDropped">대체됨 - 프로그램이 중단됨</string>
+    <string name="recordClosedProgramEnded">대체됨 - 프로그램이 이 작업을 기다리지 않고 끝남</string>
+    <string name="recordClosedProgramRead">답변함 - 프로그램이 결과를 읽음</string>
+    <string name="recordClosedReleased">외부 절차를 통해 릴리스됨</string>
+    <string name="recordClosedScriptFinished">스크립트가 끝남</string>
+    <string name="recordClosedScriptStopped">스크립트가 중지됨: %1$s</string>
+    <string name="recordClosedSettled">해결됨</string>
+    <string name="recordClosedSuperseded">대체됨</string>
+    <string name="recordClosedWithdrawn">더 이상 유효하지 않아 철회됨</string>
     <string name="recordComparedComputers">시작할 때 비교한 컴퓨터</string>
     <string name="recordContinue">이어서 하기</string>
+    <string name="recordCreated">\"%1$s\" 작업을 만들었어요</string>
     <string name="recordCrewmateOnModel">%1$s, %2$s 사용</string>
+    <string name="recordCrewmateReplied">선원이 \"%1$s\"에서 답장했어요: %2$s</string>
+    <string name="recordCrewmateRepliedUntitled">선원이 카드에서 답장했어요: %1$s</string>
     <string name="recordDeliveryBatched">일괄 끌어오기 요청</string>
     <string name="recordDeliveryLocalMerge">로컬 병합</string>
     <string name="recordDeliveryPullRequest">끌어오기 요청</string>
     <string name="recordDropCancel">취소</string>
     <string name="recordDropReviewStale">이 작업이 바뀌었어요. 중단하기 전에 다시 검토하세요.</string>
     <string name="recordDropTask">작업 중단</string>
+    <string name="recordEffortKeep">%1$s 유지</string>
+    <string name="recordEffortKeepCurrent">현재 추론 유지</string>
+    <string name="recordEffortNow">지금 바꾸기</string>
+    <string name="recordEffortRunning">추론을 %1$s(으)로 바꾸는 중입니다. 지난 차례가 멈춘 곳부터 이어갑니다.</string>
+    <string name="recordEffortWaiting">이 차례가 끝나면 추론을 %2$s(으)로 바꿉니다. 그때까지 %1$s(으)로 작업합니다.</string>
+    <string name="recordEffortWaitingUnknown">이 차례가 끝나면 추론을 %1$s(으)로 바꿉니다.</string>
     <string name="recordFactBranch">분기</string>
     <string name="recordFactCare">주의 수준</string>
     <string name="recordFactComputerChoice">컴퓨터 선택</string>
@@ -4815,10 +4961,17 @@
     <string name="recordFactResult">결과물</string>
     <string name="recordFactRunsOn">실행 위치</string>
     <string name="recordFactTags">태그</string>
+    <string name="recordFirstmateReplied">일등항해사가 \"%1$s\"에서 답장했어요: %2$s</string>
+    <string name="recordFirstmateRepliedUntitled">일등항해사가 카드에서 답장했어요: %1$s</string>
     <plurals name="recordFoldedMore">
         <item quantity="other">%1$s개 더</item>
     </plurals>
+    <string name="recordFromCommand">%2$s (%1$s에서)</string>
+    <string name="recordFromCommandStop">%2$s. (%1$s에서)</string>
+    <string name="recordFromPanel">%2$s (%1$s 패널에서)</string>
     <string name="recordFromTask">%1$s에서</string>
+    <string name="recordFromVoice">%2$s (%1$s)</string>
+    <string name="recordFromVoiceStop">%2$s. (%1$s)</string>
     <string name="recordGoCaptain">내가 누른 시작으로 시작이 허용됐어요</string>
     <string name="recordGoFirstmate">일등항해사가 시작을 허용했어요</string>
     <string name="recordGoQueued">대기열에 넣었으므로 기다리는 일이 끝나면 시작이 허용돼요</string>
@@ -4840,12 +4993,19 @@
     <string name="recordHelperAskFirstMate">이 작업의 설정을 바꾸려면 일등항해사에게 요청하세요.</string>
     <string name="recordHelperClosed">이 작업은 닫혔어요. 정책은 기록으로 남아요.</string>
     <string name="recordHelperLocalCare">로컬 병합에는 기본 주의 수준이 적용되고, 끌어오기 요청에는 여전히 신중하게가 요청돼요.</string>
+    <string name="recordHitProblem">문제 발생: %1$s</string>
+    <string name="recordInterruptRequested">중단 요청됨</string>
     <string name="recordKnowledgeUsedNote">이 작업이 근거로 삼았다고 밝힌 지식을 사용한 수정본 기준으로 보여 줘요. 열어 봐도 사용으로 기록되지 않아요.</string>
     <string name="recordLabelKnowledgeUsed">사용한 지식</string>
     <string name="recordLabelLiveValidation">실제 검증</string>
     <string name="recordLabelMore">더 보기</string>
     <string name="recordLandsCare">주의 수준: %1$s</string>
     <string name="recordLandsMerged">병합됨</string>
+    <string name="recordLinkedFollowUp">후속 작업 등록함: \"%2$s\" (%1$s)</string>
+    <string name="recordLinkedRelated">관련됨: \"%2$s\" (%1$s)</string>
+    <string name="recordLinkedReplaces">대체함: \"%2$s\" (%1$s)</string>
+    <string name="recordLinkedWaitsFor">기다림: \"%2$s\" (%1$s)</string>
+    <string name="recordMergedPullRequest">끌어오기 요청 %1$s을(를) 병합했어요.</string>
     <string name="recordMergingAsksFirst">먼저 물어봄</string>
     <string name="recordMergingOnItsOwn">알아서 병합</string>
     <string name="recordModeDirectPr">끌어오기 요청으로</string>
@@ -4882,7 +5042,11 @@
     <string name="recordMoveCancelling">이동을 취소하는 중입니다. %1$s이(가) 확인하면 %1$s에 남습니다. 그때까지 메시지는 대기합니다.</string>
     <string name="recordMoveKeepsWorking">그때까지 계속 작업합니다.</string>
     <string name="recordMoveMessagesWait">메시지는 그곳에서 열릴 때까지 대기합니다.</string>
+    <string name="recordMovedAfterSafeguards">%1$s의 안전장치가 답장을 막아 %1$s에서 %2$s(으)로 바꿨어요.</string>
+    <string name="recordMovedFromTo">%1$s에서 %2$s(으)로 바꿨어요.</string>
+    <string name="recordMovedTo">%1$s(으)로 바꿨어요.</string>
     <string name="recordOpenKeptEvidence">보관된 증거 열기</string>
+    <string name="recordOpenedPullRequest">끌어오기 요청 %1$s을(를) 열었어요.</string>
     <plurals name="recordPartsClosedFold">
         <item quantity="other">닫힌 부분 %1$s개</item>
     </plurals>
@@ -4929,7 +5093,13 @@
     <string name="recordPolicyParentTask">상위 작업</string>
     <string name="recordPolicyProject">프로젝트 설정</string>
     <string name="recordPolicyThisTask">이 작업</string>
+    <string name="recordPushedBranch">분기 %1$s을(를) 푸시했어요.</string>
     <string name="recordRecordedDetails">기록된 세부 정보</string>
+    <string name="recordReplied">\"%1$s\"에서 답장했어요: %2$s</string>
+    <string name="recordRepliedNoWords">\"%1$s\"에서 답장했어요.</string>
+    <string name="recordRepliedNoWordsUntitled">카드에서 답장했어요.</string>
+    <string name="recordRepliedUntitled">카드에서 답장했어요: %1$s</string>
+    <string name="recordRestoreDiscarded">작업이 저장되었습니다. ‘다시 시작’을 선택하면 복원됩니다.</string>
     <string name="recordReviewCarried">이 작업은 %2$s이(가) %1$s에서 통과한 검토를 이어받습니다. 같은 커밋입니다.</string>
     <string name="recordReviewCarriedProof">이 작업은 %2$s이(가) %1$s에서 통과한 검토와 그때 받아들여진 증거를 이어받습니다. 같은 커밋입니다.</string>
     <string name="recordReviewPassedIn">%1$s에서 통과</string>
@@ -4943,7 +5113,21 @@
     <string name="recordSourceGone">이 이전 출처는 더 이상 볼 수 없어요.</string>
     <string name="recordStart">시작</string>
     <string name="recordStartAgain">다시 시작</string>
+    <string name="recordStarted">%1$s이(가) 시작했어요.</string>
+    <string name="recordStartedCrewmate">선원이 시작했어요.</string>
+    <string name="recordStartedCrewmateOn">선원이 %1$s(으)로 시작했어요.</string>
+    <string name="recordStartedOn">%2$s이(가) %1$s(으)로 시작했어요.</string>
     <string name="recordStarting">시작하는 중</string>
+    <string name="recordStatusCardWaitLifted">카드가 더 이상 기다리지 않음: %1$s</string>
+    <string name="recordStatusDirectionSaving">선택한 지침이 저장되고 확인되기를 기다리는 중</string>
+    <string name="recordStatusHeld">기다림이 끝날 때까지 보류됨: %1$s</string>
+    <string name="recordStatusHoldLifted">보류가 풀림</string>
+    <string name="recordStatusOpenAgainFiled">다시 열림: 아래에 부분이 등록됨 (%1$s)</string>
+    <string name="recordStatusOpenAgainOpen">다시 열림: 아래에 아직 열린 부분이 있음</string>
+    <string name="recordStatusProgramStarted">프로그램 시작됨</string>
+    <string name="recordStatusStartWaitLifted">시작이 더 이상 기다리지 않음: %1$s</string>
+    <string name="recordStatusStartedOnRequest">요청에 따라 시작됨</string>
+    <string name="recordStatusStarting">시작하는 중</string>
     <string name="recordSwitchKeep">%1$s 유지</string>
     <string name="recordSwitchNow">지금 전환</string>
     <string name="recordSwitchRunning">지금 %1$s(으)로 전환하는 중입니다. 지난 차례가 멈춘 곳부터 이어갑니다.</string>
@@ -4951,8 +5135,14 @@
     <string name="recordTagsEdit">태그 편집</string>
     <string name="recordTagsFailed">태그 변경 사항을 저장하지 못했어요.</string>
     <string name="recordTagsNone">태그 없음</string>
+    <string name="recordToldCrewmate">선원에게 말했어요: %1$s</string>
+    <string name="recordToldCrewmateSomething">선원에게 무언가를 말했어요.</string>
     <string name="recordTryAgain">다시 시도</string>
     <string name="recordUndated">날짜 없음 · %1$s</string>
+    <string name="recordUnlinkedBlockedBy">더 이상 기다리지 않음: \"%1$s\"</string>
+    <string name="recordUnlinkedDiscoveredFrom">\"%1$s\"은(는) 이제 후속 작업이 아님</string>
+    <string name="recordUnlinkedRelated">더 이상 관련 없음: \"%1$s\"</string>
+    <string name="recordUnlinkedReplacing">더 이상 대체하지 않음: \"%1$s\"</string>
     <string name="recordUnreadable">이 기록을 읽을 수 없었어요.</string>
     <string name="recordUseConcept">개념</string>
     <string name="recordUseCurrentRevision">수정본 %1$s 사용, 현재 수정본</string>
@@ -5096,10 +5286,9 @@
         <item quantity="other">%1$s분 동안 허용</item>
     </plurals>
     <string name="secretsAllowTask">이 작업에 허용</string>
-    <string name="secretsApprovalAllowed">허용했어요. 정확히 이 실행이 이제 저장된 결정이에요.</string>
-    <string name="secretsApprovalAlways">이 실행 그대로, 어느 작업에서든, 설정에서 제거할 때까지</string>
-    <string name="secretsApprovalAlwaysOn">%1$s에서의 이 실행 그대로, 어느 작업에서든, 설정에서 제거할 때까지</string>
-    <string name="secretsApprovalAlwaysProject">이 프로젝트에서의 이 실행 그대로, 내 어느 컴퓨터에서든, 어느 작업에서든, 설정에서 제거할 때까지</string>
+    <string name="secretsApprovalAllowed">허용했어요. 이 실행의 비밀 정보가 이제 “항상 허용”이에요.</string>
+    <string name="secretsApprovalAlways">어떤 프로그램이든, 어느 작업이든, 내 어느 컴퓨터든, 설정에서 끌 때까지</string>
+    <string name="secretsApprovalAlwaysCap">“항상 허용”은 지출 한도가 있는 키에 알맞아요.</string>
     <string name="secretsApprovalAskedApp">작업이 아니라 Infinitary가 직접 요청했어요.</string>
     <string name="secretsApprovalCannotConfirm">이 컴퓨터는 본인인지 확인할 수 없어서 허용을 제공하지 않고, 비밀 정보 사용을 승인하는 휴대폰, Mac 또는 Windows PC도 없어요. Linux에서는 .deb 또는 .rpm 패키지가 이 확인을 설치해요. AppImage는 설치할 수 없어요.</string>
     <string name="secretsApprovalCannotConfirmNoPassword">이 컴퓨터는 본인인지 확인할 수 없어서 허용을 제공하지 않고, 비밀 정보 사용을 승인하는 휴대폰, Mac 또는 Windows PC도 없어요. Windows 계정에 비밀번호가 없어요. Windows 설정, 계정, 로그인 옵션에서 설정하세요.</string>
@@ -5107,7 +5296,7 @@
     <string name="secretsApprovalChecked">확인한 모든 것</string>
     <string name="secretsApprovalComputer">컴퓨터</string>
     <string name="secretsApprovalConfirm">허용할 때마다 지문이나 암호를 요청해요.</string>
-    <string name="secretsApprovalConfirmAlways">Infinitary에 표시된 비밀 정보 사용을 지금, 그리고 다시 요청될 때마다 그대로 허용해요.</string>
+    <string name="secretsApprovalConfirmAlways">Infinitary에 표시된 비밀 정보 사용을 지금 허용하고, 그 비밀 정보를 모든 프로그램에 “항상 허용”으로 설정해요.</string>
     <string name="secretsApprovalConfirmElsewhere">이 컴퓨터는 본인인지 확인할 수 없어요. %1$s에서 허용하세요.</string>
     <string name="secretsApprovalConfirmOnce">Infinitary에 표시된 비밀 정보 사용을 그대로 한 번 허용해요.</string>
     <plurals name="secretsApprovalConfirmRead">
@@ -5129,11 +5318,11 @@
     <string name="secretsApprovalNamedOne">비밀 정보 %1$s</string>
     <string name="secretsApprovalNamedTwo">비밀 정보 %1$s, %2$s</string>
     <string name="secretsApprovalNever">허용하면 이 실행과, 선원의 이유가 테스트를 밝힌 경우 그 테스트가 승인돼요. 배포나 무언가를 보내는 것 같은 다른 것은 절대 승인되지 않아요.</string>
-    <string name="secretsApprovalNotKept">이 실행은 허용됐지만, 실행 중에 결정이 바뀌어서 저장된 결정은 남기지 않았어요. 다른 것은 바뀌지 않았어요.</string>
-    <string name="secretsApprovalNotKeptLate">이 실행은 허용됐지만, 실행이 시작되기까지 너무 오래 걸려서 저장된 결정은 남기지 않았어요.</string>
-    <string name="secretsApprovalNotKeptLocked">이 실행은 허용됐지만, 시스템의 비밀 정보 저장소가 잠겨 있어서 저장된 결정은 남기지 않았어요.</string>
-    <string name="secretsApprovalNotKeptUnavailable">이 실행은 허용됐지만, 비밀 정보가 보호된 저장소에 접근하지 못해서 저장된 결정은 남기지 않았어요.</string>
-    <string name="secretsApprovalNotKeptUnconfirmed">이 실행은 허용됐지만, 비밀 정보가 저장된 결정이 남았는지 확인하지 못했어요. Infinitary를 다시 시작하면 비밀 정보를 다시 쓸 수 있고, 남았는지도 볼 수 있어요.</string>
+    <string name="secretsApprovalNotKept">이 실행은 허용됐지만, 실행 중에 결정이 바뀌어서 비밀 정보를 “항상 허용”으로 설정하지 않았어요. 다른 것은 바뀌지 않았어요.</string>
+    <string name="secretsApprovalNotKeptLate">이 실행은 허용됐지만, 실행이 시작되기까지 너무 오래 걸려서 비밀 정보를 “항상 허용”으로 설정하지 않았어요.</string>
+    <string name="secretsApprovalNotKeptLocked">이 실행은 허용됐지만, 시스템의 비밀 정보 저장소가 잠겨 있어서 비밀 정보를 “항상 허용”으로 설정하지 않았어요.</string>
+    <string name="secretsApprovalNotKeptUnavailable">이 실행은 허용됐지만, 비밀 정보가 보호된 저장소에 접근하지 못해서 비밀 정보를 “항상 허용”으로 설정하지 않았어요.</string>
+    <string name="secretsApprovalNotKeptUnconfirmed">이 실행은 허용됐지만, 비밀 정보가 “항상 허용”으로 설정됐는지 확인하지 못했어요. Infinitary를 다시 시작하면 비밀 정보를 다시 쓸 수 있고, 설정됐는지도 볼 수 있어요.</string>
     <string name="secretsApprovalOnce">이번 실행</string>
     <plurals name="secretsApprovalRead">
         <item quantity="other">이 컴퓨터에서 정확히 이 읽기만 최대 %1$s번 반복해요. 설정 → 비밀 정보에서 멈출 수 있어요.</item>
@@ -5145,10 +5334,10 @@
     <string name="secretsApprovalSecret">비밀 정보</string>
     <string name="secretsApprovalSecrets">비밀 정보</string>
     <string name="secretsApprovalSends">보낼 곳</string>
-    <string name="secretsApprovalTaskMany">이 비밀 정보들을 쓰는 %1$s, 어떤 스크립트든</string>
-    <string name="secretsApprovalTaskManyOn">%1$s에서 이 비밀 정보들을 쓰는 %2$s, 어떤 스크립트든</string>
-    <string name="secretsApprovalTaskOne">이 비밀 정보를 쓰는 %1$s, 어떤 스크립트든</string>
-    <string name="secretsApprovalTaskOneOn">%1$s에서 이 비밀 정보를 쓰는 %2$s, 어떤 스크립트든</string>
+    <string name="secretsApprovalTaskMany">이 작업의 어떤 프로그램이든 이 비밀 정보들을 사용, 작업이 닫힐 때까지</string>
+    <string name="secretsApprovalTaskManyOn">%1$s에서 이 작업의 어떤 프로그램이든 이 비밀 정보들을 사용, 작업이 닫힐 때까지</string>
+    <string name="secretsApprovalTaskOne">이 작업의 어떤 프로그램이든 이 비밀 정보를 사용, 작업이 닫힐 때까지</string>
+    <string name="secretsApprovalTaskOneOn">%1$s에서 이 작업의 어떤 프로그램이든 이 비밀 정보를 사용, 작업이 닫힐 때까지</string>
     <string name="secretsApprovalTitleApp">%1$s을(를) Infinitary에 줄까요?</string>
     <string name="secretsApprovalTitleProgram">%2$s을(를) %1$s에 줄까요?</string>
     <string name="secretsApprovalTitleProgramOne">%1$s을(를) %2$s에 줄까요?</string>
@@ -5225,10 +5414,12 @@
     <string name="secretsKeyOpenTitle">해당 복구 키 선택</string>
     <string name="secretsKeySaveMessage">이 키는 보관 파일과 따로 보관하세요. 둘 다 가진 사람은 저장된 비밀 정보를 읽을 수 있어요. 키를 재설정하는 방법은 없어요.</string>
     <string name="secretsKeySaveTitle">별도의 복구 키 저장</string>
+    <string name="secretsMacConfirmAlways">%2$s에서 %1$s건의 사용을 허용하고 모든 프로그램에서 이 비밀을 항상 사용하도록 허용</string>
     <string name="secretsMacConfirmBring">%1$s에서 비밀 정보를 가져오기 위해 보관된 키를 프로그램에 한 번 넘기기</string>
     <plurals name="secretsMacConfirmRows">
         <item quantity="other">%2$s에서 비밀 정보 사용 %1$s건을 한 번 허용하기</item>
     </plurals>
+    <string name="secretsMacConfirmShort">%1$s에서 이 읽기를 %2$s분 또는 %3$s회 중 먼저 도달하는 한도까지 허용</string>
     <plurals name="secretsMacConfirmTask">
         <item quantity="other">%2$s에서 비밀 정보 사용 %1$s건을 각 작업에 허용하기</item>
     </plurals>
@@ -5248,11 +5439,11 @@
     <string name="secretsRecoveryNoWindow">Infinitary 창이 닫혀 있어서 파일 선택 창이 열리지 않았어요. 창을 연 다음 다시 시도하세요. 아무것도 바뀌지 않았어요.</string>
     <string name="secretsRecoveryOldWindow">Infinitary 창이 이전 버전이라 이 파일 선택 창을 열 수 없어요. Infinitary를 종료하고 다시 연 다음 다시 시도하세요. 아무것도 바뀌지 않았어요.</string>
     <string name="secretsRowsAllow">허용</string>
-    <string name="secretsRowsAlways">선택한 각 실행 그대로, 어느 작업에서든, 설정에서 제거할 때까지</string>
+    <string name="secretsRowsAlways">선택한 실행에 나오는 모든 비밀 정보를 “항상 허용”으로 설정해요. 어떤 프로그램이든, 어느 작업이든, 내 어느 컴퓨터든, 설정에서 끌 때까지</string>
     <string name="secretsRowsAskedBy">작업: %1$s</string>
     <string name="secretsRowsConfirm">지문이나 암호로 한 번 확인하면 선택한 모든 줄이 허용돼요. 확인한 뒤에 들어온 사용은 다시 물어요.</string>
     <plurals name="secretsRowsConfirmAlways">
-        <item quantity="other">Infinitary에 표시된 비밀 정보 사용 %1$s건을 지금과 다시 요청될 때마다 그대로 허용해요.</item>
+        <item quantity="other">Infinitary에 표시된 비밀 정보 사용 %1$s건을 지금 허용하고, 그 비밀 정보를 모든 프로그램에 “항상 허용”으로 설정해요.</item>
     </plurals>
     <string name="secretsRowsConfirmElsewhere">이 컴퓨터는 본인인지 확인할 수 없어요. %1$s에서 허용하세요. 거기서 한 번 누르면 선택한 모든 줄이 허용돼요.</string>
     <plurals name="secretsRowsConfirmOnce">
@@ -5262,7 +5453,7 @@
         <item quantity="other">Infinitary에 표시된 프로그램 %1$s개가 각자의 작업이 끝날 때까지 그 비밀 정보를 쓰도록 허용해요.</item>
     </plurals>
     <string name="secretsRowsDeny">모든 줄을 거절하고, 각 크루원에게 알려요</string>
-    <string name="secretsRowsEachTask">선택한 각 줄의 프로그램과 그 비밀 정보, 어떤 스크립트든, 그 줄의 작업에서</string>
+    <string name="secretsRowsEachTask">선택한 각 줄의 작업에 있는 어떤 프로그램이든 그 줄의 비밀 정보를 사용, 작업이 닫힐 때까지</string>
     <string name="secretsRowsJoined">이 카드가 기다리는 동안 추가됨</string>
     <string name="secretsRowsLead">이 컴퓨터에서 기다리는 중이며 오래된 순서예요. 모든 줄이 선택된 상태로 와요. 실행하지 않을 줄은 허용 선택을 해제하세요.</string>
     <string name="secretsRowsNoneTicked">선택된 줄이 없어서 아무것도 허용하지 않았어요. 줄을 선택하거나 나중에를 고르세요.</string>
@@ -5276,9 +5467,11 @@
     <string name="secretsWindowAdded">%1$s에서 비밀 정보에 %2$s을(를) 추가했습니다.</string>
     <string name="secretsWindowApprover">%1$s에서 %2$s이(가) 비밀 정보 사용을 승인하도록 확인했습니다.</string>
     <string name="secretsWindowCancelled">%1$s에서 %2$s에 대한 대기 중인 요청을 취소했습니다.</string>
+    <string name="secretsWindowDecision">%1$s에서 확인함: %2$s</string>
     <string name="secretsWindowEnded">%1$s에서 %2$s에 대한 접근을 끝냈습니다.</string>
     <string name="secretsWindowForgot">%1$s에서 비밀 정보의 %2$s을(를) 지웠습니다.</string>
     <string name="secretsWindowHistory">%1$s에서 비밀 정보 사용 기록을 삭제했습니다.</string>
+    <string name="secretsWindowNamedDecision">%1$s에서 확인함: %3$s — %2$s</string>
     <string name="secretsWindowReplaced">%1$s에서 비밀 정보의 %2$s을(를) 교체했습니다.</string>
     <string name="sentFilePasted">붙여 넣은 텍스트</string>
     <string name="sentPictureGone">저장된 사본이 없습니다</string>
@@ -5290,6 +5483,9 @@
     <plurals name="settingsAccountsWaiting">
         <item quantity="other">%1$s · %2$s개 로그인 필요</item>
     </plurals>
+    <string name="settingsAddProjectAccount">계정</string>
+    <string name="settingsAddProjectAccountAutomatic">열 수 있는 계정</string>
+    <string name="settingsAddProjectAccountCheckFailed">Infinitary가 이 프로젝트를 열 수 있는 %1$s 계정을 확인하지 못했어요. 잠시 후 다시 시도하세요.</string>
     <string name="settingsAddProjectAdd">추가</string>
     <string name="settingsAddProjectAddFolder">폴더 추가</string>
     <string name="settingsAddProjectAdded">%1$s을(를) 추가했어요.</string>
@@ -5298,6 +5494,7 @@
     <string name="settingsAddProjectAddedMark">추가됨</string>
     <string name="settingsAddProjectAdding">추가 중...</string>
     <string name="settingsAddProjectAlreadyAdded">%1$s은(는) 이미 추가되어 있어요. 해당 행이 열려 있어요.</string>
+    <string name="settingsAddProjectChooseAccount">이 프로젝트를 열 수 있는 계정이 여러 개예요: %1$s. 계정에서 하나를 고른 뒤 다시 추가하세요.</string>
     <string name="settingsAddProjectClose">닫기</string>
     <string name="settingsAddProjectFind">프로젝트 찾기</string>
     <string name="settingsAddProjectFirstmate">kunchenguid/firstmate 설정 옮겨 오기</string>
@@ -5311,6 +5508,7 @@
     <string name="settingsAddProjectName">이름</string>
     <string name="settingsAddProjectNew">새 프로젝트</string>
     <string name="settingsAddProjectNewProject">%1$s에 만드는 빈 프로젝트예요. 변경은 %2$s에서 병합되며, 프로젝트 행에서 바꿀 수 있어요.</string>
+    <string name="settingsAddProjectNoAccountOpens">이 프로젝트를 열 수 있는 %1$s 계정이 없어요. 열 수 있는 계정으로 로그인한 다음 다시 시도하세요.</string>
     <string name="settingsAddProjectNotAllListed">%1$s 프로젝트를 모두 확인하지는 않아 일부가 여기 없을 수 있습니다. 추가하려면 아래에 링크를 붙여 넣으세요.</string>
     <string name="settingsAddProjectOrPasteLink">또는 %1$s 링크 붙여 넣기</string>
     <string name="settingsAddProjectOtherHost">다른 호스트는 일등항해사에게 물어보세요.</string>
@@ -5337,6 +5535,8 @@
     <string name="settingsAppearanceCardSizeDescription">카드가 열릴 때의 크기를 골라요. 카드마다 크기를 따로 바꿀 수도 있어요.</string>
     <string name="settingsAppearanceCardUsual">보통</string>
     <string name="settingsAppearanceCardWide">넓게</string>
+    <string name="settingsAppearanceCardsList">카드를 목록으로 표시</string>
+    <string name="settingsAppearanceCardsStack">카드를 스택으로 표시</string>
     <string name="settingsAppearanceCrewGroupedByComputer">선원 애니메이션을 컴퓨터별로 묶었어요</string>
     <string name="settingsAppearanceCrewGroupedByProject">선원 애니메이션을 프로젝트별로 묶었어요</string>
     <string name="settingsAppearanceCrewGrouping">선원 애니메이션 묶기</string>
@@ -5433,7 +5633,7 @@
     <string name="settingsAutomationInsertTimeZone">시간대</string>
     <string name="settingsAutomationKeptCheck">확인</string>
     <string name="settingsAutomationKeptCheckUnfinished">확인이 끝나지 않았어요 · %1$s</string>
-    <string name="settingsAutomationKeptDescription">요청에 따라 선원이 설정했고, 작업이 닫힌 뒤에도 계속 실행되는 백그라운드 작업이에요. Infinitary가 닫혀 있어도 해당 컴퓨터에서 실행돼요.</string>
+    <string name="settingsAutomationKeptDescription">요청에 따라 선원이 설정했고, 작업이 닫히거나 다른 컴퓨터로 옮겨진 뒤에도 계속 실행되는 백그라운드 작업이에요. Infinitary가 닫혀 있어도 해당 컴퓨터에서 실행돼요.</string>
     <string name="settingsAutomationKeptForget">잊기 (%1$s에서 계속 실행 중일 수 있음)</string>
     <string name="settingsAutomationKeptFrom">%2$s · %1$s · %3$s에서 설정</string>
     <string name="settingsAutomationKeptList">계속 실행 중인 백그라운드 작업</string>
@@ -5789,6 +5989,7 @@
     <string name="settingsDevicesAbilityFixedSameComputer">일등항해사 컴퓨터의 두 번째 Infinitary예요. 작업은 그 컴퓨터가 이미 맡고 있어요.</string>
     <string name="settingsDevicesAbilityFixedSettling">업데이트가 끝나거나 다시 연락이 닿을 때까지 기다리세요.</string>
     <string name="settingsDevicesAbilityKeepOn">켠 채로 두기</string>
+    <string name="settingsDevicesAbilityMoveTo">켜면 일등항해사를 %1$s(으)로 옮겨요. 일등항해사는 한 컴퓨터에서만 실행돼요.</string>
     <string name="settingsDevicesAbilityRun">일등항해사를 실행할 수 있음</string>
     <string name="settingsDevicesAbilityRunHereLine">일등항해사의 기록을 갖고 있어요.</string>
     <string name="settingsDevicesAbilityRunLine">일등항해사의 실시간 사본을 두므로, 일등항해사를 실행하는 컴퓨터에 연락이 닿지 않으면 이어받을 수 있어요.</string>
@@ -5797,6 +5998,7 @@
     <string name="settingsDevicesAbilityRunsHereLine">일등항해사가 여기에서 실행돼요. 일등항해사는 한 컴퓨터에서만 실행돼요.</string>
     <string name="settingsDevicesAbilityRunsLine">켜면 일등항해사를 여기로 옮겨요. 일등항해사는 한 컴퓨터에서만 실행돼요.</string>
     <string name="settingsDevicesAbilityRunsNamed">%1$s 컴퓨터가 일등항해사를 실행 중</string>
+    <string name="settingsDevicesAbilityRunsOn">일등항해사가 %1$s에서 실행돼요. 일등항해사는 한 컴퓨터에서만 실행돼요.</string>
     <string name="settingsDevicesAbilityTurnOff">끄기</string>
     <string name="settingsDevicesAbilityUnreadable">지금은 각 컴퓨터가 할 수 있는 일을 읽을 수 없어 아무것도 바뀌지 않았어요.</string>
     <string name="settingsDevicesAbilityWork">작업을 맡을 수 있음</string>
@@ -5935,6 +6137,7 @@
     <string name="settingsDevicesMoveCancel">옮기기 취소</string>
     <string name="settingsDevicesMoveChecking">%1$s 확인 중…</string>
     <string name="settingsDevicesMoveCouldNot">%1$s을(를) 확인하지 못했어요. 잠시 후 다시 시도하세요.</string>
+    <string name="settingsDevicesMoveFrom">일등항해사가 %1$s에서 실행돼요. 먼저 어느 컴퓨터로 옮길까요?</string>
     <string name="settingsDevicesMoveHereNamed">일등항해사를 %1$s(으)로 옮기기</string>
     <string name="settingsDevicesMoveKeepWaiting">계속 기다리기</string>
     <string name="settingsDevicesMoveLeavesBoth">이 컴퓨터는 조작할 수 있음과 일등항해사를 실행할 수 있음을 켠 채로 두고, 작업도 계속 맡아요.</string>
@@ -5950,16 +6153,23 @@
     <string name="settingsDevicesMoveSay">일등항해사는 기록이 옮겨지는 동안 계속 일하다가 마지막 복사를 위해 잠시 멈추고, 그다음 %1$s에서 실행돼요. 다른 기기들도 알아서 따라와요.</string>
     <string name="settingsDevicesMoveSecretsGoApprovers">지금 옮기기에서 이 컴퓨터로 확인하면 비밀 정보도 %1$s 자체 잠금으로 봉인되어 함께 옮겨져요. 승인 기기도 함께 옮겨져요. 저장된 선택은 그곳에서 비어 있는 상태로 시작해요.</string>
     <string name="settingsDevicesMoveSecretsGoApproversHere">지금 옮기기에서 이 컴퓨터로 확인하면 비밀 정보도 %1$s 자체 잠금으로 봉인되어 함께 옮겨져요. 승인 기기도 함께 옮겨지고, 이 컴퓨터도 승인 기기가 돼요. 저장된 선택은 그곳에서 비어 있는 상태로 시작해요.</string>
+    <string name="settingsDevicesMoveSecretsGoApproversHereView">지금 옮기기에서 여기서 확인하면 비밀 정보도 %1$s 자체 잠금으로 봉인되어 함께 옮겨져요. 승인 기기도 함께 옮겨지고, 이 컴퓨터도 승인 기기가 돼요. 저장된 선택은 그곳에서 비어 있는 상태로 시작해요.</string>
+    <string name="settingsDevicesMoveSecretsGoApproversView">지금 옮기기에서 여기서 확인하면 비밀 정보도 %1$s 자체 잠금으로 봉인되어 함께 옮겨져요. 승인 기기도 함께 옮겨져요. 저장된 선택은 그곳에서 비어 있는 상태로 시작해요.</string>
     <string name="settingsDevicesMoveSecretsGoOwn">지금 옮기기에서 이 컴퓨터로 확인하면 비밀 정보도 %1$s 자체 잠금으로 봉인되어 함께 옮겨져요. %1$s에는 자체 비밀 정보가 있어서 그곳의 일등항해사가 어느 것을 쓸지 물어봐요.</string>
+    <string name="settingsDevicesMoveSecretsGoOwnView">지금 옮기기에서 여기서 확인하면 비밀 정보도 %1$s 자체 잠금으로 봉인되어 함께 옮겨져요. %1$s에는 자체 비밀 정보가 있어서 그곳의 일등항해사가 어느 것을 쓸지 물어봐요.</string>
+    <string name="settingsDevicesMoveSecretsNoApprover">이 창에서는 전송을 승인할 수 없어요. 비밀 정보는 이 컴퓨터에 남아요. 옮긴 뒤 %1$s에 다시 추가하세요.</string>
+    <string name="settingsDevicesMoveSecretsNotSigned">비밀 정보 전송을 확인하지 않았어요. 일등항해사는 이 컴퓨터에 남아요. 지금 옮기기를 눌러 다시 시도하세요.</string>
     <string name="settingsDevicesMoveSecretsRefused">이 컴퓨터에서 확인하지 않아서 일등항해사는 여기 남아요. 다시 시도하려면 지금 옮기기를 누르세요.</string>
     <string name="settingsDevicesMoveSecretsStayClosed">비밀 정보가 여기서 열려 있지 않아서 이 컴퓨터에 남아요. 지금 옮기기를 누르기 전에 이 컴퓨터에서 비밀 정보를 열면 함께 옮겨져요.</string>
     <string name="settingsDevicesMoveSecretsStayNoConfirm">이 컴퓨터에는 본인을 확인할 방법이 없어서 비밀 정보가 여기에 남아요. 옮긴 뒤 %1$s에서 다시 추가하세요.</string>
     <string name="settingsDevicesMoveSecretsStayNoLock">비밀 정보는 이 컴퓨터에 남아요. %1$s에는 보관할 키체인이 없어요. 옮긴 뒤 %1$s에서 다시 추가하세요.</string>
     <string name="settingsDevicesMoveSecretsStayOlder">비밀 정보는 이 컴퓨터에 남아요. %1$s의 Infinitary가 오래된 버전이라 받을 수 없어요. 옮기기 전에 그곳에서 업데이트하거나, 옮긴 뒤 %1$s에서 다시 추가하세요.</string>
+    <string name="settingsDevicesMoveStartAgainOn">일등항해사를 %1$s에서 다시 시작</string>
     <string name="settingsDevicesMoveStartAtLogin">%1$s에 로그인할 때 일등항해사 시작</string>
     <string name="settingsDevicesMoveStartHere">일등항해사를 여기서 다시 시작</string>
     <string name="settingsDevicesMoveStartHereConfirm">여기서 시작</string>
     <string name="settingsDevicesMoveStartHereSure">%1$s이(가) 돌아오면 그쪽에서도 일등항해사가 실행될 수 있습니다. 기기는 이 컴퓨터에 남고 %1$s을(를) 거부합니다.</string>
+    <string name="settingsDevicesMoveStartOn">%1$s에서 시작</string>
     <string name="settingsDevicesMoveStartedSecretsStay">일등항해사를 %1$s(으)로 옮기는 중이에요. 비밀 정보를 %1$s용으로 봉인하지 못해서 이 컴퓨터에 남아요.</string>
     <string name="settingsDevicesMoveSwitchesOn">일등항해사가 그곳에서 실행되면 %1$s 컴퓨터가 일등항해사를 조작하고 실행할 수 있어요.</string>
     <string name="settingsDevicesMoveTo">%1$s(으)로 옮기기</string>
@@ -6193,6 +6403,8 @@
     <string name="settingsFontReading">읽기 글꼴</string>
     <string name="settingsFontReadingDescription">선원들이 카드에 쓰는 글이에요.</string>
     <string name="settingsFontSameAsApp">앱 글꼴과 같게</string>
+    <string name="settingsForgeAccountSignInAgain">Infinitary가 프로젝트에서 쓰는 %1$s 로그인을 읽지 못해 어떤 계정을 쓰는지 알 수 없어요. 그 계정에 다시 로그인한 뒤 시도하세요.</string>
+    <string name="settingsForgeAccountUnconfirmed">Infinitary가 프로젝트에서 지금 쓰는 %1$s 계정을 확인하지 못해 아무것도 바꾸지 않았어요. 잠시 후 다시 시도하세요.</string>
     <string name="settingsForgeBrowserGitlabAdd">새 애플리케이션 추가</string>
     <string name="settingsForgeBrowserGitlabApplicationId">애플리케이션 ID</string>
     <string name="settingsForgeBrowserGitlabConfidential">기밀</string>
@@ -6222,6 +6434,7 @@
     <string name="settingsForgeCommitsAs">커밋 작성자</string>
     <string name="settingsForgeConnecting">연결 중...</string>
     <string name="settingsForgeDeviceRole">복제하고 푸시해요</string>
+    <string name="settingsForgeGithubCliTooOld">GitHub CLI가 %1$s보다 오래된 버전이에요. 여러 계정 중 하나로 로그인할 수 있는 첫 버전이 %1$s이에요. GitHub CLI를 업데이트한 다음 다시 시도하세요.</string>
     <string name="settingsForgeKeyDataCenterScopes">토큰에 Project read 및 Repository write 권한을 주세요.</string>
     <string name="settingsForgeKeyNotDataCenter">%1$s이(가) Bitbucket Data Center 8.19 이상처럼 응답하지 않았어요. 주소를 확인하세요.</string>
     <string name="settingsForgeMakeKey">%1$s에서 키 만들기</string>
@@ -6337,6 +6550,9 @@
     <string name="settingsHomeFollowerSame">같은 버전이에요.</string>
     <string name="settingsHomeFollowerWaiting">%1$s이(가) 있고, 아무도 쓰지 않을 때 다시 시작해요.</string>
     <string name="settingsHomeFollowerWaitingHere">%1$s이(가) 있고, 이 컴퓨터를 떠나면 다시 시작해요.</string>
+    <string name="settingsHomeLogin">%1$s에 로그인할 때 일등항해사를 시작해요.</string>
+    <string name="settingsHomeLoginLinux">로그인하기 전에 시작하려면 해당 Linux 계정에서 linger를 켜세요.</string>
+    <string name="settingsHomeLoginMac">재시동 후 아무도 없어도 시작하려면 해당 Mac에서 자동 로그인을 켜세요.</string>
     <string name="settingsHomeUpdateCheckFailed">%1$s에서 업데이트를 확인하지 못했어요.</string>
     <string name="settingsHomeUpdateChecksLater">%1$s이(가) 더 새로운 Infinitary를 실행하면 여기서 확인할 수 있어요.</string>
     <plurals name="settingsHomeUpdateConfirmFollowers">
@@ -6443,6 +6659,8 @@
     <string name="settingsImageGenerationHeading">이미지 생성</string>
     <string name="settingsImageGenerationIntro">선원은 아이콘, 스프라이트, 일러스트처럼 작업에 그림이 필요할 때 이 목록으로 그림을 만들어요.</string>
     <string name="settingsImageGenerationSaveFailed">이미지 생성 목록을 저장하지 못했어요. 다시 시도해 주세요.</string>
+    <string name="settingsIntegrationsAccountProjects">%1$s 계정을 쓰는 프로젝트: %2$s. 다른 계정으로 옮기거나, %1$s 계정이 다시 로그인할 때까지 작업을 기다리게 두세요.</string>
+    <string name="settingsIntegrationsAccountRemoval">%1$s 제거</string>
     <plurals name="settingsIntegrationsActionCount">
         <item quantity="other">동작 %1$s개</item>
     </plurals>
@@ -6489,7 +6707,10 @@
     </plurals>
     <string name="settingsIntegrationsHomeLineNone">일등항해사의 컴퓨터예요.</string>
     <string name="settingsIntegrationsIntro">일등항해사와 선원들이 프로젝트 밖에서 닿을 수 있는 곳, 그리고 각 컴퓨터가 프로젝트가 있는 곳에 닿는 방법이에요.</string>
+    <string name="settingsIntegrationsKeepAccount">계정 유지</string>
+    <string name="settingsIntegrationsLeaveProjectsWaiting">기다리게 두고 제거</string>
     <string name="settingsIntegrationsMcpAdd">MCP 서버</string>
+    <string name="settingsIntegrationsMoveProjects">%1$s 계정으로 옮기고 제거</string>
     <string name="settingsIntegrationsPauseDetail">다시 시작할 때까지 아무도 쓸 수 없어요</string>
     <string name="settingsIntegrationsPaused">일시 정지됨</string>
     <string name="settingsIntegrationsPlace">여기서 항상 허용</string>
@@ -6520,6 +6741,7 @@
     <string name="settingsIntegrationsTitle">연동</string>
     <string name="settingsIntegrationsUnreachable">연락이 닿지 않았음</string>
     <string name="settingsIntegrationsUseOnUnread">읽을 수 없어요. 다시 고르세요</string>
+    <string name="settingsKeepHomeBoth">%1$s 및 %2$s 모두 같은 번호의 일등항해사를 실행한다고 알려 왔어요.</string>
     <string name="settingsKeepHomeFailed">일등항해사가 하나를 남기지 못했어요. 다시 시도하세요.</string>
     <string name="settingsKeepHomeHere">이쪽 남기기</string>
     <string name="settingsKeepHomeLabel">일등항해사 둘</string>
@@ -6928,6 +7150,9 @@
     <string name="settingsPolicyDiagnosticsOff">꺼짐. Infinitary는 이 컴퓨터와 연결된 휴대폰에서 진단을 보내지 않아요.</string>
     <string name="settingsPolicyFrom">%1$s에서</string>
     <string name="settingsPolicyHeading">조직에서 설정함</string>
+    <string name="settingsPolicyHeld">응답하지 않는 정책</string>
+    <string name="settingsPolicyHeldDescription">마지막으로 읽은 내용이 %1$s까지 적용돼요. 그 뒤에는 컴퓨터가 응답할 때까지 읽지 못한 정책으로 다뤄요.</string>
+    <string name="settingsPolicyHeldSince">%1$s부터 응답이 없어요.</string>
     <string name="settingsPolicyHooks">조직 훅</string>
     <string name="settingsPolicyHooksRun">선원의 각 호출 전이나 후에, 내 훅보다 먼저 실행돼요. 설정의 일반에서 하나씩 볼 수 있어요. Claude에서는 Claude Code 자체의 관리 설정에도 있는 훅이 대신 Claude Code의 규칙대로 실행돼요.</string>
     <string name="settingsPolicyInstallSources">런북과 패널을 가져오는 곳</string>
@@ -6977,6 +7202,8 @@
     <string name="settingsPolicyRunbooksMissing">이 컴퓨터에 설치되지 않음: %1$s.</string>
     <string name="settingsPolicyRunbooksOff">항상 꺼짐: %1$s.</string>
     <string name="settingsPolicyRunbooksOn">항상 켜짐: %1$s.</string>
+    <string name="settingsPolicySecretsWithoutAsking">묻지 않고 사용하는 비밀 정보</string>
+    <string name="settingsPolicySecretsWithoutAskingOff">꺼짐. 어떤 비밀 정보도 “항상 허용”으로 설정할 수 없고, 전에 설정한 것도 다시 물어요.</string>
     <string name="settingsPolicySourceProfile">구성 프로파일</string>
     <string name="settingsPolicySourceProfileUser">내 계정의 구성 프로파일</string>
     <string name="settingsPolicySourceWindowsMachine">이 컴퓨터의 Windows 정책</string>
@@ -7133,6 +7360,9 @@
     <string name="settingsProjectsFolderPickerFailed">폴더 선택 창을 열 수 없어요. 다시 시도해 주세요.</string>
     <string name="settingsProjectsFolderSave">저장</string>
     <string name="settingsProjectsFolderUseDefault">기본값 사용</string>
+    <string name="settingsProjectsForgeAccount">계정</string>
+    <string name="settingsProjectsForgeAccountDescription">이 프로젝트의 코드 호스트에서 가져오기, 푸시, 끌어오기 요청 열기를 하고 커밋에 이름을 남기는 계정이에요.</string>
+    <string name="settingsProjectsForgeAccountSignedOut">로그아웃됨(작업이 기다려요)</string>
     <string name="settingsProjectsGroupNameDescription">프로젝트는 작업 키 %1$s와 기록을 그대로 유지해요. 각 저장소는 자기 이름을 유지해요.</string>
     <string name="settingsProjectsIntegrations">연동</string>
     <string name="settingsProjectsIntegrationsDescription">사용 범위로 제한된 연결 중 이 프로젝트의 작업이 쓸 수 있는 연결입니다. 연결의 사용 범위는 설정 → 연동에서 바꿉니다.</string>
@@ -7333,6 +7563,10 @@
     <string name="settingsRunbooksExampleCopy">%1$s을 복사해서 항상 구현하기 전에 계획하게 해 줘.</string>
     <string name="settingsRunbooksExampleShort">내가 짧은 답을 좋아한다고 일등항해사에게 알려 주는 런북을 만들어 줘.</string>
     <string name="settingsRunbooksExampleSkill">모든 선원에게 릴리스 노트를 쉬운 말로 쓰는 스킬을 줘.</string>
+    <string name="settingsRunbooksFileFailed">파일을 읽을 수 없어요. 폴더를 다시 열고 시도해 보세요.</string>
+    <string name="settingsRunbooksFilesClose">파일 닫기</string>
+    <string name="settingsRunbooksFilesEmpty">폴더가 비어 있어요.</string>
+    <string name="settingsRunbooksFilesOn">%1$s의 파일 · 읽기 전용</string>
     <string name="settingsRunbooksFolder">내 런북 폴더</string>
     <string name="settingsRunbooksFolderHere">일등항해사가 만들거나 복사해 준 런북이 여기에 있어요.</string>
     <string name="settingsRunbooksFolderRemote">런북 폴더는 %1$s에 있어요. 런북은 그곳에서 열어 보세요.</string>
@@ -7379,10 +7613,24 @@
     <string name="settingsScreenSections">설정 섹션</string>
     <string name="settingsSecretsAdd">비밀 정보 추가</string>
     <string name="settingsSecretsAddedWithProgram">프로그램과 함께 추가함</string>
+    <string name="settingsSecretsAllowedBySetting">내 설정으로 허용됨</string>
     <string name="settingsSecretsAllowedForItsTask">해당 작업에 허용됨</string>
     <string name="settingsSecretsAllowedForItsTaskOn">%1$s에서 해당 작업에 허용됨</string>
-    <string name="settingsSecretsAllowedForTaskRow">%1$s이(가) “%2$s”에 사용할 수 있어요</string>
-    <string name="settingsSecretsAllowedForTaskRowOn">%1$s의 %2$s이(가) “%3$s”에 사용할 수 있어요</string>
+    <string name="settingsSecretsAllowedForTaskRow">“%2$s”의 어떤 프로그램이든 %1$s을(를) 사용할 수 있어요</string>
+    <string name="settingsSecretsAllowedForTaskRowOn">%1$s에서 “%3$s”의 어떤 프로그램이든 %2$s을(를) 사용할 수 있어요</string>
+    <string name="settingsSecretsAlwaysConfirm">%1$s을(를) “항상 허용”으로 설정해서 선원들이 실행하는 어떤 프로그램이든 묻지 않고 사용할 수 있게 해요.</string>
+    <string name="settingsSecretsAlwaysLabel">선원들의 사용</string>
+    <string name="settingsSecretsAlwaysNote">선원들이 실행하는 어떤 프로그램이든 내 어느 컴퓨터에서든 카드 없이 이 키를 사용할 수 있어요. 받는 쪽은 그것을 보관하거나 보낼 수 있어요. 제공업체에서 지출 한도를 걸어 둔 키에만 선택하세요.</string>
+    <string name="settingsSecretsAlwaysOffAnswer">매번 묻기</string>
+    <string name="settingsSecretsAlwaysOffBody">사용할 때마다 카드가 다시 표시되고, 허용할 때까지 아무것도 실행되지 않아요.</string>
+    <string name="settingsSecretsAlwaysOffConfirm">%1$s을(를) 사용할 때마다 먼저 묻도록 설정해요.</string>
+    <string name="settingsSecretsAlwaysOffKeep">“항상 허용” 유지</string>
+    <string name="settingsSecretsAlwaysOffSaved">%1$s은(는) 사용할 때마다 다시 먼저 물어요.</string>
+    <string name="settingsSecretsAlwaysOffTitle">%1$s을(를) 사용하기 전에 물을까요?</string>
+    <string name="settingsSecretsAlwaysOnSaved">%1$s은(는) 이제 “항상 허용”이에요.</string>
+    <string name="settingsSecretsAlwaysOnlyThere">%1$s의 Infinitary에서 “항상 허용” 켜기</string>
+    <string name="settingsSecretsAlwaysPolicyOff">조직에서 비밀 정보의 “항상 허용”을 꺼 두었어요.</string>
+    <string name="settingsSecretsAlwaysStatus">항상 허용 · %1$s</string>
     <string name="settingsSecretsBackupNote">암호화된 사본과 별도의 복구 키를 저장하세요. 둘은 따로 보관하세요: 둘 다 가진 사람은 저장된 값을 읽을 수 있어요. 키를 재설정하는 방법은 없어요.</string>
     <string name="settingsSecretsBroughtFrom">%1$s에서 가져옴</string>
     <string name="settingsSecretsCancel">취소</string>
@@ -7493,6 +7741,7 @@
     <string name="settingsSecretsRestoreNote">복원하면 저장된 값이 바뀌고, 저장된 결정, 휴대폰 승인, 임시 접근이 지워져요. 기록은 남지만, 기록으로 사용이 허용되지는 않아요.</string>
     <string name="settingsSecretsRowOfferSays">행의 값 복사는 일등항해사가 있는 컴퓨터가 본인임을 확인하면 값을 그 컴퓨터의 클립보드에 넣고, %1$s초 뒤에 지웁니다. 그곳에서 하는 일은 직접 하는 일로 남습니다.</string>
     <string name="settingsSecretsRowOfferTitle">비밀 정보에서 %1$s 열기</string>
+    <string name="settingsSecretsSavedStillAsks">저장했어요. “항상 허용”이 확인되지 않아서 사용할 때마다 계속 먼저 물어요.</string>
     <string name="settingsSecretsSaving">저장 중…</string>
     <string name="settingsSecretsSignedInSites">로그인된 사이트</string>
     <string name="settingsSecretsSitesOnly">%1$s에는 보호된 비밀 정보가 없어서 여기에는 로그인된 사이트만 표시됩니다.</string>
@@ -7628,6 +7877,8 @@
     <string name="settingsSubscriptionsClaudeOwnLogin">Infinitary 전용으로 로그인됨</string>
     <string name="settingsSubscriptionsClaudeSignIn">%1$s의 Claude 로그인</string>
     <string name="settingsSubscriptionsClaudeTerminalLogin">터미널의 Claude 로그인</string>
+    <string name="settingsSubscriptionsComputerMarked">%1$s: %2$s</string>
+    <string name="settingsSubscriptionsComputers">컴퓨터</string>
     <string name="settingsSubscriptionsConnecting">연결 중...</string>
     <string name="settingsSubscriptionsCreditsClaudeAvailable">추가 사용량 켜짐</string>
     <string name="settingsSubscriptionsCreditsClaudeAvailableUsed">추가 사용량 켜짐 · 월 한도의 %1$s%% 사용</string>
@@ -8158,11 +8409,10 @@
     <string name="settleMergingChange">%1$s 병합 중</string>
     <string name="settleMergingChangeAfterTurn">선원이 하던 일을 마치면 %1$s을(를) 병합해요</string>
     <string name="settleProjectAddressChanged">프로젝트 주소가 변경되었습니다. 새 병합 카드를 표시하세요.</string>
-    <string name="shareAddNote">메모 추가</string>
-    <string name="shareAddNoteOnWords">메모 추가</string>
     <string name="shareAddYourName">이름 추가</string>
     <string name="shareAuthorNote">%1$s (이 카드를 공유한 사람)</string>
     <string name="shareCancel">취소</string>
+    <string name="shareCardView">카드</string>
     <string name="shareClearAnchor">제거</string>
     <string name="shareClearAnchorLabel">이 메모로 가리키지 않기</string>
     <string name="shareClose">닫기</string>
@@ -8197,12 +8447,16 @@
     <string name="shareNameLabel">이름</string>
     <string name="shareNamePlaceholder">이름(선택 사항)</string>
     <string name="shareNameUnchecked">%1$s (이름 확인 안 됨)</string>
-    <string name="shareNoNotes">아직 메모가 없어요. 카드에서 단어를 선택하거나 한 부분을 가리켜 메모를 남기세요.</string>
     <string name="shareNotSent">보내지 못했어요. 1분 후 다시 시도하세요.</string>
     <string name="shareNoteLabel">메모</string>
     <string name="shareNotePlaceholder">메모를 입력하세요. 링크가 있는 모든 사람이 볼 수 있어요.</string>
+    <string name="shareNotesCollapse">메모 접기</string>
+    <plurals name="shareNotesCount">
+        <item quantity="other">메모 %1$s개</item>
+    </plurals>
     <string name="shareNotesFull">이 카드에 남길 수 있는 메모가 다 찼어요.</string>
     <string name="shareNotesHeading">메모</string>
+    <string name="shareNotesShow">메모 보기, %1$s</string>
     <plurals name="shareNotesTab">
         <item quantity="other">메모 · %1$s</item>
     </plurals>
@@ -8212,7 +8466,6 @@
     <string name="sharePicture">이미지</string>
     <string name="sharePlaceIn">위치: %1$s</string>
     <string name="sharePointAt">가리키기</string>
-    <string name="sharePointing">가리키는 중: 부분을 선택하세요</string>
     <string name="sharePost">게시</string>
     <string name="shareQuestionsFull">이 카드는 더 이상의 질문에 대한 투표를 받지 않아요.</string>
     <string name="shareReasonCopyright">다른 사람의 저작물을 복제함</string>
@@ -8467,8 +8720,67 @@
     <string name="taskBrowserStoppedIdle">30분간 쓰지 않아 중지됨</string>
     <string name="taskBrowserStoppedQuit">Infinitary가 종료될 때 중지됨</string>
     <string name="taskBrowserStoppedTaskClosed">작업이 닫히면서 중지됨</string>
+    <string name="taskChecksAllowedToFail">실패 허용</string>
+    <plurals name="taskChecksAllowedToFailCount">
+        <item quantity="other">실패 허용 %1$s개</item>
+    </plurals>
+    <string name="taskChecksCancelled">취소됨</string>
+    <plurals name="taskChecksCancelledCount">
+        <item quantity="other">취소됨 %1$s개</item>
+    </plurals>
+    <string name="taskChecksDidNotStart">시작 안 됨</string>
+    <plurals name="taskChecksDidNotStartCount">
+        <item quantity="other">시작 안 됨 %1$s개</item>
+    </plurals>
+    <string name="taskChecksError">오류</string>
+    <plurals name="taskChecksErrorCount">
+        <item quantity="other">오류 %1$s개</item>
+    </plurals>
+    <string name="taskChecksFailed">실패</string>
+    <plurals name="taskChecksFailedCount">
+        <item quantity="other">실패 %1$s개</item>
+    </plurals>
+    <string name="taskChecksIncomplete">읽기 불완전</string>
+    <string name="taskChecksNeedsDecision">결정 필요</string>
+    <plurals name="taskChecksNeedsDecisionCount">
+        <item quantity="other">결정 필요 %1$s개</item>
+    </plurals>
+    <string name="taskChecksNeutral">중립</string>
+    <plurals name="taskChecksNeutralCount">
+        <item quantity="other">중립 %1$s개</item>
+    </plurals>
+    <string name="taskChecksNone">검사 없음</string>
+    <string name="taskChecksNoneReported">보고된 검사 없음</string>
+    <string name="taskChecksOutOfDate">최신 아님</string>
+    <plurals name="taskChecksOutOfDateCount">
+        <item quantity="other">최신 아님 %1$s개</item>
+    </plurals>
+    <string name="taskChecksPassed">통과</string>
+    <plurals name="taskChecksPassedCount">
+        <item quantity="other">통과 %1$s개</item>
+    </plurals>
     <string name="taskChecksRequiredNotReported">필수, 보고되지 않음</string>
+    <plurals name="taskChecksRequiredNotReportedCount">
+        <item quantity="other">필수, 보고되지 않음 %1$s개</item>
+    </plurals>
+    <string name="taskChecksRunning">실행 중</string>
+    <plurals name="taskChecksRunningCount">
+        <item quantity="other">실행 중 %1$s개</item>
+    </plurals>
+    <string name="taskChecksSkipped">건너뜀</string>
+    <plurals name="taskChecksSkippedCount">
+        <item quantity="other">건너뜀 %1$s개</item>
+    </plurals>
+    <string name="taskChecksTimedOut">시간 초과</string>
+    <plurals name="taskChecksTimedOutCount">
+        <item quantity="other">시간 초과 %1$s개</item>
+    </plurals>
+    <string name="taskChecksUnreadable">모든 검사를 읽을 수 없음: %1$s</string>
     <string name="taskChecksWaitingForBatch">일괄 끌어오기 요청 대기 중</string>
+    <string name="taskChecksWaitingToStart">시작 대기 중</string>
+    <plurals name="taskChecksWaitingToStartCount">
+        <item quantity="other">시작 대기 중 %1$s개</item>
+    </plurals>
     <string name="taskFilesListen">듣기</string>
     <string name="taskFilesNone">이 작업의 카드에는 아직 파일, 사진, 녹화 또는 소리 클립이 없습니다.</string>
     <string name="taskFilesOpenPicture">사진 열기: %1$s</string>
@@ -8532,7 +8844,9 @@
     <string name="taskPostureReview">%1$s님의 검토 기다리는 중</string>
     <string name="taskPostureReviewUnnamed">필수 검토 기다리는 중</string>
     <string name="taskPostureWaitingFor">%1$s 기다리는 중</string>
+    <string name="taskQueueWaitCouldNotStartAlso">시작하지 못했어요. %1$s 또한: %2$s</string>
     <string name="taskQueueWaitCouldNotStartRetries">시작하지 못했어요. %1$s 그곳의 구독에 여유가 생기면 저절로 다시 시작해요.</string>
+    <string name="taskQueueWaitCouldNotStartRetriesAlso">시작하지 못했어요. %1$s 그곳의 구독에 여유가 생기면 저절로 다시 시작해요. 또한: %2$s</string>
     <string name="taskQueueWaitEvent">%1$s 대기 중</string>
     <string name="taskQueueWaitFilingUnread">일등항해사가 아직 살펴보지 않았어요</string>
     <string name="taskQueueWaitFilingYours">시작을 누르기를 기다려요</string>
@@ -8622,9 +8936,38 @@
     <string name="terminalStepNotRun">Return 키 전에 무언가를 입력해서 아무것도 실행되지 않았어요.</string>
     <string name="terminalStepPress">실행하려면 Return 키를 누르고, 취소하려면 이 창을 닫으세요.</string>
     <string name="terminalStepVersion">버전 %1$s, 커밋하지 않은 변경이 없어요.</string>
+    <string name="timelineActorApp">앱이 기록함</string>
+    <string name="timelineActorCaptain">선장님이 기록함</string>
+    <string name="timelineActorCardScript">카드 스크립트가 기록함</string>
+    <string name="timelineActorCrewmate">선원이 기록함</string>
+    <string name="timelineActorFirstmate">일등항해사가 기록함</string>
+    <string name="timelineActorUnknown">작성자 알 수 없음</string>
+    <string name="timelineBriefRevised">지시서가 수정됐어요.</string>
+    <string name="timelineCardChoiceRecommended">%1$s (추천)</string>
+    <string name="timelineCardEffectCompleted">효과가 완료됨</string>
+    <string name="timelineCardEffectFailed">효과가 실패함</string>
+    <string name="timelineCardEffectQueued">효과가 대기열에 있음</string>
+    <string name="timelineCardEffectRefused">효과가 거부됨</string>
+    <string name="timelineCardLine">\"%1$s\" 아래의 줄</string>
+    <string name="timelineCardLineUntitled">카드 아래의 줄</string>
+    <string name="timelineCardOffer">카드 \"%1$s\"</string>
+    <string name="timelineCardOnStage">\"%1$s\" 표시 중</string>
+    <string name="timelineCardOnStageUntitled">카드 표시 중</string>
+    <string name="timelineCardSaid">\"%1$s\": %2$s</string>
+    <string name="timelineCardSaidUntitled">카드: %1$s</string>
+    <string name="timelineCardSeen">\"%1$s\" 확인함</string>
+    <string name="timelineCardSeenUntitled">카드 확인함</string>
+    <string name="timelineCardWaiting">\"%1$s\" 대기 중</string>
+    <string name="timelineCardWaitingUntitled">카드 대기 중</string>
+    <string name="timelineConversationDetails">대화 세부 정보가 기록됐어요.</string>
+    <string name="timelineConversationMoved">대화가 옮겨졌어요.</string>
+    <string name="timelineConversationRecorded">대화가 기록됐어요.</string>
+    <string name="timelineConversationResumed">대화가 다시 시작됐어요.</string>
+    <string name="timelineConversationStarted">대화가 시작됐어요.</string>
     <string name="trayOpen">Infinitary 열기</string>
     <string name="trayQuit">Infinitary 종료</string>
     <string name="uiButtonPending">처리 중...</string>
+    <string name="uiCallArmed">허용 대기 중</string>
     <string name="uiCallConnecting">연결 중…</string>
     <string name="uiCallControls">일등항해사와 통화</string>
     <string name="uiCallEnd">통화 끝내기</string>

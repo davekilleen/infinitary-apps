@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   applyTaskBoardDelta,
+  boardDeltaMovesRecord,
   diffTaskBoards,
   type ProjectView,
+  responseMovesRecord,
   sortBoardLinks,
   sortBoardTasks,
   type TaskBoard,
@@ -229,5 +231,176 @@ describe("the board delta (task-system P5)", () => {
       { fromId: "a", toId: "b", type: "related" },
       { fromId: "b", toId: "a", type: "related" },
     ]);
+  });
+});
+
+// Intent: a busy computer moves the board about once a second, almost always
+// for other tasks, and a shown record rebuilt itself on the home for each
+// move; the freeze recorder caught those rebuilds as most of the main
+// thread's stalls. A record re-reads only on a move that may change it.
+describe("whether a board delta may move a shown record", () => {
+  const names = { blockedBy: ["SCR-b"], blocks: ["SCR-d"], replacedBy: "SCR-n", reviewOf: "v" };
+  const rows = [
+    view("r", 1, { ...names, parentId: "m", waitChain: { on: "SCR-w" } }),
+    view("m", 2),
+    view("p", 3, { parentId: "r", status: "done" }),
+    view("g", 4, { parentId: "p" }),
+    view("b", 5, { blocks: ["SCR-r"] }),
+    view("d", 6, { blockedBy: ["SCR-r"] }),
+    view("w", 7),
+    view("s", 8, { status: "done" }),
+    view("n", 9),
+    view("v", 10),
+    view("c", 11),
+    view("f", 12),
+    view("x", 13),
+    view("y", 14),
+    view("z", 15, { parentId: "x" }),
+    view("q", 16, { parentId: "y" }),
+  ];
+  const byId = new Map(rows.map((row) => [row.id, row]));
+  const record = byId.get("r") as TaskView;
+  const links: TaskLinkView[] = [
+    { fromId: "b", toId: "r", type: "blocks" },
+    { fromId: "r", toId: "d", type: "blocks" },
+    { fromId: "x", toId: "y", type: "related" },
+  ];
+  const held = {
+    ...record,
+    parts: [byId.get("p") as TaskView],
+    partsUnderFinished: [byId.get("g") as TaskView],
+    basis: { ref: "s", verified: true },
+    activityLog: [
+      {
+        id: 1,
+        at: 20,
+        kind: "report" as const,
+        text: "Merged",
+        from: { id: "c", key: "SCR-c" },
+        folded: [
+          {
+            id: 2,
+            at: 19,
+            kind: "progress" as const,
+            text: "Pushed",
+            from: { id: "f", key: "SCR-f" },
+          },
+        ],
+      },
+    ],
+  };
+  // Typed from the fixture: the rows the record shows or names, and those a new row under joins its parts.
+  const shown = new Set(["r", "m", "p", "g", "b", "d", "w", "s", "n", "v", "c", "f"]);
+  const under = new Set(["r", "p", "g"]);
+  const full = board(1, rows, links, rows.length);
+  const moves = (prev: TaskBoard, tasks: TaskView[], edges: TaskLinkView[] = links) =>
+    boardDeltaMovesRecord(
+      diffTaskBoards(prev, board(prev.seq + 1, tasks, edges, tasks.length)),
+      "r",
+      held,
+    );
+  const edited = (id: string) => ({ ...(byId.get(id) as TaskView), title: `Task ${id} again` });
+
+  it("re-reads for every one-row, one-link and two-row change that touches it, and for none other", () => {
+    const wrong: string[] = [];
+    const check = (name: string, actual: boolean, expected: boolean) => {
+      if (actual !== expected) wrong.push(`${name}: ${actual}`);
+    };
+    let cases = 0;
+    for (const { id, parentId } of rows) {
+      const without = rows.filter((row) => row.id !== id);
+      check(`${id} edited`, moves(full, [...without, edited(id)]), shown.has(id));
+      check(
+        `${id} arrives`,
+        moves(board(1, without, links, without.length), rows),
+        shown.has(id) || under.has(parentId ?? ""),
+      );
+      check(`${id} leaves`, moves(full, without), true);
+      check(
+        `a row under ${id} arrives`,
+        moves(full, [...rows, view("new", 30, { parentId: id })]),
+        under.has(id),
+      );
+      cases += 4;
+    }
+    for (const from of rows) {
+      for (const to of rows) {
+        if (from.id === to.id) continue;
+        for (const type of ["blocks", "related"] as const) {
+          const link = { fromId: from.id, toId: to.id, type };
+          const kept = links.filter(
+            (each) => !(each.fromId === from.id && each.toId === to.id && each.type === type),
+          );
+          const edges = kept.length < links.length ? kept : [...links, link];
+          check(
+            `${from.id} ${type} ${to.id}`,
+            moves(full, rows, edges),
+            from.id === "r" || to.id === "r",
+          );
+          cases += 1;
+        }
+      }
+    }
+    for (const [index, one] of rows.entries()) {
+      for (const other of rows.slice(index + 1)) {
+        const tasks = rows.map((row) =>
+          row.id === one.id || row.id === other.id ? edited(row.id) : row,
+        );
+        check(
+          `${one.id} and ${other.id} edited`,
+          moves(full, tasks),
+          shown.has(one.id) || shown.has(other.id),
+        );
+        cases += 1;
+      }
+    }
+    expect(cases).toBe(16 * 4 + 16 * 15 * 2 + (16 * 15) / 2);
+    expect(wrong).toEqual([]);
+  });
+
+  it("re-reads on any delta before a record is held", () => {
+    const delta = diffTaskBoards(
+      full,
+      board(
+        2,
+        rows.map((row) => (row.id === "x" ? edited("x") : row)),
+        links,
+        16,
+      ),
+    );
+    expect(boardDeltaMovesRecord(delta, "r", undefined)).toBe(true);
+  });
+});
+
+// Intent: as above; every crewmate's model request ends a turn, and a shown
+// record re-read for each one, whichever task answered, though its family
+// spend counts only it and the tasks under it.
+describe("whether a model response may move a shown record", () => {
+  const open = view("p", 2, { parentId: "r", status: "active" });
+  const done = view("q", 3, { parentId: "r", status: "done" });
+  const underDone = view("g", 4, { parentId: "q" });
+  // "d" sits under the open part "p" and no record lists it.
+  const responders = ["r", "p", "q", "g", "d", "x", "firstmate"];
+  const shapes: [string, { parts?: TaskView[]; partsUnderFinished?: TaskView[] }, string[]][] = [
+    ["an open part", { parts: [open, done] }, responders],
+    [
+      "open work under a finished part",
+      { parts: [done], partsUnderFinished: [underDone] },
+      responders,
+    ],
+    ["nothing open under it", { parts: [done] }, ["r", "q"]],
+    ["no parts", {}, ["r"]],
+  ];
+
+  it("re-reads for its own and its family's responses, and for no other once nothing under it is open", () => {
+    const wrong: string[] = [];
+    for (const [shape, held, moving] of shapes) {
+      for (const responder of responders) {
+        const actual = responseMovesRecord(responder, "r", held);
+        if (actual !== moving.includes(responder)) wrong.push(`${shape}, ${responder}: ${actual}`);
+      }
+    }
+    expect(wrong).toEqual([]);
+    expect(responseMovesRecord("x", "r", undefined)).toBe(true);
   });
 });

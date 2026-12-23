@@ -73,10 +73,26 @@ export const SECRETS_CHECK_WORDS = {
   decision: {
     ask: "This run passed every check. Inject it with its reason to raise the captain's approval card; nothing has been asked yet.",
     allow:
-      "This run passed every check, and a saved decision or this task's Allow for this task already allows it: inject runs it without a card.",
+      "This run passed every check, and a saved decision already allows it: inject runs it without a card.",
     never:
       "This run passed every check, but a saved decision never gives a secret it names: inject is refused. When the work needs it, say so in your report.",
   } satisfies Record<Exclude<UseCheck, { problem: UseCheckProblem }>["decision"], string>,
+  /**
+   * Instead of `decision.allow` when every secret the run names is set to
+   * Always allowed (docs/secrets.md, "Always allowed"): the setting is the
+   * yes for the key's own use and spending, never for what the run does with it.
+   */
+  // i18n-exempt: served to the asking agent, which reads English
+  allowedBySetting:
+    "This run passed every check, and the captain set every secret it names to Always allowed: inject runs it without a card, where it is. That setting is the captain's yes to using these keys and spending on them; a send, deploy, publish, real data or anything others can see still needs its own consent.",
+  /**
+   * Instead of `decision.allow` when the asking task's allowance covers the
+   * run (docs/secrets.md, "Allow for this task"): the same yes as the
+   * setting's, inside this task.
+   */
+  // i18n-exempt: served to the asking agent, which reads English
+  allowedByTask:
+    "This run passed every check, and the captain pressed Allow for this task for every secret it names: inject runs it without a card, where it is. That allowance is the captain's yes to using these keys and spending on them inside this task; a send, deploy, publish, real data or anything others can see still needs its own consent.",
   /** Beside an inject that answered unavailable because no allow can be carried out here. */
   // i18n-exempt: served to the asking agent, which reads English
   cannotConfirm: `Nothing was asked: ${CANNOT_CONFIRM}, so this run cannot be allowed. ${REPORT_IT}`,
@@ -143,12 +159,17 @@ export const SECRETS_COPY_WORDS = {
     "Only the search path, home folder, user name, language, time zone, temporary folder, terminal and the app's git folder reach the run, with Windows' own folders on a Windows PC; your shell's other variables never do.",
   // i18n-exempt: served to the asking agent, which reads English
   firstInPlace:
-    "If the captain presses Allow for this task on its card, this run and the task's later runs of this program start where they are, beside their files.",
+    "If the captain presses Allow for this task on its card, this run and the task's later runs with these secrets, of any program, start where they are, beside their files.",
 } as const;
 
 export function checkWords(check: UseCheck): string {
   if ("problem" in check) return SECRETS_CHECK_WORDS.problem[check.problem];
-  const words = SECRETS_CHECK_WORDS.decision[check.decision];
+  const words =
+    check.allowedBy === "setting"
+      ? SECRETS_CHECK_WORDS.allowedBySetting
+      : check.allowedBy === "task"
+        ? SECRETS_CHECK_WORDS.allowedByTask
+        : SECRETS_CHECK_WORDS.decision[check.decision];
   if (check.decision === "never") return words;
   return [
     words,
@@ -226,6 +247,21 @@ export function failureWords(
 
 /** What a receipt says beside its state; nothing when the state says it all. */
 export function receiptWords(receipt: InjectAnswer | UseReceipt): string | undefined {
+  const said = stateWords(receipt);
+  const setting =
+    "allowedBy" in receipt && receipt.allowedBy === "setting" ? SECRETS_SETTING_WORDS : undefined;
+  return setting ? [setting, said].filter((part) => part !== undefined).join(" ") : said;
+}
+
+/**
+ * Beside an inject that ran with no card because every secret it names is set
+ * to Always allowed (docs/secrets.md, "Always allowed").
+ */
+// i18n-exempt: served to the asking agent, which reads English
+const SECRETS_SETTING_WORDS =
+  "It ran with no card: the captain set every secret it names to Always allowed. That setting covers using these keys and spending on them, never a send, deploy, publish, real data or anything others can see.";
+
+function stateWords(receipt: InjectAnswer | UseReceipt): string | undefined {
   const failed = failureWords(receipt);
   if (receipt.filesRemoved)
     return [failed, SECRETS_FILES_WORDS.removed(receipt.filesRemoved)]

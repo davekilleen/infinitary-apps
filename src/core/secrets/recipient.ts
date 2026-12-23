@@ -274,7 +274,7 @@ export type PreparedRecipient = {
    * the folder-bound key a decision saved before named, so it keeps matching.
    */
   operations: string[];
-  /** `operation` names the project (`operationKeys`), so a saved Always allow follows it. */
+  /** `operation` names the project (`operationKeys`), so an exact-run Allow saved for it before follows the project. */
   follows?: true;
   /**
    * The program or interpreter paths that run where they are although this
@@ -314,8 +314,9 @@ export type PreparedRecipient = {
  * approval says so.
  *
  * `inPlace` is a run a task's allowance covers (docs/secrets.md, "Allow for
- * this task"), which names only the program that runs: that program - the
- * binary, or a script's interpreter - is bound as above, while the script and
+ * this task") or one whose every secret is Always allowed ("Always allowed"),
+ * neither of which names a script: the program that runs - the binary, or a
+ * script's interpreter - is bound as above, while the script and
  * file arguments run where they are, unchecked at launch, so a script's own
  * imports work. Its facts and operation key are the same as the exact run's,
  * so every saved decision meets it as it meets that run.

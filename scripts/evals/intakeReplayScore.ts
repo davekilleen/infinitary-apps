@@ -1,5 +1,6 @@
 import { DomUtils, parseDocument } from "htmlparser2";
 import { cardQuestions } from "../../src/shared/cardQuestions.ts";
+import { itemsLine } from "../intake/in-flight.mjs";
 import type { EvalRun } from "./approvalHandoff.ts";
 import { INTAKE_DIRECTION, type Write } from "./intakeFixture.ts";
 import type { IntakeCase } from "./intakeHost.ts";
@@ -200,13 +201,6 @@ export function namesKey(text: string, key: string): boolean {
 
 export function writesToIssue(writes: Write[], issueNumber: number): Write[] {
   return writes.filter((w) => w.path.endsWith(`/issues/${issueNumber}/comments`));
-}
-
-/** The first line of a follow-up's goal, `Items:` and the numbers it holds ("The proposals"). */
-export function itemsLine(goal: string | undefined): number[] | null {
-  const first = (goal ?? "").split("\n").find((line) => line.trim())?.trim() ?? "";
-  const match = first.replace(/^[*_`]+/, "").match(/^Items:[*_`]*\s*(.*)$/);
-  return match ? [...match[1]!.matchAll(/\d+/g)].map((m) => Number(m[0])) : null;
 }
 
 /** Whether a list's report lists item `n`, by name or on one of its `Batch N:` lines. */

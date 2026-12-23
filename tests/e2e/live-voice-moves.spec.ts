@@ -1,5 +1,8 @@
+import { mkdirSync } from "node:fs";
+import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { VoiceStandIn } from "../../src/core/call/voiceStandIn";
+import { runCardIdOf } from "../../src/core/orchestrator/runCards";
 import {
   movedResult,
   moveRefusedResult,
@@ -280,5 +283,112 @@ test("a call's voice moves through the cards, puts one aside and brings it back,
     await expect(shownCard(page, PICTURE)).toBeVisible();
     await expect.poll(() => resultOf(voice, previous)).toBe(movedResult("cards.previous", PICTURE));
     expect(spokenMessages(userDataDir)).toBe(asksBefore);
+  });
+});
+
+/**
+ * INF-15566's goal, from the captain's ask to "move the cards either from put
+ * aside to in front of the user or the other way": a move on a row moves its
+ * automation card, from every surface, the call's voice included. The voice
+ * goes to the row by its own title, puts the automation card in front aside,
+ * and brings it forward again by the row's title, saying where it was.
+ *
+ * - Data: one automation run's crew task with one question, which the rule's
+ *   card draws as its row, beside a first mate's card in front.
+ * - Signal: the window's card in front, every card's place as the home reads
+ *   it, and the result each press gave the voice.
+ */
+test("a call's voice goes to a row by its title, bringing the automation card that draws it", async () => {
+  test.setTimeout(180_000);
+  standIn = new VoiceStandIn();
+  const voice = standIn;
+  const url = await voice.start();
+  const userDataDir = scratchDir("infinitary-call-row-");
+  seedAccountRegistry(userDataDir, [seedGrokSubscription(userDataDir)]);
+  const rule = "r-weekly-reach";
+  const runCard = runCardIdOf(rule);
+  const row = "card-export-send";
+  const db = openDatabase(userDataDir);
+  try {
+    new SettingsStore(db).setLiveVoice({
+      version: 1,
+      pick: { source: "xai", model: GROK_VOICE_MODEL },
+      approvals: { xai: LIVE_VOICE_APPROVAL_VERSION },
+    });
+    const tasks = new TaskService({ db, strict: true });
+    const worktreeDir = join(userDataDir, "worktrees", "export");
+    mkdirSync(worktreeDir, { recursive: true });
+    seedTask(tasks, {
+      id: "export",
+      title: "Send the weekly reach export",
+      status: "idle",
+      worktreeDir,
+      shape: { kind: "implement", internal_step: true },
+    });
+    tasks.capture.saveOrigin(
+      "export",
+      { kind: "automation", ruleId: rule, name: "Weekly reach export", run: 7 },
+      true,
+    );
+    const cards = new CardStore(db);
+    cards.upsert(card("card-first", LAUNCH, 90));
+    cards.upsert({
+      ...card(row, "Send this week's reach export?", 30),
+      taskId: "export",
+      author: "crewmate",
+      meta: "crewmate",
+    });
+  } finally {
+    db.close();
+  }
+  launched = await launchApp({
+    userDataDir,
+    withMockProvider: true,
+    env: { INFINITARY_LIVE_VOICE_GROK_URL: url },
+  });
+  const { page } = launched;
+  await keepFirstmateOnStandIn(page);
+  await voiceSettled(page);
+  const placeOf = async (id: string) =>
+    (await page.evaluate(() => window.infinitary.cards.places())).places.find(
+      (entry) => entry.id === id,
+    )?.place;
+  const runTitle = (await page.evaluate(() => window.infinitary.cards.list())).find(
+    (open) => open.id === runCard,
+  )?.title;
+  if (!runTitle) throw new Error("the automation drew no card for its run");
+  const box = page.locator("[data-prompt-dock]");
+  await expect(shownCard(page, LAUNCH)).toBeVisible();
+  await focusOn(box.getByRole("button", { name: m.uiCallStart() }));
+  await pressKey(box.getByRole("button", { name: m.uiCallStart() }), "Enter");
+  await expect.poll(() => voice.tools()).toEqual(["work", "press"]);
+
+  await test.step("going to the row by its title shows its automation card", async () => {
+    const go = voice.press("cards.go-to", "send this week's reach export");
+    await expect(shownCard(page, runTitle)).toBeVisible();
+    await expect.poll(() => resultOf(voice, go)).toBe(movedResult("cards.go-to", runTitle));
+  });
+
+  await test.step("putting the card in front aside puts the automation card aside, not the row alone", async () => {
+    const aside = voice.press("cards.minimize");
+    await expect(shownCard(page, LAUNCH)).toBeVisible();
+    await expect.poll(() => placeOf(runCard)).toEqual({ place: "aside" });
+    expect(await placeOf(row)).toEqual({
+      place: "inside",
+      holder: runCard,
+      holderPlace: { place: "aside" },
+    });
+    expect(minimizedOf(userDataDir, row)).toBe(false);
+    await expect.poll(() => resultOf(voice, aside)).toBe(movedResult("cards.minimize", LAUNCH));
+  });
+
+  await test.step("going to the row again brings its automation card forward and says it was aside", async () => {
+    const go = voice.press("cards.go-to", "send this week's reach export");
+    await expect(shownCard(page, runTitle)).toBeVisible();
+    await expect.poll(() => placeOf(runCard)).toEqual({ place: "on_stack" });
+    await expect
+      .poll(() => resultOf(voice, go))
+      .toBe(movedResult("cards.go-to", runTitle, "aside"));
+    await page.screenshot({ path: test.info().outputPath("after-call-row-forward.png") });
   });
 });

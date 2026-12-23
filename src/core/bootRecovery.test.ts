@@ -87,9 +87,9 @@ function boot(options: { enteredSafeMode: boolean }) {
 }
 
 describe("recoverAtBoot", () => {
-  it("says safe mode, holds lanes whose copies were cut off, tells the job ends the last run left, then hears cut-offs before the sweeps", () => {
+  it("says safe mode, holds lanes whose copies were cut off, tells the job ends the last run left, then hears cut-offs before the sweeps", async () => {
     const { happened, run } = boot({ enteredSafeMode: true });
-    run();
+    await run();
     // A crewmate's job end must be on its lane before the inbox sweep delivers it. A steer's
     // copies the last run cut off hold its lane before either can serve it (INF-8095).
     expect(happened).toEqual([
@@ -105,9 +105,9 @@ describe("recoverAtBoot", () => {
     ]);
   });
 
-  it("says nothing of safe mode on a launch that did not enter it", () => {
+  it("says nothing of safe mode on a launch that did not enter it", async () => {
     const { events, happened, run } = boot({ enteredSafeMode: false });
-    run();
+    await run();
     expect(events).toEqual([]);
     expect(happened).toEqual([
       "cut-off copies",
@@ -121,12 +121,12 @@ describe("recoverAtBoot", () => {
     ]);
   });
 
-  it("hands wakes parked on the retired supervision lane to the first mate", () => {
+  it("hands wakes parked on the retired supervision lane to the first mate", async () => {
     const { inbox, run } = boot({ enteredSafeMode: false });
     const first = inbox.enqueue(SUPERVISION_RECIPIENT, "a crewmate reported");
     const second = inbox.enqueue(SUPERVISION_RECIPIENT, "a check finished");
     const own = inbox.enqueue(FIRSTMATE_RECIPIENT, "the captain asked");
-    run();
+    await run();
     expect(inbox.allFor(SUPERVISION_RECIPIENT)).toEqual([]);
     expect(
       inbox
@@ -134,5 +134,20 @@ describe("recoverAtBoot", () => {
         .map((row) => row.id)
         .sort((a, b) => a - b),
     ).toEqual([first, second, own].sort((a, b) => a - b));
+  });
+
+  // INF-15995: with the idle sweep in it, the start's one stretch of the main
+  // thread came near the freeze line on a slow processor. The freeze recorder's
+  // beat is a timer set before recovery, due later than one recovery sets but
+  // overdue once the rest of the start has run, which is when its turn comes.
+  it("runs the idle sweep after a beat that came due while the start ran", async () => {
+    const { happened, run } = boot({ enteredSafeMode: false });
+    setTimeout(() => happened.push("beat"), 10);
+    const recovered = run();
+    expect(happened.at(-1)).toBe("inbox sweep at 5000");
+    const startEnds = performance.now() + 15;
+    while (performance.now() < startEnds);
+    await recovered;
+    expect(happened.slice(-2)).toEqual(["beat", "idle sweep at 5000"]);
   });
 });

@@ -6,6 +6,7 @@ import {
 } from "@shared/folderRefresh";
 import { forgePlace } from "@shared/forge";
 import { englishOf, type Said, type SaidPart, said, saidMark } from "@shared/i18n/said";
+import { autonomyDirectionOf, type StartDirection } from "@shared/taskPolicies";
 import type { TaskRecord } from "../storage/taskRecords";
 import type { RepoRegistry } from "../workspace/repoRegistry";
 import { escapeCardText } from "./cardText";
@@ -241,8 +242,16 @@ export function mergedWords(at: string, onItsOwn: boolean): string {
 export function pendingMergeLine(
   source: keyof typeof MERGE_SETTING_WORDS,
   direction?: { id: string; words: string },
+  start?: Pick<StartDirection, "id" | "item">,
 ): string {
-  return `${MERGE_LINE_OPEN}${saidMark(said("mergesOnItsOwn"), "strong")} · ${saidMark(said("mergesNext"))}<br>${saidMark(direction ? said("mergeDirectionSource", { id: `d:${direction.id}`, words: direction.words }) : MERGE_SETTING_SAID[source], "span", 'class="inf-muted"')}</p>`;
+  return `${MERGE_LINE_OPEN}${saidMark(said("mergesOnItsOwn"), "strong")} · ${saidMark(said("mergesNext"))}<br>${saidMark(direction ? said("mergeDirectionSource", { id: `d:${direction.id}`, words: direction.words }) : start ? startSetSaid(start) : MERGE_SETTING_SAID[source], "span", 'class="inf-muted"')}</p>`;
+}
+
+/** The direction and item a task's merging by itself was set from as it started (INF-15301). */
+function startSetSaid(start: Pick<StartDirection, "id" | "item">) {
+  return start.item
+    ? said("mergeStartSetItem", { id: `d:${start.id}`, item: start.item })
+    : said("mergeStartSet", { id: `d:${start.id}` });
 }
 
 /** The line after the merge; `change` is the pull request as the card names it ("PR #476"). */
@@ -254,6 +263,8 @@ export function mergedLine(input: {
   /** The merge kept the task open (INF-2533): the line says it continues. */
   continues?: boolean;
   direction?: { id: string; words: string };
+  /** The direction a task's merging by itself was set from at start, named when no direction approved it. */
+  start?: Pick<StartDirection, "id" | "item">;
 }): string {
   const at = { time: input.at };
   const change = input.change
@@ -265,7 +276,22 @@ export function mergedLine(input: {
     : "";
   const continues = input.continues ? `<br>${saidMark(said("mergeContinues"))}` : "";
   const lead = said(input.onItsOwn ? "mergedOnItsOwnAt" : "mergedAt", { at });
-  return `${MERGE_LINE_OPEN}${saidMark(lead, "strong")}${change}${input.direction ? `<br>${saidMark(said("mergeDirectionSource", { id: `d:${input.direction.id}`, words: input.direction.words }))}` : ""}${continues}${firstMateSaid(input.sentence)}</p>`;
+  return `${MERGE_LINE_OPEN}${saidMark(lead, "strong")}${change}${input.direction ? `<br>${saidMark(said("mergeDirectionSource", { id: `d:${input.direction.id}`, words: input.direction.words }))}` : input.start ? `<br>${saidMark(startSetSaid(input.start))}` : ""}${continues}${firstMateSaid(input.sentence)}</p>`;
+}
+
+/**
+ * What a merge on its own names: the direction that approved it, else the
+ * direction its merging by itself was set from as the task started.
+ */
+export function mergedSource(
+  record: TaskRecord,
+  head: string | undefined,
+  cardId?: string,
+): { direction?: { id: string; words: string }; start?: StartDirection } {
+  const direction = mergedDirection(record, head, cardId);
+  if (direction) return { direction };
+  const start = autonomyDirectionOf(record);
+  return start ? { start } : {};
 }
 
 export function mergedDirection(record: TaskRecord, head: string | undefined, cardId?: string) {
@@ -301,7 +327,7 @@ export function receiptMergedLine(
   return mergedLine({
     at: receipt.at,
     ...(receipt.by !== "captain" && close?.actor !== "captain"
-      ? { direction: mergedDirection(record, receipt.head, cardId) }
+      ? mergedSource(record, receipt.head, cardId)
       : {}),
     onItsOwn: receipt.by !== "captain" && close?.actor !== "captain",
     ...(label ? { change: { label, ...(delivery?.prUrl ? { url: delivery.prUrl } : {}) } } : {}),
@@ -314,7 +340,10 @@ export function hasMergeLine(body: string): boolean {
   return MERGE_LINE.test(body);
 }
 
-/** A contribution's read-only status, using the existing story-note status line. */
+/**
+ * A contribution's read-only status, using the existing story-note status line, and how many
+ * of its own commits credit nobody when any do (`contributionCredit`).
+ */
 export function contributionStatusLine(record: TaskRecord): string {
   const state =
     record.delivery?.ci === "merged" || record.closedReason === "merged"
@@ -332,7 +361,11 @@ export function contributionStatusLine(record: TaskRecord): string {
     url && /^https:\/\//.test(url) && change !== undefined
       ? ` · <a class="inf-mono" href="${escapeCardText(url)}">${escapeCardText(changeName(record, change))}</a>`
       : "";
-  return `${MERGE_LINE_OPEN}<strong>${words}</strong>${link}</p>`;
+  const uncredited = record.delivery?.contributionCredit?.uncredited ?? 0;
+  const credit = uncredited
+    ? `<br>${saidMark(said("cardContributionUncredited", { count: uncredited }))}`
+    : "";
+  return `${MERGE_LINE_OPEN}<strong>${words}</strong>${link}${credit}</p>`;
 }
 
 export function withMergeLine(body: string, line: string): string {

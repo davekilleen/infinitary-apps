@@ -1,8 +1,9 @@
 /**
  * The host's own work in a project's folder as `InPlaceWork` files it
- * (docs/task-record.md): a merge that leaves the folder behind, a folder that
- * is missing or behind, a discard that leaves its pull request open, and work
- * the first mate declares in the folder.
+ * (docs/task-record.md): a merge that leaves the folder behind, a project
+ * kept only on this computer, a folder that is missing or behind, a discard
+ * that leaves its pull request open, and work the first mate declares in the
+ * folder.
  * Each case drives a real CrewSupervisor through the crew harness
  * (tests/helpers/crewHarness.ts) and reads what it answers, the cards and the record.
  * The cases drive real git.
@@ -23,6 +24,7 @@ import {
   setup,
   tick,
 } from "../../../tests/helpers/crewHarness";
+import { gitRepo } from "../../../tests/helpers/crewHarnessGit";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { seedDelivery } from "../../../tests/helpers/taskDelivery";
 import { type Forge, ForgeError, type ForgePull } from "../forge";
@@ -372,6 +374,173 @@ describe("a merge that leaves the project's folder behind (INF-549, real git)", 
       await h.supervisor.disposeAll();
     },
   );
+});
+
+/**
+ * Outside issues #1854 and #1978: a project kept only on this computer, with
+ * no remote on purpose, whose task the first mate closed as merged naming the
+ * commit already on the folder's main. The merge's folder refresh refused it
+ * for having no origin and filed a repair that asked for origin's HEAD and
+ * never closed. Expected, in the reporters' words as the intake read them: no
+ * repair when the clean local branch already holds the commit, and any such
+ * repair closing once it can see that.
+ */
+describe("a project kept only on this computer (#1854, #1978, real git)", {
+  timeout: 60_000,
+}, () => {
+  beforeEach(() => {
+    vi.useRealTimers();
+  });
+  const REAL_GIT_WAIT = { timeout: 20_000, interval: 25 };
+  const run = (dir: string, ...args: string[]) =>
+    git(dir, ["-c", "user.name=T", "-c", "user.email=t@l", ...args]);
+
+  /** A project adopted from a folder with no remote, so it has no address. */
+  async function localOnly() {
+    const crewmate = fakeCrewmate();
+    const h = setup(crewmate, { realWorkspace: true });
+    const project = gitRepo("notes");
+    const { repo } = await h.repos.setup({ kind: "adopt", path: project.dir, name: "notes" });
+    const repairs = () =>
+      h.tasks.list().filter((row) => row.repoId === repo.id && isFolderRepair(row.shape?.in_place));
+    return { ...h, crewmate, repo, folder: project.dir, repairs };
+  }
+
+  it("the first mate's merged close naming the commit on the folder's main leaves the folder as it is and files no repair", async () => {
+    const h = await localOnly();
+    expect(h.repo).toMatchObject({ origin: null, delivery: "local-only" });
+    const { taskId, started } = await h.supervisor.intake.commission({
+      title: "Write the first note",
+      intent: intentOf("Write the first note"),
+      repoId: h.repo.id,
+    });
+    await started;
+    await vi.waitFor(() => expect(h.crewmate.promptCalls).toHaveLength(1), REAL_GIT_WAIT);
+    const task = h.tasks.get(taskId);
+    if (!task?.worktreeDir) throw new Error("the task has no working copy");
+    writeFileSync(join(task.worktreeDir, "first.md"), "The first note.\n");
+    await run(task.worktreeDir, "add", "-A");
+    await run(task.worktreeDir, "commit", "-q", "-m", "feat: write the first note");
+    const head = await git(task.worktreeDir, ["rev-parse", "HEAD"]);
+    h.crewmate.emit({ type: "assistant_delta", taskId, text: "Wrote first.md; it is committed." });
+    h.crewmate.emit({ type: "turn_end", taskId });
+    h.crewmate.finishPrompt();
+    await vi.waitFor(() => expect(h.tasks.get(taskId)?.activity).toBe("idle"), REAL_GIT_WAIT);
+    // The work reaches the folder's main outside the app's own land.
+    await run(h.folder, "merge", "-q", "--ff-only", task.branch);
+
+    const closed = await h.supervisor.settling.done.close(taskId, {
+      why: "merged",
+      deliveredIn: head,
+    });
+
+    expect(closed.ok).toBe(true);
+    expect(closed.text).not.toContain("folder was not brought up to date");
+    expect(h.tasks.get(taskId)).toMatchObject({ status: "done", closedReason: "merged" });
+    expect(h.tasks.timeline(taskId).filter((event) => event.data?.folderRefresh)).toEqual([]);
+    expect(h.repairs()).toEqual([]);
+    expect(await git(h.folder, ["remote"])).toBe("");
+    expect(await git(h.folder, ["rev-parse", "main"])).toBe(head);
+    await h.supervisor.disposeAll();
+  });
+
+  it("a repair an earlier version filed for it asks for no remote, and closes once the folder is clean on its branch at or past the merged version", async () => {
+    const h = await localOnly();
+    await run(h.folder, "commit", "--allow-empty", "-m", "feat: the merged change");
+    const merged = await git(h.folder, ["rev-parse", "HEAD"]);
+    seedTask(h.tasks, {
+      id: "merged1",
+      title: "Write the first note",
+      status: "completed",
+      repoId: h.repo.id,
+    });
+    const mergedTask = h.tasks.get("merged1");
+    if (!mergedTask) throw new Error("the merged task was not seeded");
+    // What a merged close filed before it skipped a project with no address.
+    h.supervisor.inPlaceWork.fileFolderRepair(mergedTask, {
+      refreshed: false,
+      cause: "no-origin",
+      reach: merged,
+    });
+    const [repair] = h.repairs();
+    if (!repair) throw new Error("no repair task was filed");
+
+    await vi.waitFor(() => expect(h.crewmate.promptCalls).toHaveLength(1), REAL_GIT_WAIT);
+    const brief = h.crewmate.promptCalls[0] ?? "";
+    expect(brief).toContain("Where the project lives: nowhere; it is kept only on this computer");
+    expect(brief).toContain("Add no remote: a project kept only on this computer needs none.");
+    expect(brief).not.toContain("origin's HEAD");
+    expect(brief).not.toContain("set-head");
+    h.crewmate.finishPrompt();
+    await vi.waitFor(() => expect(h.tasks.get(repair.id)?.activity).toBe("idle"), REAL_GIT_WAIT);
+
+    writeFileSync(join(h.folder, "draft.md"), "the captain's draft\n");
+    await h.supervisor.inPlaceWork.closeCurrentFolders();
+    expect(h.tasks.get(repair.id)?.status).toBe("active");
+
+    rmSync(join(h.folder, "draft.md"));
+    await h.supervisor.inPlaceWork.closeCurrentFolders();
+    expect(h.tasks.get(repair.id)).toMatchObject({ status: "done", closedReason: "finished" });
+    expect(h.tasks.timeline(repair.id)).toContainEqual(
+      expect.objectContaining({ text: folderUpToDateLine("main", merged), feed: true }),
+    );
+    expect(await git(h.folder, ["remote"])).toBe("");
+    await h.supervisor.disposeAll();
+  });
+
+  // INF-15361: the repair a missing folder files compared the folder, once
+  // back, with origin's branch, which such a folder never has, so it stayed
+  // open, and its brief and closing line spoke of where the project lives.
+  it("a repair for its missing folder asks for no clone or remote, and closes once the folder is back clean on its branch", async () => {
+    const h = await localOnly();
+    seedTask(h.tasks, {
+      id: "second01",
+      title: "Write the second note",
+      status: "queued",
+      repoId: h.repo.id,
+    });
+    // The folder sits on a drive that is not connected.
+    const away = join(scratchDir("infinitary-unplugged-"), "notes");
+    renameSync(h.folder, away);
+
+    await h.supervisor.starts.dispatchQueuedTask("second01");
+    const [repair] = h.repairs();
+    if (!repair) throw new Error("no repair task was filed");
+    expect(repair.shape?.in_place).toMatchObject({ cause: "missing", noticed: "start" });
+
+    await vi.waitFor(() => expect(h.crewmate.promptCalls).toHaveLength(1), REAL_GIT_WAIT);
+    const brief = h.crewmate.promptCalls[0] ?? "";
+    expect(brief).toContain(`Goal: bring back the folder of notes at ${h.folder}`);
+    expect(brief).toContain(
+      `This project is kept only on this computer, so there is nothing to clone it from: never create, initialize or clone a folder at ${h.folder}, and add no remote.`,
+    );
+    expect(brief).not.toContain("where the project lives, as last read");
+    expect(brief).not.toContain("level with");
+    expect(brief).not.toContain("clone it again");
+    h.crewmate.finishPrompt();
+    await vi.waitFor(() => expect(h.tasks.get(repair.id)?.activity).toBe("idle"), REAL_GIT_WAIT);
+
+    await h.supervisor.inPlaceWork.closeCurrentFolders();
+    expect(h.tasks.get(repair.id)?.status).toBe("active");
+
+    // The drive is connected again, with a stray edit in the folder.
+    writeFileSync(join(away, "draft.md"), "the captain's draft\n");
+    renameSync(away, h.folder);
+    await h.supervisor.inPlaceWork.closeCurrentFolders();
+    expect(h.tasks.get(repair.id)?.status).toBe("active");
+
+    rmSync(join(h.folder, "draft.md"));
+    await h.supervisor.inPlaceWork.closeCurrentFolders();
+    expect(h.tasks.get(repair.id)).toMatchObject({ status: "done", closedReason: "finished" });
+    expect(h.tasks.timeline(repair.id)).toContainEqual(
+      expect.objectContaining({
+        text: "The project's folder is back: on main, with no uncommitted edits.",
+        feed: true,
+      }),
+    );
+    expect(await git(h.folder, ["remote"])).toBe("");
+    await h.supervisor.disposeAll();
+  });
 });
 
 /**

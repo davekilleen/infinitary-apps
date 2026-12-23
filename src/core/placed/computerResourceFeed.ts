@@ -263,7 +263,7 @@ export class ComputerResourceFeed {
  * order waits, or ended runs on any line, this computer's included, that the
  * home has not kept. A task that only waits on the captain, a
  * review or a check keeps nothing going, since each round starts the
- * sampler's programs, such as `ps` and `vm_stat` on a Mac, every two seconds.
+ * sampler's programs, such as `ps`, every two seconds.
  * A turn's start and end are task writes, so `onWork` hears both.
  */
 export function crewAtWork(

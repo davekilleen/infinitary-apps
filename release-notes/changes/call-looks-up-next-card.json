@@ -1,0 +1,16 @@
+{
+  "entries": [
+    {
+      "id": "call-looks-up-next-card",
+      "kind": "fix",
+      "area": "firstmate",
+      "title": "On a call, asking for the next card looks it up",
+      "body": "On a call with GPT-Live, asking for another card, such as \"Show me the next important card\", could get the card already on your screen described as the next one, with nothing looked up. Now the voice looks up the card you ask for.",
+      "noPicture": "The change is in what the voice says and does on a call; nothing on screen looks different.",
+      "provenance": {
+        "origin": "change"
+      }
+    }
+  ],
+  "exclusions": []
+}

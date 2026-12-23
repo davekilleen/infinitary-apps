@@ -8,6 +8,7 @@ import { cardMerges, taskMovesOf } from "@shared/taskMoves";
 import {
   BOARD_RECENT_MS,
   type CrewStop,
+  type CrewStopView,
   type ProjectView,
   type StartNotice,
   type TaskPlace,
@@ -17,7 +18,7 @@ import { goesIntoOwnBranch } from "@shared/workingBranch";
 import type { WorkPosture } from "@shared/workPosture";
 import { withoutReaderMarksIn } from "../orchestrator/readerData";
 import type { ProjectRecord } from "../storage/projectStore";
-import type { TaskLink } from "../storage/taskLinkStore";
+import type { ClosedBlocker, TaskLink } from "../storage/taskLinkStore";
 import type { PartCounts, TaskRecord } from "../storage/taskRecords";
 import { outcomeHeadline } from "./boardRecords";
 import { boardDeliveryOf } from "./deliveryView";
@@ -46,19 +47,22 @@ export type LiveFacts = {
   posture: WorkPosture | undefined;
   place: TaskPlace | undefined;
   computerMove:
-    | Pick<TaskView, "movable" | "computerMove" | "modelSwitch" | "modelSwitchable">
+    | Pick<
+        TaskView,
+        "movable" | "computerMove" | "modelSwitch" | "modelSwitchable" | "effortSwitch"
+      >
     | undefined;
   startAttempt: { phase: "preparing" | "checking"; since: number } | undefined;
 };
 
 export type Graph = {
   byId: Map<string, TaskRecord>;
-  /** Each row's children among `byId`, in the rows' order: the parts a start wait reads. */
-  parts: Map<string, TaskRecord[]>;
+  /** A start wait reads its parts’ dates, including an off-board blocker that is also a part. */
+  parts: Map<string, (TaskRecord | ClosedBlocker)[]>;
   links: TaskLink[];
   /** Row-local edges: wait dates and queue waits never walk the whole board. */
   linksInto: Map<string, TaskLink[]>;
-  blockersOf: Map<string, TaskRecord[]>;
+  blockersOf: Map<string, (TaskRecord | ClosedBlocker)[]>;
   blockingOf: Map<string, TaskRecord[]>;
   children: Map<string, PartCounts>;
   filedFrom: Map<string, TaskLink>;
@@ -140,23 +144,25 @@ export function graphOf(
   replacedBy: Map<string, string>,
   childCounts: Map<string, PartCounts> | undefined,
   cards: readonly Card[],
+  closed?: ReadonlyMap<string, ClosedBlocker>,
 ): Graph {
   // The graph owns these current records, including the other tasks a posture reads.
   options.tasks.readProjection(() => undefined, all);
   const byId = new Map(all.map((record) => [record.id, record]));
-  // Each row's children among these rows, in their order: the parts a
-  // start wait reads, found once rather than by a walk of every row per view.
-  const parts = new Map<string, TaskRecord[]>();
+  // Index parts once rather than walking the whole board for each start wait.
+  const parts: Graph["parts"] = new Map();
+  if (closed)
+    for (const record of closed.values()) if (record.parentId) push(parts, record.parentId, record);
   for (const record of all) if (record.parentId) push(parts, record.parentId, record);
   const linksInto = new Map<string, TaskLink[]>();
-  const blockersOf = new Map<string, TaskRecord[]>();
+  const blockersOf: Graph["blockersOf"] = new Map();
   const blockingOf = new Map<string, TaskRecord[]>();
   for (const link of links) {
     const incoming = linksInto.get(link.toId);
     if (incoming) incoming.push(link);
     else linksInto.set(link.toId, [link]);
     if (link.type !== "blocks") continue;
-    const from = byId.get(link.fromId);
+    const from = byId.get(link.fromId) ?? closed?.get(link.fromId);
     const to = byId.get(link.toId);
     if (!from || !to) continue;
     push(blockersOf, link.toId, from);
@@ -599,14 +605,16 @@ function filingMarks(
   };
 }
 
-function push(map: Map<string, TaskRecord[]>, key: string, value: TaskRecord): void {
+function push<T>(map: Map<string, T[]>, key: string, value: T): void {
   const list = map.get(key);
   if (list) list.push(value);
   else map.set(key, [value]);
 }
 
-function backlogStopOf(stop: CrewStop | undefined): { backlogStop?: CrewStop } {
-  return stop ? { backlogStop: stop } : {};
+function backlogStopOf(stop: CrewStop | undefined): { backlogStop?: CrewStopView } {
+  if (!stop) return {};
+  const { owner: _owner, ...view } = stop;
+  return { backlogStop: view };
 }
 
 function startMarksOf(

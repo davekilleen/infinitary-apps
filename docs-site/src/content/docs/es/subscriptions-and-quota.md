@@ -1,13 +1,13 @@
 ---
 source:
   start:
-    "d12644a3b9a4eb38"
+    "5ffdeffef38e862c"
   "#add-a-subscription":
     "94df10e72b4de4bf"
   "#name-your-accounts":
-    "3efac4dd913976b8"
+    "891f52ee74c926b6"
   "#more-than-one-claude-subscription":
-    "038426480d37ea99"
+    "128b403c969dd821"
   "#your-google-ai-plan-through-antigravity":
     "a07c13bd659ada50"
   "#read-your-plans-allowance":
@@ -56,6 +56,8 @@ description: Cómo agregar tus suscripciones de IA, leer cuánto queda de la asi
 
 Tu primer oficial y tu tripulación trabajan a través de las suscripciones de IA que ya tienes.
 Las gestionas en Configuración, en **Inteligencia**, en la lista **Suscripciones de IA**.
+Con una computadora que ejecuta trabajo para ti, la lista muestra una computadora a la vez: elige el nombre de una computadora arriba de la lista para ver sus propias cuentas.
+Un punto tras el nombre de una computadora significa que una cuenta allí necesita que inicies sesión, o que esa computadora está fuera de alcance.
 
 ## Agregar una suscripción {#add-a-subscription}
 
@@ -91,12 +93,15 @@ Si mueves a tu primer oficial a otro proveedor desde una tarjeta de pausa, una t
 Si ninguna cuenta que el proyecto puede usar tiene cuota, el trabajo espera al restablecimiento.
 Cuando tu primer oficial ofrece en una tarjeta mover el trabajo de Claude en espera a otra cuenta, la tarjeta cuenta las tareas detenidas hasta el restablecimiento aparte de las inactivas, que se mueven con el mismo clic.
 
+Cuando desconectas una cuenta de Claude, cada tarea iniciada conserva su conversación si hay otra cuenta de Claude en ese ordenador con cuota disponible que el proyecto pueda usar.
+Si la desconexión interrumpe un turno, Infinitary lo reintenta allí automáticamente.
+
 ## Más de una suscripción de Claude {#more-than-one-claude-subscription}
 
 En la computadora donde vive tu primer oficial, agrega una cuenta de Claude por cada suscripción de Claude que tengas: cada una inicia sesión en una carpeta propia, como se explica arriba, así tu tripulación puede usarlas a la vez.
 
 Una computadora que hace trabajo para ti guarda sus cuentas de Claude de la misma manera.
-Bajo esa computadora en **Configuración → Inteligencia**, pulsa **Claude** en **Agregar cuenta**, abre el enlace, inicia sesión en Claude en tu navegador y pega en el cuadro el código que muestra Claude: va a esa computadora una sola vez.
+En la pestaña de esa computadora en **Configuración → Inteligencia**, pulsa **Claude** en **Agregar cuenta**, abre el enlace, inicia sesión en Claude en tu navegador y pega en el cuadro el código que muestra Claude: va a esa computadora una sola vez.
 Cada cuenta guarda su inicio de sesión en una carpeta propia ahí, así el inicio de sesión de Claude que usa una terminal ahí se queda como está.
 Para agregar otra suscripción de Claude ahí, pulsa **Agregar otra cuenta de Claude** e inicia sesión de la misma manera.
 El trabajo que se ejecuta en esa computadora usa sus propias cuentas de Claude: primero la cuenta marcada con **Preferir para el trabajo de la tripulación**, luego la que tenga más asignación por gastar.

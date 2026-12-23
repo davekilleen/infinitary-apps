@@ -71,7 +71,7 @@ Your own themes and music styles are the exception: every computer shows the sam
 When you ask your first mate to change one of those settings from a computer, it reads and changes it on that computer unless you name another.
 Other Settings sections are read and changed on the computer where your first mate lives.
 A panel that changes settings, such as **Batches**, works there too: your first mate's settings change on the computer where it lives, and the look of the computer you are using changes on it.
-Settings only the computer where your first mate lives has, such as starting at login, are left out there.
+In Settings → **General**, change **Start at login** or turn **Your panels** back on after a crash, even if no window is open on that computer.
 
 To stop, open Settings → **Devices** on that computer and press **Leave**.
 To cut a computer off from the computer where your first mate lives, open its menu, the three dots on its row, and choose **Remove**.
@@ -110,7 +110,7 @@ Turn it off, and the tasks already there finish there, no new task starts there,
 Turning a switch off asks first, and turning off the last of **Can control your first mate**, **Can take work** and **Can run your first mate** (below) asks to remove the computer instead.
 A switch a computer cannot use stays off and says why: a phone only controls, for one.
 
-On the computer where your first mate lives, a computer that runs work has two more switches:
+In any window that controls your first mate, a computer that runs work has two more switches:
 
 - **Can run your first mate**: it keeps a live copy of your first mate, so it can [take over](#take-over).
 - **Runs your first mate**: your first mate runs there.
@@ -137,7 +137,7 @@ You can also ask your first mate for a computer that only takes work; its card o
 
 Any computer you add can run a project's work, with no window open there.
 It signs in to its own subscriptions, and a task that runs there uses only those.
-Sign it in to a subscription in Settings → **Intelligence**, where each computer's sign-ins are listed under its name.
+Sign it in to a subscription in Settings → **Intelligence**, where each computer's sign-ins are on a tab named after it.
 Then give it a project.
 
 In Settings → **Projects**, open a project and set **Runs on**: **Automatic**, **This computer**, which is the computer where your first mate lives, or one of **Your computers**.
@@ -208,6 +208,8 @@ Each copy adds one line to the task's Activity, naming the file and the computer
 
 ## Move your first mate
 
+You can move your first mate, keep a copy or choose between two first mates without opening a window on the computer where your first mate lives.
+You can move it to the computer you’re using if it runs work. Your window follows your first mate after the move.
 Turn on **Runs your first mate** on the row of a computer that runs work to move your first mate there.
 A list first shows anything that stands in the way, and only **Move now** starts the move.
 The list also checks that your other devices could reach your first mate there: that computer listens a moment at each address it would give them, and the computer where your first mate lives dials there.
@@ -218,12 +220,11 @@ If the new computer answers there, your devices try that address first after the
 On a Mac where macOS has not let Infinitary use your local network, the list says so and names where to allow it: System Settings › Privacy & Security › Local Network.
 Your other computers, windows and phones that are connected dial there too, each through its own built-in Tailscale when it is on, and the list names those that reached it; one that could not is named with each address it tried, as a warning, and **Move now** still goes, since you may reach your first mate another way after the move.
 The list also offers **Start the first mate when Mac mini signs in**, with that computer's own name, and it is on unless you clear it.
-When your first mate arrives, Activity says whether it starts at sign-in there; change it later with **Start at login** in Settings → **General** on that computer.
+When your first mate arrives, Activity says whether it starts at sign-in there; change it later with **Start at login** in Settings → **General** in any window that controls your first mate.
 Once it runs there, that computer can control and run your first mate.
 The computer it left keeps taking work, and keeps **Can control your first mate** and **Can run your first mate** on, unless you turned one of them off to start the move.
 It keeps the subscriptions and other sign-ins your first mate had there, so it takes work without asking you to sign in again.
-The exception is a GitHub, GitLab or Bitbucket sign-in your first mate kept in Secrets: that computer asks you to sign in to it again.
-Your [Secrets](/secrets/#when-your-first-mate-moves) go along once you confirm on the computer it leaves, and you sign in again there only to the subscriptions it lacks.
+To bring your [Secrets](/secrets/#when-your-first-mate-moves), confirm on the computer your first mate leaves or on the approving Mac or Windows PC you’re using. On the new computer, sign in only to the subscriptions it lacks.
 What that computer already ran for you becomes your first mate's own: its subscriptions, its other sign-ins and its tasks, so it stays one computer in your list.
 If your first mate moved there on an earlier version, it does the same the first time it starts after an update, and Activity says so once; if it cannot, that computer's row in Settings → **Devices** says so, its work keeps running as before, and your first mate tries again after its next update.
 When the list says a computer lacks the disk space the move needs, **Look for space to free** under that line asks your first mate to look there; its card lists what can go, and nothing is deleted unless you pick it.
@@ -233,7 +234,7 @@ When the list says a computer lacks the disk space the move needs, **Look for sp
 A computer that runs work can keep a live copy of your first mate's record.
 If the computer where your first mate lives is then lost, or out of reach for long, that computer can [take over](#take-over).
 
-1. On the computer where your first mate lives, open Settings → **Devices** and pick the other computer.
+1. In any window that controls your first mate, open Settings → **Devices** and choose the computer that will keep the copy.
 2. Turn on **Can run your first mate** on its row.
 
 It takes one full copy, then each change your first mate saves.
@@ -287,6 +288,7 @@ Under **Stepped down**, its Settings → **Devices** lists what it saved after t
 It keeps that record set aside, and nothing opens it again.
 
 If two computers both say they run your first mate, Settings → **Devices** asks under **Two first mates**: **Keep this one**, or keep the other.
+In another window, both buttons name the computer you would keep.
 Merges, pushes and uses of a secret wait until you choose, and the one you do not keep stops running your first mate and keeps a copy of the other.
 
 ## How computers find each other

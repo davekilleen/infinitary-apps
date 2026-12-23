@@ -24,6 +24,7 @@
   "mergeHeldOther": "このカードの表示後に、別のプルリクエストがこのタスクの現在の変更になりました。カードがそれを表示すると、マージが戻ります。",
   "mergeHeldPushed": "このカードの表示後に新しいバージョンがプッシュされました。カードが新しいバージョンを表示すると、マージが戻ります。",
   "mergeHeldUnpushed": "このタスクのブランチに、プッシュされていない新しいコミットがあります。乗組員がそれをプッシュしてこのカードをもう一度表示すると、マージが戻ります。",
+  "mergeLocalConflict": "マージできません。{branch} の新しい作業と競合しています（{files}）。担当の乗組員が変更を最新の状態に更新しています。",
   "mergeReadingAllLow": "指示は、すべてのリスクが低のときだけ変更をマージします。",
   "mergeReadingAskAnyHigh": "指示により、高のリスクがある変更はあなたが判断します。",
   "mergeReadingAskHigh": "指示により、{dimension} が高の変更はあなたが判断します。",
@@ -55,5 +56,10 @@
   "mergeSentForReviewUnnamed": "{place} で {change} をレビューに送りました。",
   "mergeSetByFirstMate": "このタスクのために一等航海士が設定しました。",
   "mergeSetInProject": "このプロジェクトの設定で決まっています。",
+  "mergeStartHoldChanged": "このタスクの開始後に指示 {id} が変更または廃止されたため、このマージはあなたに確認します。",
+  "mergeStartHoldRisk": "この変更のリスク評価が指示 {id} のリスク条件を満たさないため、このマージはあなたに確認します。",
+  "mergeStartHoldUnread": "判断モデルが指示 {id} のリスク評価を明確に読み取れていないため、このマージはあなたに確認します。",
+  "mergeStartSet": "このタスクの開始時に、指示 {id} に基づいて一等航海士が設定しました。",
+  "mergeStartSetItem": "このタスクの開始時に、指示 {id} の項目 {item} に基づいて一等航海士が設定しました。",
   "mergeWaitsForReview": "このマージは、レビューへのあなたの回答を待っています："
 }

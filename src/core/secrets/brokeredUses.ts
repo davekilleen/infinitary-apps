@@ -62,6 +62,8 @@ export class BrokeredUses {
       readAccess: ReadAccess;
       current: () => Promise<boolean>;
       authorizationCurrent: (materialEpoch: number, authorityRevision: number) => boolean;
+      /** Whether Always allowed applies now (`ProtectedSecretsOptions.standing`). */
+      standing: () => boolean;
     },
   ) {}
 
@@ -144,7 +146,7 @@ export class BrokeredUses {
           : undefined;
     const evaluation: Evaluation = consent
       ? { effect: "allow", matched: [] }
-      : ready.authority.evaluate(refs, operation);
+      : ready.authority.evaluate(refs, operation, this.host.standing());
     const versions = entries.map(({ ref, version, revision }) => ({ ref, version, revision }));
     const key = sha256(
       canonical({
@@ -189,6 +191,7 @@ export class BrokeredUses {
         reason: input.reason,
         rule: evaluation.effect,
         ...(consent === "given" ? { given: true as const } : {}),
+        ...(!consent && evaluation.allowedBy === "setting" ? { bySetting: true as const } : {}),
       });
       if (consent !== "given" && (evaluation.effect === "allow" || permission))
         await ready.journal.append({

@@ -151,7 +151,8 @@ export const STARTER_SLOTS: StarterMap = {
     // The id Claude's own client serves Fable under, which is what the model
     // probe checks CLAUDE_MODELS against (docs/claude-model-probe.md):
     // Fable 5.2 is served by Claude Code 2.1.321; existing placements
-    // stay as the person chose them when the new starter arrives.
+    // stay as the person chose them when the new starter arrives. Opus 5.5
+    // and Sonnet 5.5 are in HELD_BACK below.
     "claude-fable-5-2": ["premium"],
     "claude-opus-5-5": ["high"],
     "claude-sonnet-5-5": ["medium"],
@@ -257,7 +258,14 @@ export const TRACKED_FAMILIES: Readonly<
  * generation (docs/model-lists.md); an entry here is how a person answers
  * that failure without moving the default. Keyed provider, then starter id.
  */
+// i18n-exempt: text that is not shown - only the catalog checks and their tests read these reasons
 export const HELD_BACK: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  "anthropic-claude": {
+    "claude-opus-5-5":
+      "Claude Code 2.1.356 serves claude-opus-5-6, but moving the high starter to it is a captain call, not part of a catalog update, and the served starter list still names claude-opus-5-5",
+    "claude-sonnet-5-5":
+      "Claude Code 2.1.356 serves claude-sonnet-5-6, but moving the medium starter to it is a captain call, not part of a catalog update, and the served starter list still names claude-sonnet-5-5",
+  },
   "openai-codex": {
     "gpt-6.1-sol":
       "Pi 1.10.0 bundles gpt-6.2-sol, but moving the high starter to it is a captain call, not part of a Pi update",
@@ -267,6 +275,10 @@ export const HELD_BACK: Readonly<Record<string, Readonly<Record<string, string>>
   "github-copilot": {
     "claude-fable-5.1":
       "Pi 1.10.0 bundles claude-fable-5.2 for Copilot, but moving the premium starter to it is a captain call, not part of a Pi update",
+    "claude-opus-5.5":
+      "pi.dev's overlay serves claude-opus-5.6 for Copilot, but moving the high starter to it is a captain call, not part of a catalog update",
+    "claude-sonnet-5.5":
+      "pi.dev's overlay serves claude-sonnet-5.6 for Copilot, but moving the medium starter to it is a captain call, not part of a catalog update",
   },
 };
 

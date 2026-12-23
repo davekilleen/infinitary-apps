@@ -241,7 +241,9 @@ export class CardFrame {
         mode: state.mode,
         queued: state.queued,
         ...(state.current ? { current: state.current } : {}),
-        ...(state.clear ? { focus: true, clear: true } : {}),
+        // Clear alone, as the app's annotation bridge sends it: `focus` would pull the caret into
+        // the card while the note box keeps it through a post.
+        ...(state.clear ? { clear: true } : {}),
       });
   }
 

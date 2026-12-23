@@ -17,6 +17,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import com.getinfinitary.kit.PhoneCallAudio
+import com.getinfinitary.kit.PhoneCallOutput
 import com.getinfinitary.kit.PhoneContract
 import com.getinfinitary.kit.PhoneError
 import com.getinfinitary.kit.PhoneSpeechGate
@@ -41,8 +42,8 @@ class PhoneCallSound(context: Context, private val ask: suspend () -> Boolean) :
 
     override suspend fun allowed(): Boolean = ask()
 
-    override suspend fun start(hear: (FloatArray) -> Unit, lost: () -> Unit) {
-        val sound = OpenSound(manager, main, hear, lost)
+    override suspend fun start(hear: (FloatArray) -> Unit, lost: () -> Unit, played: (PhoneCallOutput) -> Unit) {
+        val sound = OpenSound(manager, main, hear, lost, played)
         try { withContext(opener) { sound.open() } } catch (error: Throwable) {
             // A cancelled wait too: the microphone may have opened by then.
             opener.executor.execute(sound::close)
@@ -76,7 +77,13 @@ class PhoneCallSound(context: Context, private val ask: suspend () -> Boolean) :
     }
 }
 
-private class OpenSound(private val manager: AudioManager, private val main: Handler, private val hear: (FloatArray) -> Unit, private val lost: () -> Unit) {
+private class OpenSound(
+    private val manager: AudioManager,
+    private val main: Handler,
+    private val hear: (FloatArray) -> Unit,
+    private val lost: () -> Unit,
+    private val played: (PhoneCallOutput) -> Unit,
+) {
     @Volatile var level = 0.0; private set
     @Volatile private var over = false
     private val queue = LinkedBlockingQueue<ByteArray>()
@@ -193,22 +200,40 @@ private class OpenSound(private val manager: AudioManager, private val main: Han
         }
     }
 
-    /** The captain's headset while one is connected, else the loudspeaker: a call with the first mate is held at arm's length. */
+    /**
+     * The captain's headset while one is connected, else the loudspeaker: a call with the first mate is held at arm's length.
+     * Says where the voice plays then, on the main thread.
+     */
     private fun route() {
         if (over) return
-        if (Build.VERSION.SDK_INT >= 31) {
+        val type = if (Build.VERSION.SDK_INT >= 31) {
             val found = manager.availableCommunicationDevices
             val device = HEADSETS.firstNotNullOfOrNull { type -> found.firstOrNull { it.type == type } }
                 ?: found.firstOrNull { it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER } ?: return
             if (manager.communicationDevice?.id != device.id) manager.setCommunicationDevice(device)
+            // The phone may refuse the device it was given, so the one it holds is what plays.
+            manager.communicationDevice?.type ?: device.type
         } else {
-            val headset = manager.getDevices(AudioManager.GET_DEVICES_OUTPUTS).any { it.type in HEADSETS }
-            @Suppress("DEPRECATION") run { manager.isSpeakerphoneOn = !headset }
+            val headset = manager.getDevices(AudioManager.GET_DEVICES_OUTPUTS).firstOrNull { it.type in HEADSETS }
+            @Suppress("DEPRECATION") run { manager.isSpeakerphoneOn = headset == null }
+            headset?.type ?: AudioDeviceInfo.TYPE_BUILTIN_SPEAKER
         }
+        val output = outputOf(type)
+        main.post { if (!over) played(output) }
     }
 
     private companion object {
         const val STEP_MS = 20L
+        /** The kind of output a device is, never its name. */
+        fun outputOf(type: Int) = when (type) {
+            AudioDeviceInfo.TYPE_BUILTIN_SPEAKER -> PhoneCallOutput.Loudspeaker
+            AudioDeviceInfo.TYPE_BUILTIN_EARPIECE -> PhoneCallOutput.Earpiece
+            AudioDeviceInfo.TYPE_WIRED_HEADSET, AudioDeviceInfo.TYPE_WIRED_HEADPHONES, AudioDeviceInfo.TYPE_USB_HEADSET,
+            AudioDeviceInfo.TYPE_USB_DEVICE -> PhoneCallOutput.Wired
+            AudioDeviceInfo.TYPE_BLE_HEADSET, AudioDeviceInfo.TYPE_HEARING_AID, AudioDeviceInfo.TYPE_BLUETOOTH_SCO,
+            AudioDeviceInfo.TYPE_BLUETOOTH_A2DP -> PhoneCallOutput.Bluetooth
+            else -> PhoneCallOutput.Other
+        }
         val HEADSETS = listOf(
             AudioDeviceInfo.TYPE_WIRED_HEADSET, AudioDeviceInfo.TYPE_WIRED_HEADPHONES, AudioDeviceInfo.TYPE_USB_HEADSET,
             AudioDeviceInfo.TYPE_BLE_HEADSET, AudioDeviceInfo.TYPE_HEARING_AID, AudioDeviceInfo.TYPE_BLUETOOTH_SCO,

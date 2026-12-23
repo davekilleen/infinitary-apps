@@ -357,21 +357,43 @@ class PanelsTabJourney : TalkJourney() {
     private fun pressPage(words: Regex) {
         var place: Rect? = null
         requireSoon("Nothing on the page says $words", 30_000) {
-            place = pageParts().firstOrNull { words.matches(it.words) && it.place.height() > 0 }?.place
+            place = partAt(words)
             place != null
         }
         repeat(6) {
-            val at = place!!
+            val at = settled(words, place!!)
             if (at.top >= 0 && at.bottom <= device.displayHeight - BOTTOM_ROOM) {
                 device.click(at.centerX(), at.centerY())
                 device.waitForIdle()
                 return
             }
             runCatching { device.findObject(By.res("panels-list").scrollable(true))?.scroll(Direction.DOWN, 0.4f) }
-            place = pageParts().firstOrNull { words.matches(it.words) && it.place.height() > 0 }?.place ?: at
+            place = partAt(words) ?: at
         }
-        device.click(place!!.centerX(), place!!.centerY())
+        val at = settled(words, place!!)
+        device.click(at.centerX(), at.centerY())
         device.waitForIdle()
+    }
+
+    private fun partAt(words: Regex): Rect? = pageParts().firstOrNull { words.matches(it.words) && it.place.height() > 0 }?.place
+
+    /**
+     * Where the part saying these words stands once the page's accessibility events have gone quiet and a second reading
+     * agrees with the one before. A page can report a part where another stood a moment ago: on the phone emulator the
+     * Batches panel's Resume read at y 211, where Pause was, half a second after the Pause tap, while Resume settles at
+     * y 247-274 under the paused sentence, so the tap landed on the sentence and the panel stayed paused (INF-16730).
+     */
+    private fun settled(words: Regex, found: Rect): Rect {
+        var before = found
+        requireSoon("$words never read the same place twice", 30_000) {
+            // A page still sending events after ten seconds has its two readings compared all the same.
+            runCatching { instrumentation.uiAutomation.waitForIdle(500, 10_000) }
+            val now = partAt(words)
+            val agreed = now == before
+            if (now != null) before = now
+            agreed
+        }
+        return before
     }
 
     companion object {

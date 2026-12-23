@@ -783,7 +783,7 @@ describe("INF-1712: a context carries what changed, and a fold reads open work b
     expect(indexRows).toHaveLength(count + 1 + 2);
     expect(indexText.length * 3).toBeLessThan(textOf(await read?.execute("o1b", {})).length);
     expect(textOf(await read?.execute("i2", { index: true, card: "card-t1-1" }))).toBe(
-      "Read one: ask, card or index.",
+      "Read one: ask, card, index or search.",
     );
 
     const whole = jsonOf(textOf(await read?.execute("o2", { ask: "ask-3" })));

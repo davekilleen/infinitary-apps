@@ -2,13 +2,17 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Card } from "@shared/cards";
 import { inLanguage } from "@shared/i18n/current";
+import * as m from "@shared/i18n/messages.generated";
+import { cardWordsMark, englishOf, said } from "@shared/i18n/said";
 import { wordedActivity } from "@shared/i18n/wordedActivity";
 import type { TaskDetail } from "@shared/tasks";
-import { TIMELINE_CONTENT_KINDS, timelineEntrySchema } from "@shared/timeline";
-import { TIMELINE_BRIEF_REVISED, timelineConversationWords } from "@shared/timelineWords";
+import { TIMELINE_CONTENT_KINDS, type TimelineEntry, timelineEntrySchema } from "@shared/timeline";
+import { TIMELINE_BRIEF_REVISED, timelineConversationSaid } from "@shared/timelineWords";
 import { describe, expect, it, vi } from "vitest";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
+import { seedDelivery } from "../../../tests/helpers/taskDelivery";
 import { CardService } from "../orchestrator/cardService";
+import { taskCardRowsWithHolds } from "../storage/cardHolds";
 import { CardStore } from "../storage/cardStore";
 import { openInMemoryDatabase } from "../storage/db";
 import { timelineEventIdentity } from "../storage/taskEventStore";
@@ -421,8 +425,8 @@ it("keeps exact raw brief, conversation and script contents beneath the captain-
     .history("plain")
     .filter((reading) => reading.entry.content.kind === "session-observation");
   expect(observed.map((reading) => reading.text)).toEqual([
-    timelineConversationWords("resume"),
-    timelineConversationWords("resume", true),
+    englishOf(timelineConversationSaid("resume")),
+    englishOf(timelineConversationSaid("resume", true)),
   ]);
   expect(observed[0]?.details).toContain(facts.model);
   expect(observed[1]?.details).toContain("gpt-6");
@@ -493,5 +497,344 @@ it("words a withdrawn card's ending in the window's language, its author's note 
   expect(exit(inLanguage("de", () => wordedActivity(record)))).toBe(
     `Vom Verfasser zurückgezogen\n\n${note}`,
   );
+  world.db.close();
+});
+
+/** A task's record as the home serves it to a window (`inf:tasks:detail`), its card rows as the home reads them. */
+function servedRecord(world: ReturnType<typeof setup>, taskId: string): TaskDetail {
+  return new TaskProtocol({
+    tasks: world.tasks,
+    repos: { get: () => undefined },
+    cards: {
+      listOpen: () => [],
+      snapshot: () => [],
+      forTask: (id, extraIds) => taskCardRowsWithHolds(world.cardStore, id, extraIds),
+    },
+    broadcastEvent: () => {},
+    emit: () => {},
+    now: world.clock,
+    coalesceMs: 0,
+    timeline: world.timeline,
+  }).detail(taskId);
+}
+
+/**
+ * Each reading of the listed kinds as the record's Activity draws it: its
+ * summary, who recorded it, and its text's opening paragraph.
+ */
+function drawn(detail: TaskDetail, kinds: readonly string[]) {
+  return (detail.timeline ?? [])
+    .filter((reading) => kinds.includes(reading.entry.content.kind))
+    .map((reading) => [reading.entry.summary, reading.actorLabel, reading.text?.split("\n\n")[0]]);
+}
+
+const CARD_LINES = [
+  "session-observation",
+  "card-offer",
+  "card-availability",
+  "card-choice",
+  "card-exit",
+];
+
+/** French typography's no-break space, inside « » and before a colon. */
+const NBSP = "\u00a0";
+
+// Intent: INF-15249's goal - a task record's Activity tab shows a card's
+// lines (its offer, waiting, closing summary and who recorded it) in the
+// window's language, while agents' timeline reads keep English. The home
+// serves each line's English with the fact beside it on the reading; the
+// window words it; the entries agents read stay English whatever the home
+// speaks.
+it("words a record's card, conversation and brief lines in the window's language while agents read English", () => {
+  const world = setup();
+  seedTask(world.tasks, {
+    id: "lines",
+    title: "Check the practice release on both computers",
+    status: "idle",
+    intent: { goal: "The practice release passes.", userWords: "check the practice release" },
+  });
+  world.tasks.turns.setSessionFile("lines", "practice-start", {
+    file: "/work/practice.jsonl",
+    computer: "Work computer",
+    device_id: "work",
+    provider: "openai-codex",
+    model: "gpt-5",
+    account_id: "work-account",
+    began: "start",
+  });
+  world.tasks.updateFields("lines", { goal: "The Mac and Linux checks pass." }, "captain");
+  const chosen = world.cards.emitCrewmateCard("lines", decision, "Practice", "GPT-6 Sol");
+  world.cards.resolve(world.cards.get(chosen) as Card, "flush", "flush");
+  const withdrawn = world.cards.emitCrewmateCard(
+    "lines",
+    { ...decision, id: "linux-next", title: "Run the Linux check next?" },
+    "Practice",
+  );
+  const note = "The Linux check settled it: the flush passes there too.";
+  world.cards.close(withdrawn, { kind: "crewmate", taskId: "lines" }, note);
+
+  // The home speaks French here; what it serves stays English.
+  const record = inLanguage("fr", () => servedRecord(world, "lines"));
+  expect(drawn(record, CARD_LINES)).toEqual([
+    ["The conversation started.", "Recorded by the app", "The conversation started."],
+    ['Card "Which fix should I keep?"', "Recorded by the crewmate", "Which fix should I keep?"],
+    [
+      '"Which fix should I keep?" waiting',
+      "Recorded by the crewmate",
+      '"Which fix should I keep?" waiting',
+    ],
+    [
+      '"Which fix should I keep?": Await the queue flush',
+      "Recorded by you",
+      '"Which fix should I keep?": Await the queue flush',
+    ],
+    ['Card "Run the Linux check next?"', "Recorded by the crewmate", "Run the Linux check next?"],
+    [
+      '"Run the Linux check next?" waiting',
+      "Recorded by the crewmate",
+      '"Run the Linux check next?" waiting',
+    ],
+    [
+      '"Run the Linux check next?": Withdrawn by its author',
+      "Recorded by the crewmate",
+      "Withdrawn by its author",
+    ],
+  ]);
+  const briefAt = (record.timeline ?? []).findIndex(
+    (reading) => reading.text === TIMELINE_BRIEF_REVISED,
+  );
+  const brief = (detail: TaskDetail) => detail.timeline?.[briefAt];
+  expect(briefAt).toBeGreaterThanOrEqual(0);
+  expect(brief(record)).toMatchObject({
+    entry: { summary: TIMELINE_BRIEF_REVISED },
+    actorLabel: "Recorded by you",
+    text: TIMELINE_BRIEF_REVISED,
+  });
+
+  // Agents read the same entries, in English, whatever the home speaks.
+  const read = inLanguage("fr", () => world.timeline.sources("lines"));
+  const lines = (entries: readonly TimelineEntry[]) =>
+    entries.filter((entry) => CARD_LINES.includes(entry.content.kind));
+  expect(lines(read.map((source) => source.entry))).toEqual(
+    lines((record.timeline ?? []).map((reading) => reading.entry)),
+  );
+
+  const french = inLanguage("fr", () => wordedActivity(record));
+  expect(drawn(french, CARD_LINES)).toEqual([
+    ["La conversation a commencé.", "Enregistré par l’app", "La conversation a commencé."],
+    [
+      `Carte «${NBSP}Which fix should I keep?${NBSP}»`,
+      "Enregistré par l’équipier",
+      "Which fix should I keep?",
+    ],
+    [
+      `«${NBSP}Which fix should I keep?${NBSP}» en attente`,
+      "Enregistré par l’équipier",
+      `«${NBSP}Which fix should I keep?${NBSP}» en attente`,
+    ],
+    [
+      `«${NBSP}Which fix should I keep?${NBSP}»${NBSP}: Await the queue flush`,
+      "Enregistré par vous",
+      `«${NBSP}Which fix should I keep?${NBSP}»${NBSP}: Await the queue flush`,
+    ],
+    [
+      `Carte «${NBSP}Run the Linux check next?${NBSP}»`,
+      "Enregistré par l’équipier",
+      "Run the Linux check next?",
+    ],
+    [
+      `«${NBSP}Run the Linux check next?${NBSP}» en attente`,
+      "Enregistré par l’équipier",
+      `«${NBSP}Run the Linux check next?${NBSP}» en attente`,
+    ],
+    [
+      `«${NBSP}Run the Linux check next?${NBSP}»${NBSP}: Retirée par son auteur`,
+      "Enregistré par l’équipier",
+      "Retirée par son auteur",
+    ],
+  ]);
+  expect(brief(french)).toMatchObject({
+    entry: { summary: "La consigne a été révisée." },
+    actorLabel: "Enregistré par vous",
+    text: "La consigne a été révisée.",
+  });
+  // The author's note stays as written under the worded ending.
+  expect(french.timeline?.find((reading) => reading.entry.content.kind === "card-exit")?.text).toBe(
+    `Retirée par son auteur\n\n${note}`,
+  );
+  // An English window shows the served lines as they are.
+  expect(
+    drawn(
+      inLanguage("en", () => wordedActivity(record)),
+      CARD_LINES,
+    ),
+  ).toEqual(drawn(record, CARD_LINES));
+  world.cards.dispose();
+  world.db.close();
+});
+
+// Intent: INF-15249 - a card the app wrote from facts (`cardWordsMark`) reads
+// its title and the chosen button in the window's language on its Activity
+// lines too, as the card itself does.
+it("words an app-written card's title and chosen label on its Activity lines", () => {
+  const world = setup();
+  seedTask(world.tasks, {
+    id: "move",
+    title: "Move harbour-charts",
+    status: "idle",
+    intent: { goal: "harbour-charts has its own project.", userWords: "move harbour-charts" },
+  });
+  // The project move card's title and buttons (`MOVE_CARD_SAID`, projectChanges.ts).
+  const title = said("projectsMoveTitleOwn", { repositories: "harbour-charts" });
+  const cardId = world.cards.emitCrewmateCard(
+    "move",
+    {
+      id: "move",
+      title: englishOf(title),
+      body: `${cardWordsMark([title, said("projectsMoveApply"), said("projectsMoveNotNow")])}<p>harbour-charts moves on its own.</p>`,
+      actions: [
+        { id: "apply", label: englishOf(said("projectsMoveApply")), default: true },
+        { id: "not-now", label: englishOf(said("projectsMoveNotNow")) },
+      ],
+    },
+    "Move",
+  );
+  world.cards.resolve(world.cards.get(cardId) as Card, "apply", "apply");
+  const record = servedRecord(world, "move");
+  const kinds = ["card-offer", "card-choice"];
+  expect(drawn(record, kinds)).toEqual([
+    [
+      'Card "Move harbour-charts into a project of its own?"',
+      "Recorded by the crewmate",
+      "Move harbour-charts into a project of its own?",
+    ],
+    [
+      '"Move harbour-charts into a project of its own?": Apply move',
+      "Recorded by you",
+      '"Move harbour-charts into a project of its own?": Apply move',
+    ],
+  ]);
+  const [frTitle, frApply] = inLanguage("fr", () => [
+    m.projectsMoveTitleOwn({ repositories: "harbour-charts" }),
+    m.projectsMoveApply(),
+  ]);
+  expect(
+    drawn(
+      inLanguage("fr", () => wordedActivity(record)),
+      kinds,
+    ),
+  ).toEqual([
+    [`Carte «${NBSP}${frTitle}${NBSP}»`, "Enregistré par l’équipier", frTitle],
+    [
+      `«${NBSP}${frTitle}${NBSP}»${NBSP}: ${frApply}`,
+      "Enregistré par vous",
+      `«${NBSP}${frTitle}${NBSP}»${NBSP}: ${frApply}`,
+    ],
+  ]);
+  world.cards.dispose();
+  world.db.close();
+});
+
+// Intent: INF-15271's goal - a task record's Activity tab shows its own event
+// lines, such as created "..." and crewmate started., and the recommended
+// mark under a card's offer, in the window's language, while agents' reads
+// keep English.
+it("words a record's own event lines and an offer's recommended mark in the window's language while agents read English", () => {
+  const world = setup();
+  const { tasks, cards } = world;
+  seedTask(tasks, {
+    id: "events",
+    title: "Check the practice release on both computers",
+    status: "queued",
+    intent: { goal: "The practice release passes.", userWords: "check the practice release" },
+  });
+  tasks.starts.dispatch("events", {
+    workspace: { repoDir: "", worktreeDir: "", branch: "inf/practice-release" },
+    accountId: null,
+    assignee: "crewmate 12",
+    model: { provider: "anthropic", id: "claude-opus-5-5" },
+  });
+  tasks.turns.setActivity("events", "idle");
+  const cardId = cards.emitCrewmateCard("events", decision, "Practice", "GPT-6 Sol");
+  const asked = "Which one is faster?";
+  const replyText = `The captain replied under your card:\n\n${asked}`;
+  tasks.turns.recordSteer("events", {
+    text: replyText,
+    actor: "captain",
+    outcome: "delivered",
+    via: "thread",
+    decision: null,
+    cardId,
+    inboxId: null,
+    words: { from: replyText.indexOf(asked), to: replyText.indexOf(asked) + asked.length },
+  });
+  cards.resolve(cards.get(cardId) as Card, "flush", "flush");
+  const page = "https://github.com/o/r/pull/612";
+  seedDelivery(
+    tasks,
+    "events",
+    { prNumber: 612, prUrl: page, changeLabel: "#612" },
+    { kind: "pr_opened", text: `PR #612 ${page}`, feed: true },
+  );
+  tasks.close("events", { status: "done", reason: "merged", actor: "host" });
+
+  const ownLines = new Set(["created", "dispatched", "steered", "pr_opened", "merged"]);
+  const kinds = new Map(tasks.timeline("events").map((event) => [event.id, event.kind]));
+  const own = (detail: TaskDetail) =>
+    (detail.timeline ?? [])
+      .filter(({ entry: { content } }) => {
+        const { ref } = content;
+        return ref.source === "task-event" && ownLines.has(kinds.get(ref.eventId) ?? "");
+      })
+      .map((reading) => reading.entry.summary);
+  const offer = (detail: TaskDetail) =>
+    detail.timeline
+      ?.find((reading) => reading.entry.content.kind === "card-offer")
+      ?.text?.split("\n\n")
+      .at(-1);
+
+  // The home speaks French here; what it serves stays English.
+  const record = inLanguage("fr", () => servedRecord(world, "events"));
+  const english = [
+    'created "Check the practice release on both computers"',
+    "crewmate 12 started on claude-opus-5-5.",
+    "You replied under a card: Which one is faster?",
+    "Opened pull request #612.",
+    "Merged pull request #612.",
+  ];
+  expect(own(record)).toEqual(english);
+  // The offer keeps its buttons in the order the card drew them, the default beside Decline.
+  expect(offer(record)).toBe("Keep the retry\nAwait the queue flush (recommended)\nDecline");
+  // Agents read the same entries, in English, whatever the home speaks.
+  const read = inLanguage("fr", () => world.timeline.sources("events"));
+  expect(
+    read
+      .filter((source) => english.includes(source.entry.summary))
+      .map((source) => source.entry.summary),
+  ).toEqual(english);
+
+  const french = inLanguage("fr", () => wordedActivity(record));
+  expect(own(french)).toEqual([
+    `Tâche créée${NBSP}: «${NBSP}Check the practice release on both computers${NBSP}»`,
+    "crewmate 12 a démarré avec claude-opus-5-5.",
+    `Vous avez répondu sous une carte${NBSP}: Which one is faster?`,
+    "Demande de tirage #612 ouverte.",
+    "Demande de tirage #612 fusionnée.",
+  ]);
+  // The author's labels stay as written; the mark and the app's Decline are worded.
+  expect(offer(french)).toBe("Keep the retry\nAwait the queue flush (recommandé)\nRefuser");
+  // The Activity row's link names the pull request in the worded line.
+  const opened = french.activityLog.find((row) => row.kind === "pr_opened");
+  expect(
+    opened && [
+      opened.text,
+      opened.change && opened.text.slice(opened.change.from, opened.change.to),
+    ],
+  ).toEqual(["Demande de tirage #612 ouverte.", "#612"]);
+  // An English window shows the served lines as they are.
+  const shownInEnglish = inLanguage("en", () => wordedActivity(record));
+  expect(own(shownInEnglish)).toEqual(english);
+  expect(offer(shownInEnglish)).toBe(offer(record));
+  world.cards.dispose();
   world.db.close();
 });

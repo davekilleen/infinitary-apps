@@ -17,6 +17,7 @@
   "panelChangeAutomationPauseAll": "Pause every automation",
   "panelChangeAutomationState": "Pause or resume an automation",
   "panelChangeCardSize": "Card size",
+  "panelChangeCardView": "Show waiting cards as a stack or a list",
   "panelChangeCopyStop": "Stop keeping a copy on another computer",
   "panelChangeCostLimit": "When a task asks before it spends more",
   "panelChangeCrewGrouping": "How the crew animation groups the crew",

@@ -445,3 +445,61 @@ describe("queued task wait facts (nightly audit finding 4)", () => {
     });
   });
 });
+
+// INF-16076: two parts whose start failed read "queued, Waiting for INF-15804" for four hours,
+// so nobody saw that nothing would start them once that wait closed.
+describe("a failed start ahead of the wait it still has", () => {
+  const reason =
+    "This task starts on INF-15804's approved version, whose working copy is on another computer, so it starts only where INF-15804 runs: set its Runs on to that computer.";
+
+  function failedBehind() {
+    const f = fixture();
+    const base = f.create("base");
+    f.tasks.starts.dispatch("base", {
+      workspace: { repoDir: "", worktreeDir: "", branch: "" },
+      accountId: null,
+      assignee: "crewmate",
+    });
+    f.create("part", "when-ready");
+    f.tasks.graph.link("base", "part", "blocks", "firstmate");
+    f.tick();
+    f.tasks.starts.beginStartAttempt("part");
+    f.tasks.starts.returnStart("part", { kind: "failed", reason });
+    const failedAt = f.now();
+    f.tick();
+    return { f, base, failedAt };
+  }
+
+  it("names the failed start first, then the task it still waits for, dated from the failure", () => {
+    const { f, base, failedAt } = failedBehind();
+    try {
+      const shown = f.view("part").queueWait;
+      expect(shown?.line.split(" · ")[0]).toBe(
+        `Could not start. ${reason} Also: Waiting for ${base.key}`,
+      );
+      expect(shown?.since).toBe(failedAt);
+      expect(shown?.said).toEqual({
+        m: "taskQueueWaitCouldNotStartAlso",
+        a: { reason, wait: `Waiting for ${base.key}` },
+      });
+      // The first mate's task reader reads the same line.
+      expect(queryTasks(f.tasks, { key: "part" }, () => undefined).rows[0]?.waiting).toBe(
+        shown?.line,
+      );
+    } finally {
+      f.protocol.dispose();
+      f.db.close();
+    }
+  });
+
+  it("says the failed start alone once its wait has closed", () => {
+    const { f } = failedBehind();
+    try {
+      f.tasks.close("base", { status: "done", reason: "merged", actor: "host" });
+      expect(f.view("part").queueWait?.line.split(" · ")[0]).toBe(`Could not start. ${reason}`);
+    } finally {
+      f.protocol.dispose();
+      f.db.close();
+    }
+  });
+});

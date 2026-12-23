@@ -333,6 +333,42 @@ export function clearManagedOriginPush(repo: string): Promise<void> {
   });
 }
 
+/**
+ * A moved project's push addresses, written into its new clone's config as
+ * the old home's folder kept them (docs/devices.md, "What crosses"): each
+ * remote's `pushurl` lines, and the contribution push with the lines it
+ * replaced, which `clearManagedOriginPush` puts back there.
+ */
+export function placeMovedPushes(
+  repo: string,
+  remotes: readonly {
+    name: string;
+    pushUrls?: readonly string[];
+    managedPush?: { push: string; previous: readonly string[] };
+  }[],
+): Promise<void> {
+  const lines = remotes.flatMap(({ name, pushUrls }) =>
+    pushUrls?.length
+      ? [
+          `[remote ${gitConfigValue(name)}]`,
+          ...pushUrls.map((value) => `\tpushurl = ${gitConfigValue(value)}`),
+        ]
+      : [],
+  );
+  const managed = remotes.find(({ name }) => name === "origin")?.managedPush;
+  if (managed)
+    lines.push(
+      "[infinitary]",
+      `\tcontributionPush = ${gitConfigValue(managed.push)}`,
+      `\tcontributionPushPrevious = ${gitConfigValue(JSON.stringify(managed.previous))}`,
+    );
+  if (!lines.length) return Promise.resolve();
+  return withWorktreeFiles(repo, async () => {
+    const file = await git(repo, ["rev-parse", "--path-format=absolute", "--git-path", "config"]);
+    await editGitConfig(file, (lock) => appendFile(lock, `\n${lines.join("\n")}\n`), true);
+  });
+}
+
 async function unsetConfig(repo: string, args: string[]): Promise<void> {
   await git(repo, args).catch((error: unknown) => {
     if (

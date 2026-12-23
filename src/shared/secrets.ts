@@ -144,6 +144,12 @@ export const secretHistorySchema = z.strictObject({
    * card (docs/secrets.md, "Allow for this task"), so it has no `approval`.
    */
   forTask: z.literal(true).optional(),
+  /**
+   * Every secret it named is set to Always allowed, so that setting allowed it
+   * (docs/secrets.md, "Always allowed"); its `approval` reads `rule`, which an
+   * older view shows as a saved decision.
+   */
+  bySetting: z.literal(true).optional(),
   device: z.string().optional(),
   reconciled: z.literal(true).optional(),
   /** Historical metadata imported from a recovery archive, never live authority. */
@@ -171,9 +177,10 @@ export const SECRET_APPROVAL_WORDS: Record<
   rule: "Saved decision",
   "short-read": "Bounded read",
 };
-/** One task's allowance: its program, by name, with exactly these secrets. */
+/** One task's allowance: any program in the task may use these secrets. */
 export const secretTaskAllowanceSchema = z.strictObject({
   id: z.string(),
+  /** The program whose card granted it, by name; only an older window's row reads it. */
   program: z.string(),
   secrets: z.array(z.string()),
   /** The task's title, or its key when no title is known. */
@@ -237,6 +244,8 @@ export const secretQuestionSchema = z.strictObject({
     z.strictObject({ kind: z.literal("rule"), rule: z.string() }),
     z.strictObject({ kind: z.literal("device"), device: z.string() }),
     z.strictObject({ kind: z.literal("history") }),
+    // The question belongs to the key row, in either direction.
+    z.strictObject({ kind: z.literal("always"), ref: secretRefSchema }),
   ]),
   title: z.string(),
   lines: z.array(z.string()),
@@ -282,6 +291,7 @@ export const secretsViewSchema = z.strictObject({
   /** The question waiting on its row in Settings; absent from an older home. */
   question: secretQuestionSchema.nullable().optional(),
   signedRemovalsHere: z.boolean().optional(),
+  signedSettingsHere: z.boolean().optional(),
   /**
    * Filled by a window's own program, never the home: while the home cannot
    * confirm the person, this window's computer can confirm the setting up of
@@ -303,6 +313,18 @@ export const secretsViewSchema = z.strictObject({
    * "Allow for this task"); absent from an older home.
    */
   allowances: z.array(secretTaskAllowanceSchema).optional(),
+  /**
+   * The captain's own secrets set to Always allowed (docs/secrets.md, "Always
+   * allowed"), each used with no card; absent from an older home, which offers
+   * no such setting, so a newer view shows no switch for it.
+   */
+  alwaysAllowed: z.array(secretRefSchema).optional(),
+  /**
+   * The administrator's policy turned Always allowed off
+   * (`disableSecretsWithoutAsking`): no switch is offered and a saved one
+   * applies to nothing.
+   */
+  alwaysOff: z.literal(true).optional(),
   devices: z.array(secretApprovalDeviceSchema),
   /** Paired phones the captain is turning on; absent from an older home. */
   phones: z.array(secretPhoneSetupSchema).optional(),
@@ -393,6 +415,12 @@ export const secretEntryInputSchema = z.strictObject({
     .regex(/^[0-9a-f]{64}$/)
     .nullable(),
   environment: z.string(),
+  /**
+   * A new secret the captain set to Always allowed as they added it, which
+   * asks this computer's own confirmation once the value is kept; absent, it
+   * asks you.
+   */
+  alwaysAllowed: z.boolean().optional(),
 });
 export const secretRehearsalInputSchema = z.strictObject({
   argv: z.array(z.string()).min(1),
@@ -412,7 +440,7 @@ const copyRow = {
   version: z.number().int().positive(),
   revision: z.string().regex(/^[0-9a-f]{64}$/),
 };
-const remoteProofSchema = z.strictObject({
+export const remoteProofSchema = z.strictObject({
   kind: z.literal("remote"),
   device: z.string().min(1).max(64),
   generation: z.number().int().positive(),
@@ -457,6 +485,9 @@ export const secretActionSchema = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("end-read"), id: z.string() }),
   z.strictObject({ kind: z.literal("end-allowance"), id: z.string() }),
   z.strictObject({ kind: z.literal("save-rules"), rules: z.array(secretRuleSchema) }),
+  // A linked window signs the exact setting proposed on this row.
+  z.strictObject({ kind: z.literal("always-on"), ref: secretRefSchema }),
+  z.strictObject({ kind: z.literal("always-off"), ref: secretRefSchema }),
   z.strictObject({ kind: z.literal("forget"), ref: secretRefSchema }),
   z.strictObject({ kind: z.literal("delete-history") }),
   z.strictObject({ kind: z.literal("backup-recovery") }),
@@ -664,6 +695,7 @@ export const secretDecisionInputSchema = z.discriminatedUnion("kind", [
    * home allows none. `pass` is the Only this time the person pressed: the
    * home allows only while it is still one of the card's offers, so a row
    * that joined after the drawing pressed makes the press allow nothing.
+   * `always` and `short` require an enrolled computer and their own signed decision lines.
    * `allows: "task"` is a press of Allow for this task (or Allow for each
    * task), whose signature ends `decision:allow-task` and whose `pass` is
    * that answer's; sent only to a home whose approvals list
@@ -682,10 +714,13 @@ export const secretDecisionInputSchema = z.discriminatedUnion("kind", [
       .max(SECRET_CARD_ROWS),
     refused: z.array(z.string()).max(SECRET_CARD_ROWS),
     signature: z.string().min(1).max(512),
-    allows: z.literal("task").optional(),
+    allows: z.enum(["task", "always", "short"]).optional(),
   }),
 ]);
-export const secretDecisionSchema = z.strictObject({ state: secretStateSchema });
+export const secretDecisionSchema = z.strictObject({
+  state: secretStateSchema,
+  notKept: z.enum(["changed", "locked", "unavailable", "late", "unconfirmed"]).optional(),
+});
 export type SecretsView = z.infer<typeof secretsViewSchema>;
 export type SecretEntryInput = z.infer<typeof secretEntryInputSchema>;
 export type SecretAction = z.infer<typeof secretActionSchema>;
@@ -1114,6 +1149,14 @@ export const SECRET_MAC_WORDS = {
   confirmRows: (home: string, count: number) => m.secretsMacConfirmRows({ home, count }),
   /** The same, for Allow for this task, or Allow for each task on a shared card's ticked rows. */
   confirmTask: (home: string, count: number) => m.secretsMacConfirmTask({ home, count }),
+  confirmAlways: (home: string, count: number) =>
+    m.secretsMacConfirmAlways({ home, count: formatNumber(count) }),
+  confirmShort: (home: string) =>
+    m.secretsMacConfirmShort({
+      home,
+      minutes: formatNumber(SHORT_READ_SECONDS / 60),
+      uses: formatNumber(SHORT_READ_USES),
+    }),
   /** The same, for Bring into Secrets on a bring that gives kept keys to its program. */
   confirmBring: (home: string) => m.secretsMacConfirmBring({ home }),
   /** Added to the home's enrollment card in this Mac's window, for the comparison. */
@@ -1186,7 +1229,7 @@ export function secretsRestartWords(there: string | null): string {
  * ran out before the run started (`late`), or the write failed with its
  * outcome unknown (`unconfirmed`).
  */
-export type SecretDecisionNotKept = "changed" | "locked" | "unavailable" | "late" | "unconfirmed";
+export type SecretDecisionNotKept = NonNullable<SecretDecision["notKept"]>;
 
 const NOT_KEPT_WORDS: Record<SecretDecisionNotKept, () => string> = {
   changed: () => m.secretsApprovalNotKept(),
@@ -1247,25 +1290,20 @@ export const SECRET_APPROVAL_CARD_WORDS = {
   get once() {
     return m.secretsApprovalOnce();
   },
-  /** Allow for this task's line: the program that runs, with these secrets, any arguments. */
-  task: (program: string, many: boolean) =>
-    many ? m.secretsApprovalTaskMany({ program }) : m.secretsApprovalTaskOne({ program }),
+  /** Allow for this task's line: any program in the task, with these secrets, until it closes. */
+  task: (many: boolean) => (many ? m.secretsApprovalTaskMany() : m.secretsApprovalTaskOne()),
   /** The same line for a run on a computer that runs work, which the allowance covers only there. */
-  taskOn: (program: string, many: boolean, computer: string) =>
-    many
-      ? m.secretsApprovalTaskManyOn({ program, computer })
-      : m.secretsApprovalTaskOneOn({ program, computer }),
+  taskOn: (many: boolean, computer: string) =>
+    many ? m.secretsApprovalTaskManyOn({ computer }) : m.secretsApprovalTaskOneOn({ computer }),
   get read() {
     return m.secretsApprovalRead({ uses: SHORT_READ_USES });
   },
   get always() {
     return m.secretsApprovalAlways();
   },
-  /** The same line for a run on a computer that runs work, whose saved decision covers only that computer. */
-  alwaysOn: (computer: string) => m.secretsApprovalAlwaysOn({ computer }),
-  /** The line for a run inside the task's working copy, whose saved decision follows the project to every computer. */
-  get alwaysProject() {
-    return m.secretsApprovalAlwaysProject();
+  /** Follows `keep` on a card that offers Always allow (the approved plan's warning). */
+  get alwaysCap() {
+    return m.secretsApprovalAlwaysCap();
   },
   /** The muted line under the button lines: what still holds whichever yes it is. */
   keep: (many: boolean) => (many ? m.secretsApprovalKeepMany() : m.secretsApprovalKeepOne()),
@@ -1563,26 +1601,7 @@ export const SAVED_DECISION_WORDS = {
     "Your saved decisions did not change. Confirmation failed or they changed while you were deciding.",
 } as const;
 
-/**
- * Which answer a use card's action gives, written at the start of its pass
- * (`allow-once:<id>`), so a window on another computer knows which answer to
- * sign with its own key (docs/secrets.md, "Remote decisions").
- */
-export const SECRET_USE_ANSWERS = [
-  "allow-once",
-  "deny",
-  "allow-short",
-  "allow-always",
-  "allow-task",
-] as const;
-export type SecretUseAnswer = (typeof SECRET_USE_ANSWERS)[number];
-
-export function secretUseAnswerOf(pass: string): SecretUseAnswer | undefined {
-  const kind = pass.slice(0, pass.indexOf(":"));
-  return (SECRET_USE_ANSWERS as readonly string[]).includes(kind)
-    ? (kind as SecretUseAnswer)
-    : undefined;
-}
+export { SECRET_USE_ANSWERS, type SecretUseAnswer, secretUseAnswerOf } from "./secretUseAnswer.ts";
 
 /**
  * One secret an agent asked the captain to keep (docs/secrets.md, "Asking to

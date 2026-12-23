@@ -1,10 +1,4 @@
-import {
-  BATCH_STATUS_WORDS,
-  type BatchChange,
-  repairFixesOf,
-  repairTrialOf,
-} from "@shared/batches";
-import { formatTime } from "@shared/i18n/format";
+import { type BatchChange, repairFixesOf, repairTrialOf, waitingUntilWords } from "@shared/batches";
 import { describe, expect, it } from "vitest";
 import { failed, id, passed, REPO, running, setup } from "../../../tests/helpers/batchesHarness";
 import { BATCH_WORDS } from "./batches";
@@ -181,9 +175,8 @@ describe("a held batch's early run with its declared fix", () => {
     expect(home.record().line.map((change) => change.taskId)).toEqual(["t-legend"]);
     expect(home.batches.status(REPO, LEGEND.taskId, LEGEND.head)).toEqual({
       kind: "waiting",
-      words: BATCH_STATUS_WORDS.waitingUntil(
-        formatTime((held.since as number) + HOURS_3, { hour: "numeric", minute: "2-digit" }),
-      ),
+      words: waitingUntilWords((held.since as number) + HOURS_3, "served"),
+      startsAt: (held.since as number) + HOURS_3,
     });
     home.advance(HOURS_3);
     await home.pass();

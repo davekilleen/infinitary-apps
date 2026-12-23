@@ -15,8 +15,9 @@ describe("the tap check", () => {
   const owner = readFileSync(TAP_OWNER.path, "utf8");
 
   it("passes the taps tapOnPhone itself sends", () => {
+    // An element's tap, a coordinate's tap and the tap at a steady frame (tapOnPhone(whereSteady:in:)).
     const sent = owner.split("\n").filter((line) => line.includes(".tap()"));
-    expect(sent).toHaveLength(2);
+    expect(sent).toHaveLength(3);
     expect(plainTaps(TAP_OWNER.path, owner)).toEqual([]);
   });
 

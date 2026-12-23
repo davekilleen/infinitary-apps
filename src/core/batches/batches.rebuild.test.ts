@@ -148,6 +148,7 @@ describe("a change that clashes with the open batch", () => {
     expect(home.record().line).toEqual([
       {
         ...rebuilt,
+        admitted: expect.any(Number),
         onBatch: {
           head: open.head,
           members: [

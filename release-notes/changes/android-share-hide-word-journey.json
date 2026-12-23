@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "android-share-hide-word-journey",
+      "reason": "The Android card share journey waits for the Share sheet's preview to take its drawn height before tapping Hide words, checks the tap gave the field the focus, and puts the keyboard down by clearing the field's focus instead of Back, which could close the sheet; the app only gains an invisible test tag on the preview, so nothing a person sees changes."
+    }
+  ]
+}

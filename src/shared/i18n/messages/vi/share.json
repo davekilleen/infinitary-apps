@@ -1,9 +1,8 @@
 {
-  "shareAddNote": "Thêm ghi chú",
-  "shareAddNoteOnWords": "Thêm ghi chú",
   "shareAddYourName": "Thêm tên của bạn",
   "shareAuthorNote": "{name} (người chia sẻ thẻ này)",
   "shareCancel": "Hủy",
+  "shareCardView": "Thẻ",
   "shareClearAnchor": "Gỡ",
   "shareClearAnchorLabel": "Ngừng để ghi chú này chỉ vào đó",
   "shareClose": "Đóng",
@@ -38,12 +37,17 @@
   "shareNameLabel": "Tên của bạn",
   "shareNamePlaceholder": "Tên của bạn (không bắt buộc)",
   "shareNameUnchecked": "{name} (tên chưa được kiểm tra)",
-  "shareNoNotes": "Chưa có ghi chú. Chọn chữ trong thẻ hoặc chỉ vào một phần để để lại ghi chú.",
   "shareNotSent": "Chưa gửi được. Hãy thử lại sau một phút.",
   "shareNoteLabel": "Ghi chú của bạn",
   "shareNotePlaceholder": "Ghi chú của bạn. Mọi người có liên kết đều thấy.",
+  "shareNotesCollapse": "Thu gọn ghi chú",
+  "shareNotesCount": {
+    "plural": "count",
+    "other": "{count} ghi chú"
+  },
   "shareNotesFull": "Thẻ này đã chứa tối đa số ghi chú.",
   "shareNotesHeading": "Ghi chú",
+  "shareNotesShow": "Hiện ghi chú, {notes}",
   "shareNotesTab": {
     "plural": "count",
     "other": "Ghi chú · {count}"
@@ -54,7 +58,6 @@
   "sharePicture": "Ảnh",
   "sharePlaceIn": "Một vị trí trong: {excerpt}",
   "sharePointAt": "Chỉ vào",
-  "sharePointing": "Đang chỉ: chọn một phần",
   "sharePost": "Đăng",
   "shareQuestionsFull": "Thẻ này không nhận phiếu cho thêm câu hỏi nào.",
   "shareReasonCopyright": "Sao chép tác phẩm của người khác",

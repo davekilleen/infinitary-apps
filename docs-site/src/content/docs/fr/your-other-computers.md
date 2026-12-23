@@ -7,17 +7,17 @@ source:
   "#add-a-computer":
     "718566354b368004"
   "#control-your-first-mate-from-another-computer":
-    "a13a3db7be571d91"
+    "acfc0f8b5d81ea1e"
   "#keep-several-first-mates":
     "017bd29577dda77d"
   "#rename-a-computer":
     "b1feef273d5da84f"
   "#choose-what-a-computer-can-do":
-    "43c4df03c159b3ad"
+    "d74e9ce99a500953"
   "#add-a-computer-that-only-takes-work":
     "5984b9c3f468ad3f"
   "#a-computer-that-runs-work":
-    "c918b32c4789e214"
+    "2c18959d14c9e39d"
   "#keep-a-computer-awake-while-it-works":
     "b15bd2620c0aef19"
   "#disk-space-on-a-computer-that-runs-work":
@@ -27,13 +27,13 @@ source:
   "#files-on-another-computer":
     "d6e1536f63b7c2d1"
   "#move-your-first-mate":
-    "528f773b49f294dc"
+    "188a85733ee5ef57"
   "#keep-a-copy-on-another-computer":
-    "99f32f246ccf2f87"
+    "87e63937a6f9bfe4"
   "#take-over":
     "aa03ed3a1d83433d"
   "#if-the-lost-computer-comes-back":
-    "9fb9c31ba707d999"
+    "04a3bbb183ecce2e"
   "#how-computers-find-each-other":
     "ad34814b06cb5570"
   "#reach-your-first-mate-at-another-address":
@@ -112,7 +112,7 @@ Vos propres thèmes et styles de musique font exception : chaque ordinateur affi
 Quand vous demandez à votre second de modifier un de ces réglages depuis un ordinateur, il le lit et le modifie sur cet ordinateur sauf si vous en nommez un autre.
 Les autres sections des Réglages se lisent et se changent sur l’ordinateur où vit votre second.
 Un panneau qui change des réglages, comme **Lots**, fonctionne aussi là-bas : les réglages de votre second changent sur l’ordinateur où il vit, et l’apparence de l’ordinateur que vous utilisez change sur celui-ci.
-Les réglages que seul l’ordinateur où vit votre second possède, comme l’ouverture à la connexion, n’y figurent pas.
+Dans Réglages → **Général**, vous pouvez changer **Ouvrir à la connexion** ou réactiver **Vos panneaux** après un plantage, même sans fenêtre ouverte sur cet ordinateur.
 
 Pour arrêter, ouvrez Réglages → **Appareils** sur cet ordinateur et appuyez sur **Quitter**.
 Pour couper un ordinateur de l’ordinateur où vit votre second, ouvrez son menu, les trois points sur sa ligne, et choisissez **Retirer**.
@@ -151,7 +151,7 @@ Désactivez-le, et les tâches déjà là-bas s'y terminent, aucune nouvelle tâ
 Désactiver un interrupteur demande d'abord, et désactiver le dernier de **Peut contrôler votre second**, **Peut prendre du travail** et **Peut faire tourner votre second** (plus bas) demande plutôt de retirer l'ordinateur.
 Un interrupteur qu'un ordinateur ne peut pas utiliser reste désactivé et dit pourquoi : un téléphone ne fait que contrôler, par exemple.
 
-Sur l’ordinateur où vit votre second, un ordinateur qui exécute le travail a deux interrupteurs de plus :
+Dans toute fenêtre qui contrôle votre second, un ordinateur qui exécute le travail a deux interrupteurs de plus :
 
 - **Peut faire tourner votre second** : il garde une copie à jour de votre second, pour pouvoir [prendre le relais](#take-over).
 - **Fait tourner votre second** : votre second tourne là-bas.
@@ -178,7 +178,7 @@ Vous pouvez aussi demander à votre second un ordinateur qui ne fait que prendre
 
 Tout ordinateur que vous ajoutez peut exécuter le travail d’un projet, sans fenêtre ouverte.
 Il se connecte à ses propres abonnements, et une tâche qui s’y exécute n’utilise que ceux-là.
-Connectez-le à un abonnement dans Réglages → **Intelligence**, où les connexions de chaque ordinateur sont listées sous son nom.
+Connectez-le à un abonnement dans Réglages → **Intelligence**, où les connexions de chaque ordinateur sont dans un onglet à son nom.
 Confiez-lui ensuite un projet.
 
 Dans Réglages → **Projets**, ouvrez un projet et réglez **S’exécute sur** : **Automatiquement**, **Cet ordinateur**, c’est-à-dire l’ordinateur où vit votre second, ou l’un de **Vos ordinateurs**.
@@ -249,6 +249,8 @@ Chaque copie ajoute une ligne à l’Activité de la tâche, qui nomme le fichie
 
 ## Déplacer votre second {#move-your-first-mate}
 
+Vous pouvez déplacer votre second, garder une copie ou choisir entre deux seconds sans ouvrir de fenêtre sur l’ordinateur où vit votre second.
+Vous pouvez le déplacer sur l’ordinateur que vous utilisez si celui-ci exécute le travail. Votre fenêtre suit votre second après le déplacement.
 Activez **Fait tourner votre second** sur la ligne d’un ordinateur qui exécute le travail pour y déplacer votre second.
 Une liste montre d’abord tout ce qui fait obstacle, et seul **Déplacer maintenant** lance le déplacement.
 La liste vérifie aussi que vos autres appareils pourraient joindre votre second là-bas : cet ordinateur écoute un instant à chaque adresse qu’il leur donnerait, et l’ordinateur où vit votre second l’y appelle.
@@ -259,12 +261,11 @@ Si le nouvel ordinateur répond à cette adresse, vos appareils l’essaient en 
 Sur un Mac où macOS n’a pas laissé Infinitary utiliser votre réseau local, la liste le dit et nomme où l’autoriser : Réglages Système › Confidentialité et sécurité › Réseau local.
 Vos autres ordinateurs, fenêtres et téléphones connectés l’appellent aussi, chacun par son propre Tailscale intégré lorsqu’il est activé, et la liste nomme ceux qui l’ont joint ; un appareil qui n’a pas pu apparaît en avertissement avec chaque adresse essayée, et **Déplacer maintenant** reste possible, car vous joindrez peut-être votre second autrement après le déplacement.
 La liste propose aussi **Démarrer le second à la connexion sur Mac mini**, avec le nom de cet ordinateur, et c’est activé sauf si vous décochez la case.
-À l’arrivée de votre second, Activité indique s’il y démarre à la connexion ; vous pouvez changer cela plus tard avec **Ouvrir à la connexion** dans Réglages → **Général** sur cet ordinateur.
+À l’arrivée de votre second, Activité indique s’il y démarre à la connexion ; vous pouvez changer cela plus tard avec **Ouvrir à la connexion** dans Réglages → **Général** dans toute fenêtre qui contrôle votre second.
 Une fois qu’il y tourne, cet ordinateur peut contrôler et faire tourner votre second.
 L’ordinateur qu’il a quitté continue à prendre du travail, et garde **Peut contrôler votre second** et **Peut faire tourner votre second** activés, sauf si vous avez désactivé l’un d’eux pour lancer le déplacement.
 Il garde les abonnements et les autres connexions que votre second y avait, et prend donc du travail sans vous demander de vous reconnecter.
-Seule exception : une connexion à GitHub, GitLab ou Bitbucket que votre second gardait dans Secrets ; cet ordinateur vous demande de vous y reconnecter.
-Vos [Secrets](/fr/secrets/#when-your-first-mate-moves) partent avec lui une fois que vous confirmez sur l’ordinateur qu’il quitte, et vous vous reconnectez là-bas seulement aux abonnements qui lui manquent.
+Pour emporter vos [Secrets](/fr/secrets/#when-your-first-mate-moves), confirmez sur l’ordinateur que quitte votre second ou sur le Mac ou PC Windows d’approbation que vous utilisez. Sur le nouvel ordinateur, connectez-vous seulement aux abonnements qui lui manquent.
 Ce que cet ordinateur exécutait déjà pour vous revient à votre second : ses abonnements, ses autres connexions et ses tâches, si bien qu’il reste un seul ordinateur dans votre liste.
 Si votre second s’y est installé avec une version antérieure, il fait de même au premier démarrage après une mise à jour, et Activité le dit une fois ; s’il n’y arrive pas, la ligne de cet ordinateur dans Réglages → **Appareils** le dit, son travail continue comme avant, et votre second réessaie après sa prochaine mise à jour.
 Quand un ordinateur manque de l’espace disque dont le déplacement a besoin, **Chercher de l’espace à libérer** sous cette ligne demande à votre second d’y regarder ; sa carte liste ce qui peut partir, et rien n’est supprimé sans votre choix.
@@ -274,7 +275,7 @@ Quand un ordinateur manque de l’espace disque dont le déplacement a besoin, *
 Un ordinateur qui exécute le travail peut garder une copie à jour de la fiche de votre second.
 Si l’ordinateur où vit votre second est alors perdu, ou longtemps hors de portée, cet ordinateur peut [prendre le relais](#take-over).
 
-1. Sur l’ordinateur où vit votre second, ouvrez Réglages → **Appareils** et choisissez l’autre ordinateur.
+1. Dans une fenêtre qui contrôle votre second, ouvrez Réglages → **Appareils** et choisissez l’ordinateur qui gardera la copie.
 2. Activez **Peut faire tourner votre second** sur sa ligne.
 
 Il prend une copie complète, puis chaque changement qu’enregistre votre second.
@@ -328,6 +329,7 @@ Sous **Relayé**, ses Réglages → **Appareils** listent ce qu’il a enregistr
 Il garde cette fiche de côté, et rien ne l’ouvre de nouveau.
 
 Si deux ordinateurs disent tous deux faire tourner votre second, Réglages → **Appareils** demande sous **Deux seconds** : **Garder celui-ci**, ou garder l’autre.
+Dans une autre fenêtre, chaque bouton indique le nom de l’ordinateur que vous garderez.
 Les fusions, les envois et les utilisations de secret attendent votre choix, et celui que vous ne gardez pas cesse de faire tourner votre second et garde une copie de l’autre.
 
 ## Comment les ordinateurs se trouvent {#how-computers-find-each-other}

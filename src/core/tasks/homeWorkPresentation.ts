@@ -58,6 +58,13 @@ export function startHomeWorkPresentation({
   inbox.onChange(() => scheduleWorkPresentation("inbox"));
   // Holds may change without a task write. Reconcile on the existing host clock too.
   ticker.register("work-presentation", TICK_PERIOD_MS, () => scheduleWorkPresentation("tick"));
+  // The pass and the board push the start asks for wait for the start to
+  // end, so neither runs in the start's own stretches of the main thread
+  // (INF-15995): the pass's wait runs from an ask the start makes before the
+  // freeze recorder's first beat, and on a slow processor the start outlasts
+  // it; and a push builds the board from nothing a page per turn, so one
+  // page shared the turn of boot recovery's idle sweep.
+  const startEnded = holdUpdates();
   scheduleWorkPresentation("boot");
-  return { workPresentation, holdUpdates, scheduleWorkPresentation, crewCountsPass };
+  return { workPresentation, holdUpdates, scheduleWorkPresentation, crewCountsPass, startEnded };
 }

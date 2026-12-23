@@ -5,7 +5,7 @@ source:
   "#getting-it":
     "bdcf9aaa5370aeb3"
   "#join-your-computer":
-    "980a5ef60c911993"
+    "cab3b9b0fefecd83"
   "#look-around-a-sample":
     "1b8a8ac29e9d0ee5"
   "#more-than-one-computer":
@@ -35,7 +35,7 @@ source:
   "#settings-on-the-phone":
     "554e13f8183ecd46"
   "#when-your-computer-is-out-of-reach":
-    "1d0d31fff0d1c4de"
+    "cf4c2031d74d70f7"
   "#tailscale-in-this-app":
     "12d0371968b9a16a"
   "#leave-or-remove":
@@ -73,7 +73,7 @@ iPhone 和 iPad 上的 Infinitary 会显示你电脑上的大副。
 
 这个二维码只能使用一次，有效期十分钟。
 如果相机没有被允许使用，请改为粘贴链接。
-**通过地址加入** 需要填写你用 SSH 连接你的电脑时使用的地址，例如 `you@studio.local`，并且那台电脑上要已开启“远程登录”。
+**通过地址加入** 适用于 Mac 或 Linux 电脑：填写你用 SSH 连接那台电脑时使用的地址，例如 `you@desktop.local`，并且 Mac 上要已开启“远程登录”，Linux 上要已开启 SSH 服务器。
 
 你的手机和你的电脑需要处于同一个网络：同一个 Wi-Fi，或者你外出时的同一个私有网络。
 只加入你自己的电脑。
@@ -242,6 +242,7 @@ Infinitary 会在“快捷指令” App 中添加三个操作，你也可以通�
 在大副搬到另一台电脑之前，手机也会像你的其他设备一样，检查能否联系到那台电脑。
 
 打开通知后，即使手机上的 Infinitary 已关闭，手机也会为每张新卡片显示一条通知。
+通知经过端到端加密，只有你的手机能读取：Infinitary Labs 和 Apple 只能知道有通知送达，永远看不到内容。
 你的手机只按它自己的通知设置提醒：电脑设置里的“**大副需要我时通知我**”只管你的电脑。
 当你在显示大副的电脑前时，手机保持安静；期间到来的卡片会在你离开后送达手机：五分钟没有使用键盘或鼠标，或屏幕一锁定即算离开。你已在电脑上看过的卡片不会送达。
 保留了多台电脑时，每台电脑都会发送自己的通知，通知会写明它来自哪台电脑；轻点通知会显示那台电脑并打开卡片。

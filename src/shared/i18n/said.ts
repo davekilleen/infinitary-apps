@@ -15,7 +15,8 @@ import { MESSAGE_FILLS, MESSAGES, type MessageName } from "./messages.generated.
  * captain or the crew wrote), a count, a time of day worded where it is
  * shown, or another message with its own fills: one level deep, so the
  * shape stays plain data any reader can check. A list of the app's own names
- * fills a blank as such a message too (`saidList`).
+ * fills a blank as such a message too (`saidList`), and so does a tally of
+ * messages that each fill their own blanks (`saidTally`).
  */
 
 /** A time of day, worded where it is shown ("3:12 PM"). */
@@ -88,6 +89,50 @@ function wordList(fills: SaidPart["a"]): string | undefined {
 }
 
 /**
+ * The name a tally fill carries in place of a message (`saidTally`). No
+ * catalog message can take it, since a message's name is a camelCase
+ * identifier.
+ */
+export const SAID_TALLY = "[tally]";
+
+/**
+ * Messages that each fill their own blanks with words, counts and times,
+ * worded one after another with a middle dot between them where the fact is
+ * shown, as the app tallies a reading ("3 passed · 1 failed"). A blank
+ * takes it as a message part named `SAID_TALLY`: each message's name sits
+ * under "0", "1" and on, and what it fills under its place and its blank's
+ * name ("0.count"), so a fact holding counted items stays one level deep and
+ * keeps the shape every reader already checks; a reader from before has no
+ * message by that name and shows the English saved beside the fact.
+ */
+export function saidTally(parts: readonly SaidPart[]): SaidPart {
+  const a: NonNullable<SaidPart["a"]> = {};
+  for (const [at, part] of parts.entries()) {
+    a[String(at)] = part.m;
+    for (const [blank, value] of Object.entries(part.a ?? {})) a[`${at}.${blank}`] = value;
+  }
+  return { m: SAID_TALLY, a };
+}
+
+/** A tally fill in the reader's language, or undefined when it is empty or any of its messages is one this catalog cannot word. */
+function wordTally(fills: SaidPart["a"]): string | undefined {
+  const given = fills ?? {};
+  const items: string[] = [];
+  for (let at = 0; given[String(at)] !== undefined; at++) {
+    const name = given[String(at)];
+    if (typeof name !== "string") return undefined;
+    const lead = `${at}.`;
+    const own = Object.entries(given).flatMap(([key, value]) =>
+      key.startsWith(lead) ? [[key.slice(lead.length), value] as const] : [],
+    );
+    const item = wordSaid(own.length ? { m: name, a: Object.fromEntries(own) } : { m: name });
+    if (item === undefined) return undefined;
+    items.push(item);
+  }
+  return items.length ? items.join(" · ") : undefined;
+}
+
+/**
  * The name a fact carries in place of a message when it holds words a
  * runbook gave in each language rather than a catalog message (docs/i18n.md,
  * "Saved facts"): its fills are the words by language tag, English always
@@ -116,6 +161,7 @@ function fillOf(value: Said["a"] extends Record<string, infer V> | undefined ? V
   if (typeof value === "string" || typeof value === "number") return value;
   if ("time" in value) return formatTime(value.time, { hour: "numeric", minute: "2-digit" });
   if (value.m === SAID_LIST) return wordList(value.a);
+  if (value.m === SAID_TALLY) return wordTally(value.a);
   return wordSaid(value);
 }
 

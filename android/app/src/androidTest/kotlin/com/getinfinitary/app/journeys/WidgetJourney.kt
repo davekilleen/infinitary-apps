@@ -145,7 +145,11 @@ class WidgetJourney : CardLayoutJourney() {
         requireVisible(By.res("task-record-title").text(WORKING_TITLE), "the working task's record", REACH_MS)
         opens(PhoneGlanceLink.Message)
         requireVisible(By.res("message-input").focused(true), "the message box ready to type", REACH_MS)
-        device.pressBack()
+        assertTrue("No keyboard came for the message box\n${dump()}", CardNodes.waitUntil(WAIT_MS) { CardNodes.keyboard(instrumentation) != null })
+        // Back sent before the keyboard is up reaches Home, which leaves the app for the launcher, so the keyboard-down
+        // button, drawn only while the box holds the keyboard, puts it down.
+        tap(By.res("hide-keyboard"))
+        assertTrue("The keyboard stayed up after its keyboard-down button\n${dump()}", CardNodes.waitUntil(WAIT_MS) { CardNodes.keyboard(instrumentation) == null })
 
         // Leaving the computer empties the record, and the widget says to join again.
         tap(By.res("settings-button"))

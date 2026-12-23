@@ -557,7 +557,7 @@ const REJECTION_WORDS: Record<PlacementRejection, string> = {
   "out-of-reach": "out of reach",
   "older-firstmate": "has an older Infinitary",
   "work-disabled": "not taking work",
-  "bound-elsewhere": "the task stays on its chosen computer",
+  "bound-elsewhere": "the task can start only on another computer",
   "platform-unknown": "system or architecture unknown",
   "system-incompatible": "different required system",
   "chip-incompatible": "different required architecture",

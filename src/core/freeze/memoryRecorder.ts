@@ -116,6 +116,9 @@ export class MemoryRecorder {
   private timer: ReturnType<typeof setInterval> | undefined;
   private lines = -1;
   private writing: Promise<void> = Promise.resolve();
+  private stopped = false;
+  /** The reading being written to the record, which stopping waits for. */
+  private appending: Promise<void> | undefined;
 
   constructor(
     private readonly options: {
@@ -130,14 +133,23 @@ export class MemoryRecorder {
 
   start(): void {
     if (this.timer) return;
+    this.stopped = false;
     this.timer = setInterval(() => void this.read(), MEMORY_READING_MS);
     this.timer.unref();
     void this.read();
   }
 
-  stop(): void {
+  /**
+   * Takes no more readings, and resolves once a reading already being
+   * written is in the record: nothing writes the record after that. A
+   * reading still being taken is dropped, so a footprint read that never
+   * answers holds no stop.
+   */
+  stop(): Promise<void> {
     if (this.timer) clearInterval(this.timer);
     this.timer = undefined;
+    this.stopped = true;
+    return this.appending ?? Promise.resolve();
   }
 
   /** Take one reading now and append it; resolves once it is written. */
@@ -150,7 +162,10 @@ export class MemoryRecorder {
           ...(this.options.build ? { build: this.options.build } : {}),
           ...(this.options.system ? { system: this.options.system } : {}),
         });
-        await this.append(line);
+        if (this.stopped) return;
+        this.appending = this.append(line).catch(() => {});
+        await this.appending;
+        this.appending = undefined;
       } catch {
         // A reading that cannot be taken or written is lost; the next one still runs.
       }

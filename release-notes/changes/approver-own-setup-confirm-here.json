@@ -1,0 +1,14 @@
+{
+  "entries": [
+    {
+      "id": "approver-own-setup-confirm-here",
+      "kind": "fix",
+      "area": "devices",
+      "title": "Setting up the computer you are at to approve secret uses offers Confirm and allow",
+      "body": "When your first mate lives on a computer that cannot confirm it is you, such as a Linux computer with no screen, turning on Approves secret uses for the Mac or Windows PC you control it from showed a setup card with only Not now there, so that computer could not be set up. The card now offers Confirm and allow as soon as it appears.",
+      "noPicture": "The setup card looks as the picture for setting up an approving device from the computer you are at already shows it; the fix makes its Confirm and allow appear the first time in this setup.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

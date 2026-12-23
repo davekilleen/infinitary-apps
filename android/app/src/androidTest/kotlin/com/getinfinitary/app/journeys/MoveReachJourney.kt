@@ -30,7 +30,7 @@ class MoveReachJourney : SecretsJourney() {
         join()
         cardTitle("Your phone is reading your Mac")
 
-        // The runner forwards each listener's port to the emulator, and the home tells which it has; the ask dials them
+        // The runner's bridge carries each listener's port to the emulator, and the home tells which it has; the ask dials them
         // at once, so it waits for all of them.
         val asked = home("move-reach-listen").getJSONArray("addresses").strings()
         val listening = asked.take(2).map { it.substringAfterLast(':').toInt() }

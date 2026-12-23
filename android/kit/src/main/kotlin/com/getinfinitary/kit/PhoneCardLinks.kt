@@ -6,6 +6,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.longOrNull
 import java.text.NumberFormat
+import java.time.ZoneId
 
 /**
  * A card shared as a link, from the phone (docs/card-links.md, "Sharing from the app"; docs/android.md, "Sharing a card
@@ -14,8 +15,11 @@ import java.text.NumberFormat
  * way. The phone never seals or sends a card: every step is one request to the first mate's computer.
  */
 object PhoneCardLinks {
-    /** The lengths a link may last, in days, as the panel offers them; the allowance caps the list. */
+    /** The lengths a link may last, in days, as the sheet lists them. */
     val DAY_CHOICES = listOf(1, 3, 7, 14, 30)
+
+    /** One length in the Share sheet's Link lasts list: open to pick now, or listed with the day it opens. */
+    data class Length(val days: Int, val open: Boolean, val words: String)
 
     data class Allowance(val inUse: Int, val links: Int, val days: Int, val grows: Double?) {
         companion object {
@@ -248,7 +252,20 @@ object PhoneCardLinks {
         return hidden + words
     }
 
-    fun dayChoices(allowanceDays: Int): List<Int> = DAY_CHOICES.filter { it <= allowanceDays }
+    /**
+     * The Link lasts list as the Mac's ShareDaysSelect draws it. A length past the allowance stays listed, unavailable and
+     * naming when it opens, rather than left out: a sharer in the first week otherwise sees 7 days as the most a link can
+     * last and never learns that 30 days comes after it.
+     */
+    fun dayLengths(allowance: Allowance, zone: ZoneId = ZoneId.systemDefault()): List<Length> = DAY_CHOICES.map { days ->
+        val grows = allowance.grows
+        when {
+            days <= allowance.days -> Length(days, true, PhoneMessages.`cardShareDayCount`(`count` = days))
+            // Before the first link the week has not started, so there is no date to name yet.
+            grows == null -> Length(days, false, PhoneMessages.`cardShareDayCountAfterFirstWeek`(`count` = days))
+            else -> Length(days, false, PhoneMessages.`cardShareDayCountFrom`(`count` = days, `date` = PhoneFormats.monthLongDay(grows, zone)))
+        }
+    }
 
     /** The allowance line: links in use, and in the first week how it grows. */
     fun allowanceWords(allowance: Allowance): String {

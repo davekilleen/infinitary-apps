@@ -22,12 +22,12 @@ import {
   type PolicyProgramRun,
 } from "./policyChangeRecord";
 import {
+  addressesOf,
   isFolder,
-  type PolicyAddressConfig,
   type PolicyIo,
   type PolicyPlaces,
   policyPlacesFor,
-  readLocalPolicy,
+  readPolicySources,
   systemPolicyIo,
   watchedFolders,
 } from "./readPolicy";
@@ -40,6 +40,12 @@ import {
 export const POLICY_POLL_MS = 30_000;
 /** A burst of file events, such as a profile's install, is read once. */
 const SETTLE_MS = 200;
+/**
+ * How long a source whose reads get no answer keeps its last answered
+ * reading, from the end of the first read that got none (docs/managed-policy.md,
+ * "When a read gets no answer").
+ */
+export const POLICY_HOLD_MS = 60_000;
 
 type Listener = (policy: ManagedPolicy) => void;
 
@@ -91,6 +97,24 @@ function watchedIo(io: PolicyIo, now: () => number): WatchedIo {
 const placeOf = (source: Pick<PolicySource, "kind" | "location">) =>
   `${source.kind} ${source.location}`;
 
+/**
+ * A place whose reads get no answer, keeping what its last answered read
+ * gave until `until`. Held in memory only, so nothing from before a start
+ * is ever held.
+ */
+type Hold = {
+  /** The last answered reading; null where that read found no source there. */
+  reading: PolicySource | null;
+  since: number;
+  until: number;
+  timer: NodeJS.Timeout;
+};
+
+/** What one place came to at the last read, as the change record names it. */
+type Seen = Pick<PolicySource, "kind" | "location" | "problem" | "problemKey"> & {
+  state: Exclude<PolicyChangeState, "start" | "absent">;
+};
+
 /** How a policy address is read: where its copy is kept, as whom, and through what. */
 export type PolicyAddressOptions = {
   /** The app data folder where each address's last good copy is kept; none keeps nothing. */
@@ -129,6 +153,10 @@ export class ManagedPolicyOwner {
   /** Whether a read has been taken yet in this run, so the first one's lines say `start`. */
   private taken = false;
   private readonly changes: PolicyChangeRecord | undefined;
+  /** The last read's sources as the reader gave them, before any hold. */
+  private raw: PolicySource[] = [];
+  private readonly holds = new Map<string, Hold>();
+  private seen = new Map<string, Seen>();
 
   constructor(
     private readonly places: PolicyPlaces,
@@ -148,69 +176,156 @@ export class ManagedPolicyOwner {
     return this.watched.io;
   }
 
-  /**
-   * Stamps each unreadable source with when it turned unreadable, kept
-   * across reads while it stays so, and, on the owner that keeps this data
-   * folder's files, writes one line for each source whose state or problem
-   * moved, with the programs the read started.
-   */
-  private async note(sources: PolicySource[]): Promise<PolicySource[]> {
-    const now = this.addressOptions.now ?? Date.now;
-    const at = new Date(now()).toISOString();
-    const before = new Map(this.local.map((source) => [placeOf(source), source]));
-    const stamped = sources.map((source) => {
-      if (source.state !== "unreadable") return source;
-      const held = before.get(placeOf(source));
-      const since =
-        held?.state === "unreadable" && held.unreadableSince ? held.unreadableSince : at;
-      return { ...source, unreadableSince: since };
-    });
-    const programs = this.watched.runs.splice(0);
-    const first = !this.taken;
-    this.taken = true;
-    if (!this.changes || !this.keeping || this.stopped) return stamped;
-    const lines: PolicyChangeLine[] = [];
-    const line = (
-      source: PolicySource,
-      from: PolicyChangeState,
-      to: PolicyChangeLine["to"],
-    ): PolicyChangeLine => ({
-      at,
-      location: source.location,
-      kind: source.kind,
-      from,
-      to,
-      ...(to === "unreadable" && source.problem ? { problem: source.problem } : {}),
-      ...(to === "unreadable" && source.problemKey ? { problemKey: source.problemKey } : {}),
-      programs,
-    });
-    for (const source of stamped) {
-      const held = before.get(placeOf(source));
-      const from: PolicyChangeState = first ? "start" : (held?.state ?? "absent");
-      const moved =
-        from !== source.state ||
-        (source.state === "unreadable" &&
-          (held?.problem !== source.problem || held?.problemKey !== source.problemKey));
-      if (moved) lines.push(line(source, from, source.state));
-    }
-    if (!first) {
-      const present = new Set(stamped.map(placeOf));
-      for (const held of this.local)
-        if (!present.has(placeOf(held))) lines.push(line(held, held.state, "absent"));
-    }
-    // Awaited so a read's lines are on disk before the read is published.
-    for (const each of lines) await this.changes.append(each);
-    return stamped;
+  private now(): number {
+    return (this.addressOptions.now ?? Date.now)();
   }
 
   /**
-   * Takes the sources a read found and the addresses they name: an address
-   * named as before keeps its reader, and a new one is read before it
-   * counts, up to ten seconds - at once from its kept copy where that copy
-   * still holds - and unreadable after that until its answer comes.
+   * Takes the sources a read found. A registry key or profile whose read
+   * got no answer keeps the reading its last answered read gave, no source
+   * included, for `POLICY_HOLD_MS` from this read's end, unless this is the
+   * run's first read or the place was already unreadable; any answer ends
+   * the hold, so a refusal or a value that is not policy is unreadable at
+   * once. Policy files never go unanswered, since they are read with no
+   * time limit. Then the addresses the sources name: an address named as
+   * before keeps its reader, and a new one is read before it counts, up to
+   * ten seconds - at once from its kept copy where that copy still holds -
+   * and unreadable after that until its answer comes.
    */
-  async take(sources: PolicySource[], addresses: readonly PolicyAddressConfig[]): Promise<void> {
-    this.local = await this.note(sources);
+  async take(sources: PolicySource[]): Promise<void> {
+    const at = this.now();
+    const first = !this.taken;
+    this.taken = true;
+    const prior = new Map(this.local.map((source) => [placeOf(source), source]));
+    const silent = new Set<string>();
+    for (const source of sources) {
+      if (source.state !== "unreadable" || source.problem !== "no-answer") continue;
+      const place = placeOf(source);
+      silent.add(place);
+      const was = prior.get(place);
+      // No place is absent from a taken read but one that read found no source at.
+      if (first || this.holds.has(place) || (was && was.state !== "read")) continue;
+      this.hold(place, was ?? null, at);
+    }
+    for (const place of [...this.holds.keys()]) if (!silent.has(place)) this.release(place);
+    this.raw = sources;
+    await this.apply(at, first, this.watched.runs.splice(0));
+  }
+
+  private hold(place: string, was: PolicySource | null, at: number): void {
+    const timer = setTimeout(() => void this.expire(place), POLICY_HOLD_MS);
+    timer.unref();
+    let reading: PolicySource | null = null;
+    if (was) {
+      const { notAnsweringSince: _since, heldUntil: _until, ...answered } = was;
+      reading = answered;
+    }
+    this.holds.set(place, { reading, since: at, until: at + POLICY_HOLD_MS, timer });
+  }
+
+  private release(place: string): void {
+    const hold = this.holds.get(place);
+    if (!hold) return;
+    clearTimeout(hold.timer);
+    this.holds.delete(place);
+  }
+
+  /** A hold's end with no read: its place is unreadable from now, as its silent read said. */
+  private async expire(place: string): Promise<void> {
+    if (!this.holds.has(place) || this.stopped) return;
+    this.release(place);
+    await this.apply(this.now(), false, []);
+    this.recompute();
+  }
+
+  /**
+   * Works out the sources from the last read and the holds, stamping each
+   * unreadable one with when it turned unreadable, kept while it stays so;
+   * follows the addresses they name; and, on the owner that keeps this data
+   * folder's files, writes one line for each place whose state or problem
+   * moved, with the programs the read started. Every field moves before the
+   * first await, so a hold's end and a read never interleave halfway.
+   */
+  private async apply(at: number, first: boolean, programs: PolicyProgramRun[]): Promise<void> {
+    const stamp = new Date(at).toISOString();
+    const prior = new Map(this.local.map((source) => [placeOf(source), source]));
+    const seen = new Map<string, Seen>();
+    this.local = this.raw.flatMap((source): PolicySource[] => {
+      const place = placeOf(source);
+      const hold = this.holds.get(place);
+      seen.set(place, {
+        kind: source.kind,
+        location: source.location,
+        state: hold ? "held" : source.state,
+        ...(source.problem ? { problem: source.problem } : {}),
+        ...(source.problemKey ? { problemKey: source.problemKey } : {}),
+      });
+      if (hold)
+        return hold.reading
+          ? [
+              {
+                ...hold.reading,
+                notAnsweringSince: new Date(hold.since).toISOString(),
+                heldUntil: new Date(hold.until).toISOString(),
+              },
+            ]
+          : [];
+      if (source.state !== "unreadable") return [source];
+      const held = prior.get(place);
+      const since =
+        held?.state === "unreadable" && held.unreadableSince ? held.unreadableSince : stamp;
+      return [{ ...source, unreadableSince: since }];
+    });
+    const lines = this.lines(this.seen, seen, first, stamp, programs);
+    this.seen = seen;
+    const opened = this.follow(addressesOf(this.local));
+    // Awaited so a read's lines are on disk before the read is published.
+    if (this.changes && this.keeping && !this.stopped)
+      for (const each of lines) await this.changes.append(each);
+    await Promise.all(opened.map((reader) => openReader(reader)));
+  }
+
+  /** One line for each place whose state or problem moved between two reads. */
+  private lines(
+    before: ReadonlyMap<string, Seen>,
+    after: ReadonlyMap<string, Seen>,
+    first: boolean,
+    at: string,
+    programs: PolicyProgramRun[],
+  ): PolicyChangeLine[] {
+    const line = (place: Seen, from: PolicyChangeState, to: PolicyChangeLine["to"]) => ({
+      at,
+      location: place.location,
+      kind: place.kind,
+      from,
+      to,
+      ...(to !== "read" && to !== "absent" && place.problem ? { problem: place.problem } : {}),
+      ...(to !== "read" && to !== "absent" && place.problemKey
+        ? { problemKey: place.problemKey }
+        : {}),
+      programs,
+    });
+    const lines: PolicyChangeLine[] = [];
+    for (const [key, place] of after) {
+      const held = before.get(key);
+      const from: PolicyChangeState = first ? "start" : (held?.state ?? "absent");
+      const moved =
+        from !== place.state ||
+        (place.state === "unreadable" &&
+          (held?.problem !== place.problem || held?.problemKey !== place.problemKey));
+      if (moved) lines.push(line(place, from, place.state));
+    }
+    if (!first)
+      for (const [key, held] of before)
+        if (!after.has(key)) lines.push(line(held, held.state, "absent"));
+    return lines;
+  }
+
+  /**
+   * Keeps the reader of each address named as before and makes one for each
+   * new address, answering the new ones for the caller to open.
+   */
+  private follow(addresses: ReturnType<typeof addressesOf>): PolicyAddressReader[] {
     const kept: PolicyAddressReader[] = [];
     const opened: PolicyAddressReader[] = [];
     for (const config of addresses) {
@@ -237,7 +352,7 @@ export class ManagedPolicyOwner {
     }
     for (const reader of this.readers) if (!kept.includes(reader)) reader.stop();
     this.readers = [...kept, ...opened];
-    await Promise.all(opened.map((reader) => openReader(reader)));
+    return opened;
   }
 
   /** The work run may publish only after it takes the worker folder. */
@@ -323,11 +438,11 @@ export class ManagedPolicyOwner {
     this.reading = (async () => {
       do {
         this.again = false;
-        const { sources, addresses } = await readLocalPolicy(this.places, this.io);
+        const sources = await readPolicySources(this.places, this.io);
         if (this.stopped) return;
-        await this.take(sources, addresses);
+        await this.take(sources);
         if (this.stopped) return;
-        await this.follow();
+        await this.watch();
         this.publish(this.compose());
       } while (this.again && !this.stopped);
     })().finally(() => {
@@ -338,7 +453,7 @@ export class ManagedPolicyOwner {
 
   /** Starts the watches and the poll. */
   start(pollMs = POLICY_POLL_MS): void {
-    void this.follow();
+    void this.watch();
     this.poll = setInterval(() => void this.refresh(), pollMs);
     this.poll.unref();
   }
@@ -350,12 +465,13 @@ export class ManagedPolicyOwner {
     for (const watcher of this.watchers.values()) watcher.close();
     this.watchers.clear();
     this.listeners.clear();
+    for (const place of [...this.holds.keys()]) this.release(place);
     for (const reader of this.readers) reader.stop();
     this.readers = [];
   }
 
   /** Watches each place's folder that is there now, and lets go of one that went. */
-  private async follow(): Promise<void> {
+  private async watch(): Promise<void> {
     for (const folder of watchedFolders(this.places)) {
       const there = await isFolder(folder);
       if (this.stopped) return;
@@ -450,7 +566,7 @@ export async function createManagedPolicy(
 ): Promise<ManagedPolicyOwner> {
   const { places, io } = readers(options);
   const watched = watchedIo(io, options.address?.now ?? Date.now);
-  const { sources, addresses } = await readLocalPolicy(places, watched.io);
+  const sources = await readPolicySources(places, watched.io);
   const owner = new ManagedPolicyOwner(
     places,
     io,
@@ -458,7 +574,7 @@ export async function createManagedPolicy(
     options.address,
     options.changes,
   );
-  await owner.take(sources, addresses);
+  await owner.take(sources);
   owner.recompute();
   owner.start();
   return owner;

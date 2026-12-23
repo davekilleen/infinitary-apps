@@ -455,9 +455,12 @@ export class CrewWatch {
       if (record.backlogSince != null) continue;
       // Nor does one held after the app stopped under its turn twice.
       if (this.core.options.inbox.stuck(recipient)?.crashes !== undefined) continue;
-      const cut = this.core.options.inbox
-        .allFor(recipient)
-        .some((row) => row.cuts > 0 || row.facts?.kind === "turn-resumed");
+      const cut = this.core.options.inbox.allFor(recipient).some(
+        (row) =>
+          row.cuts > 0 ||
+          // A provider's carry-on row waits on the provider, not on the restart.
+          (row.facts?.kind === "turn-resumed" && row.facts.stopped !== "provider"),
+      );
       if (cut || record.activity === "running") {
         carrying.push(record);
         if (!this.core.restarts.observing(record.id)) {

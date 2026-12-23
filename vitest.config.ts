@@ -90,6 +90,12 @@ const isolatedUnit = [
   "src/main/view/viewRecordHeld.test.ts",
   // Writes half a step-log line and fails, as on a full disk, by mocking node:fs.
   "src/core/homeMove/handOverJournal.test.ts",
+  // Holds a memory reading's append by mocking node:fs/promises, which a
+  // shared worker may already hold through the freeze recorder's importers.
+  "src/core/freeze/memoryRecorder.stop.test.ts",
+  // Holds each kept answer's sync to disk by mocking node:fs, which a shared
+  // worker may already hold through appendLog.ts's other importers.
+  "src/core/placed/placedLedger.test.ts",
   // Builds every catalog line's request from any value by mocking ../pi/appTools,
   // which a shared worker may already hold, or would leak to panelChange.test.ts.
   "src/core/personal/panelChange.place.test.ts",
@@ -109,6 +115,7 @@ const isolatedUnit = [
   // Importing the Claude SDK writes a process environment variable.
   "src/core/claude/claudeClientTools.test.ts",
   // Importing the Claude SDK writes a process environment variable.
+  "src/core/claude/claudeDisconnect.test.ts",
   "src/core/claude/claudeFolderMove.test.ts",
   // Importing the Claude SDK writes a process environment variable.
   "src/core/claude/claudeFileEvents.test.ts",

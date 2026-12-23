@@ -137,7 +137,7 @@ A difference between the home and another computer stands only for one of seven 
 2. **One record**: only the home holds the task record, the cards, the first mate and merges.
 3. **Link**: an order can be lost, late or repeated, a report has an age, and a computer can be out of reach.
 4. **Older**: a computer may lack a contract change.
-5. **Nobody there**: no person sits at that computer to answer a prompt or a browser, so the home draws the step.
+5. **Nobody there**: no person sits at that computer to answer a prompt or a browser, so every window that controls the first mate draws the step.
 6. **Platform**: a service manager, an installer or a lock differs by operating system.
 7. **Captain**: the captain recorded a choice that keeps them apart.
 
@@ -162,10 +162,22 @@ A setup may stay out of a feature only for one of the seven reasons of "A rule a
 3. **Link**: an order can be lost, late or repeated, a report has an age, and a computer or a phone can be out of reach.
 4. **Older**: a computer or a phone may lack a contract change.
 5. **Nobody there**: no person sits at that computer or holds that phone to answer a prompt, a browser or a confirmation.
+   The first mate's own computer may be such a computer, so this reason never keeps a captain step there.
 6. **Platform**: an operating system lacks what the feature needs, such as a service manager, an installer, a lock or a way to confirm the person.
 7. **Captain**: the captain recorded a choice that keeps the setup out.
 
 A plan or a change that leaves a setup out names the setup and its reason, and the change's report lists both under Not done (`docs/delivery-rigor.md`).
+
+## A first mate's computer may be one nobody visits (captain, 2026-12-20)
+
+The captain's words: "we should assume the first mate machine may run on a headless machine no one visits. the user should be able to FULLY control the first mate from another machine's infinitary window"
+
+The first mate's computer may have no screen and nobody at it.
+Every captain control - each choice, consent, sign-in, setting, upkeep step and move - works from an Infinitary window on any computer that controls the first mate, the same as from the window on its own computer.
+No captain step is offered only there, and no feature waits on a prompt or dialog on its screen.
+A consent that needs the person confirmed is confirmed on the computer they are at, under its own confirmation and a key the first mate's computer checks.
+A window's own look, keys, voice, frames and files stay its own.
+A control stays on the first mate's computer only for one of the seven reasons in "A new feature works in every setup", or where an organization's policy there asks for the person at that computer, and the change names it under Not done.
 
 ## A refusal carries what passes (captain, 2026-12-04)
 

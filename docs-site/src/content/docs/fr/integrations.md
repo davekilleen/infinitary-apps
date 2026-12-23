@@ -5,13 +5,13 @@ source:
   "#where-integrations-live":
     "911a6a012d9f42d2"
   "#github-gitlab-github-enterprise-and-bitbucket":
-    "236e8b2d97cc0ee8"
+    "6c1edd17fd9cdb12"
   "#google-gmail-calendar-drive-docs-and-sheets":
     "aa0abbcc99135b0a"
   "#mcp-servers":
     "85b4183bd4e027f3"
   "#several-accounts-of-one-service":
-    "250c340851467e32"
+    "b3affd772cd8322a"
   "#use-on":
     "36eb2dec03f1f83f"
   "#on-a-computer-your-organization-manages":
@@ -31,7 +31,7 @@ source:
   "#what-an-integration-can-tell":
     "bd61cabcca4cb06f"
   "#the-infinitary-command":
-    "0f126f1f528ab85f"
+    "74fcf724a8802167"
   "#private-sites":
     "2b9ff9c62d57a5ba"
   "#next":
@@ -94,6 +94,11 @@ Si un autre ordinateur exécute du travail pour vous, il a son propre groupe ici
 Voir [Vos autres ordinateurs](/fr/your-other-computers/).
 
 Se déconnecter de GitHub arrête les clonages privés et les demandes de tirage jusqu’à ce que vous vous reconnectiez.
+
+Pour ajouter un autre compte sur le même hébergeur de code, appuyez de nouveau sur **GitHub**, ou sur le bouton de l’hébergeur, et connectez-vous sur sa page avec l’autre compte.
+Chaque compte est une ligne à part, nommée d’après son identifiant, avec son propre **Commits au nom de** et ses propres règles et autorisations.
+Chaque projet utilise l’un d’eux ; voir [Projets](/fr/projects/#several-accounts-on-one-host).
+Supprimer un compte qu’utilisent des projets les liste d’abord : déplacez-les vers un autre compte, ou laissez leurs tâches attendre que ce compte se reconnecte.
 
 ## Google : Gmail, Agenda, Drive, Docs et Sheets {#google-gmail-calendar-drive-docs-and-sheets}
 
@@ -216,7 +221,7 @@ Chaque compte que vous connectez est une ligne à part, avec son nom, ses règle
 Quand deux lignes atteignent le même service, votre second et votre équipage nomment la ligne qu’ils visent et disent quel compte ils ont utilisé.
 Une demande qui ne nomme que le service, comme Notion, est refusée plutôt que devinée, et quand vos mots laissent le compte ouvert, ils vous demandent avant que rien ne soit envoyé ou modifié.
 La carte d’approbation indique quel compte agirait quand le service dit qui est connecté.
-GitHub et Google prennent un seul compte chacun pour l’instant.
+Google, GitHub, GitLab, GitHub Enterprise et Bitbucket prennent chacun plusieurs comptes ; pour les hébergeurs de code, voir ci-dessous.
 
 ### Utiliser pour {#use-on}
 
@@ -433,6 +438,7 @@ Le cadre **Commande Infinitary** est destiné aux programmes que vous exécutez 
 Avec une seule commande, ils peuvent lire vos cartes et vos tâches et agir dessus, et parler à votre second en votre nom.
 Un équipier ne la reçoit jamais.
 Chaque carte qu’elle liste dit où elle se trouve : devant vous, dans la carte d’une automatisation, mise de côté, en attente, ou terminée et encore affichée jusqu’à ce que vous la fermiez, pour qu’un programme sache quelles cartes vous voyez.
+Elle peut aussi mettre une carte de côté, en amener une au premier plan ou ramener toutes les cartes, comme le fait votre propre moins.
 
 Elle est désactivée jusqu’à ce que vous l’activiez.
 Une fois activée, le cadre affiche la ligne à exécuter, avec **Copier**, et **La lier** propose un nom plus court quand c’est possible.

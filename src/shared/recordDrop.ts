@@ -1,5 +1,6 @@
 import type { DropTaskReview } from "./cards";
 import * as m from "./i18n/messages.generated.ts";
+import { englishOf, type Said, said } from "./i18n/said.ts";
 import type { RecordBarEnd } from "./recordBar";
 import type { DropEffects } from "./tasks";
 
@@ -21,7 +22,9 @@ export const HIDE_RECORD_LABEL = "Hide";
 /** Preset reason. Not a field the captain fills in. */
 export const NO_LONGER_WANTED = "No longer wanted";
 
-export const DROPPED_BEFORE_START_ACTIVITY = "You closed this task before it started.";
+/** The record's Activity line for such a close, a fact each reader words in its own language. */
+export const DROPPED_BEFORE_START_SAID: Said = said("recordClosedBeforeStart");
+export const DROPPED_BEFORE_START_ACTIVITY = englishOf(DROPPED_BEFORE_START_SAID);
 
 /** Typed fact on the close event. Activity reads this, never the sentence. */
 export const DROP_BEFORE_START = "beforeStart";

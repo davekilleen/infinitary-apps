@@ -53,7 +53,7 @@ export function startHomeAutomation({
   decisions: DecisionModels;
   supervisor: Pick<
     CrewSupervisor,
-    "cards" | "hostOps" | "bindRuleNotes" | "holdRules" | "waits" | "inPlaceWork"
+    "askEnding" | "cards" | "hostOps" | "bindRuleNotes" | "holdRules" | "waits" | "inPlaceWork"
   >;
   broadcastEvent: (event: FmEvent) => void;
   /** Late-bound: the first mate is built after Automation. */
@@ -105,7 +105,15 @@ export function startHomeAutomation({
     screen: eventScreen(decisions),
     heartbeat: (at) =>
       heartbeatBeat(
-        { schedules: scheduleStore, usage, tasks, inbox, waits: supervisor.waits, repos },
+        {
+          schedules: scheduleStore,
+          usage,
+          tasks,
+          inbox,
+          ending: supervisor.askEnding,
+          waits: supervisor.waits,
+          repos,
+        },
         at,
       ),
     enabled: (record) => void eventScreenOffer.offer(record),

@@ -8,7 +8,7 @@ import {
 import { decode } from "@toon-format/toon";
 import { NotPlainCommand, type PlainCommand, shellCommands } from "../../src/core/axi/commandLine";
 import { SEAT_COMMAND_TOOL_NAME } from "../../src/core/axi/seatCommands";
-import { seatCommandWords } from "../../src/core/axi/seatRegistry";
+import { SEAT_COMMANDS, seatCommandWords } from "../../src/core/axi/seatRegistry";
 import type { WakeChoice } from "../../src/core/orchestrator/captainWakes";
 import { CHECK_OBSERVATIONS_LEAD } from "../../src/core/orchestrator/deliveryWakes";
 import {
@@ -138,30 +138,123 @@ function parsedArgs(text: string | undefined): Record<string, unknown> {
  * dialect carried them: chat completions put them on an assistant message's
  * `tool_calls`, Anthropic's messages as `tool_use` parts, the Responses API
  * as `function_call` items. Read from the calls themselves, never from the
- * request's text, where an answer may repeat a command's words.
+ * request's text, where an answer may repeat a command's words. A first mate
+ * served commands (docs/axi-commands.md, "The first mate's commands") calls a
+ * tool by running its command through the command tool, so each such command
+ * reads as the call it runs (`asSeatCalls`).
  */
 export function providerToolCalls(body: string): ProviderToolCall[] {
   if (!body.trimStart().startsWith("{")) return [];
   const request = JSON.parse(body) as { messages?: CallItem[]; input?: CallItem[] | string };
   const items = request.messages ?? (Array.isArray(request.input) ? request.input : []);
-  return items.flatMap((item): ProviderToolCall[] => {
-    if (item.type === "function_call") {
-      return [{ name: item.name ?? "", args: parsedArgs(item.arguments) }];
-    }
-    if (item.role !== "assistant") return [];
-    const chat = (item.tool_calls ?? []).map((call) => ({
-      name: call.function?.name ?? "",
-      args: parsedArgs(call.function?.arguments),
-    }));
-    const parts = Array.isArray(item.content) ? (item.content as CallItem[]) : [];
-    const uses = parts
-      .filter((part) => part.type === "tool_use")
-      .map((part) => ({
-        name: part.name ?? "",
-        args: (part.input ?? {}) as Record<string, unknown>,
+  return items
+    .flatMap((item): ProviderToolCall[] => {
+      if (item.type === "function_call") {
+        return [{ name: item.name ?? "", args: parsedArgs(item.arguments) }];
+      }
+      if (item.role !== "assistant") return [];
+      const chat = (item.tool_calls ?? []).map((call) => ({
+        name: call.function?.name ?? "",
+        args: parsedArgs(call.function?.arguments),
       }));
-    return [...chat, ...uses];
+      const parts = Array.isArray(item.content) ? (item.content as CallItem[]) : [];
+      const uses = parts
+        .filter((part) => part.type === "tool_use")
+        .map((part) => ({
+          name: part.name ?? "",
+          args: (part.input ?? {}) as Record<string, unknown>,
+        }));
+      return [...chat, ...uses];
+    })
+    .flatMap(asSeatCalls);
+}
+
+/** Each first mate command, `command verb`, and the tool it runs (`SEAT_COMMANDS`). */
+const SEAT_TOOL_BY_WORDS = new Map<string, string>(
+  SEAT_COMMANDS.flatMap((entry) =>
+    entry.verbs.map(({ verb, tool }) => [`${entry.command} ${verb}`, tool] as const),
+  ),
+);
+
+/**
+ * A command's arguments as its call's: `--input`'s JSON whole, a list's
+ * `--<field>-json` as that field's JSON, and each other `--flag value` as its
+ * field in snake case, its value as written. The schema that would type a
+ * flag's value lives in the app, not the request, so a number or switch
+ * passed as a flag reads as its text. Undefined where JSON does not parse:
+ * the command tool reads no file, so it refuses such a command and, with it,
+ * its whole line.
+ */
+function seatCommandArgs(argv: readonly string[]): Record<string, unknown> | undefined {
+  const args: Record<string, unknown> = {};
+  for (let at = 0; at < argv.length; at++) {
+    const word = argv[at] ?? "";
+    if (!word.startsWith("--")) continue;
+    const [flag = "", inline] = word.slice(2).split(/=(.*)/s);
+    const next = argv[at + 1];
+    const value = inline ?? (next !== undefined && !next.startsWith("--") ? next : undefined);
+    if (inline === undefined && value !== undefined) at++;
+    const json = flag === "input" || flag.endsWith("-json");
+    if (!json) {
+      args[flag.replaceAll("-", "_")] = value ?? true;
+      continue;
+    }
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(value ?? "");
+    } catch {
+      return undefined;
+    }
+    if (flag === "input") {
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return undefined;
+      Object.assign(args, parsed);
+    } else args[flag.slice(0, -"-json".length).replaceAll("-", "_")] = parsed;
+  }
+  return args;
+}
+
+/**
+ * A call as the calls it runs: a call of the first mate's command tool reads
+ * as the calls its line runs (`seatLineCalls`); a line naming no first mate
+ * command, or that is not plain commands, and every other call stay as they
+ * were made.
+ */
+function asSeatCalls(call: ProviderToolCall): ProviderToolCall[] {
+  if (!SEAT_COMMAND_TOOL_NAMES.includes(call.name) || typeof call.args.command !== "string")
+    return [call];
+  return seatLineCalls(call.args.command) ?? [call];
+}
+
+/**
+ * The tool calls a first mate's command line runs, the one reading of a line
+ * every reader here counts from: each command's call, a help read as none,
+ * and a line holding another program or JSON that does not parse as none at
+ * all, since the command tool then runs nothing of it. Undefined for a line
+ * that is not plain commands or names no first mate command.
+ */
+function seatLineCalls(line: string): ProviderToolCall[] | undefined {
+  let commands: PlainCommand[];
+  try {
+    commands = shellCommands(line);
+  } catch (error) {
+    if (error instanceof NotPlainCommand) return undefined;
+    throw error;
+  }
+  const seat = commands.flatMap(({ words: [command, verb, ...rest] }) => {
+    const tool = SEAT_TOOL_BY_WORDS.get(`${command} ${verb}`);
+    return tool ? [{ tool, rest }] : [];
   });
+  if (seat.length === 0) return undefined;
+  if (seat.length < commands.length) return [];
+  const calls: ProviderToolCall[] = [];
+  for (const { tool, rest } of seat) {
+    const argv = rest.includes("--") ? rest.slice(0, rest.indexOf("--")) : rest;
+    if (argv.includes("--help")) continue;
+    const args = seatCommandArgs(argv);
+    if (!args) return [];
+    calls.push({ name: tool, args });
+  }
+  return calls;
 }
 
 /**
@@ -590,25 +683,6 @@ function seatCommandLines(body: string): string[] {
 }
 
 /**
- * How many of a line's commands call the tool that `words` runs. A help read
- * calls no tool, and neither does a line that is not plain commands, which
- * the command tool refuses whole.
- */
-function commandCalls(line: string, words: string): number {
-  let commands: PlainCommand[];
-  try {
-    commands = shellCommands(line);
-  } catch (error) {
-    if (error instanceof NotPlainCommand) return 0;
-    throw error;
-  }
-  return commands.filter(({ words: [command, verb, ...rest] }) => {
-    const flags = rest.includes("--") ? rest.slice(0, rest.indexOf("--")) : rest;
-    return `${command} ${verb}` === words && !flags.includes("--help");
-  }).length;
-}
-
-/**
  * How many CALLs of the named tool the conversation so far carries (not its
  * definition), under the app's own name or the prefixed one Claude's client
  * serves an in-process tool under (`CLAUDE_SEAT_TOOL_PREFIX`). It reads text,
@@ -625,9 +699,11 @@ export function toolCallCount(body: string, name: string): number {
   for (const served of [name, `${CLAUDE_SEAT_TOOL_PREFIX}${name}`]) {
     count += body.match(new RegExp(callOpening(served), "g"))?.length ?? 0;
   }
-  const words = seatCommandWords(name);
-  if (words === undefined) return count;
-  return seatCommandLines(body).reduce((sum, line) => sum + commandCalls(line, words), count);
+  if (seatCommandWords(name) === undefined) return count;
+  return seatCommandLines(body).reduce(
+    (sum, line) => sum + (seatLineCalls(line) ?? []).filter((call) => call.name === name).length,
+    count,
+  );
 }
 
 function contextCrew(body: string) {

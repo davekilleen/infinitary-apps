@@ -1,0 +1,14 @@
+{
+  "entries": [
+    {
+      "id": "long-list-full-pages",
+      "kind": "fix",
+      "area": "crewmates",
+      "title": "Crewmates read long project lists in full pages",
+      "body": "A list too large for one answer, such as a project's open issues, now keeps coming back in pages close to the largest size that fits. Before, later pages could shrink to one item each, so a crewmate ran out of reads partway through. Lists on GitLab and Bitbucket page the same way.",
+      "noPicture": "This changes how a crewmate's read pages a long list, not a view or control.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

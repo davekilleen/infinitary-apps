@@ -722,6 +722,9 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
         get changes() {
           return client.changes;
         },
+        get phone() {
+          return client.phone === true;
+        },
       };
       return client.viewer;
     };

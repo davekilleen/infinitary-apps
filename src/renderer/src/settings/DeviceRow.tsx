@@ -116,7 +116,7 @@ export function DeviceRow({
   onAskRename?: (deviceId: string) => void;
   /** Where its copy of the first mate stands; undefined while it keeps none. */
   standby?: StandbyView | undefined;
-  /** Can run and Runs your first mate; absent in a window of another computer. */
+  /** Can run and Runs your first mate; an older pairing lacks these controls. */
   firstMate?: FirstMateSwitches | undefined;
 }) {
   const here = useHereAs();

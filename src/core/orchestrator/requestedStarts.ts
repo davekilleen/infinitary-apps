@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { said } from "@shared/i18n/said";
 import { TASK_CARD_VIA } from "@shared/provenance";
 import { assignedToFirstmate } from "@shared/routingPolicy";
 import type { BacklogStart } from "@shared/taskQueue";
@@ -126,7 +127,11 @@ export class RequestedStarts {
     if (!this.core.options.tasks.starts.startAttemptOf(record.id))
       this.core.options.tasks.starts.beginStartAttempt(record.id);
     if (record.gate)
-      this.core.options.tasks.placement.setGate(record.id, null, "started on request");
+      this.core.options.tasks.placement.setGate(
+        record.id,
+        null,
+        said("recordStatusStartedOnRequest"),
+      );
     // The first mate's answer waits for nothing more: the task shows
     // Starting, and then its wait or its crewmate, on its tile; a wait the
     // tile does not name reaches the first mate as an [fm-op] (INF-3060).

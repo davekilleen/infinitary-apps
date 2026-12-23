@@ -191,7 +191,7 @@ async function serveBeat(
         {
           schedules,
           usage,
-          tasks: host.tasks,
+          tasks: host.tasks, ending:host.supervisor.askEnding,
           inbox: host.inbox,
           waits,
           repos: { list: () => [] },

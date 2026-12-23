@@ -1,0 +1,15 @@
+{
+  "entries": [
+    {
+      "id": "copy-stops-when-turned-off",
+      "kind": "fix",
+      "area": "devices",
+      "title": "Turning off Can run your first mate now ends a copy that is still being made",
+      "body": "When you turn off Can run your first mate for a computer while its copy of your first mate is still being made, Infinitary now sends nothing more than what was already on its way, and that computer then deletes everything that arrived. Before, the copy could keep sending for minutes, leave part of it on that computer, and with another computer also keeping a copy, put the whole copy back there.",
+      "noPicture": "No screen changes: the row reads the same, and the copy now ends when the switch turns off.",
+      "noDocsSite": "The page on your other computers already says turning Can run your first mate off ends the copy and that computer deletes it; this fix makes that true while a copy is being made.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

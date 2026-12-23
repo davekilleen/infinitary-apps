@@ -32,6 +32,7 @@ import {
 } from "@shared/work";
 import { placedSecretReceiptSchema } from "@shared/workSecrets";
 import { z } from "zod";
+import { isCrewSignIn } from "../antigravity/antigravityHomes";
 import { writePiece } from "../files/pieces";
 import { KeyedTurns } from "../keyedTurns";
 import { rm } from "../plainFs";
@@ -555,7 +556,8 @@ export class PlacedTasks {
    * at most `PLACED_COPY_CHUNK_BYTES` in all. `withoutStaged` leaves the
    * staged skills here, never listed: their links led the walk into whole
    * skill folders, sent home as files, and nothing at the home reads them
-   * (#1997, `record-copy-leaves-staged.md`).
+   * (#1997, `record-copy-leaves-staged.md`). The Antigravity folder's
+   * sign-in is never listed, whichever way it is there (`isCrewSignIn`).
    */
   copy(
     task: string,
@@ -588,6 +590,7 @@ export class PlacedTasks {
           }
         })
         .map((name) => relative(dir, join(dir, name)).split(sep).join("/"))
+        .filter((name) => !isCrewSignIn(name))
         .sort();
     } catch {
       names = [];

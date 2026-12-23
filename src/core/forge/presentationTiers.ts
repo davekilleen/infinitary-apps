@@ -16,6 +16,7 @@ import {
 import { githubAttachmentUrl } from "./providers/github/attachments";
 import { gitlabAttachmentUrl } from "./providers/gitlab/attachments";
 import { type RecordSectionLookup, recordSections } from "./recordSections";
+import { deflatedMap } from "./storyMap";
 
 type View = ChangePresentation["views"][number];
 /** Pair the two states of a view, never two native recording players. */
@@ -217,7 +218,7 @@ export function tieredPresentationCardBody(
     .map((view) => {
       if (view.map !== undefined) {
         const drawing = mapPart
-          ? fillMapPart(mapPart, view.map, true)
+          ? fillMapPart(mapPart, deflatedMap({ map: view.map, mapPacking: view.mapPacking }), true)
           : table('<th scope="col">After</th>', [view.after]);
         return `<section><p>${html(view.caption)}</p>${drawing}</section>`;
       }

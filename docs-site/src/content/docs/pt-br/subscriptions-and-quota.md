@@ -1,13 +1,13 @@
 ---
 source:
   start:
-    "d12644a3b9a4eb38"
+    "5ffdeffef38e862c"
   "#add-a-subscription":
     "94df10e72b4de4bf"
   "#name-your-accounts":
-    "3efac4dd913976b8"
+    "891f52ee74c926b6"
   "#more-than-one-claude-subscription":
-    "038426480d37ea99"
+    "128b403c969dd821"
   "#your-google-ai-plan-through-antigravity":
     "a07c13bd659ada50"
   "#read-your-plans-allowance":
@@ -56,6 +56,8 @@ description: Como adicionar suas assinaturas de IA, ver quanto ainda resta da fr
 
 Seu imediato e sua tripulação trabalham com as assinaturas de IA que você já tem.
 Você as gerencia nos Ajustes, em **Inteligência**, na lista **Assinaturas de IA**.
+Com um computador que executa trabalho para você, a lista mostra um computador por vez: escolha o nome de um computador no topo da lista para ver as contas dele.
+Um ponto depois do nome de um computador quer dizer que uma conta lá precisa que você faça login, ou que esse computador está fora de alcance.
 
 ## Adicionar uma assinatura {#add-a-subscription}
 
@@ -91,12 +93,15 @@ Quando você move seu imediato para outro provedor a partir de um cartão de pau
 Se nenhuma conta que o projeto pode usar tiver cota, o trabalho espera a redefinição.
 Quando seu imediato oferece num cartão mover o trabalho do Claude em espera para outra conta, o cartão conta as tarefas paradas até a redefinição separadas das ociosas, que mudam com o mesmo clique.
 
+Ao desconectar uma conta do Claude, cada tarefa iniciada mantém a conversa se o projeto puder usar outra conta do Claude com cota disponível nesse computador.
+Se a desconexão interromper um turno, o Infinitary tentará de novo automaticamente na outra conta.
+
 ## Mais de uma assinatura do Claude {#more-than-one-claude-subscription}
 
 No computador onde seu imediato mora, adicione uma conta do Claude para cada assinatura do Claude que você tem: cada uma faz login em uma pasta própria, como explicado acima, e assim sua tripulação pode usá-las lado a lado.
 
 Um computador que roda trabalho para você guarda as contas do Claude dele do mesmo jeito.
-Abaixo desse computador em **Ajustes → Inteligência**, aperte **Claude** em **Adicionar conta**, abra o link, faça login no Claude no seu navegador e cole na caixa o código que o Claude mostra: ele vai para esse computador uma vez só.
+Na aba desse computador em **Ajustes → Inteligência**, aperte **Claude** em **Adicionar conta**, abra o link, faça login no Claude no seu navegador e cole na caixa o código que o Claude mostra: ele vai para esse computador uma vez só.
 Cada conta guarda o login dela em uma pasta própria ali, e assim o login do Claude que um terminal ali usa continua como está.
 Para adicionar outra assinatura do Claude ali, aperte **Adicionar outra conta do Claude** e faça login do mesmo jeito.
 O trabalho que roda nesse computador usa as contas do Claude dele: primeiro a conta marcada com **Preferir para o trabalho da tripulação**, depois a que tiver mais franquia para gastar.

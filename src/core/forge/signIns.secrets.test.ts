@@ -17,6 +17,7 @@ import {
   SIGN_IN_SEAL_SLOT,
   sealedSignInValues,
   secretsSignInValues,
+  startHomeSignIns,
 } from "./signInValues";
 
 /**
@@ -568,6 +569,239 @@ describe("a kept sign-in's renewal the host or Secrets cannot answer", () => {
     expect(github.refreshes).toEqual(["ghr_1", "ghr_2"]);
     expect(signIns.stateOf(HOST)).toBe("ok");
     expect(await signIns.token(HOST)).toBe("gho_renewed_2");
+  });
+});
+
+/** A renewing GitHub sign-in moved into the home's Secrets, as the home keeps one before its first mate leaves. */
+async function keptAtHome(provider: ForgeSignInProvider) {
+  const h = setup(provider);
+  earlierFile(h.root, {
+    token: "gho_from_file",
+    refreshToken: "ghr_1",
+    scopes: ["repo"],
+    login: "octo",
+    createdAt: START - 1000,
+    expiresAt: START + EIGHT_HOURS_S * 1000,
+  });
+  const lock = disposableCustody();
+  const home = h.service(secretsSignInValues(h.secrets.keys, sealedSignInValues(lock)));
+  await home.move();
+  expect(h.file().secret).toEqual(expect.any(String));
+  return { h, lock, home };
+}
+
+describe("before a first mate moves away, the home seals its Secrets-kept sign-ins for the computer's work", () => {
+  // INF-15617, from the captain's "start the sealing now": the computer a
+  // first mate leaves keeps working sign-ins, and the new home's Secrets
+  // keeps no entry for them (docs/forge.md, "Where a sign-in is kept").
+  it("leaves a seal the work half opens with the same lock, and no Secrets entry", async () => {
+    const github = renewingGitHub({ token: "gho_from_file", refresh: "ghr_1" });
+    const { h, lock, home } = await keptAtHome(github.provider);
+
+    await home.sealForLeaving(sealedSignInValues(lock));
+
+    const file = h.file();
+    expect(file).not.toHaveProperty("secret");
+    expect(file.sealed).toMatch(/^s1\./);
+    expect(file).toMatchObject({ login: "octo", renews: true });
+    expect(await h.hidden()).toEqual([]);
+    expect(h.onDisk()).not.toMatch(/gho_|ghr_/);
+
+    const work = h.service(sealedSignInValues(lock));
+    await work.checkHealth();
+    expect(work.stateOf(HOST)).toBe("ok");
+    // The work half's first token renews with the refresh token the seal holds.
+    expect(github.refreshes).toEqual(["ghr_1", "ghr_2"]);
+    const token = await work.token(HOST);
+    expect(token && github.live(token)).toBe(true);
+  });
+
+  it("is taken back into one Secrets entry when the move fails and the first mate starts here again", async () => {
+    const github = renewingGitHub({ token: "gho_from_file", refresh: "ghr_1" });
+    const { h, lock, home } = await keptAtHome(github.provider);
+    await home.sealForLeaving(sealedSignInValues(lock));
+
+    const again = h.service(secretsSignInValues(h.secrets.restart(), sealedSignInValues(lock)));
+    await again.move();
+
+    expect(h.file()).not.toHaveProperty("sealed");
+    expect((await h.hidden()).map((entry) => entry.ref)).toEqual([h.file().secret]);
+    const token = await again.token(HOST);
+    expect(token && github.live(token)).toBe(true);
+  });
+
+  it("seals the refresh token a renewal running at the stop keeps", async () => {
+    const github = renewingGitHub({ token: "gho_from_file", refresh: "ghr_1" });
+    const held = gate();
+    let holding = false;
+    let asking = false;
+    const { h, lock, home } = await keptAtHome({
+      ...github.provider,
+      renew: async (refresh) => {
+        if (holding) {
+          asking = true;
+          await held.opened;
+        }
+        return (github.provider.renew as (refresh: string) => Promise<ForgeRenewal>)(refresh);
+      },
+    });
+    holding = true;
+    h.later(EIGHT_HOURS_S * 1000);
+    const asked = home.token(HOST);
+    await vi.waitFor(() => expect(asking).toBe(true));
+    const sealing = home.sealForLeaving(sealedSignInValues(lock));
+    await turns(50);
+    held.open();
+    await Promise.all([asked, sealing]);
+    holding = false;
+
+    expect(github.refreshes).toEqual(["ghr_1", "ghr_2"]);
+    expect(h.file().sealed).toBeDefined();
+    expect(await h.hidden()).toEqual([]);
+    const work = h.service(sealedSignInValues(lock));
+    const token = await work.token(HOST);
+    // The work half renewed with ghr_3, the value the held renewal kept.
+    expect(github.refreshes).toEqual(["ghr_1", "ghr_2", "ghr_3"]);
+    expect(token && github.live(token)).toBe(true);
+  });
+
+  it("leaves the sign-in in Secrets, forgetting nothing, where this computer cannot keep a sealing key", async () => {
+    const github = renewingGitHub({ token: "gho_from_file", refresh: "ghr_1" });
+    const { h, home } = await keptAtHome(github.provider);
+    const ref = h.file().secret;
+    const storeless = disposableCustody();
+    storeless.lacks = "no-store";
+
+    await home.sealForLeaving(sealedSignInValues(storeless));
+
+    expect(h.file()).toMatchObject({ secret: ref });
+    expect(h.file()).not.toHaveProperty("sealed");
+    expect((await h.hidden()).map((entry) => entry.ref)).toEqual([ref]);
+    expect(h.onDisk()).not.toMatch(/gho_|ghr_/);
+  });
+
+  it("leaves a file that holds its own token as it is, where no Secrets kept it", async () => {
+    const h = setup(keyHost("ghp_enterprise_key"));
+    earlierFile(h.root, { token: "ghp_enterprise_key", scopes: [], login: "octo", createdAt: 1 });
+    const before = h.file();
+
+    // A home with Secrets that has not moved the file yet, so the seal meets the file's own token.
+    await h.service(h.atHome()).sealForLeaving(sealedSignInValues(disposableCustody()));
+
+    expect(h.file()).toEqual(before);
+    expect(await h.hidden()).toEqual([]);
+  });
+
+  it("keeps the seals through a paused start after a quit at the stop, so the resumed move leaves working sign-ins", async () => {
+    const github = renewingGitHub({ token: "gho_from_file", refresh: "ghr_1" });
+    const { h, lock, home } = await keptAtHome(github.provider);
+    await home.sealForLeaving(sealedSignInValues(lock));
+    const sealed = h.file().sealed;
+
+    const paused = h.service();
+    startHomeSignIns(paused, h.secrets.restart(), lock, true);
+    await turns(50);
+
+    expect(h.file()).toMatchObject({ sealed });
+    expect(h.file()).not.toHaveProperty("secret");
+    expect(await h.hidden()).toEqual([]);
+    const token = await paused.token(HOST);
+    expect(token && github.live(token)).toBe(true);
+
+    // The resumed move completes: this computer's work half opens what the paused home kept.
+    const work = h.service(sealedSignInValues(lock));
+    h.later(EIGHT_HOURS_S * 1000);
+    const later = await work.token(HOST);
+    expect(later && github.live(later)).toBe(true);
+    expect(new Set(github.refreshes).size).toBe(github.refreshes.length);
+  });
+
+  it("seals the refresh token a renewal asked during the seal keeps, when the seal began behind a move", async () => {
+    const github = renewingGitHub({ token: "gho_from_file", refresh: "ghr_1" });
+    const h = setup(github.provider);
+    earlierFile(h.root, {
+      token: "gho_from_file",
+      refreshToken: "ghr_1",
+      scopes: ["repo"],
+      login: "octo",
+      createdAt: START - 1000,
+      expiresAt: START + EIGHT_HOURS_S * 1000,
+    });
+    const lock = disposableCustody();
+    const moveHeld = gate();
+    const sealHeld = gate();
+    let sealing = false;
+    const atHome = h.atHome();
+    let renewals = 0;
+    const secondRenewal = gate();
+    const signIns = h.service({
+      ...atHome,
+      keep: async (value, label, into) => {
+        await moveHeld.opened;
+        return atHome.keep(value, label, into);
+      },
+      use: async (input) => {
+        const used = await atHome.use(input);
+        if (input.use === "renew" && ++renewals === 2) secondRenewal.open();
+        return used;
+      },
+    });
+    const lockValues = sealedSignInValues(lock);
+    const slowSeal: ForgeSignInValues = {
+      ...lockValues,
+      keep: async (value, label, into) => {
+        sealing = true;
+        await sealHeld.opened;
+        return lockValues.keep(value, label, into);
+      },
+    };
+
+    const moved = signIns.move();
+    await turns(20);
+    const sealed = signIns.sealForLeaving(slowSeal);
+    await turns(20);
+    moveHeld.open();
+    await moved;
+    await vi.waitFor(() => expect(sealing).toBe(true));
+    // Past the token the move's renewal issued, so this request renews.
+    h.later(EIGHT_HOURS_S * 1000 + 60_000);
+    const asked = signIns.token(HOST);
+    // The seal goes on once a renewal racing it has spent its refresh token,
+    // or, where the renewal waits for the seal and so never reaches Secrets,
+    // after two seconds: a Secrets use answers in tens of milliseconds, and
+    // nothing marks a renewal that is waiting.
+    await Promise.race([secondRenewal.opened, new Promise((resolve) => setTimeout(resolve, 2000))]);
+    sealHeld.open();
+    await Promise.all([sealed, asked]);
+
+    expect(h.file().sealed).toBeDefined();
+    expect(await h.hidden()).toEqual([]);
+    const token = await h.service(sealedSignInValues(lock)).token(HOST);
+    expect(token && github.live(token)).toBe(true);
+    expect(new Set(github.refreshes).size).toBe(github.refreshes.length);
+  });
+
+  it("still seals when Secrets cannot forget the entry, and says so in the health log", async () => {
+    const github = renewingGitHub({ token: "gho_from_file", refresh: "ghr_1" });
+    const { h, lock } = await keptAtHome(github.provider);
+    const ref = h.file().secret;
+    const unforgetting = h.service({
+      ...secretsSignInValues(h.secrets.restart(), sealedSignInValues(lock)),
+      forget: async () => false,
+    });
+
+    await unforgetting.sealForLeaving(sealedSignInValues(lock));
+
+    expect(h.file().sealed).toBeDefined();
+    expect(h.file()).not.toHaveProperty("secret");
+    expect((await h.hidden()).map((entry) => entry.ref)).toEqual([ref]);
+    // A start here after a failed move forgets it.
+    expect(h.store.forgetting()).toEqual([{ secret: ref }]);
+    expect(readFileSync(join(h.root, "health.log"), "utf8")).toContain(
+      "its Secrets entry could not be forgotten",
+    );
+    const token = await h.service(sealedSignInValues(lock)).token(HOST);
+    expect(token && github.live(token)).toBe(true);
   });
 });
 

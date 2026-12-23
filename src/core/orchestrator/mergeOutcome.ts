@@ -1,5 +1,7 @@
 import type { Said } from "@shared/i18n/said";
 import type { SkippedRule } from "@shared/mergeReview";
+import type { MergeResult } from "../storage/mergeReceipt";
+import type { SettleRefusal } from "../tasks/taskGraph";
 import type { SignInFact } from "./changeContext";
 import type { MergeIssuer } from "./mergeIssuerWords";
 
@@ -23,15 +25,16 @@ export type PrOutcome = {
    * keeps or ends the captain's approval on it, never on the words.
    */
   stop?: MergeStop;
+  refusal?: SettleRefusal;
   /**
    * The merge the host confirmed, at the head it merged. `already` when the
    * app found it merged rather than sending it, unless it sent that version,
    * whose answer never came or which the host's merge queue took
-   * (`sentReadBack`, `queuedVersion`); `newer` when the app sent
+   * (`mergeResult`); `newer` when the app sent
    * it and the host, whose merge names no version, put in a later push
    * instead of the version sent (`otherMergedFacts`).
    */
-  receipt?: { head: string; sha?: string; from?: string; already?: boolean; newer?: true };
+  receipt?: MergeResult;
   /**
    * A merge's line in Activity: the result without its address or closing
    * period ("Merged #709 on GitHub", INF-1845).
@@ -55,7 +58,7 @@ export type PrOutcome = {
   skip?: { may: true; rules: SkippedRule[] } | { may: false; why: string };
   /**
    * The host's own reference to a merge it took and has not confirmed
-   * (`ForgeMergeUnconfirmed.mergeTask`): kept on the approval's attempt, so
+   * (`MergeAnswer.unconfirmed.mergeTask`): kept on the approval's attempt, so
    * a later read asks the host how it ended.
    */
   mergeTask?: string;
@@ -120,7 +123,7 @@ export type MergeBoundary = {
    * `mark` true is the same look before a queue-pr version is put in line
    * for the project's batch: nothing is recorded, since no merge request goes out.
    */
-  beforeDispatch: (head: string, mark?: boolean) => string | undefined;
+  beforeDispatch: (head: string, mark?: boolean) => string | SettleRefusal | undefined;
   unattended: boolean;
 };
 
@@ -159,9 +162,20 @@ export type MergeGuard = {
   /** The dispatch token outlives its approval, so identity evidence follows that token. */
   markUnbound?: () => void;
   /**
-   * The host took the merge and could not confirm it (`ForgeMergeUnconfirmed`): marked on the
+   * The host took the merge and could not confirm it (`MergeAnswer.unconfirmed`): marked on the
    * same token, so no later open read of the pull request sends it again.
    */
   markUnconfirmed?: () => void;
   beforeDispatch: (head: string, mark?: boolean) => string | undefined;
 };
+
+export function withdrawnOutcome(why: string | SettleRefusal): PrOutcome {
+  const message = typeof why === "string" ? why : why.text;
+  return {
+    ok: false,
+    stop: "withdrawn",
+    // i18n-exempt: served to the first mate in the merge answer, stays English
+    text: `Cannot merge: ${message}${message.endsWith(".") ? "" : "."}`,
+    ...(typeof why === "string" ? {} : { refusal: why }),
+  };
+}

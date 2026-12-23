@@ -27,6 +27,7 @@ import { eventsFact, newItems } from "./automationEventItems";
 import { localTimeZone } from "./calendar";
 import { fileRuleRefusal } from "./fileRules";
 import { HEARTBEAT_LINE, HEARTBEAT_MINUTES, type HeartbeatBeat } from "./heartbeat";
+import { type LookHold, LookHolds } from "./lookHolds";
 import { checkNotesPage } from "./notesChecks";
 import {
   letsUnderUseOn,
@@ -349,6 +350,7 @@ export class Scheduler {
   private readonly again = new Set<string>();
   /** Each event rule's failed looks in a row, cleared by a look that answers. */
   private readonly failedLooks = new Map<string, FailedLooks>();
+  private readonly holds = new LookHolds(() => this.now());
 
   constructor(private readonly options: SchedulerOptions) {
     const now = options.now;
@@ -597,6 +599,11 @@ export class Scheduler {
       this.failedLooks.delete(record.id);
       return;
     }
+    // No look goes through a connection before the time its host named, a
+    // look asked for at once included: GitHub warns that reading on while
+    // limited may get an app banned.
+    const held = this.holds.of(listened);
+    if (held && this.now() < held.until) return;
     const sharing = listened.shared
       ? ((listeners ?? this.listenersByEvent(reading)).get(listenerKey(record.spec)) ?? 1)
       : 1;
@@ -605,7 +612,7 @@ export class Scheduler {
     if (!now && last !== undefined && this.ticks - last < found.every) return;
     this.looked.set(record.id, this.ticks);
     const cancel = new AbortController();
-    const done = this.look(record, found, cancel.signal, reading)
+    const done = this.look(record, found, cancel.signal, reading, held)
       .catch((error: unknown) =>
         console.warn(
           `[automation] ${record.id} could not look at ${found.name}: ${error instanceof Error ? error.message : String(error)}`,
@@ -764,6 +771,8 @@ export class Scheduler {
     found: ListenedEvent,
     signal: AbortSignal,
     reading?: EventReading,
+    /** The connection's hold when this look was sent, which has ended. */
+    started?: LookHold,
   ): Promise<void> {
     const events = this.options.events;
     if (!events || record.spec.kind !== "event") return;
@@ -789,9 +798,11 @@ export class Scheduler {
         record.task ? undefined : (record.projectId ?? null),
       );
     } catch (error: unknown) {
+      this.holds.refused(found, started, error);
       if (unchanged()) this.lookFailed(record, found, error);
       return;
     }
+    this.holds.answered(found, started);
     let current = unchanged();
     if (!current) return;
     this.failedLooks.delete(record.id);

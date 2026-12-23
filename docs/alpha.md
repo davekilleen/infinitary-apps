@@ -397,6 +397,7 @@ The switch lists `alpha` and `stable`; releases of either channel also update th
 - **No local full e2e run before a cut.**
   An alpha with exact-source proof from main's run runs every journey on Linux and the Mac in its own `verify.yml` call and reuses main's other checks.
   An alpha whose swept batch ran every journey on its files reuses every lane, and an alpha without reusable proof runs every lane.
+  An alpha that reuses either still runs the live pi.dev catalog probe itself, in its `live-catalog` job, since a batch runs it only as a warning (`docs/testing.md`, "The swept batch").
   Full e2e runs are CI-only, including release preparation; request an additional run for any branch on GitHub's Actions page, or through `github_write` for the ref the crewmate's task needs (`docs/forge.md`, "Verification workflow requests").
   Locally, run only affected spec files (with `--no-deps` for renderer/application specs).
 - **Failed alpha checks.**
@@ -416,6 +417,11 @@ The switch lists `alpha` and `stable`; releases of either channel also update th
   Only when the failing journey passes alone on the same commit may the failed checks be manually re-run once, keeping the alpha's version; if they still fail, diagnose rather than retry again.
   GitHub's Re-run failed jobs re-runs the failed watch and the jobs its stops cancelled beside the failed job, so the re-run is watched again.
   No urgent-alpha bypass.
+- **A run that publishes nothing fails.**
+  Every job after the phone check names the results of the jobs it needs in its own condition, with `!cancelled()` or `always()`.
+  A condition without a status function is read as `success()`, which needs every job above it, at any depth, to have passed, so the Play job every alpha skips would skip the Linux packages, the Windows installer, the desktop checks and the signed installer check, and with them the upload and the publication, with nothing failed (`tests/release-workflows-alpha-cut.test.ts` reads the whole workflow this way).
+  The last job, `<trigger> · Fail a release that skipped its publication`, starts when the gate did not skip the run, nobody cancelled it, no job before the publication failed and the publication did not pass, and fails naming the publication's result, so such a run shows as a failed release rather than a green one with no release.
+  The watch ends once a reading lists that job, as it does for the upload, and never stops the cut for it, since it starts only after the publication ended.
 - **Published bytes never change** (`scripts/publish-release-asset.sh`).
   The source release is the record: its tag must name the source commit.
   When GitHub answers a release's create with a server error, the script reads the release again and creates it once more only while it is still missing; a second error, or any other refusal, fails the upload.
@@ -651,14 +657,19 @@ A phone build keeps changing things on a release when the release's view floor r
   Until Apple shows that a version of Infinitary was ever released in the App Store, a stable waits for no phone.
   Once one was, a stable always waits for such a build, also while a withdrawn version leaves none live.
 - **Android.**
-  The same job waits for the Android app too, from `android-release.yml`'s runs alone, so the release holds no Play credential (`docs/android.md`, "Releases on Google Play").
+  The same job waits for the Android app too (`docs/android.md`, "Releases on Google Play").
   An alpha waits for such a build that an upload run's internal track job confirmed, once any Android build ever reached the internal track; until then it waits for no Android build.
-  A stable waits for the build of the newest passed move to production, once any build was ever moved there; Play reviews a build after the move, so it may still be in review.
+  An alpha reads that from `android-release.yml`'s runs alone.
+  A stable waits until every build Play has published on its production track is such a build, whatever moved it there: `android-release.yml`'s move or Play Console.
+  A build in a staged or halted rollout counts, as Play still offers it; one in review or approved but not yet published does not; while Play publishes none, a stable waits for no Android build.
+  Each build's contract is the commit of the upload run its version code names, so a published build with no such run makes a stable wait.
+  Play's service account lives only in the main-only `android-release` environment, so the release's Play job, which runs only for a stable from main, lists the production track there without opening an edit and hands the phone job what Play listed; the phone job holds no Play credential.
   After a major that broke views, the release crewmate dispatches `android-release.yml` from main beside `ios-release.yml`, and dispatches the alpha once both builds are confirmed.
 
 The Linux packages and the desktop checks wait for the phone job too, so a failed phone job spends no hosted machine minutes on packages that can never publish (INF-3059).
-Only an answer about the phone builds fails the phone job: a server error (HTTP 5xx, 408 or 429) or a lost connection from GitHub says nothing about them, so each read waits it out, 30 seconds apart, for up to 30 minutes, naming each wait in the job's log, as the keyless downloads do (INF-4061: an alpha failed on one 502 while a build that fit was on TestFlight).
-Any other answer, such as a 404, or an answer that is not JSON, fails the job at once, and its time limit leaves room for one such wait.
+Only an answer about the phone builds fails the phone job or the Play job: a server error (HTTP 5xx, 408 or 429) or a lost connection from GitHub or Play says nothing about them, so each read waits it out, 30 seconds apart, for up to 30 minutes, naming each wait in the job's log, as the keyless downloads do (INF-4061: an alpha failed on one 502 while a build that fit was on TestFlight).
+Any other answer, such as a 404, or an answer that is not JSON, fails the job at once, and each job's time limit leaves room for one such wait.
+Play answers a track that lists no release with HTTP 204 and no body, which reads as no release.
 Without such a build the phone job fails, and the release job neither signs nor publishes anything; a rehearsal says what it would wait for and never fails on it.
 
 ## Promoting an alpha
@@ -716,6 +727,7 @@ It may leave `highlights` empty to keep the alpha reviews' ranks.
 
 Each stable posts once to the project's Discord channel and once to X as @getinfinitary; an alpha or a rehearsal posts nothing (`.github/workflows/release-announce.yml`, `scripts/release-announce.ts`).
 The Discord message shows the stable's three picked highlights, lead first, each with its title and the first sentence of its note, the lead's dark hero picture, and links to the version's own What's new page (`/whats-new/0-8-7/` for 0.8.7) and to the download page.
+Below them, a second embed shows the release card ("The release card"), uploaded with the message as `release-card.png` with the card's alt text as its description.
 It mentions nobody: `allowed_mentions` is empty.
 
 The workflow follows every release run's end, as the docs site's publish does, and runs only in this project, on main, for the operator, after a successful release run on main.
@@ -727,14 +739,15 @@ The Discord job follows these checks and steps; the first failed check stops tha
 1. The release run counts only when its latest jobs include one named `Requested stable · …`; otherwise the run ends green as `not_stable`.
 2. The version is the latest release's tag, exactly `vX.Y.Z`, not a draft or prerelease, published between the release run's start and end.
 3. The highlights are the `Highlights picked, lead first:` line of the stable's record, which the release run writes; each pick's words and the lead's picture come from `release-notes/changes/` at the stable's tag, and the picture is linked as the public file at that tag.
-4. The message must fit Discord's limits.
+4. It draws the release card; a failed GitHub read stops the job red as `github_error`, and a card Chrome cannot draw as `invalid`.
+   The message must fit Discord's limits, the card's description included.
 5. A missing Discord webhook stops the Discord job red as `no_webhook` before anything is claimed.
 6. It waits up to 30 minutes for the docs site to serve the version's own page (`https://docs.getinfinitary.com/whats-new/0-8-7/` for 0.8.7), reading past any cache, and otherwise stops red as `whats_new_not_listed`.
 7. It claims the version by creating `refs/announcements/discord/v<version>` at the tag's commit.
    GitHub creates a ref only once, so only the run that created it may post.
    If the claim already exists and `refs/announcements/discord-posted/v<version>` does too, the run ends green as `already_announced`; with no posted marker it stops red as `ambiguous`.
    Any other answer, such as a rule refusing the name, stops red as `github_error` with nothing posted.
-8. It posts once, with `?wait=true`, and on Discord's answer with a message id prints the id, then creates the posted marker, a ref to an annotated tag holding the message id and the payload's SHA-256.
+8. It posts once, with `?wait=true`, as a multipart body with the message in `payload_json` and the card in `files[0]`, and on Discord's answer with a message id prints the id, then creates the posted marker, a ref to an annotated tag holding the message id and a SHA-256 of the payload followed by the card's bytes.
 
 Discord's other answers:
 
@@ -744,7 +757,7 @@ Discord's other answers:
   Nothing retries it: a person checks the channel, and only if the stable is not there replays it.
 
 The markers' one writer is this workflow; neither is in the tag list, and the release readers, which match only `vX.Y.Z`, never see them.
-Nothing here reads a list of past announcements or writes issues.
+Nothing here reads a list of past announcements or writes issues; the workflow reads issues and pull requests only for the card.
 
 Requests, from main:
 
@@ -757,12 +770,35 @@ If a post succeeded but its marker could not be written, the run says so with th
 
 ### X
 
-The X job uses the same stable, highlight and What's new checks as Discord, but has its own claim `refs/announcements/x/v<version>` and posted marker `refs/announcements/x-posted/v<version>`.
+The X job uses the same stable, highlight and What's new checks as Discord, but a release card it cannot draw, a failed GitHub read included, stops it red as `invalid` before anything is claimed.
+It has its own claim `refs/announcements/x/v<version>` and posted marker `refs/announcements/x-posted/v<version>`.
 The first line and the first image both show every merged change since the previous stable, counted as the files added under `release-notes/changes/`, exclusions included.
 The post lists the picked highlight titles, lead first, and links the version's full notes.
 To fit X's 280 weight limit, it drops the link's lead-in, then shortens the first line, then drops titles from the end without dropping their pictures.
-The card uses the project fonts in a 1600 × 900 PNG, followed by the available dark hero pictures at the stable's tag, in pick order, each with its note's alt text.
-The card's last line, and its alt text, read `N days since <previous stable>` (`1 day` for one), counted in calendar days on Pacific time between the two stables' release records' publication dates; it names no date.
+The release card comes first, followed by the available dark hero pictures at the stable's tag, in pick order, each with its note's alt text.
+
+### The release card
+
+Both jobs draw the same card with `scripts/release-card.ts`: it reads only work and thank-yous dated by the stable's publication, so the Discord and X jobs of one run draw the same card.
+A later preview or replay can differ where a person changed their picture, login or permission.
+It is a 1600 × 900 PNG in the project fonts, drawn by headless Chrome from a page holding every font and picture inline, so Chrome loads nothing; its words stay inside the middle 800 × 900, which X's two- and three-picture crops keep.
+It shows the version, the changes shipped since the previous stable (counted as above), and `N days since <previous stable>` (`1 day` for one), counted in calendar days on Pacific time between the two stables' release records' publication dates; it names no date.
+
+Under the days line, `Thanks to N contributors` heads a row of round GitHub pictures of the outside people the stable credits, ten to a row, up to 30 cells of 62 px; with more people, the last cell reads `+N` for the rest.
+With nobody to thank the card is the same as without the row.
+Each picture is fetched at twice its drawn size as PNG, JPEG, GIF or WebP; one that cannot be fetched draws the login's first letter instead.
+The alt text is the card's line, then `Thanks to N contributors:` and every drawn login, naming fewer and counting the rest as `and N more` to stay within X's 1,000 characters.
+
+For stable S with previous stable P, the card credits:
+
+- each merged pull request whose merge commit S holds and P does not, by its author;
+- each issue whose first thank-you from the crew, a comment carrying the `released` triage mark (`docs/outside-intake.md`) by an account with write or admin permission, names a release S holds and came no later than S's publication, unless P holds that release and the thank-you came before P's publication, by the issue's own author, never words from a comment.
+  A thank-you posted after its stable came out goes on the next stable's card; a thank-you on a pull request credits nothing, since its merge does.
+
+Only outside accounts count: not a bot or dependency updater and without write or admin permission from GitHub's collaborator permission answer.
+The card shares the bot test and the write permissions with intake's list (`scripts/intake/outside.mjs`) but judges by permission alone, where intake's writer test also asks for an owner, member or collaborator association.
+People are ranked by items, then by merged pull requests, then by login A to Z, and an item counts once.
+The reads start a day before the commit P's tag names, since work P does not hold came after it.
 
 To connect, configure the X app for confidential OAuth 2.0 user context, with callback `http://127.0.0.1:8765/callback` and scopes `tweet.read tweet.write users.read media.write offline.access`.
 Keep the client ID and secret and the GitHub token in the `release-announcement` environment as `INFINITARY_X_CLIENT_ID`, `INFINITARY_X_CLIENT_SECRET` and `INFINITARY_X_GRANT_WRITER`.

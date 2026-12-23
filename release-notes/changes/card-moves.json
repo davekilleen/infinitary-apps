@@ -1,0 +1,21 @@
+{
+  "entries": [
+    {
+      "id": "card-moves",
+      "kind": "feature",
+      "area": "cards",
+      "title": "Put a card aside or bring it forward from the Infinitary command, or ask your first mate",
+      "body": "The Infinitary command now has card aside, card forward and card forward --all, and each answer names where the card ends up. Your first mate puts a card aside only when you ask, and can bring every card you put aside back. Putting aside a card drawn inside an automation's card now puts that automation's card aside, so it stops showing in front of you. On a call, asking for a card by its title brings it forward even when it is drawn inside an automation's card.",
+      "noPicture": "The window looks the same; the change is in what the Infinitary command, your first mate and a call's voice can do with cards.",
+      "docsSite": [
+        "integrations",
+        "cards-and-decisions",
+        "the-first-mate"
+      ],
+      "provenance": {
+        "origin": "change"
+      }
+    }
+  ],
+  "exclusions": []
+}

@@ -4,6 +4,7 @@ import type { IntegrationKeys } from "../integrations/secrets";
 import type { SecretBroker } from "../secrets/brokers";
 import type { SecretCustody } from "../secrets/custody";
 import { canonical, sha256 } from "../secrets/custody";
+import type { ForgeSignIns } from "./signIns";
 
 /**
  * Where a sign-in's lasting value is kept when its file does not hold it
@@ -163,6 +164,53 @@ function forgeSignInBroker(waiting: Map<string, Waiting>): SecretBroker {
       };
     },
   };
+}
+
+/**
+ * The home's custody while its first mate leaves (`ForgeSignIns.sealForLeaving`):
+ * a new value is sealed for this computer's work half, while a sign-in
+ * Secrets still keep is read, renewed in place and forgotten there, so a
+ * renewal during the pass never makes a second entry. It answers as a
+ * sealing custody, so no move takes a seal back into Secrets before the
+ * record leaves.
+ */
+export function leavingValues(
+  home: ForgeSignInValues,
+  sealed: ForgeSignInValues,
+): ForgeSignInValues {
+  const of = (kept: KeptSignIn) => ("secret" in kept ? home : sealed);
+  return {
+    kind: "sealed",
+    keep: (value, label, into) => (into ? of(into) : sealed).keep(value, label, into),
+    use: (input) => of(input.kept).use(input),
+    forget: (kept) => of(kept).forget(kept),
+  };
+}
+
+/**
+ * The home's sign-in custody at its start (docs/forge.md, "Where a sign-in
+ * is kept"). A home that stopped for a move and quit before its destination
+ * answered starts paused with its sign-ins already sealed for this
+ * computer's work (`ForgeSignIns.sealForLeaving`); taking them back into
+ * Secrets then would leave this computer, once the resumed move completes,
+ * a file naming an entry its work half cannot open. So a paused start keeps
+ * the leaving custody and moves nothing; a refused resumed move starts the
+ * app again unpaused, and that start's move takes the seals back.
+ */
+export function startHomeSignIns(
+  signIns: Pick<ForgeSignIns, "keepValuesIn" | "move">,
+  keys: Parameters<typeof secretsSignInValues>[0],
+  lock: SecretCustody | undefined,
+  paused: boolean,
+): void {
+  const sealed = lock ? sealedSignInValues(lock) : undefined;
+  const home = secretsSignInValues(keys, sealed);
+  if (paused && sealed) {
+    signIns.keepValuesIn(leavingValues(home, sealed));
+    return;
+  }
+  signIns.keepValuesIn(home);
+  if (!paused) void signIns.move();
 }
 
 /** The one custody slot the sealing key lives in, beside the standby lock's. */

@@ -1,0 +1,14 @@
+{
+  "entries": [
+    {
+      "id": "approved-base-placement",
+      "kind": "fix",
+      "area": "tasks",
+      "title": "A part that starts on an approved change no longer fails on another computer",
+      "body": "When a plan's part starts on an earlier part's approved change before it merges, Automatic now starts it only on the computer holding that earlier part's work, or on the computer where your first mate lives, and waits in line while neither can take it. Before, it could pick another computer that runs work, where the start failed and the part sat as Could not start until someone started it again.",
+      "noPicture": "No screen changes: the part starts or waits with the words it already used, instead of showing Could not start.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

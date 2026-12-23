@@ -12,7 +12,7 @@ import { offeredKeySchema } from "../keyboardOffer";
 import { keymapSnapshotSchema, panelCommandsSchema, savedKeymapSchema } from "../keymap";
 import { keyReminderChangeSchema, keyRemindersSchema } from "../keyReminders";
 import { OPEN_EXTERNAL_HREF_MAX } from "../linkify";
-import { keptDraftSchema, lentDraftSchema } from "../overlayDraft";
+import { keptDraftSchema, lentDraftSchema, mainDraftSchema } from "../overlayDraft";
 import { resetAnswerSchema } from "../reset";
 import { browserMenuPickSchema } from "../taskBrowser";
 import {
@@ -223,6 +223,14 @@ export const shellChannels = {
     surface: "host",
     request: z.tuple([]),
     response: keptDraftSchema,
+  },
+  // Words a window could not take because words were typed in its box as they came back - the
+  // overlay's hand-back or kept words it asked for - go back to be kept, so neither is lost.
+  "inf:composer:keep": {
+    effect: "change",
+    surface: "host",
+    request: z.tuple([mainDraftSchema]),
+    response: okSchema,
   },
   // The window answers the overlay's ask for its unsent message (`inf:composer:lend-ask`).
   "inf:composer:lent": {

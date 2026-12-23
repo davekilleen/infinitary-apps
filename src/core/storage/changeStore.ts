@@ -19,6 +19,7 @@ import {
   projectOtherChange,
 } from "./changeProjection";
 import type { AppDatabase } from "./db";
+import { changeOutcome, type MergeEvent } from "./mergeReceipt";
 import { prepared } from "./statements";
 import type { TaskRecord } from "./taskRecords";
 
@@ -123,28 +124,6 @@ function kept<T extends object>(stored: T | null, fresh: T | null): T | null {
 }
 
 /**
- * A change's receipt after a later write (INF-2490): a merge is final, so a
- * merged receipt stays when the slot stops naming what showed it - a later
- * reading of another pull request, a cleared approval - and a later merged
- * reading adds to it; a close or a discard follows the slot. A different
- * pull request on the branch starts without it, and the merged one keeps it
- * as a change of its own (`ChangeStore.keepEarlier`). A local land's reading
- * naming another commit than the stored one is a later land of the same
- * change, which a task kept open after its first land can make: it stands
- * alone, so it never keeps the earlier land's range or the captain's click.
- */
-function keptReceipt(
-  stored: ChangeReceipt | null,
-  fresh: ChangeReceipt | null,
-  samePull: boolean,
-): ChangeReceipt | null {
-  if (stored?.outcome !== "merged" || !samePull) return fresh;
-  if (fresh?.outcome !== "merged") return stored;
-  if (fresh.from && stored.sha && fresh.sha !== stored.sha) return fresh;
-  return { ...stored, ...fresh, at: fresh.at ?? stored.at };
-}
-
-/**
  * A version's checks after a later write: a reading - its state, snapshot
  * and times - is one fact, so the newest reading at this head replaces the
  * last whole and a time it no longer names goes with it; the lines against
@@ -238,6 +217,26 @@ export class ChangeStore {
     return row ? record(row, this.versionsOf(row.id)) : undefined;
   }
 
+  hasOwnChange(id: string): boolean {
+    return !!this.rowForTask(id);
+  }
+
+  /** The first matching row owns the branch even if only a later review has
+   * a receipt. Pick it per task before filtering nulls, without sorting the board. */
+  receiptsFor(ids: readonly string[]): Map<string, ChangeReceipt> {
+    const receipts = new Map<string, ChangeReceipt>();
+    if (!ids.length || !this.exists()) return receipts;
+    const rows = prepared(
+      this.db,
+      // i18n-exempt: SQL, never shown to a person
+      `SELECT changes.task_id,changes.receipt_json FROM tasks JOIN changes ON changes.rowid = (
+        SELECT MIN(c.rowid) FROM changes c WHERE c.task_id = tasks.id AND c.head_branch IS tasks.branch
+      ) WHERE tasks.id IN (SELECT value FROM json_each(?)) AND changes.receipt_json IS NOT NULL`,
+    ).all(JSON.stringify(ids)) as { task_id: string; receipt_json: string }[];
+    for (const row of rows) receipts.set(row.task_id, JSON.parse(row.receipt_json));
+    return receipts;
+  }
+
   /** The change a task carries on its own branch, when it carries one. */
   forTask(taskId: string): ChangeRecord | undefined {
     const row = this.rowForTask(taskId);
@@ -281,19 +280,24 @@ export class ChangeStore {
    * carries a change gets one, and a change a task already has follows its
    * facts. The task's own clock dates the write.
    */
-  project(task: TaskRecord): void {
+  project(task: TaskRecord, events: readonly MergeEvent[] = [], importing = false): void {
     if (!this.exists()) return;
     const existing = this.rowForTask(task.id);
     const repo = this.repo(task.repoId);
     if (!repo || (!existing && !carriesChange(task, repo))) return;
-    this.write(existing, task.updatedAt, (recorded) => projectChange(task, repo, recorded));
+    this.write(
+      existing,
+      task.updatedAt,
+      (recorded) => projectChange(task, repo, recorded, importing),
+      events.filter((event) => event.own && (!event.repoId || event.repoId === task.repoId)),
+    );
     for (const number of otherChangeNumbers(task)) {
       // A request number is assigned by its forge repository, not by the managed project.
       const elsewhere = otherChangeRepoId(task, number);
       const where = elsewhere ? this.repo(elsewhere) : repo;
       if (!where) continue;
       const project = (recorded: readonly string[]) =>
-        projectOtherChange(task, where, number, recorded);
+        projectOtherChange(task, where, number, recorded, importing);
       const fresh = project([]);
       const rows = prepared(
         this.db,
@@ -305,7 +309,17 @@ export class ChangeStore {
           (sameRequestLink(row.handle_url, fresh.handle?.url) ||
             row.handle_url === (fresh.handle?.url ?? null)),
       );
-      this.write(other, task.updatedAt, project);
+      this.write(
+        other,
+        task.updatedAt,
+        project,
+        events.filter(
+          (event) =>
+            !event.own &&
+            event.number === number &&
+            (!event.repoId || event.repoId === fresh.repoId),
+        ),
+      );
     }
   }
 
@@ -313,6 +327,7 @@ export class ChangeStore {
     existing: ChangeRow | undefined,
     at: number,
     project: (recorded: readonly string[]) => ProjectedChange,
+    events: readonly MergeEvent[],
   ): void {
     const id = existing?.id ?? this.freshId();
     const known = new Map(
@@ -330,6 +345,20 @@ export class ChangeStore {
       !sameRequestLink(existing.handle_url, change.handle.url);
     const samePull = (change.handle?.number ?? existing?.handle_number) === existing?.handle_number;
     if (existing && !samePull) this.keepEarlier(existing, at);
+    const previous =
+      existing && samePull && !requestReplaced
+        ? parsed<ChangeReceipt>(existing.receipt_json)
+        : null;
+    const relevant = events.filter(
+      (event) =>
+        event.number === undefined || !change.handle || change.handle.number === event.number,
+    );
+    const receipt = relevant.length
+      ? relevant.reduce<ChangeReceipt | null>(
+          (prior, event) => changeOutcome(prior, change.receipt, event),
+          previous,
+        )
+      : changeOutcome(previous, change.receipt);
     if (existing)
       prepared(
         this.db,
@@ -347,7 +376,7 @@ export class ChangeStore {
         change.handle?.url ?? null,
         change.handle?.label ?? null,
         json(change.override),
-        json(keptReceipt(parsed(existing.receipt_json), change.receipt, samePull)),
+        json(receipt),
         at,
         id,
       );
@@ -369,7 +398,7 @@ export class ChangeStore {
         JSON.stringify(change.raisedBy),
         change.taskId,
         json(change.override),
-        json(change.receipt),
+        json(receipt),
         at,
         at,
       );
@@ -451,7 +480,7 @@ export class ChangeStore {
     if (kept) {
       // i18n-exempt: SQL, never shown to a person
       prepared(this.db, "UPDATE changes SET receipt_json = ?, updated_at = ? WHERE id = ?").run(
-        json(keptReceipt(parsed(kept.receipt_json), receipt, true)),
+        json(receipt),
         at,
         kept.id,
       );

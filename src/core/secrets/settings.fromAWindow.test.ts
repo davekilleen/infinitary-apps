@@ -132,6 +132,8 @@ describe("Secrets from a window on another computer", () => {
       { kind: "start-over" },
       { kind: "save-rules", rules: [] },
       { kind: "ask-phone", paired: "a-phone" },
+      // This window has no enrolled signing key.
+      { kind: "always-on", ref: entry.ref },
     ];
     for (const action of refused) {
       const view = await fromAir(() => settings.action(action));

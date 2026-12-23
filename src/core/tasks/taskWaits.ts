@@ -62,7 +62,7 @@ export function crewFilingWaitWords(state: CrewFilingState): string {
 /** Pure projection of owner-held facts. No reads, command parsing or scheduling. */
 export function taskWaitsOf(input: {
   record: TaskRecord;
-  holding: readonly TaskRecord[];
+  holding: readonly Pick<TaskRecord, "id" | "key" | "status" | "activity">[];
   since: Readonly<Record<string, number>>;
   posture?: WorkPosture;
   facts?: TaskWaitFacts;

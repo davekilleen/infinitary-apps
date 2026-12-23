@@ -6,6 +6,7 @@ import {
 } from "@shared/captainAllowances";
 import type { EffectiveTaskPolicies } from "@shared/taskPolicies";
 import { appTool } from "../axi/appToolWords";
+import { startDirectionCrewWords } from "../prompts/startDirection";
 import type { InboxRow } from "../storage/inboxStore";
 import type { TaskRecord } from "../storage/taskRecords";
 import { alreadyAllowed } from "../tasks/alreadyAllowed";
@@ -65,7 +66,7 @@ export function restartStandingWords(standing: RestartStanding, brief: string | 
     listed || (brief?.includes(alreadyAllowedOpening("crewmate")) ? NOTHING_ALREADY_ALLOWED : "");
   // i18n-exempt: served to the crewmate, never shown to a person
   const policies = standing.policies
-    ? `Current task policies: ${JSON.stringify(standing.policies)}. Read current policies before pushing or merging; later policy notices supersede these, not the scope.`
+    ? `Current task policies: ${JSON.stringify(standing.policies)}. Read current policies before pushing or merging; later policy notices supersede these, not the scope.${standing.policies.autonomy.value && standing.policies.autonomy.direction ? ` ${startDirectionCrewWords(standing.policies.autonomy.direction)}` : ""}`
     : "";
   if (!allowed && !policies) return "";
   // i18n-exempt: served to the crewmate, never shown to a person

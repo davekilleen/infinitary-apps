@@ -511,6 +511,7 @@ class CardsMergeJourney : Journey() {
     }
 
     private fun scrollCard(direction: Direction): Boolean {
+        if (!CardNodes.canScroll(instrumentation, forward = direction == Direction.DOWN)) return false
         val column = shownColumn() ?: return false
         val bounds = column.visibleBounds
         val before = shownWords(column)

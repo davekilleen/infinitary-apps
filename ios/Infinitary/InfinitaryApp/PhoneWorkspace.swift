@@ -28,6 +28,12 @@ extension EnvironmentValues {
     var openTask: String?
     /// INF-2935: a closed card a task record's Cards row read again, for Home to show as a past card.
     var pastCard: String?
+    /// A record tab a call's voice asked for, which the task's record shows once Tasks opens it (`openTask`).
+    struct RecordTab: Equatable { let task: String; let tab: String }
+    var voiceTab: RecordTab?
+    /// The record Tasks holds, with its tabs and the one shown, which a voice move steps from.
+    struct RecordShown: Equatable { let task: String; let tabs: [String]; let tab: String }
+    var recordShown: RecordShown?
 
     /// Shows a card on Home: one on the stage comes forward, one put aside comes back first,
     /// and an ended one opens as a past card.
@@ -312,7 +318,17 @@ struct PhoneWorkspace<Tasks: View, Composer: View>: View {
         panelKeySelected = false
         appearance?.duoPanelsShown = panelsFolded
     }
-    private enum Rail: Hashable { case tasks, activity, panels }
+    private enum Rail: Hashable {
+        case tasks, activity, panels
+
+        var title: String {
+            switch self {
+            case .tasks: PhoneMessages.phoneTabTasks()
+            case .activity: PhoneMessages.phoneTabActivity()
+            case .panels: PhoneMessages.phoneTabPanels()
+            }
+        }
+    }
     /// The wide layout (an iPad on its side, an open Duo) always shows the stage with its sidebar, without losing the compact tab selection.
     private var shown: PhoneTab { wideBar || homeAhead ? .home : selection }
     private var tabs: [PhoneTab] {
@@ -752,11 +768,9 @@ struct PhoneWorkspace<Tasks: View, Composer: View>: View {
     private var sidebar: some View {
         VStack(spacing: 0) {
             if (tasks != nil || panels.available) && !(rail == .tasks && messageContext.recordInPlace) {
-                Picker(PhoneMessages.phoneWorkspaceShow(), selection: $rail) {
-                    if tasks != nil { Text(PhoneMessages.phoneTabTasks()).tag(Rail.tasks) }
-                    Text(PhoneMessages.phoneTabActivity()).tag(Rail.activity)
-                    if panels.available { Text(PhoneMessages.phoneTabPanels()).tag(Rail.panels) }
-                }.pickerStyle(.segmented).labelsHidden()
+                let rails = (tasks != nil ? [Rail.tasks] : []) + [.activity] + (panels.available ? [.panels] : [])
+                PhoneSegmentedControl(name: PhoneMessages.phoneWorkspaceShow(), choices: rails.map(\.title),
+                                      selected: rails.firstIndex(of: rail)) { rail = rails[$0] }
                     .padding([.horizontal, .top], PhoneTheme.space4).padding(.bottom, PhoneTheme.space2)
                     // INF-1208's direction C: a page wider than the reading column keeps the picker over its lists.
                     .frame(maxWidth: PhoneColumn.width)
@@ -828,16 +842,12 @@ struct PhoneTabStrip: View {
     private var roundWidth: CGFloat { CGFloat(tabs.count) * (40 + 16.0 / 3) + 8 }
 
     private var picker: some View {
-        Picker(PhoneMessages.phoneWorkspaceTabs(), selection: $selection) {
-            ForEach(tabs, id: \.self) { tab in
-                Image(systemName: tab.symbol).accessibilityLabel(tab.title).tag(tab).accessibilityIdentifier(tab.identifier)
-            }
-        }
-        .pickerStyle(.segmented).labelsHidden()
+        PhoneSegmentedControl(name: PhoneMessages.phoneWorkspaceTabs(),
+                              segments: tabs.map { .symbol($0.symbol, title: $0.title, identifier: $0.identifier) },
+                              selected: tabs.firstIndex(of: selection)) { selection = tabs[$0] }
     }
 
     var body: some View {
-        // One segmented control: a second one bound to the same selection can write a stale tab back after a press.
         // The icons keep their size at every type setting, so the round width always fits between the side buttons.
         picker.frame(width: roundWidth)
         .dynamicTypeSize(...DynamicTypeSize.large)

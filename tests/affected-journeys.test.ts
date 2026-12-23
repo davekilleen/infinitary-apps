@@ -1208,6 +1208,22 @@ describe("complete journey selection", () => {
       ]);
   });
 
+  // The supervisor split keeps its host-card journey coverage, including the batch-only case.
+  it("keeps the supervisor's host-card journeys for edits to the placed session owner alone", () => {
+    const changed = ["src/core/orchestrator/crewSessionPlacement.ts"];
+    const reached = select({ changed, sourceDiff: "", specs: actualSpecs, read: actualRead });
+    const branch = requested(reached);
+    expect([...branch.keys()]).toEqual(
+      expect.arrayContaining([
+        "tests/e2e/secret-ask.spec.ts",
+        "tests/e2e/secret-bring.spec.ts",
+        "tests/e2e/devices-work-setup.spec.ts",
+      ]),
+    );
+    expect(reached.has("tests/e2e/card-leave.spec.ts")).toBe(true);
+    expect(branch.has("tests/e2e/card-leave.spec.ts")).toBe(false);
+  });
+
   // The weekly audit of Nov 30 to Dec 7 (INF-10224, the captain's choice "Five
   // journey request rows for flows no import reaches"): each journey broke in
   // the swept batch on the file named here, and no request had run it.
@@ -1271,6 +1287,22 @@ describe("complete journey selection", () => {
     ["INF-10092", "src/shared/i18n/start.ts", "knowledge-directions.spec.ts"],
     ["INF-10092", "src/shared/i18n/load.ts", "knowledge-directions.spec.ts"],
   ])("requests the Dec 14 audit's late journey for %s when %s changes", (_fault, file, spec) => {
+    const chosen = requested(
+      select({ changed: [file], sourceDiff: "", specs: actualSpecs, read: actualRead }),
+    );
+    expect(chosen.get(`tests/e2e/${spec}`)).toContain(
+      `targeted fallback a request runs for ${file}`,
+    );
+  });
+
+  // The Dec 21 audit (INF-16338, "1. Repo rule: six rows for faults the selectors miss").
+  it.each([
+    ["INF-14355", "src/core/orchestrator/intake.ts", "outside-work-items.spec.ts"],
+    ["INF-14939", "src/shared/preferences.ts", "crew-camera-keys.spec.ts"],
+    ["INF-14939", "src/shared/preferences.ts", "crew-camera-cursor.spec.ts"],
+    ["INF-15543", "src/shared/plugins/frameCopyScript.ts", "terminal-step.spec.ts"],
+    ["INF-15543", "src/shared/plugins/framePressScript.ts", "terminal-step.spec.ts"],
+  ])("requests the Dec 21 audit's late journey for %s when %s changes", (_fault, file, spec) => {
     const chosen = requested(
       select({ changed: [file], sourceDiff: "", specs: actualSpecs, read: actualRead }),
     );

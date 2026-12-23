@@ -1,9 +1,8 @@
 {
-  "shareAddNote": "メモを追加",
-  "shareAddNoteOnWords": "メモを追加",
   "shareAddYourName": "名前を追加",
   "shareAuthorNote": "{name}（このカードを共有した人）",
   "shareCancel": "キャンセル",
+  "shareCardView": "カード",
   "shareClearAnchor": "外す",
   "shareClearAnchorLabel": "このメモで指し示すのをやめる",
   "shareClose": "閉じる",
@@ -38,12 +37,17 @@
   "shareNameLabel": "名前",
   "shareNamePlaceholder": "名前（任意）",
   "shareNameUnchecked": "{name}（名前は未確認）",
-  "shareNoNotes": "メモはまだありません。カード内の語句を選ぶか、部分を指し示してメモを残してください。",
   "shareNotSent": "送信できませんでした。1分後にもう一度お試しください。",
   "shareNoteLabel": "メモ",
   "shareNotePlaceholder": "メモ。リンクを知っている全員に表示されます。",
+  "shareNotesCollapse": "メモを折りたたむ",
+  "shareNotesCount": {
+    "plural": "count",
+    "other": "{count}件のメモ"
+  },
   "shareNotesFull": "このカードに残せるメモは上限に達しています。",
   "shareNotesHeading": "メモ",
+  "shareNotesShow": "メモを表示、{notes}",
   "shareNotesTab": {
     "plural": "count",
     "other": "メモ · {count}"
@@ -54,7 +58,6 @@
   "sharePicture": "画像",
   "sharePlaceIn": "次の中の位置：{excerpt}",
   "sharePointAt": "指し示す",
-  "sharePointing": "指し示し中：部分を選んでください",
   "sharePost": "投稿",
   "shareQuestionsFull": "このカードでは、これ以上の質問への投票は受け付けていません。",
   "shareReasonCopyright": "他人の作品をコピーしている",

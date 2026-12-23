@@ -5,7 +5,8 @@ run-name: Infinitary for Android ${{ inputs.version }}${{ inputs.move != 'none' 
 # Only a deliberate dispatch on main releases. Every job runs on GitHub's free hosted Ubuntu; none takes a Mac.
 # The upload key and Play's service account live in the android-release environment, which only main may use.
 # An upload asks nothing more; a move to the closed test or production is dispatched only after the captain's yes,
-# as TestFlight's external groups and the App Store are. No automatic retries: the bundle job refuses a rerun of an upload.
+# as TestFlight's external groups and the App Store are. No automatic retries: the bundle and upload jobs refuse a rerun
+# of an upload.
 on:
   workflow_dispatch:
     inputs:
@@ -77,16 +78,11 @@ jobs:
       journeys: true
 
   bundle:
-    name: Requested Play upload · Build, sign and upload the bundle
+    name: Requested Play upload · Build and sign the bundle
     needs: [resolve, lane]
     if: (needs.resolve.outputs.mode == 'upload' || needs.resolve.outputs.mode == 'hand') && needs.lane.result == 'success'
     environment: android-release
     runs-on: ubuntu-24.04
-    # One Play edit at a time: Play refuses an edit that another committed meanwhile.
-    concurrency:
-      group: android-play
-      queue: max
-      cancel-in-progress: false
     timeout-minutes: 40
     env:
       VERSION_CODE: ${{ needs.resolve.outputs.version_code }}
@@ -143,32 +139,86 @@ jobs:
         run: ./gradlew --stacktrace :app:bundleRelease "-Pinfinitary.versionCode=$VERSION_CODE" "-Pinfinitary.versionName=$ANDROID_VERSION"
       - name: Check the bundle's signature, R8 mapping and Baseline Profile
         run: node scripts/android-release.ts check-bundle android/app/build/outputs/bundle/release/app-release.aab
-      - name: Upload the bundle to Play's internal track
-        if: needs.resolve.outputs.mode == 'upload'
-        working-directory: android
-        env:
-          ANDROID_PUBLISHER_CREDENTIALS: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
-        run: ./gradlew --stacktrace :app:publishReleaseBundle --artifact-dir app/build/outputs/bundle/release "-Pinfinitary.versionCode=$VERSION_CODE" "-Pinfinitary.versionName=$ANDROID_VERSION"
       - name: Remove the upload key
         if: always()
         run: |
           if [[ -n "${ANDROID_UPLOAD_WORK:-}" && "$ANDROID_UPLOAD_WORK" == "$RUNNER_TEMP"/android-upload.* ]]; then
             rm -rf "$ANDROID_UPLOAD_WORK"
           fi
-      # The signed bundle holds no secret; a hand upload takes it from here.
+      # The signed bundle holds no secret; the launch, the upload and a hand upload take it from here.
       - name: Keep the signed bundle
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: android-bundle-${{ needs.resolve.outputs.version }}-${{ needs.resolve.outputs.version_code }}
           path: android/app/build/outputs/bundle/release/app-release.aab
-          if-no-files-found: ignore
+          if-no-files-found: error
           retention-days: 14
+
+  # The release launch check on the very bundle Play gets (android-release-launch.yml), in a job that holds no key or
+  # Play credential. A hand upload's run checks it too, before anyone takes it.
+  launch:
+    needs: [resolve, bundle]
+    if: (needs.resolve.outputs.mode == 'upload' || needs.resolve.outputs.mode == 'hand') && needs.bundle.result == 'success'
+    name: Requested Play upload · Release bundle launch
+    uses: ./.github/workflows/android-release-launch.yml
+    with:
+      ref: ${{ needs.resolve.outputs.source_commit }}
+      trigger: Requested Play upload
+      bundle: android-bundle-${{ needs.resolve.outputs.version }}-${{ needs.resolve.outputs.version_code }}
+
+  upload:
+    name: Requested Play upload · Upload the bundle to Play's internal track
+    needs: [resolve, launch]
+    if: needs.resolve.outputs.mode == 'upload' && needs.launch.result == 'success'
+    environment: android-release
+    runs-on: ubuntu-24.04
+    # One Play edit at a time: Play refuses an edit that another committed meanwhile.
+    concurrency:
+      group: android-play
+      queue: max
+      cancel-in-progress: false
+    timeout-minutes: 20
+    env:
+      VERSION_CODE: ${{ needs.resolve.outputs.version_code }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ needs.resolve.outputs.source_commit }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      # Rerunning a failed launch reruns this job too, with resolve's first-attempt outputs.
+      - name: Refuse an upload rerun before reading Play's credentials
+        env:
+          MOVE: ${{ inputs.move }}
+          BUILD: ${{ inputs.build }}
+          HAND_UPLOAD: ${{ inputs.hand_upload }}
+        run: node scripts/android-release.ts resolve
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c
+        with:
+          cache-read-only: true
+      - *retries
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: android-bundle-${{ needs.resolve.outputs.version }}-${{ needs.resolve.outputs.version_code }}
+          path: android/app/build/outputs/bundle/release
+      # With --artifact-dir, Gradle Play Publisher uploads the bundle it finds there and builds none.
+      - name: Upload the bundle to Play's internal track
+        working-directory: android
+        env:
+          ANDROID_PUBLISHER_CREDENTIALS: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: ./gradlew --stacktrace :app:publishReleaseBundle --artifact-dir app/build/outputs/bundle/release "-Pinfinitary.versionCode=$VERSION_CODE" "-Pinfinitary.versionName=$ANDROID_VERSION"
 
   internal:
     # scripts/phone-order.ts reads this job alone as the build being on Play's internal track.
     name: Requested Play upload · Confirm the build on Play's internal track
-    needs: [resolve, bundle]
-    if: needs.resolve.outputs.mode == 'upload' && needs.bundle.result == 'success'
+    needs: [resolve, upload]
+    if: needs.resolve.outputs.mode == 'upload' && needs.upload.result == 'success'
     environment: android-release
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -220,7 +270,6 @@ jobs:
       trigger: Requested Play move
 
   move:
-    # scripts/phone-order.ts reads this job, in a run titled "to production", as the build Play offers people.
     name: Requested Play move · Publish the listing and move the build
     needs: [resolve, play-pictures]
     if: needs.resolve.outputs.mode == 'closed' || needs.resolve.outputs.mode == 'production'

@@ -260,19 +260,22 @@ describe("answering the card in front", () => {
     ]);
   });
 
-  it("tells the voice to answer by press, say the button, ask when unsure and leave held buttons to the click", () => {
+  it("tells the voice to answer by press, say the button of a press that runs, ask when unsure and leave click-only buttons to the click", () => {
     const instructions = MOVING_CALL_SETUP.instructions;
     expect(instructions).toContain(
       "to answer the card in front of the captain, call press, never work",
     );
     expect(instructions).toContain(
-      'Say the button\'s words as you press it, such as "Pressing Ship it."',
+      'Say the button\'s words as a press runs, such as "Pressing Ship it.", for a button pressed at once or confirmed.',
     );
     expect(instructions).toContain(
       "When you are unsure which button, option or question the captain means, ask before you press or pick.",
     );
     expect(instructions).toContain(
-      'A button marked "waits for the captain\'s click" is never pressed by voice',
+      "When the captain asks for it, call press with card.press at once, before you say anything about it",
+    );
+    expect(instructions).toContain(
+      'A button marked "stays the captain\'s click" is never pressed by voice',
     );
     const press = MOVING_CALL_SETUP.tools.find((tool) => tool.name === "press");
     expect(press?.parameters.move?.options).toEqual(

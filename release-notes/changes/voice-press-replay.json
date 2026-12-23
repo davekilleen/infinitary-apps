@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "voice-press-replay",
+      "reason": "The developer call replay now holds spoken card asks and scores whether each used the voice's press, a first mate turn or neither, with a pass bar a voice must meet before it is listed for calls; it runs by hand on a developer's key and changes nothing in the app."
+    }
+  ]
+}

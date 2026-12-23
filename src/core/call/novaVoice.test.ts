@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest";
 import type { NovaEvent } from "../pi/bedrockVoice";
-import { CALL_SETUP } from "../prompts/liveVoiceCall";
+import { CALL_SETUP, FINISHES_LAST, WORK_TOOL } from "../prompts/liveVoiceCall";
 import { novaHistory, OneStream, openNovaVoice } from "./novaVoice";
 import type { VoiceEvents, VoiceSession } from "./voiceSession";
 
@@ -21,7 +21,7 @@ type Line = { sent: NovaEvent[]; done: boolean; answer(event: NovaEvent): void }
 
 async function call(times: { moveMs: number; moveByMs: number }, opens = () => true) {
   const lines: Line[] = [];
-  const work: { id: string; request: string }[] = [];
+  const work: Parameters<VoiceEvents["work"]>[0][] = [];
   const closed: string[] = [];
   const quiet = () => {};
   const events: VoiceEvents = {
@@ -108,6 +108,36 @@ it("moves a long call to a new stream with the conversation, the card and the wo
   expect(told(lines[1]).at(-1)).toMatch(/^USER: \[Not the captain speaking/);
   expect(told(lines[0]).join()).not.toContain("Merged the footer fix.");
   expect(closed).toEqual([]);
+});
+
+// INF-15560: the captain chose a typed flag on the work tool saying a request finishes the last one.
+it("declares the flag that a request finishes the last one, and passes it on with the request", async () => {
+  const { lines, work } = await call({ moveMs: 60_000, moveByMs: 60_000 });
+  await vi.waitFor(() => expect(lines[0]?.sent.some((event) => event.promptStart)).toBe(true));
+  const declared = lines[0]?.sent.find((event) => event.promptStart)?.promptStart as
+    | { toolConfiguration: { tools: { toolSpec: { inputSchema: { json: string } } }[] } }
+    | undefined;
+  const schema = JSON.parse(
+    declared?.toolConfiguration.tools[0]?.toolSpec.inputSchema.json ?? "{}",
+  );
+  expect(schema.properties.finishes_last).toEqual({
+    type: "boolean",
+    description: WORK_TOOL.parameters[FINISHES_LAST]?.description,
+  });
+  expect(schema.required).toEqual(["request"]);
+
+  lines[0]?.answer({ toolUse: { toolUseId: "t1", content: '{"request":"Show me the next."}' } });
+  lines[0]?.answer({
+    toolUse: {
+      toolUseId: "t2",
+      content: '{"request":"Show me the next important card.","finishes_last":true}',
+    },
+  });
+  await vi.waitFor(() => expect(work).toHaveLength(2));
+  expect(work).toEqual([
+    { id: "t1", request: "Show me the next." },
+    { id: "t2", request: "Show me the next important card.", finishesLast: true },
+  ]);
 });
 
 it("stays on its stream while the captain speaks, until the stream's own end is near", async () => {

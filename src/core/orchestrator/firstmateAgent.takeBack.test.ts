@@ -357,6 +357,83 @@ describe("FirstmateAgent taking back a message", () => {
     expect(f.agent.takeBack("no-such-message")).toEqual({ outcome: "refused", reason: "unknown" });
   });
 
+  // The review of a call's finished request (docs/live-voice.md, "The
+  // bridge"): the call shows no draft, so a mistaken flag minutes later
+  // must not take back work the first mate already finished.
+  it("takes back a message a call's request replaces only within the minute", async () => {
+    const f = setup({ silent: true });
+    await f.agent.converse({ text: "Show me the next.", spoken: true });
+    const first = newest(f);
+    await finish(f);
+    await f.agent.converse({
+      text: "Show me the next important card.",
+      spoken: true,
+      replaces: first.id,
+    });
+    expect(newest(f).correctionOf).toBe(first.id);
+    await finish(f);
+
+    await f.agent.converse({ text: "Remind me tomorrow morning.", spoken: true });
+    const late = newest(f);
+    await finish(f);
+    vi.setSystemTime(Date.now() + 60_001);
+    await f.agent.converse({
+      text: "Remind me tomorrow morning to check the release notes.",
+      spoken: true,
+      replaces: late.id,
+    });
+    expect(newest(f).correctionOf).toBeUndefined();
+    expect(f.tasks.capture.getAsk(late.id)?.takenBackAt).toBeUndefined();
+  });
+
+  // The captain's choice on the same review: only the whole request shows,
+  // so no turn runs to say nothing came of the part it finished.
+  it("runs no undo turn for a message a call's request finished when nothing came of it", async () => {
+    const f = setup({ silent: true });
+    await f.agent.converse({ text: "Show me the next.", spoken: true });
+    const answered = newest(f);
+    // The voice is handed the reply before the turn that wrote it ends.
+    f.agent.spokenOnCall([answered.id]);
+    await finish(f, "Here is the next card.");
+    await f.agent.converse({
+      text: "Show me the next important card.",
+      spoken: true,
+      replaces: answered.id,
+    });
+    await drained(f.session, 2);
+    expect(f.session.prompts[1]).toContain("Show me the next important card.");
+    // Sent into the running turn, which still holds it when the rest arrives.
+    await f.agent.converse({ text: "Remind me tomorrow morning.", spoken: true });
+    const held = newest(f);
+    await f.agent.converse({
+      text: "Remind me tomorrow morning to check the release notes.",
+      spoken: true,
+      replaces: held.id,
+    });
+    const told = f.session.steers.filter((text) => text.includes(TAKEN_BACK_OPENING));
+    expect(told.map((text) => text.includes(held.id))).toEqual([true]);
+    await finish(f, "I will remind you.");
+    await tick();
+    expect(f.session.prompts.filter((text) => text.includes(TAKEN_BACK_OPENING))).toEqual([]);
+    expect(lane(f).filter((row) => row.facts?.kind === "taken-back")).toEqual([]);
+  });
+
+  it("still asks for the undo of what a message a call's request finished caused", async () => {
+    const f = setup({ silent: true });
+    await f.agent.converse({ text: "Start a task to delete the old logs.", spoken: true });
+    const first = newest(f);
+    await createTask(f, { title: "Delete the old logs" });
+    f.agent.spokenOnCall([first.id]);
+    await finish(f, "Filed it.");
+    await f.agent.converse({
+      text: "Start a task to delete the old logs from last year.",
+      spoken: true,
+      replaces: first.id,
+    });
+    await drained(f.session, 2);
+    expect(f.session.prompts.join("\n")).toContain(`${TAKEN_BACK_OPENING} ${first.id}`);
+  });
+
   it("takes back the newest message when a replacement names it, and hands its words to the undo", async () => {
     const f = setup({ silent: true });
     await f.agent.converse("start a task to delete the old logs");

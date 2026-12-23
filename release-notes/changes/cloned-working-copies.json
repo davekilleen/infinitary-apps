@@ -1,0 +1,15 @@
+{
+  "entries": [
+    {
+      "id": "cloned-working-copies",
+      "kind": "improvement",
+      "area": "tasks",
+      "title": "New task working copies share the project's files on a Mac",
+      "body": "On a Mac, a new working copy now shares the project's tracked files with one clean copy that the app keeps, so those files take disk space once rather than once per task, until a crewmate changes one. A project of 1.5 GB used to add 1.5 GB per task. Installed dependencies and build output in each working copy still take their own space. Where the disk cannot share files, working copies are made as before.",
+      "noPicture": "No screen changes: working copies look and work the same and take less disk space.",
+      "noDocsSite": "The Projects page says each crewmate works in its own working copy of the project; that still holds, and the page does not describe how a copy is stored on disk.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

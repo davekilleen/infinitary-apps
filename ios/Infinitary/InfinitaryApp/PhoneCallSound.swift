@@ -5,7 +5,8 @@ import InfinitaryKit
 /// the phone's own voice processing, so the first mate's voice on the loudspeaker is not heard as the captain's.
 @MainActor final class PhoneCallSound: PhoneCallAudio {
     // i18n-exempt: a queue's name in crash reports, not shown
-    private let keeper = PhoneCallSoundKeeper(label: "call sound", changes: .AVAudioEngineConfigurationChange)
+    private let keeper = PhoneCallSoundKeeper(label: "call sound", changes: .AVAudioEngineConfigurationChange,
+                                              routes: AVAudioSession.routeChangeNotification)
     private let meter = CallMeter()
     private var heard: Task<Void, Never>?
     private var watching: [NSObjectProtocol] = []
@@ -14,13 +15,15 @@ import InfinitaryKit
 
     func allowed() async -> Bool { await AVAudioApplication.requestRecordPermission() }
 
-    func start(hear: @escaping @MainActor ([Float]) -> Void, lost: @escaping @MainActor () -> Void) async throws {
+    func start(hear: @escaping @MainActor ([Float]) -> Void, lost: @escaping @MainActor () -> Void,
+               played: @escaping @MainActor (PhoneCallOutput) -> Void) async throws {
         stop()
         // One consumer, so the microphone's pieces reach the call in the order they were heard.
         let (pieces, feed) = AsyncStream.makeStream(of: [Float].self)
         let meter = meter
         // Headphones coming or going stop the engine; the keeper starts it again at the new route's rate.
-        do { try await keeper.open(make: { try CallEngine(hear: { feed.yield($0) }, meter: meter) }, lost: lost) }
+        // Headphones coming or going also move the voice, which the keeper keeps off the earpiece.
+        do { try await keeper.open(make: { try CallEngine(hear: { feed.yield($0) }, meter: meter) }, lost: lost, played: played) }
         catch { feed.finish(); throw error }
         heard = Task { for await piece in pieces { if Task.isCancelled { return }; hear(piece) } }
         let centre = NotificationCenter.default
@@ -131,6 +134,21 @@ private final class CallEngine: PhoneCallSoundEngine {
     /// starts it again.
     func cut() { player.stop(); if engine.isRunning { player.play() } }
 
+    var output: PhoneCallOutput {
+        guard let port = AVAudioSession.sharedInstance().currentRoute.outputs.first?.portType else { return .other }
+        return switch port {
+        case .builtInSpeaker: .loudspeaker
+        case .builtInReceiver: .earpiece
+        case .headphones, .usbAudio, .lineOut: .wired
+        case .bluetoothHFP, .bluetoothA2DP, .bluetoothLE: .bluetooth
+        default: .other
+        }
+    }
+
+    /// `.defaultToSpeaker` alone may leave a call's first reply on the earpiece under voice processing: on one traced
+    /// iPhone call (INF-16277) only the second reply reached the microphone loudly. So the keeper asks for it itself.
+    func toLoudspeaker() throws { try AVAudioSession.sharedInstance().overrideOutputAudioPort(.speaker) }
+
     private static let voice = AVAudioFormat(standardFormatWithSampleRate: Double(PhoneContract.callAudioOutRate), channels: 1)!
     private static let microphone = AVAudioFormat(standardFormatWithSampleRate: Double(PhoneContract.callAudioInRate), channels: 1)!
 
@@ -187,7 +205,9 @@ private final class CallEngine: PhoneCallSoundEngine {
     private init(folder: URL?) { self.folder = folder }
 
     func allowed() async -> Bool { ProcessInfo.processInfo.environment["INFINITARY_TEST_CALL_REFUSED"] != "1" }
-    func start(hear: @escaping @MainActor ([Float]) -> Void, lost: @escaping @MainActor () -> Void) async throws {
+    /// It plays on no output a phone has, so it says none.
+    func start(hear: @escaping @MainActor ([Float]) -> Void, lost: @escaping @MainActor () -> Void,
+               played: @escaping @MainActor (PhoneCallOutput) -> Void) async throws {
         speech = Task {
             while !Task.isCancelled {
                 hear(piece())

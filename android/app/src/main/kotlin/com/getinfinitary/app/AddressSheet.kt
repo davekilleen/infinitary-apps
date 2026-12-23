@@ -53,7 +53,7 @@ import kotlinx.coroutines.withContext
 
 /**
  * Join by its address (docs/android.md, "Joining by its address"): one field for the account and computer, such as
- * kun@studio, and an optional port, with the computers on this network under them; then, as the join needs them, the
+ * you@desktop, and an optional port, with the computers on this network under them; then, as the join needs them, the
  * computer's fingerprint asked once, and the password typed once or this phone's key to copy. The link the computer
  * answers is never shown: the phone joins with it, and the sheet closes.
  */
@@ -174,7 +174,7 @@ private fun Typing(
     val submit = { if (address.isNotBlank()) onSubmit(address, port) }
     Text(PhoneMessages.`phoneAddressTypingHelp`(), style = PhoneFonts.callout, color = palette.secondary)
     PhoneField(
-        address, { address = it }, "kun@studio", tag = "ssh-address", singleLine = true,
+        address, { address = it }, "you@desktop", tag = "ssh-address", singleLine = true,
         keyboard = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false, imeAction = ImeAction.Go), onDone = submit,
     )
     PhoneField(

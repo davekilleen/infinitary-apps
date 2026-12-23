@@ -1,8 +1,9 @@
 import { createHash, randomUUID } from "node:crypto";
 import { existsSync, readdirSync, realpathSync } from "node:fs";
-import { mkdir } from "node:fs/promises";
+import { access, mkdir } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
 import { git } from "./git";
+import { OPERATION_UNDER_WAY } from "./operationUnderWay";
 
 /**
  * The warm worktree pool (scout fm3000-warm-worktree-pool-s1, captain's
@@ -25,8 +26,12 @@ import { git } from "./git";
  * or `returning-<id>` while its reset runs. Taking or parking one is a
  * `git worktree move` (a rename plus git's own bookkeeping), so a crash
  * leaves either the old or the new name, and boot finishes or retires
- * whatever it finds. The core is one process, so one in-process queue
- * serializes every pool change; there are no leases, PIDs or lock files.
+ * whatever it finds. A slot handed to a task's path keeps its commit on a
+ * ref of its own until the task's branch switch (`HANDOVER_REF`), so a
+ * quit between the two leaves a copy whose switch loses nothing, which the
+ * task's next start takes back (`copyToTakeBack`). The core is one
+ * process, so one in-process queue serializes every pool change; there are
+ * no leases, PIDs or lock files.
  */
 
 export type WorktreePoolOptions = {
@@ -47,6 +52,19 @@ const RETURNING_PREFIX = "returning-";
 /** Dependency trees survive a return: the one thing the pool exists to keep. */
 const KEPT_DIR = "node_modules";
 
+/**
+ * Set on a slot's commit as it leaves for a task's path, and dropped once
+ * the task's branch is checked out (`dropHandoverMark`). The closed task's
+ * branch is gone by then, and its kept ref can be missing too, as a move of
+ * the first mate that carried only branches and tags leaves a project folder
+ * (`savedWorkRefs.ts`), so this ref is what lets a quit's leftover prove its
+ * switch loses no commit. Under
+ * `refs/worktree/`, so it belongs to that one checkout: it moves with
+ * `git worktree move`, goes with `git worktree prune`, and no other checkout
+ * of the repository lists it.
+ */
+const HANDOVER_REF = "refs/worktree/infinitary/handed-over";
+
 type IdleSlot = { dir: string; key: string; parkedAt: number };
 
 export class WorktreePool {
@@ -65,8 +83,9 @@ export class WorktreePool {
   /**
    * Moves a warm slot of `repoDir`'s repository to `target` and answers
    * true, or false when none is idle (the caller creates a new tree). The
-   * slot arrives detached on whatever commit it was parked at; the caller
-   * checks the task branch out on the dispatch base.
+   * slot arrives detached on whatever commit it was parked at, marked
+   * (`HANDOVER_REF`); the caller checks the task branch out on the dispatch
+   * base and then drops the mark.
    */
   acquire(repoDir: string, target: string): Promise<boolean> {
     return this.serial(async () => {
@@ -85,6 +104,9 @@ export class WorktreePool {
         }
         try {
           await mkdir(dirname(target), { recursive: true });
+          // Before the move: a quit between the two leaves a marked slot here,
+          // which the next acquire marks again.
+          await git(slot.dir, ["update-ref", HANDOVER_REF, "HEAD"]);
           await git(repoDir, ["worktree", "move", slot.dir, target]);
           return true;
         } catch (caught) {
@@ -293,6 +315,98 @@ export async function isPristineSlot(dir: string, common: string): Promise<boole
   }
 }
 
+/**
+ * Whether a copy at a task's own path that is not on the task's branch can
+ * be switched to it with nothing lost, as a start a quit cut short between
+ * the copy's arrival and its branch switch leaves it: a pristine slot of
+ * `repoDir`'s repository (`isPristineSlot`), with no git operation waiting
+ * to be finished in it, on a commit a ref holds. "pool" when the pool
+ * handed it over (`HANDOVER_REF` on its commit), "new" for any other such
+ * copy, and null for anything else - a copy git cannot read included - which
+ * the caller refuses to reuse.
+ */
+export async function copyToTakeBack(dir: string, repoDir: string): Promise<"pool" | "new" | null> {
+  try {
+    if (!(await isPristineSlot(dir, await commonDir(repoDir)))) return null;
+    const operations = await git(dir, [
+      "rev-parse",
+      "--path-format=absolute",
+      ...OPERATION_UNDER_WAY.flatMap((name) => ["--git-path", name]),
+    ]);
+    if (operations.split("\n").some((path) => path && existsSync(path))) return null;
+    // A commit made on the detached copy is on no ref, and the switch would drop it.
+    const held = await git(dir, [
+      "for-each-ref",
+      "--contains",
+      "HEAD",
+      "--count=1",
+      "--format=%(refname)",
+    ]);
+    if (!held) return null;
+    const marked = await git(dir, [
+      "for-each-ref",
+      "--points-at",
+      "HEAD",
+      "--format=%(refname)",
+      HANDOVER_REF,
+    ]);
+    return marked ? "pool" : "new";
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Whether a copy of `repoDir`'s repository at `dir` is detached on exactly
+ * the commit `branch` points at, with no git operation waiting to be
+ * finished in it: what a crewmate's own `git checkout <sha>` of its branch's
+ * commit leaves, so checking the branch out again changes no file and loses
+ * no commit. Edits are the caller's to read. False for anything else, a copy
+ * git cannot read included.
+ */
+export async function detachedOnBranch(
+  dir: string,
+  repoDir: string,
+  branch: string,
+): Promise<boolean> {
+  try {
+    if ((await ownCheckout(dir)) !== (await commonDir(repoDir))) return false;
+    if ((await git(dir, ["rev-parse", "--abbrev-ref", "HEAD"])) !== "HEAD") return false;
+    const head = await git(dir, ["rev-parse", "HEAD"]);
+    const tip = await git(repoDir, [
+      "rev-parse",
+      "--verify",
+      "--quiet",
+      `refs/heads/${branch}^{commit}`,
+    ]);
+    if (!tip || head !== tip) return false;
+    const operations = await git(dir, [
+      "rev-parse",
+      "--path-format=absolute",
+      ...OPERATION_UNDER_WAY.flatMap((name) => ["--git-path", name]),
+    ]);
+    const found = await Promise.all(
+      operations
+        .split("\n")
+        .filter(Boolean)
+        .map((path) =>
+          access(path).then(
+            () => true,
+            () => false,
+          ),
+        ),
+    );
+    return !found.includes(true);
+  } catch {
+    return false;
+  }
+}
+
+/** Takes the handover mark off a copy now on its task's branch (`HANDOVER_REF`); a copy without one is left as it is. */
+export async function dropHandoverMark(dir: string): Promise<void> {
+  await git(dir, ["update-ref", "-d", HANDOVER_REF]);
+}
+
 /** `! node_modules/` or `! packages/x/node_modules/` - an ignored dependency tree. */
 function isKeptDependencyTree(line: string): boolean {
   if (!line.startsWith("! ")) return false;
@@ -301,7 +415,7 @@ function isKeptDependencyTree(line: string): boolean {
 }
 
 /** The repository's shared git directory, resolved: one pool per repository. */
-async function commonDir(dir: string): Promise<string> {
+export async function commonDir(dir: string): Promise<string> {
   const common = await git(dir, ["rev-parse", "--path-format=absolute", "--git-common-dir"]);
   return realpathSync(common);
 }
@@ -312,7 +426,7 @@ async function commonDir(dir: string): Promise<string> {
  * `git -C` walks up to any enclosing repository, and resetting THAT one
  * would destroy someone else's work. One git process answers both.
  */
-async function ownCheckout(dir: string): Promise<string> {
+export async function ownCheckout(dir: string): Promise<string> {
   const [top, common] = (
     await git(dir, ["rev-parse", "--path-format=absolute", "--show-toplevel", "--git-common-dir"])
   ).split("\n");
@@ -329,11 +443,11 @@ async function assertCheckoutOf(dir: string, common: string): Promise<void> {
 }
 
 /** Where git commands about the whole repository run: its main checkout, or the bare directory. */
-function repoOf(common: string): string {
+export function repoOf(common: string): string {
   return basename(common) === ".git" ? dirname(common) : common;
 }
 
-function repoKey(common: string): string {
+export function repoKey(common: string): string {
   return createHash("sha256").update(resolve(common)).digest("hex").slice(0, 16);
 }
 

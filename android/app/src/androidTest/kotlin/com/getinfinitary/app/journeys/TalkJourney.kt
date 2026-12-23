@@ -216,9 +216,9 @@ abstract class TalkJourney : Journey() {
     protected fun move(name: String): BySelector =
         By.text(Pattern.compile("^" + Pattern.quote(name) + "([\\n,].*)?$", Pattern.DOTALL))
 
+    /** The row's long press, held until its moves show: a lift before the app's long press timer runs opens the row instead. */
     protected fun openMoves(id: String) {
-        requireVisible(By.res("task-$id"), "the row task-$id").longClick()
-        requireVisible(move("Open record"), "the moves of task-$id")
+        longPressUntil(By.res("task-$id"), "the row task-$id", move("Open record"), "the moves of task-$id")
     }
 
     protected fun closeMoves() {

@@ -172,6 +172,19 @@ const SSH_REACH_RULE =
   "A computer_versions line with ssh is a computer your own computer reaches over SSH at ssh.address; ssh.state is that connection now. Without ssh.key, the captain's own SSH key reaches it; ssh.key infinitary means only Infinitary's own key does, which no task can use. For Infinitary there, use the app's own actions first, such as app_change device-update, device-restart and device-try-again. On one without ssh.key, a one-off step no action covers, such as reading a log there or quitting a stuck program, goes to a task on your own computer (runs_on_ask this-mac) whose brief names that computer, its SSH address, the one effect and what stays untouched. Never tell the captain you cannot reach a computer whose ssh.state is connected and that has no ssh.key.";
 
 /**
+ * Served beside `open_cards` (the plan for bringing up a card from loose
+ * words): the moves a bring-up takes, their card_id, and the search that
+ * comes first. The first mate once told the captain it could not bring a
+ * card forward, since show-card was named only in app_state's catalog,
+ * which keeps the move's own rule. A live check showed an open card that
+ * fits hiding a closed one that fits too, so a bring-up searches before it
+ * picks. When two fit it asks, the captain's answer on that plan.
+ */
+const OPEN_CARDS_NOTE =
+  // i18n-exempt: served to the first mate model, not shown to a person
+  "When the captain asks to bring up, show or revisit a card, or to put one aside, it is app_change show-card or card-aside with value.cardId set to a card_id from open_cards. For a bring-up, first run open_work search with a few distinctive words or word stems from their ask, unless they named a card_id: it lists open and closed cards, and show-card brings a closed one back read-only. Bring up the card the captain means; when two or more cards fit, open or closed, ask which, naming the two or three closest titles.";
+
+/**
  * Served beside `COMPUTERS_RULE` only while every computer that runs work
  * puts files on its crewmates' cards: an older one's crewmate cannot.
  */
@@ -880,6 +893,9 @@ export class FirstmateContext {
       // it (part 1 of INF-8221's plan, and the captain's "build it" on it):
       // whole in each new conversation and after each fold, then as it changes.
       firstmate_tasks: rows(this.firstmateTaskRows()),
+      // Beside the rows it points into, so a bring-up never browses the
+      // catalog for its move.
+      open_cards_note: whole(seatWords(OPEN_CARDS_NOTE)),
       open_cards: rows(this.openCardRows(stage)),
       // By ask id, so a wake sends only the messages that changed (INF-8684's
       // fix 2); the note goes once with the rows and again only as the count past
@@ -975,7 +991,9 @@ export class FirstmateContext {
     const host = repo.host;
     if (!host) return "none";
     if (repo.kind === "personal" || !opensPullRequest(repo.delivery)) return host.kind;
-    const signIn = host.name ? this.options.forges?.signInOn(host.name) : undefined;
+    const signIn = host.name
+      ? this.options.forges?.signInOn(host.name, repo.forgeAccount)
+      : undefined;
     if (signIn === undefined) {
       // A plain host has no name of its own but its address.
       const place = forgePlace({ kind: host.kind, host: host.name });

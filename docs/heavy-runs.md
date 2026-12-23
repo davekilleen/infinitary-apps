@@ -5,6 +5,7 @@ It does not put crewmates in a load queue or change task placement.
 The caller runs work directly only when it knows before launch that the whole run needs little CPU and memory.
 For heavy or possibly heavy work, the caller judges and declares the entire run's processor and memory needs before launch, independent of process count; the app neither estimates a request nor enforces a running process's use, except that on Linux with a user systemd every task program runs under the crew's memory ceiling ([helper.md](helper.md), "Task programs in groups of their own"), and on Windows every crew shell command does ([windows.md](windows.md), "Task programs under one memory ceiling").
 `LoadLine` (`src/core/placed/loadLine.ts`) is the one writer of declarations, admission and saved group ownership on each computer.
+It answers each run's claims through `LoadClaims` (`src/core/placed/loadClaims.ts`), which changes the line only through it.
 The home owns its local line and each work computer owns its own line.
 
 ## Asking and running
@@ -140,6 +141,7 @@ A task holds, for each of its running runs, the larger of the run's declaration 
 A reading with no process table adds nothing; before a run's tenth reading its highest reading counts, and from then until its twentieth its second highest, so once it has ten readings no single high reading sets its holding; the readings live in memory, so after a restart a run counts its declaration until its first reading.
 So among runs of one priority, a task with nothing running goes ahead of a task already running runs, and a task alone in the line still takes all the free room (INF-11418).
 The line reads each task's priority on every pass, from the home's task record on the home and from the home's `inf:computer:load` order on a computer that runs work, and a task it knows nothing about is normal (2).
+A pass reads each task's priority, override and move at most once however many of its runs wait, and every held claim told of one change reads the same snapshot, so a pass costs in proportion to the tasks in line, not their runs times the claims held (INF-16412).
 So a run of a more urgent task that joins later waits ahead of runs that joined before it, and a task whose priority changes moves its waiting runs at the next pass; the home reconsiders its own line and sends each computer's order again at once when a priority in a line changes.
 Priority orders only waiting runs: a running run is never stopped, paused or put back in line, whatever the priorities of the runs behind it.
 The saved holds keep their shape and their arrival order; the order by priority and holding is worked out on each pass and never saved.

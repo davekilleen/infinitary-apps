@@ -55,7 +55,7 @@ class PushJourney : AlertJourney() {
         submitLink()
 
         val ask = requireVisible(By.res("push-ask"), "the one ask after joining", REACH_MS)
-        assertTrue(dump(), ask.findObject(By.textContains("cannot read it")) != null)
+        assertTrue(dump(), ask.findObject(By.textContains("end-to-end encrypted")) != null)
         picture("push-ask")
         tap(By.res("push-turn-on"))
         allowNotifications()

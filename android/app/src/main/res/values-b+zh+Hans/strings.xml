@@ -492,6 +492,17 @@
     <plurals name="batchesPanelBatchTitle">
         <item quantity="other">第 #%2$s 批 · %1$s 个改动</item>
     </plurals>
+    <string name="batchesPanelChangeClashesTrial">在 #%1$s 的提前运行上冲突</string>
+    <string name="batchesPanelChangeFits">可加入</string>
+    <string name="batchesPanelChangeFix">暂缓的这批改动的修复</string>
+    <string name="batchesPanelChangeRebuilding">正在重建</string>
+    <string name="batchesPanelChangeRebuildingAhead">正在重建（与 %1$s 冲突）</string>
+    <string name="batchesPanelChangeUnchecked">尚未检查</string>
+    <string name="batchesPanelChangeWaitsBatchCombine">等待 #%1$s 重新合并</string>
+    <string name="batchesPanelChangeWaitsBatchRepair">等待 #%1$s 修复</string>
+    <string name="batchesPanelChangeWaitsFor">等待 %1$s</string>
+    <string name="batchesPanelChangeWaitsRepair">等待前序修复</string>
+    <string name="batchesPanelChangeWaitsRepairAhead">等待 %1$s 修复</string>
     <string name="batchesPanelChecking">检查中 %1$s</string>
     <string name="batchesPanelCheckingFix">正在带上修正 %1$s 运行检查，尚未批准</string>
     <string name="batchesPanelCheckingFixFor">检查修复中 %1$s</string>
@@ -500,11 +511,16 @@
     <string name="batchesPanelClosed">已关闭</string>
     <string name="batchesPanelClosedNumber">#%1$s 已关闭</string>
     <string name="batchesPanelColumnBatch">批次</string>
+    <string name="batchesPanelColumnChange">改动</string>
     <string name="batchesPanelColumnChanges">改动</string>
     <string name="batchesPanelColumnEnded">结束</string>
     <string name="batchesPanelColumnFormed">组成</string>
     <string name="batchesPanelColumnHeld">暂缓次数</string>
+    <string name="batchesPanelColumnJoins">加入时间</string>
+    <string name="batchesPanelColumnNext">下一步</string>
+    <string name="batchesPanelColumnState">状态</string>
     <string name="batchesPanelColumnTook">用时</string>
+    <string name="batchesPanelColumnWhy">原因</string>
     <string name="batchesPanelCombining">合成中</string>
     <string name="batchesPanelCountFailed">失败 %1$s</string>
     <string name="batchesPanelCountPassed">通过 %1$s</string>
@@ -524,6 +540,13 @@
     <string name="batchesPanelHoldUnconfirmed">自 %1$s 起暂缓：项目托管处没有确认合并，拉取请求仍然开着</string>
     <string name="batchesPanelHours">%1$s 小时 %2$s 分</string>
     <string name="batchesPanelInQueue">在合并队列中</string>
+    <string name="batchesPanelJoinsAfterBatch">#%1$s 之后</string>
+    <string name="batchesPanelJoinsBehind">紧跟 %1$s 之后</string>
+    <string name="batchesPanelJoinsChecked">检查之后</string>
+    <string name="batchesPanelJoinsHeld">暂缓的这批改动</string>
+    <string name="batchesPanelJoinsNext">下一批改动</string>
+    <string name="batchesPanelJoinsPaused">你开始或恢复之后</string>
+    <string name="batchesPanelJoinsRebuilt">重建之后</string>
     <string name="batchesPanelLastDay">最近一天</string>
     <string name="batchesPanelLeftOut">未纳入</string>
     <string name="batchesPanelLeftOutAhead">%2$s（在 %1$s 之后）</string>
@@ -636,24 +659,7 @@
         <item quantity="other">%1$s 个等待中</item>
     </plurals>
     <string name="batchesPanelWaitingHeading">等待中</string>
-    <string name="batchesPanelWaitsAfter">紧跟在它所基于的 %1$s 之后</string>
-    <string name="batchesPanelWaitsBase">等待 %1$s，之后才会为下一批改动检查</string>
-    <string name="batchesPanelWaitsBatch">加入 #%1$s 之后的那一批</string>
-    <string name="batchesPanelWaitsBatchCombine">等待 #%1$s 重新合并，之后才会为下一批改动检查</string>
-    <string name="batchesPanelWaitsBatchRepair">等待 #%1$s 修复，之后才会为下一批改动检查</string>
-    <string name="batchesPanelWaitsClashesTrial">在 #%1$s 的提前运行上冲突；该运行成为批次的版本后再重建</string>
-    <string name="batchesPanelWaitsFits">可直接进入下一批次</string>
-    <string name="batchesPanelWaitsFitsAfter">紧随 %1$s 之后进入下一批次</string>
-    <string name="batchesPanelWaitsFix">作为修复加入暂缓的这批改动</string>
     <string name="batchesPanelWaitsForWords">等待 %2$s %1$s</string>
-    <string name="batchesPanelWaitsGap">%1$s 加入下一批改动</string>
-    <string name="batchesPanelWaitsNow">加入下一批改动</string>
-    <string name="batchesPanelWaitsPaused">你开始或恢复新的一批后，加入下一批</string>
-    <string name="batchesPanelWaitsPracticed">%1$s。%2$s</string>
-    <string name="batchesPanelWaitsRebuilding">正在为下一批次重建</string>
-    <string name="batchesPanelWaitsRebuildingAhead">正在为下一批次重建（与 %1$s 冲突）</string>
-    <string name="batchesPanelWaitsRepair">等待前序修复完成后再重建</string>
-    <string name="batchesPanelWaitsRepairAhead">等待 %1$s 修复完成后再重建</string>
     <string name="batchesPanelWhoApprove">%1$s 做好了修正。批准即可合并这批改动。</string>
     <string name="batchesPanelWhoCard">%1$s 需要你的回答才能继续。</string>
     <string name="batchesPanelWhoFixFailed">带着 %1$s 的修复运行的检查失败了。</string>
@@ -946,6 +952,9 @@
     </plurals>
     <string name="cardConsentUsesLine">使用 %1$s：%2$s</string>
     <string name="cardConsentUsesWhy">原因，用它自己的话说：“%1$s”</string>
+    <plurals name="cardContributionUncredited">
+        <item quantity="other">%1$s 个提交未计入任何人名下：其作者或提交者地址不属于任何人</item>
+    </plurals>
     <string name="cardCreditsKeepWaiting">继续等待</string>
     <string name="cardCrewRefusedHeld">在你恢复之前，这个账户不会开始新的乘组工作，已在其上的乘组工作也会等待。暂停或移除账户仍在设置中进行。</string>
     <string name="cardCrewRefusedKeep">继续保留</string>
@@ -1057,6 +1066,8 @@
     <plurals name="cardLinkVotesFromLink">
         <item quantity="other">来自链接的 %1$s 票</item>
     </plurals>
+    <string name="cardMergeDiscard">丢弃</string>
+    <string name="cardMergeDiscardConfirm">任务将结束，不会合并，但工作成果会保留。</string>
     <string name="cardModelAndEffort">%2$s · 推理：%1$s</string>
     <string name="cardModelCreditsMove">在那之前把你的大副改用 %1$s 吗？</string>
     <string name="cardModelCreditsOthers">它的其他模型仍有额度，你的消息也已保存。</string>
@@ -1780,6 +1791,17 @@
     <plurals name="crewmateEarlier">
         <item quantity="other">更早的 %1$s 行未显示。</item>
     </plurals>
+    <string name="crewmateEffortAskedCaptain">你要求在它这一轮结束后把推理改为 %1$s</string>
+    <string name="crewmateEffortAskedFirstmate">你的大副要求在它这一轮结束后把推理改为 %1$s</string>
+    <string name="crewmateEffortChangedCaptain">你把它的推理从 %1$s 改为 %2$s</string>
+    <string name="crewmateEffortChangedFirstmate">你的大副把它的推理从 %1$s 改为 %2$s</string>
+    <string name="crewmateEffortChangedToCaptain">你把它的推理改为 %1$s</string>
+    <string name="crewmateEffortChangedToFirstmate">你的大副把它的推理改为 %1$s</string>
+    <string name="crewmateEffortKeptCaptain">你保留了 %1$s 推理；改为 %2$s 的更改已结束</string>
+    <string name="crewmateEffortKeptCurrentCaptain">你保留了它当前的推理；改为 %1$s 的更改已结束</string>
+    <string name="crewmateEffortKeptCurrentFirstmate">你的大副保留了它当前的推理；改为 %1$s 的更改已结束</string>
+    <string name="crewmateEffortKeptFirstmate">你的大副保留了 %1$s 推理；改为 %2$s 的更改已结束</string>
+    <string name="crewmateEffortReopenFailed">推理的更改未能重新打开它：%1$s</string>
     <string name="crewmateEmpty">暂无可显示的对话内容。</string>
     <string name="crewmateFailed">它的这一轮失败了：</string>
     <string name="crewmateField">发给船员的消息</string>
@@ -1804,6 +1826,20 @@
     <string name="crewmateMoveCancelAsked">正在取消它到 %2$s 的移动；%1$s 确认取消后，它留在 %1$s</string>
     <string name="crewmateMoveCancelConfirmed">%1$s 已确认取消，因此它留在那里</string>
     <string name="crewmateMoveCancelled">它到 %2$s 的移动已取消；它留在 %1$s</string>
+    <string name="crewmateMoveNoAnswer">%1$s 没有回答能否接收这个任务（%2$s）。等它回答后再请求一次。</string>
+    <string name="crewmateMoveNoAnswerWaiting">%1$s 没有回答能否接收这个任务（%2$s）。移动会等待并再次询问。</string>
+    <string name="crewmateMoveNotStarted">它到 %3$s 的移动没有开始：%2$s 它留在 %1$s。</string>
+    <string name="crewmateMoveRefusedBranchCheckedOut">分支 %1$s 在这个任务要移到的地方已被另一个工作副本检出，所以移动保持原样。等那里没有工作副本检出它后，任务就会移过去。</string>
+    <string name="crewmateMoveRefusedBranchHoldsMore">这个任务要移到的地方的分支 %1$s 含有这个任务没有的提交，所以移动保持原样。等这个分支不在了，或只含任务已有的提交后，任务就会移过去。</string>
+    <string name="crewmateMoveRefusedBranchOtherTask">这个任务要移到的地方的分支 %1$s 属于另一个任务，所以移动保持原样。等这个分支不在了，任务就会移过去。</string>
+    <string name="crewmateMoveRefusedBranchTaken">分支 %1$s 在 %2$s 上的这个项目里已被占用，所以移动保持原样。等这个分支不在了或属于这个任务后，任务就会移过去。</string>
+    <string name="crewmateMoveRefusedClosed">这个任务在要移到的地方的上一个对话已关闭但尚未移除，所以不接收移来的工作。等那个对话移除后，任务就会移过去。</string>
+    <string name="crewmateMoveRefusedFolder">这个任务的工作副本要放的文件夹里有其他工作，所以移动保持原样。等这个文件夹不在了，任务就会移过去。</string>
+    <string name="crewmateMoveRefusedNoAccount">%1$s 上没有已登录、提供 %2$s 且还有额度的账户。等有这样的账户后，任务就会移过去。</string>
+    <string name="crewmateMoveRefusedNoRepository">%1$s 上没有这个任务工作所用的仓库，所以无法移动。</string>
+    <string name="crewmateMoveRefusedOtherOrigin">要移到的电脑保存着一个来自其他地址的项目克隆。等那个克隆移除后，任务就会移过去。</string>
+    <string name="crewmateMoveRefusedSpace">要移到的电脑在放任务工作副本的地方还有 %1$s 可用空间，而任务的工作大约需要 %2$s。等空出这么多空间后，任务就会移过去。</string>
+    <string name="crewmateMoveRefusedUnreachable">要移到的电脑无法连到项目所在的地方，所以无法创建任务的工作副本。等那台电脑能获取项目后（例如在项目所在的地方登录后），任务就会移过去。</string>
     <string name="crewmateMoveReviewAsksFirstmate">你的大副答复独立审查</string>
     <string name="crewmateMoveReviewReadsValidation">独立审查读取实测验证</string>
     <string name="crewmateMoveSourceConfirms">%1$s 确认这次移动</string>
@@ -2311,6 +2347,7 @@
     <string name="feedCaptainSaid">船长：%1$s</string>
     <string name="feedCaptainSet">船长 · %1$s</string>
     <string name="feedCaptainSetInPanel">船长，在 %1$s 面板中 · %2$s</string>
+    <string name="feedCardView">%3$s%1$s · %2$s</string>
     <string name="feedCareQuick">快速</string>
     <string name="feedCareReviewed">谨慎</string>
     <string name="feedCareStandard">默认</string>
@@ -2354,6 +2391,7 @@
     <string name="feedDeliveryPull">拉取请求</string>
     <string name="feedDirectionRetiredAtClose">保留到本任务完成的指引已停用：%1$s</string>
     <string name="feedDiscarded">已丢弃</string>
+    <string name="feedDiscardedSaved">已丢弃。工作已保存。在任务记录中选择“重新开始”即可恢复。</string>
     <string name="feedDiskFilling">磁盘空间正在耗尽 · %1$s</string>
     <string name="feedDiskLow">磁盘空间不足 · %1$s</string>
     <string name="feedDiskWriterPaused">已暂停 %1$s：磁盘空间不足</string>
@@ -2394,6 +2432,8 @@
     <string name="feedProgramPartsStopped">已完成 %1$s/%4$s 个部分 · %2$s 个已停止 · %3$s</string>
     <string name="feedProjectCloned">%2$s项目 %1$s · 已克隆</string>
     <string name="feedProjectCreated">%2$s项目 %1$s · 已创建</string>
+    <string name="feedProjectFolderBack">项目的文件夹已恢复：位于 %1$s 分支，没有未提交的改动。</string>
+    <string name="feedProjectFolderUpToDate">项目的文件夹已是最新：位于 %1$s 分支，没有未提交的改动。</string>
     <string name="feedProjectLinked">%2$s项目 %1$s · 已关联</string>
     <string name="feedProjectRemoved">%2$s项目 %1$s · 已移除</string>
     <string name="feedProjectRepositoryAdded">%3$s项目 %2$s · 已添加 %1$s</string>
@@ -3159,6 +3199,7 @@
     <string name="mergeHeldOther">这张卡片出现后，另一个拉取请求成了这个任务的当前更改。卡片显示它之后，合并按钮会回来。</string>
     <string name="mergeHeldPushed">这张卡片出现后，又推送了一个更新的版本。卡片显示新版本后，合并按钮会回来。</string>
     <string name="mergeHeldUnpushed">这个任务的分支有尚未推送的更新提交。船员推送它们并重新显示这张卡片后，合并按钮会回来。</string>
+    <string name="mergeLocalConflict">无法合并：与 %1$s 中较新的工作有冲突（%2$s）。船员正在更新这项更改。</string>
     <string name="mergeReadingAllLow">指示仅在每项风险都为低时合并更改。</string>
     <string name="mergeReadingAskAnyHigh">根据指示，任何风险为高的更改由你决定。</string>
     <string name="mergeReadingAskHigh">根据指示，%1$s 为高的更改由你决定。</string>
@@ -3190,6 +3231,11 @@
     <string name="mergeSentForReviewUnnamed">已在 %2$s 将 %1$s 送去审查。</string>
     <string name="mergeSetByFirstMate">由你的大副为此任务设置。</string>
     <string name="mergeSetInProject">在此项目的设置中设定。</string>
+    <string name="mergeStartHoldChanged">你的指示 %1$s 在此任务开始后被修改或撤销，因此此次合并需要询问你。</string>
+    <string name="mergeStartHoldRisk">此变更的风险评级不满足你的指示 %1$s 中的风险规则，因此此次合并需要询问你。</string>
+    <string name="mergeStartHoldUnread">决策模型对你的指示 %1$s 没有明确的风险解读，因此此次合并需要询问你。</string>
+    <string name="mergeStartSet">由你的大副在此任务开始时依据你的指示 %1$s 设置。</string>
+    <string name="mergeStartSetItem">由你的大副在此任务开始时依据你的指示 %1$s 第 %2$s 项设置。</string>
     <string name="mergeWaitsForReview">此合并会等你回答审查的问题：</string>
     <string name="mergedAt">已于 %1$s 合并</string>
     <string name="mergedChangeNewerOn">已在 %2$s 上合并 %1$s，其中包含批准版本之后的推送</string>
@@ -3464,6 +3510,7 @@
     <string name="panelChangeAutomationPauseAll">暂停所有自动化</string>
     <string name="panelChangeAutomationState">暂停或恢复自动化</string>
     <string name="panelChangeCardSize">卡片大小</string>
+    <string name="panelChangeCardView">以卡片堆或列表显示等待中的卡片</string>
     <string name="panelChangeCopyStop">停止在另一台电脑上保留副本</string>
     <string name="panelChangeCostLimit">任务何时在多花之前询问</string>
     <string name="panelChangeCrewGrouping">船员动画如何分组船员</string>
@@ -3628,7 +3675,7 @@
     <string name="phoneAddressCopyKeyInstead">或者把这台手机的密钥复制到你在那里的账户，然后再试一次。</string>
     <string name="phoneAddressKeyRefused">%1$s 没有接受这台手机的密钥，而且它不接受密码。请把这个密钥添加到你在那里的账户的授权密钥中，然后再试一次。</string>
     <string name="phoneAddressKeyRefusedPassword">%1$s 还没有接受这台手机的密钥。在那里输入一次你的密码，Infinitary 就会让密钥通过。它不会保留任何密码内容。</string>
-    <string name="phoneAddressLooking">正在这个网络上查找开启了“远程登录”的电脑…</string>
+    <string name="phoneAddressLooking">正在这个网络上查找接受 SSH 登录的电脑…</string>
     <string name="phoneAddressLookingFailed">无法在这个网络上查找电脑。你仍然可以输入地址。</string>
     <string name="phoneAddressLookingNotAllowed">iOS 不允许 Infinitary 在这个网络上查找电脑。请在“设置”中允许 Infinitary 访问“本地网络”。你仍然可以输入地址。</string>
     <string name="phoneAddressNoNetwork">这台手机不在可以查找的网络上。你仍然可以输入地址。</string>
@@ -3651,7 +3698,7 @@
     <string name="phoneAddressTrustLine">这台手机以前没有登录过 %1$s。它的指纹是：</string>
     <string name="phoneAddressTrustNamed">信任 %1$s</string>
     <string name="phoneAddressTrustWarning">只在你自己的网络上或对你自己的电脑继续。这台手机只问一次，如果指纹发生变化就会停止。</string>
-    <string name="phoneAddressTypingHelp">输入你的账户和你的电脑，就像登录它时那样。Mac 需要在“共享”设置中开启“远程登录”，Linux 需要开启 SSH。</string>
+    <string name="phoneAddressTypingHelp">输入你的账户和你的电脑，就像登录它时那样。Mac 请在“共享”设置中开启“远程登录”，Linux 请开启 SSH 服务器。</string>
     <string name="phoneAppHideKeyboard">隐藏键盘</string>
     <string name="phoneAppYourComputer">你的电脑</string>
     <string name="phoneApprovalChanged">这台手机保存的机密批准已发生变化，因此没有替换任何内容。</string>
@@ -3721,6 +3768,7 @@
     <string name="phoneCardsAddPhotos">添加照片</string>
     <string name="phoneCardsAnswerRequiredFirst">请先回答每个必答问题。</string>
     <string name="phoneCardsApprovalAsks">这里的每次“允许”都需要 %1$s。</string>
+    <string name="phoneCardsApprovalComputer">请在已设置为可批准密钥使用的 Mac 或 Windows 电脑上操作。</string>
     <string name="phoneCardsApprovalOnDevices">%1$s 无法确认是你本人，请在 %2$s 上允许这一次。</string>
     <string name="phoneCardsApprovalStillWaiting">%1$s 没有接受这个决定。这次使用仍在等待。</string>
     <string name="phoneCardsApprovalTurnOn">要在这里允许，请在“设置”中开启“批准机密使用”。你也可以在 %1$s 上允许。</string>
@@ -3846,7 +3894,7 @@
     <string name="phoneHomeUpdateStillAvailable">版本 %1$s 仍然可用。</string>
     <string name="phoneIdentityNotKept">无法读取或保存这台手机的身份信息。请解锁手机后再试一次。</string>
     <string name="phoneIdentityUnreadable">无法读取这台手机的身份信息。</string>
-    <string name="phoneJoinAddressLine">一台开启了“远程登录”的电脑，例如 kun@studio。</string>
+    <string name="phoneJoinAddressLine">一台你通过 SSH 登录的 Mac 或 Linux 电脑。</string>
     <string name="phoneJoinAddressTitle">通过地址加入</string>
     <string name="phoneJoinAgain">重新加入</string>
     <string name="phoneJoinCameraFailed">无法打开相机。请改为粘贴链接。</string>
@@ -3881,7 +3929,7 @@
     <string name="phoneJoinUnavailable">你的电脑无法联系。请检查 Infinitary 是否已打开，以及两台设备是否在同一网络上。</string>
     <string name="phoneJoinUnconfirmed">无法确认这项更改。再次发送之前，请先检查你的电脑。</string>
     <string name="phoneJoinUnfinished">这台手机未能完成加入。请用电脑“设备”中的新链接再试一次。</string>
-    <string name="phoneJoinWelcomeLine">你的大副住在你的 Mac 上。加入它，就能在这里查看你的卡片和动态。</string>
+    <string name="phoneJoinWelcomeLine">你的大副住在你的电脑上。加入它，就能在这里查看你的卡片和动态。</string>
     <string name="phoneJoinWelcomeTitle">欢迎登上 Infinitary</string>
     <string name="phoneJoinWrongComputer">这不是你的链接所指的电脑。没有发送任何内容。</string>
     <string name="phoneJoinYourComputer">你的电脑</string>
@@ -3919,9 +3967,9 @@
     <string name="phoneNoticeNewCard">新卡片</string>
     <string name="phoneNoticeOpenHint">打开这张卡片</string>
     <string name="phoneNoticeReply">回复</string>
-    <string name="phonePairLinkSpent">这个链接已失效。请在 Mac 上的“设备”中创建一个新链接。</string>
-    <string name="phonePairRefused">你的 Mac 无法添加这台手机。请在“设备”中创建一个新链接，然后再试一次。</string>
-    <string name="phonePairUpdateMac">加入这台手机之前，请先更新你 Mac 上的 Infinitary。</string>
+    <string name="phonePairLinkSpent">这个链接已失效。请在电脑上的“设备”中创建一个新链接。</string>
+    <string name="phonePairRefused">你的电脑无法添加这台手机。请在“设备”中创建一个新链接，然后再试一次。</string>
+    <string name="phonePairUpdateComputer">加入这台手机之前，请先更新你电脑上的 Infinitary。</string>
     <string name="phonePanelFileMismatch">收到的文件与此面板保存的不符。请重试。</string>
     <string name="phonePanelFileWaiting">正在等待 %1$s</string>
     <string name="phonePanelIntegrity">它的一个文件与电脑声明的内容不符，所以没有运行。</string>
@@ -3932,11 +3980,11 @@
     <string name="phonePanelWebTooLarge">这个面板太大了。</string>
     <string name="phonePromptCamera">Infinitary 会扫描你在电脑上“设备”中打开的二维码，让这台手机加入它，也会拍摄你添加到回复中的照片。</string>
     <string name="phonePromptFaceId">每次使用你允许从这台设备使用的机密之前，Infinitary 都会请求面容 ID。</string>
-    <string name="phonePromptLocalNetwork">Infinitary 会在你的网络上找到你的电脑并读取它的卡片和动态；当你通过地址加入时，还会在这里列出开启了“远程登录”的电脑。</string>
+    <string name="phonePromptLocalNetwork">Infinitary 会在你的网络上找到你的电脑并读取它的卡片和动态；当你通过地址加入时，还会在这里列出接受 SSH 登录的电脑。</string>
     <string name="phonePromptMicrophone">与你的大副通话期间，Infinitary 会把你说的话发送到你的电脑，再发送到你选择的实时语音模型。</string>
     <string name="phonePromptPhotosAdd">在你选择时，Infinitary 会把卡片文件中的图片或视频存储到你的照片中。</string>
-    <string name="phonePushAskLine">%1$s 会把每张新卡片和回复只为这台 %2$s 封好。Infinitary 的中转服务只把它转交给 Apple，无法读取内容。</string>
-    <string name="phonePushAskLineGoogle">%1$s 会把每张新卡片和回复只为这台 %2$s 封好。Infinitary 的中转服务只把它转交给 Google，无法读取内容。</string>
+    <string name="phonePushAskLine">每有新卡片或回复，%1$s 都会给这台 %2$s 发一条通知。通知经过端到端加密，只有这台 %2$s 能读取。Infinitary Labs 和 Apple 只能知道有通知送达，永远看不到内容。</string>
+    <string name="phonePushAskLineGoogle">每有新卡片或回复，%1$s 都会给这台手机发一条通知。通知经过端到端加密，只有这台手机能读取。Infinitary Labs 和 Google 只能知道有通知送达，永远看不到内容。</string>
     <string name="phonePushAskTitle">每张卡片都发通知吗？</string>
     <string name="phonePushCardReady">有一张卡片已就绪</string>
     <string name="phonePushChannel">卡片</string>
@@ -4357,13 +4405,13 @@
     <plurals name="phoneShortcutWorking">
         <item quantity="other">%1$s 个任务正在进行。</item>
     </plurals>
-    <string name="phoneSshJoinAddressInvalid">请按“你的账户@你的电脑”的格式输入地址，例如 kun@studio。</string>
+    <string name="phoneSshJoinAddressInvalid">请按“你的账户@你的电脑”的格式输入地址，例如 you@desktop。</string>
     <string name="phoneSshJoinComputerTooOld">%1$s 上的 Infinitary 需要更新，这台手机才能通过地址加入它。</string>
     <string name="phoneSshJoinFailed">无法登录 %1$s。请再试一次。</string>
     <string name="phoneSshJoinHostChanged">自这台手机信任 %1$s 以来，它的指纹已发生变化。没有发送任何内容。如果你没有更改过它，可能有其他人在那个地址上响应。</string>
     <string name="phoneSshJoinKeyRefused">%1$s 没有接受这台手机的密钥。</string>
     <string name="phoneSshJoinKeyRefusedNoPassword">%1$s 没有接受这台手机的密钥，而且它不接受密码。请把这台手机的密钥复制到你在那里的账户，然后再试一次。</string>
-    <string name="phoneSshJoinLoginOff">%1$s 有响应，但不接受登录。请在 Mac 的“共享”设置中开启“远程登录”，或在 Linux 上开启 SSH 服务器。</string>
+    <string name="phoneSshJoinLoginOff">%1$s 有响应，但不接受登录。Mac 请在“共享”设置中开启“远程登录”，Linux 请开启 SSH 服务器。</string>
     <string name="phoneSshJoinNoCurl">%1$s 需要 curl，这台手机才能加入它。请在那里安装 curl，然后再试一次。</string>
     <string name="phoneSshJoinNoLink">%1$s 上的 Infinitary 无法创建链接。请在那里打开“设备”查看原因。</string>
     <string name="phoneSshJoinNotOpen">Infinitary 没有在 %1$s 上打开。请在那里打开它，然后再试一次。</string>
@@ -4686,6 +4734,7 @@
     <plurals name="projectsContributionBuildLocally">
         <item quantity="other">%2$s 中的 %1$s 个任务现在改为在本地构建，不创建拉取请求。</item>
     </plurals>
+    <string name="projectsForgeAccountUpdate">必须先更新 %1$s，它才能处理在代码托管平台上使用多个账户之一的项目。</string>
     <string name="projectsHost">项目的托管平台</string>
     <string name="projectsMoveAfterNew">单独的项目（%1$s）</string>
     <string name="projectsMoveAfterRevive">重新成为单独的项目（%1$s）</string>
@@ -4772,6 +4821,45 @@
     <string name="projectsTagTitle">仅在 %1$s 中显示</string>
     <string name="projectsWorkingBranchMissing">%1$s 不是该项目所在位置的分支，因此无法从它开始工作。</string>
     <string name="projectsWorkingBranchUpdate">必须先更新 %2$s，新工作才能从 %1$s 开始。</string>
+    <string name="recordAbout">%2$s %1$s</string>
+    <string name="recordAboutAnswered">已得到回答。</string>
+    <string name="recordAboutBlocker">此任务等待的 %1$s</string>
+    <string name="recordAboutBuiltOn">基于此任务构建的 %1$s</string>
+    <string name="recordAboutCarriedOn">已关闭：由 %1$s 接续它的工作。</string>
+    <string name="recordAboutClosed">已关闭。</string>
+    <string name="recordAboutCouldNotMerge">未能合并。</string>
+    <string name="recordAboutDiscarded">已丢弃。</string>
+    <string name="recordAboutDropped">已放弃。</string>
+    <string name="recordAboutDroppedFor">已放弃：由 %1$s 取代。</string>
+    <string name="recordAboutDroppedWhy">已放弃：%1$s。</string>
+    <string name="recordAboutFailed">已失败。</string>
+    <string name="recordAboutFiled">已创建。</string>
+    <string name="recordAboutFiledFrom">此任务是在处理 %1$s 时创建的。</string>
+    <string name="recordAboutFinished">已完成。</string>
+    <string name="recordAboutFollowUp">由此任务创建的 %1$s</string>
+    <string name="recordAboutMerged">已合并。</string>
+    <string name="recordAboutMergedBranch">已合并分支 %1$s。</string>
+    <string name="recordAboutMergedPullRequest">已合并拉取请求 %1$s。</string>
+    <string name="recordAboutNoLongerFiledFrom">此任务不再记为源自 %1$s。</string>
+    <string name="recordAboutNoLongerRelated">%1$s 不再与此任务相关。</string>
+    <string name="recordAboutNoLongerReplaces">%1$s 不再取代此任务。</string>
+    <string name="recordAboutNoLongerWaits">%1$s 不再等待此任务。</string>
+    <string name="recordAboutOpenedPull">已打开一个拉取请求。</string>
+    <string name="recordAboutOpenedPullRequest">已打开拉取请求 %1$s。</string>
+    <string name="recordAboutOrigin">此任务源自的 %1$s</string>
+    <string name="recordAboutParent">此任务的上级任务 %1$s</string>
+    <string name="recordAboutPart">此任务的组成部分 %1$s</string>
+    <string name="recordAboutPushedBranch">已推送分支 %1$s。</string>
+    <string name="recordAboutRelated">%1$s 与此任务相关。</string>
+    <string name="recordAboutRelatedTask">与此任务相关的 %1$s</string>
+    <string name="recordAboutReleased">已发布。</string>
+    <string name="recordAboutReplaced">被此任务取代的 %1$s</string>
+    <string name="recordAboutReplacement">取代了此任务的 %1$s</string>
+    <string name="recordAboutReplaces">%1$s 取代此任务。</string>
+    <string name="recordAboutStarted">已开始。</string>
+    <string name="recordAboutVia">取代了 %2$s 的 %1$s</string>
+    <string name="recordAboutWaiter">等待此任务的 %1$s</string>
+    <string name="recordAboutWaits">%1$s 在等待此任务。</string>
     <plurals name="recordAgeDays">
         <item quantity="other">%1$s 天前</item>
     </plurals>
@@ -4786,6 +4874,7 @@
     <string name="recordAgeShortHours">%1$s 小时</string>
     <string name="recordAgeShortMinutes">%1$s 分钟</string>
     <string name="recordAgeShortNow">现在</string>
+    <string name="recordCancelRequested">已请求取消</string>
     <string name="recordCardClosed">已关闭</string>
     <string name="recordCardDecision">决定</string>
     <string name="recordCardNote">便笺</string>
@@ -4794,15 +4883,72 @@
     <string name="recordCareCareful">谨慎</string>
     <string name="recordCareDefault">默认</string>
     <string name="recordCareQuick">快速</string>
+    <string name="recordChecksFailed">检查未通过。</string>
+    <string name="recordChecksFailedOnBranch">分支 %1$s 的检查未通过。</string>
+    <string name="recordChecksFailedOnBranchRound">分支 %1$s 的检查未通过，已记录第 %2$s 轮。</string>
+    <string name="recordChecksFailedOnPullRequest">拉取请求 %1$s 的检查未通过。</string>
+    <string name="recordChecksFailedOnPullRequestRound">拉取请求 %1$s 的检查未通过，已记录第 %2$s 轮。</string>
+    <string name="recordChecksFailedRound">检查未通过，已记录第 %1$s 轮。</string>
+    <string name="recordChecksMergedOutside">拉取请求已在应用之外合并。</string>
+    <string name="recordChecksMergedOutsideNamed">拉取请求 %1$s 已在应用之外合并。</string>
+    <string name="recordChecksPassed">检查已通过。</string>
+    <string name="recordChecksPassedOnBranch">分支 %1$s 的检查已通过。</string>
+    <string name="recordChecksPassedOnPullRequest">拉取请求 %1$s 的检查已通过。</string>
+    <string name="recordChecksRead">检查：%1$s。</string>
+    <string name="recordChecksReadOnBranch">分支 %1$s 的检查：%2$s。</string>
+    <string name="recordChecksReadOnPullRequest">拉取请求 %1$s 的检查：%2$s。</string>
+    <string name="recordChecksRunning">检查正在运行。</string>
+    <string name="recordChecksRunningOnBranch">分支 %1$s 的检查正在运行。</string>
+    <string name="recordChecksRunningOnPullRequest">拉取请求 %1$s 的检查正在运行。</string>
+    <string name="recordClosedAllFinished">其下的所有任务都已结束</string>
+    <string name="recordClosedAnswered">已回答</string>
+    <string name="recordClosedBeforeStart">你在这个任务开始前关闭了它。</string>
+    <string name="recordClosedBuilderClosed">已无需继续——它的构建者已关闭</string>
+    <string name="recordClosedCancelled">已取消</string>
+    <string name="recordClosedCardGone">它的卡片已不存在</string>
+    <string name="recordClosedChose">选择了“%1$s”</string>
+    <string name="recordClosedDiscarded">已丢弃</string>
+    <string name="recordClosedDroppedWhy">已放弃——%1$s</string>
+    <string name="recordClosedFailed">失败：%1$s</string>
+    <string name="recordClosedFailedUnknown">失败：未知错误</string>
+    <string name="recordClosedFinished">已完成</string>
+    <string name="recordClosedFinishedWith">已完成：%1$s</string>
+    <string name="recordClosedLanded">已合并到主分支</string>
+    <string name="recordClosedLandedFastForward">已合并到主分支（快进）</string>
+    <string name="recordClosedLandedMerge">已合并到主分支（合并提交）</string>
+    <string name="recordClosedLandedPr">已合并到主分支（拉取请求）</string>
+    <string name="recordClosedMerged">已合并</string>
+    <string name="recordClosedNoLongerWanted">已放弃——不再需要</string>
+    <string name="recordClosedNoneWentAhead">其下没有任何任务继续</string>
+    <string name="recordClosedParentClosed">已无需继续——“%1$s”已关闭</string>
+    <string name="recordClosedParentDropped">已无需继续——“%2$s”（%1$s）已放弃</string>
+    <string name="recordClosedProgramDropped">已无需继续——它的程序已被放弃</string>
+    <string name="recordClosedProgramEnded">已无需继续——它的程序没有等它就结束了</string>
+    <string name="recordClosedProgramRead">已回答——它的程序已读取它的结果</string>
+    <string name="recordClosedReleased">已通过外部流程发布</string>
+    <string name="recordClosedScriptFinished">它的脚本已运行完毕</string>
+    <string name="recordClosedScriptStopped">它的脚本已停止：%1$s</string>
+    <string name="recordClosedSettled">已解决</string>
+    <string name="recordClosedSuperseded">已被取代</string>
+    <string name="recordClosedWithdrawn">已因过时而撤回</string>
     <string name="recordComparedComputers">开始时比较过的电脑</string>
     <string name="recordContinue">继续</string>
+    <string name="recordCreated">创建了任务“%1$s”</string>
     <string name="recordCrewmateOnModel">%1$s，使用 %2$s</string>
+    <string name="recordCrewmateReplied">船员在“%1$s”下回复：%2$s</string>
+    <string name="recordCrewmateRepliedUntitled">船员在一张卡片下回复：%1$s</string>
     <string name="recordDeliveryBatched">批量拉取请求</string>
     <string name="recordDeliveryLocalMerge">本地合并</string>
     <string name="recordDeliveryPullRequest">拉取请求</string>
     <string name="recordDropCancel">取消</string>
     <string name="recordDropReviewStale">此任务已有变化。放弃前请再审查一次。</string>
     <string name="recordDropTask">放弃任务</string>
+    <string name="recordEffortKeep">保留 %1$s</string>
+    <string name="recordEffortKeepCurrent">保留当前推理</string>
+    <string name="recordEffortNow">立即更改</string>
+    <string name="recordEffortRunning">正在把推理改为 %1$s。它会从上一轮停下的地方继续。</string>
+    <string name="recordEffortWaiting">这一轮结束后把推理改为 %2$s。在此之前按 %1$s 工作。</string>
+    <string name="recordEffortWaitingUnknown">这一轮结束后把推理改为 %1$s。</string>
     <string name="recordFactBranch">分支</string>
     <string name="recordFactCare">把关</string>
     <string name="recordFactComputerChoice">电脑的选择</string>
@@ -4815,10 +4961,17 @@
     <string name="recordFactResult">成果</string>
     <string name="recordFactRunsOn">运行于</string>
     <string name="recordFactTags">标签</string>
+    <string name="recordFirstmateReplied">大副在“%1$s”下回复：%2$s</string>
+    <string name="recordFirstmateRepliedUntitled">大副在一张卡片下回复：%1$s</string>
     <plurals name="recordFoldedMore">
         <item quantity="other">还有 %1$s 项</item>
     </plurals>
+    <string name="recordFromCommand">%2$s（来自 %1$s）</string>
+    <string name="recordFromCommandStop">%2$s（来自 %1$s）</string>
+    <string name="recordFromPanel">%2$s（来自 %1$s 面板）</string>
     <string name="recordFromTask">来自 %1$s</string>
+    <string name="recordFromVoice">%2$s（%1$s）</string>
+    <string name="recordFromVoiceStop">%2$s（%1$s）</string>
     <string name="recordGoCaptain">你按下开始，准许它开始</string>
     <string name="recordGoFirstmate">你的大副准许它开始</string>
     <string name="recordGoQueued">你把它放入队列，等待结束后即准许开始</string>
@@ -4840,12 +4993,19 @@
     <string name="recordHelperAskFirstMate">如需为这个任务更改这些设置，请告诉你的大副。</string>
     <string name="recordHelperClosed">这个任务已关闭。它的策略作为历史保留。</string>
     <string name="recordHelperLocalCare">本地合并使用默认把关；拉取请求仍要求谨慎把关。</string>
+    <string name="recordHitProblem">遇到问题：%1$s</string>
+    <string name="recordInterruptRequested">已请求中断</string>
     <string name="recordKnowledgeUsedNote">这项工作声明所依据的知识，按它使用的修订列出。打开其中一项不会记录为使用。</string>
     <string name="recordLabelKnowledgeUsed">用到的知识</string>
     <string name="recordLabelLiveValidation">实测验证</string>
     <string name="recordLabelMore">更多</string>
     <string name="recordLandsCare">把关：%1$s</string>
     <string name="recordLandsMerged">已合并</string>
+    <string name="recordLinkedFollowUp">已创建后续任务：“%2$s”（%1$s）</string>
+    <string name="recordLinkedRelated">与“%2$s”（%1$s）相关</string>
+    <string name="recordLinkedReplaces">取代“%2$s”（%1$s）</string>
+    <string name="recordLinkedWaitsFor">等待“%2$s”（%1$s）</string>
+    <string name="recordMergedPullRequest">已合并拉取请求 %1$s。</string>
     <string name="recordMergingAsksFirst">先询问</string>
     <string name="recordMergingOnItsOwn">自动合并</string>
     <string name="recordModeDirectPr">以拉取请求交付</string>
@@ -4882,7 +5042,11 @@
     <string name="recordMoveCancelling">正在取消移动：%1$s 确认后，它留在 %1$s。在此之前，发给它的消息会等待。</string>
     <string name="recordMoveKeepsWorking">在此之前，它会继续工作。</string>
     <string name="recordMoveMessagesWait">发给它的消息会等到它在那里打开后再送达。</string>
+    <string name="recordMovedAfterSafeguards">%1$s 的安全机制拦下了一条回复，已从 %1$s 换到 %2$s。</string>
+    <string name="recordMovedFromTo">已从 %1$s 换到 %2$s。</string>
+    <string name="recordMovedTo">已换到 %1$s。</string>
     <string name="recordOpenKeptEvidence">打开保存的证据</string>
+    <string name="recordOpenedPullRequest">已打开拉取请求 %1$s。</string>
     <plurals name="recordPartsClosedFold">
         <item quantity="other">%1$s 个已关闭的部分</item>
     </plurals>
@@ -4929,7 +5093,13 @@
     <string name="recordPolicyParentTask">上级任务</string>
     <string name="recordPolicyProject">项目设置</string>
     <string name="recordPolicyThisTask">本任务</string>
+    <string name="recordPushedBranch">已推送分支 %1$s。</string>
     <string name="recordRecordedDetails">记录的详情</string>
+    <string name="recordReplied">你在“%1$s”下回复：%2$s</string>
+    <string name="recordRepliedNoWords">你在“%1$s”下回复了。</string>
+    <string name="recordRepliedNoWordsUntitled">你在一张卡片下回复了。</string>
+    <string name="recordRepliedUntitled">你在一张卡片下回复：%1$s</string>
+    <string name="recordRestoreDiscarded">工作已保存。选择“重新开始”即可恢复。</string>
     <string name="recordReviewCarried">此任务沿用 %2$s 在 %1$s 通过的审查：同一个提交。</string>
     <string name="recordReviewCarriedProof">此任务沿用 %2$s 在 %1$s 通过的审查，以及当时接受的证明：同一个提交。</string>
     <string name="recordReviewPassedIn">已在 %1$s 中通过</string>
@@ -4943,7 +5113,21 @@
     <string name="recordSourceGone">这个历史来源已不可用。</string>
     <string name="recordStart">开始</string>
     <string name="recordStartAgain">重新开始</string>
+    <string name="recordStarted">%1$s 已开始。</string>
+    <string name="recordStartedCrewmate">一位船员已开始。</string>
+    <string name="recordStartedCrewmateOn">一位船员已使用 %1$s 开始。</string>
+    <string name="recordStartedOn">%2$s 已使用 %1$s 开始。</string>
     <string name="recordStarting">正在开始</string>
+    <string name="recordStatusCardWaitLifted">它的卡片不再等待 %1$s</string>
+    <string name="recordStatusDirectionSaving">所选的指引正在等待保存并验证</string>
+    <string name="recordStatusHeld">暂缓，直到等待结束：%1$s</string>
+    <string name="recordStatusHoldLifted">暂缓已结束</string>
+    <string name="recordStatusOpenAgainFiled">重新打开：其下创建了一个部分（%1$s）</string>
+    <string name="recordStatusOpenAgainOpen">重新打开：其下仍有部分未关闭</string>
+    <string name="recordStatusProgramStarted">程序已开始</string>
+    <string name="recordStatusStartWaitLifted">它开始前不再等待 %1$s</string>
+    <string name="recordStatusStartedOnRequest">已按请求开始</string>
+    <string name="recordStatusStarting">正在开始</string>
     <string name="recordSwitchKeep">保留 %1$s</string>
     <string name="recordSwitchNow">立即切换</string>
     <string name="recordSwitchRunning">正在切换到 %1$s。它会从上一轮停下的地方继续。</string>
@@ -4951,8 +5135,14 @@
     <string name="recordTagsEdit">编辑标签</string>
     <string name="recordTagsFailed">无法保存你对标签的更改。</string>
     <string name="recordTagsNone">没有标签</string>
+    <string name="recordToldCrewmate">你告诉船员：%1$s</string>
+    <string name="recordToldCrewmateSomething">你对船员说了些什么。</string>
     <string name="recordTryAgain">重试</string>
     <string name="recordUndated">无日期 · %1$s</string>
+    <string name="recordUnlinkedBlockedBy">不再被“%1$s”阻挡</string>
+    <string name="recordUnlinkedDiscoveredFrom">“%1$s”不再是后续任务</string>
+    <string name="recordUnlinkedRelated">不再与“%1$s”相关</string>
+    <string name="recordUnlinkedReplacing">不再取代“%1$s”</string>
     <string name="recordUnreadable">无法读取此记录。</string>
     <string name="recordUseConcept">概念</string>
     <string name="recordUseCurrentRevision">使用了修订 %1$s，即当前修订</string>
@@ -5096,10 +5286,9 @@
         <item quantity="other">允许 %1$s 分钟</item>
     </plurals>
     <string name="secretsAllowTask">在此任务中允许</string>
-    <string name="secretsApprovalAllowed">已允许。这次完全相同的运行现在是一个已保存的决定。</string>
-    <string name="secretsApprovalAlways">完全相同的这次运行，来自任何任务，直到在设置中移除</string>
-    <string name="secretsApprovalAlwaysOn">%1$s 上完全相同的这次运行，来自任何任务，直到在设置中移除</string>
-    <string name="secretsApprovalAlwaysProject">此项目中完全相同的这次运行，在你的任何一台电脑上，来自任何任务，直到在设置中移除</string>
+    <string name="secretsApprovalAllowed">已允许。这次运行的机密现在为“始终允许”。</string>
+    <string name="secretsApprovalAlways">任何程序、任何任务、你的任何电脑，直到你在设置中关闭</string>
+    <string name="secretsApprovalAlwaysCap">“始终允许”适合设有支出上限的密钥。</string>
     <string name="secretsApprovalAskedApp">由 Infinitary 自己提出，而不是某个任务。</string>
     <string name="secretsApprovalCannotConfirm">这台电脑无法确认是你本人，因此不提供允许，也没有手机、Mac 或 Windows 电脑批准机密使用。在 Linux 上，.deb 或 .rpm 安装包会安装这项确认；AppImage 无法安装。</string>
     <string name="secretsApprovalCannotConfirmNoPassword">这台电脑无法确认是你本人，因此不提供允许，也没有手机、Mac 或 Windows 电脑批准机密使用。你的 Windows 帐户没有密码：请在 Windows 设置、帐户、登录选项中设置一个。</string>
@@ -5107,7 +5296,7 @@
     <string name="secretsApprovalChecked">检查过的全部内容</string>
     <string name="secretsApprovalComputer">所在电脑</string>
     <string name="secretsApprovalConfirm">每次允许都会要求你的指纹或密码。</string>
-    <string name="secretsApprovalConfirmAlways">允许 Infinitary 中显示的这次机密使用，现在以及之后每次再被请求时。</string>
+    <string name="secretsApprovalConfirmAlways">现在允许 Infinitary 中显示的这次机密使用，并将其机密设为对任何程序“始终允许”。</string>
     <string name="secretsApprovalConfirmElsewhere">这台电脑无法确认是你本人，请在 %1$s 上允许。</string>
     <string name="secretsApprovalConfirmOnce">允许一次 Infinitary 中显示的这次机密使用。</string>
     <plurals name="secretsApprovalConfirmRead">
@@ -5129,11 +5318,11 @@
     <string name="secretsApprovalNamedOne">机密 %1$s</string>
     <string name="secretsApprovalNamedTwo">机密 %1$s 和 %2$s</string>
     <string name="secretsApprovalNever">允许会批准这次运行，以及船员理由中点名的测试（如有）；从不批准其他任何操作，例如部署或发送内容。</string>
-    <string name="secretsApprovalNotKept">这次运行已允许，但由于你的决定在运行期间有变，已保存的决定没有保留。其他都没有变。</string>
-    <string name="secretsApprovalNotKeptLate">这次运行已允许，但由于运行过了太久才开始，已保存的决定没有保留。</string>
-    <string name="secretsApprovalNotKeptLocked">这次运行已允许，但由于系统的机密存储已锁定，已保存的决定没有保留。</string>
-    <string name="secretsApprovalNotKeptUnavailable">这次运行已允许，但由于机密无法访问其受保护的存储，已保存的决定没有保留。</string>
-    <string name="secretsApprovalNotKeptUnconfirmed">这次运行已允许，但机密无法确认已保存的决定是否保留。重启 Infinitary 即可再次使用机密，并查看它是否保留。</string>
+    <string name="secretsApprovalNotKept">这次运行已允许，但由于你的决定在运行期间有变，其机密没有设为“始终允许”。其他都没有变。</string>
+    <string name="secretsApprovalNotKeptLate">这次运行已允许，但由于运行过了太久才开始，其机密没有设为“始终允许”。</string>
+    <string name="secretsApprovalNotKeptLocked">这次运行已允许，但由于系统的机密存储已锁定，其机密没有设为“始终允许”。</string>
+    <string name="secretsApprovalNotKeptUnavailable">这次运行已允许，但由于机密无法访问其受保护的存储，其机密没有设为“始终允许”。</string>
+    <string name="secretsApprovalNotKeptUnconfirmed">这次运行已允许，但机密无法确认其机密是否已设为“始终允许”。重启 Infinitary 即可再次使用机密，并查看是否已设好。</string>
     <string name="secretsApprovalOnce">本次运行</string>
     <plurals name="secretsApprovalRead">
         <item quantity="other">在你的电脑上，只重复这一次完全相同的读取，最多 %1$s 次。你可以在设置 → 机密中停止。</item>
@@ -5145,10 +5334,10 @@
     <string name="secretsApprovalSecret">机密</string>
     <string name="secretsApprovalSecrets">机密</string>
     <string name="secretsApprovalSends">发送到</string>
-    <string name="secretsApprovalTaskMany">使用这些机密的 %1$s，可运行任何脚本</string>
-    <string name="secretsApprovalTaskManyOn">%1$s 上使用这些机密的 %2$s，可运行任何脚本</string>
-    <string name="secretsApprovalTaskOne">使用此机密的 %1$s，可运行任何脚本</string>
-    <string name="secretsApprovalTaskOneOn">%1$s 上使用此机密的 %2$s，可运行任何脚本</string>
+    <string name="secretsApprovalTaskMany">此任务中的任何程序都可使用这些机密，直到任务关闭</string>
+    <string name="secretsApprovalTaskManyOn">此任务中在 %1$s 上的任何程序都可使用这些机密，直到任务关闭</string>
+    <string name="secretsApprovalTaskOne">此任务中的任何程序都可使用此机密，直到任务关闭</string>
+    <string name="secretsApprovalTaskOneOn">此任务中在 %1$s 上的任何程序都可使用此机密，直到任务关闭</string>
     <string name="secretsApprovalTitleApp">把 %1$s 交给 Infinitary？</string>
     <string name="secretsApprovalTitleProgram">将 %2$s 交给 %1$s？</string>
     <string name="secretsApprovalTitleProgramOne">将 %1$s 交给 %2$s？</string>
@@ -5225,10 +5414,12 @@
     <string name="secretsKeyOpenTitle">选择它单独的恢复密钥</string>
     <string name="secretsKeySaveMessage">请将此密钥与存档分开保管。同时拥有两者的人都能读取已保存的机密。密钥无法重置。</string>
     <string name="secretsKeySaveTitle">保存单独的恢复密钥</string>
+    <string name="secretsMacConfirmAlways">允许在 %2$s 上使用 %1$s 次，并始终允许任何程序使用这些密钥</string>
     <string name="secretsMacConfirmBring">在 %1$s 上导入机密时，将保存的密钥交给程序一次</string>
     <plurals name="secretsMacConfirmRows">
         <item quantity="other">在 %2$s 上允许一次 %1$s 次机密使用</item>
     </plurals>
+    <string name="secretsMacConfirmShort">允许在 %1$s 上进行此读取，最多 %2$s 分钟或 %3$s 次，以先到者为准</string>
     <plurals name="secretsMacConfirmTask">
         <item quantity="other">在 %2$s 上于各自任务中允许 %1$s 次机密使用</item>
     </plurals>
@@ -5248,11 +5439,11 @@
     <string name="secretsRecoveryNoWindow">Infinitary 的窗口已关闭，因此没有打开文件选择器。请打开窗口后再试一次。没有任何更改。</string>
     <string name="secretsRecoveryOldWindow">Infinitary 的窗口来自较旧的版本，无法打开这些文件选择器。请退出 Infinitary 并重新打开，然后再试一次。没有任何更改。</string>
     <string name="secretsRowsAllow">允许</string>
-    <string name="secretsRowsAlways">完全相同的每个已勾选运行，来自任何任务，直到在设置中移除</string>
+    <string name="secretsRowsAlways">将已勾选运行所列的每个机密设为“始终允许”：任何程序、任何任务、你的任何电脑，直到在设置中关闭</string>
     <string name="secretsRowsAskedBy">任务：%1$s</string>
     <string name="secretsRowsConfirm">用指纹或密码确认一次，即允许所有已勾选的行。你查看之后才到的使用会再次询问。</string>
     <plurals name="secretsRowsConfirmAlways">
-        <item quantity="other">现在以及每次再次请求时，都允许 Infinitary 中显示的这 %1$s 次机密使用。</item>
+        <item quantity="other">现在允许 Infinitary 中显示的这 %1$s 次机密使用，并将其机密设为对任何程序“始终允许”。</item>
     </plurals>
     <string name="secretsRowsConfirmElsewhere">这台电脑无法确认是你本人，请在 %1$s 上允许：在那里按一次，允许所有已勾选的行。</string>
     <plurals name="secretsRowsConfirmOnce">
@@ -5262,7 +5453,7 @@
         <item quantity="other">允许 Infinitary 中显示的 %1$s 个程序在各自任务的剩余时间里使用其机密。</item>
     </plurals>
     <string name="secretsRowsDeny">拒绝每一行；每位船员都会收到通知</string>
-    <string name="secretsRowsEachTask">每个已勾选行的程序及其机密，可运行任何脚本，限该行的任务</string>
+    <string name="secretsRowsEachTask">每个已勾选行的任务中的任何程序都可使用该行的机密，直到任务关闭</string>
     <string name="secretsRowsJoined">在此卡片等待时加入</string>
     <string name="secretsRowsLead">在这台电脑上等待，最早的在前。每一行都已勾选；不想运行的，取消勾选“允许”。</string>
     <string name="secretsRowsNoneTicked">没有勾选任何行，因此没有允许任何使用。请勾选一行，或选择“暂不”。</string>
@@ -5276,9 +5467,11 @@
     <string name="secretsWindowAdded">%1$s 在机密中添加了 %2$s。</string>
     <string name="secretsWindowApprover">%1$s 确认了 %2$s 可以批准机密的使用。</string>
     <string name="secretsWindowCancelled">%1$s 取消了对 %2$s 的待处理请求。</string>
+    <string name="secretsWindowDecision">已在 %1$s 上确认：%2$s</string>
     <string name="secretsWindowEnded">%1$s 结束了对 %2$s 的访问。</string>
     <string name="secretsWindowForgot">%1$s 在机密中忘记了 %2$s。</string>
     <string name="secretsWindowHistory">%1$s 删除了机密的使用历史记录。</string>
+    <string name="secretsWindowNamedDecision">已在 %1$s 上确认：%3$s — %2$s</string>
     <string name="secretsWindowReplaced">%1$s 在机密中替换了 %2$s。</string>
     <string name="sentFilePasted">粘贴的文本</string>
     <string name="sentPictureGone">已保存的副本不见了</string>
@@ -5290,6 +5483,9 @@
     <plurals name="settingsAccountsWaiting">
         <item quantity="other">%1$s · %2$s 个需要登录</item>
     </plurals>
+    <string name="settingsAddProjectAccount">账户</string>
+    <string name="settingsAddProjectAccountAutomatic">能打开它的账户</string>
+    <string name="settingsAddProjectAccountCheckFailed">Infinitary 无法确认你的哪个 %1$s 账户可以打开这个项目。请稍后重试。</string>
     <string name="settingsAddProjectAdd">添加</string>
     <string name="settingsAddProjectAddFolder">添加文件夹</string>
     <string name="settingsAddProjectAdded">已添加 %1$s。</string>
@@ -5298,6 +5494,7 @@
     <string name="settingsAddProjectAddedMark">已添加</string>
     <string name="settingsAddProjectAdding">正在添加...</string>
     <string name="settingsAddProjectAlreadyAdded">%1$s 已添加过。它的行已打开。</string>
+    <string name="settingsAddProjectChooseAccount">你有多个账户可以打开这个项目：%1$s。请在“账户”中选择一个，然后再添加一次。</string>
     <string name="settingsAddProjectClose">关闭</string>
     <string name="settingsAddProjectFind">查找仓库</string>
     <string name="settingsAddProjectFirstmate">迁移 kunchenguid/firstmate 配置</string>
@@ -5311,6 +5508,7 @@
     <string name="settingsAddProjectName">名称</string>
     <string name="settingsAddProjectNew">新项目</string>
     <string name="settingsAddProjectNewProject">%1$s 中的一个空项目。它的改动在 %2$s 上合并；你可以在它的行中更改。</string>
+    <string name="settingsAddProjectNoAccountOpens">你的 %1$s 账户都无法打开这个项目。请登录一个可以打开它的账户，然后重试。</string>
     <string name="settingsAddProjectNotAllListed">并未检查你所有的 %1$s 仓库，因此这里可能缺少一些。要添加其中一个，请在下方粘贴它的链接。</string>
     <string name="settingsAddProjectOrPasteLink">或粘贴一个 %1$s 链接</string>
     <string name="settingsAddProjectOtherHost">如需其他托管平台，请询问你的大副。</string>
@@ -5337,6 +5535,8 @@
     <string name="settingsAppearanceCardSizeDescription">选择卡片打开时的大小。你仍可以单独调整每张卡片的大小。</string>
     <string name="settingsAppearanceCardUsual">常规</string>
     <string name="settingsAppearanceCardWide">宽</string>
+    <string name="settingsAppearanceCardsList">卡片以列表显示</string>
+    <string name="settingsAppearanceCardsStack">卡片以卡片堆显示</string>
     <string name="settingsAppearanceCrewGroupedByComputer">船员动画已按电脑分组</string>
     <string name="settingsAppearanceCrewGroupedByProject">船员动画已按项目分组</string>
     <string name="settingsAppearanceCrewGrouping">分组船员动画</string>
@@ -5433,7 +5633,7 @@
     <string name="settingsAutomationInsertTimeZone">时区</string>
     <string name="settingsAutomationKeptCheck">检查</string>
     <string name="settingsAutomationKeptCheckUnfinished">检查没有完成 · %1$s</string>
-    <string name="settingsAutomationKeptDescription">船员按你的要求设置、在任务关闭后仍继续运行的作业。即使 Infinitary 已关闭，它们也会在各自的电脑上运行。</string>
+    <string name="settingsAutomationKeptDescription">船员按你的要求设置、在任务关闭或移到另一台电脑后仍继续运行的作业。即使 Infinitary 已关闭，它们也会在各自的电脑上运行。</string>
     <string name="settingsAutomationKeptForget">忘记（它可能仍在 %1$s 上运行）</string>
     <string name="settingsAutomationKeptFrom">%2$s · %1$s · 由 %3$s 设置</string>
     <string name="settingsAutomationKeptList">持续运行的作业</string>
@@ -5789,6 +5989,7 @@
     <string name="settingsDevicesAbilityFixedSameComputer">这是大副所在电脑上的第二个 Infinitary，那台电脑已经在接工作。</string>
     <string name="settingsDevicesAbilityFixedSettling">请等它更新完成或重新联系上。</string>
     <string name="settingsDevicesAbilityKeepOn">保持开启</string>
+    <string name="settingsDevicesAbilityMoveTo">打开即可把你的大副搬到 %1$s。只有一台电脑运行它。</string>
     <string name="settingsDevicesAbilityRun">可以运行你的大副</string>
     <string name="settingsDevicesAbilityRunHereLine">它保存着你的大副的记录。</string>
     <string name="settingsDevicesAbilityRunLine">它保留你的大副的实时副本，所以在运行大副的电脑无法联系时可以接手。</string>
@@ -5797,6 +5998,7 @@
     <string name="settingsDevicesAbilityRunsHereLine">你的大副在这里运行。只有一台电脑运行它。</string>
     <string name="settingsDevicesAbilityRunsLine">打开即可把你的大副搬到这里。只有一台电脑运行它。</string>
     <string name="settingsDevicesAbilityRunsNamed">%1$s 运行你的大副</string>
+    <string name="settingsDevicesAbilityRunsOn">你的大副在 %1$s 上运行。只有一台电脑运行它。</string>
     <string name="settingsDevicesAbilityTurnOff">关闭</string>
     <string name="settingsDevicesAbilityUnreadable">暂时无法读取每台电脑可以做什么，所以没有任何更改。</string>
     <string name="settingsDevicesAbilityWork">可以接工作</string>
@@ -5935,6 +6137,7 @@
     <string name="settingsDevicesMoveCancel">取消搬移</string>
     <string name="settingsDevicesMoveChecking">正在检查 %1$s…</string>
     <string name="settingsDevicesMoveCouldNot">无法检查 %1$s。请稍后再试。</string>
+    <string name="settingsDevicesMoveFrom">你的大副在 %1$s 上运行。要先把它搬到哪台电脑？</string>
     <string name="settingsDevicesMoveHereNamed">把你的大副搬到 %1$s</string>
     <string name="settingsDevicesMoveKeepWaiting">继续等待</string>
     <string name="settingsDevicesMoveLeavesBoth">这台电脑会让“可以控制”和“可以运行你的大副”保持打开，并继续接工作。</string>
@@ -5950,16 +6153,23 @@
     <string name="settingsDevicesMoveSay">你的大副在记录传过去时继续工作，在最后一次复制时暂停，然后在 %1$s 上运行，你的其他设备会自动跟上。</string>
     <string name="settingsDevicesMoveSecretsGoApprovers">你在这台电脑上点“立即搬移”并确认后，你的机密也会一起搬过去，用 %1$s 自己的锁密封。你的批准设备也会一起搬过去。已保存的决定在那里从空开始。</string>
     <string name="settingsDevicesMoveSecretsGoApproversHere">你在这台电脑上点“立即搬移”并确认后，你的机密也会一起搬过去，用 %1$s 自己的锁密封。你的批准设备也会一起搬过去，这台电脑也会成为其中之一。已保存的决定在那里从空开始。</string>
+    <string name="settingsDevicesMoveSecretsGoApproversHereView">你在这里点“立即搬移”并确认后，你的机密也会一起搬过去，用 %1$s 自己的锁密封。你的批准设备也会一起搬过去，这台电脑也会成为其中之一。已保存的决定在那里从空开始。</string>
+    <string name="settingsDevicesMoveSecretsGoApproversView">你在这里点“立即搬移”并确认后，你的机密也会一起搬过去，用 %1$s 自己的锁密封。你的批准设备也会一起搬过去。已保存的决定在那里从空开始。</string>
     <string name="settingsDevicesMoveSecretsGoOwn">你在这台电脑上点“立即搬移”并确认后，你的机密也会一起搬过去，用 %1$s 自己的锁密封。%1$s 有它自己的机密，所以那里的大副会问你用哪一套。</string>
+    <string name="settingsDevicesMoveSecretsGoOwnView">你在这里点“立即搬移”并确认后，你的机密也会一起搬过去，用 %1$s 自己的锁密封。%1$s 有它自己的机密，所以那里的大副会问你用哪一套。</string>
+    <string name="settingsDevicesMoveSecretsNoApprover">这个窗口无法批准转移。你的机密留在这台电脑上。搬移后，请在 %1$s 上重新添加。</string>
+    <string name="settingsDevicesMoveSecretsNotSigned">未确认转移机密。你的大副留在这台电脑上。点“立即搬移”重试。</string>
     <string name="settingsDevicesMoveSecretsRefused">你没有在这台电脑上确认，所以你的大副留在这里。按“立即搬移”可以再试一次。</string>
     <string name="settingsDevicesMoveSecretsStayClosed">你的机密会留在这台电脑上，因为它们在这里没有打开。在按“立即搬移”之前先在这台电脑上打开机密，它们就会一起过去。</string>
     <string name="settingsDevicesMoveSecretsStayNoConfirm">你的机密会留在这台电脑上，因为它无法确认你的身份。请在搬移后在 %1$s 上重新添加。</string>
     <string name="settingsDevicesMoveSecretsStayNoLock">你的机密会留在这台电脑上：%1$s 没有可保存它们的钥匙串。请在搬移后在 %1$s 上重新添加。</string>
     <string name="settingsDevicesMoveSecretsStayOlder">你的机密会留在这台电脑上：%1$s 运行的 Infinitary 版本较旧，无法接收它们。请在搬移前在那里更新，或在搬移后在 %1$s 上重新添加。</string>
+    <string name="settingsDevicesMoveStartAgainOn">在 %1$s 上重新启动我的大副</string>
     <string name="settingsDevicesMoveStartAtLogin">登录 %1$s 时启动大副</string>
     <string name="settingsDevicesMoveStartHere">在这里重新启动我的大副</string>
     <string name="settingsDevicesMoveStartHereConfirm">在这里启动</string>
     <string name="settingsDevicesMoveStartHereSure">如果 %1$s 回来，它也可能运行你的大副。你的设备会留在这台电脑上并拒绝 %1$s。</string>
+    <string name="settingsDevicesMoveStartOn">在 %1$s 上启动</string>
     <string name="settingsDevicesMoveStartedSecretsStay">正在把你的大副搬到 %1$s。你的机密无法为 %1$s 密封，所以会留在这台电脑上。</string>
     <string name="settingsDevicesMoveSwitchesOn">你的大副在那里运行后，%1$s 可以控制并运行它。</string>
     <string name="settingsDevicesMoveTo">搬到 %1$s</string>
@@ -6193,6 +6403,8 @@
     <string name="settingsFontReading">阅读字体</string>
     <string name="settingsFontReadingDescription">船员在卡片上写的内容。</string>
     <string name="settingsFontSameAsApp">与应用字体相同</string>
+    <string name="settingsForgeAccountSignInAgain">Infinitary 无法读取你的项目所用的 %1$s 登录，因此不知道它们使用哪个账户。请重新登录那个账户，然后再试。</string>
+    <string name="settingsForgeAccountUnconfirmed">Infinitary 无法确认你的项目现在使用哪个 %1$s 账户，所以没有做任何更改。请稍后重试。</string>
     <string name="settingsForgeBrowserGitlabAdd">添加新应用</string>
     <string name="settingsForgeBrowserGitlabApplicationId">应用程序 ID</string>
     <string name="settingsForgeBrowserGitlabConfidential">机密</string>
@@ -6222,6 +6434,7 @@
     <string name="settingsForgeCommitsAs">提交身份</string>
     <string name="settingsForgeConnecting">正在连接...</string>
     <string name="settingsForgeDeviceRole">克隆并推送</string>
+    <string name="settingsForgeGithubCliTooOld">GitHub CLI 早于 %1$s，这是第一个能用多个账户之一登录的版本。请更新 GitHub CLI 后再试。</string>
     <string name="settingsForgeKeyDataCenterScopes">为令牌授予 Project read 和 Repository write 权限。</string>
     <string name="settingsForgeKeyNotDataCenter">%1$s 没有像 Bitbucket Data Center 8.19 或更新版本那样响应。请检查地址。</string>
     <string name="settingsForgeMakeKey">在 %1$s 上生成密钥</string>
@@ -6337,6 +6550,9 @@
     <string name="settingsHomeFollowerSame">版本相同。</string>
     <string name="settingsHomeFollowerWaiting">已有 %1$s，等没人使用时就会以它重新启动。</string>
     <string name="settingsHomeFollowerWaitingHere">已有 %1$s，等你离开这台电脑时就会以它重新启动。</string>
+    <string name="settingsHomeLogin">登录 %1$s 时启动你的大副。</string>
+    <string name="settingsHomeLoginLinux">若要在有人登录前启动，请为该 Linux 账户启用 linger。</string>
+    <string name="settingsHomeLoginMac">若要在这台 Mac 重新启动后无人操作时也能启动大副，请在该 Mac 上开启自动登录。</string>
     <string name="settingsHomeUpdateCheckFailed">未能在 %1$s 上检查更新。</string>
     <string name="settingsHomeUpdateChecksLater">等 %1$s 运行更新的 Infinitary 后，就能从这里检查。</string>
     <plurals name="settingsHomeUpdateConfirmFollowers">
@@ -6443,6 +6659,8 @@
     <string name="settingsImageGenerationHeading">图像生成</string>
     <string name="settingsImageGenerationIntro">当工作需要图片时，例如图标、精灵图或插图，船员用这些来源生成图片。</string>
     <string name="settingsImageGenerationSaveFailed">无法保存图像生成列表。请重试。</string>
+    <string name="settingsIntegrationsAccountProjects">使用 %1$s 的项目：%2$s。把它们移到另一个账户，或者让它们的任务一直等到 %1$s 重新登录。</string>
+    <string name="settingsIntegrationsAccountRemoval">移除 %1$s</string>
     <plurals name="settingsIntegrationsActionCount">
         <item quantity="other">%1$s 个操作</item>
     </plurals>
@@ -6489,7 +6707,10 @@
     </plurals>
     <string name="settingsIntegrationsHomeLineNone">大副所在的电脑。</string>
     <string name="settingsIntegrationsIntro">你的大副和船员能在你的项目之外访问的内容，以及每台电脑如何访问项目托管处。</string>
+    <string name="settingsIntegrationsKeepAccount">保留账户</string>
+    <string name="settingsIntegrationsLeaveProjectsWaiting">让它们等待并移除</string>
     <string name="settingsIntegrationsMcpAdd">MCP 服务器</string>
+    <string name="settingsIntegrationsMoveProjects">移到 %1$s 并移除</string>
     <string name="settingsIntegrationsPauseDetail">在你继续之前，谁都无法使用它</string>
     <string name="settingsIntegrationsPaused">已暂停</string>
     <string name="settingsIntegrationsPlace">在这里始终允许</string>
@@ -6520,6 +6741,7 @@
     <string name="settingsIntegrationsTitle">集成</string>
     <string name="settingsIntegrationsUnreachable">无法连接到它</string>
     <string name="settingsIntegrationsUseOnUnread">无法读取。请重新选择</string>
+    <string name="settingsKeepHomeBoth">%1$s 和 %2$s 都说自己在运行你的大副，编号相同。</string>
     <string name="settingsKeepHomeFailed">大副没能保留其中一个。请再试一次。</string>
     <string name="settingsKeepHomeHere">保留这个</string>
     <string name="settingsKeepHomeLabel">两个大副</string>
@@ -6928,6 +7150,9 @@
     <string name="settingsPolicyDiagnosticsOff">已关闭。Infinitary 不会从这台电脑或与它配对的手机发送诊断。</string>
     <string name="settingsPolicyFrom">来自%1$s</string>
     <string name="settingsPolicyHeading">由你的组织设置</string>
+    <string name="settingsPolicyHeld">没有回应的策略</string>
+    <string name="settingsPolicyHeldDescription">上次读取的内容适用到 %1$s。之后，在电脑回应之前，Infinitary 会把它当作无法读取的策略。</string>
+    <string name="settingsPolicyHeldSince">自 %1$s 起没有回应。</string>
     <string name="settingsPolicyHooks">组织的钩子</string>
     <string name="settingsPolicyHooksRun">它们在每次船员调用之前或之后运行，先于你自己的钩子。设置的“通用”中逐个列出。在 Claude 上，Claude Code 自己的托管设置中也有的钩子改为按 Claude Code 的规则运行。</string>
     <string name="settingsPolicyInstallSources">操作手册和面板的来源</string>
@@ -6977,6 +7202,8 @@
     <string name="settingsPolicyRunbooksMissing">未在这台电脑上安装：%1$s。</string>
     <string name="settingsPolicyRunbooksOff">保持关闭：%1$s。</string>
     <string name="settingsPolicyRunbooksOn">保持开启：%1$s。</string>
+    <string name="settingsPolicySecretsWithoutAsking">无需询问即可使用的机密</string>
+    <string name="settingsPolicySecretsWithoutAskingOff">已关闭。任何机密都不能设为“始终允许”，之前已设的会再次询问。</string>
     <string name="settingsPolicySourceProfile">配置描述文件</string>
     <string name="settingsPolicySourceProfileUser">你账户的配置描述文件</string>
     <string name="settingsPolicySourceWindowsMachine">这台电脑的 Windows 策略</string>
@@ -7133,6 +7360,9 @@
     <string name="settingsProjectsFolderPickerFailed">无法打开文件夹选择器。请重试。</string>
     <string name="settingsProjectsFolderSave">保存</string>
     <string name="settingsProjectsFolderUseDefault">使用默认</string>
+    <string name="settingsProjectsForgeAccount">账户</string>
+    <string name="settingsProjectsForgeAccountDescription">这个项目在代码托管平台上的账户，用于获取、推送、创建拉取请求，并以它的名义署名提交。</string>
+    <string name="settingsProjectsForgeAccountSignedOut">已退出登录（任务会等待它）</string>
     <string name="settingsProjectsGroupNameDescription">你的项目会保留它的任务编号前缀 %1$s 和历史。每个仓库保留自己的名称。</string>
     <string name="settingsProjectsIntegrations">集成</string>
     <string name="settingsProjectsIntegrationsDescription">受“用于”限制、此项目的工作可以使用的连接。在 设置 → 集成 中更改连接的“用于”。</string>
@@ -7333,6 +7563,10 @@
     <string name="settingsRunbooksExampleCopy">复制%1$s，让它总是先规划再构建。</string>
     <string name="settingsRunbooksExampleShort">做一本操作手册，告诉大副我喜欢简短的回答。</string>
     <string name="settingsRunbooksExampleSkill">给每位船员一项用平实语言写发布说明的技能。</string>
+    <string name="settingsRunbooksFileFailed">无法读取此文件。请重新打开文件夹后再试。</string>
+    <string name="settingsRunbooksFilesClose">关闭文件</string>
+    <string name="settingsRunbooksFilesEmpty">此文件夹为空。</string>
+    <string name="settingsRunbooksFilesOn">%1$s 上的文件 · 只读</string>
     <string name="settingsRunbooksFolder">你的操作手册文件夹</string>
     <string name="settingsRunbooksFolderHere">大副为你制作或复制的操作手册存放在这里。</string>
     <string name="settingsRunbooksFolderRemote">你的操作手册文件夹在 %1$s 上。请在那里打开和查看操作手册。</string>
@@ -7379,10 +7613,24 @@
     <string name="settingsScreenSections">设置分区</string>
     <string name="settingsSecretsAdd">添加机密</string>
     <string name="settingsSecretsAddedWithProgram">随程序一起添加</string>
+    <string name="settingsSecretsAllowedBySetting">按你的设置允许</string>
     <string name="settingsSecretsAllowedForItsTask">已为其任务允许</string>
     <string name="settingsSecretsAllowedForItsTaskOn">已在 %1$s 上为其任务允许</string>
-    <string name="settingsSecretsAllowedForTaskRow">%1$s 可在“%2$s”中使用</string>
-    <string name="settingsSecretsAllowedForTaskRowOn">%1$s 上的 %2$s 可在“%3$s”中使用</string>
+    <string name="settingsSecretsAllowedForTaskRow">“%2$s”中的任何程序都可使用 %1$s</string>
+    <string name="settingsSecretsAllowedForTaskRowOn">“%3$s”中在 %1$s 上的任何程序都可使用 %2$s</string>
+    <string name="settingsSecretsAlwaysConfirm">将 %1$s 设为“始终允许”，让船员运行的任何程序都能使用它而无需询问你。</string>
+    <string name="settingsSecretsAlwaysLabel">船员使用</string>
+    <string name="settingsSecretsAlwaysNote">船员运行的任何程序都能在你的任何电脑上不经卡片使用这个密钥。接收它的一方可以保留或发送它。只为在服务商处设有支出上限的密钥选择此项。</string>
+    <string name="settingsSecretsAlwaysOffAnswer">每次询问</string>
+    <string name="settingsSecretsAlwaysOffBody">每次使用都会再次显示它的卡片，在你允许之前不会运行任何内容。</string>
+    <string name="settingsSecretsAlwaysOffConfirm">将 %1$s 设为每次使用前询问你。</string>
+    <string name="settingsSecretsAlwaysOffKeep">保持“始终允许”</string>
+    <string name="settingsSecretsAlwaysOffSaved">%1$s 每次使用前会再次询问你。</string>
+    <string name="settingsSecretsAlwaysOffTitle">在使用 %1$s 前询问？</string>
+    <string name="settingsSecretsAlwaysOnSaved">%1$s 现在为“始终允许”。</string>
+    <string name="settingsSecretsAlwaysOnlyThere">在 %1$s 上的 Infinitary 中开启“始终允许”</string>
+    <string name="settingsSecretsAlwaysPolicyOff">你的组织已为机密关闭“始终允许”。</string>
+    <string name="settingsSecretsAlwaysStatus">始终允许 · %1$s</string>
     <string name="settingsSecretsBackupNote">保存一份加密副本和一个单独的恢复密钥。请将它们分开保管：同时拥有两者的人都能读取已保存的值。密钥无法重置。</string>
     <string name="settingsSecretsBroughtFrom">从 %1$s 导入</string>
     <string name="settingsSecretsCancel">取消</string>
@@ -7493,6 +7741,7 @@
     <string name="settingsSecretsRestoreNote">恢复会替换已存储的值，并清除已保存的决定、手机批准和临时访问权限。历史记录会保留，但它永远不会允许任何使用。</string>
     <string name="settingsSecretsRowOfferSays">在其所在行点按“复制值”，你的大副所在的电脑确认是你本人后，会把值放到那台电脑的剪贴板上，并在 %1$s 秒后清除。你在那里做的事仍由你自己决定。</string>
     <string name="settingsSecretsRowOfferTitle">在机密中打开 %1$s</string>
+    <string name="settingsSecretsSavedStillAsks">已保存。由于“始终允许”未获确认，它每次使用前仍会询问你。</string>
     <string name="settingsSecretsSaving">正在保存…</string>
     <string name="settingsSecretsSignedInSites">已登录的网站</string>
     <string name="settingsSecretsSitesOnly">%1$s 不保存受保护的机密，所以这里只显示已登录的网站。</string>
@@ -7628,6 +7877,8 @@
     <string name="settingsSubscriptionsClaudeOwnLogin">仅为 Infinitary 登录</string>
     <string name="settingsSubscriptionsClaudeSignIn">%1$s 上的 Claude 登录</string>
     <string name="settingsSubscriptionsClaudeTerminalLogin">你终端里的 Claude 登录</string>
+    <string name="settingsSubscriptionsComputerMarked">%1$s：%2$s</string>
+    <string name="settingsSubscriptionsComputers">电脑</string>
     <string name="settingsSubscriptionsConnecting">正在连接...</string>
     <string name="settingsSubscriptionsCreditsClaudeAvailable">额外用量已开启</string>
     <string name="settingsSubscriptionsCreditsClaudeAvailableUsed">额外用量已开启 · 已用每月上限的 %1$s%%</string>
@@ -8158,11 +8409,10 @@
     <string name="settleMergingChange">正在合并 %1$s</string>
     <string name="settleMergingChangeAfterTurn">等它的船员做完手头的事，就合并 %1$s</string>
     <string name="settleProjectAddressChanged">项目地址已更改。请显示一张新的合并卡片。</string>
-    <string name="shareAddNote">添加批注</string>
-    <string name="shareAddNoteOnWords">添加批注</string>
     <string name="shareAddYourName">添加你的名字</string>
     <string name="shareAuthorNote">%1$s（分享了这张卡片）</string>
     <string name="shareCancel">取消</string>
+    <string name="shareCardView">卡片</string>
     <string name="shareClearAnchor">移除</string>
     <string name="shareClearAnchorLabel">让这条批注不再指向它</string>
     <string name="shareClose">关闭</string>
@@ -8197,12 +8447,16 @@
     <string name="shareNameLabel">你的名字</string>
     <string name="shareNamePlaceholder">你的名字（可选）</string>
     <string name="shareNameUnchecked">%1$s（名字未经核实）</string>
-    <string name="shareNoNotes">还没有批注。选中卡片中的文字或指向某个部分，即可留下批注。</string>
     <string name="shareNotSent">没有发送成功。请一分钟后再试。</string>
     <string name="shareNoteLabel">你的批注</string>
     <string name="shareNotePlaceholder">你的批注。所有拥有链接的人都能看到。</string>
+    <string name="shareNotesCollapse">收起批注</string>
+    <plurals name="shareNotesCount">
+        <item quantity="other">%1$s 条批注</item>
+    </plurals>
     <string name="shareNotesFull">这张卡片的批注已达上限。</string>
     <string name="shareNotesHeading">批注</string>
+    <string name="shareNotesShow">显示批注，%1$s</string>
     <plurals name="shareNotesTab">
         <item quantity="other">批注 · %1$s</item>
     </plurals>
@@ -8212,7 +8466,6 @@
     <string name="sharePicture">图片</string>
     <string name="sharePlaceIn">所在位置：%1$s</string>
     <string name="sharePointAt">指向</string>
-    <string name="sharePointing">指向中：选择一个部分</string>
     <string name="sharePost">发布</string>
     <string name="shareQuestionsFull">这张卡片不再接受更多问题的投票。</string>
     <string name="shareReasonCopyright">抄袭他人的作品</string>
@@ -8467,8 +8720,67 @@
     <string name="taskBrowserStoppedIdle">闲置 30 分钟后已停止</string>
     <string name="taskBrowserStoppedQuit">Infinitary 退出时已停止</string>
     <string name="taskBrowserStoppedTaskClosed">任务关闭时已停止</string>
+    <string name="taskChecksAllowedToFail">允许失败</string>
+    <plurals name="taskChecksAllowedToFailCount">
+        <item quantity="other">%1$s 项允许失败</item>
+    </plurals>
+    <string name="taskChecksCancelled">已取消</string>
+    <plurals name="taskChecksCancelledCount">
+        <item quantity="other">%1$s 项已取消</item>
+    </plurals>
+    <string name="taskChecksDidNotStart">未开始</string>
+    <plurals name="taskChecksDidNotStartCount">
+        <item quantity="other">%1$s 项未开始</item>
+    </plurals>
+    <string name="taskChecksError">出错</string>
+    <plurals name="taskChecksErrorCount">
+        <item quantity="other">%1$s 项出错</item>
+    </plurals>
+    <string name="taskChecksFailed">未通过</string>
+    <plurals name="taskChecksFailedCount">
+        <item quantity="other">%1$s 项未通过</item>
+    </plurals>
+    <string name="taskChecksIncomplete">读取不完整</string>
+    <string name="taskChecksNeedsDecision">需要决定</string>
+    <plurals name="taskChecksNeedsDecisionCount">
+        <item quantity="other">%1$s 项需要决定</item>
+    </plurals>
+    <string name="taskChecksNeutral">中性</string>
+    <plurals name="taskChecksNeutralCount">
+        <item quantity="other">%1$s 项中性</item>
+    </plurals>
+    <string name="taskChecksNone">没有检查</string>
+    <string name="taskChecksNoneReported">未报告任何检查</string>
+    <string name="taskChecksOutOfDate">已过时</string>
+    <plurals name="taskChecksOutOfDateCount">
+        <item quantity="other">%1$s 项已过时</item>
+    </plurals>
+    <string name="taskChecksPassed">已通过</string>
+    <plurals name="taskChecksPassedCount">
+        <item quantity="other">%1$s 项已通过</item>
+    </plurals>
     <string name="taskChecksRequiredNotReported">必需，未报告</string>
+    <plurals name="taskChecksRequiredNotReportedCount">
+        <item quantity="other">%1$s 项必需，未报告</item>
+    </plurals>
+    <string name="taskChecksRunning">运行中</string>
+    <plurals name="taskChecksRunningCount">
+        <item quantity="other">%1$s 项运行中</item>
+    </plurals>
+    <string name="taskChecksSkipped">已跳过</string>
+    <plurals name="taskChecksSkippedCount">
+        <item quantity="other">%1$s 项已跳过</item>
+    </plurals>
+    <string name="taskChecksTimedOut">已超时</string>
+    <plurals name="taskChecksTimedOutCount">
+        <item quantity="other">%1$s 项已超时</item>
+    </plurals>
+    <string name="taskChecksUnreadable">无法读取全部检查：%1$s</string>
     <string name="taskChecksWaitingForBatch">等待这批改动</string>
+    <string name="taskChecksWaitingToStart">等待启动</string>
+    <plurals name="taskChecksWaitingToStartCount">
+        <item quantity="other">%1$s 项等待启动</item>
+    </plurals>
     <string name="taskFilesListen">收听</string>
     <string name="taskFilesNone">这个任务的卡片还没有文件、图片、录屏或声音片段。</string>
     <string name="taskFilesOpenPicture">打开图片：%1$s</string>
@@ -8532,7 +8844,9 @@
     <string name="taskPostureReview">正在等待 %1$s 审查</string>
     <string name="taskPostureReviewUnnamed">正在等待必需的审查</string>
     <string name="taskPostureWaitingFor">正在等待 %1$s</string>
+    <string name="taskQueueWaitCouldNotStartAlso">无法开始。%1$s 另外：%2$s</string>
     <string name="taskQueueWaitCouldNotStartRetries">无法开始。%1$s 那里的订阅有余量后，它会自动重新开始。</string>
+    <string name="taskQueueWaitCouldNotStartRetriesAlso">无法开始。%1$s 那里的订阅有余量后，它会自动重新开始。另外：%2$s</string>
     <string name="taskQueueWaitEvent">正在等待 %1$s</string>
     <string name="taskQueueWaitFilingUnread">你的大副还没有看过</string>
     <string name="taskQueueWaitFilingYours">等待你按下开始</string>
@@ -8622,9 +8936,38 @@
     <string name="terminalStepNotRun">你在按 Return 键之前输入了内容，所以什么都没有运行。</string>
     <string name="terminalStepPress">按 Return 键运行，或关闭此窗口以取消。</string>
     <string name="terminalStepVersion">位于版本 %1$s，没有未提交的改动。</string>
+    <string name="timelineActorApp">由应用记录</string>
+    <string name="timelineActorCaptain">由你记录</string>
+    <string name="timelineActorCardScript">由卡片的脚本记录</string>
+    <string name="timelineActorCrewmate">由船员记录</string>
+    <string name="timelineActorFirstmate">由大副记录</string>
+    <string name="timelineActorUnknown">作者未知</string>
+    <string name="timelineBriefRevised">任务说明已修订。</string>
+    <string name="timelineCardChoiceRecommended">%1$s（推荐）</string>
+    <string name="timelineCardEffectCompleted">其效果已完成</string>
+    <string name="timelineCardEffectFailed">其效果失败</string>
+    <string name="timelineCardEffectQueued">其效果正在排队</string>
+    <string name="timelineCardEffectRefused">其效果被拒绝</string>
+    <string name="timelineCardLine">“%1$s”下的一行</string>
+    <string name="timelineCardLineUntitled">卡片下的一行</string>
+    <string name="timelineCardOffer">卡片“%1$s”</string>
+    <string name="timelineCardOnStage">“%1$s”显示中</string>
+    <string name="timelineCardOnStageUntitled">卡片显示中</string>
+    <string name="timelineCardSaid">“%1$s”：%2$s</string>
+    <string name="timelineCardSaidUntitled">卡片：%1$s</string>
+    <string name="timelineCardSeen">“%1$s”已查看</string>
+    <string name="timelineCardSeenUntitled">卡片已查看</string>
+    <string name="timelineCardWaiting">“%1$s”等待中</string>
+    <string name="timelineCardWaitingUntitled">卡片等待中</string>
+    <string name="timelineConversationDetails">已记录对话详情。</string>
+    <string name="timelineConversationMoved">对话已移动。</string>
+    <string name="timelineConversationRecorded">对话已记录。</string>
+    <string name="timelineConversationResumed">对话已恢复。</string>
+    <string name="timelineConversationStarted">对话已开始。</string>
     <string name="trayOpen">打开 Infinitary</string>
     <string name="trayQuit">退出 Infinitary</string>
     <string name="uiButtonPending">处理中...</string>
+    <string name="uiCallArmed">正在等待许可</string>
     <string name="uiCallConnecting">连接中…</string>
     <string name="uiCallControls">与你的大副通话</string>
     <string name="uiCallEnd">结束通话</string>

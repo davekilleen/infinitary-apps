@@ -43,7 +43,7 @@ See [Your other computers](/your-other-computers/).
 
 ## General
 
-- **Start at login** opens Infinitary when you sign in to your computer.
+- **Start at login** starts your first mate when you sign in to the computer where it lives.
 - **Show in dock**, on a Mac, hides the dock icon when it is off, while the window stays.
 - **Notify me when my first mate needs me** sends a quiet notification for decisions and reports while the window is in the background.
   It covers only your computers: phones and tablets follow their own notification settings.
@@ -122,7 +122,7 @@ Each offers Infinitary's own font, **This computer's font**, or one of your **In
 
 **Language** sets the words Infinitary shows, and the language your first mate and crew write to you in.
 English is the default.
-The others are Simplified Chinese, Traditional Chinese, Japanese, Korean, Spanish, French, German, Portuguese as written in Brazil, Vietnamese, Arabic, Russian, and Polish, each named in its own language.
+The others are Simplified Chinese, Traditional Chinese, Japanese, Korean, Spanish, French, German, Portuguese as written in Brazil, Vietnamese, Arabic, Russian, Polish, and Czech, each named in its own language.
 Some parts of Infinitary still show English.
 
 ### Sound

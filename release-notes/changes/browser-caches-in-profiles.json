@@ -1,0 +1,16 @@
+{
+  "entries": [
+    {
+      "id": "browser-caches-in-profiles",
+      "kind": "fix",
+      "area": "crewmates",
+      "title": "Pages your installed browser saved now stay with its sign-ins",
+      "body": "When a crewmate's browser opened in your installed browser on a Mac or Linux, the copies of pages it saved from the sites you signed in to were kept in a separate folder. Crewmates on your other computers could copy that folder, Remove all left it in place, and each browser opened under your organization's policy left its copies behind for good. Those copies now sit inside the browser's own profile, refused to crewmates and removed with it, and Infinitary deletes the old ones when it starts.",
+      "noPicture": "No screen changes: the saved pages move to another folder, and a crewmate is refused them when it asks to copy them.",
+      "provenance": {
+        "origin": "change"
+      }
+    }
+  ],
+  "exclusions": []
+}

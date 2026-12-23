@@ -3,11 +3,15 @@ import { dirname, join, resolve } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { PROBE_FILES } from "../scripts/affected-probes.ts";
 import {
+  cgroupMemoryLimitBytes,
   HEAVY_RUN_NEEDS,
+  oneRunMostMib,
   unitRepeatsNeeds,
   VITEST_RUN_MAX_PROCESSORS,
 } from "../scripts/heavy-run-place.ts";
 import { MAC_UNIT_FILES } from "../scripts/mac-unit-tests.ts";
+import { unitFiles } from "../scripts/unit-files.ts";
+import { directUnitReach } from "../scripts/unit-reach.ts";
 import {
   laterParts,
   localRunNeeds,
@@ -30,7 +34,11 @@ import {
   selectLinuxReach,
   selectLocalUnits,
   selectRepeats,
+  summaryLines,
+  WIDE_ONCE_FILES,
 } from "../scripts/unit-repeats.ts";
+import { crewCeiling } from "../src/core/crewGroups";
+import { emptyCapacity } from "../src/core/placed/resourceCapacity";
 
 /** INF-2259 and the captain's subsequent INF-2273 override: ordinary local
  * coverage plus two more runs for every edited unit file, including portable
@@ -254,6 +262,83 @@ describe("the local rounds' place in the load line", () => {
     }
     expect(unitRepeatsNeeds(2000).needs).toEqual(most);
   });
+
+  // INF-16199: the line refuses at once a run that declares more memory than its computer can ever give one run, so
+  // the widest round's 15 GiB could never start on a 16 GiB computer.
+  describe("on a computer whose line gives one run less than the widest round asks", () => {
+    const GIB = 1024 ** 3;
+    const MIB = 1024 ** 2;
+    // INF-15350's run of 323 direct readers, the widest round measured.
+    const wide = { repeat: files(3, "edited"), once: files(323, "readers"), onMac: [] };
+    // A task program's own group on Linux where the person's systemd holds task programs, laid out as
+    // src/core/crewGroups.ts makes it, with the crew slice's limit and "max" in every other group's memory.max.
+    const crewSlice =
+      "/user.slice/user-1000.slice/user@1000.service/infinitary.slice/infinitary-crew.slice";
+    const linux =
+      (crewMaxBytes: number) =>
+      (path: string): string | undefined =>
+        path === "/proc/self/cgroup"
+          ? `0::${crewSlice}/infinitary-crew-INF_16199.slice/infinitary-task-INF_16199-3.scope\n`
+          : path === `/sys/fs/cgroup${crewSlice}/memory.max`
+            ? `${crewMaxBytes}\n`
+            : path.endsWith("/memory.max") && path !== "/sys/fs/cgroup/memory.max"
+              ? "max\n"
+              : undefined;
+    // A Mac has no control groups to read.
+    const mac = () => undefined;
+    // The line's own most: installed memory less its margin, never past the crew's ceiling (docs/heavy-runs.md).
+    const lineMostBytes = (totalBytes: number, ceilingBytes?: number) =>
+      Math.min(emptyCapacity(8, totalBytes).memoryBytes, ceilingBytes ?? Number.POSITIVE_INFINITY);
+
+    it("asks no more than a 16 GiB Mac or Linux computer's line gives one run, as much of it as fits", () => {
+      const total = 16 * GIB;
+      // An app that peaked at 3 GiB raises the crew's reserve past a fifth of memory.
+      const ceiling = crewCeiling(total, 3 * GIB).ceilingBytes;
+      for (const [read, most] of [
+        [mac, lineMostBytes(total)],
+        [linux(ceiling), lineMostBytes(total, ceiling)],
+      ] as const) {
+        const sized = localRunNeeds(
+          wide,
+          undefined,
+          oneRunMostMib(total, cgroupMemoryLimitBytes(read)),
+        );
+        expect(sized.needs.memoryMib * MIB).toBeLessThanOrEqual(most);
+        expect(sized.needs.memoryMib * MIB).toBeGreaterThan(most - 256 * MIB);
+        expect(sized.measuredMib).toBe(localRunNeeds(wide).needs.memoryMib);
+      }
+    });
+
+    // Formal verification, bounded check: every file count up to 2000 on one and two workers, on computers of 8 to
+    // 64 GiB, each with no crew ceiling, the crew's ceiling for a small app and for an app at its largest share.
+    it("never asks past what the line gives one run, and asks a round's whole measure wherever it fits", () => {
+      for (const gib of [8, 12, 16, 18, 20, 24, 32, 64]) {
+        const total = gib * GIB;
+        for (const ceiling of [
+          undefined,
+          crewCeiling(total).ceilingBytes,
+          crewCeiling(total, total).ceilingBytes,
+        ]) {
+          const mostMib = oneRunMostMib(
+            total,
+            cgroupMemoryLimitBytes(ceiling === undefined ? mac : linux(ceiling)),
+          );
+          const most = lineMostBytes(total, ceiling);
+          // The line's words name whole 256 MiB steps.
+          const stepsBelow = Math.floor(most / MIB / 256) * 256;
+          for (const workers of [1, 2]) {
+            for (let count = 1; count <= 2000; count++) {
+              const whole = unitRepeatsNeeds(count, workers).needs.memoryMib;
+              const { needs } = unitRepeatsNeeds(count, workers, mostMib);
+              const at = `${count} files on ${workers} workers, ${gib} GiB, ceiling ${ceiling}`;
+              expect(needs.memoryMib * MIB, at).toBeLessThanOrEqual(most);
+              expect(needs.memoryMib, at).toBe(whole * MIB <= most ? whole : stepsBelow);
+            }
+          }
+        }
+      }
+    });
+  });
 });
 
 // INF-2394: native prerequisites still apply to unedited direct importers.
@@ -263,6 +348,52 @@ it("identifies native direct readers in the once-only local selection", () => {
   expect(selection.once).toContain(native);
   expect(selection.onMac).toContain(native);
   expect(selection.repeat).toEqual([]);
+});
+
+// INF-16598, the captain's pick: a round of 46 or more unedited readers held the Mac mini's load line at 15 GiB for
+// files the branch check's Linux round runs anyway, so the local round leaves those to it.
+describe("a wide round of unedited readers", () => {
+  const root = resolve(import.meta.dirname, "..");
+  // A change shaped like a real one: a shared module every card surface imports, and the test that pins it.
+  const wideChange = ["src/shared/cards.ts", "tests/unit-repeats.test.ts"];
+  const readers = directUnitReach(wideChange, unitFiles(root), root);
+  const selection = selectLocalUnits(wideChange);
+  const localFiles = new Set<string>([...MAC_UNIT_FILES, ...PROBE_FILES, ...SELECTOR_GATES]);
+  const staysLocal = (file: string) => localFiles.has(file);
+
+  it("leaves the readers the branch check runs to it, keeping Mac-listed readers, probes and the selector's own checks", () => {
+    expect(readers.length).toBeGreaterThanOrEqual(WIDE_ONCE_FILES);
+    expect(selection.repeat).toEqual(["tests/unit-repeats.test.ts"]);
+    expect(selection.once).toEqual(readers.filter(staysLocal));
+    expect(selection.once).toContain("tests/mac-unit-gates.test.ts");
+    expect(selection.once).toContain("src/main/shell.signIn.test.ts");
+    expect(selection.toBranchCheck).toEqual(readers.filter((file) => !staysLocal(file)));
+    const { run } = selectLinuxReach(wideChange);
+    for (const file of selection.toBranchCheck) expect(run).toContain(file);
+  });
+
+  it("sizes its place from the readers that stay", () => {
+    expect(localRunNeeds(selection).needs.memoryMib).toBeLessThan(
+      localRunNeeds({ ...selection, once: readers }).needs.memoryMib,
+    );
+  });
+
+  it("names each file it leaves, and that its place is sized without them", () => {
+    const text = summaryLines("origin/main", selection).join("\n");
+    expect(text).toContain(`${WIDE_ONCE_FILES} or more`);
+    expect(text).toContain("this run's place is sized from what stays");
+    for (const file of selection.toBranchCheck) expect(text).toContain(`- \`${file}\``);
+  });
+
+  it("keeps every reader of a narrower round local", () => {
+    const narrow = ["scripts/heavy-run-place.ts"];
+    const narrowReaders = directUnitReach(narrow, unitFiles(root), root);
+    expect(narrowReaders.length).toBeLessThan(WIDE_ONCE_FILES);
+    const local = selectLocalUnits(narrow);
+    expect(local.once).toEqual(narrowReaders);
+    expect(local.toBranchCheck).toEqual([]);
+    expect(summaryLines("origin/main", local).join("\n")).not.toContain("branch check");
+  });
 });
 
 // INF-2441, the captain's choice: the pull request's build check runs the
@@ -353,6 +484,7 @@ describe("the pull request's direct-reader round", () => {
     expect(selectLinuxReach([mac])).toEqual({
       run: [mac, "tests/mac-unit-gates.test.ts"],
       elsewhere: [],
+      windows: [],
     });
   });
 
@@ -383,7 +515,24 @@ describe("the pull request's direct-reader round", () => {
     expect(selectLinuxReach([["docs", "unread-page.md"].join("/")])).toEqual({
       run: [],
       elsewhere: [],
+      windows: [],
     });
+  });
+
+  // INF-16142's fix 3: bf9c0f3b05 changed the policy reader and broke
+  // readPolicy.registry.integration.test.ts, which only windows.yml's tests job runs, and
+  // its branch check passed with that file's Windows cases skipped on Linux.
+  it("names a reached Windows-only test for the branch check's Windows job, and still runs it here", () => {
+    const registry = "src/core/policy/readPolicy.registry.integration.test.ts";
+    const { run, windows } = selectLinuxReach(["src/core/policy/readPolicy.ts"]);
+    expect(windows).toContain(registry);
+    expect(run).toContain(registry);
+    expect(windows).not.toContain("src/core/policy/readPolicy.test.ts");
+  });
+
+  it("names a Windows-only test the change edits for the Windows job", () => {
+    const edited = "src/main/awakeHold.windows.integration.test.ts";
+    expect(selectLinuxReach([edited]).windows).toEqual([edited]);
   });
 
   it("runs once in the in-memory, integration and browser cohorts, with no retry and a report of what ran", () => {

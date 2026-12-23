@@ -23,7 +23,7 @@ source:
   "#notes":
     "5f18c1eb44373f41"
   "#kept-running":
-    "09b619aef95c8a72"
+    "573c0cd70aaa461d"
   "#the-automation-panel":
     "1b9072414d50d0fb"
 title: Automatisation
@@ -163,7 +163,7 @@ Ce sont des conseils, jamais des instructions.
 
 ## Toujours en marche {#kept-running}
 
-Sous la liste, **Toujours en marche** affiche les programmes qu’un équipier a mis en place à votre demande et qui continuent de tourner après la fermeture de leur tâche.
+Sous la liste, **Toujours en marche** affiche les programmes qu’un équipier a mis en place à votre demande et qui continuent de tourner après la fermeture de leur tâche ou son passage sur un autre ordinateur.
 **Vérifier** regarde si un programme tourne encore, et **Retirer** le supprime.
 
 ## Le panneau Automatisation {#the-automation-panel}

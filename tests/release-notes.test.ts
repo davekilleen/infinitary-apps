@@ -5,8 +5,8 @@ import { dirname, join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { commitMessage } from "../scripts/batch-regenerate.ts";
 import { stableReleases } from "../scripts/docs-site-whats-new.ts";
+import { stableChanges } from "../scripts/release-card.ts";
 import { run } from "../scripts/release-notes";
-import { stableChanges } from "../scripts/x-announcement-draft.ts";
 import { webpBytes } from "./helpers/images";
 import { scratchDir } from "./helpers/scratchDirs";
 

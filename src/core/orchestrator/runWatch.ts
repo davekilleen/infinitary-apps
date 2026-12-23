@@ -3,6 +3,7 @@ import type { RunChecks } from "@shared/tasks";
 import {
   allowanceResetOf,
   ForgeError,
+  hostWaitAfter,
   type WorkflowJobLine,
   type WorkflowJobList,
   type WorkflowRun,
@@ -139,9 +140,22 @@ export function runWatchOnce(watch: RunWatch, event: "failure" | "end"): string 
   return `run-watch:${watch.runId}:${watch.since}:${event}`;
 }
 
+/** One watch of a task: a later watch of the same run starts its own waits. */
+function waitKey(taskId: string, watch: RunWatch): string {
+  return `${taskId}:${watch.runId}:${watch.since}`;
+}
+
 /** Saved task facts, plain forge reads on the supervisor's tick, and durable named steers. */
 export class RunWatcher {
   private readonly reading = new Set<string>();
+  /**
+   * Each watch's last wait after the host refused its read for its rate
+   * limit, by `waitKey`: the next refusal doubles it (`hostWaitAfter`), and
+   * a read that answers forgets it. Held while the app runs; a restart
+   * starts again at a minute, and the saved `nextAt` still keeps the time
+   * the host named.
+   */
+  private readonly waits = new Map<string, number>();
 
   constructor(
     private readonly host: {
@@ -158,8 +172,15 @@ export class RunWatcher {
   ) {}
 
   async poll(now: number): Promise<void> {
+    const live = this.host.tasks.listLive();
+    const standing = new Set(
+      live.flatMap((task) =>
+        (task.delivery?.runWatches ?? []).map((watch) => waitKey(task.id, watch)),
+      ),
+    );
+    for (const key of this.waits.keys()) if (!standing.has(key)) this.waits.delete(key);
     await Promise.all(
-      this.host.tasks.listLive().flatMap((task) =>
+      live.flatMap((task) =>
         (task.delivery?.runWatches ?? [])
           .filter((watch) => watch.nextAt <= now)
           .map((watch) =>
@@ -186,16 +207,23 @@ export class RunWatcher {
         read = await this.host.read(taskId, watch.runId);
       } catch (caught) {
         if (!this.current(taskId, watch)) return;
-        // A spent allowance is a wait until the host's reset, not a verdict (INF-2149).
+        // The host's rate limit is a wait, not a verdict (INF-2149): no read
+        // before the time it named, and a minute or more, doubling while it
+        // keeps refusing, as GitHub's rate-limit page asks.
         const resetAt = allowanceResetOf(caught);
         const transient =
           !(caught instanceof ForgeError) ||
           caught.failure === "transient" ||
           resetAt !== undefined;
         if (transient && now - watch.since < RUN_WATCH_BOUND_MS) {
+          const wait =
+            resetAt === undefined
+              ? RUN_WATCH_TICK_MS
+              : hostWaitAfter(this.waits.get(waitKey(taskId, watch)));
+          if (resetAt !== undefined) this.waits.set(waitKey(taskId, watch), wait);
           this.update(taskId, watch, {
             ...watch,
-            nextAt: Math.max(now + RUN_WATCH_TICK_MS, resetAt ?? 0),
+            nextAt: Math.max(now + wait, resetAt ?? 0),
           });
           return;
         }
@@ -211,6 +239,7 @@ export class RunWatcher {
       }
       // A close or a crewmate read during this request owns the newer facts.
       if (!this.current(taskId, watch)) return;
+      this.waits.delete(waitKey(taskId, watch));
       // What this read observed: the checks cell at the read's own time and
       // any failed jobs for the repair ledger. An ordinary read saves them
       // with its next read in one write (INF-2220); a read that wakes the

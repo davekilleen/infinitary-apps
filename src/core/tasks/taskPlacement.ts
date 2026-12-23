@@ -1,5 +1,6 @@
 import { englishOf, type Said } from "@shared/i18n/said";
-import type { ModelSwitch } from "@shared/modelSwitch";
+import type { ReasoningChoice } from "@shared/modelSlots";
+import type { EffortSwitch, ModelSwitch } from "@shared/modelSwitch";
 import {
   type AwayCopy,
   type CommittedPlacement,
@@ -16,6 +17,7 @@ import {
   placementSnapshotSchema,
   UNCOMPARED_WAIT,
 } from "@shared/placement";
+import type { Reasoning } from "@shared/reasoning";
 import { type HostStamp, stampOnto, type WorkShape } from "@shared/routingPolicy";
 import type { TaskGate, TaskRecord } from "../storage/taskRecords";
 import { TaskGraphRefusal } from "./taskGraph";
@@ -221,6 +223,53 @@ export class TaskPlacement {
         });
     })();
     return before;
+  }
+
+  /**
+   * A change of effort waiting for its crewmate's turn to end
+   * (docs/task-record.md, "Changing a started task's effort"), or null once
+   * none waits. It replaces one already waiting. A `line` is one timeline
+   * row in the Activity tab, written as whoever acted, a feed line only
+   * with `feed`; a line with `reasoning` says what the conversation opened
+   * at, which the record's reasoning reads (`TaskDetail.reasoning`).
+   * `effort` writes the task's own effort in the same write: Keep puts back
+   * the one before, undefined clearing it.
+   */
+  setEffortSwitch(
+    id: string,
+    next: EffortSwitch | null,
+    line?: {
+      text: string;
+      said?: Said;
+      actor: "captain" | "firstmate" | "host";
+      feed?: boolean;
+      reasoning?: { model: string; reasoning: Reasoning };
+    },
+    effort?: { override_reasoning: ReasoningChoice | undefined },
+  ): void {
+    const at = this.writer.now();
+    this.writer.write(() => {
+      const record = this.writer.mustGet(id);
+      if (!record.shape?.effort_switch && !next && !effort && !line) return;
+      let shape = withShapeKey(record.shape, "effort_switch", next ?? undefined);
+      if (effort) shape = withShapeKey(shape, "override_reasoning", effort.override_reasoning);
+      this.writer.patch(id, { shape, updatedAt: at });
+      if (line)
+        this.writer.addEvent({
+          taskId: id,
+          at,
+          actor: line.actor,
+          kind: "note",
+          text: line.text,
+          data: {
+            news: line.feed === true,
+            ...(next ? { effortSwitch: next } : {}),
+            ...(line.reasoning ? { effortOpened: line.reasoning } : {}),
+            ...(line.said ? { said: line.said } : {}),
+          },
+          feed: line.feed === true,
+        });
+    })();
   }
 
   /** Marks a move confirmed once the computer it leaves answered for it, when it is still the move `at` names. */
@@ -689,6 +738,28 @@ export class TaskPlacement {
     })();
   }
 
+  /**
+   * The person at the computer Automatic chose said Not now to the task's
+   * start (docs/managed-policy.md, "A yes on this computer"): the choice
+   * and the computer it wrote go together, so the next start compares the
+   * computers again rather than waiting bound to one it leaves out. Only
+   * the order presented goes, and never from a task that holds a branch or
+   * a conversation, which stays where it started.
+   */
+  clearPlacement(id: string, orderId: string): void {
+    this.writer.write(() => {
+      const record = this.writer.store.get(id);
+      if (
+        !record?.placement ||
+        record.placement.snapshot.orderId !== orderId ||
+        record.branch ||
+        record.sessionFile
+      )
+        return;
+      this.writer.patch(id, { placement: null, deviceId: null, updatedAt: this.writer.now() });
+    })();
+  }
+
   /** Bind a computer before its first turn; a committed Automatic choice stays fixed. */
   setDevice(id: string, deviceId: string | null): void {
     this.writer.write(() => {
@@ -765,19 +836,23 @@ export class TaskPlacement {
     return run();
   }
 
-  /** Re-hold an open row (a captain answer routed it to another wait). */
-  setGate(id: string, gate: TaskGate | null, text?: string): void {
+  /**
+   * Re-hold an open row (a captain answer routed it to another wait), with
+   * its status line as words, or as a fact the record words in the reader's
+   * language.
+   */
+  setGate(id: string, gate: TaskGate | null, line?: string | Said): void {
     const at = this.writer.now();
     const run = this.writer.write(() => {
       this.writer.patch(id, { gate, updatedAt: at });
-      if (text) {
+      if (line) {
         this.writer.addEvent({
           taskId: id,
           at,
           actor: "host",
           kind: "status",
-          text,
-          data: { gate },
+          text: typeof line === "string" ? line : englishOf(line),
+          data: typeof line === "string" ? { gate } : { gate, said: line },
           feed: false,
         });
       }

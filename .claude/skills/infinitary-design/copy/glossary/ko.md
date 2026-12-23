@@ -10,7 +10,6 @@ Particles after a filled value are avoided by word order, or written in the pair
 ## Terms
 
 | English | Korean | Note |
-| rehearsal repository | 리허설 저장소 | The Changes setting for a GitHub.com destination that can reuse an existing approval; it is not an approval. |
 | --- | --- | --- |
 | a panel by <name> | <name>의 패널 | |
 | A phone (the item under Devices) | 휴대폰 항목 |  |
@@ -21,14 +20,16 @@ Particles after a filled value are avoided by word order, or written in the pair
 | administrative template (Windows) | 관리 템플릿 | Windows's own Korean name in the Group Policy editor. |
 | agent plugins | 에이전트 플러그인 | Only the plugins turned on in the person's coding agent; a panel stays 패널. |
 | AI-powered agent (what Google's Gmail and Calendar servers serve) | AI 기반 에이전트 | "AI 에이전트" for AI agents in general. |
-| Allow for this task (secrets approval button) | 이 작업에 허용 | Lets the same program use the secret again within one task. |
+| Allow for this task (secrets approval button) | 이 작업에 허용 | Lets any program in one task use the secret until the task closes. |
 | allowance reader (a command that reads an allowance Infinitary cannot) | 한도 리더 | The row's menu item and its tag's short form follow it. |
 | allowance reading (one measurement of an allowance) | 한도 정보 | "한도 정보 없음" when no allowance was read. |
-| Always allow (secrets approval button) | 항상 허용 | Saves one exact run for any task. |
+| Always allow (secrets approval button) | 항상 허용 | Sets the secrets its run names to Always allowed. |
+| Always allowed (a secret's or an integration action's setting) | “항상 허용” | Quoted mid-sentence; the status line writes it bare. |
 | Always use | 항상 사용 | The model setting that skips levels |
 | Appearance | 모양 | As macOS's Korean System Settings names it |
 | Approves secret uses (switch) | 비밀 정보 사용 승인 | The computer's Settings → Devices should show the same words. |
 | Ask first | 먼저 묻기 | a Crew actions mode |
+| Asks you (the other choice of that setting) | “매번 물어봄” | |
 | audit log / audit event | 감사 로그 / 감사 이벤트 | What Infinitary sends an organization's collector about what the crew did. |
 | Automatic review | 자동 검토 | a Crew actions mode |
 | Automation | 자동화 | |
@@ -53,6 +54,7 @@ Particles after a filled value are avoided by word order, or written in the pair
 | claim (recorded claim) | 주장 | "Recorded claim" is 기록된 주장 |
 | clipboard | 클립보드 | Where Copy value puts a secret's value. |
 | clone | 복제 | GitHub's Korean docs say 복제; never 복사 |
+| code host (where a project's repositories live, such as GitHub) | 코드 호스트 | Matches 프로젝트 호스트. |
 | collection | 모음 | |
 | collector (an organization's OpenTelemetry collector) | 컬렉터 | "OpenTelemetry Collector" stays as written when it names the product. |
 | command search | 명령 검색 | |
@@ -66,6 +68,7 @@ Particles after a filled value are avoided by word order, or written in the pair
 | credits (X's pay-per-use credits, bought on its developer console) | 크레딧 | The same word as a provider's credits; 종량제 크레딧 where the pay-per-use sense matters. |
 | crew | 선원들 | The first mate's helpers as a group |
 | Crew actions | 선원들의 동작 | Settings → General's setting |
+| Crew use (a secret's label for Always allowed or Asks you) | 선원들의 사용 | |
 | crewmate | 선원 | One helper; "Crewmate" as a tab label is 선원 |
 | custom API | 사용자 지정 API | A connection to a model server the person adds themselves; macOS Korean says 사용자 지정 |
 | Decision / Note / Attention | 결정 / 알림 / 주의 | Card kinds |
@@ -88,6 +91,7 @@ Particles after a filled value are avoided by word order, or written in the pair
 | Dynamic routing | 동적 배분 | Sending work by level, then by allowance left |
 | early run (a held batch's checks run with its fix before the fix is approved) | 조기 실행 | |
 | End access (on a secret's row) | 접근 끝내기 | Ends what Allow for this task allowed. |
+| end-to-end encrypted (a phone's card notifications) | 종단간 암호화 | The ask after joining says only that phone can read them; say what it means, never "sealed". |
 | evidence | 근거 | "Differing evidence" is 엇갈리는 근거 |
 | exclusive full screen (a game's display mode) | 독점 전체 화면 | As games name it in their display settings. |
 | exempt (from a host's rule set) | 면제 | The rule set applies none of its rules to that sign-in. |
@@ -198,6 +202,7 @@ Particles after a filled value are avoided by word order, or written in the pair
 | rebase merges, merge commits (the host's settings) | 리베이스 병합, 병합 커밋 | Named only as the settings where the project lives; the app's own action stays 최신 상태로 맞추다 |
 | rebase, conflict | (not used) | 최신 상태로 맞추다 and 겹치다 instead |
 | record (a Usage record) | 기록 | "{priced} of {records} records priced" is 기록 {records}개 중 {priced}개에 가격 있음 |
+| rehearsal repository | 리허설 저장소 | The Changes setting for a GitHub.com destination that can reuse an existing approval; it is not an approval. |
 | relay (Infinitary's push relay) | Infinitary 중계 서버 | It passes sealed notifications and notes it cannot read; a sealed note is 봉인된 메모. |
 | release / released | 릴리스 / 릴리스됨 | |
 | remote access (a managed computer's switch) | 원격 접근 | What disableRemoteAccess turns off. |

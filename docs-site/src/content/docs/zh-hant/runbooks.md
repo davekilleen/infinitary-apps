@@ -19,7 +19,7 @@ source:
   "#a-runbook-from-a-project":
     "ce40ee6e52aa7420"
   "#from-another-computer":
-    "3dcf50c7e7a414fe"
+    "c3b48cdcab31fb00"
   "#use-the-keyboard":
     "5a468dbc69944e02"
 title: 作業手冊
@@ -182,7 +182,7 @@ Infinitary 用它自己對實際檢查內容的記錄來填寫這張表格，所
 ## 從另一台電腦 {#from-another-computer}
 
 在從別處控制大副的電腦上，開關會更改大副所在電腦上的作業手冊。
-**檢視** 和 **開啟資料夾** 只能在那台電腦上使用，資料夾那一列也會寫出它的名稱。
+**檢視** 和 **開啟資料夾** 會列出那台電腦上的檔案，你可以在這個視窗中唯讀檢視。
 請看 [你的其他電腦](/zh-hant/your-other-computers/)。
 
 ## 使用鍵盤 {#use-the-keyboard}

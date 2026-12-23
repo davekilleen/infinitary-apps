@@ -995,6 +995,23 @@ describe("the window beside a command's first mate", () => {
     expect(at.startCore).not.toHaveBeenCalled();
   });
 
+  // Outside report #1721: Leave after that join started a first mate in this program, whose
+  // browser profile is not the data folder, so the window showed a first launch until the app
+  // was opened again. The first mate here is the command's, which a new launch starts again.
+  it("starts the app again on Leave after that join, never a first mate of its own", async () => {
+    const pro = await otherMac();
+    const command = commandRun();
+    await command.open().settled();
+    const at = besideShell(command.doorDir, { starts: true });
+    await at.start();
+    await expect(at.shell.join(await pro.link())).resolves.toEqual({ ok: true });
+    await expect.poll(() => at.shell.thisMac().role).toBe("view");
+    await expect(at.shell.leave()).resolves.toBe(true);
+    expect(pro.pairing.list()).toEqual([]);
+    expect(at.relaunch).toHaveBeenCalledTimes(1);
+    expect(at.startCore).not.toHaveBeenCalled();
+  });
+
   // Outside report #1012: beside the command its own agent started, Settings' Your first mates
   // greyed out Join by its address while the shell joined by an address there. The list offers
   // it wherever the shell does (docs/view.md, "Joining by its address").

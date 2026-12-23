@@ -30,7 +30,7 @@ import { Button, Switch } from "../design";
 import { type AccountActions, AccountGroup, LABEL_STYLE } from "./AccountGroup";
 import { openReaderSheet, useReaderSheet } from "./AllowanceReaderSheet";
 import { HOME_GROUP } from "./accountArrival";
-import { clockOf, rowView } from "./accountRows";
+import { clockOf, computerTabWhy, groupRowView, rowView } from "./accountRows";
 import { CostLimitRow } from "./CostLimitRow";
 import { ComputerAccountGroups } from "./DeviceSignIns";
 import { FIRSTMATE_SELECT_STYLE, FirstmateModelRow, SettingRow } from "./GeneralTab";
@@ -288,9 +288,6 @@ export function SubscriptionsTab() {
   const [enterpriseHost, setEnterpriseHost] = useState<string | undefined>(undefined);
   const [refreshing, setRefreshing] = useState(false);
   const refreshInFlight = useRef(false);
-  // A computer that runs work signs in on its own; once one is listed,
-  // this Mac's accounts sit under their own label.
-  const [grouped, setGrouped] = useState(false);
 
   const refresh = useCallback(() => {
     void window.infinitary.auth
@@ -756,42 +753,57 @@ export function SubscriptionsTab() {
             </div>
           )}
         </div>
-        {grouped && (
-          <div style={{ ...LABEL_STYLE, marginBottom: ROW_GAP }} data-sign-ins-group="this-mac">
-            {place.This}
-          </div>
-        )}
-        <AccountGroup
-          group={HOME_GROUP}
-          accounts={accounts}
-          providers={providers}
-          quotaRow={quotaRowFor}
-          flows={flows}
-          busyProviderId={busyProvider}
-          busyAccountId={busyAccount}
-          actions={actions}
-          extras={(account) => ({
-            isFlagship: flagshipAccountId === account.id,
-            hasModels: hasModels(account.providerId),
-            refreshing,
-            onRetry: refreshQuota,
-            onShowModels: () => {
-              setModelsOpen(true);
-              setModelsFocus(account.id);
-            },
-            onResetSlots: () => {
-              void slotSave.save(() => window.infinitary.models.resetSlots(account.providerId));
-            },
-            ...(offersModelCheck(account)
-              ? { onCheckModels: () => void checkModels(account) }
-              : {}),
-            ...(modelChecks[account.id] ? { modelCheck: modelChecks[account.id] } : {}),
-          })}
-          foot={{ providers }}
-          inviteRename={inviteRename}
+        <ComputerAccountGroups
+          home={{
+            label: place.This,
+            why: computerTabWhy(
+              accounts.map((account) =>
+                groupRowView(account, quotaRowFor(account), Date.now(), false),
+              ),
+              null,
+            ),
+            panel: (tabbed) => (
+              <>
+                <AccountGroup
+                  group={HOME_GROUP}
+                  accounts={accounts}
+                  providers={providers}
+                  quotaRow={quotaRowFor}
+                  flows={flows}
+                  busyProviderId={busyProvider}
+                  busyAccountId={busyAccount}
+                  actions={actions}
+                  extras={(account) => ({
+                    isFlagship: flagshipAccountId === account.id,
+                    hasModels: hasModels(account.providerId),
+                    refreshing,
+                    onRetry: refreshQuota,
+                    onShowModels: () => {
+                      setModelsOpen(true);
+                      setModelsFocus(account.id);
+                    },
+                    onResetSlots: () => {
+                      void slotSave.save(() =>
+                        window.infinitary.models.resetSlots(account.providerId),
+                      );
+                    },
+                    ...(offersModelCheck(account)
+                      ? { onCheckModels: () => void checkModels(account) }
+                      : {}),
+                    ...(modelChecks[account.id] ? { modelCheck: modelChecks[account.id] } : {}),
+                  })}
+                  foot={{ providers }}
+                  inviteRename={inviteRename}
+                  framed={!tabbed}
+                />
+                {/* On the tabs, the first mate's computer's own connections sit in its panel. */}
+                <div className={tabbed ? "fm-computer-custom" : undefined}>
+                  <CustomApiAccountsSection />
+                </div>
+              </>
+            ),
+          }}
         />
-        <ComputerAccountGroups onGroups={setGrouped} />
-        <CustomApiAccountsSection />
         <IntelligenceBoard
           firstmateModel={
             <FirstmateModelRow

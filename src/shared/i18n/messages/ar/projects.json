@@ -10,6 +10,7 @@
     "many": "{count} مهمةً في {project} تُنفَّذ الآن محليًا، دون طلب سحب.",
     "other": "{count} مهمة في {project} تُنفَّذ الآن محليًا، دون طلب سحب."
   },
+  "projectsForgeAccountUpdate": "يجب تحديث {name} قبل أن يتمكن من العمل على مشروع يستخدم أحد عدة حسابات على مستضيف الشيفرة الخاص به.",
   "projectsHost": "مستضيف المشروع",
   "projectsMoveAfterNew": "مشروع مستقل ({key})",
   "projectsMoveAfterRevive": "مشروعه المستقل مجددًا ({key})",

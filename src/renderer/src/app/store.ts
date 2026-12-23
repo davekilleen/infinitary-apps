@@ -164,6 +164,12 @@ type ShellCore = {
    */
   pendingUseSavedResets: string | null;
   /**
+   * The computer whose accounts Settings -> Intelligence shows on its tab
+   * strip (`HOME_GROUP` or a computer's id), kept while Settings stays open;
+   * null shows the first mate's computer.
+   */
+  subscriptionsComputer: string | null;
+  /**
    * A sign-in where projects live to start on arrival (git integration PR
    * 1.2): Projects starts the host's sign-in, so the code is on screen.
    */
@@ -285,6 +291,7 @@ type ShellCore = {
   clearAccountArrival: () => void;
   clearPendingUseSavedReset: () => void;
   clearPendingUseSavedResets: () => void;
+  setSubscriptionsComputer: (id: string | null) => void;
   clearPendingForgeSignIn: () => void;
   clearPendingDeviceArrival: () => void;
   clearPendingDeviceForgeSignIn: () => void;
@@ -447,6 +454,7 @@ export const useShellStore = create<ShellState>()((set, get) => ({
   accountArrival: null,
   pendingUseSavedReset: null,
   pendingUseSavedResets: null,
+  subscriptionsComputer: null,
   pendingForgeSignIn: null,
   pendingDeviceArrival: null,
   pendingPrivateSite: null,
@@ -739,6 +747,7 @@ export const useShellStore = create<ShellState>()((set, get) => ({
   clearAccountArrival: () => set({ accountArrival: null }),
   clearPendingUseSavedReset: () => set({ pendingUseSavedReset: null }),
   clearPendingUseSavedResets: () => set({ pendingUseSavedResets: null }),
+  setSubscriptionsComputer: (id) => set({ subscriptionsComputer: id }),
   clearPendingForgeSignIn: () => set({ pendingForgeSignIn: null }),
   clearPendingDeviceArrival: () => set({ pendingDeviceArrival: null }),
   clearPendingDeviceForgeSignIn: () => set({ pendingDeviceForgeSignIn: null }),
@@ -822,6 +831,10 @@ export const useShellStore = create<ShellState>()((set, get) => ({
         lastTurnSeq: s.lastTurnSeq + 1,
         firstmateWriting: null,
       }));
+      // A call's request may finish and replace the newest message, which
+      // then no longer shows (docs/live-voice.md, "The bridge"); the
+      // receipt does not say so, and the core's read does.
+      if (event.spoken) void get().loadLastTurn();
     }
     if (event.type === "firstmate_writing")
       set({ firstmateWriting: { askId: event.askId, text: event.text } });
@@ -885,4 +898,10 @@ useShellStore.subscribe((state, previous) =>
 useShellStore.subscribe((state, previous) => {
   if (previous.view === "settings" && state.view !== "settings" && state.accountArrival)
     useShellStore.setState({ accountArrival: null });
+});
+
+// Settings opens on the first mate's computer's accounts; the pick lasts while it stays open.
+useShellStore.subscribe((state, previous) => {
+  if (previous.view === "settings" && state.view !== "settings" && state.subscriptionsComputer)
+    useShellStore.setState({ subscriptionsComputer: null });
 });

@@ -202,7 +202,12 @@ export class GitHubChecks {
         ])),
       );
     for (const run of scoped) {
-      if (run.status !== "completed") {
+      // A later run that passed decides an unfinished one, as it sets aside a
+      // job that never started: GitHub can leave a run it created during an
+      // outage queued with no job for good, refusing to cancel or delete it
+      // (INF-16066). Only a pass stands behind the drop: a later run cancelled
+      // before any job holds no check that would hold the version in its place.
+      if (run.status !== "completed" && !laterRuns(run, scoped).some(passed)) {
         read.push({
           name: `${run.name ?? "workflow"} (run ${run.run_number})`,
           state: "pending",
@@ -602,12 +607,7 @@ export class GitHubChecks {
       read.map(async ({ run, check }): Promise<ForgeCheck[]> => {
         const from = origin(run);
         if (!from) return [check];
-        const later = workflowRuns.filter(
-          (next) =>
-            next.workflow_id === from.workflow_id &&
-            next.event === from.event &&
-            next.run_number > from.run_number,
-        );
+        const later = laterRuns(from, workflowRuns);
         if (later.length === 0) return [check];
         const decided = runs.some((other) => {
           const next = origin(other);
@@ -624,7 +624,7 @@ export class GitHubChecks {
           check.state === "cancelled" &&
           run.id !== undefined &&
           from.id !== undefined &&
-          later.some((next) => next.conclusion === "success")
+          later.some(passed)
         ) {
           let jobs = unstarted.get(from.id);
           if (!jobs) {
@@ -684,13 +684,7 @@ function jobless(scoped: SuiteRunJson[], checks: CheckRunJson[]): ForgeCheck[] {
   return scoped.flatMap((run): ForgeCheck[] => {
     if (run.status !== "completed" || withJobs.has(run.check_suite_id)) return [];
     if (run.conclusion !== "startup_failure" && run.conclusion !== "action_required") return [];
-    const later = scoped.some(
-      (next) =>
-        next.workflow_id === run.workflow_id &&
-        next.event === run.event &&
-        next.run_number > run.run_number,
-    );
-    if (later) return [];
+    if (laterRuns(run, scoped).length > 0) return [];
     return [
       {
         name: `${run.name ?? "workflow"} (run ${run.run_number})`,
@@ -706,6 +700,20 @@ function jobless(scoped: SuiteRunJson[], checks: CheckRunJson[]): ForgeCheck[] {
       },
     ];
   });
+}
+
+/** The runs of `run`'s workflow that the same event started after it at this version. */
+function laterRuns(run: SuiteRunJson, runs: SuiteRunJson[]): SuiteRunJson[] {
+  return runs.filter(
+    (next) =>
+      next.workflow_id === run.workflow_id &&
+      next.event === run.event &&
+      next.run_number > run.run_number,
+  );
+}
+
+function passed(run: SuiteRunJson): boolean {
+  return run.status === "completed" && run.conclusion === "success";
 }
 
 function runState(run: { status: string; conclusion: string | null }): ForgeCheckState {

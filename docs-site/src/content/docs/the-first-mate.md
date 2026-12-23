@@ -81,8 +81,16 @@ To change the key, or turn dictation off, use **Dictation** in [Settings → Gen
 
 On a call you talk with your first mate out loud, and it answers out loud.
 It knows which card is in front of you and does what you ask, as it would for a typed message.
-On a call from your computer, it also moves through your cards the moment you ask: the next, previous or next new card, a card by its title, scrolling the card in front, maximizing it, its thread and a task card's tabs, and putting the card in front aside or bringing every card back.
-It also answers the card in front for you: it picks options, types into its fields and reply box, replies in its thread, and presses a button, saying the button's words as it does; a button that waits for your click, such as a merge, stays yours to press.
+On a call, it also moves through your cards the moment you ask: the next, previous or next new card, a card by its title, scrolling the card in front, maximizing it, its thread and a task card's tabs, and putting the card in front aside or bringing every card back.
+It also answers the card in front for you: it picks options, types into its fields and reply box, replies in its thread, and presses a button, saying the button's words as it does.
+It presses a button or picks an option only when you ask for exactly what it does.
+When you ask for something none of them does, such as part of what a button would do, it puts your words in the card's thread instead, and your first mate or the crewmate whose card it is acts on them as you said them.
+A button that waits for your click, such as a merge, needs your yes: your first mate lights the button, reads it back and asks if you are sure, and presses it only when you say yes next.
+Anything else in between, such as another card coming to the front or the card changing, puts the light out and presses nothing.
+A few buttons stay your own click even then: **Always allow**, **Yes, make it standing**, a merge past the branch rules, a step you run in Terminal, keeping or bringing secrets, and buttons that open Settings.
+On a call from a phone, buttons that open Settings, hand you a task's browser or decide a request for secrets wait for your click on your computer.
+With Gemini's live models and Nova Sonic, which do not mark where your turns start, a button that waits for your click stays your click.
+A card you name by its title comes to the front wherever it is, even when you put it aside or it is shown inside an automation's card.
 This works with every live voice model but GPT-Live, which only talks.
 
 First pick a live voice model in Settings → **Intelligence** → **Models** → **Live voice**.

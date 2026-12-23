@@ -10,8 +10,12 @@ export function policyChangeRecordPath(dataDir: string): string {
   return join(dataDir, "logs", "policy-changes.jsonl");
 }
 
-/** A source's state in a line: `absent` when no source is there, `start` before this run's first read. */
-export type PolicyChangeState = "start" | "absent" | "read" | "unreadable";
+/**
+ * A place's state in a line: `absent` when no source is there, `start`
+ * before this run's first read, and `held` while its reads get no answer and
+ * its last answered reading still applies.
+ */
+export type PolicyChangeState = "start" | "absent" | "read" | "held" | "unreadable";
 
 /**
  * One system program a read started and how it ended: `answered` exited 0,
@@ -28,9 +32,9 @@ export type PolicyProgramRun = {
 
 /**
  * One change of one source on this computer (docs/managed-policy.md,
- * "Reading each source"): when, where, from which state to which, why an
- * unreadable one could not be read, and every program the read that saw it
- * started. It holds no policy value.
+ * "Reading each source"): when, where, from which state to which, why a
+ * held or unreadable one could not be read, and every program the read that
+ * saw it started. It holds no policy value.
  */
 export type PolicyChangeLine = {
   at: string;

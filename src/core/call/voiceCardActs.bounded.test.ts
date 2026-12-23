@@ -6,23 +6,30 @@ import type { TaskRecord } from "../storage/taskRecords";
 import { type VoiceCardHost, voiceCardAct } from "./voiceCardActs";
 
 /**
- * Formal verification, bounded check (INF-15545, part voice-picks-buttons of
- * INF-15533's approved plan): "It runs only on the card in front at its
- * version", and the buttons the plan holds for the captain's click stay
- * refused to voice (the captain's held-only answer on the plan). The rule: a
- * call's voice press reaches a card's choice only for the card in front of
- * the window holding the call, at the version the voice read, on a button
- * that version shows, and never on a button carrying an effect, a care level,
- * a marked yes (allows) or a put-off (until), on any button of a card a live
- * validation request waits on, or on the Decline of a step only the captain
- * can do (a required action).
+ * Formal verification, bounded check (INF-15545 and INF-15546, parts
+ * voice-picks-buttons and voice-held-presses of INF-15533's approved plan):
+ * "It runs only on the card in front at its version", and a button held for
+ * the captain's click runs only after the captain's spoken yes, except the
+ * click-only kinds, which never run by voice. The rule: a call's voice press
+ * reaches a card's choice only for the card in front of the window holding
+ * the call, at the version the voice read, on a button that version shows;
+ * a button carrying an effect, a care level, a marked yes (allows) or a
+ * put-off (until), any button of a card a live validation request waits on,
+ * and the Decline of a step only the captain can do (a required action) only
+ * get ready (armed) until the call confirms the yes; and a click-only button
+ * (here an Open Settings effect no window receives) is refused even
+ * confirmed. The call's own order rule for that confirm is in
+ * heldPress.bounded.test.ts. On a phone's call (INF-15547, part
+ * voice-phone-calls), the voice never presses a button the phone's own tap
+ * leaves to the computer, a task's browser hand-off and a Secrets decision
+ * here, even confirmed.
  *
  * Every case up to the bound runs on the real `voiceCardAct` and the real
  * reader of what a card's task holds (`cardClickHolds`): three cards, each at
  * either of two versions with different buttons, any of them or none in
  * front, every version the voice could name (any card's either version, none
- * or an unknown one), and every button id any version shows, an unknown one
- * and none. What the press should do is worked out from the typed tables
+ * or an unknown one), every button id any version shows, an unknown one and
+ * none, each unconfirmed and confirmed, from a window and from a phone. What the press should do is worked out from the typed tables
  * below, never from the code under test.
  */
 
@@ -56,6 +63,12 @@ const MERGE: Version[] = [
     actions: [
       { id: "merge", label: "Merge", default: true, effect: { kind: "merge", after: "close" } },
       { id: "careful", label: "Review carefully", care: "reviewed" },
+      { id: "settings", label: "Open Settings", effect: { kind: "open", target: "settings" } },
+      {
+        id: "secret",
+        label: "Allow once",
+        effect: { kind: "host", op: "secrets-decision", arg: "pass-merge" },
+      },
       { id: "wait", label: "Not now" },
     ],
   },
@@ -71,6 +84,7 @@ const MERGE: Version[] = [
       },
       { id: "critique", label: "Critique the plan", critique: true },
       { id: "send", label: "Send the draft", sendDraft: "draft-1" },
+      { id: "browser", label: "Open browser", effect: { kind: "open", target: "browser" } },
       { id: "wait", label: "Not now" },
     ],
   },
@@ -118,6 +132,25 @@ const PRESSABLE: Record<string, readonly string[]> = {
   "offer-check-1": [],
   "offer-check-2": [],
 };
+
+/**
+ * The buttons a voice press only arms until the call confirms the captain's
+ * yes: every held button of each version above that is not click-only.
+ */
+const ARMABLE: Record<string, readonly string[]> = {
+  "offer-release-1": ["allow"],
+  "offer-release-2": ["later"],
+  "offer-merge-1": ["merge", "careful", "secret", "app-decline"],
+  "offer-merge-2": ["anyway", "critique", "send", "browser", "app-decline"],
+  "offer-check-1": ["approve-check", "keep-held", "app-decline"],
+  "offer-check-2": ["approve-check", "wait", "app-decline"],
+};
+
+/**
+ * The held buttons a phone's tap leaves to the computer, so its call's voice
+ * never presses them: the task's browser hand-off and the Secrets decision.
+ */
+const ON_THE_COMPUTER: readonly string[] = ["browser", "secret"];
 
 /** The release card's task keeps a marked yes on Allow; the merge card's task waits on a step only the captain can do; the check card's on a validation request. */
 const DELIVERIES: Record<CardId, TaskRecord["delivery"]> = {
@@ -175,7 +208,7 @@ const EMPTY_DRAFT = (cardId: string): CardDraft => ({
 });
 
 describe("formal verification: a voice press runs only on the card in front at its version", () => {
-  it("presses exactly when the card is in front, at the version read, on a shown button not held for the click", () => {
+  it("presses exactly when the card is in front, at the version read, on a shown button not held for the click or held and confirmed", () => {
     const fronts = [undefined, "card-release", "card-merge", "card-check"] as const;
     const named = [
       ...[...RELEASE, ...MERGE, ...CHECK].map(
@@ -192,66 +225,97 @@ describe("formal verification: a voice press runs only on the card in front at i
     ];
     let cases = 0;
     let presses = 0;
+    let arms = 0;
     for (const front of fronts)
       for (const releaseAt of [0, 1])
         for (const mergeAt of [0, 1])
           for (const checkAt of [0, 1])
             for (const version of named)
-              for (const button of buttons) {
-                cases += 1;
-                const shown: Record<CardId, Card> = {
-                  "card-release": cardAt(
-                    "card-release",
-                    VERSIONS["card-release"][releaseAt] as Version,
-                  ),
-                  "card-merge": cardAt("card-merge", VERSIONS["card-merge"][mergeAt] as Version),
-                  "card-check": cardAt("card-check", VERSIONS["card-check"][checkAt] as Version),
-                };
-                const pressed: { cardId: string; actionId: string; offerId?: string }[] = [];
-                const host: VoiceCardHost = {
-                  card: (id) => shown[id as CardId],
-                  draft: EMPTY_DRAFT,
-                  changeDraft: () => ({ refused: "closed" }),
-                  holds: (card) => cardClickHolds(DELIVERIES[card.id as CardId], card),
-                  press: (cardId, actionId, _answers, submission) => {
-                    pressed.push({
-                      cardId,
-                      actionId,
-                      ...(submission.offerId ? { offerId: submission.offerId } : {}),
-                    });
-                    return {};
-                  },
-                  pressNote: (cardId, _answers, submission) => {
-                    pressed.push({
-                      cardId,
-                      actionId: "note-done",
-                      ...(submission.offerId ? { offerId: submission.offerId } : {}),
-                    });
-                    return {};
-                  },
-                  reply: () => ({}),
-                };
-                const result = voiceCardAct(host, front, "card.press", { button, version });
-                const card = front ? shown[front] : undefined;
-                const expected =
-                  card !== undefined &&
-                  version === `${card.offerId}/${card.lifecycleId}` &&
-                  (PRESSABLE[card.offerId ?? ""] ?? []).includes(button);
-                const where = `front ${front} release v${releaseAt + 1} merge v${mergeAt + 1} check v${checkAt + 1} version "${version}" button "${button}"`;
-                if (expected) {
-                  presses += 1;
-                  expect(pressed, where).toEqual([
-                    { cardId: front, actionId: button, offerId: card?.offerId },
-                  ]);
-                  expect("pressed" in result, where).toBe(true);
-                } else {
-                  expect(pressed, where).toEqual([]);
-                  expect("refused" in result, where).toBe(true);
-                }
-              }
+              for (const button of buttons)
+                for (const confirmed of [false, true])
+                  for (const fromPhone of [false, true]) {
+                    cases += 1;
+                    const shown: Record<CardId, Card> = {
+                      "card-release": cardAt(
+                        "card-release",
+                        VERSIONS["card-release"][releaseAt] as Version,
+                      ),
+                      "card-merge": cardAt(
+                        "card-merge",
+                        VERSIONS["card-merge"][mergeAt] as Version,
+                      ),
+                      "card-check": cardAt(
+                        "card-check",
+                        VERSIONS["card-check"][checkAt] as Version,
+                      ),
+                    };
+                    const pressed: { cardId: string; actionId: string; offerId?: string }[] = [];
+                    const host: VoiceCardHost = {
+                      card: (id) => shown[id as CardId],
+                      draft: EMPTY_DRAFT,
+                      changeDraft: () => ({ refused: "closed" }),
+                      holds: (card) => cardClickHolds(DELIVERIES[card.id as CardId], card),
+                      press: (cardId, actionId, _answers, submission) => {
+                        pressed.push({
+                          cardId,
+                          actionId,
+                          ...(submission.offerId ? { offerId: submission.offerId } : {}),
+                        });
+                        return {};
+                      },
+                      pressNote: (cardId, _answers, submission) => {
+                        pressed.push({
+                          cardId,
+                          actionId: "note-done",
+                          ...(submission.offerId ? { offerId: submission.offerId } : {}),
+                        });
+                        return {};
+                      },
+                      reply: () => ({}),
+                    };
+                    const result = voiceCardAct(
+                      host,
+                      front,
+                      "card.press",
+                      { button, version },
+                      confirmed,
+                      fromPhone,
+                    );
+                    const card = front ? shown[front] : undefined;
+                    const reached =
+                      card !== undefined && version === `${card.offerId}/${card.lifecycleId}`;
+                    const plain =
+                      reached && (PRESSABLE[card?.offerId ?? ""] ?? []).includes(button);
+                    const held =
+                      reached &&
+                      (ARMABLE[card?.offerId ?? ""] ?? []).includes(button) &&
+                      !(fromPhone && ON_THE_COMPUTER.includes(button));
+                    const expected = plain || (held && confirmed);
+                    const where = `front ${front} release v${releaseAt + 1} merge v${mergeAt + 1} check v${checkAt + 1} version "${version}" button "${button}" confirmed ${confirmed} phone ${fromPhone}`;
+                    if (expected) {
+                      presses += 1;
+                      expect(pressed, where).toEqual([
+                        { cardId: front, actionId: button, offerId: card?.offerId },
+                      ]);
+                      expect("pressed" in result, where).toBe(true);
+                    } else if (held) {
+                      arms += 1;
+                      expect(pressed, where).toEqual([]);
+                      expect(result, where).toEqual({
+                        armed: {
+                          button,
+                          label: card?.actions.find((action) => action.id === button)?.label,
+                        },
+                      });
+                    } else {
+                      expect(pressed, where).toEqual([]);
+                      expect("refused" in result, where).toBe(true);
+                    }
+                  }
     // Every case of the bound ran, and both outcomes were reached.
-    expect(cases).toBe(4 * 2 * 2 * 2 * named.length * buttons.length);
+    expect(cases).toBe(4 * 2 * 2 * 2 * named.length * buttons.length * 2 * 2);
     expect(presses).toBeGreaterThan(0);
+    expect(arms).toBeGreaterThan(0);
     expect(presses).toBeLessThan(cases);
   });
 });

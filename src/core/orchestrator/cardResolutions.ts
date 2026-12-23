@@ -1,5 +1,6 @@
 import { type CardResolved, withdrawsAsk } from "@shared/cardLeave";
 import type { Card, CardAnswer, ChoiceCarriedRecord } from "@shared/cards";
+import { said } from "@shared/i18n/said";
 import type { CardResolution, DuplicateResult, ResolutionHead } from "../storage/cardStore";
 import type { CardEvidence } from "./cardEvidence";
 import type { CardServiceHost } from "./cardStackTypes";
@@ -150,7 +151,7 @@ export class CardResolutions {
     const row = tasks.capture.openCardTaskFor(card.id);
     if (!row || putOff) return closedAnswer;
     if (this.directionRetention?.(card.id, resolved, by, card.offerId)) {
-      tasks.placement.setGate(row.id, null, "the chosen direction is awaiting verified saving");
+      tasks.placement.setGate(row.id, null, said("recordStatusDirectionSaving"));
       return closedAnswer;
     }
     // A host card's row is the host's bookkeeping: its close is not news.
@@ -160,7 +161,7 @@ export class CardResolutions {
         status: "dropped",
         reason: "superseded",
         actor: by,
-        text: "withdrawn as obsolete",
+        said: said("recordClosedWithdrawn"),
         ...quiet,
       });
     } else {
@@ -169,7 +170,7 @@ export class CardResolutions {
         status: "done",
         reason: "answered",
         actor: by,
-        text: `chose "${label}"`,
+        said: said("recordClosedChose", { label }),
         ...quiet,
       });
     }

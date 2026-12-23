@@ -141,6 +141,10 @@ export const keyWords = (
     title: m.settingsPolicyUsageConnection,
     off: m.settingsPolicyUsageConnectionOff,
   },
+  disableSecretsWithoutAsking: {
+    title: m.settingsPolicySecretsWithoutAsking,
+    off: m.settingsPolicySecretsWithoutAskingOff,
+  },
   disablePersonalResources: { title: m.settingsPolicyPersonal, off: m.settingsPolicyPersonalOff },
   disableClaudePluginSkills: {
     title: m.settingsPolicyPluginSkills,
@@ -438,6 +442,18 @@ export function PolicySourceRows<T extends PolicyRules>({
             control={null}
           />
         ))}
+      {policy.sources
+        .filter((source) => source.state === "read" && source.heldUntil)
+        .map((source) => (
+          <SettingRow
+            key={`held-${source.location}`}
+            id="policy-held"
+            title={m.settingsPolicyHeld()}
+            description={heldWords(source).join(" ")}
+            detail={<Detail mono>{source.location}</Detail>}
+            control={null}
+          />
+        ))}
       {allSources(policy)
         .filter((source) => source.unknownKeys.length > 0)
         .map((source) => (
@@ -504,6 +520,20 @@ function unreadableWords(
   const since = source.unreadableSince ? Date.parse(source.unreadableSince) : Number.NaN;
   if (!Number.isNaN(since))
     words.push(m.settingsPolicyUnreadableSince({ when: formatDateTime(since) }));
+  return words;
+}
+
+/**
+ * Why a source on the computer still applies its last reading: its reads
+ * get no answer, since when, and until when that reading applies.
+ */
+function heldWords(source: Pick<PolicySource, "notAnsweringSince" | "heldUntil">): string[] {
+  const words = [m.settingsPolicyUnreadableNoAnswer()];
+  const since = source.notAnsweringSince ? Date.parse(source.notAnsweringSince) : Number.NaN;
+  if (!Number.isNaN(since)) words.push(m.settingsPolicyHeldSince({ when: formatDateTime(since) }));
+  const until = source.heldUntil ? Date.parse(source.heldUntil) : Number.NaN;
+  if (!Number.isNaN(until))
+    words.push(m.settingsPolicyHeldDescription({ when: formatDateTime(until) }));
   return words;
 }
 

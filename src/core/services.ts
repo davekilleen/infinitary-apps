@@ -9,7 +9,7 @@ import type { ComputerSignIns } from "@shared/signIns";
 import { startHomeAccountCards } from "./accounts/homeAccountCards";
 import { startHomeAccountUpkeep } from "./accounts/homeAccountUpkeep";
 import { initAttachmentsDir } from "./attachments";
-import { recoverAtBoot, tellFirstmateJobEnd } from "./bootRecovery";
+import { afterDueTimers, recoverAtBoot, tellFirstmateJobEnd } from "./bootRecovery";
 import { startHomeBrowsers } from "./browser/homeBrowsers";
 import { openTaskChannel } from "./browser/homeTaskBrowsers";
 import { openHomeCalls } from "./call/homeCalls";
@@ -36,7 +36,7 @@ import { homeCardFileReads } from "./files/cardFileReads";
 import { startHomeFiles } from "./files/homeFiles";
 import { startFirstLaunch } from "./firstLaunch";
 import { startHomeForges } from "./forge/homeForges";
-import { sealedSignInValues, secretsSignInValues } from "./forge/signInValues";
+import { startHomeSignIns } from "./forge/signInValues";
 import { startHomeFreezeRecorder } from "./freeze/homeRecorder";
 import { PassSteps, type StepRunner } from "./freeze/passSteps";
 import { startHomeAccounts } from "./homeAccountStartup";
@@ -134,7 +134,7 @@ import { startHomeCrewRecords } from "./tasks/homeCrewRecords";
 import { startHomeTaskFiles } from "./tasks/homeTaskFiles";
 import { startHomeTaskProtocol } from "./tasks/homeTaskProtocol";
 import { startHomeWorkPresentation } from "./tasks/homeWorkPresentation";
-import { keptRunningAt } from "./tasks/keptRunning";
+import { keptJobId, keptRunningAt } from "./tasks/keptRunning";
 import { leftoverProgramsAt } from "./tasks/leftoverPrograms";
 import { TaskService } from "./tasks/taskService";
 import { startTerminalSteps } from "./terminalStep/startTerminalSteps";
@@ -679,6 +679,7 @@ export async function createServices(
     repos,
     forgeFor,
     accountForge: forges.accountForge,
+    accountOfSignIn: (key) => forges.signIns.userOf(key),
     directions: knowledge.directions,
     placed,
     paths,
@@ -763,6 +764,7 @@ export async function createServices(
     host,
     paths,
     db,
+    settings,
     store: personalStore,
     repos,
     knowledge,
@@ -858,9 +860,21 @@ export async function createServices(
       decisions,
       knowledge,
     });
+  // The jobs the captain asked to keep, run where each runs (docs/leftover-programs.md, "Kept running").
+  const keptRunning = keptRunningAt(placed.keptJobs, workDevices, devices, homeName);
   // What a closed task left running on this Mac stops at its close, before
-  // its working copy and temporary folder go (docs/leftover-programs.md).
-  const leftoverPrograms = leftoverProgramsAt(paths.crewmatesDir, placed.keptJobs, tasks);
+  // its working copy and temporary folder go (docs/leftover-programs.md);
+  // a job it left running on a computer it moved off is removed there when
+  // its close removes keeps.
+  const leftoverPrograms = leftoverProgramsAt(
+    paths.crewmatesDir,
+    placed.keptJobs,
+    tasks,
+    (job, say) => keptRunning.remove(keptJobId(job), { say }),
+  );
+  // Jobs a closed task left running on a computer it moved off, which a
+  // quit kept its close from deciding, are decided once now.
+  void leftoverPrograms.decideLeftKept();
   const leftBehind = leftoverPrograms.leftBehind(() => loadLine.snapshot().runs);
   // Where the captain's input comes from, for a crewmate's card that needs
   // them at a named computer (docs/devices.md, "Where the captain is").
@@ -1047,6 +1061,7 @@ export async function createServices(
     workDevices,
     devices,
     broadcastEvent,
+    alwaysOff: () => policy.current().effective.disableSecretsWithoutAsking === true,
   });
   integrationSecrets = secrets;
   for (const broker of integrationBrokers.splice(0)) secrets.registerBroker(broker);
@@ -1056,16 +1071,12 @@ export async function createServices(
   void moveIntegrationKeys();
   void moveDecisionKeys();
   // Each sign-in where projects live keeps its token in Secrets from now on,
-  // and one an earlier version kept in its own file moves in now; with no
-  // native store there is no Secrets, and each file keeps its own token
+  // and one an earlier version kept in its own file moves in at an unpaused
+  // start (`startHomeSignIns` says why a paused one waits); with no native
+  // store there is no Secrets, and each file keeps its own token
   // (docs/forge.md, "Where a sign-in is kept").
-  if (host.secrets) {
-    const lock = host.secrets.standbyLock;
-    forgeSignIns.keepValuesIn(
-      secretsSignInValues(integrationKeys, lock ? sealedSignInValues(lock) : undefined),
-    );
-    void forgeSignIns.move();
-  }
+  if (host.secrets)
+    startHomeSignIns(forgeSignIns, integrationKeys, host.secrets.standbyLock, !!options.paused);
   taskFacts.workPosture = (record) => supervisor.postures.workPosture(record);
   taskFacts.waitFacts = (record) => supervisor.postures.workWaitFacts(record);
   const presentation = startHomeWorkPresentation({
@@ -1141,7 +1152,7 @@ export async function createServices(
   // The quiet-crewmate watchdog (P4): a stalled turn surfaces instead of
   // spinning forever; escalation only, never an automatic interrupt.
   supervisor.watch.startWatchdog(ticker, restClock.every);
-  servePlacedToCrew({ placed, supervisor, workDevices, ticker });
+  servePlacedToCrew({ placed, supervisor, workDevices, ticker, leftovers: leftoverPrograms });
   // Your devices, Remove and Update, and each computer's setup and update
   // cards (docs/devices.md), now that the supervisor holds the stack.
   // Staying awake while the crew works (docs/helper.md, "Staying awake while it works").
@@ -1452,15 +1463,16 @@ export async function createServices(
       : supervisor.watch.deliverJobEnd(end);
   // Boot recovery (bootRecovery.ts): safe mode, unfinished steer copies, each job end the last
   // run left, then the cut-off, inbox and idle sweeps; supervision-lane wakes go to the first mate.
-  if (!options.paused)
-    recoverAtBoot({
-      enteredSafeMode,
-      jobs: jobEnds,
-      supervisor,
-      inbox,
-      now: ticker.now,
-      broadcastEvent,
-    });
+  const recovered = options.paused
+    ? undefined
+    : recoverAtBoot({
+        enteredSafeMode,
+        jobs: jobEnds,
+        supervisor,
+        inbox,
+        now: ticker.now,
+        broadcastEvent,
+      });
   const { claudeCards, syncClaudeCards, syncSignInAgain } = startHomeAccountCards({
     deviceSignIns,
     computerPort,
@@ -1568,16 +1580,25 @@ export async function createServices(
     supervisor,
     eventSeam,
   });
-  if (!options.paused) {
-    quota.start();
-    // The daily read of each phone's box of letters (docs/phone-push.md, "Letters").
-    notifier.start();
-  }
+  // The daily read of each phone's box of letters (docs/phone-push.md, "Letters").
+  if (!options.paused) notifier.start();
   const updateChecker = startHomeUpdateChecker({
     host,
     supervisor,
     policy,
   });
+  // Boot recovery's idle sweep runs on a turn of its own, after the rest of
+  // the start above, and the quota's first reading on the turn after it: the
+  // gate sweep and cards a reading moves made the first of those stretches
+  // too long on a slow processor (INF-15995). The services return, and the
+  // window opens, once both have run, and the start's held presentation pass
+  // and board push wait from then.
+  await recovered;
+  if (!options.paused) {
+    await afterDueTimers();
+    quota.start();
+  }
+  presentation.startEnded();
   startTimings.mark("firstmate-wiring");
   startTimings.finish();
   return {
@@ -1592,6 +1613,8 @@ export async function createServices(
     vault,
     setKeepGoingOnCredits: (...args) => setKeepGoingOnCredits(...args),
     setBudget: (accountId, budget) => homeQuota.setBudget(accountId, budget),
+    moveBeforeDisconnect: (key) =>
+      claudeCards.disconnect(key, (id) => supervisor.moves.noteDisconnect(id)),
     claudeSignInEnded: claudeCards.signInEnded,
     ...lateSavedResetCalls(() => savedResets),
     codexSignedIn: (accountId) => vault.codexSignedIn(accountId),
@@ -1710,7 +1733,7 @@ export async function createServices(
     automaticPlacement,
     computerDirections,
     placed,
-    keptRunning: keptRunningAt(placed.keptJobs, workDevices, devices, homeName),
+    keptRunning,
     leftovers: leftoverPrograms,
     deviceSignIns,
     webSearchKeys,
@@ -1720,6 +1743,7 @@ export async function createServices(
     forgeChanges: forges.changes,
     forgeProjects: forges.projects,
     forgeProjectsListed: forges.projectsListed,
+    forgeAccountToAdd: forges.accountToAdd,
     broadcastEvent,
     activityRun: eventSeam.activityRun,
     quota,

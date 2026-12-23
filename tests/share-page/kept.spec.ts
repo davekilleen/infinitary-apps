@@ -1,5 +1,5 @@
 import { expect, type Frame, test } from "@playwright/test";
-import { envelope, notes, open, option, phone, share } from "./helpers";
+import { body, card, envelope, open, option, share } from "./helpers";
 
 /**
  * Two rules from the plan on INF-14427 and the captain's "sealed: all" answer, checked across every kind of message
@@ -67,27 +67,27 @@ test("the link's key leaves only in a Report, and typed words never reach the ca
   const frame = await open(page, shared.url);
 
   // A note with a name, a reply to it, and the reply deleted.
-  const rail = await notes(page);
+  const sharedCard = card(page);
   await page.getByPlaceholder("Your name (optional)").fill(NAME);
   const box = page.getByPlaceholder("Your note. Everyone with the link sees it.");
   await box.fill(NOTE);
   await page.getByRole("button", { name: "Post" }).click();
-  const note = rail.locator(".note").first();
+  const note = sharedCard.locator(".note").first();
   await expect(note).toContainText(NOTE);
   await note.getByRole("button", { name: "Reply" }).click();
   await box.fill(REPLY);
   await page.getByRole("button", { name: "Post" }).click();
-  const reply = rail.locator(".note.reply");
+  const reply = sharedCard.locator(".note.reply");
   await expect(reply).toContainText(REPLY);
   await reply.getByRole("button", { name: "Delete" }).click();
   await expect(reply).toHaveCount(0);
-  if (phone(page)) await page.keyboard.press("Escape");
+  await body(page);
 
   // A vote on an option, one on the card's button, and the first taken back.
   await (await option(frame, "pace", "monthly")).click();
   await expect(frame.locator("[data-inf-vote-mine]")).toHaveCount(1);
   await page.getByRole("button", { name: "Approve and build" }).click();
-  await expect(page.locator(".card-foot .under")).toContainText(`Counted as ${NAME}.`);
+  await expect(page.locator(".under")).toContainText(`Counted as ${NAME}.`);
   await frame
     .locator('[data-inf-vote-act][data-inf-vote-name="pace"]', { hasText: "Take it back" })
     .click();

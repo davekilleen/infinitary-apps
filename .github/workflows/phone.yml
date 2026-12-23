@@ -47,9 +47,11 @@ name: phone
 # INF-7175: a dealt job holds only some parts, so the `part-times` job joins the times each dealt job kept into the one
 # part-times.json a check of every part kept before it was dealt, the phone release's among them, and INF-7181 their
 # work into its part-work.json.
-# Only an affected request of the whole change on every device takes this title, so a later request finds it as a pass;
-# every other run keeps the workflow's name, and a call keeps its caller's.
-run-name: ${{ github.event_name == 'workflow_dispatch' && inputs.affected && inputs.parts == '' && inputs.device == '' && !inputs.waits && !inputs.tools && inputs.evidence_run == '' && 'phone · affected request' || 'phone' }}
+# Only an affected request of the whole change on every device takes the affected title, so a later request finds it as
+# a pass; any other request of no named parts, wait clocks, tools or evidence takes the whole-request title, so a
+# tmp/ branch's guard finds both as whole requests (scripts/phone-repeat-request.ts). Every other run keeps the
+# workflow's name, and a call keeps its caller's.
+run-name: ${{ github.event_name == 'workflow_dispatch' && inputs.parts == '' && !inputs.waits && !inputs.tools && inputs.evidence_run == '' && (inputs.affected && inputs.device == '' && 'phone · affected request' || 'phone · whole request') || 'phone' }}
 on:
   workflow_call:
     inputs:
@@ -265,6 +267,17 @@ jobs:
         if: github.event_name == 'workflow_dispatch' && !inputs.source_commit && !inputs.waits && !inputs.tools && inputs.evidence_run == ''
         with:
           node-version: 24
+      # Fix 4 of the Dec 22 daily velocity review: on a tmp/ branch, a request of no named parts is refused while the
+      # branch's newest such request failed, before a phone Mac is taken (docs/testing.md, "A retry after a failed phone
+      # request").
+      - id: repeat-guard
+        name: Refuse a repeat whole request after a failure
+        if: github.event_name == 'workflow_dispatch' && !inputs.source_commit && !inputs.waits && !inputs.tools && inputs.evidence_run == '' && inputs.parts == '' && startsWith(github.ref, 'refs/heads/tmp/')
+        env:
+          CHECK: phone
+          BRANCH: ${{ github.ref_name }}
+          RUNS_TOKEN: ${{ github.token }}
+        run: node scripts/phone-repeat-request.ts
       # Fix 4 of the daily velocity review: an affected request of the whole change on a branch that names no last pass
       # takes the branch's newest passing one; an unread record finds none, so the whole change is compared.
       - id: last-pass

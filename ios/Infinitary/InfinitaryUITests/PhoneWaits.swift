@@ -103,8 +103,9 @@ struct PhoneSteadyTarget {
 /// from the first read, while the screen inside it changed for half a second, and the tap that fell in that half second
 /// never focused the field. So the target holds still once its frame and the screen's pixels inside it read the same
 /// twice in a row, or its frame holds still while the screen's picture alternates (`PhoneSteadyTarget`, INF-4886).
-@MainActor func waitForSteadyTarget(_ element: XCUIElement, timeout: TimeInterval = 10) {
-    _ = waitForTarget(element, timeout: timeout) { _ in true }
+/// Returns the reading it settled on, or its last reading when it failed.
+@discardableResult @MainActor func waitForSteadyTarget(_ element: XCUIElement, timeout: TimeInterval = 10) -> PhoneTargetReading? {
+    waitForTarget(element, timeout: timeout) { _ in true }
 }
 
 /// INF-1477 / INF-1541 piece 1: XCTest no longer waits out a view's entrance either, and a control that has just appeared

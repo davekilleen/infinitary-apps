@@ -8,6 +8,7 @@
     "many": "{count} zadań w projekcie {project} jest teraz budowanych lokalnie, bez pull requesta.",
     "other": "{count} zadania w projekcie {project} jest teraz budowane lokalnie, bez pull requesta."
   },
+  "projectsForgeAccountUpdate": "Komputer {name} wymaga aktualizacji, zanim będzie mógł pracować nad projektem, który używa jednego z kilku kont na swoim hostingu kodu.",
   "projectsHost": "hosting projektu",
   "projectsMoveAfterNew": "Własny projekt ({key})",
   "projectsMoveAfterRevive": "Znowu własny projekt ({key})",

@@ -1,7 +1,6 @@
 import { createHash } from "node:crypto";
 import { readFile, realpath, rm, stat } from "node:fs/promises";
 import { isAbsolute, join, relative } from "node:path";
-import { deflateRawSync } from "node:zlib";
 import { AFTER_MERGE_TITLE_PREFIX } from "@shared/afterMerge";
 import { CARD_PICTURE_TYPES, CARD_TYPEFACE_HOST } from "@shared/cardPictures";
 import type { StagedCardSection } from "@shared/cardSections";
@@ -18,6 +17,7 @@ import { APP_FRAME_SCHEME } from "@shared/csp";
 import { TASK_TITLE_MAX } from "@shared/taskTitle";
 import { parseWithZodRefusal } from "@shared/zodRefusal";
 import { presentationHtmlText } from "../forge";
+import { packStoryMap, type StoryMap } from "../forge/storyMap";
 import { git } from "../workspace/git";
 import { readCardBodyFile } from "./cardBodyFile";
 import { type CardFileRoot, keepStoryFiles } from "./cardFiles";
@@ -30,9 +30,9 @@ const MAP_REFUSED = "Story map refused";
 
 /**
  * A map view's data block, read from the file the author named and packed
- * as the map part reads a packed block (`docs/forge.md`, "A map view").
+ * for the story (`docs/forge.md`, "A map view").
  */
-async function packedMap(src: string, root: CardPictureRoot): Promise<string> {
+async function packedMap(src: string, root: CardPictureRoot): Promise<Required<StoryMap>> {
   const evidence = root.evidenceDir
     ? await realpath(root.evidenceDir).catch(() => undefined)
     : undefined;
@@ -42,7 +42,7 @@ async function packedMap(src: string, root: CardPictureRoot): Promise<string> {
     MAP_REFUSED,
   );
   const info = await stat(file);
-  // Map data deflates to about a tenth of its size, so a larger file would not fit the
+  // Map data packs to about a tenth of its size, so a larger file would not fit the
   // story's 60,000-character limit; reading it whole would only spend memory.
   if (!info.isFile() || info.size > 1024 * 1024)
     throw new Error(`${MAP_REFUSED}: ${src} must be a file of at most 1 MB.`);
@@ -63,7 +63,7 @@ async function packedMap(src: string, root: CardPictureRoot): Promise<string> {
     throw new Error(
       `${MAP_REFUSED}: ${src} needs a comparison in "compare" for the change view to draw.`,
     );
-  return deflateRawSync(Buffer.from(JSON.stringify(data))).toString("base64");
+  return packStoryMap(JSON.stringify(data));
 }
 
 const PART_REFUSED = "Story part refused";
@@ -273,7 +273,7 @@ export async function stageChangePresentation(
         caption: view.caption,
         kind: view.kind,
         ...(view.layout ? { layout: view.layout } : {}),
-        ...(view.map === undefined ? {} : { map: await packedMap(view.map, root) }),
+        ...(view.map === undefined ? {} : await packedMap(view.map, root)),
         before,
         after,
       });

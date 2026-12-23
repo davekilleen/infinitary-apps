@@ -142,8 +142,11 @@ export function createActionTrail(
       settle(name, value, step, actor);
       return;
     }
-    // A change asked of another computer's window names that computer.
-    const computer = actor.window?.name;
+    const computer =
+      actor.window?.name ??
+      (name === "card-view"
+        ? (services.devices.names.own() ?? services.ownComputerName)
+        : undefined);
     const text = `${ACTIONS[name].done(value)}${computer ? ` on ${computer}` : ""}`;
     const said = ACTIONS[name].doneSaid?.(value, {
       who: byWho(actor.kind, actor.kind === "captain" ? actor.panel : undefined),

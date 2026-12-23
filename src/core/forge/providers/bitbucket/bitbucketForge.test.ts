@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { ForgeBaseMoved, type ForgeChange, ForgeError, ForgeMergeUnconfirmed } from "../../forge";
+import { ForgeBaseMoved, type ForgeChange, ForgeError } from "../../forge";
 import { BitbucketForge } from "./bitbucketForge";
 
 // The task's intent (INF-5193, the captain's "adding bitbucket as another
@@ -376,8 +376,7 @@ describe("a Bitbucket Cloud pull request", () => {
       ...commits(HEAD, MERGED),
     });
     const outcome = await forge.putIn(change, HEAD, "squash").catch((error: unknown) => error);
-    expect(outcome).toBeInstanceOf(ForgeError);
-    expect(outcome).toMatchObject({ failure: "transient" });
+    expect(outcome).toMatchObject({ unconfirmed: { message: expect.any(String) } });
     expect(sent.filter((request) => request.method === "POST")).toHaveLength(1);
   });
 
@@ -434,9 +433,9 @@ describe("a Bitbucket Cloud pull request", () => {
       [`GET ${REPO}/pullrequests/7`]: () => Response.json(pullRequest({})),
       ...commits(HEAD),
     });
-    const outcome = await forge.putIn(change, HEAD, "squash").catch((error: unknown) => error);
-    expect(outcome).toBeInstanceOf(ForgeMergeUnconfirmed);
-    expect((outcome as ForgeMergeUnconfirmed).mergeTask).toBe(kept);
+    const outcome = await forge.putIn(change, HEAD, "squash");
+    expect(outcome).toMatchObject({ unconfirmed: { message: expect.any(String) } });
+    expect(outcome?.unconfirmed?.mergeTask).toBe(kept);
   });
 
   it("reads a kept task's 400 as a refusal, a pending one as not, and asks nothing for another pull request's", async () => {
@@ -502,7 +501,9 @@ describe("a Bitbucket Cloud pull request", () => {
         Response.json(pullRequest({ id: 8, state: "DECLINED" })),
       ...commits(HEAD, MERGED),
     });
-    await expect(forge.putIn(change, HEAD, "squash")).rejects.toBeInstanceOf(ForgeMergeUnconfirmed);
+    await expect(forge.putIn(change, HEAD, "squash")).resolves.toMatchObject({
+      unconfirmed: { message: expect.any(String) },
+    });
     expect(sent.filter((request) => request.method === "POST")).toHaveLength(1);
     await expect(forge.pull(7)).rejects.toBeInstanceOf(ForgeError);
   });
@@ -652,22 +653,24 @@ describe("a Bitbucket Cloud batch merge", () => {
         Response.json({ task_status: "PENDING" }),
       ...commits(HEAD),
     });
-    const outcome = await forge.putIn(change, HEAD, "squash").catch((error: unknown) => error);
-    expect(outcome).toBeInstanceOf(ForgeMergeUnconfirmed);
-    expect((outcome as ForgeMergeUnconfirmed).mergeTask).toBe("7/merge-1");
+    const outcome = await forge.putIn(change, HEAD, "squash");
+    expect(outcome).toMatchObject({ unconfirmed: { message: expect.any(String) } });
+    expect(outcome?.unconfirmed?.mergeTask).toBe("7/merge-1");
   });
 
-  it.each([
-    [503, ForgeMergeUnconfirmed],
-    [555, ForgeMergeUnconfirmed],
-  ])("leaves a %i after the merge left unknown, never a failure", async (status, kind) => {
-    const { forge, sent } = standIn({
-      [BRANCH_READ]: () => Response.json({ target: { hash: HEAD } }),
-      [`POST ${REPO}/pullrequests/7/merge`]: () => Response.json({ type: "error" }, { status }),
-    });
-    await expect(forge.putIn(change, HEAD, "merge")).rejects.toBeInstanceOf(kind);
-    expect(sent.filter((request) => request.method === "POST")).toHaveLength(1);
-  });
+  it.each([503, 555])(
+    "leaves a %i after the merge left unknown, never a failure",
+    async (status) => {
+      const { forge, sent } = standIn({
+        [BRANCH_READ]: () => Response.json({ target: { hash: HEAD } }),
+        [`POST ${REPO}/pullrequests/7/merge`]: () => Response.json({ type: "error" }, { status }),
+      });
+      await expect(forge.putIn(change, HEAD, "merge")).resolves.toMatchObject({
+        unconfirmed: { message: expect.any(String) },
+      });
+      expect(sent.filter((request) => request.method === "POST")).toHaveLength(1);
+    },
+  );
 
   it("takes Bitbucket's 400 as its refusal of the merge", async () => {
     const { forge } = standIn({

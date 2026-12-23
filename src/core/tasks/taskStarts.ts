@@ -1,5 +1,5 @@
 import type { DropTaskReview } from "@shared/cards";
-import { type Said, said, saidLine } from "@shared/i18n/said";
+import { englishOf, type Said, said, saidLine } from "@shared/i18n/said";
 import type { TASK_CARD_VIA } from "@shared/provenance";
 import type { Reasoning } from "@shared/reasoning";
 import {
@@ -8,7 +8,6 @@ import {
   dropIneligibleRefusal,
   dropMissingRefusal,
   dropReviewKeys,
-  NO_LONGER_WANTED,
   sameDropReview,
 } from "@shared/recordDrop";
 import type { WorkShape } from "@shared/routingPolicy";
@@ -30,7 +29,7 @@ import {
   UNQUEUED_ACTIVITY,
 } from "@shared/taskQueue";
 import { type CrewStop, crewStopSchema, isUnstartedWork } from "@shared/tasks";
-import type { TaskEventActor } from "../storage/taskEventStore";
+import { START_GO_REF, type TaskEventActor } from "../storage/taskEventStore";
 import type { TaskGate, TaskRecord } from "../storage/taskRecords";
 import {
   noticeWithoutRoom,
@@ -52,13 +51,9 @@ export const REQUESTED_GO_LINES = {
   captain: saidLine(said("recordGoCaptain")),
   firstmate: saidLine(said("recordGoFirstmate")),
 } as const;
-/**
- * The ref every go carries, so one indexed read finds it: the captain's
- * queue's line, a requested start's line when it ended short of its claim,
- * the start as is, and a claim's starting line, since a claim follows only
- * a go.
- */
-const START_GO_REF = "start-go";
+
+const PROGRAM_STARTED_SAID = said("recordStatusProgramStarted");
+const STARTING_SAID = said("recordStatusStarting");
 
 /** The record's status line when a start whose outcome is unknown goes back to the queue. */
 export const UNCONFIRMED_START_RETURNED = "returned to the queue - the start was not confirmed";
@@ -228,7 +223,10 @@ export class TaskStarts {
         status: "dropped",
         reason: "cancelled",
         actor: input.actor,
-        text: `dropped - ${input.reason ?? NO_LONGER_WANTED}`,
+        said:
+          input.reason !== undefined
+            ? said("recordClosedDroppedWhy", { why: input.reason })
+            : said("recordClosedNoLongerWanted"),
         data: {
           [DROP_BEFORE_START]: true,
           ...(input.via ? { via: input.via } : {}),
@@ -692,11 +690,12 @@ export class TaskStarts {
 
   /** Whether a go for the task's first start is on its timeline (`recordGo`). */
   hadGo(id: string): boolean {
-    const events = this.writer.events;
-    return (
-      events.latestAtForRef(id, "note", START_GO_REF) !== undefined ||
-      events.latestAtForRef(id, "status", START_GO_REF) !== undefined
-    );
+    return this.goAt(id) !== undefined;
+  }
+
+  /** When the go for the task's first start was written (`recordGo`), if one was. */
+  goAt(id: string): number | undefined {
+    return this.writer.startGoAt(id);
   }
 
   /** The attempt is claimed, refused, or no longer the thing the board should preview. */
@@ -736,8 +735,8 @@ export class TaskStarts {
         at,
         actor: "host",
         kind: "status",
-        text: "program started",
-        data: { programStarted: true, journal: true },
+        text: englishOf(PROGRAM_STARTED_SAID),
+        data: { programStarted: true, journal: true, said: PROGRAM_STARTED_SAID },
       });
     });
     run();
@@ -789,6 +788,16 @@ export class TaskStarts {
             : outcome.kind === "lost" || outcome.kind === "behind"
               ? { gate: null, startNotice: null, startPolicy: "when-ready" as const }
               : {};
+      const backlog = outcome.kind === "failed" || (outcome.kind === "retry" && outcome.backlog);
+      // A start that prepared nothing lets Automatic's choice go with it, so
+      // the task reads as never started: its Runs on can change and the next
+      // start chooses afresh. Once preparation began, that computer may hold
+      // work for this order, so the order stays for the start that tries again.
+      const freesPlacement =
+        backlog &&
+        !!record.placement &&
+        !record.placement.preparationStarted &&
+        !record.sessionFile;
       const keepsWorkspace =
         outcome.kind === "retry" ||
         outcome.kind === "behind" ||
@@ -803,9 +812,8 @@ export class TaskStarts {
           ? {}
           : { repoDir: "", worktreeDir: "", branch: "", workspaceState: "none" as const }),
         ...unclaimed,
-        ...(outcome.kind === "failed" || (outcome.kind === "retry" && outcome.backlog)
-          ? { startPolicy: "on-request" as const }
-          : {}),
+        ...(backlog ? { startPolicy: "on-request" as const } : {}),
+        ...(freesPlacement ? { placement: null, deviceId: null } : {}),
         updatedAt: at,
       });
       this.writer.addEvent({
@@ -934,9 +942,9 @@ export class TaskStarts {
         at,
         actor: from ? "captain" : "host",
         kind: "status",
-        text: "starting",
+        text: englishOf(STARTING_SAID),
         ref: START_GO_REF,
-        ...(from ? { data: { via: from, ...(panel ? { panel } : {}) } } : {}),
+        data: { said: STARTING_SAID, ...(from ? { via: from, ...(panel ? { panel } : {}) } : {}) },
       });
       return true;
     });

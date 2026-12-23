@@ -53,8 +53,9 @@ export function LiveVoiceGroup() {
   const [picking, setPicking] = useState(false);
   const [checking, setChecking] = useState<LiveVoiceModel | null>(null);
   /**
-   * The model the newest test call tried. A failed test call keeps the earlier
-   * pick, so the line names this model, never the pick.
+   * The model this window's newest test call tried, for a home from before
+   * the view named it (`tried`). A failed test call keeps the earlier pick,
+   * so the line names the tried model, never the pick.
    */
   const [checked, setChecked] = useState<LiveVoiceModel | null>(null);
   const [dialog, setDialog] = useState<Dialog | null>(null);
@@ -160,11 +161,17 @@ export function LiveVoiceGroup() {
     setKeyDraft("");
     setDialog(null);
   };
+  // The home keeps the tried model with the check, so Settings opened again still names it.
+  const tried = view.tried ?? checked;
+  const triedName =
+    tried &&
+    (view.models.find((row) => row.source === tried.source && row.model === tried.model)?.name ??
+      tried.model);
   const checkLine =
     checking !== null
       ? m.settingsLiveVoiceChecking({ model: checking.name })
-      : view.check && checked
-        ? liveVoiceCheckLine(view.check, checked)
+      : view.check && triedName
+        ? liveVoiceCheckLine(view.check, { name: triedName })
         : undefined;
 
   return (

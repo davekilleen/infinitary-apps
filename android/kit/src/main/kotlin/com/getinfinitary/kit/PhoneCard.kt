@@ -27,7 +27,8 @@ class PhoneCard private constructor(val value: JsonObject) {
      * A button's label in the app's language when the body carries the fact it was saved from, as the Mac's
      * `wordedCardText` and the iPhone's `label(of:)`; null for a button that has none.
      */
-    fun label(action: JsonElement): String? = action["label"].text?.let { PhoneWords.cardText(it, body) }
+    fun label(action: JsonElement): String? = if (action["confirmDiscard"].flag) PhoneMessages.`cardMergeDiscard`()
+        else action["label"].text?.let { PhoneWords.cardText(it, body) }
 
     /**
      * A live note's one button, Done or Got it, in the app's language from the fact the computer sent beside its label, as

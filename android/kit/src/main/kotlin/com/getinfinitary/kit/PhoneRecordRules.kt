@@ -462,7 +462,9 @@ object PhoneRecord {
         }
         val word = task.closedReason?.let { closeWords[it] ?: it }
             ?: if (task.status == "done") PhoneMessages.phoneRecordClosedDone() else PhoneMessages.phoneRecordClosedDropped()
-        return ClosedLine(ClosedLine.Lead.closed(word, note?.takeIf { it.isNotEmpty() }), at, null)
+        val saved = if (task.closedReason == "discarded" && bar(task)?.next == Next.startAgain) PhoneMessages.recordRestoreDiscarded() else null
+        val details = listOfNotNull(note?.takeIf { it.isNotEmpty() }, saved).joinToString(" ")
+        return ClosedLine(ClosedLine.Lead.closed(word, details.takeIf { it.isNotEmpty() }), at, null)
     }
 
     /** The captain's messages on the task besides the words that started it. */

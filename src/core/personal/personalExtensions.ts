@@ -646,6 +646,26 @@ export class PersonalExtensions {
     return this.reads.ask(this.loaded.get(extensionId));
   }
 
+  /**
+   * The captain's first press in a panel's page (`inf:plugins:pressed`):
+   * kept, so its pages may start sound from their next load on
+   * (`PanelPresses`). False for a panel not served now, a draft, which no
+   * window sends, or one pressed in before.
+   */
+  notePressed(extensionId: string): boolean {
+    const entry = this.loaded.get(extensionId);
+    if (!entry || !this.options.presses?.note(panelKey(entry))) return false;
+    this.push();
+    return true;
+  }
+
+  /** The panel left (`removePanel`): its next page waits for a press again. */
+  forgetPressed(source: PluginSource, extensionId: string): void {
+    this.options.presses?.forget(
+      (key) => key === panelKey({ source, id: extensionId, runbook: null, slice: extensionId }),
+    );
+  }
+
   private async answerIntegrations(
     entry: Loaded,
     request: PanelIntegrationsRequest,
@@ -811,6 +831,17 @@ export class PersonalExtensions {
     for (const slice of this.options.store.slices())
       if (which(slice)) this.options.store.clearExtension(slice);
     await this.options.keptFiles?.clearWhere(which);
+    this.forgetSlicePresses(which);
+  }
+
+  /**
+   * Forgets the captain's press in every panel whose slice `which` names,
+   * as a project or an added runbook takes its panels away: a panel that
+   * comes back under the same slice waits for a press of its own.
+   */
+  forgetSlicePresses(which: (slice: string) => boolean): void {
+    // A runbook's or a project's panel's key ends in its slice (`panelKey`).
+    this.options.presses?.forget((key) => which(key.slice(key.indexOf(":") + 1)));
   }
 
   /**
@@ -907,6 +938,7 @@ export class PersonalExtensions {
   async purge(): Promise<void> {
     this.unloadAll();
     this.options.store.clear();
+    this.options.presses?.forget(() => true);
     await this.options.keptFiles?.purge();
     await rm(this.options.cacheRoot, { recursive: true, force: true });
     if (this.options.installed) {
@@ -1667,8 +1699,16 @@ export class PersonalExtensions {
     return lines.length > 0 ? { integrationAsks: lines } : {};
   }
 
+  /** A draft is never pressed: only a panel on its rail carries the captain's press. */
+  private pressed(entry: Loaded): Pick<PersonalExtensionView, "pressed"> {
+    return this.options.presses?.has(panelKey(entry)) ? { pressed: true } : {};
+  }
+
   private build(): PersonalSnapshot {
-    const extensions = [...this.loaded.values()].map((entry) => this.view(entry));
+    const extensions = [...this.loaded.values()].map((entry) => ({
+      ...this.view(entry),
+      ...this.pressed(entry),
+    }));
     return {
       extensions,
       ...(this.drafts.size > 0

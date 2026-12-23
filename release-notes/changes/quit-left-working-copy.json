@@ -1,0 +1,15 @@
+{
+  "entries": [
+    {
+      "id": "quit-left-working-copy",
+      "kind": "fix",
+      "area": "tasks",
+      "title": "A task starts again after the app quit while its working copy was being made",
+      "body": "If Infinitary quit just after it moved a warm working copy into place for a task, and before it switched that copy to the task's branch, the task's next start failed with \"exists but is not on\" its branch. The next start now switches the copy itself, keeping its installed dependencies. A copy holding edits, files of its own, its own commits or an unfinished git operation, such as a rebase, is still left as it was.",
+      "noPicture": "Nothing on screen changes; the fix is in how a task's start prepares its working copy.",
+      "provenance": {
+        "origin": "change"
+      }
+    }
+  ]
+}

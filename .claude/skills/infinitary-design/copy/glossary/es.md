@@ -21,15 +21,17 @@ A count in a message without a plural form sits after a colon ("nuevos: 3", "eli
 | administrative template (Windows) | plantilla administrativa | Windows' own Spanish word; the Group Policy editor's folder is «Plantillas administrativas». |
 | agent plugins | plugins de agente | Only the plugins turned on in the person's coding agent; a panel stays "panel". |
 | AI-powered agent (what Google's Gmail and Calendar servers serve) | agente con IA | "agentes de IA" for AI agents in general. |
-| Allow for this task (secrets approval button) | Permitir para esta tarea | Lets the same program use the secret again within one task. |
+| Allow for this task (secrets approval button) | Permitir para esta tarea | Lets any program in one task use the secret until the task closes. |
 | allowance reader (a command that reads an allowance Infinitary cannot) | lector de asignación | The row's menu item and its tag's short form follow it. |
 | allowance reading (one measurement of an allowance) | lectura | «Sin lectura», «ninguna lectura indica…». |
-| Always allow (secrets approval button) | Permitir siempre | Saves one exact run for any task. |
+| Always allow (secrets approval button) | Permitir siempre | Sets the secrets its run names to Always allowed. |
+| Always allowed (a secret's or an integration action's setting) | «Siempre permitida» | Quoted mid-sentence; the status line writes it bare. |
 | Appearance | Apariencia | |
 | approval mode (`allowedApprovalModes`) | modo de aprobación | One of the Crew actions modes an organization's policy allows. |
 | approval screen (a provider's, before its model is turned on) | pantalla de aprobación | |
 | Approves secret uses (switch) | Aprueba usos de secretos | The computer's Settings → Devices should show the same words. |
 | Ask first | Preguntar antes | a Crew actions mode |
+| Asks you (the other choice of that setting) | «Te pregunta» | |
 | audit event | evento de auditoría | Plural "eventos de auditoría". |
 | audit log (sent to an organization's collector) | registro de auditoría | |
 | Automatic review | Revisión automática | a Crew actions mode |
@@ -51,6 +53,7 @@ A count in a message without a plural form sits after a colon ("nuevos: 3", "eli
 | claim (a recorded relationship) | afirmación | "Afirmación registrada". |
 | clipboard | portapapeles | Where Copy value puts a secret's value. |
 | clone | clonar | "clonado", never "copiado". |
+| code host (where a project's repositories live, such as GitHub) | el sitio que aloja el código | Matches "el sitio que aloja el proyecto"; never "servidor" or "host". |
 | collector (an organization's OpenTelemetry collector) | recopilador | "el recopilador de OpenTelemetry"; the product's own name "OpenTelemetry Collector" stays as written. |
 | command search | búsqueda de comandos | |
 | commit | confirmación | GitHub's Spanish docs say "confirmación"; feminine. |
@@ -67,6 +70,7 @@ A count in a message without a plural form sits after a colon ("nuevos: 3", "eli
 | crew | tripulación | |
 | Crew actions | Acciones de la tripulación | Settings → General's setting |
 | crew section (a runbook's guidance for crewmates) | sección de la tripulación | Feminine. |
+| Crew use (a secret's label for Always allowed or Asks you) | Uso por la tripulación | |
 | crewmate | tripulante | Masculine by default ("el tripulante", "los tripulantes"). |
 | custom API | API personalizada | Feminine: "una API personalizada"; a connection the person adds to a server of their own. |
 | Decision cards (a project's setting) / Ask me / Recommend defaults / Decide automatically | Tarjetas de decisión / Preguntarme / Recomendar por defecto / Decidir automáticamente | |
@@ -86,6 +90,7 @@ A count in a message without a plural form sits after a colon ("nuevos: 3", "eli
 | early run (a held batch's checks run with its fix before the fix is approved) | ejecución anticipada | |
 | End access (on a secret's row) | Terminar acceso | Ends what Allow for this task allowed. |
 | End call / Mute / Unmute (a call's buttons) | Colgar / Silenciar / Dejar de silenciar | The app's own words; "colgar" for hanging up in prose too. |
+| end-to-end encrypted (a phone's card notifications) | cifradas de extremo a extremo | The ask after joining says only that phone can read them; say what it means, never "sealed". |
 | escalate (never said) | un modelo más potente | |
 | exclusive full screen (a game's display mode) | pantalla completa exclusiva | As games name it in their display settings. |
 | exempt (from a host's rule set) | exento | The rule set applies none of its rules to that sign-in. |

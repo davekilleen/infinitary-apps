@@ -40,9 +40,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
@@ -73,11 +78,16 @@ fun PhoneButton(
     enabled: Boolean = true,
     tag: String? = null,
     chosen: Boolean = false,
+    /**
+     * The button a call's voice got ready, lit while it waits for the captain's yes with a ring just outside the button,
+     * as the Mac's window draws it, so it shows on the accent-filled default, where an accent edge would vanish.
+     */
+    armed: Boolean = false,
     onClick: () -> Unit,
 ) {
     val palette = LocalPalette.current
     val shape = RoundedCornerShape(PhoneTheme.controlRadius)
-    val chosenWords = if (chosen) PhoneMessages.`phoneCardsChosen`() else null
+    val chosenWords = if (armed) PhoneMessages.`uiCallArmed`() else if (chosen) PhoneMessages.`phoneCardsChosen`() else null
     Box(
         Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
             .then(if (tag != null) Modifier.testTag(tag) else Modifier)
@@ -91,9 +101,21 @@ fun PhoneButton(
             danger -> Modifier.border(1.dp, palette.danger, shape)
             else -> Modifier.border(1.dp, palette.lineStrong, shape)
         }.then(if (chosen) Modifier.border(1.5.dp, palette.accent, shape) else Modifier)
+            .then(if (armed) Modifier.drawBehind {
+                val gap = 3.dp.toPx()
+                val width = 2.dp.toPx()
+                val inset = gap - width / 2
+                drawRoundRect(
+                    palette.accent,
+                    topLeft = Offset(-inset, -inset),
+                    size = Size(size.width + 2 * inset, size.height + 2 * inset),
+                    cornerRadius = CornerRadius(PhoneTheme.controlRadius.toPx() + inset),
+                    style = Stroke(width),
+                )
+            } else Modifier)
         // A label wider than the row wraps inside a taller button, as the iPhone's choice does, instead of being cut.
         Box(
-            face.heightIn(min = 37.dp).alpha(if (enabled || chosen) 1f else 0.45f).padding(horizontal = PhoneTheme.space4, vertical = PhoneTheme.space2),
+            face.heightIn(min = 37.dp).alpha(if (enabled || chosen || armed) 1f else 0.45f).padding(horizontal = PhoneTheme.space4, vertical = PhoneTheme.space2),
             contentAlignment = Alignment.Center,
         ) {
             Text(label, style = PhoneFonts.callout, color = when {

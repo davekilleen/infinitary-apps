@@ -17,8 +17,95 @@
   "taskBrowserStoppedIdle": "nach 30 Minuten ohne Nutzung gestoppt",
   "taskBrowserStoppedQuit": "beim Beenden von Infinitary gestoppt",
   "taskBrowserStoppedTaskClosed": "beim Schließen der Aufgabe gestoppt",
+  "taskChecksAllowedToFail": "Fehlschlag erlaubt",
+  "taskChecksAllowedToFailCount": {
+    "plural": "count",
+    "one": "{count} Fehlschlag erlaubt",
+    "other": "{count} Fehlschlag erlaubt"
+  },
+  "taskChecksCancelled": "abgebrochen",
+  "taskChecksCancelledCount": {
+    "plural": "count",
+    "one": "{count} abgebrochen",
+    "other": "{count} abgebrochen"
+  },
+  "taskChecksDidNotStart": "nicht gestartet",
+  "taskChecksDidNotStartCount": {
+    "plural": "count",
+    "one": "{count} nicht gestartet",
+    "other": "{count} nicht gestartet"
+  },
+  "taskChecksError": "Fehler",
+  "taskChecksErrorCount": {
+    "plural": "count",
+    "one": "{count} Fehler",
+    "other": "{count} Fehler"
+  },
+  "taskChecksFailed": "fehlgeschlagen",
+  "taskChecksFailedCount": {
+    "plural": "count",
+    "one": "{count} fehlgeschlagen",
+    "other": "{count} fehlgeschlagen"
+  },
+  "taskChecksIncomplete": "unvollständig gelesen",
+  "taskChecksNeedsDecision": "braucht eine Entscheidung",
+  "taskChecksNeedsDecisionCount": {
+    "plural": "count",
+    "one": "{count} braucht eine Entscheidung",
+    "other": "{count} brauchen eine Entscheidung"
+  },
+  "taskChecksNeutral": "neutral",
+  "taskChecksNeutralCount": {
+    "plural": "count",
+    "one": "{count} neutral",
+    "other": "{count} neutral"
+  },
+  "taskChecksNone": "keine Überprüfungen",
+  "taskChecksNoneReported": "keine gemeldet",
+  "taskChecksOutOfDate": "veraltet",
+  "taskChecksOutOfDateCount": {
+    "plural": "count",
+    "one": "{count} veraltet",
+    "other": "{count} veraltet"
+  },
+  "taskChecksPassed": "erfolgreich",
+  "taskChecksPassedCount": {
+    "plural": "count",
+    "one": "{count} erfolgreich",
+    "other": "{count} erfolgreich"
+  },
   "taskChecksRequiredNotReported": "erforderlich, nicht gemeldet",
+  "taskChecksRequiredNotReportedCount": {
+    "plural": "count",
+    "one": "{count} erforderlich, nicht gemeldet",
+    "other": "{count} erforderlich, nicht gemeldet"
+  },
+  "taskChecksRunning": "laufend",
+  "taskChecksRunningCount": {
+    "plural": "count",
+    "one": "{count} laufend",
+    "other": "{count} laufend"
+  },
+  "taskChecksSkipped": "übersprungen",
+  "taskChecksSkippedCount": {
+    "plural": "count",
+    "one": "{count} übersprungen",
+    "other": "{count} übersprungen"
+  },
+  "taskChecksTimedOut": "Zeit überschritten",
+  "taskChecksTimedOutCount": {
+    "plural": "count",
+    "one": "{count} Zeit überschritten",
+    "other": "{count} Zeit überschritten"
+  },
+  "taskChecksUnreadable": "nicht alle Überprüfungen lesbar: {problem}",
   "taskChecksWaitingForBatch": "wartet auf sein Bündel",
+  "taskChecksWaitingToStart": "wartet auf Start",
+  "taskChecksWaitingToStartCount": {
+    "plural": "count",
+    "one": "{count} wartet auf Start",
+    "other": "{count} warten auf Start"
+  },
   "taskFilesListen": "Anhören",
   "taskFilesNone": "Noch keine Karte dieser Aufgabe enthält eine Datei, ein Bild, eine Aufnahme oder einen Tonclip.",
   "taskFilesOpenPicture": "Bild öffnen: {alt}",
@@ -86,7 +173,9 @@
   "taskPostureReview": "Wartet auf das Review von {who}",
   "taskPostureReviewUnnamed": "Wartet auf ein erforderliches Review",
   "taskPostureWaitingFor": "Wartet auf {who}",
+  "taskQueueWaitCouldNotStartAlso": "Konnte nicht starten. {reason} Außerdem: {wait}",
   "taskQueueWaitCouldNotStartRetries": "Konnte nicht starten. {reason} Sie startet von selbst neu, sobald ein Abo dort Platz hat.",
+  "taskQueueWaitCouldNotStartRetriesAlso": "Konnte nicht starten. {reason} Sie startet von selbst neu, sobald ein Abo dort Platz hat. Außerdem: {wait}",
   "taskQueueWaitEvent": "Wartet auf {event}",
   "taskQueueWaitFilingUnread": "Dein erster Offizier hat sie sich noch nicht angesehen",
   "taskQueueWaitFilingYours": "Wartet auf dein Starten",

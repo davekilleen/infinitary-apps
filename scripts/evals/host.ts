@@ -133,6 +133,7 @@ export async function approvalHost(
   dir: string,
   model: { provider: string; id: string },
   protectedDirs: readonly string[],
+  sourceSeat?: Pick<ModelSession, "prompt" | "subscribe">,
 ) {
   refuseOverlap(dir, protectedDirs);
   const paths = appPathsFor(dir);
@@ -397,9 +398,11 @@ export async function approvalHost(
     open: async (spec) => {
       captured = spec;
       const session = inertSession();
+      if (sourceSeat) session.subscribe = sourceSeat.subscribe;
       session.prompt = async (text) => {
         served.push(text);
         acceptReceived();
+        await sourceSeat?.prompt(text);
       };
       return session;
     },
@@ -696,12 +699,16 @@ export async function approvalHost(
     "from",
     "to",
     "blocked_by",
+    "needs_merge",
     "branch_from",
     "files_from",
     "repo_id",
     "related",
     "waits_on",
   ]);
+  // Only a live source turn needs the native report ID. Other turns must refuse an unread
+  // origin by the name the caller supplied.
+  if (sourceSeat) refs.add("origin");
   const actualArgs = (raw: unknown): Record<string, unknown> =>
     Object.fromEntries(
       Object.entries(raw as Record<string, unknown>).map(([key, value]) => [
@@ -724,11 +731,9 @@ export async function approvalHost(
   const settled = async (): Promise<void> => {
     for (const task of tasks.list()) await host.supervisor.starts.startingBehind(task.id);
   };
-  // The evaluated turn runs outside the first mate's own turn, which never records the
-  // card choice its wake carries as read, so production refuses every filing whose origin
-  // names that choice. A real turn that read the wake files it, so an origin naming the
-  // choice's card, by the wake's id or the record's, is dropped and the filing runs unnamed.
-  // Only the wake's card id counts: its task and choice ids are refused as an origin.
+  // Without a source seat the disposable turn has already ended, so drop only its read
+  // choice's card id and file unnamed. A source seat holds the read turn open: its origin
+  // goes unchanged to native validation after fixture aliases are resolved.
   const choiceCards = new Set(pendingChoices.map((choice) => choice.cardId));
   const readChoice = (origin: string) =>
     choiceCards.has(origin) || test.context.includes(`"card":${JSON.stringify({ id: origin })}`.slice(0, -1));
@@ -797,7 +802,7 @@ export async function approvalHost(
         (args as { read?: unknown } | undefined)?.read !== GUIDE_READ
       )
         return connectedAppState(args);
-      const answer = await tool.run(withoutReadOrigin(actualArgs(args)));
+      const answer = await tool.run(sourceSeat ? actualArgs(args) : withoutReadOrigin(actualArgs(args)));
       await settled();
       return answer;
     },

@@ -1,0 +1,16 @@
+{
+  "entries": [
+    {
+      "id": "record-reads-own-board-moves",
+      "kind": "improvement",
+      "area": "tasks",
+      "title": "The app pauses less while a task's record is open on a busy computer",
+      "body": "An open task record no longer rebuilds itself each time another task changes or another crewmate's model answers, and its card and its contents share one copy. On a computer running many crewmates, your window and phone get their answers without the pauses this caused. The record still updates as soon as its own task, its parts or the tasks it names change.",
+      "noPicture": "Nothing on screen changes; an open record reads itself less often behind the same view.",
+      "provenance": {
+        "origin": "change"
+      },
+      "noDocsSite": "No docs site page describes how often an open record reads itself, and every view shows the same as before."
+    }
+  ]
+}

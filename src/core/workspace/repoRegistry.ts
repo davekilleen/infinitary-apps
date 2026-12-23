@@ -18,11 +18,10 @@ import {
   contributionOriginMatches,
   contributionRouteSchema,
 } from "@shared/contributions";
-import { decisionCardsOf } from "@shared/decisionCards";
-import { type ForgeKind, forgeOf, type KnownForgeHost } from "@shared/forge";
+import { forgeOf, type KnownForgeHost } from "@shared/forge";
 import { changeRequestHost } from "@shared/forgeKinds";
 import * as m from "@shared/i18n/messages.generated";
-import { AUTOMATIC_COMPUTER, placementRequirementsSchema } from "@shared/placement";
+import { AUTOMATIC_COMPUTER } from "@shared/placement";
 import {
   type AppliedFileSettings,
   appliedFileSettingsSchema,
@@ -57,31 +56,28 @@ import {
   reviewGateRecordSchema,
   runsHereOnly,
 } from "@shared/repos";
-import type { Rigor } from "@shared/rigor";
 import { workingBranchSchema } from "@shared/workingBranch";
 import { seatTool } from "../axi/appToolWords";
 import { PERSONAL_WORKSPACE_NAME } from "../paths";
 import { folderLinkType } from "../platform";
 import { CostLimitStore } from "../storage/costLimitStore";
 import type { AppDatabase } from "../storage/db";
-import {
-  ensureRepoProject,
-  joinableProject,
-  type ProjectRecord,
-  ProjectStore,
-} from "../storage/projectStore";
+import { joinableProject, type ProjectRecord, ProjectStore } from "../storage/projectStore";
 import type { SettingsStore } from "../storage/settingsStore";
 import { prepared } from "../storage/statements";
 import { branchWhereProjectLives } from "./branchWhereProjectLives";
 import { cloneProject } from "./clone";
 import { APP_GIT_IDENTITY, git, isGitRepo } from "./git";
-import { rehearsalOf, rehearsalRefusal, rehearsalToSave } from "./rehearsalPairing";
+import { rehearsalRefusal, rehearsalToSave } from "./rehearsalPairing";
+import { RepoAccounts } from "./repoAccounts";
 import {
   appliedFileSettingsOf,
   fileManages,
   fileSettingsRefusal,
   withFileSettings,
 } from "./repoFileSettings";
+import { forgetProjectServers, hostOf, hostRows, projectServers } from "./repoHosts";
+import { batchOf, fromRow, frozen, ROW_COLUMNS, type Row, saveNewRepo } from "./repoRows";
 import { applyRepositoryMove, planRepositoryMove, type RepositoryMove } from "./repositoryMove";
 
 /** A fleet-root link to a project folder: a junction on Windows (`folderLinkType`). */
@@ -137,221 +133,19 @@ export type RepoRegistryOptions = {
 
 export type { RepoSetupResult, RepoSetupSpec } from "@shared/repos";
 
-type Row = {
-  id: string;
-  name: string;
-  path: string;
-  setup_kind: RepoSetupKind;
-  kind: RepoKind;
-  origin: string | null;
-  forge_kind: ForgeKind | null;
-  forge_host: string | null;
-  delivery: RepoDelivery;
-  autonomy: number;
-  rigor: Rigor | null;
-  scope: string | null;
-  runs_on: string | null;
-  placement_requirements_json?: string | null;
-  contribution_json?: string | null;
-  batch_json?: string | null;
-  no_checks_json?: string | null;
-  batch_gap_minutes?: number | null;
-  contributor_disclosure?: string | null;
-  decision_cards?: string | null;
-  file_settings_json?: string | null;
-  review_gate_json?: string | null;
-  working_branch?: string | null;
-  rehearsal_repository?: string | null;
-};
-
 /** Where a new repository goes: a task key of its own, or the existing project it joins by key. */
-type Into = { key?: string | undefined; project?: string | undefined };
+type Into = {
+  key?: string | undefined;
+  project?: string | undefined;
+  /** The host's number for the code-host account a clone uses (docs/forge.md, "Several accounts on one host"). */
+  account?: string | undefined;
+};
 
 /** A large project over a slow line clones in this; a remote that never answers does not hold the setup forever. */
 const CLONE_TIMEOUT_MS = 60 * 60 * 1000;
 
-const ROW_COLUMNS =
-  "id, name, path, setup_kind, kind, origin, forge_kind, forge_host, delivery, autonomy, rigor, runs_on, placement_requirements_json, scope, contribution_json, batch_json, no_checks_json, batch_gap_minutes, contributor_disclosure, file_settings_json, review_gate_json, decision_cards, working_branch, rehearsal_repository";
-
 /** A project's id, name and folder (`RepoRegistry.nameAndPath`). */
 type RepoNaming = Pick<RepoView, "id" | "name" | "path">;
-
-function hostOf(row: Pick<Row, "origin" | "forge_kind" | "forge_host">): RepoHost {
-  // Where the project lives is stamped at insert or approved address change; a row
-  // written without it reads its origin the same way the stamp would.
-  return repoHostFrom(
-    row.forge_kind ? { kind: row.forge_kind, host: row.forge_host } : forgeOf(row.origin),
-  );
-}
-
-function fromRow(
-  row: Row,
-  readBatch: (json: string) => { batch?: BatchRecord } = batchOf,
-): RepoView {
-  const contribution = row.contribution_json ? JSON.parse(row.contribution_json) : null;
-  return {
-    id: row.id,
-    name: row.name,
-    scope: row.scope,
-    ...(row.contribution_json != null ? { contributionChecked: true } : {}),
-    ...(contribution ? { contribution: contributionRouteSchema.parse(contribution) } : {}),
-    path: row.path,
-    setupKind: row.setup_kind,
-    kind: row.kind,
-    origin: row.origin,
-    host: hostOf(row),
-    delivery: row.delivery,
-    autonomy: row.autonomy === 1,
-    rigor: row.rigor,
-    runsOn: row.runs_on ?? null,
-    ...(row.placement_requirements_json && row.placement_requirements_json !== "null"
-      ? {
-          placementRequirements: placementRequirementsSchema.parse(
-            JSON.parse(row.placement_requirements_json),
-          ),
-        }
-      : {}),
-    ...(row.batch_json ? readBatch(row.batch_json) : {}),
-    ...(row.no_checks_json ? noChecksOf(row.no_checks_json) : {}),
-    ...(row.batch_gap_minutes ? { batchGap: row.batch_gap_minutes } : {}),
-    ...(row.contributor_disclosure != null
-      ? { contributorDisclosure: row.contributor_disclosure }
-      : {}),
-    ...(row.review_gate_json ? reviewGateOf(row.review_gate_json) : {}),
-    decisionCards: decisionCardsOf(row.decision_cards),
-    ...(row.working_branch ? { workingBranch: row.working_branch } : {}),
-    ...rehearsalOf(hostOf(row), row.rehearsal_repository),
-  };
-}
-
-/** Whether the project's merges need a review; a garbled value reads as nothing said, so pull requests open ready. */
-function reviewGateOf(json: string): { reviewGate?: ReviewGateRecord } {
-  try {
-    const parsed = reviewGateRecordSchema.safeParse(JSON.parse(json));
-    return parsed.success ? { reviewGate: parsed.data } : {};
-  } catch {
-    return {};
-  }
-}
-
-/** The record that the project runs no checks; a garbled value reads as none, so checks hold. */
-function noChecksOf(json: string): { noChecks?: NoChecksRecord } {
-  try {
-    const parsed = noChecksRecordSchema.safeParse(JSON.parse(json));
-    return parsed.success ? { noChecks: parsed.data } : {};
-  } catch {
-    return {};
-  }
-}
-
-/** The saved line and open batch; a garbled value reads as none. */
-function batchOf(json: string): { batch?: BatchRecord } {
-  try {
-    const parsed = batchRecordSchema.safeParse(JSON.parse(json));
-    return parsed.success ? { batch: normalizeBatchRecord(parsed.data) } : {};
-  } catch {
-    return {};
-  }
-}
-
-function frozen<T>(value: T): T {
-  if (value === null || typeof value !== "object" || Object.isFrozen(value)) return value;
-  for (const child of Object.values(value)) frozen(child);
-  return Object.freeze(value);
-}
-
-/** A new project's row as `saveNewRepo` saves it; each absent policy takes the registry's default. */
-export type NewRepoRow = {
-  id: string;
-  name: string;
-  path: string;
-  setupKind: RepoSetupKind;
-  kind?: RepoKind | undefined;
-  origin: string | null;
-  delivery: RepoDelivery;
-  /** Off when absent. */
-  autonomy?: boolean | undefined;
-  /** Standard when absent. */
-  rigor?: Rigor | null | undefined;
-  /** Automatic for a hosted project, else this computer, when absent. */
-  runsOn?: string | null | undefined;
-  /** When it was added; the list orders by it. Now when absent. */
-  addedAt?: number | undefined;
-  /** The task key chosen for it, checked free; derived from the name when absent. */
-  projectKey?: string | undefined;
-  /**
-   * An existing project it joins instead of getting its own (INF-4220), by
-   * id; never together with `projectKey`. Scratch, the personal
-   * workspace's project and a removed project are refused.
-   */
-  project?: string | undefined;
-};
-
-/**
- * The one writer of a new project's row: where it lives stamped from its
- * address, Runs on stamped for a hosted project, and its task project born
- * in the same transaction (design section 8). `RepoRegistry` saves every
- * project a person adds through it, and fixtures that need a fixed id seed
- * through it (`seedProject`), so a column the registry starts stamping
- * reaches both.
- */
-export function saveNewRepo(
-  db: AppDatabase,
-  spec: NewRepoRow,
-  knownHosts: readonly KnownForgeHost[] = [],
-): RepoView {
-  const kind = spec.kind ?? "project";
-  const repo: RepoView = {
-    id: spec.id,
-    name: spec.name,
-    scope: null,
-    path: spec.path,
-    setupKind: spec.setupKind,
-    kind,
-    origin: spec.origin,
-    host: repoHostFrom(forgeOf(spec.origin, knownHosts)),
-    delivery: spec.delivery,
-    autonomy: spec.autonomy ?? false,
-    decisionCards: "ask",
-    rigor: spec.rigor === undefined ? "standard" : spec.rigor,
-    runsOn:
-      spec.runsOn === undefined
-        ? spec.origin && kind !== "personal"
-          ? AUTOMATIC_COMPUTER
-          : null
-        : spec.runsOn,
-  };
-  if (spec.project !== undefined && spec.projectKey !== undefined)
-    throw new Error("A repository joins a project or gets a key of its own, never both.");
-  if (spec.project !== undefined && kind === "personal")
-    throw new Error("The personal workspace keeps a project of its own.");
-  db.transaction(() => {
-    const projectId =
-      spec.project === undefined
-        ? ensureRepoProject(db, repo, Date.now(), spec.projectKey)
-        : joinableProject(db, spec.project);
-    db.prepare(
-      `INSERT INTO repos (id, path, name, setup_kind, kind, origin, forge_kind, forge_host, delivery, autonomy, rigor, added_at, runs_on, project_id)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    ).run(
-      repo.id,
-      repo.path,
-      repo.name,
-      repo.setupKind,
-      repo.kind,
-      repo.origin,
-      repo.host?.kind ?? "none",
-      repo.host?.name ?? null,
-      repo.delivery,
-      repo.autonomy ? 1 : 0,
-      repo.rigor,
-      spec.addedAt ?? Date.now(),
-      repo.runsOn,
-      projectId,
-    );
-  })();
-  return repo;
-}
 
 export class RepoRegistry {
   private projection: Map<string, RepoView | undefined> | undefined;
@@ -370,6 +164,7 @@ export class RepoRegistry {
   /** Each managed repo's project (task-system D5, INF-4220): born with its first row, archived with its last. */
   private readonly projects: ProjectStore;
   private readonly costLimits: CostLimitStore;
+  private readonly accounts: RepoAccounts;
   /** Who hears a project's Runs on change (`onRunsOn`). */
   private readonly runsOnListeners = new Set<(repo: RepoView) => void>();
   private readonly addressListeners = new Set<(former: RepoView, origin: string | null) => void>();
@@ -416,6 +211,7 @@ export class RepoRegistry {
   ) {
     this.projects = new ProjectStore(db);
     this.costLimits = new CostLimitStore(db);
+    this.accounts = new RepoAccounts(db);
   }
 
   projectsFolder(): ProjectsFolderView {
@@ -505,19 +301,47 @@ export class RepoRegistry {
     return prepared(this.db, all).all() as RepoNaming[];
   }
 
+  /** Each project's host and recorded account in list order, without building project views. */
+  hosts(): { id: string; host: RepoHost; account?: string }[] {
+    return hostRows(this.db).map((row) => ({
+      id: row.id,
+      host: hostOf(row),
+      ...(row.forge_account ? { account: row.forge_account } : {}),
+    }));
+  }
+
+  projectServers(): readonly KnownForgeHost[] {
+    return projectServers(this.db);
+  }
+
   /**
-   * Where each project lives, in `list` order, never building a view: every
-   * git start reads the hosts its sign-in answers for (`gitSignInEnv`), and a
-   * whole view of each project per start held the window (INF-15070).
+   * A host's second account is about to be kept (docs/forge.md, "Several
+   * accounts on one host"): every project there that records no account
+   * is given `account`, the one it used until now, so the new account
+   * serves none of them. Says how many projects were given it.
    */
-  hosts(): { id: string; host: RepoHost }[] {
-    // i18n-exempt: a database statement, read by no person
-    const all = "SELECT id, origin, forge_kind, forge_host FROM repos ORDER BY added_at";
-    const rows = prepared(this.db, all).all() as Pick<
-      Row,
-      "id" | "origin" | "forge_kind" | "forge_host"
-    >[];
-    return rows.map((row) => ({ id: row.id, host: hostOf(row) }));
+  stampAccount(host: string, account: string): number {
+    const there = this.hosts().flatMap((row) => (row.host?.name === host ? [row.id] : []));
+    const stamped = this.accounts.stamp(there, account);
+    for (const id of stamped) this.projection?.delete(id);
+    return stamped.length;
+  }
+
+  /**
+   * The account a clone under way uses at this repository on a host: its
+   * project has no row yet, and its fetch is sent with that account alone.
+   */
+  cloningAccount(host: string, repository: string): { account?: string } | undefined {
+    return this.accounts.cloningAccount(host, repository);
+  }
+
+  /**
+   * The accounts the person holds on each host, by the host's permanent
+   * number for each: the forge's sign-ins, once they are open. A project's
+   * Account takes only one of these (`configure`).
+   */
+  knowForgeAccounts(accounts: (host: string) => readonly string[]): void {
+    this.accounts.know(accounts);
   }
 
   list(): RepoView[] {
@@ -555,6 +379,7 @@ export class RepoRegistry {
       const where = forgeOf(row.origin, known);
       if (where.kind === "git" || where.kind === "none" || !where.host) continue;
       moved += stamp.run(where.kind, where.host, row.id).changes;
+      forgetProjectServers(this.db);
       this.projection?.delete(row.id);
     }
     return moved;
@@ -698,7 +523,8 @@ export class RepoRegistry {
   async setup(spec: RepoSetupSpec): Promise<RepoSetupResult> {
     mkdirSync(this.fleetRoot, { recursive: true });
     const into = { key: spec.key, project: spec.project };
-    if (spec.kind === "clone") return this.clone(spec.origin, spec.name, into);
+    if (spec.kind === "clone")
+      return this.clone(spec.origin, spec.name, { ...into, account: spec.forgeAccount });
     if (spec.kind === "init") return this.init(spec.name, into);
     return this.adopt(spec.path, spec.name, into);
   }
@@ -952,6 +778,7 @@ export class RepoRegistry {
               : changes.scope,
             id,
           );
+        forgetProjectServers(this.db);
         if (
           changes.origin !== undefined &&
           origin !== repo.origin &&
@@ -993,6 +820,13 @@ export class RepoRegistry {
             // i18n-exempt: SQL, never shown
             .prepare("UPDATE repos SET decision_cards = ? WHERE id = ?")
             .run(changes.decisionCards, id);
+        // An account belongs to its host: a project that moves to another host leaves its own
+        // behind and takes the one chosen for the new host with the move, if any.
+        const account =
+          where.host !== (repo.host?.name ?? null)
+            ? (changes.forgeAccount ?? null)
+            : changes.forgeAccount;
+        if (account !== undefined) this.accounts.record(id, account);
         // As for scope and rigor: the app's saved branch stays beneath the file's.
         if (changes.workingBranch !== undefined && !fileManages(repo, "workingBranch"))
           this.db
@@ -1048,6 +882,15 @@ export class RepoRegistry {
       throw new Error(m.settingsProjectsWorkingBranchInvalid());
     const unpaired = rehearsalRefusal(repo, changes, this.options.knownHosts?.());
     if (unpaired) throw new Error(unpaired);
+    const accountRefused =
+      changes.forgeAccount &&
+      this.accounts.refusal(
+        changes.origin === undefined
+          ? repo.host?.name
+          : forgeOf(changes.origin, this.options.knownHosts?.()).host,
+        changes.forgeAccount,
+      );
+    if (accountRefused) throw new Error(accountRefused);
     const fromFile = fileSettingsRefusal(repo, changes);
     if (fromFile) throw new Error(fromFile);
     const name = changes.name ?? repo.name;
@@ -1322,6 +1165,7 @@ export class RepoRegistry {
     const drop = this.db.transaction(() => {
       const project = this.projects.forRepo(id);
       this.db.prepare("DELETE FROM repos WHERE id = ?").run(id);
+      forgetProjectServers(this.db);
       this.projection?.delete(id);
       if (!project) return;
       // The project archives once its last repository leaves, never deletes:
@@ -1416,6 +1260,7 @@ export class RepoRegistry {
         origin: left.origin,
         delivery: "direct-pr",
         ...place,
+        account: into.account,
       });
       return {
         repo,
@@ -1426,7 +1271,9 @@ export class RepoRegistry {
     }
     const repoName = this.uniqueName(name ?? nameFromOrigin(origin), parent);
     const target = join(parent, repoName);
-    const cloned = await cloneProject(origin, target, { bare: false, timeoutMs: CLONE_TIMEOUT_MS });
+    const cloned = await this.accounts.whileCloning(origin, into.account, () =>
+      cloneProject(origin, target, { bare: false, timeoutMs: CLONE_TIMEOUT_MS }),
+    );
     this.linkFromFleetRoot(parent, repoName);
     // An empty remote's answer here: seed it like init so task worktrees can branch.
     const createdInitialCommit = cloned.empty && (await this.ensureInitialCommit(target));
@@ -1437,6 +1284,7 @@ export class RepoRegistry {
       origin,
       delivery: "direct-pr",
       ...place,
+      account: into.account,
     });
     return { repo, created: true, ...(createdInitialCommit ? { createdInitialCommit } : {}) };
   }
@@ -1616,14 +1464,19 @@ export class RepoRegistry {
     projectKey?: string | undefined;
     /** The existing project it joins, by id, checked joinable. */
     project?: string | undefined;
+    /** The code-host account it uses, chosen as it was added. */
+    account?: string | undefined;
   }): RepoView {
+    const { account, ...saved } = spec;
     const repo = saveNewRepo(
       this.db,
-      { ...spec, id: randomUUID().slice(0, 8) },
+      { ...saved, id: randomUUID().slice(0, 8) },
       this.options.knownHosts?.() ?? [],
     );
     this.projection?.delete(repo.id);
-    return repo;
+    if (!account) return repo;
+    this.accounts.record(repo.id, account);
+    return { ...repo, forgeAccount: account };
   }
 
   /** Seed history for worktrees without including or consuming the person's staged files. */

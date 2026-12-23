@@ -33,8 +33,8 @@ async function setup() {
     authentication: { available: async () => canConfirm, confirm: async () => true },
     now: () => now,
   });
-  async function localSave(rules: Rule[], devices: ApprovalDevice[]) {
-    const proposal = backend.proposeAuthority({ rules, devices });
+  async function localSave(rules: Rule[], devices: ApprovalDevice[], alwaysAllowed: string[] = []) {
+    const proposal = backend.proposeAuthority({ rules, devices, alwaysAllowed });
     if (!proposal) throw new Error("No local authority");
     const proof = await backend.confirmAuthority(proposal.digest, now + 1_000, "Save authority");
     expect(await backend.saveAuthority(proposal.authority, proof)).toBe("stored");
@@ -190,4 +190,84 @@ it("hands off a new removal when the Mac's previous question expired unread", as
   await fromMac(() => settings.action({ kind: "answer", pass: occupied.confirm.pass }));
   expect((await fromMac(() => settings.view())).question).toEqual(delivered);
   expect(backend.authority()).toMatchObject({ rules: [rule], devices: [device] });
+});
+
+// Headless control: a signed change to a key or decision authorizes one exact revision once.
+it("binds additions and removals to the current key, proposed revision, nonce and deadline", async () => {
+  for (const operation of ["add", "remove"]) {
+    for (const variation of [
+      "exact",
+      "unsigned",
+      "other revision",
+      "other nonce",
+      "old generation",
+      "expired",
+      "superseded",
+    ]) {
+      const f = await setup();
+      const add = () =>
+        f.backend.proposeAuthorityAddition(
+          f.rule.secret,
+          f.device.paired ?? "",
+          f.now() + 300_000,
+          () => true,
+          [{ ref: f.rule.secret, discoverable: true }],
+        );
+      const change = operation === "add" ? add() : f.removeRule();
+      if (!change) throw new Error("No challenge for the enrolled window");
+      const other = operation === "add" ? f.removeRule() : add();
+      if (!other) throw new Error("No second challenge");
+      const challenge = { ...change.challenge };
+      if (variation === "other revision") challenge.digest = other.challenge.digest;
+      if (variation === "other nonce") challenge.nonce = other.challenge.nonce;
+      if (variation === "expired") f.advance(300_000);
+      if (variation === "superseded") await f.localSave([f.rule], [f.device]);
+      const before = f.backend.authority();
+      const proof =
+        variation === "unsigned"
+          ? undefined
+          : f.signed(
+              challenge,
+              variation === "old generation" ? f.device.generation - 1 : f.device.generation,
+            );
+      const label = `${operation}: ${variation}`;
+      expect(await change.save(proof), label).toBe(variation === "exact");
+      expect(await change.save(proof), label).toBe(false);
+      expect(f.backend.authority(), label).toEqual(
+        variation !== "exact"
+          ? before
+          : {
+              ...before,
+              revision: (before?.revision ?? 0) + 1,
+              confirmedOn: f.device.paired,
+              rules: [],
+              ...(operation === "add" ? { alwaysAllowed: [f.rule.secret] } : {}),
+            },
+      );
+    }
+  }
+});
+
+// A signed key switch prunes hidden sign-in decisions just like a local confirmation.
+it("drops a hidden key and its rules when another key becomes Always allowed", async () => {
+  const f = await setup();
+  const hidden = "calendar-sign-in";
+  await f.localSave(
+    [f.rule, { ...f.rule, id: "calendar-rule", secret: hidden }],
+    [f.device],
+    [hidden],
+  );
+  const change = f.backend.proposeAuthorityAddition(
+    f.rule.secret,
+    f.device.paired ?? "",
+    f.now() + 300_000,
+    () => true,
+    [
+      { ref: hidden, discoverable: false },
+      { ref: f.rule.secret, discoverable: true },
+    ],
+  );
+  if (!change) throw new Error("Missing key switch challenge");
+  expect(await change.save(f.signed(change.challenge))).toBe(true);
+  expect(f.backend.authority()).toMatchObject({ rules: [], alwaysAllowed: [f.rule.secret] });
 });

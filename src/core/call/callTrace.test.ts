@@ -2,13 +2,21 @@ import { mkdtemp, readdir, readFile, rm, stat, utimes, writeFile } from "node:fs
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { buildCallTraces, callTraces, pieceDb, pruneCallTraces } from "./callTrace";
+import {
+  buildCallTraces,
+  callTraces,
+  END_WORDS_CHARS,
+  pieceDb,
+  pruneCallTraces,
+} from "./callTrace";
 
 /**
- * The call-start trace (INF-15549, from the captain's choice on INF-15531's
- * card: "Loudness, turn times and word counts, no words"). It names the sound
+ * The call trace (INF-15549, from the captain's choice on INF-15531's card:
+ * "Loudness, turn times and word counts, no words"). It names the sound
  * behind calls that open with a cut-off line: the first 20 s of each call and
  * of each session a quiet call reopens, kept a week, never words or audio.
+ * INF-16639: it also keeps when and why every call ended, however long it
+ * ran, since a call that dropped after eight minutes left no line saying why.
  */
 
 let dir: string;
@@ -40,7 +48,7 @@ async function lines(): Promise<Record<string, unknown>[]> {
     .map((line) => JSON.parse(line) as Record<string, unknown>);
 }
 
-describe("call-start trace", () => {
+describe("call trace", () => {
   it("keeps loudness, provider events, turn times and word counts, and never the words", async () => {
     let now = 1_797_659_613_000;
     const trace = callTraces(dir, () => now).open("6f1c2a9e-0000-4000-8000-000000000000");
@@ -78,7 +86,7 @@ describe("call-start trace", () => {
       { ms: 800, event: "heard", words: 3 },
       { ms: 1_000, event: "provider", type: "input_audio_buffer.speech_stopped", audioEndMs: 900 },
       { ms: 1_000, event: "said", words: 12 },
-      { ms: 1_300, event: "end", why: "hung-up" },
+      { ms: 1_300, event: "end", why: "hung-up", callMs: 1_300 },
     ]);
     const [name] = await readdir(dir);
     const text = await readFile(join(dir, name ?? ""), "utf8");
@@ -86,7 +94,7 @@ describe("call-start trace", () => {
       expect(text).not.toContain(word);
   });
 
-  it("writes only the first 20 s, and 20 s again from each session a quiet call reopens", async () => {
+  it("writes only the first 20 s, and 20 s again from each session a quiet call reopens, and the end whenever it comes", async () => {
     let now = 0;
     const trace = callTraces(dir, () => now).open("0b7e5c11-0000-4000-8000-000000000000");
     now = 19_900;
@@ -101,6 +109,7 @@ describe("call-start trace", () => {
     trace.provider({ type: "session.updated" });
     now = 65_000;
     trace.provider({ type: "response.created" });
+    now = 482_000;
     await trace.end("hung-up");
 
     expect(await lines()).toEqual([
@@ -108,7 +117,44 @@ describe("call-start trace", () => {
       { ms: 19_900, event: "provider", type: "response.created" },
       { ms: 0, event: "session", why: "speech", callMs: 45_000, fromAudioMs: 44_500 },
       { ms: 300, event: "provider", type: "session.updated" },
+      { ms: 437_000, event: "end", why: "hung-up", callMs: 482_000 },
     ]);
+  });
+
+  it("keeps why a long call ended: the provider's close code and reason, or what failed, without credentials", async () => {
+    let now = 0;
+    const closed = callTraces(dir, () => now).open("4e2a7c90-0000-4000-8000-000000000000");
+    now = 482_000;
+    await closed.end("provider-closed", { code: 1011, reason: "Internal error encountered." });
+    // A second end, as the call's own close after its provider's, writes nothing more.
+    await closed.end("hung-up");
+    expect(await lines()).toEqual([
+      { ms: 0, event: "call" },
+      {
+        ms: 482_000,
+        event: "end",
+        why: "provider-closed",
+        callMs: 482_000,
+        code: 1011,
+        reason: "Internal error encountered.",
+      },
+    ]);
+    await rm(dir, { recursive: true, force: true });
+
+    now = 0;
+    const failed = callTraces(dir, () => now).open("5f3b8da1-0000-4000-8000-000000000000");
+    now = 300_000;
+    failed.session("speech", 299_500);
+    now = 301_200;
+    await failed.end("failed", {
+      error: `unreachable network: connect to wss://voice.example.test/live?access_token=sk-live-0123456789abcdef refused ${"x".repeat(400)}`,
+    });
+    const end = (await lines()).at(-1);
+    expect(end).toMatchObject({ ms: 1_200, event: "end", why: "failed", callMs: 301_200 });
+    const error = String(end?.error);
+    expect(error).toMatch(/^unreachable network: connect to wss:\/\/voice\.example\.test\/live\?/);
+    expect(error).not.toContain("sk-live-0123456789abcdef");
+    expect(error).toHaveLength(END_WORDS_CHARS);
   });
 
   it("deletes traces older than a week and keeps newer ones and other logs", async () => {

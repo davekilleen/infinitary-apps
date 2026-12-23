@@ -264,6 +264,10 @@
   },
   "cardConsentUsesLine": "使用 {integration}：{names}",
   "cardConsentUsesWhy": "原因，用它自己的話說：「{why}」",
+  "cardContributionUncredited": {
+    "plural": "count",
+    "other": "{count} 個提交未計入任何人名下：其作者或提交者地址不屬於任何人"
+  },
   "cardCreditsKeepWaiting": "繼續等待",
   "cardCrewRefusedHeld": "在你恢復之前，這個帳戶不會開始新的乘組工作，已在其上的乘組工作也會等待。暫停或移除帳戶仍在設定中進行。",
   "cardCrewRefusedKeep": "繼續保留",
@@ -383,6 +387,8 @@
     "plural": "count",
     "other": "來自連結的 {count} 票"
   },
+  "cardMergeDiscard": "捨棄",
+  "cardMergeDiscardConfirm": "任務將結束，不會合併，但工作成果會保留。",
   "cardModelAndEffort": "{model} · 推理：{level}",
   "cardModelCreditsMove": "在那之前把你的大副改用 {model} 嗎？",
   "cardModelCreditsOthers": "它的其他模型仍有額度，你的訊息也已儲存。",

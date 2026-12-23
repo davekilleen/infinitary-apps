@@ -25,9 +25,10 @@ import { voiceCardAct } from "./voiceCardActs";
  * desktop call the voice answers the card in front the way the captain's
  * hand would - picks, typed words, the reply field, a press of an ordinary
  * button, Got it, Done and Decline, and a reply in the thread - through the
- * core path `infinitary-axi card act` takes, marked as spoken on a call. The
- * captain chose that buttons held for their click stay refused to the voice
- * in this part. Each test runs the real first mate, card service, drafts and
+ * core path `infinitary-axi card act` takes, marked as spoken on a call. A
+ * button held for the captain's click only gets ready here: the call presses
+ * it after the voice's read-back and the captain's yes (INF-15546,
+ * voiceHeldPress.test.ts). Each test runs the real first mate, card service, drafts and
  * task record (tests/helpers/firstmateHarness.ts); the call's own part, what
  * the voice is offered and told, is in calls.test.ts.
  */
@@ -157,7 +158,7 @@ describe("a call's voice answering the card in front", () => {
     ]);
   });
 
-  it("presses only at the version it read, and never a button held for the captain's click", () => {
+  it("presses only at the version it read, and a button held for the captain's click only gets ready without the call's confirm", () => {
     const harness = setup();
     const { supervisor, tasks } = harness;
     for (const [id, title] of [
@@ -253,7 +254,7 @@ describe("a call's voice answering the card in front", () => {
       expect(
         voice.act(cardId, "card.press", { button, version: voice.version(cardId) }),
         `${cardId} ${button}`,
-      ).toEqual({ refused: CARD_ACT_REFUSALS.held(label) });
+      ).toEqual({ armed: { button, label } });
     const store = new CardStore(harness.db);
     for (const cardId of [footer, step, check]) {
       expect(supervisor.cards.shown(cardId)).toBeDefined();
@@ -351,6 +352,58 @@ describe("a call's voice answering the card in front", () => {
         .thread(cardId)
         .messages.some((message) => message.text === "Ship it Friday"),
     ).toBe(false);
+  });
+
+  // The captain's ask after a call where they said to move "just the two
+  // fixes on the line itself" and the voice pressed "Move only this
+  // morning's ten": words no button matches go to whoever owns the card, the
+  // first mate or a crewmate, who acts on them as written, and nothing is chosen.
+  it("sends words no button matches to the card's owner, the first mate or a crewmate, and chooses nothing", async () => {
+    const words = "Just move the two fixes to the line itself.";
+    const move = {
+      title: "Move 25 tasks waiting in the line to your MacBook",
+      body: "<p>Ten started this morning, two of them fixes to the line itself, and fifteen have waited longest.</p>",
+      actions: [
+        { id: "move-all", label: "Move all 25", default: true },
+        { id: "move-ten", label: "Move only this morning's ten" },
+        { id: "keep", label: "Keep them here", declines: true as const },
+      ],
+    };
+    const harness = setup({});
+    const { supervisor, session, db, crewSpecs, crewSessions } = harness;
+    await harness.agent.converse("hello");
+    session.emitTurnEnd("Hello.");
+    session.resolveNextPrompt();
+    await tick();
+    const voice = voiceOn(harness);
+
+    const own = supervisor.addFirstmateCard(move);
+    expect(voice.act(own, "card.reply", { words })).toEqual({ replied: true });
+    await vi.waitFor(() => expect(session.prompts.at(-1)).toContain(words));
+    expect(session.prompts.at(-1)).toContain(own);
+    expect(new CardStore(db).resolutionOf(own)).toBeUndefined();
+    expect(supervisor.cards.shown(own)).toBeDefined();
+
+    await supervisor.intake.commission({
+      title: "Move waiting tasks to the MacBook",
+      intent: {
+        goal: "Move the tasks the captain names to the MacBook",
+        userWords: "what other queued work can we bring over to the MacBook?",
+      },
+    });
+    await vi.waitFor(() => expect(crewSpecs).toHaveLength(1));
+    const crewCard = await crewSpecs[0]?.callbacks?.onCard?.(move);
+    if (typeof crewCard !== "string") throw new Error("the crewmate's card is not up");
+    expect(voice.act(crewCard, "card.reply", { words })).toEqual({ replied: true });
+    await vi.waitFor(() =>
+      expect(
+        crewSessions
+          .flatMap((crew) => [...crew.prompts, ...crew.steers])
+          .some((message) => message.text.includes(words)),
+      ).toBe(true),
+    );
+    expect(new CardStore(db).resolutionOf(crewCard)).toBeUndefined();
+    expect(supervisor.cards.shown(crewCard)).toBeDefined();
   });
 
   it("presses Got it on a note and Done on a saved answer, which closes its answer task", async () => {

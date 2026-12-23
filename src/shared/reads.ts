@@ -23,9 +23,12 @@ import { RESOURCE_DEMAND_RENEW_MS } from "./resources";
 import { sameSqlAnswer, sqlQuerySchema } from "./sql";
 import {
   applyTaskBoardDelta,
+  boardDeltaMovesRecord,
+  responseMovesRecord,
   TASK_KEYS_PER_READ,
   type TaskBoard,
   type TaskBoardDelta,
+  type TaskDetail,
 } from "./tasks";
 import { usageQuerySchema, usageTaskCostsQuerySchema, usageTasksQuerySchema } from "./usage";
 import { usageWrappedQuerySchema, WRAPPED_POLL_MS } from "./usageWrapped";
@@ -54,8 +57,18 @@ import { usageWrappedQuerySchema, WRAPPED_POLL_MS } from "./usageWrapped";
  */
 
 export type ReadInvalidation<A> = {
-  events?: (event: FmEvent, args: A) => boolean;
+  /** `held` is the value the readers hold, undefined until the first read lands. */
+  events?: (event: FmEvent, args: A, held?: unknown) => boolean;
   pushes?: readonly Exclude<CorePushChannel, "inf:event">[];
+  /**
+   * A push that re-runs the read only when `moves` says its payload may
+   * move the value the readers hold; `held` is undefined until the first
+   * read lands, and `moves` then decides with nothing held.
+   */
+  pushesWhen?: readonly {
+    channel: Exclude<CorePushChannel, "inf:event">;
+    moves: (payload: unknown, args: A, held: unknown) => boolean;
+  }[];
   /**
    * A push whose payload IS this read's value: the host hands it to every
    * subscriber as it arrives instead of re-reading (no second coalescing
@@ -131,6 +144,12 @@ export type ReadEntry<C extends CoreInvokeChannel, A extends z.ZodType> = {
     of: (current: unknown) => string;
     after: (current: unknown, answer: unknown) => unknown;
   };
+  /**
+   * Readers of the same request share one run and one held value, as a
+   * pushed read's readers do: its invalidations keep that value current for
+   * each of them, so a second reader adds no read of its own.
+   */
+  shared?: true;
   /**
    * Readers that ask for less of a pushed value share one value with the
    * readers that ask for all of it: it is read with `args` while every
@@ -512,18 +531,31 @@ export const readCatalog = {
     channel: "inf:tasks:detail",
     args: taskArgs,
     toRequest: (args, grant) => (grant.panel ? [args.id, { panel: true }] : [args.id]),
+    // A shown record has two readers, the record card and its body's frame.
+    shared: true,
     invalidate: {
       presentation: true,
       // A card closing or leaving changes the record's Cards row too.
-      pushes: ["inf:tasks", "inf:tasks:delta", "inf:cards"],
+      pushes: ["inf:tasks", "inf:cards"],
+      // Most board changes are other tasks'; a record re-reads on those
+      // that touch a row it names (`boardDeltaMovesRecord`).
+      pushesWhen: [
+        {
+          channel: "inf:tasks:delta",
+          moves: (delta, args, held) =>
+            boardDeltaMovesRecord(delta as TaskBoardDelta, args.id, held as TaskDetail | undefined),
+        },
+      ],
       // Its own browser's fact moves on every command the crewmate runs,
       // and so does its Now line, which a card's thread shows while the
-      // crewmate works on the captain's reply (INF-990 friction 3).
-      events: (event, args) =>
+      // crewmate works on the captain's reply (INF-990 friction 3). Its
+      // family spend moves on a model response of a task under it, and
+      // every crewmate's model request ends a turn (`responseMovesRecord`).
+      events: (event, args, held) =>
         event.type === "personalized" ||
         event.type === "repo_configured" ||
-        event.type === "turn_end" ||
-        (event.type === "tool_end" && event.usage !== undefined) ||
+        ((event.type === "turn_end" || (event.type === "tool_end" && event.usage !== undefined)) &&
+          responseMovesRecord(event.taskId, args.id, held as TaskDetail | undefined)) ||
         ((event.type === "task_changed" ||
           event.type === "task_event" ||
           event.type === "task_browser" ||

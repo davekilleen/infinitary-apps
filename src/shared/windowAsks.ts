@@ -22,6 +22,7 @@ export const WINDOW_CHANNELS = [
   "inf:devices:local-tailscale:set",
   "inf:devices:local-tailscale:logout",
   "inf:devices:reach",
+  "inf:devices:confirm-move",
 ] as const;
 export type WindowChannel = (typeof WINDOW_CHANNELS)[number];
 
@@ -37,6 +38,7 @@ export const WINDOW_ONLY_CHANNELS: ReadonlySet<string> = new Set([
   "inf:devices:local-tailscale:set",
   "inf:devices:local-tailscale:logout",
   "inf:devices:reach",
+  "inf:devices:confirm-move",
 ]);
 
 /** The live frame that carries one ask to the window of one computer. */

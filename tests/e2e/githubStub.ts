@@ -12,6 +12,7 @@ import { presentationBodyLimit, presentationCommentLimit } from "../../src/core/
 import {
   type GitHubStub,
   STUB_REVIEW_REFUSAL,
+  type StubAccount,
   type StubAsyncMerge,
   type StubCheckRun,
   type StubDispatch,
@@ -52,6 +53,7 @@ import {
 
 export type {
   GitHubStub,
+  StubAccount,
   StubAsyncMerge,
   StubDispatch,
   StubMerge,
@@ -196,6 +198,17 @@ export async function startGitHubStub(
     };
   };
   let projects = [{ fullName: "octo/meterlab", private: true, updatedAt: "2026-09-20T10:00:00Z" }];
+  /** Further accounts (`addAccount`), by the token each one's sign-in carries. */
+  const accounts = new Map<string, StubAccount>();
+  const signedRequests: { request: string; token: string }[] = [];
+  const listed = (list: { fullName: string; private?: boolean; updatedAt?: string }[]) =>
+    list.map((project) => ({
+      full_name: project.fullName,
+      clone_url: `https://${webHost}/${project.fullName}.git`,
+      html_url: `https://${webHost}/${project.fullName}`,
+      updated_at: project.updatedAt ?? null,
+      private: project.private === true,
+    }));
   let headOf: ((branch: string) => string) | null = null;
   let onMergeRequest: () => void = () => {};
   let onPutIn: (sha: string) => void = () => {};
@@ -382,6 +395,10 @@ export async function startGitHubStub(
           send(401, { message: STUB_BAD_CREDENTIALS });
           return;
         }
+        const token = auth.slice("Bearer ".length);
+        signedRequests.push({ request: `${method} ${url.pathname}`, token });
+        /** The further account this request's sign-in is, if it is one. */
+        const account = accounts.get(token);
         // INF-285 F4: native evidence uses the same local endpoint override as the API.
         if (webHost === "github.com" && method === "POST" && path === "/user-attachments/assets") {
           const projectId = Number(url.searchParams.get("repository_id"));
@@ -413,20 +430,16 @@ export async function startGitHubStub(
           return;
         }
         if (method === "GET" && path === "/user") {
-          send(200, { login: STUB_LOGIN, id: STUB_USER_ID });
+          send(
+            200,
+            account
+              ? { login: account.login, id: account.id }
+              : { login: STUB_LOGIN, id: STUB_USER_ID },
+          );
           return;
         }
         if (method === "GET" && path === "/user/repos") {
-          send(
-            200,
-            projects.map((project) => ({
-              full_name: project.fullName,
-              clone_url: `https://${webHost}/${project.fullName}.git`,
-              html_url: `https://${webHost}/${project.fullName}`,
-              updated_at: project.updatedAt ?? null,
-              private: project.private === true,
-            })),
-          );
+          send(200, listed(account ? account.projects : projects));
           return;
         }
         if (method === "POST" && path === "/graphql") {
@@ -569,6 +582,25 @@ export async function startGitHubStub(
           return;
         }
         const [, owner, name, rest = ""] = repo as unknown as [string, string, string, string?];
+        // A further account's project answers its own token alone, and that
+        // token answers nothing else, as GitHub answers a private repository
+        // an account cannot see; one it shares with the first account answers
+        // the first account's token too.
+        const holder = [...accounts.values()].find((each) =>
+          each.projects.some((project) => project.fullName === `${owner}/${name}`),
+        );
+        const held = holder?.projects.find((project) => project.fullName === `${owner}/${name}`);
+        const sharedWithFirst = !account && held?.sharedWithFirst !== undefined;
+        if (holder !== account && (holder || account) && !sharedWithFirst) {
+          send(404, { message: "Not Found" });
+          return;
+        }
+        /** Whether this request's account may push here, as GitHub's `permissions.push` says. */
+        const canPush = account
+          ? (held?.push ?? true)
+          : sharedWithFirst
+            ? (held?.sharedWithFirst?.push ?? true)
+            : true;
         if (
           method === "GET" &&
           rest === "/actions/runs" &&
@@ -829,7 +861,7 @@ export async function startGitHubStub(
             default_branch: "main",
             private: project?.private ?? true,
             visibility: (project?.private ?? true) ? "private" : "public",
-            permissions: { push: true },
+            permissions: { push: canPush },
             allow_squash_merge: mergeButtons.squash,
             allow_merge_commit: mergeButtons.merge,
             allow_rebase_merge: mergeButtons.rebase,
@@ -1527,6 +1559,10 @@ export async function startGitHubStub(
         updatedAt: project.updatedAt ?? "2026-09-20T10:00:00Z",
       }));
     },
+    addAccount: (next) => {
+      accounts.set(next.token, { ...next, projects: [...next.projects] });
+    },
+    signedRequests: () => signedRequests.map((entry) => ({ ...entry })),
     setOpenChanges: (next) => {
       openChanges = next;
     },

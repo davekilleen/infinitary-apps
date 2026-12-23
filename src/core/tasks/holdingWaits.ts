@@ -1,4 +1,5 @@
 import { overridePasses } from "@shared/holds";
+import type { ClosedBlocker } from "../storage/taskLinkStore";
 import type { TaskRecord } from "../storage/taskRecords";
 import { type DependencyWait, standingDependencyWaits } from "./dependencyWaits";
 
@@ -19,7 +20,7 @@ import { type DependencyWait, standingDependencyWaits } from "./dependencyWaits"
 export function holdingWaits(input: {
   record: TaskRecord;
   /** Every task a `blocks` edge into this one runs from. */
-  blockers: readonly TaskRecord[];
+  blockers: readonly (TaskRecord | ClosedBlocker)[];
   tasks: { get(id: string): TaskRecord | undefined };
   /** A projection shares this row's derived baseline waits with its date read. */
   baseline?: readonly DependencyWait[];
@@ -36,7 +37,10 @@ export function holdingWaits(input: {
   return [...new Map([...held, ...baseline].map((task) => [task.id, task])).values()];
 }
 
-const isLive = (task: TaskRecord) => task.status === "open" || task.status === "active";
+const isLive = (
+  task: TaskRecord | ClosedBlocker,
+): task is TaskRecord & { status: "open" | "active" } =>
+  task.status === "open" || task.status === "active";
 
 const isDeliveryChild = (task: TaskRecord) => task.shape?.kind_source?.startsWith("host:") ?? false;
 
@@ -51,7 +55,7 @@ const isDeliveryChild = (task: TaskRecord) => task.shape?.kind_source?.startsWit
 export function waitsSince(input: {
   record: TaskRecord;
   /** What `holdingWaits` returned for it. */
-  holding: readonly TaskRecord[];
+  holding: readonly Pick<TaskRecord, "id" | "key">[];
   /** The graph's edges; only `blocks` edges into this task are read. */
   links: readonly { fromId: string; toId: string; type: string; createdAt: number }[];
   tasks: { get(id: string): TaskRecord | undefined };

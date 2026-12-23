@@ -36,10 +36,14 @@ on:
         type: string
 
 # contents: write creates the claim and posted refs; actions: read reads the
-# release run's jobs. Nothing here writes issues.
+# release run's jobs; issues: read and pull-requests: read find the outside
+# contributors the release card thanks (scripts/release-card.ts). Nothing
+# here writes issues.
 permissions:
   contents: write
   actions: read
+  issues: read
+  pull-requests: read
 
 jobs:
   # Its name leads with what started it (scripts/ci-job-names.mjs).

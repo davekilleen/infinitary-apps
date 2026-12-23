@@ -16,6 +16,7 @@ The shape and the merge are `src/shared/managedPolicy.ts`; the reader is `src/co
 | `disableDiagnostics` | switch | `true` turns off Diagnostics: its install ID, the events waiting and every paired phone's events are dropped, and nothing is kept or sent (`docs/sharing.md`, "The administrator's policy"). |
 | `disableCardSharing` | switch | `true` turns off sharing cards as links: no card offers Share, the panel refuses Create link and Update link, and Settings > General says so under Card links, where the open links stay listed to copy or end (`docs/card-links.md`, "Which cards offer Share"). |
 | `disableUsageConnection` | switch | `true` turns off the person's own reporting connection in Settings > Intelligence: none can be added or edited, and a saved one sends nothing and drops what waits, while it stays saved with Remove still offered (`docs/usage-report.md`, "Under an administrator's policy"). A company's Claude Code reporting setup is not this connection and keeps reporting. |
+| `disableSecretsWithoutAsking` | switch | `true` turns off Always allowed for kept secrets: Settings > Secrets shows the choice off, the Secrets card offers no Always allow, and every secret set to Always allowed asks before each use again, while the setting stays saved for when the policy is lifted (`docs/secrets.md`, "Always allowed"). |
 | `disablePersonalResources` | switch | `true` turns off the person's own global instructions and skills, and their own runbooks, copies of built-ins included (`docs/personal-resources.md`, `docs/runbooks.md`). |
 | `disableClaudePluginSkills` | switch | `true` turns off skills from the person's turned-on Claude Code plugins (`docs/personal-resources.md`, "Claude Code plugins"). |
 | `disableRepositorySkills` | switch | `true` turns off skills from a working copy's own folders and runbooks and panels from a project's own `.infinitary` folder, panels its runbooks list included; its `AGENTS.md` or `CLAUDE.md` still loads (`docs/claude-client.md`, `docs/antigravity-client.md`, `docs/runbooks.md` "From a project", `docs/project-files.md` "Panels"). |
@@ -57,7 +58,7 @@ Every other key a source names is listed in Settings and does nothing, so a poli
 A Mac profile's own `Payload…` keys belong to the profile and are not listed.
 
 This page covers reading, reporting and showing the policy; a part that a key turns off says on its own page how it reads the effective policy below.
-Diagnostics, the usage report and shared cards leave only from the computer that keeps the first mate, so `disableDiagnostics`, `disableUsageConnection` and `disableCardSharing` follow that computer's own policy alone.
+Diagnostics, the usage report and shared cards leave only from the computer that keeps the first mate, so `disableDiagnostics`, `disableUsageConnection` and `disableCardSharing` follow that computer's own policy alone, as does `disableSecretsWithoutAsking`, since Secrets decides every use there.
 
 ## Sources
 
@@ -115,12 +116,25 @@ The owner stamps each unreadable source with when it turned unreadable (`unreada
 An older computer's source carries none of these, and an older side reads a newer one's as before (`src/shared/contract-changes/policy-read-reason.md`).
 
 Each computer keeps `logs/policy-changes.jsonl` in its data folder, newest 1,000 lines, never sent (`src/core/policy/policyChangeRecord.ts`, `docs/sharing.md`, "What the app reads and never sends").
-It gets one line each time a source's state or reason changes, and one for each source the first read of a run finds: when, the source's location and kind, from and to (`start`, `absent`, `read` or `unreadable`), the reason, and each program the read started, with its outcome and milliseconds.
+It gets one line each time a source's state or reason changes, and one for each source the first read of a run finds: when, the source's location and kind, from and to (`start`, `absent`, `read`, `held` or `unreadable`), the reason, and each program the read started, with its outcome and milliseconds.
 It holds no policy value.
 Only the owner that keeps the data folder's policy address copies writes it, so each data folder has one writer, on the home and on every computer that runs work; an owner that only loads them, such as an update command's, writes nothing.
 
 On Windows, `C:\ProgramData\Infinitary` is always read; when `ProgramData` names another folder, that folder's `Infinitary` is read beside it, so a changed environment can only add a source.
 `C:\ProgramData` lets every account make a folder in it, and the account that makes a folder owns it and can delete what is put there, so the administrator creates `Infinitary` and its `managed-policy.d` themselves, with standard users allowed only to read.
+
+### When a read gets no answer
+
+A registry key or a Mac profile whose read gets no answer (`no-answer`) keeps the reading its last answered read gave, for 60 seconds from the end of the first read that got none (`POLICY_HOLD_MS`, `ManagedPolicyOwner`, `src/core/policy/managedPolicy.ts`; outside issue #2124).
+A last reading of no source counts too: a hive or profile that held no policy holds none, so a computer nobody manages stays unmanaged through a short spell.
+A held source applies that reading's values and says since when its reads have gone unanswered (`notAnsweringSince`) and until when the reading applies (`heldUntil`); a place that held no source shows nothing.
+At 60 seconds a timer makes the source unreadable at once, without waiting for a read; a later read with no answer keeps it unreadable.
+Any answer ends the hold: a reading applies at once, and a refusal or a value that is not a policy makes the source unreadable at that read.
+The reading is held in memory only, never on disk, so the first read after the app starts that gets no answer makes the source unreadable, as does a read with no answer at a source that was already unreadable.
+Policy files, and every source on Linux, are read with no time limit, so they never go unanswered and never hold.
+The hold lives in the owner, not in `readRegistryKey`, which an installed browser's own policy read shares.
+An older side reads a held source as a read source with the same values (`src/shared/contract-changes/policy-read-hold.md`).
+`src/core/policy/policyReadHold.bounded.test.ts` checks the rule on the real owner and reader with a stand-in clock, `reg` and Windows PowerShell, over every run of up to four reads, each an answer, no answer, a refusal or a value that is not a policy.
 
 ## The strictest value wins
 
@@ -139,6 +153,7 @@ Each key comes to the strictest value of every source, by its kind (`strictestOf
 So adding a source never loosens any key, and no order of sources can turn back on, allow again, unblock, choose a looser value or unlock what another source set.
 
 A source is unreadable when it is present but could not be read whole: a file that is not JSON or not an object, a known key whose value is not of its kind (a registry value other than the forms above), a list past its caps or holding an item that is not a string, named lists that are not an object of lists, a profile `plutil` cannot convert, a file or folder the app may not open, or a registry key neither `reg` nor PowerShell may read.
+A registry key or profile whose read gets no answer keeps its last reading for up to 60 seconds first ("When a read gets no answer").
 An unreadable source turns every switch on, empties every allow list, adds an empty match list, locks the update channel at Stable and is named in Settings, so the administrator sees which source to fix.
 A source that is not there is not a source; a computer with no source at all is unmanaged.
 
@@ -333,7 +348,7 @@ A refused order carries `refusal` in its `result` frame beside its words (`local
 The home reads it as `LocalYesRefusal`:
 
 - a task's start on that computer goes back in line with the refusal's words, so its row reads Waiting for a yes on that computer, and starts again on a later sweep (`starts.ts`);
-- after Not now, Automatic placement leaves that computer out for that task while this run lasts (`AutomaticPlacement.refusedThere`), and its kept placement is let go, so the next start may choose another; a task named for that computer instead goes back to the backlog, on request, and its row reads Not now with This task waits in the backlog until you start it (`localYesHeldOn`), so nothing asks that person again until the captain's Start (`StartReturn` `retry` with `backlog`); a Start while that Not now still stands meets it unasked, so the task stays in line, reading Waiting for a yes, and starts again at each sweep until the Not now ends and the person is asked (`Starts.heldAfterNotNow`);
+- after Not now, Automatic placement leaves that computer out for that task while this run lasts (`AutomaticPlacement.refusedThere`), and its choice of that computer is cleared with the computer its record names (`clearPlacement`), so the next start compares the other computers and may start on one (`docs/helper.md`, "Automatic starts"); a task named for that computer instead goes back to the backlog, on request, and its row reads Not now with This task waits in the backlog until you start it (`localYesHeldOn`), so nothing asks that person again until the captain's Start (`StartReturn` `retry` with `backlog`); a Start while that Not now still stands meets it unasked, so the task stays in line, reading Waiting for a yes, and starts again at each sweep until the Not now ends and the person is asked (`Starts.heldAfterNotNow`);
 - a conversation that waits to open holds its lane with the words, as an open that was not accepted does, and opens on a later pass.
 - a running task whose turn that computer refuses - its yes ran out or was ended, or its policy began asking mid-task - stays open: its words go back to its lane unspent, its lane holds them (`LaneHold` `local-yes`), its timeline says Waiting for a yes on that computer once per change, and the lane's next sweep gives them again (`crewTurns.ts`, `CrewFacts.waitForYes`); after Not now, the host moves the task to the backlog with that line instead, its words wait there whatever sweeps, wakes or steers it, since only a Start releases that hold (`CrewFacts.startedAfterYesWait`), and the captain's Start gives them again, which asks the person there again (`TaskStarts.setQueued`, `HostOps.startFromBacklog`); a Start while that Not now still stands meets it unasked, so the words stay out of the backlog and go again at each sweep until it ends and the person is asked, and a Not now said to that ask holds them in the backlog again.
 
@@ -456,6 +471,7 @@ While `disableBrowser` is on too, the Built-in browser engine row says the crew 
 The A yes on this computer row says a yes is required, and while a yes stands, a Yeses given on this computer row lists each with when it ends, beside End every yes.
 An unreadable source, a source with unknown keys, a source with unknown list items and a source with unknown choices each get a row naming the source.
 The Policy that could not be read row also says why - no answer within 10 seconds, a refusal, or not a policy the app can read, naming the key at fault - and since when, for a source whose computer says so.
+While a source's reads get no answer and its last reading still applies, a Policy not answering row names the source, says its computer gave no answer within 10 seconds, since when, and until when the last reading applies.
 Where the organization's managed Claude Code settings name a collector the app can send to, the section shows on that computer too, with a row naming its host as where usage and error reports go (`usage.reporting`'s `managed`; `docs/usage-report.md`, "Errors, the heartbeat and kept batches").
 Each policy address gets a row naming the address, the serial of the last copy accepted and when it last answered, marked Applied or Unreadable, and while it is unreadable, why.
 The rows have no switch; nothing a person does in the app changes them.

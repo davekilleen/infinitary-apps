@@ -1167,9 +1167,7 @@ export async function readPolicySources<T extends PolicyRules = typeof POLICY_KE
 
 /**
  * Every source present on this computer, as `readPolicySources` reads
- * them, and each distinct policy address they name. Sources naming one
- * address agree on it as strictly as they can: only keys every one pins may
- * sign it, and it is read as often as the most frequent asks.
+ * them, and each distinct policy address they name (`addressesOf`).
  */
 export async function readLocalPolicy<T extends PolicyRules = typeof POLICY_KEY_RULES>(
   places: PolicyPlaces,
@@ -1177,6 +1175,17 @@ export async function readLocalPolicy<T extends PolicyRules = typeof POLICY_KEY_
   rules: T = POLICY_KEY_RULES as unknown as T,
 ): Promise<{ sources: PolicySourceOf<T>[]; addresses: PolicyAddressConfig[] }> {
   const sources = await readPolicySources(places, io, rules);
+  return { sources, addresses: addressesOf(sources) };
+}
+
+/**
+ * Each distinct policy address the sources name. Sources naming one address
+ * agree on it as strictly as they can: only keys every one pins may sign it,
+ * and it is read as often as the most frequent asks.
+ */
+export function addressesOf<T extends PolicyRules>(
+  sources: readonly PolicySourceOf<T>[],
+): PolicyAddressConfig[] {
   const addresses = new Map<string, PolicyAddressConfig>();
   for (const source of sources) {
     const named = addressNamedBy(source);
@@ -1193,7 +1202,7 @@ export async function readLocalPolicy<T extends PolicyRules = typeof POLICY_KEY_
         : named,
     );
   }
-  return { sources, addresses: [...addresses.values()] };
+  return [...addresses.values()];
 }
 
 /** The folders a watch follows: each place's folder, whether or not it is there yet. */

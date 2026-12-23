@@ -100,6 +100,8 @@ export type HostNotifications = {
 
 /** Login item and dock: presence the shell owns and the core only toggles. */
 export type HostPresence = {
+  /** A command owns its start entry even with no desktop session to answer it. */
+  commandLogin?: { get: () => boolean; set: (enabled: boolean) => void | Promise<void> };
   getStartAtLogin: () => boolean;
   setStartAtLogin: (enabled: boolean) => void;
   setShowInDock: (visible: boolean) => void;
@@ -590,6 +592,14 @@ export type HostChromeFallback =
   | "debugging-off"
   | "extension-missing";
 export type InstalledBrowser = "chrome" | "edge";
+
+/**
+ * The folder under the app's data where the desktop host makes each
+ * browser's own installed browser profile under the organization's policy,
+ * one `<browser>-<id>` folder per browser while it runs (docs/task-browser.md,
+ * "Under the organization's policy"). The files command refuses it.
+ */
+export const FRESH_PROFILES_FOLDER = "task-browser-profiles";
 
 /** The selected engine, or the built-in engine with the last typed refusal if any. */
 export type HostBrowserEngine =

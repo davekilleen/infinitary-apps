@@ -37,6 +37,18 @@ public struct PhoneCardLinkAllowance: Decodable, Sendable, Equatable {
     }
 }
 
+/// One length in the Share sheet's Link lasts list: open to pick now, or listed with the day it opens.
+public struct PhoneShareLength: Sendable, Equatable, Identifiable {
+    public let days: Int
+    public let open: Bool
+    public let words: String
+    public var id: Int { days }
+
+    public init(days: Int, open: Bool, words: String) {
+        self.days = days; self.open = open; self.words = words
+    }
+}
+
 /// Every open link and the allowance, pushed whole as `inf:card-links` (`cardLinksViewSchema`).
 public struct PhoneCardLinksView: Decodable, Sendable, Equatable {
     /// The administrator turned card sharing off: no card offers Share.
@@ -255,10 +267,21 @@ struct PhoneCardLinkCounts: Decodable, Sendable {
 
 /// The Share sheet's and From the link's words and rules, ported from the Mac's SharePanel.tsx and LinkInputPanel.tsx.
 public enum PhoneCardLinks {
-    /// The lengths a link may last, in days, as the sheet offers them; the allowance caps the list.
+    /// The lengths a link may last, in days, as the sheet lists them.
     public static let dayChoices = [1, 3, 7, 14, 30]
 
-    public static func dayChoices(upTo days: Int) -> [Int] { dayChoices.filter { $0 <= days } }
+    /// The Link lasts list as the Mac's ShareDaysSelect draws it. A length past the allowance stays listed, unavailable
+    /// and naming when it opens, rather than left out: a sharer in the first week otherwise sees 7 days as the most a
+    /// link can last and never learns that 30 days comes after it.
+    public static func dayLengths(_ allowance: PhoneCardLinkAllowance, locale: Locale = PhoneFormats.locale) -> [PhoneShareLength] {
+        dayChoices.map { days in
+            guard days > allowance.days else { return PhoneShareLength(days: days, open: true, words: PhoneMessages.cardShareDayCount(count: days)) }
+            // Before the first link the week has not started, so there is no date to name yet.
+            let words = allowance.grows.map { PhoneMessages.cardShareDayCountFrom(count: days, date: date($0, locale: locale)) }
+                ?? PhoneMessages.cardShareDayCountAfterFirstWeek(count: days)
+            return PhoneShareLength(days: days, open: false, words: words)
+        }
+    }
 
     /// The count on a shared card's bar: its votes and notes.
     public static func countWords(votes: Int, notes: Int) -> String {

@@ -10,7 +10,6 @@ A number placeholder sits directly against its counter with no space (「{count}
 ## Terms
 
 | English | Japanese | Note |
-| rehearsal repository | リハーサル用リポジトリ | The Changes setting for a GitHub.com destination that can reuse an existing approval; it is not an approval. |
 | --- | --- | --- |
 | a crewmate's notes | 乗組員のノート | Replaces the crewmate's session log. |
 | a panel by <name> | <name> 作のパネル | 作 marks who made it. |
@@ -22,15 +21,17 @@ A number placeholder sits directly against its counter with no space (「{count}
 | administrative template (Windows) | 管理用テンプレート | Windows's own Japanese name in the Group Policy editor. |
 | agent plugins | エージェントプラグイン | Only the plugins turned on in the person's coding agent; a panel stays パネル. |
 | AI-powered agent (what Google's Gmail and Calendar servers serve) | AI エージェント | Plain loanword, with a half-width space after AI. |
-| Allow for this task (secrets approval button) | このタスクで許可 | Lets the same program use the secret again within one task. |
+| Allow for this task (secrets approval button) | このタスクで許可 | Lets any program in one task use the secret until the task closes. |
 | allowance reader (a command that reads an allowance Infinitary cannot) | 利用枠リーダー | The row's menu item and its tag's short form follow it. |
 | allowance reading (one measurement of an allowance) | 読み取り | 「読み取りなし」 when no allowance was read. |
-| Always allow (secrets approval button) | 常に許可 | Saves one exact run for any task. |
+| Always allow (secrets approval button) | 常に許可 | Sets the secrets its run names to Always allowed. |
+| Always allowed (a secret's or an integration action's setting) | 「常に許可」 | Quoted mid-sentence; the status line writes it bare. |
 | Always use | 常に使う | The setting that sends all crew work to one model; quoted as 「常に使う」 in sentences. |
 | Appearance | 外観 | macOS Japanese. |
 | Approves secret uses (switch) | シークレットの使用を承認 | The computer's Settings → Devices should show the same words. |
 | Ask first | 先に確認 | a Crew actions mode |
 | Asks first | 先に確認 | Merge setting. |
+| Asks you (the other choice of that setting) | 「確認する」 | |
 | audit log / audit event | 監査ログ / 監査イベント | What Infinitary sends an organization's collector about what the crew did. |
 | Automatic review | 自動レビュー | a Crew actions mode |
 | Automation | 自動化 | Settings section name. |
@@ -54,6 +55,7 @@ A number placeholder sits directly against its counter with no space (「{count}
 | check (of a finding) | 検証 | 「検証済み」「再検証が必要」; チェック stays for a pull request's checks. |
 | clipboard | クリップボード | Where Copy value puts a secret's value. |
 | clone | クローン | 「クローン済み」, never コピー. |
+| code host (where a project's repositories live, such as GitHub) | コードのホスト | Matches プロジェクトのホスト. |
 | collector (an organization's OpenTelemetry collector) | コレクター | Long-vowel mark; "OpenTelemetry Collector" stays as written when it names the product. |
 | command (run in Terminal) | コマンド | Run in 「ターミナル」, macOS's own Japanese name for Terminal. |
 | command search | コマンド検索 | Plain compound. |
@@ -70,6 +72,7 @@ A number placeholder sits directly against its counter with no space (「{count}
 | credits (X's pay-per-use credits, bought on its developer console) | クレジット | The same word as a provider's credits; 従量課金クレジット where the pay-per-use sense matters. |
 | crew | 乗組員 | The native ship word reads warmer than クルー and works for one or many. |
 | Crew actions | 乗組員の操作 | Settings → General's setting |
+| Crew use (a secret's label for Always allowed or Asks you) | 乗組員による使用 | |
 | crewmate | 乗組員 | Same word as crew; 担当の乗組員 when it means the crewmate assigned to a task. |
 | custom API (a connection the person adds) | カスタム API | A saved one is a 接続, and Disconnect is 接続を解除. |
 | decision (card kind) | 判断 | Short label for a card with choices. |
@@ -93,6 +96,7 @@ A number placeholder sits directly against its counter with no space (「{count}
 | Dynamic routing | 動的な振り分け | Plain words for sending work to a level and then to the model with the most allowance left; ルーティング would be jargon. |
 | early run (a held batch's checks run with its fix before the fix is approved) | 先行実行 | |
 | End access (on a secret's row) | アクセスを終了 | Ends what Allow for this task allowed. |
+| end-to-end encrypted (a phone's card notifications) | エンドツーエンドで暗号化 | The ask after joining says only that phone can read them; say what it means, never "sealed". |
 | estimate / estimated (cost) | 推定 | As in 推定値 and 推定（米ドル）; the command search keeps 見積もり as a search word. |
 | evidence / source | 根拠 / 出典 | A finding's support and what it cites. |
 | exclusive full screen (a game's display mode) | 排他的フルスクリーン | As games name it in their display settings. |
@@ -204,6 +208,7 @@ A number placeholder sits directly against its counter with no space (「{count}
 | recording (the file) | 録画 | A demo's recording; a voice recording in progress is 録音中. |
 | redacted (decision records) | 個人情報を伏せた | Plain phrase; 墨消し and リダクト read as jargon. |
 | Reduce motion (macOS) | 視差効果を減らす | macOS's own Japanese setting name, used only in the path to it. |
+| rehearsal repository | リハーサル用リポジトリ | The Changes setting for a GitHub.com destination that can reuse an existing approval; it is not an approval. |
 | relay (Infinitary's push relay) | Infinitary の中継サーバー | It passes sealed notifications and notes it cannot read; a sealed note is 「封をしたメッセージ」. |
 | remote access (a managed computer's switch) | リモートアクセス | What disableRemoteAccess turns off. |
 | Remote Login (macOS) | リモートログイン | macOS's own Japanese name in Sharing, quoted as 「リモートログイン」 in sentences. |

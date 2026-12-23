@@ -946,9 +946,9 @@ describe("spawn_crewmate's groups (contract v4.12, primitives P7)", () => {
     return tools.find((tool) => tool.name === "spawn_crewmate")?.parameters as Schema;
   };
 
-  it("serves twenty-one top-level parameters, the two groups one level deep", () => {
+  it("serves twenty-two top-level parameters, the two groups one level deep", () => {
     const properties = spawnSchema().properties ?? {};
-    expect(Object.keys(properties)).toHaveLength(21);
+    expect(Object.keys(properties)).toHaveLength(22);
     expect(properties.short_title?.type).toBe("string");
     expect(properties.direction?.type).toBe("string");
     expect(Object.keys(properties.shape?.properties ?? {})).toEqual([

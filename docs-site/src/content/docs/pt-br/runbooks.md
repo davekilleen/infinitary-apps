@@ -19,7 +19,7 @@ source:
   "#a-runbook-from-a-project":
     "ce40ee6e52aa7420"
   "#from-another-computer":
-    "3dcf50c7e7a414fe"
+    "c3b48cdcab31fb00"
   "#use-the-keyboard":
     "5a468dbc69944e02"
 title: Manuais
@@ -182,7 +182,7 @@ Qualquer outra mudança aparece sob o manual com cada arquivo alterado, **Antes*
 ## De outro computador {#from-another-computer}
 
 Em um computador que controla seu imediato de outro lugar, os interruptores mudam os manuais onde seu imediato vive.
-**Ver** e **Abrir pasta** só funcionam naquele computador, e a linha da pasta diz qual é ele.
+**Ver** e **Abrir pasta** listam os arquivos nesse computador para você ler nesta janela sem alterá-los.
 Veja [Seus outros computadores](/pt-br/your-other-computers/).
 
 ## Usar o teclado {#use-the-keyboard}

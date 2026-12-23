@@ -9,10 +9,12 @@ import {
 import type { CardDraft, CardDraftChange, CardDraftChanged } from "@shared/cardDrafts";
 import { NOTE_DONE_ACTION_ID } from "@shared/cardLeave";
 import { type QuestionForm, type QuestionOption, questionForms } from "@shared/cardQuestions";
-import type { Card, CardAction } from "@shared/cards";
+import { opensSettings, takesTaskBrowser } from "@shared/cardShellClicks";
+import type { Card, CardAction, ShellEffect } from "@shared/cards";
 import type { FrameAnswer } from "@shared/plugins/bridge";
 import type { VoiceCardAct } from "@shared/voiceMoves";
 import type { CardClickHolds } from "../orchestrator/automaticChoice";
+import { clickOnlyForVoice } from "../orchestrator/voiceClickOnly";
 import { CARD_ACT_REFUSALS } from "../prompts/liveVoiceCall";
 import { cardButtonsOf, cardVersionOf } from "./cardNote";
 import type { VoicePressArgs } from "./voiceSession";
@@ -27,7 +29,10 @@ import type { VoicePressArgs } from "./voiceSession";
  * `anything_else`; a reply goes into the card's thread. Every act runs only
  * on the card in front of the window holding the call, and a press only at
  * the version the voice was told and on a button that version shows. A
- * button that waits for the captain's own click is never pressed by voice.
+ * button held for the captain's click arms instead of pressing, and presses
+ * only once the call confirms it after the voice's read-back and the
+ * captain's next words (`Calls`, docs/live-voice.md, "Buttons held for the
+ * click"); a click-only one is never pressed by voice.
  */
 
 /** What the home does for a call's voice on a card; each press and reply is marked as the voice's by the host. */
@@ -38,13 +43,13 @@ export type VoiceCardHost = {
   changeDraft(cardId: string, change: CardDraftChange): CardDraftChanged;
   /** What the card's task holds on it for the captain's click, kept outside its buttons (`cardClickHolds`). */
   holds(card: Card): CardClickHolds;
-  /** The card's choice; a refusal says why it did not go. */
+  /** The card's choice; a refusal says why it did not go, and `effect` is what a window would open for it. */
   press(
     cardId: string,
     actionId: string,
     answers: CardAnswer[],
     submission: CardSubmission,
-  ): { refusal?: string };
+  ): { refusal?: string; effect?: ShellEffect };
   /** A note's one button, Got it or Done, with the reply field's words. */
   pressNote(
     cardId: string,
@@ -54,12 +59,18 @@ export type VoiceCardHost = {
   reply(cardId: string, words: string): { refusal?: string };
 };
 
-/** What came of an act: words the voice says, a button pressed, or why nothing happened. */
+/**
+ * What came of an act: words the voice says, a button pressed (with what a
+ * window would open for it), a held button armed for its read-back, or why
+ * nothing happened. `pressAgain` marks a refusal the voice mends itself by
+ * pressing again with what the refusal names (`cardPressAgainResult`).
+ */
 export type VoiceCardActResult =
   | { changed: string }
-  | { pressed: string }
+  | { pressed: string; effect?: ShellEffect }
+  | { armed: { button: string; label: string } }
   | { replied: true }
-  | { refused: string };
+  | { refused: string; pressAgain?: true };
 
 const CHOICE_KINDS = new Set(["radio", "checkbox", "select"]);
 
@@ -80,11 +91,10 @@ export function heldForClick(action: CardAction): boolean {
 }
 
 /**
- * A button a call's voice never presses, the one rule the press and the
- * card note share: one held for the click by its own fields, one a marked
- * yes rides on, any button on a card a live validation question waits on,
- * and the app's Decline on a step only the captain can do, which drops the
- * step.
+ * A button held for the captain's click, the one rule the press and the card
+ * note share: one held by its own fields, one a marked yes rides on, any
+ * button on a card a live validation question waits on, and the app's
+ * Decline on a step only the captain can do, which drops the step.
  */
 export function heldForVoice(action: CardAction, holds: CardClickHolds): boolean {
   return (
@@ -95,8 +105,58 @@ export function heldForVoice(action: CardAction, holds: CardClickHolds): boolean
   );
 }
 
+/**
+ * How a call's voice may press a button: `yes`, only after its read-back and
+ * the captain's next words (a button held for the click); `click`, never
+ * (`clickOnlyForVoice`); undefined, at once.
+ */
+export type VoiceHold = "yes" | "click";
+
+export function voiceHoldOf(
+  action: CardAction,
+  holds: CardClickHolds,
+  answers?: readonly CardAnswer[],
+  fromPhone = false,
+): VoiceHold | undefined {
+  if (clickOnlyForVoice(action, holds.skippingReviews, answers)) return "click";
+  if (fromPhone && leftToTheComputer(action)) return "click";
+  return heldForVoice(action, holds) ? "yes" : undefined;
+}
+
+/**
+ * A button a phone's own tap leaves to the first mate's computer, so a call
+ * from a phone leaves it there too (docs/live-voice.md, "From a phone"):
+ * Settings and the other doors that open on the computer, a task's browser
+ * the captain takes over there, and a Secrets decision, which asks for the
+ * computer's own confirmation. A phone's tap sends a few Secrets choices
+ * that hand nothing out, such as a bring's Don't bring; the voice leaves
+ * those to the tap as well.
+ */
+export function leftToTheComputer(action: Pick<CardAction, "effect">): boolean {
+  const effect = action.effect;
+  return (
+    opensSettings(action) ||
+    takesTaskBrowser(action) ||
+    (effect?.kind === "host" && effect.op === "secrets-decision")
+  );
+}
+
 function refused(refusal: string): VoiceCardActResult {
   return { refused: refusal };
+}
+
+/**
+ * The answer to a press or confirm that named no version of a card that has
+ * one. A voice that sends no version, as Gemini 2.5 native audio does on
+ * every press in the call replay, would otherwise hear that the card changed,
+ * tell the captain so and have nothing to press again with; this names the
+ * version and the button ids the card note gives.
+ */
+export function unversionedPress(card: Card): { refused: string; pressAgain: true } {
+  return {
+    refused: CARD_ACT_REFUSALS.noVersion(cardVersionOf(card) ?? "", cardButtonsOf(card)),
+    pressAgain: true,
+  };
 }
 
 function sameValues(a: readonly string[], b: readonly string[]): boolean {
@@ -278,15 +338,22 @@ function untouchedAnswers(forms: readonly QuestionForm[], draft: CardDraft): Fra
   });
 }
 
-/** A button the card in front shows at the version the voice read, unless it waits for the captain's click. */
+/**
+ * A button the card in front shows at the version the voice read. One held
+ * for the click arms unless the call `confirmed` it; a click-only one never
+ * presses.
+ */
 function press(
   host: VoiceCardHost,
   card: Card,
   draft: CardDraft,
   args: VoicePressArgs,
+  confirmed: boolean,
+  fromPhone: boolean,
 ): VoiceCardActResult {
-  if ((args.version ?? "") !== (cardVersionOf(card) ?? ""))
-    return refused(CARD_ACT_REFUSALS.changed);
+  const version = cardVersionOf(card);
+  if (version !== undefined && !args.version?.trim()) return unversionedPress(card);
+  if ((args.version ?? "") !== (version ?? "")) return refused(CARD_ACT_REFUSALS.changed);
   const asked = args.button ?? "";
   const buttons = cardButtonsOf(card);
   const button =
@@ -320,28 +387,42 @@ function press(
     const went = host.pressNote(card.id, answers, submission);
     return went.refusal ? refused(went.refusal) : { pressed: button.label };
   }
-  if (!action || heldForVoice(action, host.holds(card)))
-    return refused(CARD_ACT_REFUSALS.held(button.label));
+  if (!action) return refused(CARD_ACT_REFUSALS.clickOnly(button.label));
+  const hold = voiceHoldOf(action, host.holds(card), answers, fromPhone);
+  if (hold === "click")
+    return refused(
+      fromPhone && leftToTheComputer(action)
+        ? CARD_ACT_REFUSALS.onTheComputer(button.label)
+        : CARD_ACT_REFUSALS.clickOnly(button.label),
+    );
+  if (hold === "yes" && !confirmed) return { armed: { button: action.id, label: button.label } };
   const went = host.press(card.id, action.id, answers, submission);
-  return went.refusal ? refused(went.refusal) : { pressed: button.label };
+  if (went.refusal) return refused(went.refusal);
+  return { pressed: button.label, ...(went.effect ? { effect: went.effect } : {}) };
 }
 
 /**
  * Runs one act of a call's voice on the card in front (`front`, the card
  * the window holding the call shows), or says why nothing happened.
+ * `confirmed` is the call's own word that this press of a held button
+ * follows its arm, its read-back and the captain's next words (`Calls`);
+ * `fromPhone`, that the call is a phone's, which leaves to the computer what
+ * its own tap leaves there (`leftToTheComputer`).
  */
 export function voiceCardAct(
   host: VoiceCardHost,
   front: string | undefined,
-  act: VoiceCardAct,
+  act: Exclude<VoiceCardAct, "card.confirm">,
   args: VoicePressArgs,
+  confirmed = false,
+  fromPhone = false,
 ): VoiceCardActResult {
   const card = front ? host.card(front) : undefined;
   if (!card) return refused(CARD_ACT_REFUSALS.noCard);
   const draft = host.draft(card.id);
   if (act === "card.pick") return pick(host, card, draft, args);
   if (act === "card.type") return type(host, card, draft, args);
-  if (act === "card.press") return press(host, card, draft, args);
+  if (act === "card.press") return press(host, card, draft, args, confirmed, fromPhone);
   const words = args.words?.trim() ?? "";
   if (!words) return refused(CARD_ACT_REFUSALS.noWords);
   const went = host.reply(card.id, words);

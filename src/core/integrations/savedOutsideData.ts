@@ -22,9 +22,9 @@ import {
   dueIn,
   dueRule,
   keptWrites,
-  rewriteDue,
   sessionIdsIn,
   textFilesUnder,
+  writeDue,
 } from "./outsideDataFiles";
 import { FIRSTMATE_READER, type OutsideReads } from "./outsideReads";
 
@@ -313,9 +313,11 @@ export class SavedOutsideData {
     let changed = records;
     if (dueFiles.length > 0) {
       if (!(await this.options.conversations.release(reader))) return "waiting";
-      // From here to the last rename nothing yields, so no turn opens these files between them.
-      if (this.options.conversations.held(reader)) return "waiting";
-      for (const found of dueFiles) changed += rewriteDue(found, rule, legacy);
+      const written = await writeDue(dueFiles, rule, legacy, () =>
+        this.options.conversations.held(reader),
+      );
+      if (!written.finished) return "waiting";
+      changed += written.replaced;
     }
     return changed ? "changed" : "unchanged";
   }

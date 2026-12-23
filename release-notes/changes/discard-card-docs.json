@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "discard-card-docs",
+      "reason": "Only the internal card authoring guide changes. It describes how Discard already saves unmerged work."
+    }
+  ]
+}

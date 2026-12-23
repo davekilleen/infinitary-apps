@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "live-voice-replay-question-claims",
+      "reason": "Internal: the call replay, a script run by hand to measure voice models, stops listing a voice's question, such as \"What reminder should I set for tomorrow morning?\", as a claim that the work is done; nothing in the app changes."
+    }
+  ]
+}

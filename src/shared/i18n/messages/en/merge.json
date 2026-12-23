@@ -24,6 +24,7 @@
   "mergeHeldOther": "Another pull request became this task's current change after this card went up. Merge returns when this card shows it.",
   "mergeHeldPushed": "A newer version was pushed after this card went up. Merge returns when this card shows the newer version.",
   "mergeHeldUnpushed": "This task's branch has newer commits that were not pushed. Merge returns when the crewmate pushes them and shows this card again.",
+  "mergeLocalConflict": "Cannot merge: conflict with newer work in {branch} ({files}). The crewmate is bringing the change up to date.",
   "mergeReadingAllLow": "A direction merges a change only when every risk is rated low.",
   "mergeReadingAskAnyHigh": "A direction leaves a change with any risk rated high to you.",
   "mergeReadingAskHigh": "A direction leaves a change rated high on {dimension} to you.",
@@ -55,5 +56,10 @@
   "mergeSentForReviewUnnamed": "Sent {change} for review on {place}.",
   "mergeSetByFirstMate": "Set by your first mate for this task.",
   "mergeSetInProject": "Set in this project's settings.",
+  "mergeStartHoldChanged": "Your direction {id} changed or was retired after this task started, so this merge asks you.",
+  "mergeStartHoldRisk": "This change's risk ratings do not meet the risk rule in your direction {id}, so this merge asks you.",
+  "mergeStartHoldUnread": "The decision model has no clear risk reading of your direction {id}, so this merge asks you.",
+  "mergeStartSet": "Set by your first mate at the start, from your direction {id}.",
+  "mergeStartSetItem": "Set by your first mate at the start, from item {item} of your direction {id}.",
   "mergeWaitsForReview": "This merge waits until you answer the review:"
 }

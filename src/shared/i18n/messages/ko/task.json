@@ -17,8 +17,81 @@
   "taskBrowserStoppedIdle": "30분간 쓰지 않아 중지됨",
   "taskBrowserStoppedQuit": "Infinitary가 종료될 때 중지됨",
   "taskBrowserStoppedTaskClosed": "작업이 닫히면서 중지됨",
+  "taskChecksAllowedToFail": "실패 허용",
+  "taskChecksAllowedToFailCount": {
+    "plural": "count",
+    "other": "실패 허용 {count}개"
+  },
+  "taskChecksCancelled": "취소됨",
+  "taskChecksCancelledCount": {
+    "plural": "count",
+    "other": "취소됨 {count}개"
+  },
+  "taskChecksDidNotStart": "시작 안 됨",
+  "taskChecksDidNotStartCount": {
+    "plural": "count",
+    "other": "시작 안 됨 {count}개"
+  },
+  "taskChecksError": "오류",
+  "taskChecksErrorCount": {
+    "plural": "count",
+    "other": "오류 {count}개"
+  },
+  "taskChecksFailed": "실패",
+  "taskChecksFailedCount": {
+    "plural": "count",
+    "other": "실패 {count}개"
+  },
+  "taskChecksIncomplete": "읽기 불완전",
+  "taskChecksNeedsDecision": "결정 필요",
+  "taskChecksNeedsDecisionCount": {
+    "plural": "count",
+    "other": "결정 필요 {count}개"
+  },
+  "taskChecksNeutral": "중립",
+  "taskChecksNeutralCount": {
+    "plural": "count",
+    "other": "중립 {count}개"
+  },
+  "taskChecksNone": "검사 없음",
+  "taskChecksNoneReported": "보고된 검사 없음",
+  "taskChecksOutOfDate": "최신 아님",
+  "taskChecksOutOfDateCount": {
+    "plural": "count",
+    "other": "최신 아님 {count}개"
+  },
+  "taskChecksPassed": "통과",
+  "taskChecksPassedCount": {
+    "plural": "count",
+    "other": "통과 {count}개"
+  },
   "taskChecksRequiredNotReported": "필수, 보고되지 않음",
+  "taskChecksRequiredNotReportedCount": {
+    "plural": "count",
+    "other": "필수, 보고되지 않음 {count}개"
+  },
+  "taskChecksRunning": "실행 중",
+  "taskChecksRunningCount": {
+    "plural": "count",
+    "other": "실행 중 {count}개"
+  },
+  "taskChecksSkipped": "건너뜀",
+  "taskChecksSkippedCount": {
+    "plural": "count",
+    "other": "건너뜀 {count}개"
+  },
+  "taskChecksTimedOut": "시간 초과",
+  "taskChecksTimedOutCount": {
+    "plural": "count",
+    "other": "시간 초과 {count}개"
+  },
+  "taskChecksUnreadable": "모든 검사를 읽을 수 없음: {problem}",
   "taskChecksWaitingForBatch": "일괄 끌어오기 요청 대기 중",
+  "taskChecksWaitingToStart": "시작 대기 중",
+  "taskChecksWaitingToStartCount": {
+    "plural": "count",
+    "other": "시작 대기 중 {count}개"
+  },
   "taskFilesListen": "듣기",
   "taskFilesNone": "이 작업의 카드에는 아직 파일, 사진, 녹화 또는 소리 클립이 없습니다.",
   "taskFilesOpenPicture": "사진 열기: {alt}",
@@ -84,7 +157,9 @@
   "taskPostureReview": "{who}님의 검토 기다리는 중",
   "taskPostureReviewUnnamed": "필수 검토 기다리는 중",
   "taskPostureWaitingFor": "{who} 기다리는 중",
+  "taskQueueWaitCouldNotStartAlso": "시작하지 못했어요. {reason} 또한: {wait}",
   "taskQueueWaitCouldNotStartRetries": "시작하지 못했어요. {reason} 그곳의 구독에 여유가 생기면 저절로 다시 시작해요.",
+  "taskQueueWaitCouldNotStartRetriesAlso": "시작하지 못했어요. {reason} 그곳의 구독에 여유가 생기면 저절로 다시 시작해요. 또한: {wait}",
   "taskQueueWaitEvent": "{event} 대기 중",
   "taskQueueWaitFilingUnread": "일등항해사가 아직 살펴보지 않았어요",
   "taskQueueWaitFilingYours": "시작을 누르기를 기다려요",

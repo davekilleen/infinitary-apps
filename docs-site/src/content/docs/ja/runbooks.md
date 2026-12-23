@@ -19,7 +19,7 @@ source:
   "#a-runbook-from-a-project":
     "ce40ee6e52aa7420"
   "#from-another-computer":
-    "3dcf50c7e7a414fe"
+    "c3b48cdcab31fb00"
   "#use-the-keyboard":
     "5a468dbc69944e02"
 title: ランブック
@@ -183,7 +183,7 @@ Checked の確認の一覧と、折りたたみの How it was checked も描き�
 ## 別のコンピューターから {#from-another-computer}
 
 別の場所から一等航海士を操作しているコンピューターでは、スイッチを切り替えると、一等航海士がいるコンピューターのランブックが変わります。
-**表示** と **フォルダを開く** はそのコンピューターでしか使えず、フォルダの行にそのコンピューターの名前が表示されます。
+**表示** と **フォルダを開く** でそのコンピューター上のファイルを一覧表示し、このウィンドウで変更せずに読めます。
 [ほかのコンピューター](/ja/your-other-computers/)を参照してください。
 
 ## キーボードを使う {#use-the-keyboard}

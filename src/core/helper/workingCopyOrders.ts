@@ -1,4 +1,5 @@
 import { join } from "node:path";
+import { englishOf, said } from "@shared/i18n/said";
 import { cutText } from "@shared/textCut";
 import type { WorkOrderChannel, WorkOrderRequest, WorkOrderResponse } from "@shared/work";
 import type { ModelSession } from "../session/session";
@@ -92,6 +93,17 @@ export async function workingCopyOrder<H extends CopyingConversation>(
     case "inf:working-copy:artifact": {
       const [piece] = request as WorkOrderRequest<"inf:working-copy:artifact">;
       return copies.artifact(piece);
+    }
+    case "inf:working-copy:move-check": {
+      const [check] = request as WorkOrderRequest<"inf:working-copy:move-check">;
+      // As `move-in` refuses it, read from what the conversation saved, holding nothing.
+      if (!check.leftGoes && host.tasks.state(check.task).closed)
+        return {
+          outcome: "refused",
+          kind: "closed",
+          text: englishOf(said("crewmateMoveRefusedClosed")),
+        } satisfies WorkOrderResponse<"inf:working-copy:move-check">;
+      return copies.rehearseMoveIn(check);
     }
     default:
       break;

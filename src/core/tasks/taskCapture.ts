@@ -346,7 +346,8 @@ export class TaskCapture {
    * program's run.
    */
   private savedRun(id: string): { run: AutomationOrigin; at: number } | undefined {
-    for (const event of this.writer.events.listFor(id)) {
+    const event = this.writer.events.firstRunNote(id);
+    if (event) {
       const run = savedRunOf(event);
       if (run) return { run, at: event.at };
     }

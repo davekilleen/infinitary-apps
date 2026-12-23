@@ -4,6 +4,7 @@ import { CLAUDE_PROVIDER_ID, isOneActiveProvider } from "@shared/providers";
 import { wordedPlace } from "@shared/signIns";
 import type { AccountSelectors } from "../computers/accountChoice";
 import type { Computer, SignInsNow } from "../computers/computers";
+import type { SwitchMove } from "../orchestrator/accountSwitch";
 import { TICK_PERIOD_MS, type Ticker } from "../orchestrator/ticker";
 import { accountKeyOn, accountOnKey } from "../placed/placedAccounts";
 import type { TaskRecord } from "../storage/taskRecords";
@@ -46,7 +47,7 @@ function claudeAccountsAt(computers: ClaudeComputers, computer: string | null) {
 
 /**
  * The Claude account a task moves to by itself, by `accountKeyOn`, or
- * undefined while it stays: only off an account a spent allowance cut off,
+ * undefined while it stays: only off a disconnected or spent account,
  * only for a task served a Claude model, and only to another Claude
  * account of the same computer that the one run-out rule picks there
  * (`AccountSelector.runOutTarget` on that computer's selector): one whose
@@ -58,11 +59,11 @@ export function claudeRunOutTarget(deps: {
   computers: () => ClaudeComputers;
   selectors: () => Pick<AccountSelectors, "at">;
   servedModel: (taskId: string) => { provider: string; id: string } | undefined;
-}): (taskId: string, fromKey: string) => string | undefined {
-  return (taskId, fromKey) => {
+}): (taskId: string, fromKey: string, cause?: "disconnect") => string | undefined {
+  return (taskId, fromKey, cause) => {
     const { deviceId: computer, accountId } = accountOnKey(fromKey);
     const account = claudeAccountsAt(deps.computers(), computer)?.find((row) => row.id === fromKey);
-    if (!account?.spent) return undefined;
+    if (!account || (!account.spent && cause !== "disconnect")) return undefined;
     const model = deps.servedModel(taskId);
     if (model?.provider !== CLAUDE_PROVIDER_ID) return undefined;
     const selector = deps.selectors().at(computer);
@@ -77,7 +78,16 @@ export function claudeRunOutTarget(deps: {
 }
 
 /** One computer's Claude account cards and run-out moves. */
-type ClaudeAccountsAt = { cards: ClaudeAccountCards; moves: ClaudeRunoutMoves };
+type ClaudeAccountsAt = {
+  cards: ClaudeAccountCards;
+  moves: ClaudeRunoutMoves;
+  disconnect: (
+    key: string,
+    noteDisconnect: (taskId: string) => void,
+  ) => Promise<ClaudeDisconnect | undefined>;
+};
+
+export type ClaudeDisconnect = { label: string; moving: string[]; remaining: string[] };
 
 /**
  * The Claude accounts' own cards and moves on every computer
@@ -111,7 +121,7 @@ export function startClaudeAccountCards(deps: {
   switchAccount: (
     taskId: string,
     accountId: string,
-    ranOut: { fromLabel: string },
+    ranOut: NonNullable<SwitchMove[2]> & { fromLabel: string },
   ) => Promise<{ ok: boolean; said: Said }>;
   /** A move that threw, said on the task with the account it could not leave. */
   couldNotMove: (taskId: string, fromLabel: string, error: unknown) => void;
@@ -125,6 +135,7 @@ export function startClaudeAccountCards(deps: {
    */
   readFacts?: <T>(read: () => T) => T;
 }): {
+  disconnect: ClaudeAccountsAt["disconnect"];
   sync: () => void;
   signInEnded: (accountKey: string) => void;
   tasksChanged: () => void;
@@ -250,7 +261,40 @@ export function startClaudeAccountCards(deps: {
           : undefined;
       },
     });
-    return { cards, moves };
+    const disconnect: ClaudeAccountsAt["disconnect"] = async (key, noteDisconnect) => {
+      const from = claudeAccounts().find((row) => row.id === key);
+      if (!from) return;
+      const tasks = startedOn(key);
+      if (!tasks.length) return;
+      // Mark every busy turn before yielding. Only idle moves wait for a reopen:
+      // a running client must never hold up the disconnect.
+      for (const task of tasks) noteDisconnect(task.id);
+      const results = await Promise.all(
+        tasks.map(async ({ id }) => {
+          const to = target(id, key, "disconnect");
+          if (!to) return false;
+          try {
+            return (
+              await deps.switchAccount(id, to, {
+                fromLabel: from.label,
+                disconnect: true,
+                queueIfBusy: true,
+              })
+            ).ok;
+          } catch (error) {
+            deps.couldNotMove(id, from.label, error);
+            return false;
+          }
+        }),
+      );
+      const ids = tasks.map((task) => task.key || task.id);
+      return {
+        label: from.label,
+        moving: ids.filter((_, i) => results[i]),
+        remaining: ids.filter((_, i) => !results[i]),
+      };
+    };
+    return { cards, moves, disconnect };
   };
   const at = (computer: string | null) => {
     let found = kept.get(computer);
@@ -313,6 +357,8 @@ export function startClaudeAccountCards(deps: {
   };
   return {
     sync,
+    disconnect: (key, noteDisconnect) =>
+      at(accountOnKey(key).deviceId).disconnect(key, noteDisconnect),
     signInEnded: (key) =>
       guarded(() => {
         const computer = accountOnKey(key).deviceId;

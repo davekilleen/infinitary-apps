@@ -223,8 +223,11 @@ function runNode(
   });
 }
 
-/** The list step's scripts (docs/outside-intake.md, "The list"). */
-export const LIST_SCRIPTS = ["owed-items.mjs", "in-flight.mjs", "rule-text.mjs"] as const;
+/**
+ * The list step's scripts (docs/outside-intake.md, "The list"), with every module they import:
+ * the seat's copy holds only these files, so a script whose import is missing here cannot start.
+ */
+export const LIST_SCRIPTS = ["owed-items.mjs", "in-flight.mjs", "outside.mjs", "rule-text.mjs"] as const;
 
 /**
  * Commits the list step's scripts and the page under test on the project's main, and links the

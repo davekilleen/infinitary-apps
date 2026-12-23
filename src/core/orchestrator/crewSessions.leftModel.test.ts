@@ -173,7 +173,7 @@ it("words the reroute's Activity line from its saved fact", async () => {
     left: h.router?.modelLabel(sol) ?? "",
     model: h.router?.modelLabel(terra) ?? "",
   });
-  const row = record.activityLog.find((line) => line.said);
+  const row = record.activityLog.find((line) => line.said?.m === fact.m);
   expect(row).toMatchObject({ text: englishOf(fact), said: fact });
   // A window in German shows the line in German, both as the Activity row and
   // as the timeline reading of its event, which the record draws in its place.
@@ -221,7 +221,7 @@ it("words the reroute's whole line where a custom connection's long model names 
   }).detail(id);
   const german = inLanguage("de", () => wordSaid(fact)) ?? "";
   const shown = inLanguage("de", () => wordedActivity(record));
-  const row = record.activityLog.find((line) => line.said);
+  const row = record.activityLog.find((line) => line.said?.m === fact.m);
   const reading = shown.timeline?.find(
     (entry) =>
       entry.entry.content.ref.source === "task-event" &&

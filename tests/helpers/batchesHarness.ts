@@ -16,10 +16,10 @@ import type {
 } from "../../src/core/forge";
 import {
   ForgeError,
-  ForgeMergeUnconfirmed,
   ForgeWriteError,
   presentationBodyLimit,
   presentationCommentLimit,
+  unconfirmedMerge,
 } from "../../src/core/forge";
 import { openInMemoryDatabase } from "../../src/core/storage/db";
 import type { MergeWait } from "../../src/core/storage/taskRecordTypes";
@@ -379,7 +379,7 @@ function standInHost(ways: MergeWays) {
       const unconfirmed = host.unconfirmNext;
       if (unconfirmed) {
         host.unconfirmNext = undefined;
-        throw new ForgeMergeUnconfirmed(
+        return unconfirmedMerge(
           `GitHub was asked to merge #${number} and has not finished it.`,
           unconfirmed.task,
         );

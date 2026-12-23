@@ -352,14 +352,15 @@ describe("the idle ladder (idle crew recovery, docs/report-sort.md)", () => {
     expect(inbox.allFor(taskId)).toEqual([]);
   });
 
-  it("a failed turn with nothing to retry is still watched, skipping the nudge", async () => {
+  it("a turn the provider failed is still watched, skipping the nudge", async () => {
     const { crewmate, ops, sorts, at, cards } = await stopped();
-    // A turn the provider began on its own, and failed: no guidance rode it.
+    // A turn the client began by itself, and failed: its carry-on row takes
+    // the retry (crewTurns.ownTurnRetry.test.ts), which this ladder's clock
+    // is read without, since no sweep runs here.
     crewmate.emit({ type: "continuation_started" });
     crewmate.emit({ type: "continuation_ended", error: "upstream 500" });
     await settle();
-    expect(failureWakes(ops)).toHaveLength(0);
-    expect(ops.at(-1)).toContain("failed: upstream 500");
+    expect(failureWakes(ops)).toHaveLength(1);
     // That turn started a fresh clock, one that opens past the nudge.
     const prompts = crewmate.promptCalls.length;
     await at(minutes(11));

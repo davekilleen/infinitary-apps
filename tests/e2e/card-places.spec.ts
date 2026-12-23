@@ -44,7 +44,14 @@ const rowWords = (holderPlace: "aside" | "on_stack") =>
     String,
   );
 
-function fixture(): string {
+const PLAIN = "card-plain-note";
+const WAITING = "card-reply-waits";
+
+/**
+ * The row's task and card; with `more`, a question of another task on the
+ * stack, and one waiting for its author to answer the captain's reply.
+ */
+function fixture(more = false): string {
   const userDataDir = scratchDir("infinitary-card-places-");
   const db = openDatabase(userDataDir);
   const tasks = new TaskService({ db, strict: true });
@@ -77,6 +84,39 @@ function fixture(): string {
     status: "ready",
     createdAt: Date.now(),
   });
+  if (more) {
+    seedTask(tasks, { id: "notes", title: "Write the release note", status: "idle" });
+    seedTask(tasks, { id: "reply", title: "Answer the pricing question", status: "idle" });
+    const store = new CardStore(db);
+    store.upsert({
+      id: PLAIN,
+      taskId: "notes",
+      author: "crewmate",
+      title: "Which release note title?",
+      meta: "crewmate",
+      body: "<p>Two titles are drafted.</p>",
+      priority: 30,
+      actions: [
+        { id: "short", label: "The short one", default: true },
+        { id: "long", label: "The long one" },
+      ],
+      status: "ready",
+      createdAt: Date.now() + 1,
+    });
+    store.upsert({
+      id: WAITING,
+      taskId: "reply",
+      author: "crewmate",
+      title: "Is the pricing page right?",
+      meta: "crewmate",
+      body: "<p>The page lists three plans.</p>",
+      priority: 30,
+      actions: [{ id: "yes", label: "It is right", default: true }],
+      status: "ready",
+      awaiting: "answer",
+      createdAt: Date.now() + 2,
+    });
+  }
   db.close();
   return userDataDir;
 }
@@ -93,21 +133,8 @@ function sh(line: string): Promise<string> {
   });
 }
 
-let launched: LaunchedApp | undefined;
-test.afterEach(async () => {
-  await launched?.close();
-  launched = undefined;
-});
-
-test("the command says a row of an automation card put aside is inside it, aside, and on the stack once it is back", async () => {
-  const linkDir = scratchDir("infinitary-card-places-link-");
-  launched = await launchApp({
-    userDataDir: fixture(),
-    withMockProvider: true,
-    env: { INFINITARY_INBOX_LINK_DIR: linkDir },
-  });
-  const { app, page } = launched;
-
+/** Turn the command on and link it, then read its answers as a person's own script does. */
+async function linkedCommand(app: LaunchedApp["app"], page: LaunchedApp["page"], linkDir: string) {
   // The command answers once the captain turns it on and links it (docs/integrations.md).
   await runFromSearch(app, page, "settings.integrations");
   const tab = settingsSection(page, "integrations");
@@ -124,12 +151,29 @@ test("the command says a row of an automation card put aside is inside it, aside
   );
   const line = (await door.locator("[data-inbox-line]").textContent()) ?? "";
   await leaveSettings(page);
-
   const read = async (words: string) =>
     decode((await sh(`${line} ${words}`)).split("\nhelp")[0] ?? "") as Record<string, unknown>;
   const listed = async () =>
     ((await read("card list --limit 50")).cards as { id: string; place: string }[] | undefined) ??
     [];
+  return { read, listed, line };
+}
+
+let launched: LaunchedApp | undefined;
+test.afterEach(async () => {
+  await launched?.close();
+  launched = undefined;
+});
+
+test("the command says a row of an automation card put aside is inside it, aside, and on the stack once it is back", async () => {
+  const linkDir = scratchDir("infinitary-card-places-link-");
+  launched = await launchApp({
+    userDataDir: fixture(),
+    withMockProvider: true,
+    env: { INFINITARY_INBOX_LINK_DIR: linkDir },
+  });
+  const { app, page } = launched;
+  const { read, listed, line } = await linkedCommand(app, page, linkDir);
 
   const runCard = (await page.evaluate(() => window.infinitary.cards.list())).find(
     (card) => card.id === RUN_CARD,
@@ -163,4 +207,87 @@ test("the command says a row of an automation card put aside is inside it, aside
     ]);
   const backRow = await read(`card show ${ROW}`);
   expect(backRow.place).toBe(rowWords("on_stack"));
+});
+
+/**
+ * INF-15559's plan, part 2: "we need to be able to move the cards either
+ * from put aside to in front of the user or the other way." The command
+ * moves cards with the requests the window's minus and its show send, and
+ * says where each landed; a move naming a row moves its automation card,
+ * from the command and from the minus's own request alike.
+ * - Data: the row's automation run, a question of another task on the
+ *   stack and a card waiting for its author to answer the captain's reply,
+ *   seeded before launch.
+ * - Completion signal: the shown card in the window, and each move's answer.
+ * - Platform prerequisites and shared resources: as the test above.
+ */
+test("the command puts a row's automation card aside, brings cards forward, and leaves a waiting card waiting", async () => {
+  const linkDir = scratchDir("infinitary-card-moves-link-");
+  launched = await launchApp({
+    userDataDir: fixture(true),
+    withMockProvider: true,
+    env: { INFINITARY_INBOX_LINK_DIR: linkDir },
+  });
+  const { app, page } = launched;
+  const { read, listed } = await linkedCommand(app, page, linkDir);
+  const titleOf = async (id: string) => {
+    const card = (await page.evaluate(() => window.infinitary.cards.list())).find(
+      (one) => one.id === id,
+    );
+    if (!card) throw new Error(`no open card ${id}`);
+    return card.title;
+  };
+  const runTitle = await titleOf(RUN_CARD);
+  const plainTitle = await titleOf(PLAIN);
+  await showCard(page, runTitle);
+
+  // Put aside on the row moves the automation card drawing it.
+  const aside = await read(`card aside ${ROW}`);
+  expect(aside).toMatchObject({ card: ROW, moved: RUN_CARD, place: rowWords("aside") });
+  await expect(shownCard(page, plainTitle)).toBeVisible();
+  expect((await listed()).map((row) => [row.id, row.place])).toEqual(
+    expect.arrayContaining([
+      [RUN_CARD, "aside"],
+      [ROW, `inside ${RUN_CARD} (aside)`],
+    ]),
+  );
+
+  // Bring forward on the row brings the automation card back, to the front.
+  const forward = await read(`card forward ${ROW}`);
+  expect(forward).toMatchObject({ card: ROW, moved: RUN_CARD, place: rowWords("on_stack") });
+  await expect(shownCard(page, runTitle)).toBeVisible();
+  // A card already on the stack behind the front comes to the front.
+  expect(await read(`card forward ${PLAIN}`)).toMatchObject({ card: PLAIN, moved: PLAIN });
+  await expect(shownCard(page, plainTitle)).toBeVisible();
+
+  // The minus's own request naming the row, as a phone or a call sends it.
+  await page.evaluate((id) => window.infinitary.cards.minimize(id, true), ROW);
+  await expect
+    .poll(async () => (await listed()).filter((row) => row.id === RUN_CARD).map((row) => row.place))
+    .toEqual(["aside"]);
+  await read(`card aside ${PLAIN}`);
+  const back = await read("card forward --all");
+  expect(back.brought).toEqual(
+    expect.arrayContaining([
+      { id: RUN_CARD, place: "on_stack" },
+      { id: PLAIN, place: "on_stack" },
+    ]),
+  );
+  expect((await read("card list --place aside")).cards ?? []).toEqual([]);
+
+  // A card waiting for its author's answer keeps waiting: neither move moves
+  // it, and it arrives on the stack, since its author's answer clears a put aside.
+  const waitWords = cardPlaceWords({ place: "waiting", wait: { for: "answer" } }, String);
+  expect(await read(`card aside ${WAITING}`)).toEqual({
+    card: WAITING,
+    moved: "nothing",
+    place: waitWords,
+    arrives: "on_stack",
+  });
+  expect(await read(`card forward ${WAITING}`)).toEqual({
+    card: WAITING,
+    moved: "nothing",
+    place: waitWords,
+    arrives: "on_stack",
+  });
 });

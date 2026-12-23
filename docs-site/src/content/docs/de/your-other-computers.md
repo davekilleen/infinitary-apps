@@ -7,17 +7,17 @@ source:
   "#add-a-computer":
     "718566354b368004"
   "#control-your-first-mate-from-another-computer":
-    "a13a3db7be571d91"
+    "acfc0f8b5d81ea1e"
   "#keep-several-first-mates":
     "017bd29577dda77d"
   "#rename-a-computer":
     "b1feef273d5da84f"
   "#choose-what-a-computer-can-do":
-    "43c4df03c159b3ad"
+    "d74e9ce99a500953"
   "#add-a-computer-that-only-takes-work":
     "5984b9c3f468ad3f"
   "#a-computer-that-runs-work":
-    "c918b32c4789e214"
+    "2c18959d14c9e39d"
   "#keep-a-computer-awake-while-it-works":
     "b15bd2620c0aef19"
   "#disk-space-on-a-computer-that-runs-work":
@@ -27,13 +27,13 @@ source:
   "#files-on-another-computer":
     "d6e1536f63b7c2d1"
   "#move-your-first-mate":
-    "528f773b49f294dc"
+    "188a85733ee5ef57"
   "#keep-a-copy-on-another-computer":
-    "99f32f246ccf2f87"
+    "87e63937a6f9bfe4"
   "#take-over":
     "aa03ed3a1d83433d"
   "#if-the-lost-computer-comes-back":
-    "9fb9c31ba707d999"
+    "04a3bbb183ecce2e"
   "#how-computers-find-each-other":
     "ad34814b06cb5570"
   "#reach-your-first-mate-at-another-address":
@@ -112,7 +112,7 @@ Deine eigenen Designs und Musikstile sind die Ausnahme: Jeder Computer zeigt die
 Wenn du deinen ersten Offizier von einem Computer aus bittest, eine dieser Einstellungen zu ändern, liest und ändert er sie auf diesem Computer, sofern du keinen anderen nennst.
 Die anderen Bereiche der Einstellungen werden auf dem Computer gelesen und geändert, auf dem dein erster Offizier lebt.
 Ein Panel, das Einstellungen ändert, etwa **Bündel**, funktioniert dort auch: Die Einstellungen deines ersten Offiziers ändern sich auf dem Computer, auf dem er lebt, und das Aussehen des Computers, den du gerade nutzt, ändert sich auf ihm.
-Einstellungen, die nur der Computer hat, auf dem dein erster Offizier lebt, etwa der Start bei der Anmeldung, fehlen dort.
+Unter Einstellungen → **Allgemein** kannst du **Bei Anmeldung starten** ändern oder **Deine Panels** nach einem Absturz wieder einschalten, auch wenn dort kein Fenster offen ist.
 
 Um aufzuhören, öffne auf diesem Computer die Einstellungen → **Geräte** und drück **Verlassen**.
 Um einen Computer vom Computer deines ersten Offiziers abzutrennen, öffne sein Menü, die drei Punkte in seiner Zeile, und wähl **Entfernen**.
@@ -151,7 +151,7 @@ Schaltest du ihn aus, enden die Aufgaben, die schon dort laufen, dort, keine neu
 Bevor ein Schalter ausgeht, wirst du gefragt, und schaltest du den letzten von **Kann deinen ersten Offizier steuern**, **Kann Arbeit übernehmen** und **Kann deinen ersten Offizier ausführen** (unten) aus, wirst du stattdessen gefragt, ob du den Computer entfernen willst.
 Ein Schalter, den ein Computer nicht nutzen kann, bleibt aus und sagt, warum: Ein Telefon steuert zum Beispiel nur.
 
-Auf dem Computer, auf dem dein erster Offizier lebt, hat ein Computer, der Arbeit ausführt, zwei weitere Schalter:
+In jedem Fenster, das deinen ersten Offizier steuert, hat ein Computer, der Arbeit ausführt, zwei weitere Schalter:
 
 - **Kann deinen ersten Offizier ausführen**: Er behält eine aktuelle Kopie deines ersten Offiziers, damit er [übernehmen](#take-over) kann.
 - **Führt deinen ersten Offizier aus**: Dein erster Offizier läuft dort.
@@ -178,7 +178,7 @@ Du kannst deinen ersten Offizier auch um einen Computer bitten, der nur Arbeit �
 
 Jeder Computer, den du hinzufügst, kann die Arbeit eines Projekts ausführen, ohne dass dort ein Fenster offen ist.
 Er meldet sich bei seinen eigenen Abos an, und eine Aufgabe, die dort läuft, nutzt nur diese.
-Melde ihn in den Einstellungen → **Intelligenz** bei einem Abo an, wo die Anmeldungen jedes Computers unter seinem Namen stehen.
+Melde ihn in den Einstellungen → **Intelligenz** bei einem Abo an, wo die Anmeldungen jedes Computers auf einem Tab mit seinem Namen stehen.
 Gib ihm dann ein Projekt.
 
 Öffne in den Einstellungen → **Projekte** ein Projekt und stell **Läuft auf** ein: **Automatisch**, **Dieser Computer**, also der Computer, auf dem dein erster Offizier lebt, oder einen von **Deine Computer**.
@@ -249,6 +249,8 @@ Jede Kopie fügt der Aktivität der Aufgabe eine Zeile hinzu, die die Datei und 
 
 ## Deinen ersten Offizier umziehen {#move-your-first-mate}
 
+Du kannst deinen ersten Offizier umziehen, eine Kopie behalten oder zwischen zwei ersten Offizieren wählen, ohne auf dem Computer, auf dem dein erster Offizier lebt, ein Fenster zu öffnen.
+Auch der Computer, den du gerade benutzt, kommt als Ziel infrage, wenn er Arbeit ausführt. Dein Fenster folgt deinem ersten Offizier nach dem Umzug.
 Schalte in der Zeile eines Computers, der Arbeit ausführt, **Führt deinen ersten Offizier aus** ein, um deinen ersten Offizier dorthin umzuziehen.
 Eine Liste zeigt zuerst, was im Weg steht, und erst **Jetzt umziehen** startet den Umzug.
 Die Liste prüft auch, ob deine anderen Geräte deinen ersten Offizier dort erreichen würden: Dieser Computer lauscht kurz unter jeder Adresse, die er ihnen geben würde, und der Computer, auf dem dein erster Offizier lebt, wählt sie an.
@@ -259,12 +261,11 @@ Antwortet der neue Computer dort, versuchen deine Geräte diese Adresse nach dem
 Auf einem Mac, auf dem macOS Infinitary dein lokales Netzwerk nicht nutzen lässt, sagt die Liste das und nennt, wo du es erlaubst: Systemeinstellungen › Datenschutz & Sicherheit › Lokales Netzwerk.
 Deine anderen verbundenen Computer, Fenster und Telefone wählen sie ebenfalls an, jedes über sein eigenes integriertes Tailscale, wenn es an ist, und die Liste nennt die, die ihn erreicht haben; eines, das es nicht konnte, steht als Warnung mit jeder Adresse da, die es versucht hat, und **Jetzt umziehen** geht trotzdem, da du deinen ersten Offizier nach dem Umzug vielleicht auf anderem Weg erreichst.
 Die Liste bietet auch **Den ersten Offizier bei der Anmeldung auf Mac mini starten** an, mit dem Namen dieses Computers, und das ist an, solange du das Häkchen nicht entfernst.
-Wenn dein erster Offizier ankommt, steht unter Aktivität, ob er dort bei der Anmeldung startet; ändern kannst du das später mit **Bei Anmeldung starten** unter Einstellungen → **Allgemein** auf diesem Computer.
+Wenn dein erster Offizier ankommt, steht unter Aktivität, ob er dort bei der Anmeldung startet; ändern kannst du das später mit **Bei Anmeldung starten** unter Einstellungen → **Allgemein** in jedem Fenster, in dem du deinen ersten Offizier steuerst.
 Sobald er dort läuft, kann dieser Computer deinen ersten Offizier steuern und ausführen.
 Der Computer, den er verlassen hat, übernimmt weiter Arbeit und lässt **Kann deinen ersten Offizier steuern** und **Kann deinen ersten Offizier ausführen** eingeschaltet, außer du hast einen davon ausgeschaltet, um den Umzug zu starten.
 Er behält die Abos und anderen Anmeldungen, die dein erster Offizier dort hatte, und übernimmt so Arbeit, ohne dass du dich erneut anmelden musst.
-Ausgenommen ist eine Anmeldung bei GitHub, GitLab oder Bitbucket, die dein erster Offizier in Geheimnisse aufbewahrt hat: Dafür bittet dich dieser Computer, dich erneut anzumelden.
-Deine [Geheimnisse](/de/secrets/#when-your-first-mate-moves) kommen mit, sobald du auf dem Computer bestätigst, den er verlässt, und du meldest dich dort nur bei den Abos erneut an, die ihm fehlen.
+Damit deine [Geheimnisse](/de/secrets/#when-your-first-mate-moves) mitkommen, bestätige auf dem bisherigen Computer oder auf dem freigebenden Mac oder Windows-PC, den du gerade benutzt. Melde dich auf dem neuen Computer nur bei den Abos an, die ihm fehlen.
 Was dieser Computer schon für dich ausgeführt hat, gehört dann deinem ersten Offizier: seine Abos, seine anderen Anmeldungen und seine Aufgaben, sodass er ein Computer in deiner Liste bleibt.
 Ist dein erster Offizier mit einer früheren Version dorthin umgezogen, tut er dasselbe beim ersten Start nach einem Update, und Aktivität sagt es einmal; gelingt es nicht, sagt es die Zeile dieses Computers unter Einstellungen → **Geräte**, seine Arbeit läuft weiter wie bisher, und dein erster Offizier versucht es nach seinem nächsten Update erneut.
 Fehlt einem Computer der Speicherplatz, den der Umzug braucht, bittet **Platz zum Freigeben suchen** unter dieser Zeile deinen ersten Offizier, dort nachzusehen; seine Karte listet, was weg kann, und nichts wird gelöscht, solange du es nicht auswählst.
@@ -274,7 +275,7 @@ Fehlt einem Computer der Speicherplatz, den der Umzug braucht, bittet **Platz zu
 Ein Computer, der Arbeit ausführt, kann eine aktuelle Kopie des Protokolls deines ersten Offiziers behalten.
 Wenn der Computer, auf dem dein erster Offizier lebt, dann verloren geht oder lange außer Reichweite ist, kann dieser Computer [übernehmen](#take-over).
 
-1. Öffne auf dem Computer, auf dem dein erster Offizier lebt, die Einstellungen → **Geräte** und wähl den anderen Computer.
+1. Öffne in einem beliebigen Fenster, das deinen ersten Offizier steuert, die Einstellungen → **Geräte** und wähle den Computer für die Kopie aus.
 2. Schalte in seiner Zeile **Kann deinen ersten Offizier ausführen** ein.
 
 Er legt eine vollständige Kopie an, dann jede Änderung, die dein erster Offizier speichert.
@@ -328,6 +329,7 @@ Unter **Abgegeben** listen seine Einstellungen → **Geräte** auf, was er nach 
 Er legt dieses Protokoll beiseite, und nichts öffnet es je wieder.
 
 Wenn zwei Computer beide sagen, dass sie deinen ersten Offizier ausführen, fragt dich Einstellungen → **Geräte** unter **Zwei erste Offiziere**: **Diesen behalten** oder den anderen behalten.
+In einem anderen Fenster nennt jede Taste den Computer, den du damit behältst.
 Zusammenführungen, Pushes und Nutzungen eines Geheimnisses warten, bis du wählst, und der, den du nicht behältst, führt deinen ersten Offizier nicht mehr aus und behält eine Kopie des anderen.
 
 ## Wie Computer einander finden {#how-computers-find-each-other}

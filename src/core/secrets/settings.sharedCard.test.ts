@@ -209,12 +209,18 @@ describe("crew secret uses that wait together share one card", () => {
     await f.click(SECRETS_WORDS.eachTask, card, boxes([a.request, b.request]));
     for (const one of [a, b]) await f.ended(one.request);
     expect(f.confirms()).toBe(1);
-    // Each task's later run of its own program needs no card; another task's still asks.
+    // Each task's allowance covers any program in that task (INF-15946's approved plan, part 2);
+    // a task no row named still asks.
     const againA = await ask(f, w, "task-a", "a2", ["/bin/sh", w.script, "--a2"]);
     const againB = await ask(f, w, "task-b", "b2", ["/bin/bash", w.script, "--b2"]);
-    expect([againA.state, againB.state]).toEqual(["executing", "executing"]);
     const crossed = await ask(f, w, "task-a", "a3", ["/bin/bash", w.script, "--a3"]);
-    expect(crossed.state).toBe("waiting");
+    expect([againA.state, againB.state, crossed.state]).toEqual([
+      "executing",
+      "executing",
+      "executing",
+    ]);
+    const elsewhere = await ask(f, w, "task-c", "c", ["/bin/sh", w.script, "--c"]);
+    expect(elsewhere.state).toBe("waiting");
     expect(f.confirms()).toBe(1);
   });
 
@@ -250,20 +256,31 @@ describe("crew secret uses that wait together share one card", () => {
     expect(await w.ran()).toEqual(["--a", "--b"]);
   });
 
-  it("Always allow saves each ticked row's own decision under one confirmation", async () => {
+  // INF-15946's plan, part 1: on a card of several runs, Always allow sets
+  // every secret the ticked rows name to Always allowed, and nothing else.
+  it("Always allow sets every secret the ticked rows name to Always allowed under one confirmation", async () => {
     const f = fixture();
     await f.put("release-key");
+    await f.put("other-key");
+    await f.put("third-key");
     const w = await scriptFolder();
     const a = await ask(f, w, "task-a", "a", ["/bin/sh", w.script, "--a"]);
-    const b = await ask(f, w, "task-b", "b", ["/bin/bash", w.script, "--b"]);
-    await f.click(SECRETS_WORDS.always, f.up()[0], boxes([a.request, b.request]));
+    const b = await ask(f, w, "task-b", "b", ["/bin/bash", w.script, "--b"], "other-key");
+    const c = await ask(f, w, "task-c", "c", ["/bin/sh", w.script, "--c"], "third-key");
+    await f.click(
+      SECRETS_WORDS.always,
+      f.up()[0],
+      boxes([a.request, b.request, c.request], [c.request]),
+    );
     for (const one of [a, b]) await f.ended(one.request);
     expect(f.confirms()).toBe(1);
     const view = await f.settings.view();
-    expect(view.rules.filter((rule) => rule.effect === "allow")).toHaveLength(2);
-    // The same runs from another task need no card now.
-    const sameA = await ask(f, w, "task-z", "z1", ["/bin/sh", w.script, "--a"]);
-    expect(sameA.state).toBe("executing");
+    expect(view.rules).toEqual([]);
+    expect([...(view.alwaysAllowed ?? [])].sort()).toEqual(["other-key", "release-key"]);
+    expect(await f.state(c.request)).toBe("denied");
+    // Any run of a secret set that way, from any task, needs no card now.
+    const other = await ask(f, w, "task-z", "z1", ["/bin/bash", w.script, "--z"]);
+    expect(other.state).toBe("executing");
   });
 
   it("Not now refuses every listed row without asking the system", async () => {

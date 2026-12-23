@@ -390,6 +390,193 @@ describe("an earlier workflow run's checks", () => {
   });
 });
 
+describe("a workflow run GitHub left queued (INF-16066)", () => {
+  // Two task branches' versions as GitHub listed them after its Dec 7 outage:
+  // runs created during it stayed queued with no job, GitHub refused to
+  // cancel or delete them, and a later run of each workflow and event passed.
+  type Run = [
+    id: number,
+    name: string,
+    number: number,
+    event: string,
+    conclusion: string | null,
+    suite: number,
+  ];
+  const WORKFLOWS: Record<string, number> = {
+    ci: 424213310,
+    "docs-site": 424213312,
+    journeys: 424213315,
+    replay: 424213323,
+  };
+  const forgeOf = async (
+    head: string,
+    branch: string,
+    runs: () => Run[],
+    checks: () => [suite: number, name: string, conclusion: string][],
+  ) => {
+    const { forge } = await stub({
+      [`GET /repos/octo/meter/commits/${head}/check-runs`]: () => ({
+        json: {
+          total_count: checks().length,
+          check_runs: checks().map(([suite, name, conclusion]) => ({
+            name,
+            status: "completed",
+            conclusion,
+            check_suite: { id: suite },
+            app: { slug: "github-actions" },
+          })),
+        },
+      }),
+      [`GET /repos/octo/meter/commits/${head}/status`]: () => ({
+        json: { state: "pending", statuses: [] },
+      }),
+      "GET /repos/octo/meter/actions/runs": () => ({
+        json: {
+          total_count: runs().length,
+          workflow_runs: runs().map(([id, name, run_number, event, conclusion, suite]) => ({
+            id,
+            name,
+            run_number,
+            event,
+            status: conclusion === null ? "queued" : "completed",
+            conclusion,
+            workflow_id: WORKFLOWS[name],
+            check_suite_id: suite,
+            head_sha: head,
+            head_branch: branch,
+            run_attempt: 1,
+            pull_requests: [],
+          })),
+        },
+      }),
+    });
+    return async () => {
+      const facts = await forge.checks({ url: null, branch, headSha: head });
+      const summary = checkSnapshotSummary({ headSha: head, ...facts, absenceDeclared: false });
+      return {
+        overall: summary.overall,
+        words: summary.words,
+        runRows: facts.items.filter((item) => item.summary).map(({ name, state }) => [name, state]),
+      };
+    };
+  };
+
+  it("reads a version green once a later run of each stranded run's workflow and event passed", async () => {
+    const head = "eb262b44cbffb00ff1675e008c7028b9b4d867d5";
+    const [ci4108, ci4107, docs1673, replay451] = [
+      129558373434, 129557258439, 129558373023, 129557274296,
+    ];
+    // ci 4068 read queued when the hold went up; GitHub has since read it cancelled.
+    let ci4068: string | null = null;
+    let docsLater = "success";
+    let docsEvent = "push";
+    const runs = (): Run[] => [
+      [47920882237, "docs-site", 1673, docsEvent, docsLater, docs1673],
+      [47920882397, "ci", 4108, "push", "success", ci4108],
+      [47920463466, "replay", 451, "workflow_dispatch", "success", replay451],
+      [47920456875, "ci", 4107, "workflow_dispatch", "success", ci4107],
+      [47900172801, "ci", 4069, "push", "startup_failure", 129501167338],
+      [47899913934, "replay", 448, "workflow_dispatch", null, 129499729724],
+      [47899839405, "ci", 4068, "push", ci4068, 129499245565],
+      [47899708241, "docs-site", 1653, "push", null, 129498408526],
+      [47899621853, "replay", 447, "workflow_dispatch", "startup_failure", 129498026349],
+    ];
+    const parts =
+      // biome-ignore lint/suspicious/noTemplateCurlyInString: GitHub names a skipped matrix job by its unexpanded template.
+      "${{ (((github.event_name == 'pull_request') && 'Pull request') || ((github.event_name == 'push') && 'Branch push') || 'Manual request') }} · Tests a change reaches (Linux; part ${{ matrix.part }}/${{ matrix.parts }})";
+    const groups =
+      // biome-ignore lint/suspicious/noTemplateCurlyInString: GitHub names a skipped matrix job by its unexpanded template.
+      "Manual request · Integration tests (Linux; group ${{ matrix.shard }}/${{ strategy.job-total }})";
+    const ciJobs = (suite: number, trigger: string): [number, string, string][] => [
+      [suite, parts, "skipped"],
+      [suite, groups, "skipped"],
+      [suite, "Manual request · Unit tests (Linux)", "skipped"],
+      [suite, "Manual request · Environment checks (Linux)", "skipped"],
+      ...[
+        "Browser tests (Linux; group 1/3)",
+        "Browser tests (Linux; group 2/3)",
+        "Browser tests (Linux; group 3/3)",
+        "Tests a change reaches (Linux)",
+        "Tests a change reaches (Linux; part 2)",
+        "Tests a change reaches (Linux; part 3)",
+        "Tests a change reaches (Linux; part 4)",
+        "Code checks (Linux)",
+        "Build and critical path (Linux)",
+      ].map((job): [number, string, string] => [suite, `${trigger} · ${job}`, "success"]),
+    ];
+    let docsJobs: [number, string, string][] = [
+      [docs1673, "Branch push · Docs site build and check (Linux)", "success"],
+    ];
+    const read = await forgeOf(
+      head,
+      "inf/app-change-stop-internal-step-operations-posting-e1b9",
+      runs,
+      () => [
+        ...ciJobs(ci4108, "Branch push"),
+        ...ciJobs(ci4107, "Manual request"),
+        ...docsJobs,
+        [replay451, "Manual request · First mate replay checks", "success"],
+      ],
+    );
+
+    for (const stranded of [null, "cancelled"]) {
+      ci4068 = stranded;
+      expect(await read()).toEqual({
+        overall: "green",
+        words: "8 skipped · 20 passed",
+        runRows: [],
+      });
+    }
+
+    // A later run cancelled before any job holds no check in the stranded run's place.
+    docsLater = "cancelled";
+    docsJobs = [];
+    expect(await read()).toEqual({
+      overall: "pending",
+      words: "8 skipped · 19 passed · 1 running",
+      runRows: [["docs-site (run 1653)", "pending"]],
+    });
+    // Nor does one of the same workflow that another event started, such as a request by hand.
+    docsLater = "success";
+    docsEvent = "workflow_dispatch";
+    docsJobs = [[docs1673, "Manual request · Docs site build and check (Linux)", "success"]];
+    expect(await read()).toEqual({
+      overall: "pending",
+      words: "8 skipped · 20 passed · 1 running",
+      runRows: [["docs-site (run 1653)", "pending"]],
+    });
+  });
+
+  it("sets aside a stranded run without the failure to start of another workflow", async () => {
+    const head = "8993fab6553cae3a9177170fa91ea5bf2dfb9078";
+    const journeys1304 = 129565358853;
+    const read = await forgeOf(
+      head,
+      "inf/keep-antigravity-allowance-reads-from-starting-eaf4",
+      () => [
+        [47923491924, "journeys", 1304, "workflow_dispatch", "success", journeys1304],
+        [47900878532, "ci", 4074, "push", "startup_failure", 129504626173],
+        [47900720989, "journeys", 1299, "workflow_dispatch", null, 129503930359],
+      ],
+      () =>
+        [
+          "Selected journeys (Linux; part 2/2) / Manual request · Selected app journeys (Linux; serial; part 2/2)",
+          "Selected journeys (Linux; part 1/2) / Manual request · Selected app journeys (Linux; parallel; part 1/2)",
+          "Selected app journeys (Mac)",
+          "Choose and place app journeys",
+          "Replace an older request of the same journeys",
+        ].map((job) => [journeys1304, `Manual request · ${job}`, "success"]),
+    );
+
+    // No later push run of ci came at this version, so its push run that never started holds.
+    expect(await read()).toEqual({
+      overall: "red",
+      words: "5 passed · 1 did not start",
+      runRows: [["ci (run 4074)", "startup_failure"]],
+    });
+  });
+});
+
 describe("a branch's own checks beside a closed pull request (INF-11140)", () => {
   it("leaves out the runs of a pull request closed without a merge at the branch's version", async () => {
     // A batched change's branch as GitHub listed it after a crewmate opened a pull

@@ -35,32 +35,14 @@
 # process and the screenshot fail. The window is the runner's virtual screen,
 # DISPLAY.
 #
-# A clean Ubuntu image fetches from Ubuntu's main archive, which a hosted
-# runner reaches across the internet and which can slow to a few hundred
-# kB/s or stop answering while a mirror in the runner's own cloud serves the
-# same packages at more than 10 MB/s. Each Ubuntu case downloads nearly
-# 200 MB, so the Ubuntu containers try mirrors in order (UBUNTU_MIRRORS,
-# scripts/linux-store-case.sh): the runner's own, which GitHub's hosted images
-# list in /etc/apt/apt-mirrors.txt, Azure's on most runners and a regional
-# EC2 mirror on some; then Azure's, so a runner whose own mirror fails with
-# the archive, as an EC2 mirror can, still has one in another cloud; and the
-# image's own archive last. HTTPS mirrors are left out, as a clean image has
-# no certificates to check them; apt checks every list's signature either way.
-# apt moves on to the next mirror only when one fails, so each download also
-# drops a mirror that answers slowly (scripts/apt-next-mirror.sh).
-# The archive's own names also lead to several hosts that can disagree for
-# hours after a publication: alpha.150's arm64 Ubuntu 26.04 check read the
-# security lists from an updated host and got 404 for a package they named
-# from one still serving the morning's lists.
-# The main archive holds x64 for every release and arm64 from Ubuntu 26.04 on,
-# so these mirrors serve both chips there; an arm64 image before 26.04 fetches
-# from Ubuntu Ports, which none of them carries, so it keeps its own sources.
-#
-# The Ubuntu check installs the package once in its own container and once in
-# a throwaway container for each other secret store case, each downloading
-# the same lists and packages. So every one of its containers keeps apt's
-# lists, packages and mirror list in one folder of the runner's, mounted at
-# UBUNTU_APT, and a case downloads only what an earlier one did not.
+# Each container system installs from an image filled beforehand, with the
+# package lists and every package the check installs already in it
+# (.github/actions/linux-check-image, whose fill.sh holds the mirror
+# switching and the retries). The check's installs are cache-only, so the
+# package manager still resolves the package's dependencies against those
+# lists, and a package the fill did not download fails here instead of
+# reaching a mirror. The ubuntu-host and nix systems install on the runner
+# itself and read its repositories (scripts/apt-install.sh).
 # Environment: IMAGE, NIXPKGS, VERSION (the version the app must report),
 # DISPLAY.
 set -euo pipefail
@@ -86,15 +68,6 @@ one() {
 
 mkdir -p "$EVIDENCE"
 DEB="$(one '*.deb')"
-UBUNTU_MIRRORS=http://azure.archive.ubuntu.com/ubuntu/
-SHARED_APT=()
-if [[ "$SYSTEM" == ubuntu ]]; then
-  SHARED_APT=(-v "$(mktemp -d):/var/cache/infinitary-apt" -e UBUNTU_APT=/var/cache/infinitary-apt)
-fi
-if [[ -f /etc/apt/apt-mirrors.txt ]]; then
-  UBUNTU_MIRRORS="$(awk '$1 ~ /^http:\/\// { print $1 }' /etc/apt/apt-mirrors.txt | xargs) $UBUNTU_MIRRORS"
-  UBUNTU_MIRRORS="$(echo "$UBUNTU_MIRRORS" | xargs)"
-fi
 NODE="$(command -v node)"
 NODE_DIR="$(dirname "$(dirname "$NODE")")"
 # The journey's own command: the checkout's Playwright, run by this runner's
@@ -103,7 +76,8 @@ JOURNEY=("$NODE" "$WORKSPACE/node_modules/@playwright/test/cli.js" test --config
 
 in_box() { docker exec "$NAME" bash -euo pipefail -c "$1"; }
 
-package_in_box() { in_box "'$WORKSPACE/scripts/package-check-attempts.sh' 5m $1"; }
+# One attempt under a limit: the image holds what the call installs, so a call that fails or runs out is a failure to report, not a mirror to move on from.
+package_in_box() { in_box "timeout --kill-after=5s 5m $1"; }
 
 # A screen tool run in the box as the person, on the runner's virtual screen.
 on_screen() {
@@ -202,7 +176,7 @@ judge_store_case() {
 
 store_case() {
   local package="$1" case="$2"
-  docker run --rm -e "UBUNTU_MIRRORS=$UBUNTU_MIRRORS" "${SHARED_APT[@]}" -v "$WORKSPACE:$WORKSPACE:ro" -v "$PACKAGES:$PACKAGES:ro" "$IMAGE" \
+  docker run --rm -v "$WORKSPACE:$WORKSPACE:ro" -v "$PACKAGES:$PACKAGES:ro" "$IMAGE" \
     "$WORKSPACE/scripts/linux-store-case.sh" "$package" "$case" | tee "$EVIDENCE/store-$case.txt"
 }
 
@@ -217,8 +191,8 @@ journey_in_box() {
 
 start_box() {
   sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 >/dev/null 2>&1 || true
-  docker run -d --name "$NAME" --privileged --network host --ipc host -e "UBUNTU_MIRRORS=$UBUNTU_MIRRORS" \
-    "${SHARED_APT[@]}" -v /tmp/.X11-unix:/tmp/.X11-unix \
+  docker run -d --name "$NAME" --privileged --network host --ipc host \
+    -v /tmp/.X11-unix:/tmp/.X11-unix \
     -v "$WORKSPACE:$WORKSPACE" -v "$PACKAGES:$PACKAGES:ro" -v "$EVIDENCE:$EVIDENCE" \
     -v "$NODE_DIR:$NODE_DIR:ro" \
     "$IMAGE" sleep infinity >/dev/null
@@ -451,8 +425,8 @@ case "$SYSTEM" in
     container_without_sandbox
     in_box "command -v git"
     journey_in_box /usr/bin/infinitary
-    package_in_box "apt-get install -y --no-install-recommends sudo"
-    password_free "apt-get remove -y infinitary" "apt-get install -y '$DEB'" "dpkg -i '$DEB'"
+    package_in_box "apt-get install -y --no-download --no-install-recommends sudo"
+    password_free "apt-get remove -y infinitary" "apt-get install -y --no-download '$DEB'" "dpkg -i '$DEB'"
     ;;
   fedora)
     start_box
@@ -472,8 +446,8 @@ case "$SYSTEM" in
     in_box "$MENU_ICON" | tee "$EVIDENCE/menu-icon.txt" || fail "a desktop finds no picture of the menu entry's icon"
     in_box "command -v git"
     journey_in_box /usr/bin/infinitary
-    package_in_box "dnf install -y sudo shadow-utils util-linux"
-    password_free "dnf remove -y infinitary" "dnf install -y '$RPM'" "rpm -U --replacepkgs --nosignature '$RPM'"
+    package_in_box "dnf install --cacheonly -y sudo shadow-utils util-linux"
+    password_free "dnf remove -y infinitary" "dnf install --cacheonly -y '$RPM'" "rpm -U --replacepkgs --nosignature '$RPM'"
     ;;
   opensuse)
     start_box
@@ -482,8 +456,7 @@ case "$SYSTEM" in
     # GBM's libgbm1, so zypper must find every one of them in openSUSE's own
     # repositories. The package carries no signature, which zypper asks about
     # from a local file unless told.
-    package_in_box "zypper --non-interactive --gpg-auto-import-keys refresh"
-    package_in_box "zypper --non-interactive install --allow-unsigned-rpm '$RPM'" | tee "$EVIDENCE/zypper-install.txt"
+    package_in_box "zypper --non-interactive --no-refresh install --allow-unsigned-rpm '$RPM'" | tee "$EVIDENCE/zypper-install.txt"
     in_box "rpm -q infinitary" | tee "$EVIDENCE/rpm-installed.txt"
     in_box "$OLD_PATH" || fail "the package left no link at Firstmate 3000's program path"
     in_box "$MENU_ENTRY" || fail "the menu entry does not start the package's launcher"
@@ -493,7 +466,7 @@ case "$SYSTEM" in
     ;;
   arch)
     start_box
-    package_in_box "pacman -Syu --noconfirm --needed base-devel"
+    package_in_box "pacman -Su --noconfirm --needed base-devel"
     in_box "useradd -m builder && mkdir /tmp/build && cp '$PACKAGES/aur/PKGBUILD' '$DEB' /tmp/build/ && chown -R builder /tmp/build"
     # The recipe is built as a person, with its checksum checked.
     in_box "cd /tmp/build && su builder -c 'makepkg --cleanbuild --nodeps'"
@@ -515,10 +488,10 @@ case "$SYSTEM" in
   appimage)
     start_box
     APPIMAGE="$(one '*.AppImage')"
-    package_in_box "dnf install -y gtk3 nss alsa-lib libXScrnSaver libXtst at-spi2-core mesa-libgbm libsecret libnotify xdg-utils util-linux"
+    package_in_box "dnf install --cacheonly -y gtk3 nss alsa-lib libXScrnSaver libXtst at-spi2-core mesa-libgbm libsecret libnotify xdg-utils util-linux"
     # The screen tools come from the box's own packages, as its desktop
     # libraries do, so nothing here downloads from the runner's own mirrors.
-    package_in_box "dnf install -y --setopt=install_weak_deps=False xdotool ImageMagick"
+    package_in_box "dnf install --cacheonly -y --setopt=install_weak_deps=False xdotool ImageMagick"
     in_box "! command -v git" || fail "the container already has git"
     in_box "cp '$APPIMAGE' /tmp/person/infinitary.AppImage && chmod 0755 /tmp/person/infinitary.AppImage && chown $(id -u) /tmp/person/infinitary.AppImage"
     # A container has no FUSE: the AppImage's own runtime unpacks and runs it.
@@ -551,7 +524,7 @@ case "$SYSTEM" in
     in_box "cat /tmp/person/no-git.log" > "$EVIDENCE/no-git.log" || true
     in_box "test -f /tmp/person/no-git.exit" || fail "the AppImage kept running after Quit"
     in_box "test \"\$(cat /tmp/person/no-git.exit)\" = 0" || fail "the AppImage did not quit cleanly"
-    package_in_box "dnf install -y git"
+    package_in_box "dnf install --cacheonly -y git"
     docker exec -u "$(id -u):$(id -g)" -w "$WORKSPACE" \
       -e HOME=/tmp/person -e DISPLAY="$DISPLAY" -e CI=1 -e APPIMAGE_EXTRACT_AND_RUN=1 \
       -e INFINITARY_INSTALLED_APP=/tmp/person/infinitary.AppImage -e INFINITARY_INSTALLED_VERSION="$VERSION" \

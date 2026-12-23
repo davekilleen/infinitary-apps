@@ -17,10 +17,10 @@ import {
   type ForgeChange,
   type ForgeCheckState,
   ForgeError,
-  ForgeMergeUnconfirmed,
   type ForgePull,
   type ForgeReadiness,
   ForgeWriteError,
+  unconfirmedMerge,
 } from "../forge";
 import type { MergeAuthorization } from "../storage/taskRecords";
 import type { TaskSeed } from "../tasks/seedTask";
@@ -252,13 +252,13 @@ describe("a merge request whose answer never came is read back before anything i
 // first mate's own merge, while the pull request still reads open there.
 describe("a merge GitHub took and could not confirm (#1941)", () => {
   const unconfirmed = () =>
-    new ForgeMergeUnconfirmed(
+    unconfirmedMerge(
       "GitHub took the merge and its result could not be read: GitHub answered 502 to GET /repos/x/y/pulls/23/merge-async/0b9f7d3a-52c1-4e8b-9a6d-1f4c2e7b8a90: Server Error",
     );
 
   it("waits on the outcome under a kept approval, sending it once", async () => {
     const { service, forge, guard, putIns } = await approved();
-    forge.fail.putIn = unconfirmed();
+    forge.mergeAnswer = unconfirmed();
     expect(await service.merges.merge("ab12cd34", guard())).toMatchObject({
       ok: false,
       stop: "outcome",
@@ -268,7 +268,7 @@ describe("a merge GitHub took and could not confirm (#1941)", () => {
 
   it("sends it once on a merge with no kept approval", async () => {
     const { service, forge, putIns } = await approved();
-    forge.fail.putIn = unconfirmed();
+    forge.mergeAnswer = unconfirmed();
     expect(await service.merges.merge("ab12cd34")).toMatchObject({ ok: false });
     expect(putIns()).toHaveLength(1);
   });

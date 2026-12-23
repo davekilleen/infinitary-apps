@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "intake-replay-score-items-list-only",
+      "reason": "Repo rule only: this repository's outside intake replay scorer now reads a follow-up's Items line with the list step's own reader, so numbers after the list no longer count as items; it changes scripts/evals and its test, not the app."
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "refusal-counts-app-commands",
+      "reason": "Internal repo rule: the weekly reach audit's offline scripts/refusal-counts.ts now counts a refused app command in a crewmate's shell or command tool as a refusal of the tool its verb calls, and docs/agents-reach.md says so; the one app file touched only gives an import its file extension so plain Node can load it. Nothing a person sees changes."
+    }
+  ]
+}

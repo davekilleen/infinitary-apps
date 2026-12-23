@@ -12,7 +12,6 @@ The plural forms are "one", "few", "many" and "other": "one" for 1 alone ("1 zad
 ## Terms
 
 | English | Polish | Note |
-| rehearsal repository | Repozytorium próbne | The Changes setting for a GitHub.com destination that can reuse an existing approval; it is not an approval. |
 | --- | --- | --- |
 | a crewmate's notes | notatki członka załogi | |
 | a panel by <name> | panel od <nazwa> | |
@@ -26,16 +25,18 @@ The plural forms are "one", "few", "many" and "other": "one" for 1 alone ("1 zad
 | AI-powered agent (what Google's Gmail and Calendar servers serve) | agent oparty na AI | "Agenci AI" for AI agents in general; AI stays AI, never SI. |
 | alias (another name a knowledge entry is found by) | inna nazwa | "Inne nazwy: …" for "Also found as"; "alias" reads as a shell word. |
 | Allow (secrets approval button) | „Zezwól” | |
-| Allow for this task (secrets approval button) | Zezwól dla tego zadania | Lets the same program use the secret again within one task. |
+| Allow for this task (secrets approval button) | Zezwól dla tego zadania | Lets any program in one task use the secret until the task closes. |
 | allowance reader | odczyt limitu | The command that reads an account's allowance; the menu item and title are „Odczyt limitu”, its tag „Odczyt”. |
 | allowance reading, as of | stan sprzed | "Stan sprzed 5 min", "dane nieaktualne"; an allowance not read is "limit nieodczytany". |
-| Always allow (secrets approval button) | Zawsze zezwalaj | Saves one exact run for any task. |
+| Always allow (secrets approval button) | Zawsze zezwalaj | Sets the secrets its run names to Always allowed. |
+| Always allowed (a secret's or an integration action's setting) | „Zawsze dozwolone” | Quoted mid-sentence; the status line writes it bare. |
 | Always use | Zawsze używaj | Quoted „Zawsze używaj” mid-sentence. |
 | Appearance | Wygląd | As macOS Polish names it. |
 | approval mode (`allowedApprovalModes`) | tryb zatwierdzania | One of the Crew actions modes an organization's policy allows. |
 | Approves secret uses (switch) | Zatwierdza użycia sekretów | The computer's Settings → Devices should show the same words. |
 | Ask first | Najpierw pytaj | a Crew actions mode |
 | Asks first | Najpierw pyta | |
+| Asks you (the other choice of that setting) | „Pyta ciebie” | |
 | audit log, audit event (sent to an organization's collector) | dziennik audytu, zdarzenie audytu | What the crew did outside the person's projects, sent through Claude Code's managed settings. |
 | Automatic review | Automatyczna recenzja | a Crew actions mode |
 | Automation | Automatyzacja | The Settings section; one of them is "automatyzacja", feminine. |
@@ -65,6 +66,7 @@ The plural forms are "one", "few", "many" and "other": "one" for 1 alone ("1 zad
 | claim (recorded claim) | twierdzenie | "Zapisane twierdzenie" |
 | clipboard | schowek | Where Copy value puts a secret's value. |
 | clone | sklonować | "Sklonowano", never "skopiowano". |
+| code host (where a project's repositories live, such as GitHub) | hosting kodu | Masculine; matches "hosting projektu". |
 | code owners | właściciele kodu | The project's own reviewers for a path, as GitHub names them. |
 | collection | kolekcja | |
 | collector (an organization's OpenTelemetry collector) | kolektor | "kolektor OpenTelemetry"; the product keeps its name, OpenTelemetry Collector. |
@@ -81,6 +83,7 @@ The plural forms are "one", "few", "many" and "other": "one" for 1 alone ("1 zad
 | crew | załoga | A ship's crew; kept apart from "zespół", a team of people. |
 | Crew actions | Działania załogi | Settings → General's setting |
 | crew labels (the words under each crewmate in the crew animation) | podpisy załogi | Kept apart from "etykieta", a tag; "Co pokazuje podpis każdego członka załogi". |
+| Crew use (a secret's label for Always allowed or Asks you) | Użycie przez załogę | |
 | crewmate | członek załogi | Masculine, plural "członkowie załogi"; "załogant" is sailing slang. |
 | custom API | własne API | A connection to a model server the person adds; "Dodaj własne API". |
 | decision / note (card kinds) | decyzja / notatka | |
@@ -101,6 +104,7 @@ The plural forms are "one", "few", "many" and "other": "one" for 1 alone ("1 zad
 | Dynamic routing | Dynamiczny przydział | |
 | early run (a held batch's checks run with its fix before the fix is approved) | wczesny przebieg | |
 | End access (on a secret's row) | Zakończ dostęp | Ends what Allow for this task allowed. |
+| end-to-end encrypted (a phone's card notifications) | szyfrowane end-to-end | The ask after joining says only that phone can read them; say what it means, never "sealed". |
 | estimated (Usage) | szacunek | "≈ szacunek" |
 | evidence | dowody | "Sprzeczne dowody" |
 | exclusive full screen (a game's display mode) | pełny ekran na wyłączność | As games name it in their display settings. |
@@ -220,6 +224,7 @@ The plural forms are "one", "few", "many" and "other": "one" for 1 alone ("1 zad
 | Reasoning | Rozumowanie | |
 | rebase merges, merge commits (the host's settings) | scalenia ze zmianą bazy, commity scalające | Named only as the settings where the project lives; the app's own action stays "zaktualizować". |
 | record (a Usage record) | wpis | Kept apart from a task's "dziennik". |
+| rehearsal repository | Repozytorium próbne | The Changes setting for a GitHub.com destination that can reuse an existing approval; it is not an approval. |
 | relay (Infinitary's push relay) | przekaźnik Infinitary | Masculine; it passes sealed notifications and notes it cannot read; a sealed note is "zapieczętowana wiadomość". |
 | remote access | dostęp zdalny | What `disableRemoteAccess` turns off: every connection from or to another device. |
 | Remote Login (macOS's own name) | „Zdalne logowanie” | macOS's own Polish name in Sharing, quoted mid-sentence. |

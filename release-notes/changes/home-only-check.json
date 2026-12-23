@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "home-only-check",
+      "reason": "Only repository checks change. The app offers the same controls on each computer."
+    }
+  ]
+}

@@ -37,9 +37,11 @@ import type { PanelPlaceResult } from "../personal/personalExtensions";
 import { renderPlaceText } from "../pi/panelTools";
 import {
   forOlderComputer,
+  withoutAllowedBy,
   withoutFailure,
   withoutFirstInPlace,
   withoutRunFiles,
+  withoutTaskAllowedBy,
 } from "../secrets/elsewhere";
 import { followCompletions } from "../session/followCompletions";
 import {
@@ -62,9 +64,9 @@ import { withCommitName } from "../workspace/commitName";
 import { cardMutationText } from "./cardMutationText";
 import { declareRunCheck } from "./checkRepair";
 import type { CrewCore } from "./crewCore";
-import { heardDirections } from "./crewDirections";
 import { CrewmatePrograms } from "./crewmatePrograms";
 import type { TaskRuntime } from "./crewRuntime";
+import { hearServedFacts } from "./crewServedFacts";
 import type { CrewmateSpec } from "./crewSession";
 import type { PersonalLiveDelegate } from "./crewSupervisorOptions";
 import { readerReport, readerReportRefusal } from "./readerData";
@@ -80,6 +82,10 @@ const SECRET_RUN_FILES = contractChange("secret-run-files");
 const SECRET_FIRST_RUN_IN_PLACE = contractChange("secret-first-run-in-place");
 /** A failed run's typed reason (`secret-use-failure.md`). */
 const SECRET_USE_FAILURE = contractChange("secret-use-failure");
+/** That the Always allowed setting allowed a run (`secret-always-allowed.md`). */
+const SECRET_ALWAYS_ALLOWED = contractChange("secret-always-allowed");
+/** That the asking task's allowance covered a run (`secret-task-any-program.md`). */
+const SECRET_TASK_ANY_PROGRAM = contractChange("secret-task-any-program");
 
 /**
  * A task's uses as `machine` reads them: the typed confirmation refusal only
@@ -89,7 +95,10 @@ const SECRET_USE_FAILURE = contractChange("secret-use-failure");
  * and where a run's files go only where it listed `secret-run-files`; and
  * that a card's Allow for this task starts its run in place, in the check's
  * answer and a taken use, only where it listed `secret-first-run-in-place`;
- * and a failed run's typed reason only where it listed `secret-use-failure`.
+ * and a failed run's typed reason only where it listed `secret-use-failure`;
+ * and that the Always allowed setting allowed a run only where it listed
+ * `secret-always-allowed`, and that the task's allowance covered it only
+ * where it also listed `secret-task-any-program`.
  */
 export function usesForComputer<
   T extends Pick<SecretUsesElsewhere, "use"> & Partial<Pick<SecretUsesElsewhere, "take">>,
@@ -103,7 +112,10 @@ export function usesForComputer<
   const runFiles = machines?.listsChange?.(machine, SECRET_RUN_FILES) === true;
   const firstInPlace = machines?.listsChange?.(machine, SECRET_FIRST_RUN_IN_PLACE) === true;
   const failure = machines?.listsChange?.(machine, SECRET_USE_FAILURE) === true;
-  if (!inPlace && confirmation && runFiles && firstInPlace && failure) return uses;
+  const allowedBy = machines?.listsChange?.(machine, SECRET_ALWAYS_ALLOWED) === true;
+  const byTask = machines?.listsChange?.(machine, SECRET_TASK_ANY_PROGRAM) === true;
+  if (!inPlace && confirmation && runFiles && firstInPlace && failure && allowedBy && byTask)
+    return uses;
   const take = uses.take;
   return {
     ...uses,
@@ -112,7 +124,9 @@ export function usesForComputer<
       const read = confirmation ? answer : forOlderComputer(answer);
       const shaped = runFiles ? read : withoutRunFiles(read);
       const started = firstInPlace ? shaped : withoutFirstInPlace(shaped);
-      return failure ? started : withoutFailure(started);
+      const told = failure ? started : withoutFailure(started);
+      if (!allowedBy) return withoutAllowedBy(told);
+      return byTask ? told : withoutTaskAllowedBy(told);
     },
     // An older computer's strict schema refuses the field: it starts the run as bound.
     ...(take && !firstInPlace
@@ -638,12 +652,7 @@ export class CrewToolHooks {
         }
         this.core.steer.readInput(task, event);
         // The directions it read stay held until a fold (INF-2599).
-        task.directions = heardDirections(task.directions, event);
-        task.heldAssignment = heardDirections(task.heldAssignment, event);
-        task.heldReview = heardDirections(task.heldReview, event);
-        task.heldPending = heardDirections(task.heldPending, event);
-        task.heldComputers = heardDirections(task.heldComputers, event);
-        task.heldTimeZone = heardDirections(task.heldTimeZone, event);
+        hearServedFacts(task, event);
         // A fold is told on the next input, until its session reads it.
         this.core.sessions.hearFold(task, event);
         if (event.type === "background_work_changed") {
@@ -701,6 +710,8 @@ export class CrewToolHooks {
         // ends the call after the abort resolves), and is no new work.
         if (MODEL_OUTPUT.has(event.type)) task.quietStops = undefined;
         this.applyEvent(task, event);
+        // The switch is the feed event for a deliberate disconnect. Keep the failure on the turn.
+        if (event.type === "turn_failed" && task.turn.disconnecting) return;
         this.core.options.broadcastEvent(enrichEvent(task, event));
       },
       this.core.now,

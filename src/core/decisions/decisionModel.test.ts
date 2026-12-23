@@ -450,7 +450,9 @@ describe("DecisionModels", () => {
     expect(answers.q).toMatchObject({ value: "unsure", outcome: "failed", reason: "error" });
   });
 
-  it("spends under the caller's task, or under its purpose when there is no task", async () => {
+  // INF-15774's side finding (b): the ledger names the question, so a question
+  // booked under a task stays apart from that task's own conversation.
+  it("spends under the caller's task, or under its purpose when there is no task, naming the question by its purpose", async () => {
     const recordUsage = vi.fn();
     const service = serviceWith(
       answering("adapted", false, "left", 120),
@@ -470,8 +472,11 @@ describe("DecisionModels", () => {
       { q: QUESTION },
       new AbortController().signal,
     );
-    expect(recordUsage.mock.calls[0]?.[0]).toMatchObject({ taskId: "task-9" });
-    expect(recordUsage.mock.calls[1]?.[0]).toMatchObject({ taskId: "fleet-sort" });
+    expect(recordUsage.mock.calls[0]?.[0]).toMatchObject({ taskId: "task-9", question: "kind" });
+    expect(recordUsage.mock.calls[1]?.[0]).toMatchObject({
+      taskId: "fleet-sort",
+      question: "fleet-sort",
+    });
   });
 
   it("keeps the last native answer on the row, and never a key", async () => {

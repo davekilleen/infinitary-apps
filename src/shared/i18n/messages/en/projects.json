@@ -6,6 +6,7 @@
     "one": "{count} task in {project} now builds locally, without a pull request.",
     "other": "{count} tasks in {project} now build locally, without a pull request."
   },
+  "projectsForgeAccountUpdate": "{name} must be updated before it can work on a project that uses one of several accounts on its code host.",
   "projectsHost": "the project's host",
   "projectsMoveAfterNew": "A project of its own ({key})",
   "projectsMoveAfterRevive": "Its own project again ({key})",

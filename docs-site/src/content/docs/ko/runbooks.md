@@ -19,7 +19,7 @@ source:
   "#a-runbook-from-a-project":
     "ce40ee6e52aa7420"
   "#from-another-computer":
-    "3dcf50c7e7a414fe"
+    "c3b48cdcab31fb00"
   "#use-the-keyboard":
     "5a468dbc69944e02"
 title: 런북
@@ -183,7 +183,7 @@ Infinitary가 읽을 수 없는 **내 런북**의 런북은 스위치 없이 이
 ## 다른 컴퓨터에서 {#from-another-computer}
 
 다른 곳에서 일등항해사를 다루는 컴퓨터에서는 스위치가 일등항해사가 있는 곳의 런북을 바꿔요.
-**보기**와 **폴더 열기**는 그 컴퓨터에서만 작동하고, 폴더 줄에 그 컴퓨터 이름이 적혀 있어요.
+**보기**와 **폴더 열기**로 그 컴퓨터의 파일 목록을 보고 이 창에서 파일을 변경하지 않고 읽을 수 있어요.
 [다른 컴퓨터](/ko/your-other-computers/)를 보세요.
 
 ## 키보드 쓰기 {#use-the-keyboard}

@@ -13,6 +13,7 @@ import {
 import { dirname, join, relative, sep } from "node:path";
 import { speaksRecordRefresh } from "@shared/contractFeatures";
 import { SESSION_COPY_FROM_MAX, type WorkOrderResponse } from "@shared/work";
+import { isCrewSignIn } from "../antigravity/antigravityHomes";
 import { contractChange, listsChange } from "../connection/contractChanges";
 import { dueIn, rewriteOutsideData, textFilesUnder } from "../integrations";
 import { errorText } from "../personal/errorText";
@@ -269,7 +270,7 @@ export class RecordCopy {
     if (names.size === 0) return { any: false, short: false };
     const copied = await this.copyWhole([...names]);
     for (const name of copied.absent)
-      rewriteOutsideData(join(recordDir, ...name.split("/")), rule, legacy);
+      await rewriteOutsideData(join(recordDir, ...name.split("/")), rule, legacy);
     return { any: true, short: copied.short.length > 0 };
   }
 
@@ -525,12 +526,20 @@ function fileEnd(path: string): number[] {
   }
 }
 
+/**
+ * Writes a piece of a file that computer sent into this Mac's copy, never
+ * outside the copy's folder and never at the Antigravity sign-in's path
+ * (`isCrewSignIn`): a computer whose copy still sends it would keep the
+ * account's token here, or write it through the link a run here made to
+ * this Mac's own account.
+ */
 function writeAt(
   dir: string,
   file: { name: string; size: number; offset: number; data: string },
 ): boolean {
   const path = join(dir, ...file.name.split("/"));
-  if (relative(dir, path).startsWith("..")) return false;
+  const name = relative(dir, path);
+  if (name.startsWith("..") || isCrewSignIn(name.split(sep).join("/"))) return false;
   mkdirSync(dirname(path), { recursive: true });
   const bytes = Buffer.from(file.data, "base64");
   const fd = openSync(path, "a+");

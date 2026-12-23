@@ -5,7 +5,7 @@ source:
   "#getting-it":
     "bdcf9aaa5370aeb3"
   "#join-your-computer":
-    "980a5ef60c911993"
+    "cab3b9b0fefecd83"
   "#look-around-a-sample":
     "1b8a8ac29e9d0ee5"
   "#more-than-one-computer":
@@ -35,7 +35,7 @@ source:
   "#settings-on-the-phone":
     "554e13f8183ecd46"
   "#when-your-computer-is-out-of-reach":
-    "1d0d31fff0d1c4de"
+    "cf4c2031d74d70f7"
   "#tailscale-in-this-app":
     "12d0371968b9a16a"
   "#leave-or-remove":
@@ -73,7 +73,8 @@ A demonstração mostra um celular se conectando com **Colar o link** e depois r
 
 O código funciona uma vez, por dez minutos.
 Se a câmera não tiver permissão, cole o link no lugar.
-**Conectar pelo endereço** aceita o endereço que você usa com SSH para o seu computador, como `you@studio.local`, quando o Login Remoto está ativado nele.
+**Conectar pelo endereço** alcança um Mac ou um computador Linux.
+Ele aceita o endereço que você usa com SSH para esse computador, como `you@desktop.local`, quando o Login Remoto está ativado no Mac ou o servidor SSH no Linux.
 
 Seu celular e seu computador precisam estar na mesma rede: o mesmo Wi-Fi, ou a mesma rede privada quando você está fora.
 Conecte-se só ao seu próprio computador.
@@ -242,6 +243,7 @@ O celular guarda o endereço só se o seu computador responder lá com a própri
 Antes que seu imediato se mude para outro computador, seu celular também verifica se consegue alcançar esse computador, como seus outros dispositivos.
 
 Com as notificações ativadas, seu celular mostra uma notificação para cada novo cartão, mesmo com o Infinitary fechado nele.
+As notificações são criptografadas de ponta a ponta, então só o seu celular consegue lê-las: a Infinitary Labs e a Apple podem ver que uma chegou, mas nunca o que ela diz.
 Seu celular segue só o próprio ajuste de notificação: **Avisar quando meu imediato precisar de mim** nos ajustes do seu computador vale só para seus computadores.
 Enquanto você está em um computador que mostra seu imediato, seu celular fica em silêncio; os cartões que chegaram nesse meio-tempo chegam a ele assim que você sai, depois de cinco minutos sem teclado ou mouse ou assim que a tela bloqueia, e um cartão que você já viu lá nunca chega.
 Com mais de um computador mantido, cada um envia as próprias notificações, e a notificação diz o nome do computador de onde veio; tocar nela mostra esse computador e abre o cartão.

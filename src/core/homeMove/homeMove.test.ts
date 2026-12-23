@@ -35,6 +35,7 @@ import { DevicePairing } from "../devices/pairing";
 import type { CoreEventSink } from "../events";
 import { openDatabase } from "../storage/db";
 import { TaskService } from "../tasks/taskService";
+import { clearManagedOriginPush, setManagedOriginPush } from "../workspace/git";
 import { HOME_ARRIVING_DIR } from "./arriving";
 import { leaveBehind } from "./leaveBehind";
 import { START_HERE_OFFER_MS } from "./outgoing";
@@ -134,6 +135,34 @@ describe("moving the first mate to a computer that runs work", () => {
     // No plain commit stays in its place, so the next `git fetch github` names the branch again.
     expect(sh(landed, "for-each-ref", "--format=%(refname)", "refs/remotes/github/")).toBe(
       "refs/remotes/github/main",
+    );
+  });
+
+  // INF-16265: a moved folder kept only each remote's fetch address, so a project set to push
+  // to its fork pushed upstream from the new home.
+  it("keeps each remote's push address in a moved project folder, the contribution push the app set included", async () => {
+    const old = oldHome();
+    // As choosing to send changes upstream from the person's fork leaves the folder (`chooseOnce`).
+    await setManagedOriginPush(old.project, "https://example.com/sam/website.git");
+    sh(old.project, "remote", "add", "github", "https://example.com/acme/website-github.git");
+    sh(old.project, "remote", "set-url", "--push", "github", "git@example.com:sam/website.git");
+    const to = destination();
+    const { outgoing, progress } = move(old, to);
+    await outgoing.ready("mini");
+    await outgoing.start("mini");
+    expect(await finished(progress)).toMatchObject({ stage: "moved" });
+
+    const landed = join(to.homeData, "fleet", "website");
+    expect(sh(landed, "remote", "get-url", "--push", "origin")).toBe(
+      "https://example.com/sam/website.git",
+    );
+    expect(sh(landed, "remote", "get-url", "--push", "github")).toBe(
+      "git@example.com:sam/website.git",
+    );
+    // Settings can still release it there, as on the old home: origin pushes where it fetches.
+    await clearManagedOriginPush(landed);
+    expect(sh(landed, "remote", "get-url", "--push", "origin")).toBe(
+      "https://example.com/acme/website.git",
     );
   });
 

@@ -1,0 +1,21 @@
+{
+  "entries": [
+    {
+      "id": "record-activity-card-lines-language",
+      "kind": "fix",
+      "area": "tasks",
+      "title": "A task's Activity lines about cards read in your language",
+      "body": "On a task's Activity tab, a card's lines now read in the app's language: the card itself, that it is waiting, the button chosen and how it closed, and who recorded each line, such as Enregistré par vous. The lines for a conversation starting and a revised brief do too. Before, they always read in English, and a withdrawn card's line ended in a code, closed: author-withdrawal. A card's title and its buttons keep the words its author wrote.",
+      "picture": {
+        "dark": "record-activity-card-lines-language-dark.webp",
+        "light": "record-activity-card-lines-language-light.webp",
+        "alt": "A task on its Activité tab in a French window, its lines reading La conversation a commencé, Carte, en attente and Retirée par son auteur, with Enregistré par vous and Enregistré par l’équipier under the two opened ones"
+      },
+      "noDocsSite": "The docs site says a task's Activity lists every line the task wrote, and does not describe a card's lines or their language; only their language changes.",
+      "provenance": {
+        "origin": "change"
+      }
+    }
+  ],
+  "exclusions": []
+}

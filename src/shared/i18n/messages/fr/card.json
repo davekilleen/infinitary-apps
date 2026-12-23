@@ -298,6 +298,12 @@
   },
   "cardConsentUsesLine": "Utilise {integration} : {names}",
   "cardConsentUsesWhy": "Pourquoi, selon lui : « {why} »",
+  "cardContributionUncredited": {
+    "plural": "count",
+    "one": "{count} commit ne crédite personne : son adresse d'auteur ou de committer n'appartient à aucune personne",
+    "many": "{count} commits ne créditent personne : leur adresse d'auteur ou de committer n'appartient à aucune personne",
+    "other": "{count} commits ne créditent personne : leur adresse d'auteur ou de committer n'appartient à aucune personne"
+  },
   "cardCreditsKeepWaiting": "Continuer d'attendre",
   "cardCrewRefusedHeld": "Aucun nouveau travail de l’équipage ne démarre sur ce compte, et celui qui y tourne déjà attend, tant que vous ne le reprenez pas. Mettre en pause ou retirer le compte reste dans les Réglages.",
   "cardCrewRefusedKeep": "Le garder en attente",
@@ -433,6 +439,8 @@
     "many": "{count} de votes depuis le lien",
     "other": "{count} votes depuis le lien"
   },
+  "cardMergeDiscard": "Abandonner",
+  "cardMergeDiscardConfirm": "La tâche se termine sans fusion, mais votre travail reste enregistré.",
   "cardModelAndEffort": "{model} · Raisonnement : {level}",
   "cardModelCreditsMove": "Passer votre second à {model} d’ici là ?",
   "cardModelCreditsOthers": "Ses autres modèles ont encore de l’allocation, et vos messages sont conservés.",

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
+import { changePresentationDraftSchema } from "./changePresentation";
 import { formatZodPath, parseWithZodRefusal, zodRefusal } from "./zodRefusal";
 
 function escapeRegExp(text: string): string {
@@ -41,6 +42,129 @@ describe("zodRefusal", () => {
     expect(text).toContain("tags has 3 items, and at most 2 items pass.");
     expect(text).toContain("retries is 9, and at most 5 pass.");
     expect(text).not.toContain('{"code"');
+  });
+
+  it("says exactly for an exact length", () => {
+    // INF-16073: `.length(64)` reported a short value as "at least 64 characters pass".
+    const schema = z.object({ sha256: z.string().length(64) });
+    const input = { sha256: "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678" };
+    const parsed = schema.safeParse(input);
+    if (parsed.success) throw new Error("expected parse failure");
+    expect(zodRefusal(parsed.error, { input })).toBe(
+      "sha256 is 40 characters, and exactly 64 characters pass.",
+    );
+  });
+
+  it("reads a story's Before sent as text as needing a list of exactly 1 item", () => {
+    // INF-16073: zod 4 measured the text against `before`'s `.length(1)` and the
+    // refusal added "at most 1 character passes".
+    const story = {
+      title: "fix(cards): keep the footer clear of the send button",
+      base: "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+      head: "b2c3d4e5f60718293a4b5c6d7e8f9012345678a1",
+      publishable: true,
+      why: ["The footer covered the send button on narrow windows."],
+      whatChanged: ["The footer wraps above the send button."],
+      before: "The footer overlapped the send button.",
+      after: ["The footer sits above the send button."],
+      views: [],
+      checked: [{ check: "Narrow window", result: "The send button stays clear." }],
+      verification: [],
+      risk: {
+        blast: { level: "low", why: "One footer." },
+        behavior: { level: "low", why: "Layout only." },
+        undo: { level: "low", why: "One revert." },
+        evidence: { level: "low", why: "Pictures before and after." },
+        sensitivity: { level: "low", why: "No data touched." },
+        novelty: { level: "low", why: "Existing wrap rule." },
+        deps: { level: "low", why: "None added." },
+      },
+      requiredActions: [],
+      unfinished: [],
+    };
+    expect(() =>
+      parseWithZodRefusal(changePresentationDraftSchema, story, {
+        prefix: "story",
+        lead: "Story refused",
+      }),
+    ).toThrow(
+      new Error(
+        "Story refused: story.before is text (38 characters), and a list of exactly 1 item passes.",
+      ),
+    );
+  });
+
+  it("names a size bound zod measured on a value of the wrong type in the expected type's unit, for every case up to bound 3 and length 5", () => {
+    // INF-16073, bounded check: zod 4 runs a list's length checks on text sent
+    // in its place, and a text's on a list. Every expected type, check, bound
+    // 1 to 3 and sent length 0 to 5, alone and as two sibling list items; each
+    // expected sentence is typed from the case.
+    type Check = "min" | "max" | "length" | "range";
+    const checks: readonly Check[] = ["min", "max", "length", "range"];
+    const lengths = [0, 1, 2, 3, 4, 5];
+    const sized = (kind: "array" | "string", check: Check, low: number, high: number) => {
+      if (kind === "array") {
+        const list = z.array(z.string());
+        if (check === "min") return list.min(low);
+        if (check === "max") return list.max(high);
+        if (check === "length") return list.length(low);
+        return list.min(low).max(high);
+      }
+      const text = z.string();
+      if (check === "min") return text.min(low);
+      if (check === "max") return text.max(high);
+      if (check === "length") return text.length(low);
+      return text.min(low).max(high);
+    };
+    let cases = 0;
+    for (const kind of ["array", "string"] as const) {
+      const unit = (n: number) =>
+        kind === "array" ? (n === 1 ? "item" : "items") : n === 1 ? "character" : "characters";
+      const passType = kind === "array" ? "a list" : "text";
+      const sent = (len: number) =>
+        kind === "array" ? "x".repeat(len) : Array.from({ length: len }, () => "x");
+      const came = (len: number) =>
+        kind === "array"
+          ? len === 0
+            ? "empty text"
+            : `text (${len} ${len === 1 ? "character" : "characters"})`
+          : `a list of ${len} ${len === 1 ? "item" : "items"}`;
+      for (const check of checks) {
+        for (let n = 1; n <= 3; n++) {
+          const high = check === "range" ? n + 2 : n;
+          const field = sized(kind, check, n, high);
+          const pass = (sentLengths: readonly number[]) => {
+            const words: string[] = [];
+            if (check === "length" && sentLengths.some((len) => len !== n))
+              words.push(`exactly ${n} ${unit(n)}`);
+            if ((check === "min" || check === "range") && sentLengths.some((len) => len < n))
+              words.push(`at least ${n} ${unit(n)}`);
+            if ((check === "max" || check === "range") && sentLengths.some((len) => len > high))
+              words.push(`at most ${high} ${unit(high)}`);
+            return words.length === 0 ? passType : `${passType} of ${words.join(" and ")}`;
+          };
+          for (const len of lengths) {
+            const input = { field: sent(len) };
+            const parsed = z.object({ field }).safeParse(input);
+            if (parsed.success) throw new Error("expected parse failure");
+            expect(zodRefusal(parsed.error, { input })).toBe(
+              `field is ${came(len)}, and ${pass([len])} passes.`,
+            );
+            cases++;
+            for (const second of lengths) {
+              const pair = { parts: [{ field: sent(len) }, { field: sent(second) }] };
+              const parsedPair = z.object({ parts: z.array(z.object({ field })) }).safeParse(pair);
+              if (parsedPair.success) throw new Error("expected parse failure");
+              expect(zodRefusal(parsedPair.error, { input: pair })).toBe(
+                `parts[0].field and parts[1].field have the wrong type; ${pass([len, second])} passes.`,
+              );
+              cases++;
+            }
+          }
+        }
+      }
+    }
+    expect(cases).toBe(2 * 4 * 3 * 6 * 7);
   });
 
   it("reports missing required fields and wrong types cleanly", () => {

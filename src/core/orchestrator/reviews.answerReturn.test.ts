@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import type { LiveValidation, ValidationScenario } from "@shared/liveValidation";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, type Mock, vi } from "vitest";
 import {
   fakeCrewmate,
   fakeCrewTimersEachTest,
@@ -19,6 +19,7 @@ import { bindTool } from "../session/tools";
 import { decideValidation, recordValidation } from "../tasks/liveValidation";
 import type { CrewmateSpec } from "./crewSession";
 import { REVIEW_HANDOFF_NEXT, REVIEW_NEW_HEAD_NEXT } from "./reportWakes";
+import { Reviews } from "./reviews";
 
 // This file chains real git and is not about the utility-QoS clamp, so what
 // the product spawns runs at this run's own priority (tests/helpers/unclampedQos.ts).
@@ -329,6 +330,115 @@ describe("a builder's no-commit answer to its review's findings (INF-9867)", () 
       env.repo.dispose();
     }
   });
+
+  // A held batch's Mac journey (agents-reach.spec.ts:411) saw a fifth
+  // reviewer steer: the captain's merge click landed while the host read
+  // the builder's branch for its next report, and the report went to the
+  // reviewer as a re-read at the version already judged. Bounded check: the
+  // click lands inside each workspace read of that branch reading in turn,
+  // until a run whose reads end before it lands, where the merge card stays up.
+  it("returns no report wherever in the host's read of the branch the captain's merge click lands", async () => {
+    const outcomes: {
+      landedAt: number | null;
+      chosen: string | null;
+      rereads: number;
+      captain: boolean;
+    }[] = [];
+    for (let at = 1; outcomes.at(-1)?.landedAt !== null; at++) {
+      const env = await reviewedBuilder();
+      const spies: { mockRestore: () => void }[] = [];
+      try {
+        // A card put up in a turn goes up when that turn ends, with its report.
+        await env.showMergeCard();
+        await env.builderReports("call", "The repair set merges at the reviewed version.");
+        const card = env.cardStore
+          .listOpen()
+          .find(
+            (entry) =>
+              entry.taskId === env.taskId &&
+              entry.actions.some((action) => action.effect?.kind === "merge"),
+          );
+        if (!card) throw new Error("no merge card is up");
+        const reviews = Reviews.prototype;
+        const { returnToReview, reviewFacts } = reviews;
+        let returning = false;
+        let reading = false;
+        spies.push(
+          vi.spyOn(reviews, "returnToReview").mockImplementation(async function (
+            this: Reviews,
+            ...args
+          ) {
+            returning = true;
+            try {
+              return await returnToReview.apply(this, args);
+            } finally {
+              returning = false;
+            }
+          }),
+          vi.spyOn(reviews, "reviewFacts").mockImplementation(async function (
+            this: Reviews,
+            ...args
+          ) {
+            reading = returning;
+            try {
+              return await reviewFacts.apply(this, args);
+            } finally {
+              reading = false;
+            }
+          }),
+        );
+        let reads = 0;
+        for (const read of Object.values(env.workspace)) {
+          if (!vi.isMockFunction(read)) continue;
+          const mock = read as Mock<(...args: unknown[]) => unknown>;
+          const real = mock.getMockImplementation();
+          mock.mockImplementation((...args) => {
+            if (reading && ++reads === at) {
+              env.supervisor.cardActions.act(card.id, "merge");
+              // This builder has no pull request, so its click mints no
+              // approval; the journey's click on a pull request's merge card
+              // keeps one on the record in the same step. It is seeded as
+              // spent: a standing one names another pull request than this
+              // builder's, so the merge's identity check
+              // (`KeptApproval.preflight`) ends it, sometimes before the
+              // return decides.
+              seedDelivery(env.tasks, env.taskId, {
+                mergeAuthorization: standingApproval({
+                  approvedHead: env.head,
+                  at: Date.now(),
+                  status: "consumed",
+                }),
+              });
+            }
+            return real?.(...args);
+          });
+        }
+        const ops = env.ops.length;
+        await env.builderReports("call", HAND_OVER);
+        outcomes.push({
+          landedAt: reads >= at ? at : null,
+          chosen: env.cardStore.chosenAction(card.id) ?? null,
+          rereads: env.rereads().length,
+          captain: env.ops.slice(ops).some((op) => op.includes(REVIEW_NEW_HEAD_NEXT.captain)),
+        });
+      } finally {
+        for (const spy of spies) spy.mockRestore();
+        env.repo.dispose();
+      }
+    }
+    expect(outcomes.length).toBeGreaterThan(1);
+    expect(outcomes).toEqual(
+      outcomes.map((_, index) => {
+        const landed = index < outcomes.length - 1;
+        return {
+          landedAt: landed ? index + 1 : null,
+          chosen: landed ? "merge" : null,
+          rereads: 0,
+          captain: true,
+        };
+      }),
+    );
+  }, 15_000);
 
   // The merge closes the builder before its review is dropped: a report
   // landing between the two is not re-reviewed.

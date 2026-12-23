@@ -216,21 +216,17 @@ describe("the approval card that asks the person's question", () => {
       [SECRETS_WORDS.short, words.read],
     ]);
     expect(outsideDetails(readBody)).toContain(words.keep(false));
+    // The approved plan's spending-cap line follows only a card that offers Always allow.
+    expect(outsideDetails(readBody)).not.toContain(words.alwaysCap);
     const program = secretApprovalBody(request, ask, request.secrets);
     expect(rows(program, SECRET_APPROVAL_CARD_WORDS.listAllows)).toEqual([
       [SECRETS_WORDS.once, words.once],
       [SECRETS_WORDS.always, words.always],
     ]);
-    const forTask = secretApprovalBody(
-      request,
-      { ...ask, runner: "/usr/bin/python3" },
-      request.secrets,
-      undefined,
-      true,
-    );
+    const forTask = secretApprovalBody(request, ask, request.secrets, undefined, true);
     expect(rows(forTask, SECRET_APPROVAL_CARD_WORDS.listAllows)).toEqual([
       [SECRETS_WORDS.once, words.once],
-      [SECRETS_WORDS.task, words.task("python3", true)],
+      [SECRETS_WORDS.task, words.task(true)],
       [SECRETS_WORDS.always, words.always],
     ]);
     // A window that offers fewer allows (a phone, another Mac) hides the lasting lines.
@@ -241,7 +237,7 @@ describe("the approval card that asks the person's question", () => {
     ).toEqual(["once", "lasting", "lasting"]);
     const text = outsideDetails(program);
     expect(text).not.toContain(SECRETS_WORDS.short);
-    expect(text).toContain(`${words.keep(true)} ${words.confirm}`);
+    expect(text).toContain(`${words.keep(true)} ${words.alwaysCap} ${words.confirm}`);
     expect(text).not.toContain(words.never);
     expect(DomUtils.textContent(parseDocument(program))).toContain(words.never);
     // The same body reaches a phone and another Mac, so it never says whose computer asks.

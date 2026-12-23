@@ -107,18 +107,19 @@ On another network, iPhone cannot reach this computer." then "Turn it on in Infi
 While the first mate's computer cannot answer the list at all, such as while it is out of reach, this computer's row stands alone under the first mate's ways, named "This computer" with the mono line "Your other devices show once MacBook Pro answers.", and "Tailscale on this computer" under it, since built-in Tailscale is how this computer reaches the first mate from another network (the captain's pick on INF-10169's review).
 
 **What it can do** (the captain's ask: "every connected machine to toggle a few independent settings: can control first mate ... can take work"; their pick "in-view": the switches sit in view on the selected row, with the question asked in place).
-Under the facts of every device's row, This computer's included, the micro label "What it can do" (`--text-xs --fg-3`) over two rows, four in the first mate's own window on a computer that could run it (below), each the switch's name in `--text-sm --fg-1`, one `--text-sm --fg-2` line under it, and the core `Switch` on the right, named for a screen reader as "Mac mini can control your first mate":
+Under the facts of every device's row, This computer's included, the micro label "What it can do" (`--text-xs --fg-3`) over two rows, four on a computer that could run it (below) in any supported controlling window, each the switch's name in `--text-sm --fg-1`, one `--text-sm --fg-2` line under it, and the core `Switch` on the right, named for a screen reader as "Mac mini can control your first mate":
 - "Can control your first mate", with "Infinitary open there shows your first mate and its cards."
 - "Can take work", with "New tasks can start there."
 - "Can run your first mate", with "It keeps a live copy of your first mate, so it can take over if the computer that runs it is out of reach."
 - "Runs your first mate", with "Turn on to move your first mate here.
   Only one computer runs it."
-  The last two (part 3 of the same plan: "runs first mate can only be active on one machine") stand only where the first mate lives; a window of another computer shows the first two.
+  The last two appear in any window controlling the first mate when both ends support them; an older pairing shows the first two.
+  A controlling window names the computer the first mate runs on and the one it would move to instead of saying here.
   On This computer's row they read "It holds your first mate's record." and "Your first mate runs here.
   Only one computer runs it.", both on.
   Under Can run stands where the copy stands (below, "Keeping a copy") and a small ghost "Ready to take over", which opens its list.
   A switch the device lacks the part for stays a Tab stop, `off`, with its reason in place of its line and as the switch's note: "A phone only controls.", "Infinitary opened as Builder is Builder's own.", "It runs a first mate of its own or takes work for another, so it only controls this one.", "It is a second Infinitary on the first mate's computer, which already takes the work.", "Joined before computers could do both.
-  Add it again to change this."; This computer's Can take work reads "The computer that runs your first mate always takes work.", and in a window of another computer its Can control reads "It runs your first mate, so it always controls it."
+  Add it again to change this."; This computer's Can take work reads "The computer that runs your first mate always takes work.", and in a window without the move controls its Can control reads "It runs your first mate, so it always controls it."
   While no other computer could run the first mate, This computer's Can control, Can run and Runs read "No other computer could run your first mate yet."
   No switch waits on another.
   Turning Can control, Can take work or Can run on happens at once and asks nothing.
@@ -342,7 +343,7 @@ A task the move refuses stands under the tab as the problem, one line each, and 
 
 **Moving your first mate** (INF-4207 piece 5, captain: "let me move my home from macbook to mac mini").
 Turning on a computer's "Runs your first mate", or choosing it when This computer's switches ask where the first mate moves, opens an aside under the row, the Ready list.
-Shown only where the first mate lives, never in a window of another computer; a computer being removed is never offered.
+Every supported controlling window offers the same Ready list, Move now, progress and Cancel, including for a move to the computer in use; a computer being removed is never offered.
 The aside holds the question "Move your first mate to Mac mini?" over one `--fg-2` sentence saying what happens ("Your first mate keeps working while its record crosses, pauses for the last copy, then runs on Mac mini, and your other devices follow on their own."), then what the switches will be ("Once your first mate runs there, Mac mini can control and run it." and what this computer keeps).
 While that computer is checked the aside says "Checking Mac mini…".
 Then one line per gap, a plain list at `--text-sm`: a gap that keeps the move from starting in `--warn`, a note about what differs after it in `--fg-2`; with none, "Nothing stands in the way.".
@@ -369,7 +370,9 @@ Under the lines, `--space-3` apart, one native checkbox in `--accent`, ticked, w
 It stands above the actions, also in the panel of a move that failed or was cancelled, and is left out for a computer that cannot set it; Space toggles it, and the pick goes with Move now.
 The actions are a primary "Move now", disabled while any gap blocks, and a ghost "Not now", focused so Enter never moves.
 Where the Secrets go along, their note says so before the click ("Your Secrets go along, sealed with Mac mini's own lock, once you confirm on this computer at Move now."), adding where Mac mini takes the approving devices too "Your approving devices go along, and this computer becomes one.
-Saved choices start empty there.", and Move now asks this computer's own Touch ID, password or polkit prompt once, naming Mac mini, before anything crosses; nothing is asked on Mac mini.
+Saved choices start empty there.", and Move now asks for confirmation once on the computer in use, naming Mac mini, before anything crosses.
+In another window, the line says to confirm here when this Mac or Windows PC approves, or that the Secrets stay behind if it cannot approve.
+The destination never asks a second time.
 Where they cannot, the note says why they stay (an older Infinitary there, no keychain there, Secrets not open here, or no way to confirm you here).
 A refused confirmation starts no move: the aside stays as it was and says "You did not confirm on this computer, so your first mate stays here.
 Press Move now to try again." in `--warn` above the actions.
@@ -393,7 +396,9 @@ A move that fails or is cancelled heads the panel "The move to Mac mini stopped"
 When Mac mini is out of reach for three minutes after the first mate stopped for the last copy, the panel's line says this computer still waits for it, and a secondary "Start my first mate here again" stands under it.
 It never starts anything by itself: it turns the actions into a confirmation in `--warn`, "If Mac mini comes back, it may run your first mate too.
 Your devices stay with this computer and refuse Mac mini.", over a primary "Start it here", and a ghost "Keep waiting" that is focused, so Enter never starts it.
-Start it here starts the first mate on this computer again with its record as it was, and the panel's line says so.
+In a controlling window, the offer and confirmation name the computer the first mate left: "Start my first mate on Studio again" and "Start it on Studio".
+The warning names Studio instead of saying this computer, and Keep waiting still has focus.
+Confirming starts the first mate on the original computer again with its record as it was, and the panel's line says so.
 When the Secrets are kept here and do not go along, the panel says so on a `--fg-2` line under the rows until the move ends ("Your Secrets could not be sealed for Mac mini, so they stay on this computer."), and the moved end's words say they stayed; when they went, the last line says they went along, sealed so only Mac mini can open them.
 On the new home, values its keychain was locked or busy to take wait under one card, "Your Secrets wait for this computer's keychain", whose Try again takes them once it is unlocked.
 Nothing moves the first mate by itself; only this click does.
@@ -401,7 +406,7 @@ Once it runs there, Mac mini has every switch on, and this computer keeps taking
 
 **Keeping a copy** (INF-4207 piece 7).
 A computer that runs work, not being removed, keeps a copy while its "Can run your first mate" is on.
-Like Runs, the switch is shown only where the first mate lives; a window of another computer shows only where each copy stands.
+Like Runs, the switch is in every supported controlling window; an older pairing shows only where each copy stands.
 Turning it on names it at once: it takes one full copy of the first mate's record, then each change right after the first mate saves it, and never opens the copy itself.
 A computer that keeps a copy shows where its copy stands on a line of its own under Can run, `--text-sm --fg-2`: "Taking a full copy of your first mate" with a mono percentage, "Copy in sync", "Copy catching up · 12 changes", or, out of reach, "Copy from 9:05" with the copy's time ("No copy yet" before its first).
 One whose Infinitary is too old to keep a copy reads "Update Infinitary there to keep a copy" in `--warn`.
@@ -440,6 +445,7 @@ Keep one in Settings → Devices on either of them; the other then stops running
 On the first mate's own computer, the same two homes put a section labeled "Two first mates" above the Devices list, one box and one row with a `danger` dot: "Mac Studio also says it runs your first mate, with this one's number.", then the question line "Merges, pushes and secret uses wait until you keep one.
 The one you do not keep stops running your first mate and keeps a copy of the other."
 The row ends with a ghost "Keep Mac Studio" and a secondary "Keep this one"; the answer reads in place as a status line.
+In a controlling window the same question names both computers and the secondary button names the computer this window follows.
 
 **Stepped down.**
 On a Mac that was the first mate's computer until a copy took over, Controlling adds a section labeled "Stepped down" under its own row.

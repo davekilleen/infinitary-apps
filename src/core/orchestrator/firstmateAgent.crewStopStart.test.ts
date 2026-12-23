@@ -21,7 +21,7 @@ describe("the first mate's start of a change its crew stopped", () => {
   const why = "CONTRIBUTING.md says a release workflow change waits for a maintainer";
   const until = "a maintainer replies on the change";
 
-  function stopped() {
+  function stopped(owner?: "outside" | "captain" | "firstmate") {
     const f = setup({ silent: true });
     seedTask(f.tasks, {
       id: "change",
@@ -32,7 +32,7 @@ describe("the first mate's start of a change its crew stopped", () => {
     const moved = f.tasks.starts.setQueued("change", "unqueue-task", {
       actor: "crewmate",
       reason: why,
-      stop: { by: "crewmate", why, until },
+      stop: { by: "crewmate", why, until, ...(owner ? { owner } : {}) },
     });
     if (!moved.ok || !moved.changed) throw new Error("the stop did not move it");
     const startNow = async (extra: Record<string, string> = {}) =>
@@ -59,6 +59,35 @@ describe("the first mate's start of a change its crew stopped", () => {
     expect(text).toContain(why);
     expect(text).toContain(until);
     expect(f.tasks.get("change")?.backlogSince).not.toBeNull();
+  });
+
+  // INF-15889's plan, part wait-owner: a wait the captain does not own reaches no card.
+  it("refuses with a wait to keep, not a card, when the stop said someone else ends the wait", async () => {
+    const f = stopped("outside");
+    await wakeTurn(f);
+    const text = await f.startNow();
+    expect(text).toContain(
+      "if neither holds, leave it waiting, since its stop said someone outside the captain and crew ends the wait; when another task's close ends it, link it with link_tasks blocks from that task.",
+    );
+    expect(text).not.toContain("ask the captain");
+  });
+
+  // INF-15889's plan, part wait-owner: no one else ends a wait the first mate owns, so its refusal names the first mate's own move.
+  it("refuses with the first mate's own move when the stop said the first mate ends the wait", async () => {
+    const f = stopped("firstmate");
+    await wakeTurn(f);
+    const text = await f.startNow();
+    expect(text).toContain(
+      "if neither holds, its stop said you end the wait: do what it waits until, then start it with reason naming what you did.",
+    );
+    expect(text).not.toContain("leave it waiting");
+    expect(text).not.toContain("ask the captain");
+  });
+
+  it("refuses with the captain's card when the stop said the captain ends the wait", async () => {
+    const f = stopped("captain");
+    await wakeTurn(f);
+    expect(await f.startNow()).toContain("if neither holds, ask the captain on one card.");
   });
 
   it("starts it on the reason that cleared and names that reason on its line", async () => {

@@ -47,6 +47,13 @@ import {
   drawStarJoin,
   type Rgb,
 } from "./crewmate";
+import {
+  drawWebCrewmate,
+  drawWebLinks,
+  drawWebPulses,
+  drawWebSpokes,
+  publishWebHooks,
+} from "./crewWebPaint";
 import { type FocusLightInput, type FocusLightState, lightFrame, restedLight } from "./focusLight";
 import {
   type Box,
@@ -257,8 +264,13 @@ function paintFrame(
   if (frame.galaxy) drawGalaxyDust(far.ctx, frame.galaxy.dust, cx, cy, colors);
   const byId = new Map(frame.crew.map((cm) => [cm.id, cm]));
   // A constellation lies flat at its mark's depth, under the crew it seats.
-  for (const program of frame.programs)
-    drawConstellation(program.depth >= 0.5 ? near.ctx : far.ctx, program, cx, cy, colors);
+  for (const program of frame.programs) {
+    const ctx = program.depth >= 0.5 ? near.ctx : far.ctx;
+    drawConstellation(ctx, program, cx, cy, colors);
+    if (frame.web) drawWebSpokes(ctx, program, frame.web.blend, cx, cy, colors);
+  }
+  // The crew web's links lie under its lights (./crewWebPaint.ts).
+  if (frame.web) drawWebLinks(near.ctx, far.ctx, frame.web, byId, cx, cy, colors, inspected);
   // The hairline joining the fixed stars lies under them (INF-3634).
   for (const join of frame.starJoins ?? []) {
     const from = byId.get(join.fromId);
@@ -285,8 +297,10 @@ function paintFrame(
     // core (early travel) stays in front, where the eyes' light lives.
     const inFront = cm.depth >= 0.5 || cm.spark > 0.7;
     const ctx = inFront ? near.ctx : far.ctx;
-    drawCrewmate(ctx, cm, cx, cy, colors, now);
+    if (cm.web) drawWebCrewmate(ctx, cm, cx, cy, colors, now, inspected === cm.id);
+    else drawCrewmate(ctx, cm, cx, cy, colors, now);
   }
+  if (frame.web) drawWebPulses(near.ctx, frame.web, byId, cx, cy, colors);
   for (const p of frame.packets) drawPacket(near.ctx, p, cx, cy, colors);
   // The storm's nearest streaks fall in front of the crew and the first mate.
   if (meteors) drawMeteorSky(near.ctx, meteors, cx, cy, lightOf(meteors.heat), true);
@@ -1321,6 +1335,8 @@ export function CrewOrbit({
         moving = [...gliding].sort().join(" ");
       if (near.canvas.dataset.largeFleet !== galaxies) near.canvas.dataset.largeFleet = galaxies;
       if (near.canvas.dataset.glidingFleets !== moving) near.canvas.dataset.glidingFleets = moving;
+      // The same for the crew web, each computer's formation by its own count.
+      publishWebHooks(near.canvas, frame.crew, HOME_COMPUTER);
       // Every crewmate on the stage counts on its plane; one names it only once
       // it has arrived and orbits there.
       const planeCounts = CROWDED_PLANES.map(() => 0);

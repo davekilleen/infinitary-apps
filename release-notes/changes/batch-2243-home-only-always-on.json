@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "batch-2243-home-only-always-on",
+      "reason": "Only a repository check's ledger changes: it counts the Always allowed switch on a secret, which stays in the first mate's own window, as a control the planned lasting Secrets yeses part opens; no app behavior changes."
+    }
+  ]
+}

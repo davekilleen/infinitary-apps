@@ -1,0 +1,19 @@
+{
+  "entries": [
+    {
+      "id": "stacked-change-checked-behind-its-base",
+      "kind": "fix",
+      "area": "projects",
+      "title": "A change built on another change's branch goes in the same batch, right behind it",
+      "body": "When you approved a change built on the branch of another change before approving that other change, the Batches panel counted it as not checked yet, and the batch that carried the other change left it out. It now waits in line right behind the change it is built on and goes in the same batch. While it cannot be checked yet, the panel says which change it waits for.",
+      "picture": {
+        "dark": "stacked-change-checked-behind-its-base-dark.webp",
+        "light": "stacked-change-checked-behind-its-base-light.webp",
+        "alt": "The Batches panel, paused, with 4 changes waiting and its counts line reading 4 fit, above Start now and Resume"
+      },
+      "noDocsSite": "The docs site's Batches section already says a change built on another waits for it by key; it says nothing about the order in line.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

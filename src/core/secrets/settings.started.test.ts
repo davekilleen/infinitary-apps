@@ -119,7 +119,7 @@ describe("a waiting crewmate hears its secret run start", () => {
     ]);
   });
 
-  it("Always allow this tells the start too, and a run its saved decision starts at once tells only its end", async () => {
+  it("Always allow this tells the start too, and a run the setting it made starts at once tells only its end", async () => {
     const f = fixture();
     const { run } = await f.deploy(true);
     const first = await run("deploy-1");

@@ -313,7 +313,7 @@ describe("a kept write passed by a yes that still stands", () => {
         },
       }),
     ).toThrow("owner/repository");
-    expect(repos.get(REHEARSAL_SOURCE_ID)?.rehearsalRepository).toBeFalsy();
+    expect(repos.get(REHEARSAL_SOURCE_ID)?.rehearsalRepository).toBeUndefined();
     tasks.delivery.recordAllowance("task-meter-release", {
       card: allowance,
       words: "Yes, post the rehearsal result",

@@ -12,6 +12,9 @@ import { firstmateIdleReadings, layoutReadings } from "./journeyHelperPages";
 import { processorShare } from "./loadClock";
 import { pageGuardCopies } from "./pageGuardCopies";
 import { pageGuardHolds } from "./pageGuardHolds";
+import { pageGuardMedia } from "./pageGuardMedia";
+import { pageGuardPasskeys } from "./pageGuardPasskeys";
+import { pageGuardReads } from "./pageGuardReads";
 
 /**
  * What a browser test asks of the page that holds it, beyond the runner's
@@ -431,6 +434,9 @@ export const browserCommands = {
   firstmateIdleReadings,
   pageGuardCopies,
   pageGuardHolds,
+  pageGuardMedia,
+  pageGuardPasskeys,
+  pageGuardReads,
   loadReading,
   holdCommandProcess,
   holdBootLine,

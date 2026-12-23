@@ -62,7 +62,8 @@ A person sees how a question's votes split only once they voted on it; before th
 Pressing an option votes for it; pressing it again takes the vote back.
 Once the author decides, voting closes and everyone sees the author's words when they chose to show them; a person who voted on a question still sees its split, and one who did not sees how many voted.
 Notes, replies and places on pictures stay open until the link ends.
-The card's buttons become "What would you do?" under the card: each is a vote, never an action.
+The card's buttons become "What would you do?" at the card's foot, a ballot's rows above the note box: each is a vote, never an action, and a press with words in the box posts them as a note, as a card's button carries its field's words in the app.
+Once a person voted, each row shows its count and a bar behind it as long as its share of the votes.
 
 One vote per browser, not per person: each browser keeps a random key per link (`src/share-page/viewer.ts`), which the service counts votes under.
 A name is optional, typed once and kept in that browser; without one a person is "Guest 6", and a typed name always reads "(name not checked)".
@@ -71,13 +72,27 @@ A name left with nothing reads as one never typed.
 
 ## Notes
 
-Notes sit beside the card from 760 px and in a bottom sheet below that.
+The page draws the card as a card with a thread is drawn in the app (the design skill's `components/cards/CardThread.prompt.md`).
+Before the first note there are no notes; from 760 px they then sit beside the card's body in the same box, as its thread, with the note box and the card's buttons moved under them.
+Collapse folds them back into the card: the note box returns to the card's foot with the newest note's line above it, which opens them again, and so does any new note.
+Below 760 px the card's head switches its body for its notes in place (Card, Notes · N), and the note box stays at the card's foot; only the viewer's own note turns the card to its notes.
 A note points at selected words, a part picked with Point at, or a place marked on a picture, through the same targets the app's own notes use (`frameAnnotationScript`); the card lights each note's place.
+Point at is the outline pointer button in the card's head, as in the app; it turns a card showing its notes back to its body.
+Selected words offer Copy and Annotate under them, as in the app, and Enter or Tab in the card annotates too; Copy shows only for words under 240 characters, since the frame sends no more of a selection.
 A place on a picture is a dragged box or a pressed spot, or from the keyboard: the arrow keys move a box, Shift with them sizes it and Enter writes the note.
 Replies are flat: a reply answers a note, never another reply.
 A person may delete their own notes.
 After the author updates the card, a note whose part changed moves under "On an earlier version".
 A note's words, and every name, are drawn as text, never as markup.
+
+The note box works as a card's reply field does in the app (`src/share-page/noteBox.ts`): one pill a line tall at rest, growing a line at a time to five lines, then scrolling.
+Where a phone's narrow box wraps its placeholder, the empty pill takes the placeholder's lines, so the words saying who sees a note are never cut.
+On a computer Enter posts and Shift or Option with Enter adds a line, from the app's own Enter table (`src/shared/enterKeys.ts`, `docs/composer.md` "Keys"); on a touch screen Return adds a line, as in the phone apps, and Post or Cmd+Return posts.
+The card's foot, under a hairline, reads top to bottom: the question with the votes' line at its end, the card's buttons as a ballot's rows, what a voter may do next (Add your name, Say why, Take it back), the field, and one row with the optional name at its start and Post at its end, drawn as the app's Chat with its speech bubble and ⏎ (left off on a touch screen), lit once there are words.
+A card with no buttons keeps only the field and that row.
+A part's quote above the field stays one line and keeps the box inside the card.
+Post with nothing typed puts the caret in the field, and the caret stays there through a post.
+An Enter pressed again while a note is on its way posts nothing more.
 
 ## The bot check, limits and Report
 
@@ -207,6 +222,7 @@ Remove deletes a note and its replies from the page and the app.
 The iPhone, iPad and Android apps offer the same Share in a card's ⋯ menu in its top bar, and the same count beside it on a shared card, while the first mate's computer lists the `card-links` and `card-link-input` contract changes (docs/ios.md, docs/android.md).
 The phone asks the same channels a window on another computer does and holds no key: the first mate's computer builds the preview, seals the copy, talks to the share service and reads what came in.
 The Share sheet shows the panel's parts in its order; the finished page is drawn by the phone's card host (`phoneCard.preview`, `ios/Infinitary/CardRuntime/cardHost.ts`) from the same markup as the panel's frame (`sharePreviewPage`), and the look it sends is that host's card stylesheet.
+Link lasts lists the panel's lengths, those past the first week's allowance held off with the day they open (`PhoneCardLinks.dayLengths` in each phone kit): on the iPhone and iPad a menu whose open lengths are a picker and whose later ones are buttons held off, since a menu picker holds off no single choice, and on Android chips held off.
 Create link then opens the phone's own share sheet with the link's address; opening a link inside the apps is not offered.
 A shared card's body runs the author's vote drawing in the phone's card frame as on the Mac (`phoneCard.votes`), and From the link offers the same votes, notes, Use in my reply and Remove.
 

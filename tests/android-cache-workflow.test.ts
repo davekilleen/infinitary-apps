@@ -25,7 +25,9 @@ import {
 // later main's check, a batch's Android job and a request each failed on a 429 for a HEAD on the Kotlin plugin
 // marker's jar, which every plugin marker lacks, with main's cache whole but 34 hours old: Gradle asks again for a
 // file it recorded missing once a day has passed, so every job that sets Gradle up now gives a refused download
-// minutes too.
+// minutes too. A request's release bundle build (run 50686190274) then restored main's cache, waited out those
+// minutes and failed on a 429 for compose-group-mapping, which only a release build resolves, so the fill builds the
+// release bundle too.
 
 const FILE = "android-cache.yml";
 const SHA = "a".repeat(40);
@@ -134,6 +136,28 @@ function fetchesJourneyInputs(run: RunJob, outcome: "success" | "failure"): bool
     .map((step) => Boolean(workflowValue(String(step.if), ran)));
 }
 
+/** The Gradle tasks a step runs, read from each `./gradlew` command line in it. */
+const gradleTasks = (step: Step) =>
+  (step.run?.match(/\.\/gradlew[^\n]*/g) ?? []).flatMap((line) =>
+    line.split(/\s+/).filter((word) => /^:[\w:]+$/.test(word)),
+  );
+
+/** The Gradle tasks the build job runs after its build step, once that build ended with that outcome. */
+function tasksAfterBuild(run: RunJob, outcome: "success" | "failure"): string[] {
+  const all = steps(run);
+  const ran = { ...run.contexts, steps: { build: { outcome } } };
+  const status = {
+    success: outcome === "success",
+    failure: outcome === "failure",
+    always: true,
+    cancelled: false,
+  };
+  return all
+    .slice(all.findIndex((step) => step.id === "build") + 1)
+    .filter((step) => jobStarts(step.if ?? "true", ran, status))
+    .flatMap(gradleTasks);
+}
+
 describe("the Android check's caches", () => {
   const workflow = loadYamlFile(`.github/workflows/${FILE}`) as Workflow;
 
@@ -154,6 +178,24 @@ describe("the Android check's caches", () => {
     // reads beyond the build. A failed build keeps no Gradle cache, so nothing more is fetched after it.
     expect(jobs.flatMap((job) => fetchesJourneyInputs(job, "success"))).toEqual([true]);
     expect(jobs.flatMap((job) => fetchesJourneyInputs(job, "failure"))).toEqual([false]);
+  });
+
+  it("hold what the release bundle's build reads, which restores main's and writes none", () => {
+    // Run 50686190274's release bundle build restored main's cache and still asked Maven Central for the Compose group
+    // mapping that :app:produceReleaseComposeMapping resolves, and failed on its 429.
+    const [build] = runJobs("android.yml", {
+      github: { event_name: "workflow_dispatch", ref: "refs/heads/inf/a-change" },
+      inputs: { affected: true },
+    }).filter((job) => job.name.endsWith("· Build the release bundle (Linux)"));
+    if (!build) throw new Error("No Android request builds the release bundle.");
+    expect(writes(build)).not.toContain(true);
+    const released = steps(build).flatMap(gradleTasks);
+    expect(released).not.toEqual([]);
+    const [fill] = runJobs(FILE, { github: PUSH });
+    if (!fill) throw new Error("No fill job on a push to main.");
+    expect(tasksAfterBuild(fill, "success")).toEqual(expect.arrayContaining(released));
+    // A failed build keeps no Gradle cache, so the fill builds no release bundle after it.
+    expect(tasksAfterBuild(fill, "failure").filter((task) => released.includes(task))).toEqual([]);
   });
 
   it("keep nothing a fill whose build failed fetched", () => {
@@ -200,6 +242,9 @@ describe("the Android check's caches", () => {
           resolve: { result: "success", outputs: { mode, source_commit: SHA } },
           lane: { result: "success" },
           request: dealt,
+          build: { result: "success" },
+          bundle: { result: "success" },
+          launch: { result: "success" },
         },
       });
     const jobs = [
@@ -215,7 +260,7 @@ describe("the Android check's caches", () => {
       ...runJobs("android.yml", {
         github: { event_name: "workflow_dispatch", ref: "refs/heads/inf/a-change" },
         inputs: { affected: true },
-        needs: { request: dealt },
+        needs: { request: dealt, build: { result: "success" } },
       }),
       ...release("upload"),
       ...release("closed"),
@@ -224,10 +269,13 @@ describe("the Android check's caches", () => {
       "Main push · Fill the Android Gradle cache / Main push · Android build, JVM tests and pictures (Linux)",
       "Merge batch · Android build, JVM tests and pictures (Linux)",
       "Manual request · Android build, JVM tests and pictures (Linux)",
+      "Manual request · Release bundle launch / Manual request · Build the release bundle (Linux)",
       "Manual request · Android journeys (emulator; job 1/1)",
       "Requested Play upload · Android checks / Requested Play upload · Android build, JVM tests and pictures (Linux)",
+      "Requested Play upload · Android checks / Requested Play upload · Release bundle launch / Requested Play upload · Build the release bundle (Linux)",
       "Requested Play upload · Android checks / Requested Play upload · Android journeys (emulator; job 1/1)",
-      "Requested Play upload · Build, sign and upload the bundle",
+      "Requested Play upload · Build and sign the bundle",
+      "Requested Play upload · Upload the bundle to Play's internal track",
       "Requested Play move · Play listing pictures / Requested Play move · Build the Play picture app",
       "Requested Play move · Publish the listing and move the build",
     ]);
@@ -586,7 +634,15 @@ describe("the Android check's caches", () => {
       },
     });
     expect(batch.flatMap((job) => writes(job))).toEqual([false, false, false]);
-    expect(request.flatMap((job) => writes(job))).toEqual([false, false, false, false, false]);
+    expect(request.flatMap((job) => writes(job))).toEqual([
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+    ]);
     expect(batch.flatMap((job) => rerunsTests(job, false))).toEqual([false]);
     // A batch runs no journey and a request's own emulator job fetches what it reads, so neither fetches it twice.
     expect(batch.flatMap((job) => fetchesJourneyInputs(job, "success"))).toEqual([false]);
@@ -629,9 +685,26 @@ describe("the Android check's caches", () => {
       inputs: { journeys: true },
       needs: { request: dealt },
     });
-    // Each runs the build job, with its setup and framework save, and one emulator job.
-    expect(release.flatMap((job) => writes(job))).toEqual([false, false, false, false, false]);
-    expect(request.flatMap((job) => writes(job))).toEqual([false, false, false, false, false]);
+    // Each runs the build job, with its setup and framework save, the release bundle's build, with its setup and
+    // Tailscale library, and one emulator job.
+    expect(release.flatMap((job) => writes(job))).toEqual([
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+    ]);
+    expect(request.flatMap((job) => writes(job))).toEqual([
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+    ]);
     expect([...release, ...request].flatMap((job) => rerunsTests(job, false))).toEqual([
       false,
       false,

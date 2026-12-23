@@ -159,7 +159,7 @@ Any other change shows under the runbook with each changed file, **Before** and 
 ## From another computer
 
 On a computer that controls your first mate from elsewhere, the switches change the runbooks where your first mate lives.
-**View** and **Open folder** work only on that computer, and the folder row names it.
+**View** and **Open folder** list the files on that computer so you can read them in this window without changing them.
 See [Your other computers](/your-other-computers/).
 
 ## Use the keyboard

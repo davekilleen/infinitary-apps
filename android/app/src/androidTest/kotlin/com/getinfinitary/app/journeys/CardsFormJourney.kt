@@ -25,7 +25,8 @@ import java.util.regex.Pattern
  * moves the slider, one straight up from it scrolls the card and leaves the slider as it was, and an upward drag leaves
  * the card where it is; a held press on a choice's words picks it; the answers and the staged value given before
  * paging away and back leave together with the choice; and a card's choices and a note's button take no press until
- * its body has drawn, then light, and the default still waits for the body's required answer.
+ * its body has drawn, then light, and the default still waits for the body's required answer. Revising the same
+ * decision keeps its height but withholds the signal and the default until the replacement draws.
  *
  * Data: the disposable test home's cards fixture: the harbour choice with its required question, slider and staged
  * chart, the chart card and the tide note; then a crewmate's decision and note whose bodies wait for their project
@@ -166,12 +167,14 @@ class CardsFormJourney : Journey() {
         home("card-action-held")
         val send = requireVisible(By.res("card-action-send"), "the undrawn decision's default")
         val wait = requireVisible(By.res("card-action-wait"), "the undrawn decision's Not now")
+        assertTrue("The held decision reported readiness", !device.hasObject(By.res("frame-drawn")))
         picture("card-form-undrawn-decision")
         assertTrue("The default takes a press before its body drew\n${dump()}", !send.isEnabled)
         assertTrue("Not now takes a press before its body drew\n${dump()}", !wait.isEnabled)
         wait.click()
         showCard(note)
         val gotIt = requireVisible(By.res("note-done"), "the undrawn note's button")
+        assertTrue("The held note reported readiness", !device.hasObject(By.res("frame-drawn")))
         picture("card-form-undrawn-note")
         assertTrue("The note's button takes a press before its body drew\n${dump()}", !gotIt.isEnabled)
         gotIt.click()
@@ -180,14 +183,34 @@ class CardsFormJourney : Journey() {
         home("release-card-action")
 
         reveal(By.text(late.getString("line")), "the note's words once its font loaded")
+        requireVisible(By.res("frame-drawn").hasDescendant(By.res("note-done")), "the ready note")
         eventually("The note's button never lit once its body drew") { device.findObject(By.res("note-done"))?.isEnabled }
         showCard(decision)
         eventually("The default never lit once its body drew") { device.findObject(By.res("card-action-send"))?.isEnabled }
+        requireVisible(By.res("frame-drawn").hasDescendant(By.res("card-action-send")), "the ready decision")
         picture("card-form-drawn-decision")
         // A press once the body drew reads its first answers, so the required reader still stops the default.
         reveal(By.res("card-action-send"), "the drawn decision's default").click()
         seeText("Answer each required question first.")
         assertEquals("A refused default sent a change", emptyList<String>(), sentFor(lateCards))
+
+        toTop()
+        // A new offer replaces the WebView but keeps its place. A first mount alone cannot catch a stale draw.
+        val original = shownCard()?.resourceName ?: throw AssertionError("Missing survey frame")
+        home("hold-card-action", body = """{"channel":"inf:cards:typeface"}""")
+        val revision = home("late-font-revision")
+        home("card-action-held")
+        showCard(revision.getString("decision"))
+        assertEquals("The survey must be revised in place", original, shownCard()?.resourceName)
+        val bodyHeight = eventually("The revised survey lost the previous body's place") {
+            shownColumn()?.findObject(By.clazz("android.webkit.WebView"))?.visibleBounds?.height()?.takeIf { it > dp(48) }
+        }
+        assertTrue("The revision inherited readiness at $bodyHeight px", !device.hasObject(By.res("frame-drawn")))
+        assertTrue("The revised default lit while its font was held", !reveal(By.res("card-action-send"), "the revised default").isEnabled)
+        home("release-card-action")
+        reveal(By.text(revision.getString("survey")), "the revised survey once its font loaded", WAIT_MS)
+        reveal(By.res("card-action-send"), "the revised default after release")
+        requireVisible(By.res("frame-drawn").hasDescendant(By.res("card-action-send").enabled(true)), "the ready revised decision")
     }
 
     /** The ids of the cards with these titles on the computer's stack. */

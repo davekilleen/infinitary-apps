@@ -4,7 +4,7 @@ import { CardLinkInputStore } from "../../src/core/cardLinks/cardLinkInputStore"
 import type { CardLinkRow } from "../../src/core/cardLinks/cardLinkStore";
 import { ShareServiceClient } from "../../src/core/cardLinks/shareService";
 import { openInMemoryDatabase } from "../../src/core/storage/db";
-import { envelope, notes, open, option, share } from "./helpers";
+import { envelope, open, option, share } from "./helpers";
 import { SHARE_TEST } from "./server";
 
 /**
@@ -56,7 +56,6 @@ test("a vote and a note from the page reach the author's app within two seconds"
     expect((pushes.find((p) => p.votes === 1)?.at ?? Infinity) - voted).toBeLessThan(2_000);
 
     const words = '<b>Weekly</b> is "too much" & </textarea> for me';
-    await notes(page);
     await page.getByPlaceholder("Your note. Everyone with the link sees it.").fill(words);
     const wrote = Date.now();
     await page.getByRole("button", { name: "Post" }).click();

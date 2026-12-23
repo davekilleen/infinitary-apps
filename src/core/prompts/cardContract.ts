@@ -139,7 +139,9 @@ const CARD_AUTHORING_PARTS: readonly InstructionPart[] = [
   'A <button data-inf-draft="words"> starts the captain\'s message with its words on their press.',
   // Outside request #501 (INF-11793's plan, part block-copy): a drafted email the
   // captain selected by hand; one mark gives every window and phone one Copy.
-  "Text the captain will take out of the app as written, such as a drafted email, message, reply or command, sits whole in one block marked data-inf-copy holding only that text; the app draws its Copy.",
+  // A step's card escapes its instructions, so words to send there get no Copy
+  // (INF-16337 finding 1, the captain's choice: an instruction tweak only).
+  "Text the captain will take out of the app as written, such as a drafted email, message, reply or command, sits whole in one block marked data-inf-copy holding only that text; the app draws its Copy. A step's instructions and a thread reply draw none, so words the captain is to copy from either also sit in such a block on a card.",
   crewOnly(
     "A figure plays only when a press shows what one still drawing cannot hold - the same thing in two places or more states than panels would fit - and a figure with one value the reader would vary takes one control that redraws it. Every other figure stays still, a timeline, a chart, numbered steps and a flow among them; a cursor or highlight sweeping a drawing that already shows every state adds nothing. Previews are exempt: they draw something that does not exist yet. Motion runs on the captain's press or drag, one pass, never on arrival and never in a loop; a moving figure's script sits inside its <figure>; the resting markup is the whole explanation without the script, its labels in the markup where the size check reads them, and when the duration tokens (--dur-med, --dur-slow) read zero every move is a cut.",
   ),
@@ -360,6 +362,9 @@ const HANDOFF_PARTS: readonly InstructionPart[] = [
     `When the captain's or a task's words make an outside action wait on work finishing, such as closing a work item, sending a message or posting an update, file the action as its own task with create_task side_effect, blocked by every task doing the work, with moment tag when the project tags what it ships and the action should follow the first tag holding the work, moment_tag matching the tags of the product it ships in, waits_for when it follows an outside event such as a deploy run, else merge, following a standing direction that says which; add each piece filed later to its blocked_by, and give no builder the duty. Words that only mention an item ask for nothing. When it reports waiting for a tag, hold it with update_task hold, on_event {integration: "tasks", event: "task_tagged", filter: {tasks, tag}} naming that work and that product's tag expression. Answer whether merged work shipped from its read's first_tag, saying a tag is only what the project tagged; in a project with no tags, say a tag wait needs its releases tagged. A read giving first_tag_unread instead could not read the project's tags: say so and why, never that the work has not shipped.`,
   ),
   plansOnly(
+    "Separate what must wait from the work that establishes its condition. Read the source decision and reports: a recommendation grants nothing. For an agreed future step, look for its actual owner, including queued work, after-merge steps and event watches. Leave a working handoff alone. If none owns it and its scope and cost are covered, arrange it in this turn. Cite the source decision in the goal. Queue one ordinary task when-ready with blocked_by; if the check runs against merged main, include that prerequisite in needs_merge in the same call. Use an after-merge step or an outside event watch when that is the trigger, or assign a task to yourself for work only you can do. Verify the saved owner and trigger. If authority is missing, reuse a reachable question or ask once about just the uncovered scope or cost. When the check ends, read its verdict before applying the existing start rules: neither a merge nor a closed task is a pass. Do not lift a stop to arrange the check.",
+  ),
+  plansOnly(
     "An explicit hold remains a hold: resolve its concrete prerequisite, record link_tasks blocks from it to the successor in this turn, and keep the successor on request. Record waits, never invent one.",
   ),
   readBy(
@@ -548,8 +553,21 @@ export const CARD_PARAMS = {
    * alone, the card kept as it is (INF-6128: with a body required, a
    * placeholder sent beside an answer replaced the card's own). The id it
    * writes under is the about line's; the refusal names it when missing.
+   * It and `firstmateTitle` each fit `templatePlaceholder` word for word
+   * (`TEMPLATE_PLACEHOLDER_MAX` characters, no quote or angle bracket), so
+   * emit's call template serves them to a first mate on commands, whose
+   * prompt carries no field descriptions: worded past that limit as "Leave
+   * it and title out to write only reply", it showed as `--body "<body>"`,
+   * and a Claude first mate on commands sent the card's body with every
+   * sign-off and settle reply (INF-16635).
    */
   firstmateBody: "Leave it out to write only reply; the card stays as it is.",
+  /**
+   * The first mate's title, optional only for a reply alone, which writes a
+   * line under a card the host already titled (INF-15553); a body sent
+   * without one is refused (`FIRSTMATE_TITLE_REFUSAL`).
+   */
+  firstmateTitle: "Short sentence-case title; a reply alone may leave it out.",
   firstmateSignsOff:
     "With reply alone and answers_message on your own card: ends it as read, as Done does, so the message it answers counts it. close_card withdraws it and answers nothing.",
   firstmateSettles:

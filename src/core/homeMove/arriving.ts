@@ -51,7 +51,8 @@ import { findProgram } from "../integrations/providers/mcp/program";
 import type { SecretCustody } from "../secrets/custody";
 import { keepHalf, readStandbyLock } from "../standby/lock";
 import { makeLock } from "../standby/sealedSecrets";
-import { git } from "../workspace/git";
+import { git, placeMovedPushes } from "../workspace/git";
+import { initRepository } from "../workspace/objectFormat";
 import {
   finishHandOver,
   HANDED_OVER_FILE,
@@ -76,15 +77,19 @@ import {
   turnTaker,
   unpackBytes,
 } from "./packs";
-import { hashFile, landingOf, removePlaced, restoreAside, setAsideRecord } from "./record";
+import {
+  ARRIVING_FILES,
+  HOME_ARRIVING_DIR,
+  hashFile,
+  landingOf,
+  removePlaced,
+  restoreAside,
+  setAsideRecord,
+} from "./record";
 import { keepSignInsToAsk } from "./signInAgain";
 import { type FreeBytes, freeAt, oneDisk } from "./space";
 
-/**
- * The folder in the work folder where a move's files wait until it arrives,
- * and its arrival is kept after; a removal takes it (`cleanUp`).
- */
-export const HOME_ARRIVING_DIR = "home-arriving";
+export { HOME_ARRIVING_DIR } from "./record";
 /** A move's arrival in its folder, which every later ask of it answers (`arrived`). */
 export const ARRIVED_FILE = "arrived.json";
 /** Written before the destination changes anything of its own, and gone once the arrive finished or was undone. */
@@ -449,7 +454,7 @@ export class IncomingHomeMove {
    */
   filesOf(move: string): string {
     this.layingOut.add(move);
-    return join(this.dirOf(move), "files");
+    return join(this.dirOf(move), ARRIVING_FILES);
   }
 
   /**
@@ -573,7 +578,7 @@ export class IncomingHomeMove {
     writePrivate(join(dir, ARRIVED_FILE), `${JSON.stringify(arrived)}\n`);
     rmSync(join(dir, ARRIVING_FILE), { force: true });
     rmSync(join(dir, HAND_OVER_STEPS_FILE), { force: true });
-    rmSync(join(dir, "files"), { recursive: true, force: true });
+    rmSync(join(dir, ARRIVING_FILES), { recursive: true, force: true });
     this.closeReceived(move);
     this.closeEarlier(move);
     for (const suffix of ["", "-wal", "-shm"])
@@ -797,7 +802,7 @@ export class IncomingHomeMove {
         return false;
       const dir = this.dirOf(name);
       if (existsSync(join(dir, ARRIVED_FILE)) || existsSync(join(dir, ARRIVING_FILE))) return false;
-      const files = join(dir, "files");
+      const files = join(dir, ARRIVING_FILES);
       return (
         !existsSync(join(files, HOME_MOVE_MANIFEST_LINES)) &&
         !existsSync(join(files, HOME_MOVE_MANIFEST))
@@ -870,7 +875,7 @@ export class IncomingHomeMove {
       this.earlier.set(order.move, earlier);
     }
     const left = earlier;
-    const at = (root: string, path: string) => join(root, "files", ...path.split("/"));
+    const at = (root: string, path: string) => join(root, ARRIVING_FILES, ...path.split("/"));
     const sized = (file: string, size: number) => {
       try {
         return statSync(file).size === size;
@@ -975,7 +980,7 @@ export class IncomingHomeMove {
 
   /** The move's manifest, as a move sends it or as a takeover lays it out; null before it arrived. */
   private manifestOf(move: string): ManifestReader | null {
-    const files = join(this.dirOf(move), "files");
+    const files = join(this.dirOf(move), ARRIVING_FILES);
     return readManifest(join(files, HOME_MOVE_MANIFEST_LINES), join(files, HOME_MOVE_MANIFEST));
   }
 
@@ -1012,7 +1017,7 @@ export class IncomingHomeMove {
     const dir = this.dirOf(order.move);
     if (existsSync(join(dir, ARRIVED_FILE))) return { kept: order.files?.length ?? 1 };
     const bytes = await unpackBytes(order);
-    const at = (path: string) => join(dir, "files", ...path.split("/"));
+    const at = (path: string) => join(dir, ARRIVING_FILES, ...path.split("/"));
     const received = this.receivedOf(order.move);
     if (order.files) {
       const parts = splitPack(order.files, bytes);
@@ -1090,7 +1095,7 @@ export class IncomingHomeMove {
   }): Promise<{ complete: boolean }> {
     const dir = this.dirOf(piece.move);
     if (existsSync(join(dir, ARRIVED_FILE))) return { complete: true };
-    const file = join(dir, "files", ...piece.path.split("/"));
+    const file = join(dir, ARRIVING_FILES, ...piece.path.split("/"));
     const bytes = Buffer.from(piece.data, "base64");
     if (piece.offset + bytes.length > piece.size) throw new Error("The piece runs past its file.");
     mkdirSync(dirname(file), { recursive: true, mode: 0o700 });
@@ -1162,7 +1167,7 @@ export class IncomingHomeMove {
         );
       throw new Error("The move was cut short here and is undone. Move your first mate again.");
     }
-    const files = join(dir, "files");
+    const files = join(dir, ARRIVING_FILES);
     const linesFile = join(files, HOME_MOVE_MANIFEST_LINES);
     const manifestFile = existsSync(linesFile) ? linesFile : join(files, HOME_MOVE_MANIFEST);
     if (!existsSync(manifestFile) || (await hashFile(manifestFile)) !== order.manifestSha256)
@@ -1349,38 +1354,27 @@ export class IncomingHomeMove {
     if (project.bundle) {
       const bundle = join(files, ...project.bundle.split("/"));
       await git(dirname(to), ["clone", bundle, to], { timeoutMs: 30 * 60_000 });
-      // Every branch and tag as the old home kept it, not only the one checked out, and every
-      // ref the app keeps under its own names: a closed task's saved work is only there, so a
-      // task built on it could not start here without it.
-      await git(to, [
-        "fetch",
-        "--update-head-ok",
-        bundle,
-        "+refs/heads/*:refs/heads/*",
-        "+refs/tags/*:refs/tags/*",
-        "+refs/infinitary/*:refs/infinitary/*",
-        "+refs/fm3000/*:refs/fm3000/*", // Firstmate 3000's names, still read
-      ]);
-      await git(to, ["remote", "remove", "origin"]).catch(() => "");
+      // Remove the clone's synthetic origin before restoring refs/remotes/origin/*.
+      // Otherwise remote removal deletes the very tracking refs we just fetched.
+      await git(to, ["remote", "remove", "origin"]);
+      await git(to, ["fetch", "--update-head-ok", bundle, "+refs/*:refs/*"], {
+        timeoutMs: 30 * 60_000,
+      });
     } else if (fromRemotes && project.remotes[0] && (await cloned(project.remotes[0], to))) {
       // Taking over: cloned again from where it lives, with this computer's own sign-in.
     } else {
       if (fromRemotes && project.remotes.length)
         this.options.log(`could not clone ${project.path} again; it starts empty`);
       mkdirSync(to, { recursive: true });
-      if (project.remotes.length) await git(to, ["init"]);
+      if (project.objectFormat || project.remotes.length)
+        await initRepository(to, project.objectFormat, "project");
     }
     for (const remote of project.remotes)
       await git(to, ["remote", "add", remote.name, remote.url]).catch(() =>
         git(to, ["remote", "set-url", remote.name, remote.url]),
       );
-    // What the old home last fetched from each remote, so its branches compare as they did there.
-    if (project.bundle && project.remotes.length)
-      await git(to, [
-        "fetch",
-        join(files, ...project.bundle.split("/")),
-        "+refs/remotes/*:refs/remotes/*",
-      ]).catch(() => "");
+    // Where each remote pushes, so a project set to push to a fork still does here.
+    await placeMovedPushes(to, project.remotes);
     // A bundle carries each remote's HEAD as the commit it named, never as the branch:
     // name the branch again, as the old home had it, or the new home reads no default branch.
     if (project.bundle)

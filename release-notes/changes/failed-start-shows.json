@@ -1,0 +1,19 @@
+{
+  "entries": [
+    {
+      "id": "failed-start-shows",
+      "kind": "fix",
+      "area": "tasks",
+      "title": "A task whose start failed says Could not start even while it waits on other work",
+      "body": "When a task's start fails while it still waits on another task, its row now leads with Could not start and the reason, then names the task it waits for. Before, the row showed only the wait, so the task looked as if it would start by itself once that work finished. Your first mate reads it the same way, so it no longer expects such a task to start on its own.",
+      "picture": {
+        "dark": "failed-start-shows-dark.webp",
+        "light": "failed-start-shows-light.webp",
+        "alt": "A Backlog task row marked could not start, its line naming why the start failed and then the task it still waits for"
+      },
+      "noDocsSite": "The docs site's task pages describe Backlog and Could not start without the wait line's words, which this fix changes.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

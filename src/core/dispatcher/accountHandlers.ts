@@ -51,7 +51,10 @@ export function accountHandlers(services: CoreServices): AccountHandlers {
   const at = (deviceId: string | undefined) => services.computerPort.at(deviceId ?? null).signIns;
   return {
     "inf:accounts:remove": async (accountId, deviceId) => {
+      const change = await services.moveBeforeDisconnect(accountKeyOn(deviceId ?? null, accountId));
       await at(deviceId).set({ kind: "remove", accountId });
+      if (change)
+        services.firstmate.notifyOp({ facts: { kind: "claude-disconnected", ...change } }, "agent");
       return { ok: true as const };
     },
     "inf:accounts:rename": async (accountId, label, deviceId) => {

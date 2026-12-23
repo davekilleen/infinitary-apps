@@ -169,6 +169,8 @@ export type FirstmateAgentOptions = {
      */
     signInOn: (
       host: string,
+      /** The host's number for the account the project records; absent while its host held one. */
+      account?: string,
     ) => { name: string; login: string | null; state: ForgeSignInState } | null | undefined;
   };
   /**
@@ -300,6 +302,7 @@ type PersonalizeOptions = Pick<
   | "personal"
   | "removePersonal"
   | "uninstallPlugin"
+  | "forgetPress"
   | "personalWorkspaceDir"
   | "runbookOwnsLayout"
   | "gates"

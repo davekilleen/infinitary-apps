@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
@@ -79,5 +79,23 @@ describe("the freeze recorder's memory reading", () => {
     expect(lines.at(-1)?.at).toBe(new Date(Date.UTC(2026, 10, 3, 12, 39)).toISOString());
     // Oldest first, with no torn lines.
     expect(readFileSync(recordPath, "utf8").trim().split("\n")).toHaveLength(lines.length);
+  });
+
+  // INF-16197: a merge batch's Linux run failed the alpha boot test's removal
+  // of the app's folder with ENOTEMPTY after the core's dispose resolved;
+  // nothing the recorder started may write there once its stop resolves.
+  it("writes nothing once stopped, dropping a reading still being taken", async () => {
+    const recordPath = join(scratchDir("infinitary-memory-stop-taking-"), "memory.jsonl");
+    let answer: (bytes: number) => void = () => {};
+    const footprint = new Promise<number>((resolve) => {
+      answer = resolve;
+    });
+    const recorder = new MemoryRecorder({ recordPath, footprint: () => footprint });
+    recorder.start();
+    await recorder.stop();
+    answer(process.memoryUsage().rss);
+    // A reading asked for now waits behind the one being taken.
+    await recorder.read();
+    expect(existsSync(recordPath)).toBe(false);
   });
 });

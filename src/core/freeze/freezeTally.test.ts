@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
+import { watchFreezeThreads } from "../../../tests/helpers/freezeThreads";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import type { FreezeIncident, FreezeLine } from "./freezeRecorder";
 import { FreezeTally } from "./freezeTally";
@@ -219,5 +220,23 @@ describe("the per-version freeze tally", () => {
     expect(JSON.parse(readFileSync(path, "utf8"))).toMatchObject({
       versions: [{ version: OLD, runs: 1, runningMs: 60_000, stalls: 1, stallMs: 180 }],
     });
+  });
+
+  // INF-16197: a merge batch's Linux run failed the alpha boot test's removal
+  // of the app's folder with ENOTEMPTY after the core's dispose resolved, the
+  // tally's thread among those that could still write there.
+  it("ends its thread before its stop resolves, so none of its writes lands after", async () => {
+    const path = join(scratchDir("infinitary-freeze-tally-stop-"), "freeze-tally.json");
+    const threads = watchFreezeThreads();
+    try {
+      const tally = new FreezeTally(path, OLD, build(OLD));
+      tally.startRun();
+      tally.add(stall(0, FEED, 180));
+      await tally.stop();
+      expect(threads.seen()).toEqual(["tally"]);
+      expect(threads.running()).toEqual([]);
+    } finally {
+      vi.restoreAllMocks();
+    }
   });
 });

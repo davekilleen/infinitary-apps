@@ -10,7 +10,6 @@ The plural forms are "one" and "other"; menu items that open a dialog end in a s
 ## Terms
 
 | English | German | Note |
-| rehearsal repository | Test-Repository | The Changes setting for a GitHub.com destination that can reuse an existing approval; it is not an approval. |
 | --- | --- | --- |
 | a crewmate's notes | die Notizen des Crewmitglieds | |
 | a panel by <name> | ein Panel von <Name> | |
@@ -23,10 +22,11 @@ The plural forms are "one" and "other"; menu items that open a dialog end in a s
 | agent plugins | Agenten-Plugins | Only the plugins turned on in the person's coding agent; a panel stays "Panel". |
 | AI-powered agent (what Google's Gmail and Calendar servers serve) | KI-gestützter Agent | "KI-Agenten" for AI agents in general. |
 | Allow (secrets approval button) | „Erlauben“ |  |
-| Allow for this task (secrets approval button) | Für diese Aufgabe erlauben | Lets the same program use the secret again within one task. |
+| Allow for this task (secrets approval button) | Für diese Aufgabe erlauben | Lets any program in one task use the secret until the task closes. |
 | allowance reader (a command that reads an allowance Infinitary cannot) | Kontingent-Leser | The row's menu item and its tag's short form follow it. |
 | allowance reading, as of | Stand | "Stand: vor 5 Min.", "letzter Stand veraltet"; the allowance itself is "gelesen" ("kein Kontingent gelesen"). |
-| Always allow (secrets approval button) | Immer erlauben | Saves one exact run for any task. |
+| Always allow (secrets approval button) | Immer erlauben | Sets the secrets its run names to Always allowed. |
+| Always allowed (a secret's or an integration action's setting) | „Immer erlaubt“ | Quoted mid-sentence; the status line writes it bare. |
 | Always use | Immer verwenden | Quoted „Immer verwenden“ mid-sentence. |
 | Appearance | Erscheinungsbild | As macOS German names it. |
 | approval mode (`allowedApprovalModes`) | Genehmigungsmodus | One of the Crew actions modes an organization's policy allows. |
@@ -34,6 +34,7 @@ The plural forms are "one" and "other"; menu items that open a dialog end in a s
 | Approves secret uses (switch) | Gibt Geheimnisse frei | The computer's Settings → Devices should show the same words. |
 | Ask first | Vorher fragen | a Crew actions mode |
 | Asks first | Fragt vorher | |
+| Asks you (the other choice of that setting) | „Fragt dich“ | |
 | audit event | Audit-Ereignis | Neuter, plural "Audit-Ereignisse"; one record of the audit log an administrator's collector receives. |
 | audit log (sent to an organization's collector) | Audit-Protokoll | Neuter; kept apart from a task's own Protokoll by the prefix. |
 | Automatic review | Automatisches Review | a Crew actions mode |
@@ -59,6 +60,7 @@ The plural forms are "one" and "other"; menu items that open a dialog end in a s
 | claim (recorded claim) | Aussage | "Festgehaltene Aussage" |
 | clipboard | Zwischenablage | Where Copy value puts a secret's value. |
 | clone | klonen | "geklont", never "kopiert". |
+| code host (where a project's repositories live, such as GitHub) | Code-Host | Masculine ("der Code-Host"), short beside "der Host des Projekts". |
 | collection | Sammlung | |
 | collector (an organization's OpenTelemetry collector) | Collector | Masculine ("dein Collector"), as OpenTelemetry's own German docs keep it; "OpenTelemetry-Collector" in full. |
 | command search | Befehlssuche | |
@@ -74,6 +76,7 @@ The plural forms are "one" and "other"; menu items that open a dialog end in a s
 | crew | Crew | Common in German; "Besatzung" reads stiffer. |
 | Crew actions | Crew-Aktionen | Settings → General's setting |
 | crew section (a runbook's guidance for crewmates) | Crew-Abschnitt | Masculine, plural "Crew-Abschnitte"; listed among a runbook's changed parts. |
+| Crew use (a secret's label for Always allowed or Asks you) | Nutzung durch die Crew | |
 | crewmate | Crewmitglied | Neuter, so "sein Crewmitglied", "es". |
 | custom API | eigene API | A connection to a model server the person adds; "Eigene API hinzufügen". |
 | decision / note (card kinds) | Entscheidung / Notiz | |
@@ -96,6 +99,7 @@ The plural forms are "one" and "other"; menu items that open a dialog end in a s
 | early run (a held batch's checks run with its fix before the fix is approved) | früher Lauf | |
 | End access (on a secret's row) | Zugriff beenden | Ends what Allow for this task allowed. |
 | End call / Mute / Unmute (a call's buttons) | Anruf beenden / Stummschalten / Stummschaltung aufheben | The app's own words; "auflegen" for hanging up in prose. |
+| end-to-end encrypted (a phone's card notifications) | Ende-zu-Ende-verschlüsselt | The ask after joining says only that phone can read them; say what it means, never "sealed". |
 | estimated (Usage) | geschätzt | |
 | evidence | Belege | "Widersprüchliche Belege" |
 | exclusive full screen (a game's display mode) | exklusives Vollbild | As games name it in their display settings. |
@@ -202,6 +206,7 @@ The plural forms are "one" and "other"; menu items that open a dialog end in a s
 | Reasoning | Denkaufwand | |
 | rebase merges, merge commits (the host's settings) | Rebase-Merges, Merge-Commits | Named only as the settings where the project lives, as GitHub's German docs say them; the app's own action stays "auf den neuesten Stand bringen". |
 | record (a Usage record) | Eintrag | Kept apart from a task's Protokoll. |
+| rehearsal repository | Test-Repository | The Changes setting for a GitHub.com destination that can reuse an existing approval; it is not an approval. |
 | relay (Infinitary's push relay) | Relay von Infinitary | Neuter ("das Relay"); it passes sealed notifications and notes it cannot read; a sealed note is "versiegelte Nachricht". |
 | Remote Login (macOS's own name) | „Entfernte Anmeldung“ | macOS's own German name in Sharing, quoted mid-sentence. |
 | Remove (a device) | Entfernen | |

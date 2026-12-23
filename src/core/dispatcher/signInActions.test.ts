@@ -205,6 +205,7 @@ function makeServices(deviceSignIns: DeviceSignIns, homeAccounts = [MINI_ACCOUNT
     firstRun: { reconcile: () => {} },
     servedModels: { refresh: async () => {} },
     claudeSignInEnded: () => {},
+    moveBeforeDisconnect: async () => undefined,
     redeemSavedReset: async () => ({ status: "redeemed" }),
     setUseSavedResets: async () => {},
     supervisor: { sessions: { accountHasActiveTurns: () => false } },

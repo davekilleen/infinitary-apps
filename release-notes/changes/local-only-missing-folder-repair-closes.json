@@ -1,0 +1,14 @@
+{
+  "entries": [
+    {
+      "id": "local-only-missing-folder-repair-closes",
+      "kind": "fix",
+      "area": "projects",
+      "title": "A missing folder's task closes once the folder is back, in a project with no remote",
+      "body": "When the folder of a project with no remote goes missing, such as on a drive that is not connected, its Bring the folder up to date task now closes on its own once the folder is back with no edits that are not committed. Its crewmate no longer looks for an address to copy the folder from, and asks you what to do instead.",
+      "noPicture": "Nothing new appears: the folder task that stayed open now leaves Tasks once the folder is back, with a closing line in Activity like the one projects with a remote already get.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

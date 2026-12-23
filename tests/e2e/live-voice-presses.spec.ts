@@ -5,6 +5,7 @@ import {
   CARD_ACT_REFUSALS,
   CARD_REPLIED_RESULT,
   cardActRefusedResult,
+  cardArmedResult,
   cardChangedResult,
   cardPressedResult,
 } from "../../src/core/prompts/liveVoiceCall";
@@ -30,8 +31,11 @@ import { focusOn, pressKey } from "./windowKeys";
  * all task and persistent state changes going through the first mate." On a
  * desktop call the voice answers the card in front as the captain's hand
  * would: picks and words go into the card's draft, which every window shows;
- * a press goes through the card's choice marked as spoken on a call; a button
- * held for the captain's click stays theirs.
+ * a press goes through the card's choice marked as spoken on a call.
+ * INF-15546, part voice-held-presses: a button held for the captain's click
+ * only gets ready (lit in the window) on the voice's first press, and runs
+ * only when the voice confirms after reading it back and hearing the
+ * captain's yes.
  *
  * The voice is a stand-in for xAI's realtime address (docs/live-voice.md,
  * "Stand-ins") that presses as a real voice would, so this shows what the app
@@ -39,7 +43,7 @@ import { focusOn, pressKey } from "./windowKeys";
  */
 
 const RELEASE = "Pick the release day";
-const FOOTER = "Merge the footer fix?";
+const FOOTER = "Ship the footer fix?";
 const SOMETHING_ELSE = "Friday after lunch";
 const RELEASE_NAME = "Blue";
 const REPLY_FIELD = "Tell support first";
@@ -72,6 +76,18 @@ const resultOf = (voice: VoiceStandIn, callId: string) =>
       : [];
   })[0];
 
+/**
+ * Whether the app asked the stand-in to speak after the result of `callId`,
+ * which it then says on the same socket before any later press of the voice:
+ * the read-back of an armed press.
+ */
+const spokeAfter = (voice: VoiceStandIn, callId: string) => {
+  const at = voice.received.findIndex(
+    (message) => (message.item as { call_id?: string } | undefined)?.call_id === callId,
+  );
+  return at >= 0 && voice.received.slice(at + 1).some((one) => one.type === "response.create");
+};
+
 /** The version the voice was last told for the card in front, as it names it back. */
 const versionTold = (voice: VoiceStandIn) =>
   /Version: (\S+)\. /.exec(voice.instructions() ?? "")?.[1] ?? "";
@@ -82,7 +98,7 @@ async function keepFirstmateOnStandIn(page: Page): Promise<void> {
   );
 }
 
-test("a call's voice picks, types and presses on the card in front, and leaves a held button to the click", async () => {
+test("a call's voice picks, types and presses on the card in front, and presses a held button only after the captain's yes", async () => {
   test.setTimeout(240_000);
   standIn = new VoiceStandIn();
   const voice = standIn;
@@ -229,21 +245,7 @@ test("a call's voice picks, types and presses on the card in front, and leaves a
       ]),
     });
     await expect.poll(() => voice.instructions()).toContain(`Title: "${FOOTER}"`);
-    expect(voice.instructions()).toContain(
-      `monday "Ask me Monday" (waits for the captain's click)`,
-    );
-  });
-
-  await test.step("a button held for the captain's click is never pressed by voice", async () => {
-    const held = voice.press("card.press", undefined, {
-      button: "monday",
-      version: versionTold(voice),
-    });
-    await expect
-      .poll(() => resultOf(voice, held))
-      .toBe(cardActRefusedResult(CARD_ACT_REFUSALS.held("Ask me Monday")));
-    await expect(shownCard(page, FOOTER)).toBeVisible();
-    await picture("after-call-press-held.png");
+    expect(voice.instructions()).toContain(`monday "Ask me Monday" (needs the captain's yes)`);
   });
 
   await test.step("a reply goes into the card's thread marked as said on a call, and the card stays up", async () => {
@@ -254,5 +256,93 @@ test("a call's voice picks, types and presses on the card in front, and leaves a
     await expect(thread.locator("[data-thread-through]")).toHaveText(m.uiCallSpoken());
     await expect(shownCard(page, FOOTER)).toBeVisible();
     await picture("after-call-reply.png");
+  });
+
+  // The thread beside the card holds its buttons while it is open.
+  const monday = page
+    .locator("[data-card-layer] [data-stage-entry='shown']")
+    .getByRole("button", { name: /^Ask me Monday/ });
+  await test.step("a confirm before the voice read the held button back presses nothing and drops it", async () => {
+    // Both reach the app before the voice gets the first answer, so before it says anything back.
+    const held = voice.press("card.press", undefined, {
+      button: "monday",
+      version: versionTold(voice),
+    });
+    const early = voice.press("card.confirm", undefined, {
+      button: "monday",
+      version: versionTold(voice),
+    });
+    await expect.poll(() => resultOf(voice, held)).toBe(cardArmedResult("Ask me Monday", FOOTER));
+    await expect
+      .poll(() => resultOf(voice, early))
+      .toBe(cardActRefusedResult(CARD_ACT_REFUSALS.noReadBack));
+    await expect(monday).not.toHaveAttribute("data-voice-armed");
+    await expect(shownCard(page, FOOTER)).toBeVisible();
+  });
+
+  await test.step("a confirm after the read-back but before the captain spoke presses nothing and puts the light out", async () => {
+    const held = voice.press("card.press", undefined, {
+      button: "monday",
+      version: versionTold(voice),
+    });
+    await expect.poll(() => resultOf(voice, held)).toBe(cardArmedResult("Ask me Monday", FOOTER));
+    await expect(monday).toHaveAttribute("data-voice-armed", "");
+    await expect.poll(() => spokeAfter(voice, held)).toBe(true);
+    const unheard = voice.press("card.confirm", undefined, {
+      button: "monday",
+      version: versionTold(voice),
+    });
+    await expect
+      .poll(() => resultOf(voice, unheard))
+      .toBe(cardActRefusedResult(CARD_ACT_REFUSALS.notHeard));
+    await expect(monday).not.toHaveAttribute("data-voice-armed");
+    await expect(shownCard(page, FOOTER)).toBeVisible();
+  });
+
+  await test.step("another press puts the light out, and a confirm after it presses nothing", async () => {
+    const held = voice.press("card.press", undefined, {
+      button: "monday",
+      version: versionTold(voice),
+    });
+    await expect.poll(() => resultOf(voice, held)).toBe(cardArmedResult("Ask me Monday", FOOTER));
+    await expect(monday).toHaveAttribute("data-voice-armed", "");
+    const words = voice.press("card.type", undefined, { words: REPLY_FIELD });
+    await expect.poll(() => resultOf(voice, words)).toBeDefined();
+    await expect(monday).not.toHaveAttribute("data-voice-armed");
+    voice.takesTurn("turn-after-words");
+    voice.hears("Yes.", "turn-after-words");
+    const late = voice.press("card.confirm", undefined, {
+      button: "monday",
+      version: versionTold(voice),
+    });
+    await expect
+      .poll(() => resultOf(voice, late))
+      .toBe(cardActRefusedResult(CARD_ACT_REFUSALS.notArmed));
+    await expect(shownCard(page, FOOTER)).toBeVisible();
+  });
+
+  await test.step("a held button's press only gets it ready, lit in the window; after the read-back and the captain's yes the confirm presses it, marked as spoken on a call", async () => {
+    const held = voice.press("card.press", undefined, {
+      button: "monday",
+      version: versionTold(voice),
+    });
+    await expect.poll(() => resultOf(voice, held)).toBe(cardArmedResult("Ask me Monday", FOOTER));
+    await expect(monday).toHaveAttribute("data-voice-armed", "");
+    await expect(monday).toHaveAttribute("aria-description", m.uiCallArmed());
+    await expect(shownCard(page, FOOTER)).toBeVisible();
+    await picture("after-call-press-armed.png");
+    voice.say("Put the footer fix off until Monday, are you sure?");
+    voice.takesTurn("turn-yes");
+    voice.hears("Yes, do it.", "turn-yes");
+    const confirm = voice.press("card.confirm", undefined, {
+      button: "monday",
+      version: versionTold(voice),
+    });
+    await expect.poll(() => resultOf(voice, confirm)).toBe(cardPressedResult("Ask me Monday"));
+    await expect(shownCard(page, FOOTER)).toHaveCount(0);
+    expect(
+      readSavedData(userDataDir, (saved) => new CardStore(saved).resolutionOf("card-footer")),
+    ).toMatchObject({ action: "monday", through: "voice" });
+    await picture("after-call-press-confirmed.png");
   });
 });

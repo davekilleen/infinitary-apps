@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import {
   SECRET_APPROVAL_CARD_WORDS,
   SECRETS_WORDS,
@@ -6,19 +5,21 @@ import {
   type SecretUseAnswer,
 } from "@shared/secrets";
 import {
-  runWords,
-  type SecretAllowsWhere,
+  type CardAllowsWhere,
+  offersLasting,
   type SecretAsk,
   secretStillWaiting,
 } from "./approvalCard";
-import type { Authority, Rule } from "./authority";
+import type { Authority } from "./authority";
+import { allowingKeys } from "./keptDecisions";
 import type { ProtectedSecrets } from "./protected";
 import { SECRET_REQUEST_LIFETIME_MS, type SecretRequests } from "./requests";
 
 /**
  * A use card's answers (docs/secrets.md, "Saved decisions"): Only this time,
  * Allow for this task and Allow for 10 minutes confirm the person for this
- * use; Always allow confirms the use and the saved Allow together; Not now
+ * use; Always allow confirms the use and sets every secret it names to
+ * Always allowed together; Not now
  * refuses this use and saves nothing. Each re-checks that the use still waits
  * and offers the card again when no confirmation was accepted. Only the allows
  * `offers.where` can carry out are offered.
@@ -32,7 +33,13 @@ export function answersForUse(context: {
   now: () => number;
   say: (message: string) => void;
   reoffer: (message: string | undefined) => Promise<void>;
-  offers: { where: SecretAllowsWhere; short: boolean; forTask: boolean };
+  /** `always` false while the administrator's policy turns Always allowed off. */
+  offers: {
+    where: CardAllowsWhere;
+    short: boolean;
+    forTask: boolean;
+    always: boolean;
+  };
 }): { label: string; run: () => Promise<void>; kind: SecretUseAnswer }[] {
   const { owner, request, refs, ask } = context;
   const digest = context.pending.digest;
@@ -81,24 +88,8 @@ export function answersForUse(context: {
     if (!(await waiting())) return;
     const authority = owner.protected.authority();
     if (!authority || !ask.operation) return;
-    const keys = ask.operations ?? [ask.operation];
-    const covers = (rule: Rule) =>
-      refs.includes(rule.secret) && (rule.operation === undefined || keys.includes(rule.operation));
-    // An Ask that covers this run would outrank the new Allow; the person just answered it.
-    const rules: Rule[] = [
-      ...authority.rules.filter((rule) => !(rule.effect === "ask" && covers(rule))),
-      ...refs.map((secret) => ({
-        id: randomUUID(),
-        effect: "allow" as const,
-        secret,
-        operation: ask.operation,
-        note: runWords(ask.run),
-      })),
-    ];
-    const proposal = owner.protected.proposeAuthority({
-      rules: withoutKept(rules, await owner.protected.metadata()),
-      devices: authority.devices,
-    });
+    const metadata = await owner.protected.metadata();
+    const proposal = owner.protected.proposeAuthority(allowingKeys(authority, refs, metadata));
     if (!proposal) return;
     const proofs = await owner.protected.confirmUseAndAuthority(
       { request, digest, expires: expires() },
@@ -109,7 +100,7 @@ export function answersForUse(context: {
       await stillWaiting();
       return;
     }
-    // The run first: the new Allow meets this run, and a saved decision that
+    // The run first: the setting meets this run, and a saved decision that
     // meets a waiting use ends it. Save once the run has begun, while the confirmation is fresh,
     // never after a long run has ended.
     await owner.requests.approve(request, proofs.use, "launched");
@@ -122,10 +113,10 @@ export function answersForUse(context: {
   const deny = async () => {
     await owner.requests.deny(request);
   };
-  const { where, short, forTask } = context.offers;
+  const { where, short, forTask, always: offersAlways } = context.offers;
   const allow = (label: string, run: () => Promise<void>, kind: SecretUseAnswer) =>
     [{ label, run, kind }] as const;
-  const lasting = where === "here";
+  const lasting = offersLasting(where);
   // The footer draws the default last, so this reads Not now, the lasting
   // allow, Allow for this task, then Only this time (INF-7339's plan).
   return [
@@ -135,17 +126,17 @@ export function answersForUse(context: {
       ? []
       : short
         ? allow(SECRETS_WORDS.short, () => confirm("short"), "allow-short")
-        : allow(SECRETS_WORDS.always, always, "allow-always")),
-    // An approving device signs Allow for this task too, so it stays wherever
-    // Only this time does: on a computer that cannot confirm the person it is
-    // the one lasting allow (INF-10968's plan, part 3).
+        : offersAlways
+          ? allow(SECRETS_WORDS.always, always, "allow-always")
+          : []),
+    // Phones can sign a task yes even when no computer can sign a lasting decision.
     ...(where !== "nowhere" && forTask
       ? allow(SECRETS_WORDS.task, () => confirm("task"), "allow-task")
       : []),
   ];
 }
 
-const NOT_KEPT: Record<
+export const NOT_KEPT: Record<
   Exclude<Awaited<ReturnType<ProtectedSecrets["saveAuthority"]>>, "stored">,
   SecretDecisionNotKept
 > = { invalid: "changed", locked: "locked", unavailable: "unavailable", refused: "late" };
@@ -170,18 +161,4 @@ export async function saveDecision(
   } catch {
     return words.notKept("unconfirmed");
   }
-}
-
-/**
- * The saved decisions without those naming a hidden entry (docs/secrets.md,
- * "App sign-ins", "Programs that keep running"): signing in, or giving a key
- * with a program, is its consent, so such a decision no longer applies, is
- * not shown, and the next confirmed save leaves it out.
- */
-export function withoutKept(
-  rules: readonly Rule[],
-  entries: readonly { ref: string; discoverable?: boolean }[],
-): Rule[] {
-  const kept = new Set(entries.filter((entry) => !entry.discoverable).map((entry) => entry.ref));
-  return rules.filter((rule) => !kept.has(rule.secret));
 }

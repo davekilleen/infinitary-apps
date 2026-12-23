@@ -12,10 +12,12 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.time.ZoneId
+import java.util.Locale
 
 /**
  * INF-14427, the captain's ask to share a card as a link from the phones too (docs/card-links.md, "Sharing from the
- * app"): the phone writes the count, viewer names, quotes and allowance as the Mac's SharePanel.tsx and
+ * app"): the phone writes the count, viewer names, quotes, allowance and link lengths as the Mac's SharePanel.tsx and
  * LinkInputPanel.tsx write them, and asks its computer for card links only when the computer lists the change.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -64,9 +66,34 @@ class PhoneCardLinksTest {
         assertEquals(200, PhoneCardLinks.hide(emptyList(), "x".repeat(250))!!.single().length)
     }
 
-    @Test fun theDaysOfferedStopAtTheAllowance() {
-        assertEquals(listOf(1, 3, 7), PhoneCardLinks.dayChoices(7))
-        assertEquals(listOf(1, 3, 7, 14, 30), PhoneCardLinks.dayChoices(30))
+    /**
+     * INF-15953, the captain's ask "there's only 7 days max for expiry? there should be a 30 days option", and their
+     * answer on the card that followed: keep 7 days in a sharer's first week, and list 14 and 30 days unavailable with
+     * the date they open.
+     */
+    @Test fun theDaysPastTheAllowanceAreListedWithTheDayTheyOpen() {
+        val saved = Locale.getDefault()
+        Locale.setDefault(Locale.US)
+        try { daysPastTheAllowance() } finally { Locale.setDefault(saved) }
+    }
+
+    private fun daysPastTheAllowance() {
+        val utc = ZoneId.of("UTC")
+        val week = listOf(PhoneCardLinks.Length(1, true, "1 day"), PhoneCardLinks.Length(3, true, "3 days"), PhoneCardLinks.Length(7, true, "7 days"))
+        // 2026-12-24 at noon UTC.
+        assertEquals(
+            week + listOf(PhoneCardLinks.Length(14, false, "14 days, from December 24"), PhoneCardLinks.Length(30, false, "30 days, from December 24")),
+            PhoneCardLinks.dayLengths(PhoneCardLinks.Allowance(1, 3, 7, 1_798_113_600_000.0), utc),
+        )
+        // Before the first link the week has not started, so no day is named.
+        assertEquals(
+            week + listOf(PhoneCardLinks.Length(14, false, "14 days, after your first week"), PhoneCardLinks.Length(30, false, "30 days, after your first week")),
+            PhoneCardLinks.dayLengths(PhoneCardLinks.Allowance(0, 3, 7, null), utc),
+        )
+        assertEquals(
+            week + listOf(PhoneCardLinks.Length(14, true, "14 days"), PhoneCardLinks.Length(30, true, "30 days")),
+            PhoneCardLinks.dayLengths(PhoneCardLinks.Allowance(1, 10, 30, null), utc),
+        )
     }
 
     @Test fun theAllowanceNamesTheFirstWeekOnlyWhileItLasts() {

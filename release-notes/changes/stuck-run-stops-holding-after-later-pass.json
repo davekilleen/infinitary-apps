@@ -1,0 +1,14 @@
+{
+  "entries": [
+    {
+      "id": "stuck-run-stops-holding-after-later-pass",
+      "kind": "fix",
+      "area": "projects",
+      "title": "A run GitHub left stuck no longer keeps a change's checks running",
+      "body": "On GitHub, when a workflow run stays queued for good, as runs created during a GitHub outage can, and a later run of the same workflow started the same way passes at the same version, the change's checks now read passed and its approved merge goes ahead. Before, the stuck run kept the checks running with nothing that could end it, so the merge waited until someone passed it by hand. A later run that failed, or was cancelled before any job started, still leaves the stuck run holding the change.",
+      "noPicture": "No screen changes: the checks on a change's card read passed where a stuck run kept them running before.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

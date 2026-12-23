@@ -17,6 +17,7 @@
   "panelChangeAutomationPauseAll": "暂停所有自动化",
   "panelChangeAutomationState": "暂停或恢复自动化",
   "panelChangeCardSize": "卡片大小",
+  "panelChangeCardView": "以卡片堆或列表显示等待中的卡片",
   "panelChangeCopyStop": "停止在另一台电脑上保留副本",
   "panelChangeCostLimit": "任务何时在多花之前询问",
   "panelChangeCrewGrouping": "船员动画如何分组船员",

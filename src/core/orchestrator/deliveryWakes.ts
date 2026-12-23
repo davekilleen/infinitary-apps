@@ -304,8 +304,10 @@ export type DeliveryFacts =
        * `earlier`: an earlier version of Infinitary showed the card, and its change did not move.
        * `unpushed`: the task's working copy holds commits past the card's version, up to `current`.
        * `committed`: a local-only change's working copy is at `current`, a newer commit.
+       * `conflict`: the local landing stopped at `shown`; no approval survives.
        */
-      why: "pushed" | "other" | "earlier" | "unpushed" | "committed";
+      why: "conflict" | "pushed" | "other" | "earlier" | "unpushed" | "committed";
+      conflict?: { into: string; files: string[] };
       /** The version the card shows. */
       shown?: string;
       /** The change's version now. */
@@ -964,6 +966,16 @@ function renderDependencyClosed(facts: Extract<WakeFacts, { kind: "dependency-cl
 
 /** A merge card behind its change, in its author's words (INF-4031). */
 function renderMergeCardBehind(facts: Extract<WakeFacts, { kind: "merge-card-behind" }>): string {
+  if (facts.conflict) {
+    const { into, files } = facts.conflict;
+    // i18n-exempt: repair instructions sent only to the author’s agent.
+    const reason = `Local merge of ${facts.shown} conflicts with ${JSON.stringify(into)} in ${JSON.stringify(files)}. No merge approval carries over.`;
+    if (facts.lane === "firstmate")
+      // i18n-exempt: sent only in the first mate’s wake.
+      return `[fm-op] Your merge card ${facts.card} for task ${facts.task.id}: ${reason} Have its crewmate update and revalidate the branch, then revise your card with ${seatTool("emit_card")} at the repaired version.`;
+    // i18n-exempt: sent only in the crewmate’s wake.
+    return `Your merge card ${facts.card}: ${reason} Rebase only your own commits onto the landing branch, resolve the named files, validate again and commit the repair. On a Careful task declare it with ${appTool("check_change")} conflictRepair from ${facts.shown}. An automatic merge without a captain decision establishes no Careful approval: if the declaration cannot record review history, get a fresh review and proof before offering the repair. Show a fresh merge card with ${appTool("show_merge_card")} at the new commit.`;
+  }
   if (facts.why === "earlier") {
     const shows = facts.shown ? ` at ${facts.shown.slice(0, 7)}` : "";
     // i18n-exempt: served to the card's author, not shown to a person
@@ -1004,7 +1016,8 @@ export function mergeCardBehindWake(
   card: { id: string },
   task: { id: string; title: string },
   behind: {
-    why: "pushed" | "other" | "earlier" | "unpushed" | "committed" | "story";
+    conflict?: { into: string; files: string[] };
+    why: "conflict" | "pushed" | "other" | "earlier" | "unpushed" | "committed" | "story";
     shown?: string;
     current?: string;
   },
@@ -1016,11 +1029,12 @@ export function mergeCardBehindWake(
       lane,
       card: card.id,
       task: { id: task.id, title: task.title },
+      ...(behind.conflict ? { conflict: behind.conflict } : {}),
       why: behind.why === "story" ? "pushed" : behind.why,
       ...(behind.shown ? { shown: behind.shown } : {}),
       ...(behind.current ? { current: behind.current } : {}),
     },
-    once: `merge-card-behind:${card.id}:${behind.current ?? behind.why}`,
+    once: `merge-card-behind:${card.id}:${behind.conflict ? `conflict:${behind.shown}` : (behind.current ?? behind.why)}`,
   };
 }
 

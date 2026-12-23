@@ -75,9 +75,22 @@ export type MockClaudeClientOptions = {
   turns?: MockClaudeTurns;
 };
 
-export type MockClaudeTurns = {
-  /** The mock provider's origin, the client's ANTHROPIC_BASE_URL. */
-  baseUrl: string;
+export type MockClaudeTurns = (
+  | {
+      /** The mock provider's origin, the client's ANTHROPIC_BASE_URL. */
+      baseUrl: string;
+      proxy?: undefined;
+    }
+  | {
+      baseUrl?: undefined;
+      /**
+       * In place of `baseUrl`: the client keeps its own first-party address and reaches it only
+       * through this company proxy, trusting `ca`, the route the evaluation's input gate stands on
+       * (`scripts/evals/inputGate.ts`). Loopback stays direct.
+       */
+      proxy: { url: string; ca: string };
+    }
+) & {
   /** The client to hand a turn session to; the SDK's co-released one by default. */
   client?: string;
   /**
@@ -85,7 +98,7 @@ export type MockClaudeTurns = {
    * a dummy subscription token, with which the client runs the way a
    * person's Claude login does - it reads the plan-window headers a reply
    * carries and pushes its rate-limit readings, which an API key never
-   * sees. Either one only ever reaches `baseUrl`. With `settings` the
+   * sees. Either one only ever reaches `baseUrl` or `proxy`. With `settings` the
    * client is handed neither a credential nor `baseUrl`: the session's own
    * settings name the token command and the address, the way Claude Code
    * set up by an organization or in a person's settings file signs in.
@@ -100,6 +113,8 @@ export const MOCK_CLAUDE_API_KEY = "sk-ant-e2e-mock-client-not-a-real-key";
 
 /** The dummy subscription token a turn-mode client holds with `credential: "subscription"`. */
 export const MOCK_CLAUDE_OAUTH_TOKEN = "sk-ant-oat01-e2e-mock-client-not-a-real-token";
+
+const LOOPBACK = "localhost,127.0.0.1,::1";
 
 /**
  * The SDK's own client binary, found the way the SDK finds it: the
@@ -184,7 +199,7 @@ export function writeMockClaudeClient(dir: string, options: MockClaudeClientOpti
   }
   const prepared = boxedExecutables();
   const turns = {
-    baseUrl: options.turns.baseUrl,
+    baseUrl: options.turns.baseUrl ?? "",
     client: options.turns.client ?? sdkBundledClaudeClient(),
     shimDir: prepared.shimDir,
     credential:
@@ -193,8 +208,17 @@ export function writeMockClaudeClient(dir: string, options: MockClaudeClientOpti
         : options.turns.credential === "subscription"
           ? { CLAUDE_CODE_OAUTH_TOKEN: MOCK_CLAUDE_OAUTH_TOKEN }
           : { ANTHROPIC_API_KEY: MOCK_CLAUDE_API_KEY },
-    address:
-      options.turns.credential === "settings" ? {} : { ANTHROPIC_BASE_URL: options.turns.baseUrl },
+    address: options.turns.proxy
+      ? {
+          HTTPS_PROXY: options.turns.proxy.url,
+          https_proxy: options.turns.proxy.url,
+          NO_PROXY: LOOPBACK,
+          no_proxy: LOOPBACK,
+          NODE_EXTRA_CA_CERTS: options.turns.proxy.ca,
+        }
+      : options.turns.credential === "settings"
+        ? {}
+        : { ANTHROPIC_BASE_URL: options.turns.baseUrl },
     retries:
       options.turns.maxRetries === undefined
         ? {}
@@ -209,6 +233,8 @@ export function writeMockClaudeClient(dir: string, options: MockClaudeClientOpti
     mock_version: settings.version,
     mock_client: turns.client,
     mock_base_url: turns.baseUrl,
+    mock_proxy: options.turns.proxy?.url ?? "",
+    mock_ca: options.turns.proxy?.ca ?? "",
     mock_credential: options.turns.credential ?? "api-key",
     mock_retries: options.turns.maxRetries === undefined ? "" : String(options.turns.maxRetries),
   };
@@ -472,7 +498,10 @@ if [ "$input" = 1 ] && [ "$turn" = 1 ]; then
     export ANTHROPIC_API_KEY=${shellLiteral(MOCK_CLAUDE_API_KEY)}
   fi
   if [ -n "$mock_retries" ]; then export CLAUDE_CODE_MAX_RETRIES="$mock_retries"; fi
-  if [ "$mock_credential" != settings ]; then export ANTHROPIC_BASE_URL="$mock_base_url"; fi
+  if [ -n "$mock_proxy" ]; then
+    export HTTPS_PROXY="$mock_proxy" https_proxy="$mock_proxy" NODE_EXTRA_CA_CERTS="$mock_ca"
+    export NO_PROXY=${LOOPBACK} no_proxy=${LOOPBACK}
+  elif [ "$mock_credential" != settings ]; then export ANTHROPIC_BASE_URL="$mock_base_url"; fi
   export INFINITARY_MOCK_CLAUDE_KEYCHAIN_LOG="$HOME/${STATE_DIR}/keychain-lookups.log"
   export CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1
   export DISABLE_AUTOUPDATER=1

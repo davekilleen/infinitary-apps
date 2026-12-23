@@ -245,7 +245,7 @@ import Testing
     /// throw toward it resists until then; the minus reads nothing from the body, so a throw away still puts it aside.
     @Test func undrawnNoteResistsItsButtonAndStillPutsAside() throws {
         let card = try makeCard(actions: [], noteDoneLabel: "Got it")
-        let undrawn = PhoneSwipeCardState(revealed: false)
+        let undrawn = PhoneSwipeCardState(revealed: PhoneCardDraw.ready(revealed: false, stopped: false, hasChoices: !card.actions.isEmpty))
         #expect(PhoneSwipeDecision.resolve(card, side: .towardMain, state: undrawn) == .resist(.unavailable))
         #expect(PhoneSwipeDecision.resolve(card, side: .towardOther, state: undrawn) == .putAside)
     }

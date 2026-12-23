@@ -14,11 +14,10 @@ import {
   awaitedJoins,
   declarationsOf,
   finishedWithin,
-  lineLoops,
   loopNoteWords,
   nextBatchAt,
   practiceStands,
-  rebuildStands,
+  standing,
   standingRebuild,
 } from "./line";
 import type { BatchPracticeSnapshot } from "./practice";
@@ -93,9 +92,7 @@ function repoView(
   const gap = repo.batchGap ?? null;
   const reading = open ? sources.reading(repo.id) : undefined;
   const practice = sources.practice?.(repo.id);
-  const waiting = record.line.filter((change) => !rebuildStands(record, change));
-  const loops = lineLoops(waiting);
-  const waitingLine = waiting.filter((change) => !loops.has(change.taskId));
+  const { waiting, loops, visible: waitingLine, after } = standing(record);
   // A loop stays in the record's line, so a practice still reads those versions as waiting.
   const lineHeads = waiting.map(({ taskId, head }) => ({ taskId, head }));
   const activePracticeRebuild = (change: { taskId: string; head: string }) => {
@@ -153,10 +150,11 @@ function repoView(
           ? undefined
           : (practiced?.state ?? (activeRebuild ? "rebuilding" : undefined));
       const aheadKey = state && practiced?.ahead ? keyOf(practiced.ahead) : null;
+      const behind = after(change);
       return {
         ...taskOf(change.taskId, change.title),
         at: change.at,
-        afterKey: change.after ? keyOf(change.after) : null,
+        afterKey: behind ? keyOf(behind) : null,
         fix: declarationsOf(record, change).length > 0,
         ...(state ? { practice: state } : {}),
         ...(aheadKey ? { practiceAheadKey: aheadKey } : {}),

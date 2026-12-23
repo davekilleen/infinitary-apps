@@ -93,6 +93,7 @@ const ALWAYS = [
   "bundles",
   "artifacts",
   "worktree-pool",
+  "worktree-seeds",
   "worktree-trash",
   "task-channel",
   // The branches the home named for each task, which only this computer's git endpoint reads.

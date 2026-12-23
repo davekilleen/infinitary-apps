@@ -69,7 +69,11 @@ describe("task feed updates", () => {
       'You chose "Approve and build"',
     ],
     ["status", { reason: "answered" }, "Answered"],
-    ["status", { reason: "discarded" }, "Discarded"],
+    [
+      "status",
+      { reason: "discarded" },
+      "Discarded. Work saved. Choose Start again on the task record to restore it.",
+    ],
     ["status", { reason: "released" }, "Released outside this task"],
     ["status", { reason: "finished" }, "Finished"],
     ["status", { reason: "cancelled" }, "Stopped"],

@@ -315,6 +315,13 @@
   },
   "cardConsentUsesLine": "Używa integracji {integration}: {names}",
   "cardConsentUsesWhy": "Dlaczego, jej słowami: „{why}”",
+  "cardContributionUncredited": {
+    "plural": "count",
+    "one": "{count} commit nie przypisuje zasługi nikomu: jego adres autora lub zatwierdzającego nie należy do żadnej osoby",
+    "few": "{count} commity nie przypisują zasługi nikomu: ich adres autora lub zatwierdzającego nie należy do żadnej osoby",
+    "many": "{count} commitów nie przypisuje zasługi nikomu: ich adres autora lub zatwierdzającego nie należy do żadnej osoby",
+    "other": "{count} commita nie przypisuje zasługi nikomu: ich adres autora lub zatwierdzającego nie należy do żadnej osoby"
+  },
   "cardCreditsKeepWaiting": "Czekaj dalej",
   "cardCrewRefusedHeld": "Na tym koncie nie rusza żadna nowa praca załogi, a ta, która już na nim jest, czeka, dopóki jej nie wznowisz. Zapauzowanie lub usunięcie konta pozostaje w Ustawieniach.",
   "cardCrewRefusedKeep": "Zostaw zablokowane",
@@ -458,6 +465,8 @@
     "many": "{count} głosów z linku",
     "other": "{count} głosu z linku"
   },
+  "cardMergeDiscard": "Odrzuć",
+  "cardMergeDiscardConfirm": "Zadanie zakończy się bez scalania, ale Twoja praca pozostanie zapisana.",
   "cardModelAndEffort": "{model} · Rozumowanie: {level}",
   "cardModelCreditsMove": "Przenieść do tego czasu twojego pierwszego oficera na model {model}?",
   "cardModelCreditsOthers": "Pozostałe modele tego konta nadal mają limit, a twoje wiadomości są zachowane.",

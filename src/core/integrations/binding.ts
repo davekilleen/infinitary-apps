@@ -375,12 +375,9 @@ export type IntegrationSignInHandle = {
  * accounts"). Every other kind takes another connection for each account
  * the person adds, so a kind declares this only for a reason it can name;
  * `bindingAccounts.contract.test.ts` holds every registered binding to it.
- * `until` names the planned work that lets the kind take several; absent,
- * it holds one for good.
  */
 export type IntegrationOneConnection = {
   why: string;
-  until?: "code-host-accounts";
 };
 
 /** Which account a sign-in or a client file is for, on a kind that takes several (Google's). */
@@ -395,13 +392,13 @@ export type IntegrationBinding = {
    */
   one?: IntegrationOneConnection;
   /**
-   * A kind with one connection (`one`), whose identity exists even while
-   * signed out (GitHub's project sign-in). Its id, default name and saved
-   * name belong to it; another connection cannot take them while it is
-   * absent. Once its kind takes several connections, its id is the old
-   * fixed id a call may no longer pick one of them by. `several` marks a
-   * kind that takes several connections and keeps the identity for its
-   * first account alone (Google's), so it declares no `one`.
+   * A kind whose identity exists even while signed out. Its id, default
+   * name and saved name belong to it; another connection cannot take them
+   * while it is absent. `several` marks a kind that takes several
+   * connections and keeps the identity for its first account alone
+   * (Google's and GitHub's), so it declares no `one`: its id is the old
+   * fixed id a call may no longer pick one of them by, and every further
+   * account's connection has an id of its own.
    */
   identity?: { id: string; name: string; several?: true };
   /**

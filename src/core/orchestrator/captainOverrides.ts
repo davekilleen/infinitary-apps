@@ -355,9 +355,41 @@ export class CaptainOverrides {
   ): { ok: true; words: string; direction: CitedDirection } | { ok: false; text: string } {
     const record = this.options.tasks.get(taskId);
     if (!record) throw new Error(`Unknown task "${taskId}".`);
-    const handle = record.key || record.id;
+    return this.heardDirection(
+      { kind: "crewmate", taskId, repoId: record.repoId ?? "" },
+      record.key || record.id,
+      from,
+      OVERRIDE_REFUSED,
+    );
+  }
+
+  /**
+   * The direction the first mate cites to set work to merge by itself as it
+   * starts (INF-15301): the same test as an override's, a current direction
+   * heard from the captain that the work's crew is served, read for a task
+   * not filed yet by its project alone.
+   */
+  startDirection(
+    work: { taskId?: string; repoId: string; handle: string },
+    from: string,
+    refusedLead: string,
+  ): { ok: true; words: string; direction: CitedDirection } | { ok: false; text: string } {
+    return this.heardDirection(
+      { kind: "crewmate", taskId: work.taskId ?? "", repoId: work.repoId },
+      work.handle,
+      from,
+      refusedLead,
+    );
+  }
+
+  private heardDirection(
+    actor: { kind: "crewmate"; taskId: string; repoId: string },
+    handle: string,
+    from: string,
+    lead: string,
+  ): { ok: true; words: string; direction: CitedDirection } | { ok: false; text: string } {
     const id = from.trim().replace(/^d:/, "");
-    const refused = (why: string) => ({ ok: false as const, text: `${OVERRIDE_REFUSED} ${why}` });
+    const refused = (why: string) => ({ ok: false as const, text: `${lead} ${why}` });
     const directions = this.options.knowledge?.directions;
     if (!directions) return refused(CITED_DIRECTION_WHY.noKnowledge);
     const all = directions.revisions();
@@ -365,9 +397,7 @@ export class CaptainOverrides {
     const known = all.get(id);
     if (!known || known.retired) return refused(CITED_DIRECTION_WHY.missing(id));
     // The directions this task's crew is served are the ones it may cite.
-    const row = directions
-      .standing({ kind: "crewmate", taskId, repoId: record.repoId ?? "" })
-      .find((entry) => entry.id === id);
+    const row = directions.standing(actor).find((entry) => entry.id === id);
     if (!row) return refused(CITED_DIRECTION_WHY.notProject(id, handle));
     if (row.origin !== "captain-turn" || !row.heard)
       return refused(CITED_DIRECTION_WHY.unheard(id));

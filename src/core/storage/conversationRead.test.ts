@@ -305,4 +305,33 @@ describe("the conversation's read", () => {
     expect(first).not.toHaveProperty("replaces");
     expect(withdrawn).toMatchObject({ you: "delete the old logs", takenBack: true });
   });
+
+  // The captain's choice on the review of a call's finished request
+  // (docs/live-voice.md, "The bridge"): words that finish a spoken request
+  // replace its message, and only the whole request shows.
+  it("shows a spoken request that finished the one before alone, in the conversation and the last turn", () => {
+    const { db, tasks, tick } = fixture();
+    const spoken = (id: string, text: string, correctionOf?: string) =>
+      tasks.capture.openAsk({
+        id,
+        text,
+        spoken: true,
+        at: tick(),
+        ...(correctionOf ? { correctionOf } : {}),
+      });
+    spoken("older", "What is waiting for me?");
+    tasks.capture.setAskReply("older", { text: "Two cards are waiting." });
+    spoken("first", "Show me the next.");
+    spoken("whole", "Show me the next important card.", "first");
+    const { rounds } = readConversation(db);
+    expect(rounds.map(summary)).toEqual([
+      "message Show me the next important card. -> none",
+      "message What is waiting for me? -> Two cards are waiting.",
+    ]);
+    expect(rounds[0]).not.toHaveProperty("replaces");
+    expect(tasks.capture.lastTurn()).toMatchObject({
+      askId: "whole",
+      previous: { askId: "older", you: "What is waiting for me?" },
+    });
+  });
 });

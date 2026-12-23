@@ -1,0 +1,14 @@
+{
+  "entries": [
+    {
+      "id": "failed-start-part-of-closed-plan-wakes",
+      "kind": "fix",
+      "area": "tasks",
+      "title": "A plan's part that could not start is picked up once what it waited on is done",
+      "body": "When a part of a plan you approved could not start and went back to the backlog, your first mate now hears about it about 10 minutes after the work it waited on finishes, and you get a card about it if it still sits there. Before, once the plan itself had closed, such a part could sit unstarted with nobody told until you asked.",
+      "noPicture": "No screen changes: the existing standing-still wake and card now also reach these parts.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

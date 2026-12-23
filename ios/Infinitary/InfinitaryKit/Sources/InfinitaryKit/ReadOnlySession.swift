@@ -158,6 +158,8 @@ import Observation
     /// each time it is in reach, of a computer whose welcome lists `calls-offered`, and false until one says so.
     public private(set) var homeOffersCalls = false
     @ObservationIgnored private var homeSaysCalls = false
+    /// The home keeps where a call's voice plays in its trace (`call-output`).
+    @ObservationIgnored private var homeTakesCallOutput = false
     /// Whether the message box offers a call now.
     public var offersCall: Bool { homeOffersCalls && canChange && !isSample }
     /// Whether the revert icon and Edit may stand beside the newest message now.
@@ -1144,7 +1146,7 @@ import Observation
                         PhoneContract.integrationUseOn,
                         PhoneContract.pastCardFiles, PhoneContract.crewmateTranscriptTails,
                         PhoneContract.homeMoveReachPhone,
-                        PhoneContract.liveVoiceSources]]
+                        PhoneContract.liveVoiceSources, PhoneContract.callVoiceMoves, PhoneContract.callVoiceHeldPresses]]
         if let epoch { hello["cursor"] = ["epoch": epoch, "seq": sequence] }
         // Its own version, as Settings shows it, which the computer's Devices lists.
         if let version = PhoneAppVersion.forHello(Bundle.main.infoDictionary) { hello["appVersion"] = version }
@@ -1302,6 +1304,7 @@ import Observation
             homeHearsShown = homeChanges.contains(PhoneContract.catchUpShown)
             homeTakesBack = homeChanges.contains(PhoneContract.takeBackMessage)
             homeSaysCalls = homeChanges.contains(PhoneContract.callsOffered)
+            homeTakesCallOutput = homeChanges.contains(PhoneContract.callOutput)
             if !homeSaysCalls { homeOffersCalls = false }
             homeGroupsCrew = homeChanges.contains(PhoneContract.crewGrouping)
             homePreviewsRule = homeChanges.contains(PhoneContract.automationPreviewRule)
@@ -1691,6 +1694,13 @@ extension ReadOnlySession: PhoneCallLink {
     }
     public func showOnCall(_ callID: String, card: String?) async throws {
         _ = try await request(.callCard, args: [callID, card ?? NSNull()], as: PhoneJSON.self)
+    }
+    public func tellOutput(_ callID: String, _ output: PhoneCallOutput) async throws {
+        guard homeTakesCallOutput else { return }
+        _ = try await request(.callOutput, args: [callID, output.rawValue], as: PhoneJSON.self)
+    }
+    public func answerMove(_ callID: String, _ moveID: String, _ moved: PhoneVoiceMoved) async throws {
+        _ = try await request(.callMoved, args: [callID, moveID, moved.payload], as: PhoneJSON.self)
     }
     public func endCall(_ callID: String) async throws { _ = try await request(.callEnd, args: [callID], as: PhoneJSON.self) }
 }

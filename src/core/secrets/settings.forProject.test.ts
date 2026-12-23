@@ -4,6 +4,7 @@ import type { Card } from "@shared/cards";
 import { SECRETS_WORDS } from "@shared/secrets";
 import { describe, expect, it, vi } from "vitest";
 import { disposableCustody } from "../../../tests/helpers/disposableCustody";
+import { earlierAllow } from "../../../tests/helpers/earlierDecision";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { ProtectedSecrets } from "./protected";
 import type { WorkingCopy } from "./recipient";
@@ -11,11 +12,14 @@ import { SecretsSettings } from "./settings";
 import { workingCopyOf } from "./wiring";
 
 // Intent: INF-7339's approved plan, piece 5: Always allow on a run inside a
-// task's working copy records its paths by project and path inside it, so a
+// task's working copy recorded its paths by project and path inside it, so a
 // later task of the same project runs the unchanged script and arguments with
 // no card, while an edited script, other arguments or another project each
-// raise a card, and decisions saved before keep matching. Custody and
-// confirmation are disposable stand-ins; `/bin/sh` and the scripts are real.
+// raise a card, and decisions saved before keep matching. Since INF-15946's
+// plan, part 1, Always allow sets the key to Always allowed instead, and
+// decisions saved before keep matching, so each case starts from the decision
+// an earlier build saved (`saveEarlierAllow`). Custody and confirmation are
+// disposable stand-ins; `/bin/sh` and the scripts are real.
 
 type Raised = Omit<Card, "author" | "priority" | "status" | "createdAt">;
 
@@ -93,11 +97,20 @@ async function fixture(options: { workingCopies?: boolean } = {}) {
     (await settings.view()).history.find((item) => item.request === request)?.state;
   const completed = (request: string) =>
     vi.waitFor(async () => expect(await state(request)).toBe("completed"));
-  const always = async () => {
-    const effect = cards.at(-1)?.actions.find((one) => one.label === SECRETS_WORDS.always)?.effect;
+  /**
+   * The decision a build from before Always allowed saved for this waiting
+   * use's run, then the use allowed once, as that build's Always allow did.
+   */
+  const always = async (request: string) => {
+    const owner = await settings.ready();
+    if (!owner) throw new Error("Secrets did not open.");
+    const save = earlierAllow(owner.protected, request);
+    const effect = cards.at(-1)?.actions.find((one) => one.label === SECRETS_WORDS.once)?.effect;
     if (effect?.kind !== "host" || effect.op !== "secrets-decision" || !effect.arg)
-      throw new Error("No Always allow on the card.");
+      throw new Error("No Only this time on the card.");
     await settings.decide(effect.arg);
+    await completed(request);
+    await save();
   };
   return {
     get settings() {
@@ -119,13 +132,13 @@ async function fixture(options: { workingCopies?: boolean } = {}) {
   };
 }
 
-describe("a Secrets Always allow inside a working copy", () => {
+describe("a decision saved before Always allowed, inside a working copy", () => {
   it("lets a later task of the same project run the unchanged script and arguments with no card", async () => {
     const f = await fixture();
     const a = await f.copy("task-a");
     const first = await f.run("task-a", "deploy-a", a, ["--staging"]);
     expect(first.state).toBe("waiting");
-    await f.always();
+    await f.always(first.request);
     await f.completed(first.request);
     await vi.waitFor(async () => expect(await f.saved()).toBe(1));
     const cards = f.cards.length;
@@ -152,7 +165,7 @@ describe("a Secrets Always allow inside a working copy", () => {
     const f = await fixture();
     const a = await f.copy("task-a");
     const first = await f.run("task-a", "deploy-a", a, ["--staging"]);
-    await f.always();
+    await f.always(first.request);
     await f.completed(first.request);
     await vi.waitFor(async () => expect(await f.saved()).toBe(1));
 
@@ -173,7 +186,7 @@ describe("a Secrets Always allow inside a working copy", () => {
     const f = await fixture({ workingCopies: false });
     const a = await f.copy("task-a");
     const first = await f.run("task-a", "deploy-a", a, ["--staging"]);
-    await f.always();
+    await f.always(first.request);
     await f.completed(first.request);
     await vi.waitFor(async () => expect(await f.saved()).toBe(1));
 

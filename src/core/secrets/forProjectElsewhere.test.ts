@@ -1,10 +1,11 @@
 import { mkdir, readFile, realpath, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { Card } from "@shared/cards";
-import { SECRET_APPROVAL_CARD_WORDS, SECRETS_WORDS, type SecretEntryInput } from "@shared/secrets";
+import { SECRETS_WORDS, type SecretEntryInput } from "@shared/secrets";
 import { placedSecretUseAnswerSchema } from "@shared/workSecrets";
 import { describe, expect, it, vi } from "vitest";
 import { disposableCustody } from "../../../tests/helpers/disposableCustody";
+import { earlierAllow } from "../../../tests/helpers/earlierDecision";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { CONTRACT_CHANGES, listsChange } from "../connection/contractChanges";
 import { SecretUsesThere } from "../helper/secretUses";
@@ -18,13 +19,15 @@ import { placedCopyOf } from "./wiring";
 // (asked again and again for the same secret, on a Mac and a Linux computer
 // that run work), with the captain's answer to its question 1, "Every
 // computer where the run is identical": Always allow on a run inside a task's
-// working copy on a computer that runs work saves the project key, so a later
+// working copy on a computer that runs work saved the project key, so a later
 // task of the same project runs the unchanged script with no card, there and
 // on another computer where the run is identical; an edited script, other
 // arguments, another project and a copy whose real path differs from the
 // roster's each ask; a decision saved before keeps matching, and a Never
 // saved for the run on another computer outranks the project key's Allow
-// there.
+// there. Since INF-15946's plan, part 1, Always allow sets the key to Always
+// allowed instead, and decisions saved before keep matching, so each case
+// starts from the decision an earlier build saved (`saveEarlierAllow`).
 // The home's Secrets and the work computer's command are the real owners,
 // joined by the work requests they would send; custody and the home's
 // confirmation are stand-ins, and each program is a real /bin/sh run.
@@ -150,6 +153,8 @@ async function fixture() {
       view.history.find((item) => item.request === request)?.state
     );
   };
+  const completed = (request: string) =>
+    vi.waitFor(async () => expect(await state(request)).toBe("completed"), BUDGET);
   return {
     get settings() {
       return settings;
@@ -170,15 +175,21 @@ async function fixture() {
     use,
     state,
     confirms: () => confirms,
-    completed: (request: string) =>
-      vi.waitFor(async () => expect(await state(request)).toBe("completed"), BUDGET),
-    always: async () => {
-      const effect = cards
-        .at(-1)
-        ?.actions.find((one) => one.label === SECRETS_WORDS.always)?.effect;
+    completed,
+    /**
+     * The decision a build from before Always allowed saved for this waiting
+     * use's run, then the use allowed once, as that build's Always allow did.
+     */
+    always: async (request: string) => {
+      const owner = await settings.ready();
+      if (!owner) throw new Error("Secrets did not open.");
+      const save = earlierAllow(owner.protected, request);
+      const effect = cards.at(-1)?.actions.find((one) => one.label === SECRETS_WORDS.once)?.effect;
       if (effect?.kind !== "host" || effect.op !== "secrets-decision" || !effect.arg)
-        throw new Error("No Always allow on the card.");
+        throw new Error("No Only this time on the card.");
       await settings.decide(effect.arg);
+      await completed(request);
+      await save();
     },
     saved: async () => (await settings.view()).rules.length,
     ran: async (root: string) => (await readFile(join(root, "ran"), "utf8").catch(() => "")).trim(),
@@ -187,18 +198,18 @@ async function fixture() {
 
 type Fixture = Awaited<ReturnType<typeof fixture>>;
 
-/** Always allow on task A's first run, its run settled and its rule saved. */
+/** A decision saved before Always allowed for task A's first run, its run settled. */
 async function allowAlways(f: Fixture) {
   const a = await f.copy("task-a");
   const first = await f.there("task-a").inject(f.use("deploy-a", a, ["--staging"]));
   expect(first.state).toBe("waiting");
-  await f.always();
+  await f.always(first.request);
   await f.completed(first.request);
   await vi.waitFor(async () => expect(await f.saved()).toBe(1));
   return { a, first };
 }
 
-describe("a Secrets Always allow inside a working copy on a computer that runs work", () => {
+describe("a decision saved before Always allowed, inside a working copy on a computer that runs work", () => {
   it(
     "lets a later task of the same project run the unchanged script with no card, there and on another computer",
     BUDGET,
@@ -207,9 +218,7 @@ describe("a Secrets Always allow inside a working copy on a computer that runs w
       const a = await f.copy("task-a");
       const first = await f.there("task-a").inject(f.use("deploy-a", a, ["--staging"]));
       expect(first.state).toBe("waiting");
-      // The line beside the button says the decision reaches the project on every computer.
-      expect(f.cards.at(-1)?.body).toContain(SECRET_APPROVAL_CARD_WORDS.alwaysProject);
-      await f.always();
+      await f.always(first.request);
       await f.completed(first.request);
       await vi.waitFor(async () => expect(await f.saved()).toBe(1));
       const cards = f.cards.length;
@@ -310,7 +319,7 @@ describe("a Secrets Always allow inside a working copy on a computer that runs w
       const a = await f.copy("task-a");
       const first = await f.there("task-a").inject(f.use("deploy-a", a, ["--staging"]));
       expect(owner.protected.describe(first.request)?.operations[0]).toBe(keys[0]);
-      await f.always();
+      await f.always(first.request);
       await f.completed(first.request);
       await vi.waitFor(async () => expect(await f.saved()).toBe(1));
       const authority = owner.protected.authority();

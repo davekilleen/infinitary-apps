@@ -35,6 +35,12 @@ export type CallView = {
   muted: boolean;
   /** The dictation key is held while muted: the microphone is open until it comes up. */
   heldOpen: boolean;
+  /**
+   * The button the voice got ready on a card, lit while it waits for the
+   * captain's yes to its read-back (docs/live-voice.md, "Buttons held for the
+   * click").
+   */
+  armed: { cardId: string; actionId: string } | null;
 };
 
 const IDLE: CallView = {
@@ -46,6 +52,7 @@ const IDLE: CallView = {
   working: 0,
   muted: false,
   heldOpen: false,
+  armed: null,
 };
 
 export const useCallStore = create<CallView>(() => IDLE);
@@ -114,6 +121,17 @@ function heard(call: Attempt, live: CallLive): void {
   } else if (live.kind === "words")
     caption(call, { kind: live.who === "captain" ? "heard" : "said", text: live.text });
   else if (live.kind === "move") move(call, live);
+  else if (live.kind === "armed")
+    useCallStore.setState({
+      armed: live.cardId && live.actionId ? { cardId: live.cardId, actionId: live.actionId } : null,
+    });
+  else if (live.kind === "browser")
+    // A hand-off the voice pressed opens the task's page as the button's click does.
+    useShellStore.getState().openBrowserView(live.browser.taskId, {
+      cardId: live.browser.cardId,
+      session: live.browser.session,
+      generation: live.browser.generation,
+    });
   else if (live.state === "ended") finish(call, live.ended ?? "failed");
 }
 
@@ -133,14 +151,15 @@ function move(call: Attempt, live: Extract<CallLive, { kind: "move" }>): void {
     if (call.over) return;
     if (shownCardArriving() && Date.now() - started < ARRIVAL_WAIT_MS)
       setTimeout(when, TARGET_POLL_MS);
-    else ranMove(call, live);
+    else void ranMove(call, live);
   };
   when();
 }
 
-function ranMove(call: Attempt, live: Extract<CallLive, { kind: "move" }>): void {
+async function ranMove(call: Attempt, live: Extract<CallLive, { kind: "move" }>): Promise<void> {
   const api = window.infinitary.voice;
-  const run = runVoiceMove(live.move, live.card);
+  const run = await runVoiceMove(live.move, live.card);
+  if (call.over) return;
   if (!run.ran) {
     void api
       .callMoved(live.callId, live.moveId, { ran: false, refusal: run.refusal })

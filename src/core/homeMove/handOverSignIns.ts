@@ -1,5 +1,6 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { KEPT_PARTITION_FOLDER } from "../keptProfiles";
 import type { HandOverJournal } from "./handOverJournal";
 
 /**
@@ -157,10 +158,8 @@ export function handOverForges(
   return { moved, kept };
 }
 
-/** A kept browser profile's folder: the built-in engine's partition, or an installed browser's. */
+/** An installed browser's kept profile folder, whichever browser made it. */
 const KEPT_PROFILES = /^task-browser-[a-z0-9-]+-kept$/;
-// i18n-exempt: a folder name of Chromium's
-const KEPT_PARTITION_FOLDER = join("Partitions", "task-browser-kept");
 
 /** Where one side keeps its kept browser profiles (its Chromium folder) and the records of the sites signed in there. */
 export type WebSignInsAt = { profiles: string; sites: string };

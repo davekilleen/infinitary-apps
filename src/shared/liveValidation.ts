@@ -437,6 +437,15 @@ export function plannedGapProblem(scenario: ValidationScenario): string | undefi
 }
 
 /**
+ * The run verdicts a gap from a run may be asked against. A no-go run is
+ * one: its failure is another scenario's, and it keeps the run no-go, while
+ * a scenario it left untested is still missing proof the proof-read hold
+ * asks a gap for (INF-16241, where both Nova voices could not run beside
+ * three failed voices). The gap itself covers only an untested scenario.
+ */
+export const GAP_RUN_VERDICTS: readonly ValidationRun["verdict"][] = ["inconclusive", "no-go"];
+
+/**
  * A gap request the captain's answer can still count for (INF-11899 parts F
  * and G), the one rule for binding its card, its click and the proof-read
  * hold. A planned gap, asked with the plan before any run, stands while its
@@ -461,7 +470,7 @@ export function standingGap(
   const observation = run?.observations.find((item) => item.scenario === permission.scenario.id);
   return (
     run !== undefined &&
-    run.verdict === "inconclusive" &&
+    GAP_RUN_VERDICTS.includes(run.verdict) &&
     observation?.result === "untested" &&
     observation.missingCapability === permission.request.missingCapability &&
     observation.reason === permission.request.reason

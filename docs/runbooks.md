@@ -21,7 +21,10 @@ Runbook rows carry optional source and error fields (`runbookViewSchema`, `src/s
 A built-in's View button opens a fresh read-only copy in a private temporary folder, never the signed app's own files.
 Its label on pointer rest or keyboard focus tells the person to ask the first mate to customize it.
 Open folder creates the personal runbooks folder if needed and opens it through a local host request using `shell.openPath`; that request accepts only a built-in identity or the personal folder, never an arbitrary path.
-Only the computer holding the first mate's folders opens them; a controlling computer's folder row instead names that computer.
+On a controlling computer, View and Open folder instead show a read-only file list in the row (`inf:runbooks:files`) and open a selected file there (`inf:runbooks:read`), without creating a folder, opening a desktop program or running its contents.
+The first mate selects the built-in by its manifest id or uses the personal runbooks root, lists relative names, and checks each component against its directory's entries on every read.
+It skips links and sends a plain file in pieces; the window displays pictures as images and source, including HTML, as text.
+A controlling window paired with an older first mate still names the computer that can open the folder.
 Open Runbooks and Open your runbooks folder are commands without default keys.
 Make your own gives short examples of what to ask the first mate, not a hand-written format or an in-app editor.
 The first mate reads the same list and changes it through `app_state` and `app_change runbook`, an asked catalog action.
@@ -111,7 +114,7 @@ The exact names it reads, each integration's rule and reason, the moves and sett
 A panel whose files on disk ask for more than was agreed, or one with no recorded agreement, mounts nothing and says to add its runbook again; a project runbook's panel with no recorded agreement says instead that Allow on its runbook's row in Settings → Runbooks asks, as that row and the phone's Runbooks page offer it.
 Settings → Runbooks names a runbook's panels under its switch.
 An added runbook is read only under its record's id: files changed to name another runbook are listed as not available, never served under that one's agreement.
-Removing an added runbook clears every slice of saved data its id owns, whatever its files list now; asking the first mate to remove a runbook's panel answers that its runbook's switch takes it away.
+Removing an added runbook clears every slice of saved data its id owns, whatever its files list now, and forgets the captain's press in its panels, so a panel it brings back waits for a press before it starts sound (`docs/live-prototype-security.md`, "Sound"); asking the first mate to remove a runbook's panel answers that its runbook's switch takes it away.
 The same folder can still be added as a panel of its own through the installer's separate panel card, with its own record, grant and lifecycle.
 
 ### Built-in panels
@@ -251,7 +254,7 @@ Its crew section is served only to a side-effect task (`when: {sideEffect: [true
 It declares the reader offers Reproduce first, for a bug, and Plan first, for an idea ("Reader offers"), each with Start now, Keep for later and Don't file, and Plan first with Welcome a pull request, which files nothing; its second crew section, served only to an unsafe data reader (`when: {reader: [true]}`), says when to propose each and what to write after a pick, such as a reply welcoming a pull request the project's own way after Welcome a pull request.
 Heartbeat starts off (`startsOff`) and is one switch for the whole app.
 Its manifest's `wakes` names `heartbeat` (`HEARTBEAT_WAKE`, `src/shared/heartbeat.ts`), and the host asks only whether an enabled runbook names it: while one does, the host keeps the heartbeat rule in Automation, and once none does it removes it (`docs/automation.md`, "The heartbeat").
-Its first-mate guide holds every judgment about a beat: what to do with each row marked new, the one heartbeat card, and the Found line that ends each beat, with no tool call after the guide's read when no row is new.
+Its first-mate guide holds every judgment about a beat: what to do with each changed or due cause, the one heartbeat card, and the Found line that ends each beat, with no tool call after the guide's read when no cause needs inspection.
 Computer cleanup supplies the first mate’s ask-first procedure and the `computer-cleanup` skill for a look on a computer short on memory or whose heavy-run line a finished task's run blocks, after the captain agrees to use their plan’s allowance.
 It starts off (`startsOff`), so a person setting up a fresh install meets no cleanup offer.
 The update that started it off saved it on for each profile that already existed and had saved no switch for it, so a person who had it keeps it, and one who turned it off keeps it off (`computerCleanupStaysOn`, `src/core/storage/computerCleanupMigration.ts`).

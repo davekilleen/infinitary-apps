@@ -21,6 +21,8 @@ export type BrowserViewer = {
   hear?(live: CallLive): void;
   /** The contract changes its connection's hello listed, for a viewer on one. */
   readonly changes?: readonly string[];
+  /** A phone, by its kept pairing record, for a viewer on a connection. */
+  readonly phone?: boolean;
 };
 
 /** The browsers a viewer watches: this computer's and those of tasks on other computers. */

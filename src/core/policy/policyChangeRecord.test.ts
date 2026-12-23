@@ -10,7 +10,8 @@ import { POLICY_REGISTRY_KEY, type PolicyIo, systemPolicyIo } from "./readPolicy
 // INF-15837's approved plan, part policy-read-reason (#2124): an unreadable
 // source says why and since when, and the owner that keeps a data folder's
 // files records each change of a source in logs/policy-changes.jsonl, with
-// the programs the read started and no policy value.
+// the programs the read started and no policy value; part policy-read-hold
+// adds the held state.
 
 const MACHINE = `HKEY_LOCAL_MACHINE\\${POLICY_REGISTRY_KEY}`;
 const USER = `HKEY_CURRENT_USER\\${POLICY_REGISTRY_KEY}`;
@@ -64,6 +65,7 @@ it("records each change of a Windows key with why, since when and each program's
   const data = scratchDir("policy-changes-");
   const record = policyChangeRecordPath(data);
   const pc = slowPc();
+  pc.silent = true;
   const owner = await createManagedPolicy({
     platform: "win32",
     env: {},
@@ -73,8 +75,8 @@ it("records each change of a Windows key with why, since when and each program's
     address: { userAgent: "Infinitary", folder: join(data, "policy"), now: () => pc.clock.now },
   });
   // Three reg runs: both hives' Policies listings side by side, then the
-  // machine key, 40 ms each, so each read ends 80 ms after it starts; a
-  // silent read is both listings side by side, then PowerShell, 10 s each.
+  // machine key, 40 ms each, so an answered read ends 80 ms after it starts;
+  // a silent read is both listings side by side, then PowerShell, 10 s each.
   const answered = [
     { program: "reg", outcome: "answered", ms: 40 },
     { program: "reg", outcome: "answered", ms: 40 },
@@ -85,32 +87,45 @@ it("records each change of a Windows key with why, since when and each program's
     { program: "reg", outcome: "no-answer", ms: 10_000 },
     { program: "powershell", outcome: "no-answer", ms: 10_000 },
   ];
-  const silentAt = "2026-12-19T22:00:20.080Z";
+  const startAt = "2026-12-19T22:00:20.000Z";
   try {
-    pc.silent = true;
-    await owner.refresh();
+    // The run's first read got no answer, so nothing is held.
     expect(owner.current().sources).toEqual([
       expect.objectContaining({
         location: MACHINE,
         state: "unreadable",
         problem: "no-answer",
-        unreadableSince: silentAt,
+        unreadableSince: startAt,
       }),
       expect.objectContaining({
         location: USER,
         state: "unreadable",
         problem: "no-answer",
-        unreadableSince: silentAt,
+        unreadableSince: startAt,
       }),
     ]);
     // A second silent read keeps the first one's since and writes no line.
     await owner.refresh();
-    expect(owner.current().sources[0]?.unreadableSince).toBe(silentAt);
+    expect(owner.current().sources[0]?.unreadableSince).toBe(startAt);
     pc.silent = false;
     await owner.refresh();
     expect(owner.current().sources).toEqual([
       expect.not.objectContaining({ unreadableSince: expect.anything() }),
     ]);
+    // INF-15837's plan, part policy-read-hold (#2124): a silent read after an
+    // answered one holds that reading, and the record says held.
+    pc.silent = true;
+    await owner.refresh();
+    expect(owner.current().sources).toEqual([
+      expect.objectContaining({
+        location: MACHINE,
+        state: "read",
+        notAnsweringSince: "2026-12-19T22:01:00.080Z",
+        heldUntil: "2026-12-19T22:02:00.080Z",
+      }),
+    ]);
+    pc.silent = false;
+    await owner.refresh();
   } finally {
     owner.stop();
   }
@@ -119,43 +134,25 @@ it("records each change of a Windows key with why, since when and each program's
   expect(text).not.toContain("disableBrowser");
   const machine = { location: MACHINE, kind: "windows-machine" };
   const user = { location: USER, kind: "windows-user" };
+  const lines = (at: string, from: string, to: string, programs: unknown[], problem?: string) =>
+    [machine, user].map((place, i) => ({
+      at,
+      ...place,
+      from: from.split("/")[i],
+      to: to.split("/")[i],
+      ...(problem ? { problem } : {}),
+      programs,
+    }));
   expect(
     text
       .trim()
       .split("\n")
       .map((line) => JSON.parse(line)),
   ).toEqual([
-    { at: "2026-12-19T22:00:00.080Z", ...machine, from: "start", to: "read", programs: answered },
-    {
-      at: silentAt,
-      ...machine,
-      from: "read",
-      to: "unreadable",
-      problem: "no-answer",
-      programs: silent,
-    },
-    {
-      at: silentAt,
-      ...user,
-      from: "absent",
-      to: "unreadable",
-      problem: "no-answer",
-      programs: silent,
-    },
-    {
-      at: "2026-12-19T22:00:40.160Z",
-      ...machine,
-      from: "unreadable",
-      to: "read",
-      programs: answered,
-    },
-    {
-      at: "2026-12-19T22:00:40.160Z",
-      ...user,
-      from: "unreadable",
-      to: "absent",
-      programs: answered,
-    },
+    ...lines(startAt, "start/start", "unreadable/unreadable", silent, "no-answer"),
+    ...lines("2026-12-19T22:00:40.080Z", "unreadable/unreadable", "read/absent", answered),
+    ...lines("2026-12-19T22:01:00.080Z", "read/absent", "held/held", silent, "no-answer"),
+    ...lines("2026-12-19T22:01:00.160Z", "held/held", "read/absent", answered),
   ]);
 });
 

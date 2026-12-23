@@ -50,9 +50,11 @@ fakeCrewTimersEachTest();
 
 function withConsentLabels(block: string): string {
   const read = JSON.parse(block.slice(block.indexOf("{"), block.lastIndexOf("}") + 1));
-  // A stall's steer, its park in the backlog (INF-3143) and its hold (INF-5145) keep work and need no consent.
+  // A stall's steer, its link to the work it waits on (INF-15889), its park in the backlog
+  // (INF-3143) and its hold (INF-5145) keep work and need no consent.
   const free = (way: { tool: string }) =>
-    read.held === "idle-stall" && (way.tool === "steer_crewmate" || way.tool === "update_task");
+    read.held === "idle-stall" &&
+    (way.tool === "steer_crewmate" || way.tool === "update_task" || way.tool === "link_tasks");
   read.ways = read.ways.map((way: { tool: string }) => ({
     ...way,
     hold: free(way) ? "waits" : "asks-first",
@@ -124,7 +126,7 @@ describe("the idle ladder (idle crew recovery, docs/report-sort.md)", () => {
       await threeHours(h);
       expect(h.crewmate.promptCalls).toHaveLength(prompts);
       expect(h.ops).toEqual([
-        `[fm-op] task ${h.taskId} "Job" has waited in the backlog for 3h, and news from the app reached it there; its crewmate hears it only once it starts again. If the news means it can move, start it with update_task start_now; otherwise leave it parked. You are told this once per stay in the backlog. The news: [job] background job j1 finished: "make" exited 0`,
+        `[fm-op] task ${h.taskId} "Job" has waited in the backlog for 3h, and news from the app reached it there; its crewmate hears it only once it starts again. If the news means it can move, start it with update_task start_now; otherwise leave it parked. If it waits on another task's close, link it with link_tasks blocks from that task to ${h.taskId}, so that close reaches you. You are told this once per stay in the backlog. The news: [job] background job j1 finished: "make" exited 0`,
       ]);
 
       expect(h.supervisor.hostOps.runTaskOp(h.taskId, "start-task")).toBeUndefined();
@@ -959,6 +961,15 @@ describe("the idle ladder (idle crew recovery, docs/report-sort.md)", () => {
       "tool": "steer_crewmate",
       "args": {
         "task_id": "${id}"
+      }
+    },
+    {
+      "label": "Link it to the task whose close it waits on",
+      "tool": "link_tasks",
+      "args": {
+        "from": "<task whose close it waits on>",
+        "to": "${id}",
+        "type": "blocks"
       }
     },
     {

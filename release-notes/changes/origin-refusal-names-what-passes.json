@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "origin-refusal-names-what-passes",
+      "reason": "Changes only what the first mate is told and which names its origin takes: a refused origin now lists every source of the turn and the calls that pass, and a reviewer's verdict or a requested response can be named by the task that sent it. The first mate makes fewer refused calls inside a turn; nothing a person sees on screen changes."
+    }
+  ]
+}

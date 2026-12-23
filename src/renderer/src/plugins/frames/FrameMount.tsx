@@ -1,6 +1,6 @@
 import * as m from "@shared/i18n/messages.generated";
 import type { FrameEntryRef, HostMessage } from "@shared/plugins/bridge";
-import { FRAME_ALLOW, FRAME_SANDBOX } from "@shared/plugins/containment";
+import { FRAME_ALLOW, FRAME_ALLOW_WITH_SOUND, FRAME_SANDBOX } from "@shared/plugins/containment";
 import type {
   FrameTemplate,
   FrameTheme,
@@ -145,6 +145,11 @@ export type FrameMountProps = MountSource & {
   onDrawn?: () => void;
   /** Owner captures boot snapshots before asynchronous content arrives. */
   reveal?: boolean;
+  /**
+   * Its documents may start sound on the window's press (FRAME_ALLOW_WITH_SOUND):
+   * a panel the captain has pressed in before. From the frame's next document on.
+   */
+  soundHandedDown?: boolean;
 };
 
 export function useFrameController(
@@ -219,6 +224,7 @@ export function useFrameController(
         onDrawn: (height, width, held) => specRef.current.onDrawn?.(height, width, held),
         onBorn: () => specRef.current.onBorn?.(),
         onInteraction: () => specRef.current.onInteraction?.(),
+        onPressed: () => specRef.current.onPressed?.(),
         onLiveChange: () => specRef.current.onLiveChange?.(),
         onLink: (href) => specRef.current.onLink?.(href),
         onDraft: (text) => specRef.current.onDraft?.(text),
@@ -400,6 +406,7 @@ export function FrameMount({
   onMountError,
   onDrawn,
   reveal: revealRequested,
+  soundHandedDown = false,
 }: FrameMountProps) {
   const frameRef = useRef<HTMLIFrameElement>(null);
   const [frameName] = useState(() => crypto.randomUUID());
@@ -613,7 +620,7 @@ export function FrameMount({
       name={frameName}
       title={title}
       sandbox={FRAME_SANDBOX}
-      allow={FRAME_ALLOW}
+      allow={soundHandedDown ? FRAME_ALLOW_WITH_SOUND : FRAME_ALLOW}
       src={mount.url}
       data-frame-mount={mount.mountId}
       data-frame-drawn={drawn ? "" : undefined}

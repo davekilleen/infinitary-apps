@@ -1,0 +1,126 @@
+name: Android release launch
+
+# The release launch check (docs/android-build.md, "The release launch check"). Every other Android job runs the app
+# with its names kept; this one installs a release bundle, shrunk by R8 in full mode with the rules the libraries ship,
+# as Play would split it for an emulator, walks the sample's first steps and holds that the app keeps running.
+# android.yml calls it with no bundle, so it builds an unsigned one at the version checked; android-release.yml calls
+# it with the signed bundle it is about to upload, so the upload waits for that bundle's launch.
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: The commit to check out, a full commit id
+        type: string
+        required: true
+      trigger:
+        description: What started the caller's run, which every job name here leads with (scripts/ci-job-names.mjs)
+        type: string
+        required: true
+      bundle:
+        description: The artifact holding the release bundle, app-release.aab; empty builds an unsigned bundle at ref
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: ${{ inputs.bundle == '' }}
+    name: ${{ inputs.trigger }} · Build the release bundle (Linux)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        with:
+          distribution: temurin
+          java-version: 21
+      # Main's Gradle cache holds what this build reads, since android.yml's fill builds the release bundle too.
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c
+        with:
+          cache-read-only: true
+      # The same patience as android.yml's Gradle jobs, for the same reason (android.yml, the checks job).
+      - name: Give a refused download minutes to recover
+        env:
+          MAX_TENTATIVES: 7
+          INITIAL_BACKOFF_MS: 5000
+        run: |
+          home="${GRADLE_USER_HOME:-$HOME/.gradle}"
+          mkdir -p "$home"
+          printf 'systemProp.org.gradle.internal.repository.%s\n' \
+            "max.tentatives=$MAX_TENTATIVES" "initial.backoff=$INITIAL_BACKOFF_MS" >> "$home/gradle.properties"
+      - uses: ./.github/actions/android-tailscale
+      # No upload key is laid out here, so the bundle is unsigned; the launch signs the APKs it makes with the debug key.
+      - name: Build the release bundle
+        working-directory: android
+        run: ./gradlew --stacktrace :app:bundleRelease
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: android-release-bundle
+          path: android/app/build/outputs/bundle/release/app-release.aab
+          retention-days: 1
+          if-no-files-found: error
+
+  launch:
+    needs: build
+    if: ${{ !cancelled() && (needs.build.result == 'success' || inputs.bundle != '') }}
+    name: ${{ inputs.trigger }} · Launch the release bundle (emulator)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      # bundletool's own release jar, the version the pinned AGP builds bundles with. Its Maven artifact leaves out the
+      # Kotlin library its device reader needs and aapt2, and resolving it would have Gradle configure the whole build
+      # here; this jar carries both and needs only Java. The SHA-256 is the digest GitHub keeps for the release's asset.
+      BUNDLETOOL: https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar
+      BUNDLETOOL_SHA256: a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Download bundletool
+        run: |
+          curl --fail --silent --show-error --location --retry 5 --retry-all-errors --output "$RUNNER_TEMP/bundletool.jar" "$BUNDLETOOL"
+          echo "$BUNDLETOOL_SHA256  $RUNNER_TEMP/bundletool.jar" | sha256sum --check
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: ${{ inputs.bundle || 'android-release-bundle' }}
+          path: ${{ runner.temp }}/release-bundle
+      - name: Let the emulator use KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Install the emulator's SDK packages
+        run: node scripts/android-sdk-install.ts
+      - id: emulator
+        name: Install the release bundle, walk the sample and hold that the app keeps running
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          avd-name: test
+          force-avd-creation: true
+          disable-animations: true
+          script: node scripts/android-release-launch.ts "$RUNNER_TEMP/release-bundle/app-release.aab" "$RUNNER_TEMP/bundletool.jar" "$RUNNER_TEMP/release-launch"; launch=$?; node scripts/android-emulator-stop.ts; exit $launch
+      - name: Keep what the launch showed and logged
+        if: ${{ always() && (steps.emulator.outcome == 'success' || steps.emulator.outcome == 'failure') }}
+        timeout-minutes: 5
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ${{ format('{0}-launch', inputs.bundle || 'android-release-bundle') }}
+          path: ${{ runner.temp }}/release-launch/
+          retention-days: 3
+          if-no-files-found: ignore

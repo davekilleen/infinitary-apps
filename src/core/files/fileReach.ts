@@ -13,9 +13,11 @@ import {
 import { PHONE_DOOR_FOLDER } from "@shared/phoneLink";
 import { USER_DATA_FOLDERS } from "@shared/userDataFolders";
 import { DISPLAY_KEY_FILE, isDisplayKeyPart } from "../displayKey";
-import { MOVED_AWAY_DIR } from "../homeMove/record";
-import type { HostChildSpawner } from "../host";
+import { ARRIVING_FILES, HOME_ARRIVING_DIR, MOVED_AWAY_DIR } from "../homeMove/record";
+import { FRESH_PROFILES_FOLDER, type HostChildSpawner } from "../host";
+import { KEPT_PROFILE_FOLDERS } from "../keptProfiles";
 import { hostPlatform } from "../platform";
+import { STANDBY_DIR, STANDBY_LAID_OUT, STANDBY_UNPLACED } from "../standby/keeper";
 import { sha256OfFile } from "../tasks/handoverFiles";
 import {
   changedRefusal,
@@ -61,7 +63,9 @@ const QUIET_COPY_MS = 10 * 60 * 1000;
 
 /**
  * The folders and files inside an app data folder that hold its sign-ins and
- * keys; a run with no window keeps its display's key there on Linux.
+ * keys; a run with no window keeps its display's key there on Linux. The
+ * kept browser profiles hold the captain's website sign-ins, and a
+ * hand-over moves the work folder's there (`handOverWebSignIns`).
  */
 const APP_SECRET_PLACES = [
   "auth",
@@ -71,12 +75,30 @@ const APP_SECRET_PLACES = [
   "devices",
   "sign-in",
   "web-sign-ins",
+  // Under the organization's policy each browser's own profile keeps the sites
+  // the captain signs in to there until that browser stops.
+  FRESH_PROFILES_FOLDER,
   "task-channel",
   PHONE_DOOR_FOLDER,
   "pi-agent",
   "joined",
   "decisions",
   DISPLAY_KEY_FILE,
+  ...KEPT_PROFILE_FOLDERS,
+];
+
+/**
+ * The same in the copy of the first mate's record a computer that runs work
+ * keeps in its work folder (`STANDBY_DIR`): the app data folder's places in
+ * each folder laid out as that data folder, and whole what holds the
+ * record's files away from their places, where a key cannot be told by its
+ * place.
+ */
+const KEPT_COPY_PLACES = [
+  ...STANDBY_LAID_OUT.flatMap((copy) =>
+    APP_SECRET_PLACES.map((name) => join(STANDBY_DIR, copy, name)),
+  ),
+  ...STANDBY_UNPLACED.map((name) => join(STANDBY_DIR, name)),
 ];
 
 /**
@@ -98,13 +120,14 @@ const WORK_SECRET_PLACES = [
   "task-channel",
   DISPLAY_KEY_FILE,
   "chromium",
+  ...KEPT_COPY_PLACES,
 ];
 
 /**
  * A place's folder name standing for every folder at that place now: each
- * move's own folder under `moved-away/`, named as moves happen, so a move
- * made after the first look is refused too. No file name holds a NUL, so it
- * names no folder of its own.
+ * move's own folder under `moved-away/` or `home-arriving/`, named as moves
+ * happen, so a move made after the first look is refused too. No file name
+ * holds a NUL, so it names no folder of its own.
  */
 const EACH_MOVE = "\u0000move";
 
@@ -154,13 +177,14 @@ export function privateFolders(home: string): string[] {
 
 /**
  * The places the files command never reads on this computer: the app's own
- * sign-ins and keys, in its data folder of either flavor and in the folder
- * it runs work from, the same set aside in each move's folder under that
- * data folder's `moved-away/`, Pi's own folder, and the system's saved
- * passwords. A display key among them (`DISPLAY_KEY_FILE`) refuses the part
- * files beside it too (`isDisplayKeyPart`). `userData` is the app's data
- * folder here; `workDir`, the folder it runs work from when it is not
- * `userData/work`.
+ * sign-ins and keys, its kept browser profiles among them, in its data
+ * folder of either flavor and in the folder it runs work from, the same
+ * set aside in each move's folder under that data folder's `moved-away/`
+ * and in each move's record waiting in a work folder, Pi's own folder, and
+ * the system's saved passwords. A display key among them
+ * (`DISPLAY_KEY_FILE`) refuses the part files beside it too
+ * (`isDisplayKeyPart`). `userData` is the app's data folder here;
+ * `workDir`, the folder it runs work from when it is not `userData/work`.
  */
 export function protectedPlaces(input: {
   userData: string;
@@ -183,16 +207,33 @@ export function protectedPlaces(input: {
         WORK_SECRET_PLACES.map((name) => join(move, under, name)),
       ),
       ...ASIDE_WHOLE.map((under) => join(move, under)),
+      ...arrivingPlaces(join(folder, "work")),
     ];
   });
   const { workDir } = input;
-  if (workDir) places.push(...WORK_SECRET_PLACES.map((name) => join(workDir, name)));
+  if (workDir)
+    places.push(
+      ...WORK_SECRET_PLACES.map((name) => join(workDir, name)),
+      ...arrivingPlaces(workDir),
+    );
   places.push(
     join(input.home, ".pi"),
     join(input.home, "Library", "Keychains"),
     join(input.home, ".local", "share", "keyrings"),
   );
   return [...new Set(places)];
+}
+
+/**
+ * The app data folder's places in each move's record waiting in the work
+ * folder `work` (`HOME_ARRIVING_DIR`): a move copies the record there,
+ * the home's key and the integrations among it, and one that failed before
+ * the stop leaves it for the next.
+ */
+function arrivingPlaces(work: string): string[] {
+  return APP_SECRET_PLACES.map((name) =>
+    join(work, HOME_ARRIVING_DIR, EACH_MOVE, ARRIVING_FILES, name),
+  );
 }
 
 export type FileReachOptions = {
@@ -562,9 +603,8 @@ function privateRefusal(path: string): FileRefusal {
  * it is now, so one made since is found too.
  */
 async function reachesPlace(path: string, places: readonly string[]): Promise<boolean> {
-  const found = await Promise.all(
-    (await placesNow(places)).map((place) => stat(place).catch(() => undefined)),
-  );
+  const looked = new Map<string, Promise<Stats | undefined>>();
+  const found = await Promise.all((await placesNow(places)).map((place) => factsOf(place, looked)));
   const ids = new Set(found.flatMap((facts) => (facts ? [identityOf(facts)] : [])));
   if (ids.size === 0) return false;
   for (let at = path; ; at = dirname(at)) {
@@ -622,6 +662,28 @@ async function placesNow(places: readonly string[]): Promise<string[]> {
     }),
   );
   return each.flat();
+}
+
+/**
+ * A place's facts as it is now, or undefined when it is not there, each
+ * path asked once in `looked`. A place whose folder is not a folder there
+ * is not asked: a path reaches nothing its folder does not, and most places
+ * sit in folders a computer never had, such as the app's older data
+ * folders, so each such folder is asked once rather than every place in it.
+ */
+function factsOf(
+  place: string,
+  looked: Map<string, Promise<Stats | undefined>>,
+): Promise<Stats | undefined> {
+  let facts = looked.get(place);
+  if (!facts) {
+    const up = dirname(place);
+    const folderThere =
+      up === place ? Promise.resolve(true) : factsOf(up, looked).then((at) => !!at?.isDirectory());
+    facts = folderThere.then((there) => (there ? stat(place).catch(() => undefined) : undefined));
+    looked.set(place, facts);
+  }
+  return facts;
 }
 
 /**

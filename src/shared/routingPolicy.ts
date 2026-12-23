@@ -11,7 +11,7 @@ import {
   intelligenceBucketSchema,
   reasoningChoiceSchema,
 } from "./modelSlots";
-import { modelSwitchSchema } from "./modelSwitch";
+import { effortSwitchSchema, modelSwitchSchema } from "./modelSwitch";
 import {
   awayCopySchema,
   computerMoveSchema,
@@ -25,7 +25,7 @@ import {
 } from "./placement";
 import { repoDeliverySchema } from "./repos";
 import { rigorSchema } from "./rigor";
-import { taskPolicyStateSchema } from "./taskPolicies";
+import { startDirectionSchema, taskPolicyStateSchema } from "./taskPolicies";
 
 /**
  * The work shape and the tier policy over it (captain-approved design
@@ -234,6 +234,12 @@ export const workShapeSchema = z.object({
    */
   autonomy_ask: z.boolean().optional(),
   /**
+   * The captain's heard standing direction, with its item, that the first
+   * mate cited for `autonomy_ask` true at the start (`startDirectionSchema`);
+   * the host sets it only after checking the direction, never from the ask.
+   */
+  autonomy_direction: startDirectionSchema.optional(),
+  /**
    * The captain said in words where this task runs (docs/helper.md, "A
    * task's own Runs on"): a computer that runs work by its device id, or
    * `this-mac` (`RUNS_ON_THIS_MAC`). The Firstmate passes it only then, at
@@ -267,6 +273,8 @@ export const workShapeSchema = z.object({
   hours_watch: hoursWatchSchema.optional(),
   /** A switch to another model waiting for its crewmate's turn to end, written only by the host (`modelSwitchSchema`). */
   model_switch: modelSwitchSchema.optional(),
+  /** A change of effort waiting for its crewmate's turn to end, written only by the host (`effortSwitchSchema`). */
+  effort_switch: effortSwitchSchema.optional(),
   /** A cancelled move the computer it waited on has not confirmed yet, written only by the host (`moveCancelSchema`). */
   move_cancel: moveCancelSchema.optional(),
   /** The commit this Mac last brought home of its branch on a computer that runs work, written only by the host (`homeCopySchema`). */
@@ -567,6 +575,7 @@ export const CAPTAIN_OWNED_SHAPE_FIELDS = [
   "rigor_ask",
   "delivery_ask",
   "autonomy_ask",
+  "autonomy_direction",
   "runs_on_ask",
   "placement_requirements",
   "internal_step",
@@ -611,6 +620,7 @@ export const HOST_KEPT_SHAPE_FIELDS = [
   "hours_watch",
   "line_places",
   "model_switch",
+  "effort_switch",
   "move_cancel",
   "home_copy",
   "away_copies",
@@ -664,6 +674,7 @@ export const workShapeAskSchema = workShapeSchema
     rigor_ask: true,
     delivery_ask: true,
     autonomy_ask: true,
+    autonomy_direction: true,
     runs_on_ask: true,
     placement_requirements: true,
     internal_step: true,

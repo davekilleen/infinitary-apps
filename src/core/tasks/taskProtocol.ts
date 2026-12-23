@@ -250,8 +250,11 @@ export class TaskProtocol {
     if (this.disposed) return false;
     const seq = this.options.tasks.boardSeq();
     const records = this.presentationRecords();
+    // A cold or rebuilding board reads from scratch. Defer installing the
+    // input watches until the board has a snapshot to keep up to date.
+    const project = () => this.readPresentationRows(records, seq, read);
     return this.options.tasks.readProjection(
-      () => this.readPresentationRows(records, seq, read),
+      () => (this.unbuilt() ? project() : this.options.tasks.presentationReads(project)),
       records,
     );
   }

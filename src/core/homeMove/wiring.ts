@@ -1,7 +1,14 @@
 import { existsSync, readdirSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { deviceLabel, deviceRunsWork, wordedDeviceLabel } from "@shared/devices";
+import {
+  approvesSecretUses,
+  deviceLabel,
+  deviceRunsWork,
+  isControllingComputer,
+  wordedDeviceLabel,
+} from "@shared/devices";
+import { hostOfSignInKey } from "@shared/forgeAccounts";
 import {
   HOME_DIAL_ORDER,
   HOME_MOVE_ADDED_ADDRESS_CHANGE,
@@ -21,6 +28,7 @@ import { catalogEntry } from "@shared/providers";
 import { RUNS_ON_THIS_MAC } from "@shared/repos";
 import { CLEANUP_LOOK_OFFER } from "@shared/runbooks";
 import { STANDBY_SECRETS_HYBRID_CHANGE } from "@shared/standby";
+import { askingView, askingViewLists } from "../askedFromAView";
 import { defaultClaudeConfigDir } from "../claude/claudeQuota";
 import { DeviceOutOfReachError } from "../connection/connection";
 import type { CoreServices } from "../coreServices";
@@ -28,11 +36,13 @@ import { ownComputerName } from "../devices/computerName";
 import { runDnsSd, SYSTEM_DNS_SD } from "../devices/dnsSd";
 import { localNetworkRefused } from "../devices/nearby";
 import type { CoreEventSink } from "../events";
+import { sealedSignInValues } from "../forge/signInValues";
 import type { HostCapabilities } from "../host";
 import { hostEnv } from "../hostEnv";
 import { forgeHostIntegrationIds } from "../integrations/providers/forgeHosts";
 import { type McpRuns, parseRuns } from "../integrations/providers/mcp/runs";
 import { hostPlatform } from "../platform";
+import { MOVE_FROM_A_VIEW } from "../secrets/fromAWindow";
 import { sealedFor } from "../standby/sealedSecrets";
 import { readStandIns } from "../standIns";
 import type { ViewWindows } from "../viewWindows";
@@ -43,7 +53,7 @@ import { type HomeHandOver, type LocalTask, OutgoingHomeMove } from "./outgoing"
 import { pinnedReach, pinnedReachThrough } from "./reach";
 import { HOME_MOVING } from "./record";
 import { moveSecretsHost } from "./secrets";
-import { askSignInsAgain } from "./signInAgain";
+import { askSignInsAgain, forgeAccountId } from "./signInAgain";
 
 /**
  * Stops everything the first mate does but its connection to its devices,
@@ -97,10 +107,17 @@ export function askSignInsAgainAt(
             .view()
             // Unknown or unavailable is not absent: only the host's own refusal asks again.
             .signIns.filter((signIn) => signIn.state !== "needs_reauth")
-            .map((signIn) => signIn.host),
-        forgeInUse: (host) =>
-          services.repos.list().some((repo) => repo.host?.name === host) ||
-          forgeHostIntegrationIds(host).some((id) => services.scheduler.listeners(id) > 0),
+            .map((signIn) => forgeAccountId(signIn.key ?? signIn.host, signIn.user)),
+        // Each account is asked for on its own: a project uses only the one it records, and
+        // one that records none the host's first account, the old home's own host key. An
+        // account the old home named no number for is in use by any project on its host.
+        forgeInUse: ({ key, user }) =>
+          services.repos.list().some((repo) => {
+            const host = repo.host?.name;
+            if (!host || host !== hostOfSignInKey(key)) return false;
+            if (!user) return true;
+            return repo.forgeAccount ? repo.forgeAccount === user : key === host;
+          }) || forgeHostIntegrationIds(key).some((id) => services.scheduler.listeners(id) > 0),
       },
       {
         ask: (id, signIn, from) => cards.addSignInAgainCard(id, signIn, from),
@@ -176,6 +193,8 @@ export function outgoingHomeMove(
   const ownName = () => ownComputerName({ packaged: host.app.packaged, env: process.env });
   const standIns = readStandIns(host.app.packaged, process.env);
   const { homeMoveOfferMs } = standIns;
+  // The sealing key's store is the standby lock's, which this computer's work half reads too.
+  const lock = host.secrets?.standbyLock;
   // Only macOS asks before an app dials the local network, and only its dns-sd says so.
   const dnsSd = standIns.dnsSd || (hostPlatform() === "darwin" ? SYSTEM_DNS_SD : undefined);
   return new OutgoingHomeMove({
@@ -315,15 +334,27 @@ export function outgoingHomeMove(
           seen.set(account.providerId, catalogEntry(account.providerId)?.name ?? account.label);
       return [...seen].map(([id, name]) => ({ id, name: name.slice(0, 64) }));
     },
-    forges: () =>
-      services.forges.view().signIns.map((signIn) => ({ host: signIn.host, name: signIn.name })),
+    forges: () => {
+      const rows = services.forges.view().signIns;
+      // A host with several accounts names each by its login, so each asks on its own line.
+      return rows.map((signIn) => ({
+        host: signIn.key ?? signIn.host,
+        ...(signIn.user ? { user: signIn.user } : {}),
+        name:
+          signIn.login && rows.filter((row) => row.host === signIn.host).length > 1
+            ? `${signIn.name} (${signIn.login})`
+            : signIn.name,
+      }));
+    },
     firstMateProvider: () => services.settings.getFirstmateModel()?.provider ?? null,
     signInsThere: async (deviceId) => {
       const there = await services.deviceSignIns.signInsOf(deviceId);
       if (!there) return null;
       return {
         providers: there.accounts.map((account) => account.providerId),
-        forges: (there.forges?.signIns ?? []).map((signIn) => signIn.host),
+        forges: (there.forges?.signIns ?? []).map((signIn) =>
+          forgeAccountId(signIn.key ?? signIn.host, signIn.user),
+        ),
       };
     },
     sshComputers: () =>
@@ -335,6 +366,9 @@ export function outgoingHomeMove(
       const dir = join(userData, "secrets");
       return existsSync(dir) && readdirSync(dir).length > 0;
     },
+    ...(lock
+      ? { sealSignIns: () => services.forges.sealForLeaving(sealedSignInValues(lock)) }
+      : {}),
     secretsGoTo: (deviceId) => sealedFor(userData, deviceId),
     moveSecrets: moveSecretsHost(
       userData,
@@ -347,6 +381,35 @@ export function outgoingHomeMove(
       (deviceId) =>
         services.workDevices.version(deviceId)?.changes?.includes(STANDBY_SECRETS_HYBRID_CHANGE) ??
         false,
+      () => {
+        const paired = askingView();
+        if (!paired || !viewWindows || !askingViewLists(MOVE_FROM_A_VIEW)) return undefined;
+        const controller = services.computers.list().find((device) => device.id === paired);
+        if (!controller) return undefined;
+        return {
+          paired,
+          active: () =>
+            services.workDevices.viewSupports(paired, MOVE_FROM_A_VIEW) &&
+            services.devices
+              .list()
+              .some(
+                (device) =>
+                  device.id === paired &&
+                  isControllingComputer(device) &&
+                  approvesSecretUses(device),
+              ),
+          ask: async (challenge) =>
+            (
+              await viewWindows.ask(
+                { deviceId: paired, name: deviceLabel(controller) },
+                "inf:devices:confirm-move",
+                [challenge],
+                undefined,
+                { change: MOVE_FROM_A_VIEW },
+              )
+            ).result,
+        };
+      },
     ),
     integrationsSignedIn: () =>
       services.integrations

@@ -17,8 +17,123 @@
   "taskBrowserStoppedIdle": "zatrzymana po 30 minutach nieużywania",
   "taskBrowserStoppedQuit": "zatrzymana przy zamknięciu Infinitary",
   "taskBrowserStoppedTaskClosed": "zatrzymana przy zamknięciu zadania",
+  "taskChecksAllowedToFail": "mogą się nie powieść",
+  "taskChecksAllowedToFailCount": {
+    "plural": "count",
+    "one": "{count} mogą się nie powieść",
+    "few": "{count} mogą się nie powieść",
+    "many": "{count} mogą się nie powieść",
+    "other": "{count} mogą się nie powieść"
+  },
+  "taskChecksCancelled": "anulowane",
+  "taskChecksCancelledCount": {
+    "plural": "count",
+    "one": "{count} anulowane",
+    "few": "{count} anulowane",
+    "many": "{count} anulowane",
+    "other": "{count} anulowane"
+  },
+  "taskChecksDidNotStart": "nie uruchomiła się",
+  "taskChecksDidNotStartCount": {
+    "plural": "count",
+    "one": "{count} nie uruchomiła się",
+    "few": "{count} nie uruchomiła się",
+    "many": "{count} nie uruchomiła się",
+    "other": "{count} nie uruchomiła się"
+  },
+  "taskChecksError": "błąd",
+  "taskChecksErrorCount": {
+    "plural": "count",
+    "one": "{count} błąd",
+    "few": "{count} błąd",
+    "many": "{count} błąd",
+    "other": "{count} błąd"
+  },
+  "taskChecksFailed": "niezaliczone",
+  "taskChecksFailedCount": {
+    "plural": "count",
+    "one": "{count} niezaliczone",
+    "few": "{count} niezaliczone",
+    "many": "{count} niezaliczone",
+    "other": "{count} niezaliczone"
+  },
+  "taskChecksIncomplete": "odczyt niepełny",
+  "taskChecksNeedsDecision": "wymaga decyzji",
+  "taskChecksNeedsDecisionCount": {
+    "plural": "count",
+    "one": "{count} wymaga decyzji",
+    "few": "{count} wymaga decyzji",
+    "many": "{count} wymaga decyzji",
+    "other": "{count} wymaga decyzji"
+  },
+  "taskChecksNeutral": "neutralne",
+  "taskChecksNeutralCount": {
+    "plural": "count",
+    "one": "{count} neutralne",
+    "few": "{count} neutralne",
+    "many": "{count} neutralne",
+    "other": "{count} neutralne"
+  },
+  "taskChecksNone": "bez kontroli",
+  "taskChecksNoneReported": "nic nie zgłoszono",
+  "taskChecksOutOfDate": "nieaktualna",
+  "taskChecksOutOfDateCount": {
+    "plural": "count",
+    "one": "{count} nieaktualna",
+    "few": "{count} nieaktualna",
+    "many": "{count} nieaktualna",
+    "other": "{count} nieaktualna"
+  },
+  "taskChecksPassed": "zaliczone",
+  "taskChecksPassedCount": {
+    "plural": "count",
+    "one": "{count} zaliczone",
+    "few": "{count} zaliczone",
+    "many": "{count} zaliczone",
+    "other": "{count} zaliczone"
+  },
   "taskChecksRequiredNotReported": "wymagane, niezgłoszone",
+  "taskChecksRequiredNotReportedCount": {
+    "plural": "count",
+    "one": "{count} wymagane, niezgłoszone",
+    "few": "{count} wymagane, niezgłoszone",
+    "many": "{count} wymagane, niezgłoszone",
+    "other": "{count} wymagane, niezgłoszone"
+  },
+  "taskChecksRunning": "trwają",
+  "taskChecksRunningCount": {
+    "plural": "count",
+    "one": "{count} trwają",
+    "few": "{count} trwają",
+    "many": "{count} trwają",
+    "other": "{count} trwają"
+  },
+  "taskChecksSkipped": "pominięte",
+  "taskChecksSkippedCount": {
+    "plural": "count",
+    "one": "{count} pominięte",
+    "few": "{count} pominięte",
+    "many": "{count} pominięte",
+    "other": "{count} pominięte"
+  },
+  "taskChecksTimedOut": "przekroczyła limit czasu",
+  "taskChecksTimedOutCount": {
+    "plural": "count",
+    "one": "{count} przekroczyła limit czasu",
+    "few": "{count} przekroczyła limit czasu",
+    "many": "{count} przekroczyła limit czasu",
+    "other": "{count} przekroczyła limit czasu"
+  },
+  "taskChecksUnreadable": "nie można odczytać wszystkich kontroli: {problem}",
   "taskChecksWaitingForBatch": "czekają na swój pakiet",
+  "taskChecksWaitingToStart": "czekają na uruchomienie",
+  "taskChecksWaitingToStartCount": {
+    "plural": "count",
+    "one": "{count} czekają na uruchomienie",
+    "few": "{count} czekają na uruchomienie",
+    "many": "{count} czekają na uruchomienie",
+    "other": "{count} czekają na uruchomienie"
+  },
   "taskFilesListen": "Posłuchaj",
   "taskFilesNone": "Żadna karta tego zadania nie zawiera jeszcze pliku, obrazu, nagrania ani klipu dźwiękowego.",
   "taskFilesOpenPicture": "Otwórz obraz: {alt}",
@@ -90,7 +205,9 @@
   "taskPostureReview": "Czeka na recenzję: {who}",
   "taskPostureReviewUnnamed": "Czeka na wymaganą recenzję",
   "taskPostureWaitingFor": "Czeka na: {who}",
+  "taskQueueWaitCouldNotStartAlso": "Nie udało się uruchomić. {reason} Ponadto: {wait}",
   "taskQueueWaitCouldNotStartRetries": "Nie udało się uruchomić. {reason} Uruchomi się ponownie sama, gdy subskrypcja tam będzie miała zapas.",
+  "taskQueueWaitCouldNotStartRetriesAlso": "Nie udało się uruchomić. {reason} Uruchomi się ponownie sama, gdy subskrypcja tam będzie miała zapas. Ponadto: {wait}",
   "taskQueueWaitEvent": "Czeka na: {event}",
   "taskQueueWaitFilingUnread": "Twój pierwszy oficer jeszcze się mu nie przyjrzał",
   "taskQueueWaitFilingYours": "Czeka, aż klikniesz „Uruchom”",

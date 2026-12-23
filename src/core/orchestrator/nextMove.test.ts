@@ -707,6 +707,83 @@ describe("the next-move check (INF-3846 piece 2)", () => {
     expect(h.told(part.id)).toHaveLength(1);
   });
 
+  /**
+   * INF-16076, part failed-start-nets: two parts of an approved plan had
+   * their start go and failed to start while the work they waited on was
+   * only approved, so they went back on request under a plan that had
+   * closed, and nothing read them again after that work merged.
+   */
+  describe("a part of a closed plan", () => {
+    function closedPlan(h: ReturnType<typeof harness>) {
+      const plan = seedTask(h.tasks, {
+        id: "plan",
+        title: "Plan the start fixes",
+        status: "idle",
+        shape: { kind: "research", deliverable: "answer" },
+        createdAt: h.start,
+      });
+      h.tasks.close(plan.id, { status: "done", reason: "answered", actor: "host" });
+      return plan;
+    }
+
+    it("reads a part whose start failed as begun, holds it while its wait runs, and tells the first mate once that wait closes", async () => {
+      const h = harness();
+      const plan = closedPlan(h);
+      seedTask(h.tasks, {
+        id: "base",
+        title: "Pin a start to its approved base",
+        status: "running",
+        createdAt: h.start,
+      });
+      const part = seedTask(h.tasks, {
+        id: "part",
+        title: "Show a failed start in the waiting line",
+        parentId: plan.id,
+        status: "queued",
+        startPolicy: "when-ready",
+        createdAt: h.start,
+      });
+      h.tasks.graph.link("base", part.id, "blocks", "firstmate");
+      h.tasks.starts.recordGo(part.id, "as-is", { text: "Started as it was." }, true);
+      h.tasks.starts.claimForDispatch(part.id);
+      h.tasks.starts.returnStart(part.id, {
+        kind: "failed",
+        reason:
+          "Could not start: it starts on another task's approved version, whose working copy is on another computer.",
+      });
+      expect(h.tasks.get(part.id)?.startPolicy).toBe("on-request");
+      for (const later of [10, 60]) await h.at(minutes(later));
+      expect(h.told(part.id)).toEqual([]);
+      h.tasks.close("base", { status: "done", reason: "merged", actor: "host" });
+      await h.at(minutes(60) + STALL_WAKE_MS - minutes(1));
+      expect(h.told(part.id)).toEqual([]);
+      await h.at(minutes(60) + STALL_WAKE_MS);
+      expect(h.told(part.id)).toHaveLength(1);
+      expect(h.told(part.id)[0]).toContain("(it started before)");
+      expect(h.told(part.id)[0]).toContain("has waited on request for 10m");
+      await h.at(minutes(61) + STALL_WAKE_MS);
+      expect(h.card(part.id)?.title).toBe(
+        nextMoveCardTitle("Show a failed start in the waiting line"),
+      );
+    });
+
+    it("leaves alone a part filed for later under it that never had a start go", async () => {
+      const h = harness();
+      const plan = closedPlan(h);
+      const idea = seedTask(h.tasks, {
+        id: "idea",
+        title: "Later: a row for failed starts",
+        parentId: plan.id,
+        status: "queued",
+        startPolicy: "on-request",
+        createdAt: h.start,
+      });
+      for (const later of [10, 60, 600]) await h.at(minutes(later));
+      expect(h.told(idea.id)).toEqual([]);
+      expect(h.card(idea.id)).toBeUndefined();
+    });
+  });
+
   it("leaves ideas filed for later alone: on-request work under a task that delivers an answer, or on its own", async () => {
     const h = harness();
     const plan = seedTask(h.tasks, {

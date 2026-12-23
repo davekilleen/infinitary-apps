@@ -320,10 +320,24 @@ class PhoneSceneRoster(
             }
             val a = on(planes[lower]); val b = if (between == 0.0) a else on(planes[upper])
             val point = Pt(a[0] + (b[0] - a[0]) * between, a[1] + (b[1] - a[1]) * between); val depth = a[2] + (b[2] - a[2]) * between
-            if (orbit.galaxy <= 0) return Projected(point, depth)
+            if (orbit.galaxy <= 0) return web(Projected(point, depth), orbit, flatten, radialScale)
             val g = PhoneLargeFleet.scene(orbit.plane, orbit.along, orbit.spiral, flatten); val k = orbit.galaxy
             val reach = orbit.reach * radialScale; val galaxyDepth = 0.5 + (g.depth - 0.5) * radialScale
-            return Projected(Pt(point.x + (g.x * reach - point.x) * k, point.y + (g.y * reach - point.y) * k), depth + (galaxyDepth - depth) * k)
+            return web(
+                Projected(Pt(point.x + (g.x * reach - point.x) * k, point.y + (g.y * reach - point.y) * k), depth + (galaxyDepth - depth) * k),
+                orbit, flatten, radialScale,
+            )
+        }
+
+        /** `today`, the galaxy's (or the orbits') place, blended toward its light in the crew web as far as it has come (PhoneCrewWeb). */
+        private fun web(today: Projected, orbit: SceneOrbit, flatten: Double, radialScale: Double): Projected {
+            val place = orbit.webPlace
+            if (orbit.web <= 0 || place == null) return today
+            val p = PhoneCrewWeb.project(
+                PhoneCrewWeb.Place(place.x * radialScale, place.y * radialScale, place.h * radialScale), orbit.webTurn, flatten,
+            )
+            val (point, depth) = PhoneCrewWeb.blend(today.point, today.depth, Pt(p.x * orbit.reach, p.y * orbit.reach), 0.5 + p.z / 512, orbit.web)
+            return Projected(point, depth)
         }
 
         fun working(task: SceneTask): Boolean {

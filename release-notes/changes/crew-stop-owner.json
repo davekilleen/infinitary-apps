@@ -1,0 +1,15 @@
+{
+  "entries": [
+    {
+      "id": "crew-stop-owner",
+      "kind": "improvement",
+      "area": "tasks",
+      "title": "A crewmate's pause says who it waits on, so your first mate settles it",
+      "body": "When a crewmate pauses its task, it now says who ends the wait: another task, your first mate, someone outside, or you. A pause waiting on another task is linked to it, so it brings you no card while that task runs. Your first mate is told only the moves that work for the task, such as linking it to the task it waits on, and asks you only when the wait is yours.",
+      "noPicture": "This changes what your first mate and crewmates are told and which cards reach you; no view changes.",
+      "noDocsSite": "The docs site does not describe a crewmate's pause or the standing-still card, so no page needs to change.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

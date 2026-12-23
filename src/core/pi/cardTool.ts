@@ -440,10 +440,22 @@ export type OnReplyAlone = (
 export const FIRSTMATE_SIGN_OFF_BODY_REFUSAL =
   "Card refused: signs_off and settles go on a reply alone. Leave body out, keep id, reply and answers_message. Nothing was shown.";
 
-/** The refusal of a first mate emit_card that gives no body and is no reply alone. */
+/**
+ * The refusal of a first mate emit_card that gives no body and is no reply alone. Its title is
+ * optional too, so the refusal names both, and a call that follows it is shown.
+ */
 // i18n-exempt: a refusal served only to the first mate's model
 export const REPLY_ALONE_REFUSAL =
-  "Card refused: give body. Leave it out only to write reply alone, with id naming the card whose thread it writes on. Nothing was shown.";
+  "Card refused: give title and body. Leave them out only to write reply alone, with id naming the card whose thread it writes on. Nothing was shown.";
+
+/**
+ * The refusal of a card with no title. Only the first mate's schema leaves title optional, for
+ * its reply alone (INF-15553: a first mate on commands opened every sign-off with a reply alone
+ * and no --title, which the command refused before it ran); every crewmate's requires it.
+ */
+// i18n-exempt: a refusal served only to the first mate's model
+export const FIRSTMATE_TITLE_REFUSAL =
+  "Card refused: give title beside body. Only a reply alone, with body left out, goes without one. Nothing was shown.";
 
 /**
  * What a schema refusal of answers_message adds: the field takes a thread
@@ -718,6 +730,7 @@ const firstmateCardParams = {
   // (`FIRSTMATE_CARD_ADDENDUM`), so id and task_id are served bare to it, and
   // body says only what leaving it out does: a reply alone (INF-6128).
   body: Type.Optional(Type.String({ description: CARD_PARAMS.firstmateBody })),
+  title: Type.Optional(Type.String({ description: CARD_PARAMS.firstmateTitle })),
   // Top-level, so a Claude first mate reads it whole (INF-6317 part 1).
   signs_off: Type.Optional(Type.Boolean({ description: CARD_PARAMS.firstmateSignsOff })),
   settles: Type.Optional(Type.String({ description: CARD_PARAMS.firstmateSettles })),
@@ -746,7 +759,9 @@ const firstmateCardParams = {
 
 export type EmitCardRole = "crewmate" | "firstmate";
 
-type EmitCardParams = Omit<Static<typeof crewmateCardParams>, "actions" | "risk"> & {
+type EmitCardParams = Omit<Static<typeof crewmateCardParams>, "actions" | "risk" | "title"> & {
+  /** Required by every crewmate's schema; the first mate's leaves it out of a reply alone. */
+  title?: string;
   actions?: Static<typeof crewmateBrowserCardParams>["actions"];
   signs_off?: boolean;
   settles?: string;
@@ -1169,6 +1184,11 @@ function savedStoryCopies(params: EmitCardParams): {
   }
 }
 
+function cardTitle(params: EmitCardParams): string {
+  if (params.title === undefined) throw new Error(FIRSTMATE_TITLE_REFUSAL);
+  return params.title;
+}
+
 /**
  * One emit_card call, whichever role and runtime made it: the size bound,
  * the stable id, the pictures, then the host, which reads the card as
@@ -1210,7 +1230,7 @@ async function emitCard(
     const copies = savedStoryCopies(params);
     const id = parseStableCardId(params.id);
     const shown = await options.onCard({
-      title: params.title,
+      title: cardTitle(params),
       body: "",
       presentationRevision: params.presentation,
       actions: actions.map(emittedAction),
@@ -1264,6 +1284,7 @@ async function emitCard(
     });
     return typeof written === "string" ? written : cardMutationText(written);
   }
+  const title = cardTitle(params);
   if ((params.body !== undefined) === (params.body_file !== undefined)) {
     // INF-961: a merge card given neither may have meant its saved story.
     const story =
@@ -1337,7 +1358,7 @@ async function emitCard(
   if (planParts && !Array.isArray(planParts))
     throw new CardRefusedError(`Card refused: ${planParts.refused}`, "shape", planParts.refused);
   const card: DeclaredCard = {
-    title: params.title,
+    title,
     body,
     ...(pictures.length ? { pictures } : {}),
     ...(files.length ? { files } : {}),
@@ -1416,11 +1437,11 @@ async function emitCard(
   const shown = await options.onCard(card);
   // A write on someone else's card answers what the host saved, typed.
   if (typeof shown === "object" && "line" in shown)
-    return `Card shown: ${params.title} (${shown.shown}). ${shown.line}`;
+    return `Card shown: ${title} (${shown.shown}). ${shown.line}`;
   if (typeof shown === "object") return cardMutationText(shown);
   return typeof shown === "string" && shown
-    ? `Card shown: ${params.title} (${shown})`
-    : `Card shown: ${params.title}`;
+    ? `Card shown: ${title} (${shown})`
+    : `Card shown: ${title}`;
 }
 
 function relatedOf(refs: string[] | undefined): string[] {
@@ -1431,7 +1452,7 @@ function crewmateEmitCard(
   delegate: CrewmateToolDelegate,
   onCard: NonNullable<CrewmateToolDelegate["onCard"]>,
   browserButton: boolean,
-): (params: EmitCardParams, signal?: AbortSignal) => Promise<ToolOutput> {
+): (params: EmitCardParams & { title: string }, signal?: AbortSignal) => Promise<ToolOutput> {
   const pictures = cardPictureRoot(delegate);
   const files = cardFileRoot(delegate);
   return async (params, signal) => {

@@ -31,7 +31,10 @@ import {
  * computer where the run is identical": Always allow on a run inside a task's
  * working copy on a computer that runs work follows the project, so a later
  * task of the same project there runs the unchanged script with no card, and
- * the card's Always allow line says that reach.
+ * the card's Always allow line says that reach. Since INF-15946's plan, part
+ * 1, Always allow sets the secret to Always allowed, which reaches any program
+ * on any of the person's computers, so the later task still runs with no card
+ * and its use is marked as allowed by that setting.
  *
  * The home and the Mac mini are `homeAndComputer`'s: the built app over
  * disposable Secrets custody and a confirmation stand-in, and the helper as
@@ -113,9 +116,9 @@ test("Always allow on a computer that runs work lets a later task of the project
   // The computer's own setup card may be shown first; the approval waits beside it.
   await expect.poll(() => secretsView(app).then((v) => v.uses.length), { timeout: 90_000 }).toBe(1);
   await showCard(page, title);
-  // Its Always allow line says the decision reaches this project on every computer.
+  // Its Always allow line says the setting reaches any program on any of the person's computers.
   await expect(cardBody(card, title).locator("body")).toContainText(
-    SECRET_APPROVAL_CARD_WORDS.alwaysProject,
+    SECRET_APPROVAL_CARD_WORDS.always,
   );
   const always = card.getByRole("button", { name: SECRETS_WORDS.always, exact: true });
   await expect(always).toBeVisible();
@@ -125,13 +128,14 @@ test("Always allow on a computer that runs work lets a later task of the project
   }
   await pressKey(always, "Enter");
   await expect.poll(() => outcome(userDataDir, MONDAY), { timeout: 90_000 }).toBe(DEPLOYED);
-  await expect.poll(() => secretsView(app).then((v) => v.rules.length)).toBe(1);
+  await expect.poll(() => secretsView(app).then((v) => v.alwaysAllowed)).toEqual([ENTRY.ref]);
+  expect((await secretsView(app)).rules).toEqual([]);
   expect(lines()).toEqual(["--staging"]);
 
   // e2e-typed-words: the captain asks for Tuesday's deploy, another task of the project there
   await spawn(TUESDAY, TUESDAY_GOAL, "Deploy Tuesday's fixes from website.");
   await expect.poll(() => outcome(userDataDir, TUESDAY), { timeout: 90_000 }).toBe(DEPLOYED);
-  // Its own copy's unchanged script ran under the saved decision: no second card or confirmation.
+  // Its own copy's unchanged script ran under the setting: no second card or confirmation.
   expect(lines()).toEqual(["--staging", "--staging"]);
   await expect(shownCard(page, title)).toHaveCount(0);
   expect(
@@ -139,4 +143,5 @@ test("Always allow on a computer that runs work lets a later task of the project
   ).toBe(1);
   const history = (await secretsView(app)).history;
   expect(history.map((item) => item.state)).toEqual(["completed", "completed"]);
+  expect(history.at(-1)?.bySetting).toBe(true);
 });

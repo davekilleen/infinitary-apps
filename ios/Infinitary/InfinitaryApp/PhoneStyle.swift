@@ -222,9 +222,12 @@ struct PhoneChoiceStyle: ButtonStyle {
     let kind: Kind
     /// INF-1524: on a past card, the choice that was made keeps full contrast with an accent edge, as on the Mac.
     var chosen = false
+    /// The button a call's voice got ready: a ring just outside the button, as the Mac's window draws it, so it shows
+    /// on the accent-filled default too, which an edge of the same accent would vanish into.
+    var armed = false
     @Environment(\.isEnabled) private var enabled
 
-    init(_ kind: Kind, chosen: Bool = false) { self.kind = kind; self.chosen = chosen }
+    init(_ kind: Kind, chosen: Bool = false, armed: Bool = false) { self.kind = kind; self.chosen = chosen; self.armed = armed }
     init(primary: Bool, danger: Bool = false) { kind = primary ? .primary : danger ? .danger : .secondary }
 
     func makeBody(configuration: Configuration) -> some View {
@@ -239,7 +242,13 @@ struct PhoneChoiceStyle: ButtonStyle {
                 if chosen { shape.strokeBorder(PhoneTheme.accent, lineWidth: 1.5) }
                 else if kind != .primary { shape.strokeBorder(kind == .danger ? PhoneTheme.danger : PhoneTheme.line) }
             }
-            .opacity(chosen ? 1 : !enabled ? 0.5 : configuration.isPressed ? 0.7 : 1)
+            .overlay {
+                if armed {
+                    RoundedRectangle(cornerRadius: PhoneTheme.controlRadius + 3, style: .continuous)
+                        .strokeBorder(PhoneTheme.accent, lineWidth: 2).padding(-3)
+                }
+            }
+            .opacity(chosen || armed ? 1 : !enabled ? 0.5 : configuration.isPressed ? 0.7 : 1)
             .padding(.vertical, (44 - PhoneChoiceRow.drawnHeight) / 2)
             .contentShape(Rectangle())
     }

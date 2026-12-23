@@ -56,19 +56,31 @@ describe("the quiet look (docs/report-sort.md)", () => {
   }
 
   /**
-   * An action review's ledger row as the decision service records it, under
-   * the crewmate's task id: Haiku 5.5's steady review on a subscription, its
-   * instruction read back and the rest written for five minutes (issue #2123's
-   * live measurement).
+   * A decision question's ledger row as the decision service records it,
+   * under the crewmate's task id and naming the question, at the size issue
+   * #2123's live measurement found for Haiku 5.5's steady review on a
+   * subscription: its instruction read back and the rest written, for the
+   * lifetime given.
    */
-  function reviewRow(db: AppDatabase, taskId: string): void {
+  function questionRow(
+    db: AppDatabase,
+    taskId: string,
+    question: string,
+    cacheLifetime: "1h" | "5m",
+  ): void {
     new UsageStore(db).record({
       taskId,
       accountId: "acct_claude",
       model: { provider: CLAUDE_PROVIDER_ID, id: "claude-haiku-5-5" },
-      usage: { input: 3, output: 6, cacheRead: 735, cacheWrite: 5_018, cacheLifetime: "5m" },
+      usage: { input: 3, output: 6, cacheRead: 735, cacheWrite: 5_018, cacheLifetime },
+      question,
       at: hostClock(),
     });
+  }
+
+  /** An action review's row: the reviewer writes the five-minute lifetime. */
+  function reviewRow(db: AppDatabase, taskId: string): void {
+    questionRow(db, taskId, "action-review", "5m");
   }
 
   /**
@@ -186,13 +198,29 @@ describe("the quiet look (docs/report-sort.md)", () => {
   // the reviewer's own conversation and never the crewmate's.
   it("still goes when the action reviewer wrote a five-minute row in the crewmate's turn", async () => {
     const h = await waiting(undefined, true);
+    // The review's row names its question, so the look reads only the crewmate's two requests.
     expect(
       new UsageStore(h.db).cacheReadings(h.taskId, 5).map((reading) => reading.cacheLifetime),
-    ).toEqual(["1h", "5m", "1h"]);
+    ).toEqual(["1h", "1h"]);
     await h.tick(minutes(49));
     expect(h.looks()).toHaveLength(0);
     await h.tick(minutes(54));
     expect(h.looks()).toHaveLength(1);
+  });
+
+  // INF-15774's side finding (b): a decision question asked about the task
+  // while its crewmate waits, such as Check existing tasks reading its tags,
+  // lands in the ledger after the crewmate's last request, and a question
+  // that keeps the client's one-hour lifetime looked like that request.
+  it("still goes when a decision question about the task lands after the crewmate's last request", async () => {
+    const h = await waiting();
+    clock.now = h.start + minutes(10);
+    questionRow(h.db, h.taskId, "task-tags", "1h");
+    await h.tick(minutes(49));
+    expect(h.looks()).toHaveLength(0);
+    await h.tick(minutes(54));
+    expect(h.looks()).toHaveLength(1);
+    expect(h.looks()[0]).toContain(`You still wait for your check-back: "${WAITING_FOR}"`);
   });
 
   it("becomes an ordinary turn when the crewmate reports in it", async () => {

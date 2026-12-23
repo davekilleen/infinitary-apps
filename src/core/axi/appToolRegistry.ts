@@ -1,4 +1,4 @@
-import { ownTaskCommand } from "./names";
+import { ownTaskCommand } from "./names.ts";
 
 /**
  * The task commands that carry the crew's app tools: six bridge 22 crewmate

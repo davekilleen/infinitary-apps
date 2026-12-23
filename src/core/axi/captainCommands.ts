@@ -190,6 +190,8 @@ type CardRow = {
   replies?: number;
   offerId?: string;
   lifecycleId?: string;
+  /** Put aside, or saved to arrive aside while it waits off the stack. */
+  minimized?: boolean;
 };
 
 /**
@@ -368,7 +370,7 @@ function one(args: AxiArguments, what: string, usage: string): string {
 }
 
 const CARD_USAGE =
-  "card [list [--place on_stack|inside|aside|waiting|ended] | show <id> | thread <id> | act <id> <action> [--version <v>] [--answer name=value]... | reply <id> <words> [--answer name=value]... | close <id>] [--limit <n>] [--fields a,b] [--full] [--json]";
+  "card [list [--place on_stack|inside|aside|waiting|ended] | show <id> | thread <id> | act <id> <action> [--version <v>] [--answer name=value]... | reply <id> <words> [--answer name=value]... | close <id> | aside <id> | forward <id> | forward --all] [--limit <n>] [--fields a,b] [--full] [--json]";
 
 function answersOf(args: AxiArguments, open: CardRow): CardAnswer[] {
   const raw = args.flags["--answer"];
@@ -430,9 +432,18 @@ function effectWords(effect: { target?: string } | undefined): Record<string, un
 }
 
 async function card(args: AxiArguments, connection: CaptainConnection): Promise<string> {
-  const verb = verbOf(args, ["list", "show", "thread", "act", "reply", "close"], "card");
+  const verb = verbOf(
+    args,
+    ["list", "show", "thread", "act", "reply", "close", "aside", "forward"],
+    "card",
+  );
   const cards = await read<CardRow[]>(connection, "card", "inf:cards:list");
   const keys = keysOf(await boardOf(connection, "card"));
+  if (args.flags["--all"] === true && verb !== "forward")
+    // i18n-exempt: the command answers in English, as its usage line does
+    invalid("--all goes with card forward only", [`Usage: ${C} ${CARD_USAGE}`]);
+  if (verb === "aside" || verb === "forward")
+    return cardMove(verb, args, connection, (taskId) => keys.get(taskId) ?? taskId);
   if (verb === "act" || verb === "reply" || verb === "close")
     return cardChange(verb, args, connection, cards);
   if (verb === "thread") {
@@ -679,6 +690,91 @@ async function task(args: AxiArguments, connection: CaptainConnection): Promise<
       `${C} task crewmate ${detail.key}`,
       ...(goal.chars || outcome.chars ? [`${C} task show ${detail.key} --full`] : []),
     ],
+  );
+}
+
+/**
+ * Put a card aside or bring it forward (docs/card-threads.md, "Moving a
+ * card"), through the requests the window's minus and its show send, so
+ * the command moves a card exactly as the captain's own press does, then
+ * reads where it stands. A row moves the automation card that draws it.
+ */
+async function cardMove(
+  verb: "aside" | "forward",
+  args: AxiArguments,
+  connection: CaptainConnection,
+  key: (taskId: string) => string,
+): Promise<string> {
+  const placesNow = async () =>
+    new Map(
+      (await read<CardPlaces>(connection, "card", "inf:cards:places")).places.map((entry) => [
+        entry.id,
+        entry.place,
+      ]),
+    );
+  const before = await placesNow();
+  if (args.flags["--all"] === true) {
+    // i18n-exempt: the command answers in English, as its usage line does
+    if (args.positional.length > 1) invalid("card forward --all takes no card id");
+    const aside = [...before].flatMap(([id, place]) => (place.place === "aside" ? [id] : []));
+    for (const id of aside) await read(connection, "card", "inf:cards:minimize", [id, false]);
+    const after = await placesNow();
+    const rows = aside.map((id) => {
+      const place = after.get(id);
+      // i18n-exempt: the command answers in English, as its usage line does
+      return { id, place: place ? cardPlaceLabel(place) : "closed" };
+    });
+    // i18n-exempt: the command answers in English, as its usage line does
+    return printed(args, listed("brought", rows, ["id", "place"], args, "0 cards put aside"), [
+      `${C} card list`,
+    ]);
+  }
+  // i18n-exempt: the command answers in English, as its usage line does
+  const id = one(args, "card id", CARD_USAGE);
+  const was = before.get(id);
+  // i18n-exempt: the command answers in English, as its usage line does
+  if (!was) throw new AxiError(`No open card ${id}`, "REFUSED", [`${C} card list`]);
+  const own = (place: CardPlace) => (place.place === "inside" ? place.holderPlace : place);
+  const holder = was.place === "inside" ? was.holder : id;
+  if (verb === "aside" && own(was).place === "aside")
+    return printed(args, { card: id, aside: "already", place: cardPlaceWords(was, key) }, [
+      // i18n-exempt: the command answers in English, as its usage line does
+      `${C} card forward ${id}`,
+    ]);
+  await read(
+    connection,
+    "card",
+    verb === "aside" ? "inf:cards:minimize" : "inf:cards:show",
+    verb === "aside" ? [id, true] : [id],
+  );
+  const now = (await placesNow()).get(id) ?? was;
+  // A card waiting off the stack, or ended, stays where it is. One waiting
+  // for its author's answer arrives on the stack, since that answer clears a
+  // put aside (docs/card-threads.md, "Moving a card"); one waiting for a
+  // merge or a close-out arrives as the move saved it, read from the stack
+  // the window draws.
+  const waits = own(now);
+  const stays = waits.place === "waiting" || now.place === "ended";
+  const arrives =
+    waits.place !== "waiting"
+      ? undefined
+      : waits.wait.for === "answer" ||
+          !(await read<CardRow[]>(connection, "card", "inf:cards:list")).find(
+            (row) => row.id === holder,
+          )?.minimized
+        ? "on_stack"
+        : "aside";
+  return printed(
+    args,
+    {
+      card: id,
+      // i18n-exempt: the command answers in English, as its usage line does
+      moved: stays ? "nothing" : holder,
+      place: cardPlaceWords(now, key),
+      ...(arrives ? { arrives } : {}),
+    },
+    // i18n-exempt: the command answers in English, as its usage line does
+    [verb === "aside" ? `${C} card forward ${id}` : `${C} card list`],
   );
 }
 
@@ -1450,13 +1546,14 @@ function commands(cwd: string): Record<string, AxiCommand<CaptainConnection>> {
     card: {
       usage: CARD_USAGE,
       description:
-        "Your open cards, and ended ones your stack still shows: list them with where each is (on your stack, inside an automation card, put aside, waiting or ended; --place picks one), show one as plain words with its place, buttons and questions, or read its thread; press a button with act, naming the version card show printed with --version and answering its questions with --answer name=value (repeat it to tick several boxes, and give name= to leave a checkbox question unticked), reply in its thread, or close it. A change is recorded as yours from this command.",
+        "Your open cards, and ended ones your stack still shows: list them with where each is (on your stack, inside an automation card, put aside, waiting or ended; --place picks one), show one as plain words with its place, buttons and questions, or read its thread; press a button with act, naming the version card show printed with --version and answering its questions with --answer name=value (repeat it to tick several boxes, and give name= to leave a checkbox question unticked), reply in its thread, or close it; put it aside, or bring it forward to the front of your stack (--all brings every put-aside card back). A move on a row moves its automation card. A change is recorded as yours from this command.",
       flags: {
         ...LIST_FLAGS,
         ...SHOW_FLAGS,
         "--answer": "values",
         "--version": "value",
         "--place": "value",
+        "--all": "switch",
       },
       run: card,
     },

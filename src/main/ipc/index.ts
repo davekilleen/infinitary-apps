@@ -277,6 +277,11 @@ export function registerIpc(options: IpcOptions): void {
   handleInvoke("inf:composer:take-kept", rendererSource, (event) =>
     cardOverlay.panelOf(event.sender) ? null : cardOverlay.drafts.takeKept(),
   );
+  // A window's words go back to be kept (`DraftRelay.keep`); the overlay's own page hands back instead.
+  handleInvoke("inf:composer:keep", rendererSource, (event, draft) => {
+    if (!cardOverlay.panelOf(event.sender)) cardOverlay.drafts.keep(draft);
+    return { ok: true as const };
+  });
   // Taken only from the window the overlay asked (`DraftRelay.lent`).
   handleInvoke("inf:composer:lent", rendererSource, (event, lent) => {
     cardOverlay.drafts.lent(event.sender, lent);

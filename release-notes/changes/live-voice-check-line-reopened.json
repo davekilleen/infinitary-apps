@@ -1,0 +1,16 @@
+{
+  "entries": [
+    {
+      "id": "live-voice-check-line-reopened",
+      "kind": "fix",
+      "area": "firstmate",
+      "title": "Live voice keeps saying which model failed its test call after Settings opens again",
+      "body": "When a model you picked for calls failed its test call, the line under Live voice saying why disappeared once you closed Settings. It now stays, naming the model you tried, until your next pick.",
+      "noPicture": "The line looks as it does in the picture for Settings saying a Gemini live model cannot hold a call; this fix changes only how long it stays.",
+      "noDocsSite": "The first mate page says a pick is kept only if its test call works and does not describe this line.",
+      "provenance": {
+        "origin": "change"
+      }
+    }
+  ]
+}

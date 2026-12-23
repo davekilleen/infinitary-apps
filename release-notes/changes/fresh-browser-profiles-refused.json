@@ -1,0 +1,16 @@
+{
+  "entries": [
+    {
+      "id": "fresh-browser-profiles-refused",
+      "kind": "fix",
+      "area": "crewmates",
+      "title": "Crewmates can no longer copy an open browser's sign-ins from your other computers",
+      "body": "Where your organization turns off the built-in browser, each crewmate's browser opens in your installed browser with a profile of its own. While one was open, a crewmate on another of your computers could copy the sites you signed in to there. Crewmates are now refused these files, as they are refused your other sign-ins.",
+      "noPicture": "No screen changes: a crewmate is refused these files when it asks to copy them.",
+      "provenance": {
+        "origin": "change"
+      }
+    }
+  ],
+  "exclusions": []
+}

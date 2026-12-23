@@ -1,7 +1,9 @@
 import type { Card, PastCard } from "@shared/cards";
 import { HERE } from "@shared/deviceNames";
 import type { FeedLine } from "@shared/feed";
-import { englishOf, wordedLine } from "@shared/i18n/said";
+import { inLanguage } from "@shared/i18n/current";
+import { englishOf, said, wordedLine } from "@shared/i18n/said";
+import { wordedActivity } from "@shared/i18n/wordedActivity";
 import type { CoreInvokeChannel } from "@shared/ipc";
 import type { TaskDetail } from "@shared/tasks";
 import type { TimelineReading } from "@shared/timeline";
@@ -115,5 +117,64 @@ describe("the first mate's own record, cards and places on a computer that contr
     expect(named).toMatchObject({ text: movedThere, saidHere: true });
     // Worded again in the window's language from its fact, it still names that computer.
     expect(named && wordedLine(named)).toBe(movedThere);
+  });
+});
+
+// INF-15249: a card line's summary carries the fact a window words it from. Where naming the first
+// mate's computer changed the summary, the fact would word this computer again, so the named
+// English stands without it; a summary naming no computer keeps its fact.
+describe("a card line the first mate's computer recorded, on a computer that controls it", () => {
+  const offer = (title: string): TimelineReading => {
+    const summarySaid = said("timelineCardOffer", { title });
+    return {
+      entry: {
+        schemaVersion: 1,
+        id: `offer:${title}`,
+        taskId: "harbour",
+        at: 1000,
+        actor: { kind: "host" },
+        summary: englishOf(summarySaid),
+        content: {
+          kind: "card-offer",
+          version: 1,
+          ref: {
+            source: "card-observation",
+            cardId: "pause",
+            lifecycleId: "pause:1",
+            observationId: `offer:${title}`,
+            offerId: `offer:${title}`,
+            interactionId: null,
+            messageId: null,
+          },
+        },
+        links: [],
+        quiet: false,
+        aliases: [],
+      },
+      summarySaid,
+      actorLabel: "Recorded by the app",
+      text: title,
+    };
+  };
+
+  it("names that computer in its summary in place of the fact, and keeps a fact naming none", () => {
+    const pause = offer(`Your first mate cannot run on ${HERE.this} right now`);
+    const soundings = offer("Chart the soundings?");
+    const record = namedHere(
+      "inf:tasks:detail",
+      { activityLog: [], timeline: [pause, soundings], problem: null },
+      () => "MacBook Pro",
+    ) as TaskDetail;
+    expect(record.timeline?.[0]).not.toHaveProperty("summarySaid");
+    expect(record.timeline?.[0]?.entry.summary).toBe(
+      'Card "Your first mate cannot run on MacBook Pro right now"',
+    );
+    expect(record.timeline?.[1]).toEqual(soundings);
+    // A French window draws the named line as named, and words the other.
+    const french = inLanguage("fr", () => wordedActivity(record));
+    expect(french.timeline?.map((reading) => [reading.entry.summary, reading.actorLabel])).toEqual([
+      ['Card "Your first mate cannot run on MacBook Pro right now"', "Enregistré par l’app"],
+      ["Carte «\u00a0Chart the soundings?\u00a0»", "Enregistré par l’app"],
+    ]);
   });
 });

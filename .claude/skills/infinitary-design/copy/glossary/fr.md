@@ -20,11 +20,12 @@ A no-break space sits between a number and its unit or the percent sign ("1,6 Go
 | agent plugins | plugins d’agent | Only the plugins turned on in the person's coding agent; a panel stays "panneau". |
 | AI-powered agent (what Google's Gmail and Calendar servers serve) | agent basé sur l’IA | "agents d’IA" for AI agents in general. |
 | Allow (secrets approval button) | « Autoriser » |  |
-| Allow for this task (secrets approval button) | Autoriser pour cette tâche | Lets the same program use the secret again within one task. |
+| Allow for this task (secrets approval button) | Autoriser pour cette tâche | Lets any program in one task use the secret until the task closes. |
 | allowance left | restant | "40 % restant". |
 | allowance reader (a command that reads an allowance Infinitary cannot) | lecteur d’allocation | The row's menu item and its tag's short form follow it. |
 | allowance reading (one measurement of an allowance) | mesure | « Aucune mesure », as the spent-allowance card says. |
-| Always allow (secrets approval button) | Toujours autoriser | Saves one exact run for any task. |
+| Always allow (secrets approval button) | Toujours autoriser | Sets the secrets its run names to Always allowed. |
+| Always allowed (a secret's or an integration action's setting) | « Toujours autorisée » | Quoted mid-sentence; the status line writes it bare. |
 | Appearance | Apparence | |
 | approval mode (`allowedApprovalModes`) | mode d’approbation | One of the Crew actions modes an organization's policy allows. |
 | approval screen (a provider's, before its model is turned on) | écran d’approbation | |
@@ -32,6 +33,7 @@ A no-break space sits between a number and its unit or the percent sign ("1,6 Go
 | Ask before merging | Demander avant de fusionner | |
 | Ask first | Demander d’abord | a Crew actions mode |
 | Asks first | Demande d’abord | |
+| Asks you (the other choice of that setting) | « Vous demande » | |
 | audit log / audit event | journal d’audit / événement d’audit | What Infinitary sends an organization's collector about what the crew did; masculine "journal", kept apart from a check's "journal" by "d’audit". |
 | Automatic review | Revue automatique | a Crew actions mode |
 | automation | automatisation | The Settings section and each scheduled prompt in it; feminine ("créée par votre second"). |
@@ -53,6 +55,7 @@ A no-break space sits between a number and its unit or the percent sign ("1,6 Go
 | claim (a recorded relationship) | affirmation | "Affirmation enregistrée". |
 | clipboard | presse-papiers | Where Copy value puts a secret's value. |
 | clone | cloner | "cloné", never "copié". |
+| code host (where a project's repositories live, such as GitHub) | hébergeur de code | Masculine; matches "l’hébergeur du projet". |
 | collector (an organization's OpenTelemetry collector) | collecteur | Masculine; "OpenTelemetry Collector" stays as written when it names the product. |
 | command search | recherche de commandes | |
 | commit | commit | GitHub's French docs keep "commit"; masculine ("le commit"). |
@@ -69,6 +72,7 @@ A no-break space sits between a number and its unit or the percent sign ("1,6 Go
 | crew | équipage | |
 | Crew actions | Actions de l’équipage | Settings → General's setting |
 | crew section (a runbook's guidance for crewmates) | section de l’équipage | Feminine. |
+| Crew use (a secret's label for Always allowed or Asks you) | Utilisation par l’équipage | |
 | crewmate | équipier | Masculine; shorter than "membre d’équipage" and natural for one member of a crew. |
 | custom API | API personnalisée | Feminine: "une API personnalisée". |
 | Decision cards (a project's setting) / Ask me / Recommend defaults / Decide automatically | Cartes de décision / Me demander / Proposer les choix par défaut / Décider automatiquement | |
@@ -88,6 +92,7 @@ A no-break space sits between a number and its unit or the percent sign ("1,6 Go
 | early run (a held batch's checks run with its fix before the fix is approved) | exécution anticipée | |
 | End access (on a secret's row) | Mettre fin à l’accès | Ends what Allow for this task allowed. |
 | End call / Mute / Unmute (a call's buttons) | Raccrocher / Couper le micro / Rétablir le micro | The app's own words; "micro coupé" for muted. |
+| end-to-end encrypted (a phone's card notifications) | chiffrées de bout en bout | The ask after joining says only that phone can read them; say what it means, never "sealed". |
 | error (never said) | what happened | "Fusion impossible", "n’a pas pu", never "erreur". |
 | evidence | éléments | "Éléments divergents", "Ouvrez ses éléments"; plain and countable. |
 | exclusive full screen (a game's display mode) | plein écran exclusif | As games name it in their display settings. |

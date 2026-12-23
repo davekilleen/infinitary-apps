@@ -1,3 +1,4 @@
+import { BATCH_CHECK } from "@shared/batches";
 import {
   type Card,
   RISK_DIMENSIONS,
@@ -600,6 +601,52 @@ describe("a merge card's batch check for a change sent back before (INF-5097)", 
         "<li>#33: Its repair still fails the leap-year &lt;date&gt; test.</li>" +
         `<li>#35: Its repair breaks the export of dates. ${BATCH_CHECK_WORDS.neverRanUnknown}</li></ul></details>`,
     );
+  });
+});
+
+// Intent: the batch check's kept words are served to the crew in English (INF-16706,
+// docs/i18n.md, "What stays English"), while a person keeps reading the next batch's time
+// on the merge card in their own form.
+describe("a merge card's batch check for a change waiting in line under the batch gap", () => {
+  const now = new Date(2026, 11, 22, 12, 40).getTime();
+  const startsAt = new Date(2026, 11, 22, 14, 5).getTime();
+  const strip = () => {
+    const db = openInMemoryDatabase();
+    const tasks = new TaskService({ db, strict: true, now: () => now });
+    seedTask(tasks, { id: "t1", title: "Read dates with a time zone", status: "completed" });
+    seedDelivery(tasks, "t1", {
+      mode: "queue-pr",
+      headSha: HEAD,
+      ci: "pending",
+      ciAt: now,
+      checks: {
+        headSha: HEAD,
+        absenceDeclared: false,
+        items: [
+          { name: "typecheck-lint-build", state: "success" as const },
+          { name: BATCH_CHECK, state: "pending" as const },
+        ],
+      },
+      queueStatus: {
+        head: HEAD,
+        kind: "waiting",
+        words: "Waiting for the batch check; the next batch starts at 2:05 PM",
+        startsAt,
+      },
+    });
+    const facts = new SettleFacts(
+      { tasks, repos: { get: () => undefined } } as unknown as CrewSupervisorOptions,
+      { now: () => now, taskDelivery: () => "queue-pr", reviewOpen: () => false },
+    );
+    return facts.strip("t1") ?? "";
+  };
+
+  it("says the time on rest as the person's language writes it", () => {
+    const html = inLanguage("de", strip);
+    expect(html).toContain(
+      '<span class="inf-foot-rest" data-rest="batch" aria-hidden="true">Waiting for the batch check; the next batch starts at 14:05</span>',
+    );
+    expect(html).not.toContain("2:05 PM");
   });
 });
 

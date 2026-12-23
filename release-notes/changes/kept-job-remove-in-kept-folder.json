@@ -1,0 +1,14 @@
+{
+  "entries": [
+    {
+      "id": "kept-job-remove-in-kept-folder",
+      "kind": "fix",
+      "area": "tasks",
+      "title": "Discarding a task removes a kept job from the job's own folder",
+      "body": "When a task that set up a job you asked to keep running, such as a nightly backup, is discarded, cancelled or fails, the job's remove now runs in the job's own folder, as Remove under Kept running in Settings → Automation does. Before, it ran in the folder the crewmate was working in, usually the task's copy of your project, so a remove that named the job's files without their full location could fail, or delete a file of the same name in your project.",
+      "noPicture": "No view changes: only where a kept job's remove runs at a task's close, which the task's timeline reports as it did before.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

@@ -12,6 +12,19 @@ import type { JobEnds, Told } from "./session/conversationRules";
 import { FIRSTMATE_RECIPIENT, type InboxStore, SUPERVISION_RECIPIENT } from "./storage/inboxStore";
 
 /**
+ * Settles on a turn of its own once the timers due now have run, the freeze
+ * recorder's beat among them, so the start's work after it is a stretch of
+ * the main thread apart from the work before it (`docs/freeze-recorder.md`,
+ * "At startup"). A timer alone would not do it: one set less than a beat
+ * after the last heartbeat comes due before the beat and runs first in the
+ * same turn, so this waits for that turn's immediates, which run once every
+ * due timer has.
+ */
+export function afterDueTimers(): Promise<void> {
+  return new Promise((resolve) => setTimeout(() => setImmediate(resolve), 0));
+}
+
+/**
  * Where the first mate's own job end goes. One the last quit or crash
  * stranded is status, not a decision: one feed line, never a wake (WI-13).
  * Any other wakes the agent with the `[fm-op]` wording its prompt names for
@@ -67,9 +80,10 @@ export function interruptedJobNote(
  * cut-off that ended while the app was closed is heard first, so the inbox
  * and idle sweeps that follow deliver each lane's kept guidance as one turn;
  * wakes a previous version parked on the retired supervision lane go to the
- * first mate.
+ * first mate. It settles once the idle sweep has run, on a turn of its own
+ * after the rest of the start.
  */
-export function recoverAtBoot(options: {
+export async function recoverAtBoot(options: {
   /** This launch entered safe mode and switched the panels off. */
   enteredSafeMode: boolean;
   jobs: Pick<JobEnds, "recover">;
@@ -82,7 +96,7 @@ export function recoverAtBoot(options: {
   inbox: Pick<InboxStore, "allFor" | "reassign">;
   now: () => number;
   broadcastEvent: (event: FmEvent) => void;
-}): void {
+}): Promise<void> {
   const { supervisor, inbox, now, broadcastEvent } = options;
   if (options.enteredSafeMode) {
     // Safe mode is a fact the captain has to be told, not a silent loss:
@@ -108,11 +122,6 @@ export function recoverAtBoot(options: {
   // stops under twice").
   supervisor.turns.tellCrashHolds();
   void supervisor.watch.sweepInbox(now());
-  // The idle reconciler's boot sweep (docs/report-sort.md): a record the
-  // ladder should already have acted on while the app was closed acts now,
-  // from its saved clock and rung - once, never a storm, and its wakes
-  // coalesce into one Firstmate turn.
-  supervisor.watch.reconcileIdle(now());
   // Wakes a previous version parked on the retired supervision lane still
   // name real work: hand them to the Firstmate rather than leaving them to
   // rot on a lane with no reader (S7c).
@@ -123,4 +132,13 @@ export function recoverAtBoot(options: {
       FIRSTMATE_RECIPIENT,
     );
   }
+  // On a turn of its own: with this sweep in it, the start's one stretch of
+  // the main thread came near the freeze line on a slow processor and a
+  // record the captain's size (INF-15995).
+  await afterDueTimers();
+  // The idle reconciler's boot sweep (docs/report-sort.md): a record the
+  // ladder should already have acted on while the app was closed acts now,
+  // from its saved clock and rung - once, never a storm, and its wakes
+  // coalesce into one Firstmate turn.
+  supervisor.watch.reconcileIdle(now());
 }

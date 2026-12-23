@@ -7,6 +7,7 @@
     "many": "{count} tarefas em {project} agora são feitas localmente, sem solicitação de pull.",
     "other": "{count} tarefas em {project} agora são feitas localmente, sem solicitação de pull."
   },
+  "projectsForgeAccountUpdate": "{name} precisa ser atualizado antes de poder trabalhar em um projeto que usa uma de várias contas no host de código dele.",
   "projectsHost": "o host do projeto",
   "projectsMoveAfterNew": "Um projeto próprio ({key})",
   "projectsMoveAfterRevive": "Seu próprio projeto de novo ({key})",

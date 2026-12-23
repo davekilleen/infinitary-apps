@@ -97,10 +97,9 @@ struct PhoneConversationSheet: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
-                Picker(PhoneMessages.shellConversationShow(), selection: $model.show) {
-                    Text(PhoneMessages.shellConversationEverything()).tag(PhoneConversationModel.Show.everything)
-                    Text(PhoneMessages.shellConversationCards()).tag(PhoneConversationModel.Show.cards)
-                }.pickerStyle(.segmented).labelsHidden()
+                PhoneSegmentedControl(name: PhoneMessages.shellConversationShow(),
+                                      choices: [PhoneMessages.shellConversationEverything(), PhoneMessages.shellConversationCards()],
+                                      selected: model.show == .everything ? 0 : 1) { model.show = $0 == 0 ? .everything : .cards }
                     .padding(.horizontal, PhoneTheme.space4).padding(.bottom, PhoneTheme.space2)
                     .accessibilityIdentifier("conversation-show")
                 switch model.show {

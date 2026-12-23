@@ -344,15 +344,23 @@ function cardIdsOf(timeline: readonly TaskEvent[]): string[] {
 
 /**
  * The reasoning the crewmate's session opened at (`TaskDetail.reasoning`,
- * FI3-439): what its newest dispatch recorded beside the model, while the
- * record still names that model. A resume keeps its opening level and
- * records no dispatch, so the newest one still holds.
+ * FI3-439): what its newest dispatch recorded beside the model, or the
+ * newest reopen that carried out a change of effort
+ * (`TaskPlacement.setEffortSwitch`), while the record still names that
+ * model.
  */
 function reasoningOf(record: TaskRecord, timeline: readonly TaskEvent[]): Reasoning | undefined {
-  const dispatched = timeline.findLast((event) => event.kind === "dispatched");
-  if (!dispatched?.data || !record.model || dispatched.data.model !== record.model)
-    return undefined;
-  const reasoning = reasoningSchema.safeParse(dispatched.data.reasoning);
+  const opened = timeline.findLast(
+    (event) =>
+      event.kind === "dispatched" ||
+      (event.kind === "note" && typeof event.data?.effortOpened === "object"),
+  );
+  const fact =
+    opened?.kind === "dispatched"
+      ? opened.data
+      : (opened?.data?.effortOpened as Record<string, unknown> | undefined);
+  if (!fact || !record.model || fact.model !== record.model) return undefined;
+  const reasoning = reasoningSchema.safeParse(fact.reasoning);
   return reasoning.success ? reasoning.data : undefined;
 }
 

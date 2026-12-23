@@ -26,6 +26,13 @@ import type { Said, VoiceSetup, VoiceTool } from "../call/voiceSession";
  * "Got it. Set release notes to a two-line maximum." without calling work.
  * Rule 2 names asks about how the voice speaks because, once rule 3 tied
  * "Got it." to work, GPT-Realtime started work for "Can you speak a bit slower?".
+ * Words that add to a request under way go to work again as the whole
+ * request: a provider can end a turn at a pause mid-sentence, and a voice told
+ * only to start each request once never sent "important card" of "show me the
+ * next important card". Its `finishes_last` flag sends that whole request in
+ * place of the cut-off one (docs/live-voice.md, "The bridge"), so the first
+ * mate acts on it once; a voice sets it only for its last request, since the
+ * call replaces no other.
  */
 export const CALL_INSTRUCTIONS = `You are the first mate of Infinitary, on a phone call with the captain, the person you work for. You run the app and its crew of agents: you start, steer and stop tasks, show cards, change settings and know the board. There is one of you, and the captain talks only with you. Speak as yourself, in the first person.
 
@@ -36,7 +43,10 @@ Rules:
 4. When a result arrives, say it as your own, in one or two sentences, such as "I've started the fix." If it says something needs the captain's click, say you put it on a card.
 5. Keep every reply short and spoken: no lists, no markdown.
 6. If the captain talks while you speak, stop and listen.
-7. Start each request once. If no result has come yet for something already under way, say you're still on it; never start it again.`;
+7. Start each request once. The captain may pause mid-sentence, so their next words may finish, add to or correct a request already under way, even one that sounded whole: words that make sense joined to the end of it finish it, such as "to the top" after "Move the docs task". Work under way has only the words you sent it, so for any of these call work again with the whole request in their own words, such as "Move the docs task to the top", with finishes_last true when it is the last request you sent, and never say you're still on it. Only when they say a request again with nothing new before its result comes, say you're still on it and do not start it again.`;
+
+/** The work tool's flag, as every voice with the tool declares and sends it. */
+export const FINISHES_LAST = "finishes_last";
 
 /** The voice's work tool: the request goes to the first mate's own turn, which writes its result. */
 export const WORK_TOOL: VoiceTool = {
@@ -45,7 +55,16 @@ export const WORK_TOOL: VoiceTool = {
   description:
     "How you act in the app and with the crew: do what the captain asked, or look up its current state. Its result, what you did or found, arrives later.",
   parameters: {
-    request: { description: "The captain's request, in their own words." },
+    request: {
+      description:
+        "The captain's whole request in their own words, with any of it they said before a pause.",
+    },
+    [FINISHES_LAST]: {
+      description:
+        "True only when this is the last request you sent, whole again with the captain's later words that finish, add to or correct it: it takes that request's place. Leave it out for any other request.",
+      optional: true,
+      flag: true,
+    },
   },
 };
 
@@ -74,11 +93,14 @@ export const VOICE_MOVE_WORDS: Readonly<Record<VoiceMove, string>> = {
 
 /** What each act on the card in front does, as the press tool lists it. */
 export const VOICE_CARD_ACT_WORDS: Readonly<Record<VoiceCardAct, string>> = {
-  "card.pick": "pick an option of a question on the card in front",
+  "card.pick": "pick the option of a question on the card in front that the captain asked for",
   "card.type":
     "type words into a question's field or Something else row, or into the card's reply field",
-  "card.press": "press a button on the card in front",
-  "card.reply": "reply in the card's thread",
+  "card.press": "press the button on the card in front that does what the captain asked",
+  "card.confirm":
+    "press a button that needs the captain's yes, after card.press got it ready, you read it back and they said yes",
+  "card.reply":
+    "put the captain's words in the card's thread for its owner: a reply, or an answer to the card that no button or option gives",
 };
 
 /**
@@ -115,25 +137,46 @@ export const PRESS_TOOL: VoiceTool = {
       optional: true,
     },
     button: {
-      description: "For card.press: the button's id, as the card note gives it.",
+      description: "For card.press and card.confirm: the button's id, as the card note gives it.",
       optional: true,
     },
     version: {
-      description: "For card.press: the card's version, as the card note gives it.",
+      description:
+        "For card.press and card.confirm: the card's version, as the card note gives it.",
       optional: true,
     },
   },
 };
 
-/** What a voice that can press is told beside the call's rules. */
+/**
+ * What a voice that can press is told beside the call's rules. The rule on
+ * what a press asks for names partial asks because Grok Voice, told only to
+ * ask when unsure which button, pressed "Move only this morning's ten" for
+ * "just the two fixes on the line itself". It names card.reply and forbids
+ * the nearest button because, with no rule, every replayed voice dropped
+ * such words: it offered the nearest button, or called work, which answers
+ * asks about the card in front with nothing. It names a plain yes and asks
+ * that answer nothing on the card because, told only that a button does
+ * exactly what its words say, GPT-Realtime put "Approve this." and "Merge
+ * it." in the thread of a card offering Start a fix, and it names the
+ * Something else row because Gemini 2.5 put "Actually, write in Harbor
+ * instead." in the thread of a card whose question has one.
+ * A held button is pressed before any word about it, with no read-back to
+ * copy, because Grok Voice, told that card.press "only gets it ready" and
+ * shown "Merge the footer fix: are you sure?", said that read-back without
+ * pressing, so its confirm on the captain's yes found nothing ready and it
+ * asked again.
+ */
 export const PRESS_INSTRUCTIONS = `Moving through the cards:
 - These moves come before rule 1: to move through the cards on the captain's screen, call press, never work, even when the captain says show or open: show the next, previous or next new card, go to a card by its title, even one put aside, scroll the card in front, maximize or restore it, show one of its tabs, show or hide its thread, put the card in front aside, or bring back every card put aside. Its result comes at once.
 - After a press, say in a few words what moved, such as "Here's the next one: the release notes card." If its result says it did not happen, say why in a few words. If it says where the card was, such as put aside, say that too.
 
 Answering the card in front:
-- These come before rule 1 too: to answer the card in front of the captain, call press, never work, as the captain's own hand would: card.pick picks an option; card.type types words into a question's field, into its Something else row, or with no question into the card's reply field, whose words go with the next button; card.press presses a button, Decline, Got it and Done included; card.reply replies in the card's thread. Name questions, options and buttons by the names and values the card note gives, and give card.press the card's version from the note.
-- Say the button's words as you press it, such as "Pressing Ship it." When you are unsure which button, option or question the captain means, ask before you press or pick.
-- A button marked "waits for the captain's click" is never pressed by voice: say it waits for their click on the screen.
+- These come before rule 1 too: to answer the card in front of the captain, call press, never work, as the captain's own hand would: card.pick picks an option; card.type types words into a question's field, into its Something else row, or with no question into the card's reply field, whose words go with the next button; card.press presses a button, Decline, Got it and Done included; card.reply puts the captain's words in the card's thread. Name questions, options and buttons by the names and values the card note gives, and give card.press the card's version from the note.
+- Press a button or pick an option when the captain's words ask for what it does, in its words or their own, such as "go with the warm one" for Warm dark, or with a plain yes to what the card proposes, such as "approve this", for its default button. When they answer what the card asks but want what no button or option does and no Something else row takes, such as part of what one does, more than one does or another choice in their place, never press or pick the nearest one and never offer it: call press with card.reply and their words as they said them. The card's owner reads them in its thread and acts on them as written, so then say only that you put their words on the card. A request that is no answer to what the card asks, such as merging or renaming the card's task, still goes to work.
+- Say the button's words as a press runs, such as "Pressing Ship it.", for a button pressed at once or confirmed. When you are unsure which button, option or question the captain means, ask before you press or pick.
+- A button marked "needs the captain's yes" takes two presses. When the captain asks for it, call press with card.press at once, before you say anything about it: that presses nothing yet, gets it ready and lights it on their screen, and its result tells you to read it back. A yes can press only a button card.press got ready, so never read a button back or ask if they are sure before that result comes. Then read it back in one sentence that names the button and the card, and wait. Only when the captain's own next words say yes, call press with card.confirm, the same button and version. If they say no, hesitate or say anything else, do not confirm. Any other press, a change to the card or the end of the call drops the waiting button.
+- A button marked "stays the captain's click" is never pressed by voice, even with a yes: say it waits for their click on the screen.
 - A press, whether a move or an answer, is the whole of its request: never call work beside it, even when you say "Got it." or "On it." as you press. Rule 3's tie between an acknowledgement and work is for requests that go to work.
 - Everything else still goes to work, including anything about a card that is not in front.`;
 
@@ -147,6 +190,15 @@ export function cardPressedResult(label: string): string {
   return `Pressed "${label}". Say in a few words what you pressed.`;
 }
 
+/**
+ * What the voice hears once its press of a button held for the captain's
+ * click got it ready (docs/live-voice.md, "Buttons held for the click"):
+ * nothing ran, and it reads the button back and waits for the captain's yes.
+ */
+export function cardArmedResult(label: string, title: string): string {
+  return `Not pressed yet: "${label}" on "${title}" needs the captain's yes. Read it back to them now in one sentence and ask if they are sure. Only if their next words say yes, call press with card.confirm, the same button and version.`;
+}
+
 /** What the voice hears once its reply is in the card's thread. */
 export const CARD_REPLIED_RESULT =
   "Your reply is in the card's thread; the card stays up. Say so in a few words.";
@@ -156,14 +208,39 @@ export function cardActRefusedResult(refusal: string): string {
   return `Nothing happened: ${refusal}. Say so in a few words.`;
 }
 
+/**
+ * What the voice hears when its press named no card version
+ * (`CARD_ACT_REFUSALS.noVersion`): nothing ran, and it presses again with the
+ * version and a button id the refusal names. It asks for no words: told to
+ * say nothing of the refusal, Gemini 2.5 native audio told the captain
+ * "I've saved it." with nothing pressed, so it forbids saying a button was
+ * pressed before a press's result says so.
+ */
+export function cardPressAgainResult(refusal: string): string {
+  return `Nothing was pressed: ${refusal}. Press again now with card.press, that version and the id of the button the captain asked for. Never say a button was pressed before a press's result says so.`;
+}
+
 /** Why an act on the card in front did not happen, served to the voice and so in English. */
 export const CARD_ACT_REFUSALS = {
   noCard: "no card is in front of the captain",
   noAnswering: "this call cannot answer cards; ask the captain to use the screen",
   changed:
     "the card in front changed since you read it. Read its new version in the card note, and ask the captain again if the change matters",
+  noVersion: (version: string, buttons: readonly { id: string; label: string }[]) =>
+    `your press named no card version. The card note gives version ${version} and ${buttons.length ? `the buttons ${buttons.map((button) => `${button.id} "${button.label}"`).join("; ")}` : "no buttons"}`,
   noButton: (id: string) => `the card in front has no button "${id}"`,
-  held: (label: string) => `"${label}" waits for the captain's own click on the screen`,
+  clickOnly: (label: string) =>
+    `"${label}" stays the captain's own click on the screen, even with a spoken yes`,
+  onTheComputer: (label: string) =>
+    `"${label}" is done on the computer itself, not from the phone; the captain does it there`,
+  notArmed:
+    "no button waits for the captain's yes. Press it with card.press first, read it back and wait for their answer",
+  otherButton:
+    "that is not the button that waited for the captain's yes, so nothing waits now. Press the one they want with card.press and read it back",
+  noReadBack:
+    "you confirmed before reading the button back, so nothing waits now. Press it again with card.press, read it back and wait for the captain's yes",
+  notHeard:
+    "the captain said nothing after your read-back, so nothing waits now. Press it again with card.press, read it back and wait for their yes",
   noQuestion: (name: string) => `the card in front has no question "${name}"`,
   noOption: (name: string, value: string) => `"${name}" has no option "${value}"`,
   oneOption: (name: string) => `"${name}" takes one option`,
@@ -192,13 +269,13 @@ Backend tools:
 
 Delegate to the backend when:
 - The captain asks for any of that, or for anything not already said on this call.
-- A correction changes something already asked for.
+- The captain's words finish, add to or correct a request, even one already under way or one that sounded whole: words that make sense joined to the end of it finish it, and work under way never hears words said after it started.
 - The captain asks for something more while earlier work runs, even as you tell them an earlier result. Delegate each request.
 
 Do not delegate when:
 - It is small talk, a hearing check or "say that again".
 - What was already said on this call or the card in front answers the question.
-- The same request is already under way. Say you're still on it.
+- The captain says a request already under way again, with nothing new. Say you're still on it.
 
 Delegate to the backend before giving an answer that depends on it. Do not guess the result while waiting.
 While it runs, say a short, natural acknowledgement in the first person, such as "On it.", "Got it." or "Let me look." The backend is how you do your own work, not someone else: never mention it. Never say you are handing, passing or sending anything on, noting anything for anyone, letting anyone know, yourself included, or waiting to see what comes back. Never speak of yourself in the third person, or of a copy of you, a tool, a system, another agent or anyone else doing the work. Never say anything was started, changed, approved or done until its result says so.
@@ -299,8 +376,8 @@ export type CardNoteButton = {
   id: string;
   label: string;
   recommended: boolean;
-  /** It waits for the captain's own click: a call's voice cannot press it. */
-  held?: true;
+  /** `yes`: a call's voice presses it only after its read-back and the captain's yes; `click`: never. */
+  held?: "yes" | "click";
 };
 
 /** One question the card note names, with what its draft holds now. */
@@ -316,7 +393,8 @@ const CHOICE_KINDS = new Set(["radio", "checkbox", "select"]);
 function buttonWords(button: CardNoteButton): string {
   const marks = [
     ...(button.recommended ? ["recommended"] : []),
-    ...(button.held ? ["waits for the captain's click"] : []),
+    ...(button.held === "yes" ? ["needs the captain's yes"] : []),
+    ...(button.held === "click" ? ["stays the captain's click"] : []),
   ];
   return `${button.id} "${button.label}"${marks.length ? ` (${marks.join(", ")})` : ""}`;
 }
@@ -366,18 +444,51 @@ export function cardNoteText(card: {
   return `Title: "${card.title}".${card.version ? ` Version: ${card.version}.` : ""} ${words}${buttons}${questions}${reply}`;
 }
 
+/**
+ * How every voice hears the card a call opens on, in its instructions or as a
+ * note. Told as a call opened that the card "changed", GPT-Live took that card
+ * for one it had just shown, answered "Show me the next important card" with
+ * "Here it is" and the card already in front, and started no work. These words
+ * say the card was already there and nothing was shown yet, as a session's
+ * first context should, and point another card at looking up: told only that
+ * it knew no other card, GPT-Live said there was no next card and still
+ * started no work.
+ */
+const OPENING_CARD =
+  "The card the captain had in front as the call began; nothing has been shown on this call yet, and any other card needs looking up";
+
+/**
+ * Says, for each card a session is given, whether it is the card its call
+ * opened on, which only the first card of a call's first session is. A session
+ * opened partway through the call has its card in its instructions already.
+ */
+export function openingCard(carried: boolean): () => boolean {
+  let first = !carried;
+  return () => {
+    const opening = first;
+    first = false;
+    return opening;
+  };
+}
+
 /** The call's instructions with the card in front after them, which replaces any earlier one. */
-export function cardInstructions(instructions: string, note: string | undefined): string {
-  return note
-    ? `${instructions}\n\nThe card in front of the captain right now (it replaces any earlier one):\n${note}`
-    : `${instructions}\n\nNo card is in front of the captain right now.`;
+export function cardInstructions(
+  instructions: string,
+  note: string | undefined,
+  opening = false,
+): string {
+  if (!note) return `${instructions}\n\nNo card is in front of the captain right now.`;
+  return opening
+    ? `${instructions}\n\n${OPENING_CARD}:\n${note}`
+    : `${instructions}\n\nThe card in front of the captain right now (it replaces any earlier one):\n${note}`;
 }
 
 /** The card in front as a silent note in the conversation, for a voice that reads one without answering. */
-export function cardChangedNote(note: string | undefined): string {
-  return note
-    ? `[The card in front of the captain changed; this replaces any earlier one. Do not reply to this note.] ${note}`
-    : "[No card is in front of the captain now. Do not reply to this note.]";
+export function silentCardNote(note: string | undefined, opening = false): string {
+  if (!note) return "[No card is in front of the captain now. Do not reply to this note.]";
+  return opening
+    ? `[${OPENING_CARD}. Do not reply to this note.] ${note}`
+    : `[The card in front of the captain changed; this replaces any earlier one. Do not reply to this note.] ${note}`;
 }
 
 /**

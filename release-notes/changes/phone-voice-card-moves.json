@@ -1,0 +1,15 @@
+{
+  "entries": [
+    {
+      "id": "phone-voice-card-moves",
+      "kind": "feature",
+      "area": "firstmate",
+      "title": "Move through and answer your cards by voice on a call from your phone",
+      "body": "On a call from your iPhone, iPad or Android phone, your first mate now moves through the phone's own cards the moment you ask, opens a card's task tabs and answers the card in front, as it does on a call from your computer. A button that waits for your click lights up on the phone until you say yes. Buttons that open Settings, hand you a task's browser or decide a request for secrets still wait for your click on your computer.",
+      "noPicture": "The phone's cards move exactly as its own chevrons, minus and tabs move them, and the lit button is the same accent edge the earlier voice presses note shows; a still picture cannot show the voice asking.",
+      "docsSite": ["the-first-mate"],
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

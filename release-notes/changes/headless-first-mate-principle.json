@@ -1,0 +1,8 @@
+{
+  "exclusions": [
+    {
+      "id": "headless-first-mate-principle",
+      "reason": "This documents how to design and report controls for a first mate on an unattended computer. It changes no controls in the app."
+    }
+  ]
+}

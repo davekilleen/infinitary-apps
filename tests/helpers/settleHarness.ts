@@ -66,6 +66,8 @@ export type SettleWorld = SettleOwners & {
     autonomy: boolean;
     deliverable: "change" | "answer" | "operation";
     pull: ForgePull | undefined;
+    /** More pull requests the project's host answers by number, beside `pull`. */
+    pulls: ForgePull[];
     work: { dirty: boolean; unlandedCommits: number } | null;
     /** Whether a commit the close names is on the main branch; null when it cannot be found. */
     onMain: boolean | null;
@@ -147,6 +149,7 @@ export function settleWorld(
         base: "main",
         readiness: "clean",
       },
+      pulls: [],
       work: { dirty: false, unlandedCommits: 0 },
       onMain: null,
     },
@@ -203,7 +206,7 @@ export function settleWorld(
         }
       : {}),
     readPull: async (_taskId, number) =>
-      world.live.pull?.number === number ? world.live.pull : undefined,
+      [world.live.pull, ...world.live.pulls].find((pull) => pull?.number === number),
     closePullRequest: async () => {
       log.push(`close pull request: ${state()}`);
       return { ok: true, text: `Closed #${PR}.` };

@@ -1,0 +1,15 @@
+{
+  "entries": [
+    {
+      "id": "outside-review-closes-while-open",
+      "kind": "fix",
+      "area": "firstmate",
+      "title": "Your first mate closes a finished review of someone else's pull request",
+      "body": "When a task reviews or checks a pull request someone else opened, your first mate can now close it once its answer is in, while that pull request stays open. Before, it kept the task open as if that pull request were the task's own, and was told to merge it from a merge card the task did not have. When a task's own pull request is still open, your first mate is now told to have its crewmate show that pull request's merge card, or, for a contribution to another project, that the project's maintainers merge it.",
+      "noPicture": "No screen changes: a finished review of another person's pull request closes without asking you.",
+      "noDocsSite": "The docs site does not describe when your first mate closes a task; this fix changes what it is told, not anything you do.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

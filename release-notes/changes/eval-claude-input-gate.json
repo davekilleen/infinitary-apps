@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "eval-claude-input-gate",
+      "reason": "Developer-only evaluation tooling: a local input gate that holds a Claude client's requests, its side calls included, to an input ceiling before they leave the computer, through the client's company proxy route; nothing in the app changes."
+    }
+  ]
+}

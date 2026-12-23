@@ -51,6 +51,15 @@ export const FEEDBACK_FROM_APP_VIA = "host:feedback";
 /** How many of the newest messages `latestForFirstmate` reads past the app's own. */
 export const FIRSTMATE_ASK_LOOKBACK = 20;
 
+/**
+ * The SQL test that the message `alias` names still shows to the captain:
+ * one a call's spoken request finished and replaced is part of that request
+ * (docs/live-voice.md, "The bridge"), so only the whole request shows.
+ */
+// i18n-exempt: SQL, never shown to a person
+export const shownAsk = (alias: string) =>
+  `NOT EXISTS (SELECT 1 FROM captain_asks AS whole WHERE whole.correction_of = ${alias}.id AND whole.spoken = 1)`;
+
 export type AskTurnState = "open" | "closed" | "failed";
 
 export type AskImage = { mimeType: string };
@@ -539,7 +548,7 @@ export class AskStore {
     return row ? fromRow(row) : undefined;
   }
 
-  /** The two newest messages and their reply lines: the last turn above the input. */
+  /** The two newest messages shown and their reply lines: the last turn above the input. */
   lastTurn(): LastTurn | null {
     type Saved = Pick<
       Row,
@@ -560,7 +569,7 @@ export class AskStore {
         `SELECT a.id, a.at, a.text, a.reply, a.delivery_facts, a.through, a.spoken, a.taken_back_at, a.images_json,
            COALESCE(a.captain_text, (SELECT m.captain_text FROM card_messages AS m
              WHERE m.id = a.typed_line AND m.card_id = a.typed_card_id AND m.who = 'captain')) AS typed
-         FROM captain_asks AS a WHERE a.at <= (SELECT MAX(at) FROM captain_asks) ORDER BY a.at DESC, a.rowid DESC LIMIT 2`,
+         FROM captain_asks AS a WHERE a.at <= (SELECT MAX(at) FROM captain_asks) AND ${shownAsk("a")} ORDER BY a.at DESC, a.rowid DESC LIMIT 2`,
       )
       .all() as Saved[];
     if (!row) return null;

@@ -1,6 +1,7 @@
 import type { AutomationList, AutomationRule } from "@shared/automation";
+import { hostOfSignInKey } from "@shared/forgeAccounts";
 import { isServerIntegration } from "@shared/forgeKinds";
-import type { ForgesView } from "@shared/forges";
+import type { ForgeSignInView, ForgesView } from "@shared/forges";
 import { formatList } from "@shared/i18n/format";
 import * as m from "@shared/i18n/messages.generated";
 import {
@@ -22,6 +23,7 @@ import {
   MCP_SIGN_IN_PICKS,
   NOTICE_ACCEPTED,
 } from "@shared/integrations";
+import type { RepoView } from "@shared/repos";
 import type { KeptOutsideData } from "@shared/savedOutsideData";
 import { SLACK_NAME } from "@shared/slack";
 import { isXAddress, X_CONNECTED_APPS_PAGE, X_CONSOLE_PAGE, X_NAME } from "@shared/x";
@@ -32,6 +34,7 @@ import { Button } from "../design";
 import { focusWithRing } from "../design/focus";
 import { useFirstMateName } from "../devices/useFirstMatePlace";
 import { googleUpdateThereWords, isView } from "../devices/viewWords";
+import { AccountRemoval, projectsUsing } from "./AccountRemoval";
 import { CommitsAs } from "./CommitsAs";
 import { ComputerGroup } from "./ComputerGroup";
 import { landOnForge } from "./forgeLanding";
@@ -164,6 +167,12 @@ export function IntegrationsTab() {
   const { googleAdd, googleHere, inFoot } = google;
   const hostSignIn = useForgeHostSignIn();
   const pending = useShellStore((s) => s.pendingForgeSignIn);
+  /** Remove asked of one of several accounts on a host that projects use. */
+  const [forgeRemoving, setForgeRemoving] = useState<{
+    id: string;
+    account: ForgeSignInView;
+    projects: RepoView[];
+  } | null>(null);
   // The words from outside this build keeps for a while, deleted in the Data section below.
   const [kept, setKept] = useState<readonly KeptOutsideData[]>([]);
   // The rules on the inbox, so its box says whether one tells the first mate; null until read.
@@ -251,11 +260,12 @@ export function IntegrationsTab() {
     };
   }, [rowIds]);
 
-  const signIn = useCallback(() => {
+  // A row's own account signs in again under its own key; Add GitHub signs in another.
+  const signIn = useCallback((target: string = INTEGRATIONS_SIGN_IN_HOST) => {
     setError(null);
     setStarting(true);
     void window.infinitary.forges
-      .signIn(INTEGRATIONS_SIGN_IN_HOST)
+      .signIn(target)
       .catch(() => undefined)
       .finally(() => setStarting(false));
   }, []);
@@ -504,13 +514,15 @@ export function IntegrationsTab() {
   // Google's notice, or its setup while no client of the person's is kept,
   // and the notice's accept opens Google's page.
   useEffect(() => {
-    if (!loaded || (pending !== "github.com" && pending !== "google")) return;
-    if (pending === INTEGRATIONS_SIGN_IN_HOST) {
+    const github = pending ? hostOfSignInKey(pending) === INTEGRATIONS_SIGN_IN_HOST : false;
+    if (!loaded || (!github && pending !== "google")) return;
+    if (github && pending) {
       useShellStore.getState().clearPendingForgeSignIn();
       landOnForge({ host: INTEGRATIONS_SIGN_IN_HOST });
       // A sign-in through GitHub CLI is signed in again in GitHub CLI; its row says so.
-      const github = forges.signIns.find((row) => row.host === INTEGRATIONS_SIGN_IN_HOST);
-      if (github?.way !== "cli") signIn();
+      // A card for one of several accounts names its key, which signs that account in again.
+      const row = forges.signIns.find((entry) => (entry.key ?? entry.host) === pending);
+      if (row?.way !== "cli") signIn(pending);
       return;
     }
     useShellStore.getState().clearPendingForgeSignIn();
@@ -602,7 +614,7 @@ export function IntegrationsTab() {
         ...forges,
         hosts: [{ host: INTEGRATIONS_SIGN_IN_HOST, name: "GitHub" }, ...forges.hosts],
       }}
-      onRetry={signIn}
+      onRetry={() => signIn()}
       githubCli={forges.githubCli === true}
     />
   );
@@ -683,10 +695,17 @@ export function IntegrationsTab() {
       integration.kind === "google" && view.otherAccount?.connection === integration.id
         ? view.otherAccount
         : undefined;
-    const forge =
+    // One row per account: a host with several names each row's account by its login.
+    const forgeHost =
       integration.host || integration.kind === "github"
-        ? forges.signIns.find((row) => row.host === (integration.host ?? INTEGRATIONS_SIGN_IN_HOST))
+        ? (integration.host ?? INTEGRATIONS_SIGN_IN_HOST)
         : undefined;
+    const onHost = forges.signIns.filter((row) => row.host === forgeHost);
+    const forge =
+      onHost.length > 1
+        ? (onHost.find((row) => row.login !== null && row.login === integration.account) ??
+          onHost.find((row) => (row.key ?? row.host) === forgeHost))
+        : onHost[0];
     return (
       <div key={integration.id} {...(forge ? { "data-forge-block": "" } : {})}>
         <IntegrationRow
@@ -731,7 +750,7 @@ export function IntegrationsTab() {
           }
           onSignIn={
             integration.kind === "github"
-              ? signIn
+              ? () => signIn(forge?.key ?? INTEGRATIONS_SIGN_IN_HOST)
               : integration.kind === "mcp"
                 ? () => mcpSignInAgain(integration.id)
                 : integration.host
@@ -744,13 +763,29 @@ export function IntegrationsTab() {
           }
           onCheck={() => change(() => window.infinitary.integrations.check(integration.id))}
           onPause={(paused) => configure(integration.id, { paused })}
-          onRemove={() =>
+          onRemove={() => {
             // Removing a Google account deletes the Google content read through every one, so
             // with another Google row standing the remove waits for its confirm.
-            integration.kind === "google" && googleRows.length > 1
-              ? setRemoving(integration.id)
-              : remove(integration)
-          }
+            if (integration.kind === "google" && googleRows.length > 1) {
+              setRemoving(integration.id);
+              return;
+            }
+            // One of several code-host accounts that projects use asks first where they go.
+            if (forge && onHost.length > 1 && forge.projects > 0) {
+              void window.infinitary.repos
+                .list()
+                .then((repos) => {
+                  const using = projectsUsing(forge, repos);
+                  if (using.length === 0) remove(integration);
+                  else setForgeRemoving({ id: integration.id, account: forge, projects: using });
+                })
+                .catch((caught: unknown) =>
+                  setError(caught instanceof Error ? caught.message : String(caught)),
+                );
+              return;
+            }
+            remove(integration);
+          }}
           useOn={
             integration.takesUseOn
               ? {
@@ -773,6 +808,21 @@ export function IntegrationsTab() {
                   .then(setView),
             }}
             onClose={() => setUseOnOpen(null)}
+          />
+        )}
+        {forgeRemoving?.id === integration.id && forge && (
+          <AccountRemoval
+            account={forgeRemoving.account}
+            others={onHost.filter(
+              (row): row is typeof row & { user: string } =>
+                !!row.user && row.user !== forgeRemoving.account.user,
+            )}
+            projects={forgeRemoving.projects}
+            onDone={() => {
+              setForgeRemoving(null);
+              remove(integration);
+            }}
+            onCancel={() => setForgeRemoving(null)}
           />
         )}
         {integration.outOfCredits && (
@@ -926,7 +976,7 @@ export function IntegrationsTab() {
               <HostChip
                 host={{ host: INTEGRATIONS_SIGN_IN_HOST, name: githubAddable.name }}
                 busy={starting || forges.flow?.host === INTEGRATIONS_SIGN_IN_HOST}
-                onConnect={signIn}
+                onConnect={() => signIn()}
               />
             </span>
           )}

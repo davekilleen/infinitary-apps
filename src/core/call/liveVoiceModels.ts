@@ -161,12 +161,29 @@ export type OpenedVoice = {
   session: VoiceSession;
   model: { provider: string; id: string };
   accountId?: string;
+  /**
+   * The provider names each of the captain's turns as it takes them
+   * (`VoiceEvents.taken`), so a call can tell the captain's yes from late
+   * words of an earlier turn. A voice without it leaves buttons held for the
+   * click to the click (docs/live-voice.md, "Buttons held for the click").
+   */
+  namesTurns?: true;
 };
 
-/** Why no session opened. */
+/** Why no session opened; `cause` keeps the provider's own answer for the call's trace (`failureOf`). */
 export class NoVoice extends Error {
-  constructor(readonly why: "no-model" | "unavailable" | LiveVoiceCheck) {
-    super(typeof why === "string" ? why : why.outcome);
+  constructor(
+    readonly why: "no-model" | "unavailable" | LiveVoiceCheck,
+    options?: ErrorOptions,
+  ) {
+    super(
+      typeof why === "string"
+        ? why
+        : "reason" in why
+          ? `${why.outcome} ${why.reason}`
+          : why.outcome,
+      options,
+    );
   }
 }
 
@@ -179,7 +196,8 @@ export class LiveVoiceModels {
   private geminiKey: LiveVoiceKeyState = "none";
   /** The Bedrock account Nova Sonic talks on, as its saved settings last read. */
   private bedrock: { accountId: string; place: BedrockVoicePlace } | undefined;
-  private lastCheck: LiveVoiceCheck | undefined;
+  /** The newest pick's test call and the model it tried, kept together until the next write. */
+  private lastCheck: { check: LiveVoiceCheck; tried: LiveVoicePick } | undefined;
   private writes = 0;
 
   constructor(private readonly options: LiveVoiceModelsOptions) {}
@@ -280,7 +298,7 @@ export class LiveVoiceModels {
       geminiKey: this.geminiKey,
       approvals: settings.approvals,
       approvalVersion: LIVE_VOICE_APPROVAL_VERSION,
-      ...(this.lastCheck ? { check: this.lastCheck } : {}),
+      ...(this.lastCheck ? { check: this.lastCheck.check, tried: this.lastCheck.tried } : {}),
     };
   }
 
@@ -310,7 +328,7 @@ export class LiveVoiceModels {
       if (!liveVoiceApproved(next, sent.pick.source)) throw new Error("approve this model first");
       const check = await this.testCall(sent.pick);
       if (write !== this.writes) return this.view();
-      this.lastCheck = check;
+      this.lastCheck = { check, tried: sent.pick };
       this.markRefusal(sent.pick, check.outcome === "refused");
       if (check.outcome !== "passed") return this.view();
     }
@@ -440,7 +458,12 @@ export class LiveVoiceModels {
             ...(carry ? { carry } : {}),
           }),
     );
-    return { session, model: { provider: "openai", id: model }, accountId };
+    return {
+      session,
+      model: { provider: "openai", id: model },
+      accountId,
+      ...(model === GPT_LIVE_MODEL ? {} : { namesTurns: true as const }),
+    };
   }
 
   private async openOpenRouter(
@@ -470,6 +493,7 @@ export class LiveVoiceModels {
       session,
       model: { provider: OPENROUTER_PROVIDER_ID, id: model },
       accountId: account.id,
+      namesTurns: true,
     };
   }
 
@@ -511,6 +535,7 @@ export class LiveVoiceModels {
       session,
       model: { provider: LIVE_VOICE_GROK_PROVIDER, id: model },
       accountId: account.id,
+      namesTurns: true,
     };
   }
 
@@ -559,24 +584,27 @@ export class LiveVoiceModels {
       // A close during setup is also how a provider ends a session for quota
       // or an expired token, so it says nothing about the model.
       if (error instanceof VoiceRefused)
-        throw new NoVoice({ outcome: "unreachable", reason: "network" });
+        throw new NoVoice({ outcome: "unreachable", reason: "network" }, { cause: error });
       const words = error instanceof Error ? error.message : "";
       // A provider that does not know the model or its request says so before any call.
       if (
         (error instanceof VoiceUnreachable && words === REFUSED_SETUP) ||
         /\b(400|404)\b/.test(words)
       )
-        throw new NoVoice({ outcome: "refused" });
-      throw new NoVoice({
-        outcome: "unreachable",
-        reason: /\b(401|403)\b/.test(words)
-          ? "sign-in"
-          : /\b(402|429)\b/.test(words)
-            ? "limited"
-            : words === "timeout"
-              ? "timeout"
-              : "network",
-      });
+        throw new NoVoice({ outcome: "refused" }, { cause: error });
+      throw new NoVoice(
+        {
+          outcome: "unreachable",
+          reason: /\b(401|403)\b/.test(words)
+            ? "sign-in"
+            : /\b(402|429)\b/.test(words)
+              ? "limited"
+              : words === "timeout"
+                ? "timeout"
+                : "network",
+        },
+        { cause: error },
+      );
     }
   }
 

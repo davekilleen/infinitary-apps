@@ -38,6 +38,17 @@ const WORKFLOW = ".github/workflows/windows.yml";
 const JOURNEY_CONFIG = "playwright.windows.config.ts";
 
 /**
+ * The test files the Windows check's tests job runs, each from a `vitest run`
+ * step of its own: Windows alone has what they read, so they skip elsewhere,
+ * and a pushed branch's check runs the ones its change reaches through that
+ * job (scripts/unit-repeats.ts, `--windows`).
+ */
+export function windowsOnlyTests(root = ROOT): string[] {
+  const workflow = readFileSync(join(root, WORKFLOW), "utf8");
+  return [...workflow.matchAll(/vitest run\s+([\w./-]+\.test\.tsx?)/g)].map((test) => test[1] as string);
+}
+
+/**
  * The Windows check's own files, read from the checkout rather than listed,
  * so a new step or helper is never missed: its workflow and the composite
  * actions that workflow uses, each test file a `vitest run` step names, its
@@ -51,7 +62,7 @@ export function windowsCheckFiles(root = ROOT): { files: Set<string>; folders: s
     /uses:\s*\.\/(?:\.release-tooling\/)?(\.github\/actions\/[\w-]+)/g,
   );
   const folders = [...new Set([...uses].map((use) => `${use[1]}/`))];
-  for (const test of workflow.matchAll(/vitest run\s+([\w./-]+\.test\.tsx?)/g)) files.add(test[1] as string);
+  for (const test of windowsOnlyTests(root)) files.add(test);
   const journey = readdirSync(join(root, "tests/windows")).map((name) => `tests/windows/${name}`);
   const queue = [JOURNEY_CONFIG, ...journey];
   while (queue.length > 0) {

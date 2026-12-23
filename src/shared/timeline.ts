@@ -164,6 +164,17 @@ export type TimelineEntry = z.infer<typeof timelineEntrySchema>;
 /** A read-only plain reading with exact retained details, not a live card or action to run. */
 export const timelineReadingSchema = z.object({
   entry: timelineEntrySchema,
+  /**
+   * The fact the entry's summary was worded from (docs/i18n.md, "Saved
+   * facts"), such as a card's offer or how it ended, which a window words in
+   * its own language and cuts to one line as the summary is. Its English
+   * fills a card's title or label with the fact its body saved those words
+   * from, where it saved one. The entry, as agents read it, keeps the
+   * English. Absent where the summary is a record's own words, and from an
+   * older home.
+   */
+  summarySaid: saidSchema.optional(),
+  /** Who recorded it, in English; a window words it again from `entry.actor`. */
   actorLabel: z.string(),
   /** A folded Activity parent, for presentation only, never a claimed cause. */
   activityRowId: z.number().int().optional(),
@@ -176,6 +187,15 @@ export const timelineReadingSchema = z.object({
    * an older home.
    */
   textSaid: saidSchema.optional(),
+  /**
+   * The facts of an offer's choices, which `text` lists last, one line each
+   * (docs/i18n.md, "Saved facts"): a line's fact is the app's own words in
+   * it, such as the recommended mark or the app's Decline, and its English
+   * is the whole line; null on a line of the card's author's words alone. A
+   * window words each line in its own language. Absent where no line holds
+   * the app's words, and from an older home.
+   */
+  choicesSaid: z.array(saidSchema.nullable()).optional(),
   /** Exact retained raw text, disclosed beneath the plain reading when present. */
   details: z.string().optional(),
 });

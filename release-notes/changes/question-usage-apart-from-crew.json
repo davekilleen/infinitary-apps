@@ -1,0 +1,16 @@
+{
+  "entries": [
+    {
+      "id": "question-usage-apart-from-crew",
+      "kind": "fix",
+      "area": "crewmates",
+      "title": "A waiting Claude crewmate still gets its short look after a question about its task",
+      "body": "When a decision model answers a question about a task while its Claude crewmate waits, such as which tags the task should have, the crewmate still gets its short look before Claude forgets its conversation. Before, that answer could stop the look, so the wake that followed read the whole conversation again and used more of your plan.",
+      "noPicture": "The look happens out of sight and leaves no line, card or report behind; only plan usage changes.",
+      "provenance": {
+        "origin": "change"
+      }
+    }
+  ],
+  "exclusions": []
+}

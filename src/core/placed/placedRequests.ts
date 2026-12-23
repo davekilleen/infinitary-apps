@@ -180,8 +180,9 @@ export class PlacedRequests {
     const callId = asked.callId as string;
     const kept = placed.ledger.answered(callId);
     if (kept) {
-      if (kept.error !== undefined) throw new Error(kept.error);
-      return kept.answer as InvokeResponse<C>;
+      const line = await kept;
+      if (line.error !== undefined) throw new Error(line.error);
+      return line.answer as InvokeResponse<C>;
     }
     // Asked again while the first is still being done: one effect, one answer.
     const running = placed.calling.get(callId);
@@ -197,30 +198,35 @@ export class PlacedRequests {
       channel,
       request as Record<string, unknown>,
     );
-    placed.calling.set(callId, work);
-    try {
-      const answer = await work;
-      placed.ledger.keep({
-        callId,
-        channel,
-        after: placed.through,
-        answer,
-        ...reportOf(channel, request),
-      });
-      return answer as InvokeResponse<C>;
-    } catch (caught) {
-      // Not held here yet is asked again; every other refusal is the callback's answer.
-      if (!(caught instanceof NotHeldHere))
-        placed.ledger.keep({
+    // One asked again meanwhile waits for the answer's keep too, whose sync
+    // waits off the main thread, so it is never answered before it is kept.
+    const answering = (async () => {
+      try {
+        const answer = await work;
+        await placed.ledger.keep({
           callId,
           channel,
           after: placed.through,
-          error: caught instanceof Error ? caught.message : String(caught),
+          answer,
+          ...reportOf(channel, request),
         });
-      throw caught;
-    } finally {
-      placed.calling.delete(callId);
-    }
+        return answer as InvokeResponse<C>;
+      } catch (caught) {
+        // Not held here yet is asked again; every other refusal is the callback's answer.
+        if (!(caught instanceof NotHeldHere))
+          await placed.ledger.keep({
+            callId,
+            channel,
+            after: placed.through,
+            error: caught instanceof Error ? caught.message : String(caught),
+          });
+        throw caught;
+      } finally {
+        placed.calling.delete(callId);
+      }
+    })();
+    placed.calling.set(callId, answering);
+    return answering;
   }
 
   /** The task's conversation, open on this Mac: opened by the supervisor when nothing holds it. */

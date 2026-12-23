@@ -27,14 +27,20 @@ export function AskerLine({ integration }: { integration: IntegrationView }) {
   );
 }
 
-/** An action's rule button: a press moves it between Asks you and Always allowed. */
+/**
+ * An action's rule button: a press moves it between Asks you and Always allowed.
+ * A secret's crew-use switch draws the same button (docs/secrets.md, "Always
+ * allowed"), naming why it is off in `offNote`.
+ */
 export function ActionRule({
   action,
   asker,
+  offNote,
   onRule,
 }: {
-  action: IntegrationActionView;
+  action: Pick<IntegrationActionView, "name" | "label" | "rule" | "enabled">;
   asker?: string;
+  offNote?: string;
   onRule: (name: string, allowed: boolean) => void;
 }) {
   const words = ruleWords(action.rule, asker);
@@ -48,7 +54,7 @@ export function ActionRule({
       off={!action.enabled}
       note={
         !action.enabled
-          ? m.settingsIntegrationsRuleOff()
+          ? (offNote ?? m.settingsIntegrationsRuleOff())
           : asker
             ? m.settingsIntegrationsRuleNoteAsker({ asker })
             : m.settingsIntegrationsRuleNote()

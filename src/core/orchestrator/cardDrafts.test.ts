@@ -184,6 +184,8 @@ describe("CardDrafts", () => {
       owed: (id: string) => h.supervisor.cards.owed(id),
       place: (id: string) => h.supervisor.cards.place(id),
       thread: (id: string) => h.supervisor.cards.thread(id),
+      searchCards: (...args: Parameters<typeof h.supervisor.cards.search>) =>
+        h.supervisor.cards.search(...args),
       served: h.supervisor.cards.threads,
     };
     // Each read with what it shows of this card - the card itself, or for

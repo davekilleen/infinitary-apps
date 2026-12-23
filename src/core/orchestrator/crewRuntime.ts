@@ -190,6 +190,8 @@ export type MoveTarget = {
   model: { provider: string; id: string };
   accountId?: string;
   thinkingLevel: NonNullable<CrewmateSpec["thinkingLevel"]>;
+  /** One offered rung lower for Quick care, as a reopen asks it (`reopenedOn`). */
+  quick?: true;
   providerName: string;
   /** Open a new conversation instead of resuming the prior session token. */
   fresh?: true;

@@ -4,12 +4,13 @@ import { automationWhenWords } from "@shared/automationWords";
 import type { RiskDeclaration } from "@shared/cards";
 import { cardWords } from "@shared/cardWords";
 import { readyPresentation } from "@shared/changePresentation";
+import type { DecisionAnswer } from "@shared/decisions";
 import { inLanguage } from "@shared/i18n/current";
 import { formatList } from "@shared/i18n/format";
 import { SOURCE_LANGUAGE } from "@shared/i18n/languages";
 import { englishOf, type SaidPart, said, saidPart, wordSaid } from "@shared/i18n/said";
 import { isForkReview } from "@shared/mergeReview";
-import { mergeQuestionDecides } from "@shared/taskPolicies";
+import { mergeQuestionDecides, type StartDirection, startSetDirection } from "@shared/taskPolicies";
 import { branchWorkGoesInto } from "@shared/workingBranch";
 import { offeredRebuildBases } from "../batches/line";
 import { declarationsOf } from "../batches/repairSet";
@@ -21,6 +22,8 @@ import {
   type MergeDirection,
   mergeAnswerVersion,
   readMergeQuestion,
+  type StartHold,
+  startHold,
 } from "../decisions/mergeQuestion";
 import { MergeReadings } from "../decisions/mergeReadings";
 import { currentChange } from "../storage/changeProjection";
@@ -85,6 +88,16 @@ function target(record: TaskRecord, review?: string) {
 
 export function mergeAnswerWords(receipt: MergeReceipt) {
   const d = receipt.direction;
+  // A start-set task's line says what its setting does with the answer.
+  const start = receipt.start;
+  if (start) {
+    const id = `d:${start.id}`;
+    if (start.hold === "changed") return saidPart("mergeStartHoldChanged", { id });
+    if (start.hold === "unread") return saidPart("mergeStartHoldUnread", { id });
+    if (start.hold === "risk") return saidPart("mergeStartHoldRisk", { id });
+    if (start.hold === "ask") return saidPart("mergeDirectionAsk", { id });
+    return startSetWords(start);
+  }
   if (receipt.choice === "unsure" && receipt.stoppedBy)
     return saidPart(
       receipt.answer?.value === `merge:d:${receipt.stoppedBy}`
@@ -99,6 +112,13 @@ export function mergeAnswerWords(receipt: MergeReceipt) {
   return receipt.choice === "none"
     ? saidPart("mergeDirectionNone")
     : saidPart("mergeDirectionUnsure");
+}
+
+/** Where a task's merging by itself came from when a direction set it at start. */
+export function startSetWords(start: Pick<StartDirection, "id" | "item">) {
+  return start.item
+    ? saidPart("mergeStartSetItem", { id: `d:${start.id}`, item: start.item })
+    : saidPart("mergeStartSet", { id: `d:${start.id}` });
 }
 
 /**
@@ -200,7 +220,9 @@ export class MergeDirections {
 
   private facts(record: TaskRecord, head: string, repo: string, own: boolean) {
     const policy = this.host.tasks.policiesOf(record);
-    if (!policy || !mergeQuestionDecides(policy, this.enabled())) return undefined;
+    // A task set at start under a direction is asked too, only to hold (`startHold`).
+    const start = startSetDirection(policy, this.enabled());
+    if (!policy || (!mergeQuestionDecides(policy, this.enabled()) && !start)) return undefined;
     const project = this.host.repos.get(repo);
     const batch = project?.batch;
     // The run that started the work, not only the one that filed it: a
@@ -209,7 +231,9 @@ export class MergeDirections {
     const rule = run ? this.input.rule?.(run.ruleId) : undefined;
     return {
       batchDelivery: own && mergesInOwnBatch(record, project),
-      projectMerges: policy.autonomy.value,
+      // The project's own setting: a start-set task's own is the direction's.
+      projectMerges: start ? project?.autonomy === true : policy.autonomy.value,
+      ...(start ? { start } : {}),
       captainWords: this.input.words(record),
       automation: run
         ? {
@@ -258,6 +282,7 @@ export class MergeDirections {
         rigor: short(facts.care),
         review: short(facts.reviewAtHead),
         other: short([
+          ...(facts.start ? [facts.start] : []),
           facts.batchDelivery,
           facts.projectMerges,
           facts.automation,
@@ -352,6 +377,23 @@ export class MergeDirections {
         stands: { ...approval, id: d.id, revision: d.revision, words: d.words, row: next.row },
       };
     return { ends: recheckEnd(changes, next) };
+  }
+
+  /**
+   * Why a start-set task's merge waits for the person, read from the cited
+   * direction as it stands now, its kept reading - never one read for this
+   * offer only - and the question's own answer, whatever its outcome.
+   */
+  private startHeld(
+    cited: StartDirection,
+    directions: readonly MergeDirection[],
+    result: { answer?: Pick<DecisionAnswer, "outcome" | "value"> },
+    risk: RiskDeclaration | undefined,
+  ): { hold?: StartHold } {
+    const current = directions.find((d) => d.id === cited.id);
+    const kept = current ? this.readings.kept([current])[current.id] : undefined;
+    const hold = startHold(cited, current, kept, result.answer, risk);
+    return hold ? { hold } : {};
   }
 
   private async ask(
@@ -469,6 +511,19 @@ export class MergeDirections {
               }
             : {}),
           ...("stoppedBy" in result && result.stoppedBy ? { stoppedBy: result.stoppedBy } : {}),
+          ...(facts.start
+            ? {
+                start: {
+                  ...facts.start,
+                  ...this.startHeld(
+                    facts.start,
+                    facts.directions,
+                    "answer" in result ? result : {},
+                    offeredCard.risk,
+                  ),
+                },
+              }
+            : {}),
           card: offeredCard,
           digest: this.digest(current, t.repo, latest),
           ...(direction

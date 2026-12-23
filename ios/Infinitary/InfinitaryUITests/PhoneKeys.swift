@@ -105,6 +105,26 @@ let englishPhone = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
     tapOnPhone("\(point)", steady: orbiting ? nil : steady ?? point.referencedElement) { point.tap() }
 }
 
+/// Quick Look's overlay buttons can read a frame in no window at the moment of the tap: in phone run 50639366578 the
+/// PDF viewer's Share read {336.8, 62.8, 36.3, 36.3} on both steady reads, XCTest's own read as it tapped answered
+/// {0, 59, 36, 36} in window context 0, and the touch at that frame's centre pressed the viewer's close. So this tap goes
+/// to the centre of the frame the steady reads agreed on, and XCTest reads no frame of its own.
+@MainActor func tapOnPhone(whereSteady element: XCUIElement, in app: XCUIApplication) {
+    tapOnPhone("\(element)", steady: nil) {
+        // After a recorded failure XCTest sends no event, so nothing is waited for (PhoneFailures).
+        guard !PhoneFailures.recorded, let frame = waitForSteadyTarget(element)?.frame, !PhoneFailures.recorded else { return }
+        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: frame.midX, dy: frame.midY)).tap()
+    }
+}
+
+/// A switch takes a press held past SpringBoard's decision on the touch. In phone run 50639366578 the app's main thread
+/// was busy as Tailscale in this app's switch was tapped: its touch-down and lift reached the app 26 ms apart, both
+/// before SpringBoard decided the touch was no system gesture, and the switch sent no action. The touch stays down for
+/// 0.4 s, past SpringBoard's decision, which phone run 45121433597 read 0.18 s after the touch went down (`pullDownOnPhone`).
+@MainActor func toggleOnPhone(_ toggle: XCUIElement) {
+    tapOnPhone("\(toggle)", steady: toggle) { toggle.press(forDuration: 0.4) }
+}
+
 @MainActor private func tapOnPhone(_ target: String, steady: XCUIElement?, repeatDiscarded: Bool = true, _ tap: () -> Void) {
     var ignored: [String] = []
     for _ in 0..<2 {

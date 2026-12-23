@@ -23,7 +23,6 @@ test("two browsers vote and write at once and see each other", async ({ browser 
   await Promise.all([
     option(b, "pace", "weekly").then((title) => title.click()),
     (async () => {
-      await notes(first);
       await first
         .getByPlaceholder("Your note. Everyone with the link sees it.")
         .fill("Monthly gives time to read.");

@@ -1,5 +1,5 @@
-import { expect, it } from "vitest";
-import { CALL_SETUP } from "../prompts/liveVoiceCall";
+import { expect, it, vi } from "vitest";
+import { CALL_SETUP, FINISHES_LAST, WORK_TOOL } from "../prompts/liveVoiceCall";
 import { GeminiVoiceStandIn } from "./geminiVoiceStandIn";
 import { openGeminiVoice, upsampler, type VoiceEvents } from "./voiceSession";
 
@@ -75,6 +75,54 @@ it("keeps a Gemini call going past the length Google ends an uncompressed audio 
     expect(standIn.sessions).toHaveLength(1);
     expect(standIn.sessions[0]?.closed).toBeUndefined();
     expect(standIn.sessions[0]?.heard).toBe(9);
+  } finally {
+    session.close();
+    await standIn.stop();
+  }
+});
+
+// INF-15560: the captain chose a typed flag on the work tool saying a request finishes the last one.
+it("declares a Gemini voice's flag that a request finishes the last one, and passes it on with the request", async () => {
+  const standIn = new GeminiVoiceStandIn();
+  const url = await standIn.start();
+  const work: Parameters<VoiceEvents["work"]>[0][] = [];
+  const quiet = () => {};
+  const session = await openGeminiVoice({
+    url,
+    model: "gemini-live-1",
+    token: "one-session-token",
+    setup: CALL_SETUP,
+    events: {
+      audio: quiet,
+      cut: quiet,
+      heard: quiet,
+      said: quiet,
+      work: (asked) => work.push(asked),
+      usage: quiet,
+      closed: quiet,
+    },
+  });
+  try {
+    const setup = standIn.sessions[0]?.setup as {
+      tools: { functionDeclarations: { parameters: Record<string, unknown> }[] }[];
+    };
+    expect(setup.tools[0]?.functionDeclarations[0]?.parameters).toMatchObject({
+      properties: {
+        finishes_last: {
+          type: "BOOLEAN",
+          description: WORK_TOOL.parameters[FINISHES_LAST]?.description,
+        },
+      },
+      required: ["request"],
+    });
+
+    const first = standIn.askForWork("Show me the next.");
+    const whole = standIn.askForWork("Show me the next important card.", true);
+    await vi.waitFor(() => expect(work).toHaveLength(2));
+    expect(work).toEqual([
+      { id: first, request: "Show me the next." },
+      { id: whole, request: "Show me the next important card.", finishesLast: true },
+    ]);
   } finally {
     session.close();
     await standIn.stop();

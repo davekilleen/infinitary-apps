@@ -10,6 +10,7 @@ import {
 } from "@shared/secrets";
 import { describe, expect, it, vi } from "vitest";
 import { disposableCustody } from "../../../tests/helpers/disposableCustody";
+import { earlierAllow } from "../../../tests/helpers/earlierDecision";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { SecretUsesThere } from "../helper/secretUses";
 import { decisionMessage } from "./approvals";
@@ -147,8 +148,8 @@ describe("Secrets used from a computer that runs work", () => {
       const card = h.cards.at(-1);
       expect(card?.body).toContain(SECRET_APPROVAL_CARD_WORDS.on);
       expect(card?.body).toContain(BUILD_MAC.label);
-      // A decision saved from this card covers only that computer, and the card says so.
-      expect(card?.body).toContain(SECRET_APPROVAL_CARD_WORDS.alwaysOn(BUILD_MAC.label));
+      // INF-15946: Always allow here reaches any program on any of the person's computers, and the card says so.
+      expect(card?.body).toContain(SECRET_APPROVAL_CARD_WORDS.always);
       expect(await run.lines()).toEqual([]);
 
       await h.click(SECRETS_WORDS.once);
@@ -200,6 +201,9 @@ describe("Secrets used from a computer that runs work", () => {
     },
   );
 
+  // A decision an earlier build's Always allow saved for one computer keeps
+  // naming that computer alone (INF-15946's plan, part 1: decisions saved
+  // before keep matching, and nothing widens them).
   it(
     "a decision saved for one computer does not cover the same program on another",
     BUDGET,
@@ -212,8 +216,12 @@ describe("Secrets used from a computer that runs work", () => {
 
       const first = await build.inject(run.use("deploy-saved"));
       expect(first.state).toBe("waiting");
-      await h.click(SECRETS_WORDS.always);
+      const owner = await h.settings.ready();
+      if (!owner) throw new Error("Secrets did not open.");
+      const save = earlierAllow(owner.protected, first.request);
+      await h.click(SECRETS_WORDS.once);
       await vi.waitFor(() => expect(h.ended).toHaveLength(1));
+      await save();
 
       const { cwd, argv, env } = run.use("check");
       expect(await build.check({ cwd, argv, env })).toMatchObject({ decision: "allow" });

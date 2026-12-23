@@ -2,7 +2,7 @@ import { spawn } from "node:child_process";
 import { statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { mayAskLine, takeHeavyRunPlace, vitestRunNeeds } from "./heavy-run-place.ts";
+import { mayAskLine, oneRunMostMib, takeHeavyRunPlace, vitestRunNeeds } from "./heavy-run-place.ts";
 
 /**
  * `pnpm test`: `vitest run` with its arguments, which asks this computer's load
@@ -76,8 +76,13 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const watch = args.some((arg) => arg === "--watch" || arg === "-w");
   if (!watch && mayAskLine()) {
     const size = vitestArgsSize(args, process.cwd());
+    const sized = vitestRunNeeds(size.files, size.maxWorkers, oneRunMostMib());
+    if (sized.measuredMib !== undefined)
+      console.error(
+        `This computer's load line gives one run at most ${sized.needs.memoryMib} MiB, so this run asks that, below the ${sized.measuredMib} MiB a run this wide asks where it fits; it may use more than it declares.`,
+      );
     // Where the line answers, the admitted Vitest does the run and this process exits with its status.
-    await takeHeavyRunPlace("vitest", { needs: vitestRunNeeds(size.files, size.maxWorkers).needs, rerun: vitest });
+    await takeHeavyRunPlace("vitest", { needs: sized.needs, rerun: vitest });
   }
   const [command, ...rest] = vitest as [string, ...string[]];
   const child = spawn(command, rest, { stdio: "inherit" });

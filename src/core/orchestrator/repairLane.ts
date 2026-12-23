@@ -9,7 +9,8 @@ import type { WakeFacts } from "./wakes";
  * conversation while its approval waits (`restBuilder`); from then a host
  * row that asks for work opens a fresh conversation on the same task, routed
  * as a grounded fix, instead of the builder's own. Each conversation keeps
- * the level it opened at, so a reopen asks for it again, and the captain's
+ * the level it opened at, so a reopen asks for it again unless the task's
+ * own effort was named after it started (`reopenedOn`), and the captain's
  * words bring the builder back at its own.
  *
  * Kept on the task's running-work row (`TaskExecution.conversations`); a task

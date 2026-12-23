@@ -43,6 +43,7 @@ const CARD_BUDGET_MS = 105_000;
 const TEXT_SIZE = {
   en: "Text size",
   ar: "حجم النص",
+  cs: "Velikost textu",
   de: "Textgröße",
   es: "Tamaño del texto",
   fr: "Taille du texte",
@@ -58,6 +59,7 @@ const TEXT_SIZE = {
 const PAUSED = {
   en: "Paused",
   ar: "متوقف مؤقتًا",
+  cs: "Pozastaveno",
   de: "Angehalten",
   es: "En pausa",
   fr: "En pause",

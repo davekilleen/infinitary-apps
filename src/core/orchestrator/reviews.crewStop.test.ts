@@ -15,6 +15,7 @@ import { pngImage } from "../../../tests/helpers/images";
 import { standingApproval } from "../../../tests/helpers/settleHarness";
 import { seedDelivery } from "../../../tests/helpers/taskDelivery";
 import { condenseActivity } from "../tasks/recordActivity";
+import { seedTask } from "../tasks/seedTask";
 import { SUPERVISOR_STEER } from "./crewRuntime";
 import { REVIEW_HANDOFF_NEXT, REVIEW_NEW_HEAD_NEXT } from "./reportWakes";
 
@@ -365,6 +366,36 @@ describe("a stop the crew declared holds the review relay (#357)", () => {
         `Review round 1 at ${env.head.slice(0, 7)} found 1 thing to fix; the app sent it to the crewmate.`,
         `The app held a review handoff at ${env.head.slice(0, 7)} until the crewmate could take it.`,
       ]);
+    } finally {
+      env.repo.dispose();
+    }
+  });
+
+  // INF-15889's plan, part wait-owner: a reviewer's stop owned by other work
+  // holds the change it reads, so that change carries the wait's link, which
+  // the next-move check reads on the task the stop moved.
+  it("links a reviewer's task-owned stop onto the change it reads", async () => {
+    const env = await reviewedBuilder();
+    try {
+      await env.builderReports("F1 is answered; nothing to commit.");
+      const send = seedTask(env.tasks, {
+        id: "send",
+        title: "Send the accepted reply",
+        status: "running",
+      });
+      await env.specs[1]?.onReport?.("The review waits for the accepted reply.", undefined, {
+        validation: typedReview(env.tasks, env.reviewId, {
+          code: "findings",
+          findings: [{ ...F1, id: "F1.wait" }],
+        }),
+        stop: { ...STOP, owner: "task" },
+        waitsOn: [send.key],
+      });
+      await reportTurn(env.reviewer, env.reviewId, "The review waits for the accepted reply.");
+      await tick();
+      expect(env.inBacklog()).toBe(true);
+      expect(env.tasks.graph.waitingOn(env.taskId).map((task) => task.id)).toEqual(["send"]);
+      expect(env.tasks.graph.waitingOn(env.reviewId)).toEqual([]);
     } finally {
       env.repo.dispose();
     }

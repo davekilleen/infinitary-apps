@@ -1155,6 +1155,30 @@
       <string>%2$@، الأحداث %3$@.</string>
     </dict>
   </dict>
+  <key>cardContributionUncredited</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>zero</key>
+      <string>%1$ld إيداعات لا تُنسب إلى أحد: عنوان المؤلف أو المُودِع فيها لا يخص أي شخص</string>
+      <key>one</key>
+      <string>%1$ld إيداع لا يُنسب إلى أحد: عنوان مؤلفه أو مُودِعه لا يخص أي شخص</string>
+      <key>two</key>
+      <string>%1$ld إيداعان لا يُنسبان إلى أحد: عنوان المؤلف أو المُودِع فيهما لا يخص أي شخص</string>
+      <key>few</key>
+      <string>%1$ld إيداعات لا تُنسب إلى أحد: عنوان المؤلف أو المُودِع فيها لا يخص أي شخص</string>
+      <key>many</key>
+      <string>%1$ld إيداعًا لا يُنسب إلى أحد: عنوان المؤلف أو المُودِع فيها لا يخص أي شخص</string>
+      <key>other</key>
+      <string>%1$ld إيداع لا يُنسب إلى أحد: عنوان المؤلف أو المُودِع فيها لا يخص أي شخص</string>
+    </dict>
+  </dict>
   <key>cardFilesAll</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>
@@ -4886,17 +4910,17 @@
       <key>NSStringFormatValueTypeKey</key>
       <string>ld</string>
       <key>zero</key>
-      <string>السماح بـ %1$ld استخدام للأسرار كما يعرضها Infinitary الآن وفي كل مرة يُطلب فيها مجددًا.</string>
+      <string>السماح بـ %1$ld استخدام للأسرار كما يعرضها Infinitary الآن، وضبط أسرارها على «مسموح دائمًا» لأي برنامج.</string>
       <key>one</key>
-      <string>السماح باستخدام الأسرار المعروض في Infinitary الآن وفي كل مرة يُطلب فيها مجددًا.</string>
+      <string>السماح باستخدام الأسرار المعروض في Infinitary الآن، وضبط أسراره على «مسموح دائمًا» لأي برنامج.</string>
       <key>two</key>
-      <string>السماح باستخدامي الأسرار المعروضين في Infinitary الآن وفي كل مرة يُطلب فيها أي منهما مجددًا.</string>
+      <string>السماح باستخدامي الأسرار المعروضين في Infinitary الآن، وضبط أسرارهما على «مسموح دائمًا» لأي برنامج.</string>
       <key>few</key>
-      <string>السماح بـ %1$ld استخدامات للأسرار كما يعرضها Infinitary الآن وفي كل مرة يُطلب فيها أي منها مجددًا.</string>
+      <string>السماح بـ %1$ld استخدامات للأسرار كما يعرضها Infinitary الآن، وضبط أسرارها على «مسموح دائمًا» لأي برنامج.</string>
       <key>many</key>
-      <string>السماح بـ %1$ld استخدامًا للأسرار كما يعرضها Infinitary الآن وفي كل مرة يُطلب فيها أي منها مجددًا.</string>
+      <string>السماح بـ %1$ld استخدامًا للأسرار كما يعرضها Infinitary الآن، وضبط أسرارها على «مسموح دائمًا» لأي برنامج.</string>
       <key>other</key>
-      <string>السماح بـ %1$ld استخدام للأسرار كما يعرضها Infinitary الآن وفي كل مرة يُطلب فيها أي منها مجددًا.</string>
+      <string>السماح بـ %1$ld استخدام للأسرار كما يعرضها Infinitary الآن، وضبط أسرارها على «مسموح دائمًا» لأي برنامج.</string>
     </dict>
   </dict>
   <key>secretsRowsConfirmOnce</key>
@@ -6459,6 +6483,30 @@
       <string>عدد الأرقام في %2$@: %1$ld، وذروة الطاقم في المقدمة دائمًا. اضغط رقمًا على الصورة لتغييره.</string>
     </dict>
   </dict>
+  <key>shareNotesCount</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>zero</key>
+      <string>%1$ld ملاحظة</string>
+      <key>one</key>
+      <string>%1$ld ملاحظة</string>
+      <key>two</key>
+      <string>%1$ld ملاحظتان</string>
+      <key>few</key>
+      <string>%1$ld ملاحظات</string>
+      <key>many</key>
+      <string>%1$ld ملاحظةً</string>
+      <key>other</key>
+      <string>%1$ld ملاحظة</string>
+    </dict>
+  </dict>
   <key>shareNotesTab</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>
@@ -6577,6 +6625,342 @@
       <string>%1$ld مشروعًا آخر</string>
       <key>other</key>
       <string>%1$ld مشروع آخر</string>
+    </dict>
+  </dict>
+  <key>taskChecksAllowedToFailCount</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>zero</key>
+      <string>مسموح بفشلها: %1$ld</string>
+      <key>one</key>
+      <string>مسموح بفشلها: %1$ld</string>
+      <key>two</key>
+      <string>مسموح بفشلها: %1$ld</string>
+      <key>few</key>
+      <string>مسموح بفشلها: %1$ld</string>
+      <key>many</key>
+      <string>مسموح بفشلها: %1$ld</string>
+      <key>other</key>
+      <string>مسموح بفشلها: %1$ld</string>
+    </dict>
+  </dict>
+  <key>taskChecksCancelledCount</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>zero</key>
+      <string>أُلغيت: %1$ld</string>
+      <key>one</key>
+      <string>أُلغيت: %1$ld</string>
+      <key>two</key>
+      <string>أُلغيت: %1$ld</string>
+      <key>few</key>
+      <string>أُلغيت: %1$ld</string>
+      <key>many</key>
+      <string>أُلغيت: %1$ld</string>
+      <key>other</key>
+      <string>أُلغيت: %1$ld</string>
+    </dict>
+  </dict>
+  <key>taskChecksDidNotStartCount</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>zero</key>
+      <string>لم يبدأ: %1$ld</string>
+      <key>one</key>
+      <string>لم يبدأ: %1$ld</string>
+      <key>two</key>
+      <string>لم يبدأ: %1$ld</string>
+      <key>few</key>
+      <string>لم يبدأ: %1$ld</string>
+      <key>many</key>
+      <string>لم يبدأ: %1$ld</string>
+      <key>other</key>
+      <string>لم يبدأ: %1$ld</string>
+    </dict>
+  </dict>
+  <key>taskChecksErrorCount</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>zero</key>
+      <string>خطأ: %1$ld</string>
+      <key>one</key>
+      <string>خطأ: %1$ld</string>
+      <key>two</key>
+      <string>خطأ: %1$ld</string>
+      <key>few</key>
+      <string>خطأ: %1$ld</string>
+      <key>many</key>
+      <string>خطأ: %1$ld</string>
+      <key>other</key>
+      <string>خطأ: %1$ld</string>
+    </dict>
+  </dict>
+  <key>taskChecksFailedCount</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>zero</key>
+      <string>فشلت: %1$ld</string>
+      <key>one</key>
+      <string>فشلت: %1$ld</string>
+      <key>two</key>
+      <string>فشلت: %1$ld</string>
+      <key>few</key>
+      <string>فشلت: %1$ld</string>
+      <key>many</key>
+      <string>فشلت: %1$ld</string>
+      <key>other</key>
+      <string>فشلت: %1$ld</string>
+    </dict>
+  </dict>
+  <key>taskChecksNeedsDecisionCount</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>zero</key>
+      <string>يحتاج إلى قرار: %1$ld</string>
+      <key>one</key>
+      <string>يحتاج إلى قرار: %1$ld</string>
+      <key>two</key>
+      <string>يحتاج إلى قرار: %1$ld</string>
+      <key>few</key>
+      <string>يحتاج إلى قرار: %1$ld</string>
+      <key>many</key>
+      <string>يحتاج إلى قرار: %1$ld</string>
+      <key>other</key>
+      <string>يحتاج إلى قرار: %1$ld</string>
+    </dict>
+  </dict>
+  <key>taskChecksNeutralCount</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>zero</key>
+      <string>محايد: %1$ld</string>
+      <key>one</key>
+      <string>محايد: %1$ld</string>
+      <key>two</key>
+      <string>محايد: %1$ld</string>
+      <key>few</key>
+      <string>محايد: %1$ld</string>
+      <key>many</key>
+      <string>محايد: %1$ld</string>
+      <key>other</key>
+      <string>محايد: %1$ld</string>
+    </dict>
+  </dict>
+  <key>taskChecksOutOfDateCount</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>zero</key>
+      <string>قديم: %1$ld</string>
+      <key>one</key>
+      <string>قديم: %1$ld</string>
+      <key>two</key>
+      <string>قديم: %1$ld</string>
+      <key>few</key>
+      <string>قديم: %1$ld</string>
+      <key>many</key>
+      <string>قديم: %1$ld</string>
+      <key>other</key>
+      <string>قديم: %1$ld</string>
+    </dict>
+  </dict>
+  <key>taskChecksPassedCount</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>zero</key>
+      <string>نجحت: %1$ld</string>
+      <key>one</key>
+      <string>نجحت: %1$ld</string>
+      <key>two</key>
+      <string>نجحت: %1$ld</string>
+      <key>few</key>
+      <string>نجحت: %1$ld</string>
+      <key>many</key>
+      <string>نجحت: %1$ld</string>
+      <key>other</key>
+      <string>نجحت: %1$ld</string>
+    </dict>
+  </dict>
+  <key>taskChecksRequiredNotReportedCount</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>zero</key>
+      <string>مطلوب، لم يُبلَّغ عنه: %1$ld</string>
+      <key>one</key>
+      <string>مطلوب، لم يُبلَّغ عنه: %1$ld</string>
+      <key>two</key>
+      <string>مطلوب، لم يُبلَّغ عنه: %1$ld</string>
+      <key>few</key>
+      <string>مطلوب، لم يُبلَّغ عنه: %1$ld</string>
+      <key>many</key>
+      <string>مطلوب، لم يُبلَّغ عنه: %1$ld</string>
+      <key>other</key>
+      <string>مطلوب، لم يُبلَّغ عنه: %1$ld</string>
+    </dict>
+  </dict>
+  <key>taskChecksRunningCount</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>zero</key>
+      <string>قيد التشغيل: %1$ld</string>
+      <key>one</key>
+      <string>قيد التشغيل: %1$ld</string>
+      <key>two</key>
+      <string>قيد التشغيل: %1$ld</string>
+      <key>few</key>
+      <string>قيد التشغيل: %1$ld</string>
+      <key>many</key>
+      <string>قيد التشغيل: %1$ld</string>
+      <key>other</key>
+      <string>قيد التشغيل: %1$ld</string>
+    </dict>
+  </dict>
+  <key>taskChecksSkippedCount</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>zero</key>
+      <string>متخطّى: %1$ld</string>
+      <key>one</key>
+      <string>متخطّى: %1$ld</string>
+      <key>two</key>
+      <string>متخطّى: %1$ld</string>
+      <key>few</key>
+      <string>متخطّى: %1$ld</string>
+      <key>many</key>
+      <string>متخطّى: %1$ld</string>
+      <key>other</key>
+      <string>متخطّى: %1$ld</string>
+    </dict>
+  </dict>
+  <key>taskChecksTimedOutCount</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>zero</key>
+      <string>انتهت مهلته: %1$ld</string>
+      <key>one</key>
+      <string>انتهت مهلته: %1$ld</string>
+      <key>two</key>
+      <string>انتهت مهلته: %1$ld</string>
+      <key>few</key>
+      <string>انتهت مهلته: %1$ld</string>
+      <key>many</key>
+      <string>انتهت مهلته: %1$ld</string>
+      <key>other</key>
+      <string>انتهت مهلته: %1$ld</string>
+    </dict>
+  </dict>
+  <key>taskChecksWaitingToStartCount</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>zero</key>
+      <string>بانتظار بدء التشغيل: %1$ld</string>
+      <key>one</key>
+      <string>بانتظار بدء التشغيل: %1$ld</string>
+      <key>two</key>
+      <string>بانتظار بدء التشغيل: %1$ld</string>
+      <key>few</key>
+      <string>بانتظار بدء التشغيل: %1$ld</string>
+      <key>many</key>
+      <string>بانتظار بدء التشغيل: %1$ld</string>
+      <key>other</key>
+      <string>بانتظار بدء التشغيل: %1$ld</string>
     </dict>
   </dict>
   <key>taskLeftoversEvidenceAnd</key>

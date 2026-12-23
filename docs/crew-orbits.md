@@ -48,7 +48,7 @@ Reduced motion snaps the formation and lifecycle clips to their settled state.
 
 The first orbit fills to 24 crew; the 25th opens the second orbit inside it, which fills to another 24.
 Past 48 each arrival joins whichever orbit has fewer crew, the first on a tie, and both orbits keep their seats: 49 crew are 25/24, 60 are 30/30 and 72 are 36/36.
-Past 48 the formation draws those seats as the large fleet's galaxy ("The large fleet" below).
+Past 48 the formation draws those seats as the large fleet's galaxy, and past 96 as the crew web ("The large fleet" and "The massive fleet" below).
 These are placement seats, never limits on tasks or changes to routing.
 Every orbit keeps its crew evenly spaced: on boot, and again whenever a crewmate joins or leaves it, the orbit's members keep their order around the circle and glide (on their existing angle springs) to even slots, rotated as little as possible.
 Arrivals enter at the widest vacant angular gap in the first orbit below its seats, then the orbit re-spaces.
@@ -87,12 +87,46 @@ Every clip rides along: sparks, departures, reports, waiting circles and arrows,
 A waiting or reviewing crewmate's circle and a program's rings shrink with the glyphs of the arm they sit on (`FleetLook.circleShare`), so as the arms fill each circle stays round its own crewmate (the captain's choice, "Scale moon rings and reviewer circles with arm glyphs").
 The scene's reach grows to the galaxy's rim, so the window fit and the clusters' spacing follow it; a fixed star keeps its place in the sky.
 Hover targets follow the drawn size, and the crew label rule is unchanged, since labels never show past twelve crew.
-Reduced motion paints one settled frame: the galaxy whole past 48, the orbits at 48 or fewer, with no glide, shimmer or twinkle.
+Reduced motion paints one settled frame: the galaxy whole from 49 to 96, the orbits at 48 or fewer, with no glide, shimmer or twinkle; past 96 it paints the crew web's settled frame ("The massive fleet" below).
 An unreachable computer's cluster freezes its glide and dust along with its crew, dimmed until it returns.
 The near crew canvas publishes settled galaxies in `data-large-fleet` and formations between looks in `data-gliding-fleets`, both as sorted, space-separated computer ids (`home` for the home stage), compare-before-write.
 The large-fleet journey reads both so a half-finished glide cannot pass as a return to the original orbits.
 
 On iPhone and iPad the scene draws the same galaxy (`PhoneLargeFleet.swift`): `scripts/generate-phone-scene.ts` carries `LARGE_FLEET` to the phone, and `PhoneLargeFleetTests` and `PhoneOrbitSeatsTests` read back the desktop's arm, dust, glyph sizes, switch and seats past 48, and that a waiter's circle shrinks with its arm's glyphs.
+
+## The massive fleet
+
+Past 96 crew a formation takes the crew web in place of the galaxy, the captain's picks on INF-16390's plan: the halo web, with each crewmate a point of light.
+A fixed star keeps its solid and glint at its sky place past 96, as in the galaxy.
+The captain's staged `massive_fleet` settings and answers are preserved in `tests/fixtures/crew-orbits/massive-fleet-settings.json`; `MASSIVE_FLEET` in `orbitalPlanes.ts` owns the numbers, `crewWeb.ts` (`CrewWeb`) the places, links and switch, and `crewWebPaint.ts` the look.
+The home stage and each other computer's or project's cluster switch on their own count, as for the galaxy; orbits up to 48 and the galaxy from 49 to 96 are unchanged.
+
+| Setting | Value |
+| --- | --- |
+| Threshold | more than 96 crew, none leaving |
+| Halo | 190 px radius, 36 px spread across the ring and 24 px across its plane; 80% of that at 97 crew, whole by 300 |
+| Plane | the galaxy's 40° tilt and orientation, turning 4°/s the orbits' way |
+| Places | by project: each project an arc of the ring by its share of the crew, ordered by project id, with the unnamed project last; half of each project gathered in knots of about 16 |
+| Links | each crewmate to its up to 4 nearest same-project neighbours within 46 px, and up to 3 faint bridges between projects next to each other round the ring |
+| Lights | working: ember with a white-hot 2.3 px core and an 11 px glow; idle: dim ice cyan, 1.8 px; waiting on you: a 6.5 px ring breathing every 3.2 s; a background wait: a turning hollow ring, cyan for checks and ember for a local job |
+| Drift | every light up to 6 px, a working one faster |
+| Signals | each finished model request flashes its crewmate white and runs a pulse along each of its links over 0.52 s |
+| Moment | 1.8 s, every time a formation grows past 96, once the 97th crewmate has landed: solids fold into lights by 55% of it, and links wire up outward from the newcomer from 45% to its end |
+| Glide back | 0.6 s at 96 or fewer, with no light |
+
+Each crewmate's place is seeded by its task id, so the web changes only as crew join, leave or change project, and a new place eases in over 0.45 s.
+A crewmate's project is the board's (`setProjectOf`, fed from `HomeMate.tsx`), a task's own change naming it first in a cluster; a crewmate whose project the board does not name sits with the unnamed project.
+The web moves only where each seat is drawn, over the galaxy: sparks, departures, reports, the warps (which open the halo toward face-on) and the black hole's rush ride along.
+A crewmate circling another, a program's part and a fixed star take no links of their own; waiting and reviewing crewmates circle at 11 px, and a program's parts ride a 16 px ring round its mark with spokes to it.
+Links take both ends' colours, and each fades as the drift stretches it past its reach.
+The token flicker drives the signals past the threshold, so a crewmate's request flash is the web's own.
+Under the pointer a light's model solid opens at the orbits' 25 px glyph with its brackets, its links brighten, and its summary lights its project as the project focus does, leaving other projects a quarter of their light ("The project focus"); a light answers the pointer within 12 px, so the pointer moves from light to light.
+The stage slows near the web and pauses on a crewmate as it does on the orbits.
+Reduced motion paints one settled frame: the web whole past 96, the galaxy at 96 or fewer, with no turn, drift, pulses or breathing.
+An unreachable computer's cluster keeps its web dimmed and sends no pulses until it returns.
+The near crew canvas publishes settled webs in `data-crew-web` and formations between looks in `data-gliding-webs`, both as sorted, space-separated computer ids, compare-before-write; the large-fleet journey reads them beside the galaxy's.
+
+On iPhone, iPad and Android the scene draws the same web (`PhoneCrewWeb`): `scripts/generate-phone-scene.ts` carries `MASSIVE_FLEET` to the phones, and `PhoneCrewWebTests` (iOS) and `PhoneCrewWebTest` (Android) read back the desktop's seeds, places, links, projection, switch and the home stage at 96 and 97.
 
 ## The spark out to a crewmate
 
@@ -367,8 +401,9 @@ The light is the last thing the orbit's frame passes through before it is painte
 ## Verification
 
 - `orbitalPlanes.test.ts`: the staged two orbits' geometry and signed rates from the captain's settings, measured travel of rendered frames, the first orbit's growth a notch per arrival, its widening on the springs, depth/radius/bounds, the second orbit's opening at 25 and packing through 96, outward refills, the inner orbit's shrinking and closing, churn, stable survivors, packets/cues and reduced motion.
-- `largeFleet.test.ts`: the switch at 48 and 49, crew evenly along one spiral with the arms half a turn apart, the turn, the glyph sizes at home and in a cluster, every crewmate of 144 within reach of the pointer, the glide waiting for the 49th to land and playing again on the next crossing, the way back with no light, a crewmate moving orbit inside the galaxy gliding at an even pace, reduced motion, each formation switching on its own count, the arrows, circles and program rings staying round their crew, and the circles and rings shrinking with the arm's glyphs.
-- `tests/e2e/large-fleet.spec.ts`: in the hermetic app, each formation takes the galaxy on its own count as home crosses 48 to 49 and back beside two other computers' clusters, read off `data-large-fleet` and `data-gliding-fleets`.
+- `largeFleet.test.ts`: the switch at 48 and 49, crew evenly along one spiral with the arms half a turn apart, the turn, the glyph sizes at home and in a cluster, every crewmate of a 96-crew galaxy within reach of the pointer, the glide waiting for the 49th to land and playing again on the next crossing, the way back with no light, a crewmate moving orbit inside the galaxy gliding at an even pace, reduced motion, each formation switching on its own count, the arrows, circles and program rings staying round their crew, and the circles and rings shrinking with the arm's glyphs.
+- `crewWeb.test.ts`: the link rule as a fixed-seed property test over generated rosters (up to 4 same-project links within 46 px each, and bridges only between neighbouring projects), every member placed on the halo, the switch at 96 and 97, each formation switching on its own count, places by project, the wire-up from the newcomer once the 97th lands and again on the next crossing, the way back with no light, the settled frame under reduced motion, a finished request's pulses along a working crewmate's links, waiters and reviewers at 11 px and program parts on a 16 px ring, the pointer finding each light within its reach, and a fixed star keeping its glint in the web.
+- `tests/e2e/large-fleet.spec.ts`: in the hermetic app, each formation takes the galaxy on its own count as home crosses 48 to 49 and back, and the crew web as home crosses 96 to 97 and back, beside two other computers' clusters, read off `data-large-fleet` and `data-gliding-fleets`, and `data-crew-web` and `data-gliding-webs`.
 - `tests/browser/crew-planes.test.tsx`: 48 idle crew seeded through the core's own task store, booted by a real core, at the smallest window: all on the stage, the crowded orbit inside the window and clear of the prompt as the crew are placed and once the planes have opened out, and a crewmate's summary still opens whole in the window.
   It reads the board the window's first read brings, with no push after it, so it fails if that read is dropped (INF-2526).
 - The `orbit`, `crewSignal`, painter/cue and crew ring browser tests exercise the unchanged lifecycle, commissioning, solids, posture and review cues.
