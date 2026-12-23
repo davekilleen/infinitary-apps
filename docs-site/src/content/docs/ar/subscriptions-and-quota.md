@@ -17,7 +17,7 @@ source:
   "#amazon-bedrock-through-your-organization":
     "8464fa1f5f52c2cd"
   "#choose-which-account-does-what":
-    "1a1ef5874691e74d"
+    "a9ba0c737528da55"
   "#new-models":
     "90a694ffbd954c35"
   "#crew-speed":

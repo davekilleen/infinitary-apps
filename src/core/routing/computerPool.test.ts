@@ -214,32 +214,33 @@ describe("computerPool", () => {
         },
       ],
     });
-    const quota = {
+    const quota = (low: number) => ({
       generatedAt: new Date(NOW).toISOString(),
       fetchedAt: NOW,
-      providers: [reading("acct_low", 5), reading("acct_room", 70)],
-    };
+      providers: [reading("acct_low", low), reading("acct_room", 70)],
+    });
     const models = [{ provider: "anthropic-claude", id: "claude-opus-5-5" }];
-    const there = (low: Partial<AccountView>) => ({
+    const there = (low: Partial<AccountView>, left: number) => ({
       ...said(
         [account("acct_low", "anthropic-claude", low), account("acct_room", "anthropic-claude")],
-        quota,
+        quota(left),
       ),
       served: [
         { accountId: "acct_low", models },
         { accountId: "acct_room", models },
       ],
     });
-    const unpinned = actualComputerPool("Mac mini", there({}), CATALOG, NOW);
+    const unpinned = actualComputerPool("Mac mini", there({}, 5), CATALOG, NOW);
     expect(unpinned?.accounts.get("anthropic-claude")).toBe("acct_room");
     expect(unpinned?.modelAccounts.get("anthropic-claude/claude-opus-5-5")).toBe("acct_room");
-    const pinned = actualComputerPool("Mac mini", there({ pinned: true }), CATALOG, NOW);
+    const pinned = actualComputerPool("Mac mini", there({ pinned: true }, 20), CATALOG, NOW);
     expect(pinned?.modelAccounts.get("anthropic-claude/claude-opus-5-5")).toBe("acct_low");
   });
 
   // The same rule across many computers: one to four Claude accounts, each read at any
   // allowance or not read, with or without a pin. Fixed seed, so the run is deterministic.
-  // A spent account, pinned or not, is passed over, as this Mac passes over its own (`selectAccount`).
+  // A spent account, pinned or not, is passed over, as this Mac passes over its own (`selectAccount`),
+  // and so is a pinned one at 10% or less while another has more.
   it("binds the pinned account there while it has room, else never one in a worse allowance band than another with room", () => {
     let seed = 8204;
     const next = (n: number) => {
@@ -284,12 +285,12 @@ describe("computerPool", () => {
       const bound = actualComputerPool("Mac mini", signIns, CATALOG, NOW)?.modelAccounts.get(
         "anthropic-claude/claude-opus-5-5",
       );
-      const spent = (id: string) =>
-        effectiveFromProvider(
-          providers.find((row) => row.accountId === id),
-          NOW,
-        ).effectivePercentRemaining === 0;
-      if (pin < count && !spent(`acct_${pin}`)) {
+      const leftOn = (id: string) =>
+        providers.find((row) => row.accountId === id)?.windows[0]?.percentRemaining;
+      const spent = (id: string) => leftOn(id) === 0;
+      const yields =
+        (leftOn(`acct_${pin}`) ?? 100) <= 10 && ids.some((id) => (leftOn(id) ?? 0) > 10);
+      if (pin < count && !spent(`acct_${pin}`) && !yields) {
         expect(bound).toBe(`acct_${pin}`);
         continue;
       }
