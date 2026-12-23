@@ -8,6 +8,7 @@
     "many": "{count} úkolu v projektu {project} se teď zpracuje lokálně, bez pull requestu.",
     "other": "{count} úkolů v projektu {project} se teď zpracuje lokálně, bez pull requestu."
   },
+  "projectsCopyTimedOut": "Vypršel časový limit kopírování projektu.",
   "projectsForgeAccountUpdate": "Počítač {name} je třeba aktualizovat, než bude moct pracovat na projektu, který u svého hostitele používá jeden z několika účtů.",
   "projectsHost": "hostitel projektu",
   "projectsMoveAfterNew": "Samostatný projekt ({key})",

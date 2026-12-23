@@ -5223,6 +5223,7 @@
         <item quantity="many">%1$s úkolu v projektu %2$s se teď zpracuje lokálně, bez pull requestu.</item>
         <item quantity="other">%1$s úkolů v projektu %2$s se teď zpracuje lokálně, bez pull requestu.</item>
     </plurals>
+    <string name="projectsCopyTimedOut">Vypršel časový limit kopírování projektu.</string>
     <string name="projectsForgeAccountUpdate">Počítač %1$s je třeba aktualizovat, než bude moct pracovat na projektu, který u svého hostitele používá jeden z několika účtů.</string>
     <string name="projectsHost">hostitel projektu</string>
     <string name="projectsMoveAfterNew">Samostatný projekt (%1$s)</string>

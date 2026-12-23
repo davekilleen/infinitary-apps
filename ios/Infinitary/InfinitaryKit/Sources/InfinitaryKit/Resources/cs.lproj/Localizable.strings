@@ -4236,6 +4236,7 @@
 "projectSummaryRepositories" = "Repozitáře";
 "projectsAddressDiffers" = "Aplikace našla ve složce tohoto projektu jinou adresu, než jakou má uloženou.";
 "projectsAddressKept" = "Dokud změnu nepoužijete, projekt si ponechá uloženou adresu.";
+"projectsCopyTimedOut" = "Vypršel časový limit kopírování projektu.";
 "projectsForgeAccountUpdate" = "Počítač %1$@ je třeba aktualizovat, než bude moct pracovat na projektu, který u svého hostitele používá jeden z několika účtů.";
 "projectsHost" = "hostitel projektu";
 "projectsMoveAfterNew" = "Samostatný projekt (%1$@)";
