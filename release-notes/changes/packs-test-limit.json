@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "packs-test-limit",
+      "reason": "Internal: the test limit for a first mate move's record packs is sized to its measured work, and a test cut off at that limit finishes its last case before its scratch folder is removed. Nothing in the app changes."
+    }
+  ]
+}
