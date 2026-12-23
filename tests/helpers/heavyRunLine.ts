@@ -6,6 +6,7 @@ import { AxiChannel } from "../../src/core/axi/channel";
 import { hostEnv } from "../../src/core/hostEnv";
 import { LoadLine, loadGroupExists } from "../../src/core/placed/loadLine";
 import { forkChildProcess } from "../../src/core/sql/forkChildProcess";
+import { RESOURCE_REFRESH_MS, type ResourceObservation } from "../../src/shared/resources";
 import { bundleAxiProcess } from "./axiProcessBundle";
 import { withoutLoadLine } from "./noLoadLine";
 import { scratchDir } from "./scratchDirs";
@@ -69,7 +70,17 @@ export function computerLines() {
     };
     const runs = () =>
       line.snapshot().runs.map(({ taskId, state, demand }) => ({ taskId, state, demand }));
-    return { line, shell, runs, groupExists };
+    /**
+     * Gives the line `reading` now and again until the test ends, as the app
+     * keeps taking one: the line refuses a reading older than 10 s, so a run a
+     * busy computer starts slower than that would wait for a place for good.
+     */
+    const keepReading = (reading: ResourceObservation) => {
+      line.observe(reading, null);
+      const fresh = setInterval(() => line.observe(reading, null), RESOURCE_REFRESH_MS);
+      closing.push(() => clearInterval(fresh));
+    };
+    return { line, shell, runs, groupExists, keepReading };
   };
 }
 

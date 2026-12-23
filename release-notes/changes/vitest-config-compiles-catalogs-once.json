@@ -3,7 +3,7 @@
   "exclusions": [
     {
       "id": "vitest-config-compiles-catalogs-once",
-      "reason": "Tests only: the shared Vitest configuration compiles the message catalogs once a run instead of once for each project that loads it, and the heavy-run test's two whole Vitest runs get a time limit measured on what they do now, so they pass on a busy Linux computer. Nothing in the app changes."
+      "reason": "Tests only: the shared Vitest configuration compiles the message catalogs once a run instead of once for each project that loads it, and the heavy-run test's two whole Vitest runs get a time limit measured on what they do now and a computer reading that stays fresh, so they pass on a busy Linux computer. Nothing in the app changes."
     }
   ]
 }

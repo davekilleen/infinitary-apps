@@ -168,7 +168,7 @@ describe("a local heavy run in this computer's load line", () => {
   ])(
     "a $label worker journey run holds its resolved declaration until it ends",
     async ({ args, workers, memoryMib }) => {
-      const { line, shell, runs, groupExists } = await computerLine();
+      const { shell, runs, groupExists, keepReading } = await computerLine();
       const run = journeyRun(shell("journeys"), args);
       const needs = journeyRunNeeds(workers);
       expect(needs).toEqual({ processors: workers, memoryMib });
@@ -177,7 +177,7 @@ describe("a local heavy run in this computer's load line", () => {
         // No reading yet: the line keeps the run waiting, and its global setup every test.
         await expect.poll(runs).toEqual([{ taskId: "journeys", state: "waiting", demand }]);
         expect(run.started()).toBe("");
-        line.observe(reading, null);
+        keepReading(reading);
         await expect.poll(run.started).toBe("held\n");
         // INF-1700: dash ended the hold at admission. A stale snapshot could pass
         // until the line checked the group, so witness that real check while the
@@ -231,8 +231,8 @@ setInterval(() => {}, 60000);
   });
 
   it("a run that dies while it holds its place gives the place back", async () => {
-    const { line, shell, runs } = await computerLine();
-    line.observe(reading, null);
+    const { shell, runs, keepReading } = await computerLine();
+    keepReading(reading);
     const run = start(
       process.execPath,
       [
@@ -260,8 +260,8 @@ setInterval(() => {}, 60000);
   });
 
   it("a gate inside a run that declared its needs rides that run's hold, and fails when the run declared less", async () => {
-    const { line, shell, runs } = await computerLine();
-    line.observe(reading, null);
+    const { shell, runs, keepReading } = await computerLine();
+    keepReading(reading);
     const program = `
 import { passHold, takeHeavyRunPlace } from ${JSON.stringify(module)};
 const quiet = { log: () => {} };
@@ -743,7 +743,7 @@ describe("repo checks and local Vitest runs in this computer's load line", () =>
   it("a local vitest run asks the line sized to its files before workers start and releases on exit", {
     timeout: COLD_VITEST_BUDGET_MS,
   }, async () => {
-    const { line, shell, runs } = await computerLine();
+    const { shell, runs, keepReading } = await computerLine();
     const needs = vitestRunNeeds(1).needs;
     const run = coldVitest(
       [join(repoRoot, "node_modules", "vitest", "vitest.mjs"), "run"],
@@ -756,7 +756,7 @@ describe("repo checks and local Vitest runs in this computer's load line", () =>
     await expect
       .poll(() => waitingProcess(run.child.pid as number))
       .toEqual({ waiter: true, esbuild: false });
-    line.observe(reading, null);
+    keepReading(reading);
     expect(await run.exited).toBe(0);
     await expect.poll(runs).toEqual([]);
     expect(run.output()).toContain(heavyRunWords.asking("vitest", needs));
@@ -767,8 +767,8 @@ describe("repo checks and local Vitest runs in this computer's load line", () =>
   // measured about 3 MB there and reserved the whole declaration beside work it already read as
   // used. The run's own work is now the hold's program, in the group the line measures.
   it("a self-placing run does its work as its own hold's program, in the held process group", async () => {
-    const { line, shell, runs } = await computerLine();
-    line.observe(reading, null);
+    const { line, shell, runs, keepReading } = await computerLine();
+    keepReading(reading);
     const program = `
 import { execFileSync } from "node:child_process";
 import { takeHeavyRunPlace, thisRun } from ${JSON.stringify(module)};
@@ -807,7 +807,7 @@ process.stdin.resume();
   // INF-16298: unit-repeats waited in line holding the 1.69 GB its test selection took, so with
   // over 100 runs waiting that memory kept the line held for pressure while nothing ran.
   it("a self-placing run waiting in line holds none of the memory it sized itself with", async () => {
-    const { line, shell, runs } = await computerLine();
+    const { shell, runs, keepReading } = await computerLine();
     const needs = { processors: 2, memoryMib: 15_360 };
     const sizingMib = 512;
     const program = `
@@ -829,7 +829,7 @@ console.log("ran with", selection.length);
         Number(execFileSync("ps", ["-o", "rss=", "-p", String(pid)], { encoding: "utf8" })) / 1024;
       expect(rssMib).toBeLessThan(sizingMib / 2);
       // Admitted, the run starts again inside its hold with the same program and declaration.
-      line.observe(reading, null);
+      keepReading(reading);
       expect(await run.exited).toBe(0);
       await expect.poll(runs).toEqual([]);
       expect(run.output()).toContain(`ran with ${sizingMib * 1024 ** 2}`);
@@ -843,7 +843,7 @@ console.log("ran with", selection.length);
   it("pnpm test asks the line before Vitest starts and runs Vitest as its hold's program", {
     timeout: COLD_VITEST_BUDGET_MS,
   }, async () => {
-    const { line, shell, runs } = await computerLine();
+    const { line, shell, runs, keepReading } = await computerLine();
     const needs = vitestRunNeeds(1).needs;
     const vitestIn = (group: number) =>
       processTable().some(
@@ -860,7 +860,7 @@ console.log("ran with", selection.length);
     // Waiting, the run holds no Vitest: its group has only the waiting wrapper.
     expect(vitestIn(waiting?.pid as number)).toBe(false);
     expect(run.output()).toContain(heavyRunWords.asking("vitest", needs));
-    line.observe(reading, null);
+    keepReading(reading);
     let seen = false;
     await expect
       .poll(
@@ -904,8 +904,8 @@ console.log("ran with", selection.length);
   });
 
   it("a nested repo check or vitest run rides INFINITARY_LOAD_HOLD without asking the line, saying when an outside wrapper holds it", async () => {
-    const { line, shell, runs } = await computerLine();
-    line.observe(reading, null);
+    const { shell, runs, keepReading } = await computerLine();
+    keepReading(reading);
     const program = `
 import { passHold, takeHeavyRunPlace } from ${JSON.stringify(module)};
 const told = [];
@@ -969,8 +969,8 @@ vitest.close();
   // check:changed in a larger declaration sees in its output that the check
   // takes its own, smaller place.
   it("a check:changed wrapped in infinitary-load-axi run says it takes its own place and names its size", async () => {
-    const { line, shell, runs } = await computerLine();
-    line.observe(reading, null);
+    const { shell, runs, keepReading } = await computerLine();
+    keepReading(reading);
     const repo = checkChangedRepo();
     repo.git("checkout", "-q", "main");
     repo.write("src/other.ts", "export const a = 2;\n");
@@ -1058,8 +1058,8 @@ const pidsOf = (output: string) =>
  */
 describe("a self-placed run's place in this computer's load line", () => {
   it("a cancel stops the runner and the programs under it before the line lets the place go", async () => {
-    const { line, shell, runs, groupExists } = await computerLine();
-    line.observe(reading, null);
+    const { line, shell, runs, groupExists, keepReading } = await computerLine();
+    keepReading(reading);
     const env = shell("repeats");
     const run = start(process.execPath, ["--input-type=module", "-e", selfPlacedRun()], env);
     try {
@@ -1092,8 +1092,8 @@ describe("a self-placed run's place in this computer's load line", () => {
   });
 
   it("a run that lets its place go itself goes on", async () => {
-    const { line, shell, runs } = await computerLine();
-    line.observe(reading, null);
+    const { shell, runs, keepReading } = await computerLine();
+    keepReading(reading);
     const run = start(
       process.execPath,
       [
