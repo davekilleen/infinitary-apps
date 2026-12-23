@@ -958,7 +958,14 @@ The host checks whether the yes still stands, through the list a check request's
 A yes that stands sends the write once with no card: the host keeps it as an ask naming the yes (`ForgeWriteAsk.yes`) and takes it before it is sent, through the same `sendTaken` a click uses, so an outcome that is unknown is never sent again (`sent-once`).
 The crewmate hears the host's answer in the tool's answer, and the task's timeline keeps one line quoting the captain's words it rested on, in the captain's language.
 A named yes that does not stand keeps and sends nothing, and its refusal ends with the hold's sentence.
-In Settings → Projects → Changes, a person can set one rehearsal repository for a GitHub.com source repository. A change or ordinary operation from that source can reuse an applicable named yes for an ordinary JSON API write to the configured destination through the project's GitHub.com sign-in. Release files, validation effects, answer-only tasks and side-effect tasks do not use the rehearsal exception. There is no default destination. Saving an empty field revokes eligibility; changing the source address clears the setting. The repository's own project file cannot set it. The connection's hard refusals and the destination's default, working and open-task branch protections still apply. The exception does not offer to make a new approval standing.
+In Settings → Projects → Changes, a person can set one rehearsal repository for a GitHub.com source repository.
+A change or ordinary operation from that source can reuse an applicable named yes for an ordinary JSON API write to the configured destination through the project's GitHub.com sign-in.
+Release files, validation effects, answer-only tasks and side-effect tasks do not use the rehearsal exception.
+There is no default destination.
+Saving an empty field revokes eligibility; changing the source address clears the setting.
+The repository's own project file cannot set it.
+The connection's hard refusals and the destination's default, working and open-task branch protections still apply.
+The exception does not offer to make a new approval standing.
 An unsafe data reader's write and any other cross-project write through the project's own API are kept for the click whatever allowance they name (a write through the github.com sign-in is soft whichever repository it names, since the sign-in route keeps every write alike), and the answer says the allowance passed nothing; the GitHub integration's actions keep their Settings rule and the captain's click (`docs/integrations.md`, "The rules").
 A crewmate on another computer names the yes the same way; the home checks it.
 Where its write asks on a request_write card, a crewmate whose card asks to send one write kept on its own project may offer to make that yes standing, with `emit_card`'s `standing` and the direction's words in `covers`, when the task record, the rule's notes or its Already allowed list show the captain approved the same kind of write before.

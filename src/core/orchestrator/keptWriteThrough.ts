@@ -1,6 +1,6 @@
 import type { ReviewVerdict } from "@shared/actionGate";
 import type { ApprovalMode } from "@shared/approvalMode";
-import type { ApiRoute } from "../forge";
+import { type ApiRoute, ForgeError } from "../forge";
 import type { TaskService } from "../tasks/taskService";
 import type { ApiCover, KeepReason } from "../yeses/outsideYeses";
 import { coversRefusal } from "./cardYeses";
@@ -100,6 +100,18 @@ export async function askThrough(
   if (answer.asking) lines.push(`It asked because ${keep.why}.`);
   if (offered && !standing) lines.push(STANDING_NOT_OFFERED);
   return lines.join("\n");
+}
+
+/** Refuse a write its connection would refuse, such as while it is paused, before a named yes sends it. */
+export async function guardConnection(
+  hand: KeptWriteHand | undefined,
+  taskId: string,
+  signIn: string,
+  route: ApiRoute,
+  call: { body?: string },
+): Promise<void> {
+  const refusal = await hand?.checkConnection(taskId, signIn, writeCall(route, call.body));
+  if (refusal) throw new ForgeError("refused", refusal);
 }
 
 /**

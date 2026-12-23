@@ -197795,6 +197795,377 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Project`;
   }
+  function settingsProjectsRehearsal() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `مستودع التجربة`;
+      case "de":
+        return `Test-Repository`;
+      case "es":
+        return `Repositorio de ensayo`;
+      case "fr":
+        return `Dépôt de répétition`;
+      case "ja":
+        return `リハーサル用リポジトリ`;
+      case "ko":
+        return `리허설 저장소`;
+      case "pl":
+        return `Repozytorium próbne`;
+      case "pt-BR":
+        return `Repositório de ensaio`;
+      case "ru":
+        return `Репозиторий для репетиций`;
+      case "vi":
+        return `Kho lưu trữ diễn tập`;
+      case "zh-Hans":
+        return `演练仓库`;
+      case "zh-Hant":
+        return `演練儲存庫`;
+      case "en-XA":
+        return `[Ŕéĥéáŕšáļ ŕéþöšîţöŕý ~~~~~~~]`;
+      case "ar-XB":
+        return `‮Rehearsal repository‬`;
+    }
+    return `Rehearsal repository`;
+  }
+  function settingsProjectsRehearsalCleared(input2) {
+    const project = input2.project;
+    switch (currentLanguage()) {
+      case "ar":
+        return `مُسح إعداد مستودع التجربة للمشروع ${project}.`;
+      case "de":
+        return `Die Einstellung für das Test-Repository von ${project} wurde geleert.`;
+      case "es":
+        return `Se quitó el repositorio de ensayo de ${project}.`;
+      case "fr":
+        return `Le dépôt de répétition de ${project} a été supprimé des réglages.`;
+      case "ja":
+        return `${project} のリハーサル用リポジトリの設定を解除しました。`;
+      case "ko":
+        return `${project}의 리허설 저장소 설정을 지웠습니다.`;
+      case "pl":
+        return `Wyczyszczono ustawienie repozytorium próbnego projektu ${project}.`;
+      case "pt-BR":
+        return `O repositório de ensaio de ${project} foi removido da configuração.`;
+      case "ru":
+        return `Настройка репозитория для репетиций проекта ${project} сброшена.`;
+      case "vi":
+        return `Đã xóa thiết lập kho lưu trữ diễn tập của ${project}.`;
+      case "zh-Hans":
+        return `已清除 ${project} 的演练仓库设置。`;
+      case "zh-Hant":
+        return `已清除 ${project} 的演練儲存庫設定。`;
+      case "en-XA":
+        return `[Çļéáŕéð ţĥé ŕéĥéáŕšáļ ŕéþöšîţöŕý ƒöŕ ${project}. ~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Cleared the rehearsal repository for ‬${project}‮.‬`;
+    }
+    return `Cleared the rehearsal repository for ${project}.`;
+  }
+  function settingsProjectsRehearsalClearedForAddress(input2) {
+    const origin = input2.origin;
+    const project = input2.project;
+    switch (currentLanguage()) {
+      case "ar":
+        return `تغيّر مصدر ${project} إلى ${origin} ومُسح إعداد مستودع التجربة.`;
+      case "de":
+        return `Die Quelle von ${project} wurde auf ${origin} geändert und die Einstellung für das Test-Repository wurde geleert.`;
+      case "es":
+        return `Se cambió el origen de ${project} a ${origin} y se quitó su repositorio de ensayo.`;
+      case "fr":
+        return `La source de ${project} est maintenant ${origin} et son dépôt de répétition a été retiré des réglages.`;
+      case "ja":
+        return `${project} の送信元を ${origin} に変更し、リハーサル用リポジトリの設定を解除しました。`;
+      case "ko":
+        return `${project}의 출처를 ${origin}(으)로 변경하고 리허설 저장소 설정을 지웠습니다.`;
+      case "pl":
+        return `Zmieniono źródło projektu ${project} na ${origin} i wyczyszczono ustawienie repozytorium próbnego.`;
+      case "pt-BR":
+        return `A origem de ${project} mudou para ${origin} e a configuração do repositório de ensaio foi removida.`;
+      case "ru":
+        return `Источник проекта ${project} изменён на ${origin}, а настройка репозитория для репетиций сброшена.`;
+      case "vi":
+        return `Đã đổi nguồn của ${project} thành ${origin} và xóa thiết lập kho lưu trữ diễn tập.`;
+      case "zh-Hans":
+        return `已将 ${project} 的来源改为 ${origin}，并清除演练仓库设置。`;
+      case "zh-Hant":
+        return `已將 ${project} 的來源改為 ${origin}，並清除演練儲存庫設定。`;
+      case "en-XA":
+        return `[Çĥáñĝéð ţĥé šöûŕçé öƒ ${project} ţö ${origin} áñð çļéáŕéð îţš ŕéĥéáŕšáļ ŕéþöšîţöŕý. ~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Changed the source of ‬${project}‮ to ‬${origin}‮ and cleared its rehearsal repository.‬`;
+    }
+    return `Changed the source of ${project} to ${origin} and cleared its rehearsal repository.`;
+  }
+  function settingsProjectsRehearsalClearedForLocalAddress(input2) {
+    const project = input2.project;
+    switch (currentLanguage()) {
+      case "ar":
+        return `أُبقي ${project} على هذا الكمبيوتر ومُسح إعداد مستودع التجربة.`;
+      case "de":
+        return `${project} bleibt auf diesem Computer, und die Einstellung für das Test-Repository wurde geleert.`;
+      case "es":
+        return `${project} se guardó en este equipo y se quitó su repositorio de ensayo.`;
+      case "fr":
+        return `${project} reste sur cet ordinateur et son dépôt de répétition a été retiré des réglages.`;
+      case "ja":
+        return `${project} をこのコンピュータに保存し、リハーサル用リポジトリの設定を解除しました。`;
+      case "ko":
+        return `${project}을(를) 이 컴퓨터에 보관하고 리허설 저장소 설정을 지웠습니다.`;
+      case "pl":
+        return `Projekt ${project} pozostawiono na tym komputerze i wyczyszczono ustawienie repozytorium próbnego.`;
+      case "pt-BR":
+        return `${project} ficou neste computador e a configuração do seu repositório de ensaio foi removida.`;
+      case "ru":
+        return `Проект ${project} оставлен на этом компьютере, а настройка репозитория для репетиций сброшена.`;
+      case "vi":
+        return `Đã giữ ${project} trên máy tính này và xóa thiết lập kho lưu trữ diễn tập.`;
+      case "zh-Hans":
+        return `已将 ${project} 保留在这台电脑上，并清除演练仓库设置。`;
+      case "zh-Hant":
+        return `已將 ${project} 保留在這部電腦上，並清除演練儲存庫設定。`;
+      case "en-XA":
+        return `[Ķéþţ ${project} öñ ţĥîš çöɱþûţéŕ áñð çļéáŕéð îţš ŕéĥéáŕšáļ ŕéþöšîţöŕý. ~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Kept ‬${project}‮ on this computer and cleared its rehearsal repository.‬`;
+    }
+    return `Kept ${project} on this computer and cleared its rehearsal repository.`;
+  }
+  function settingsProjectsRehearsalDescription() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `يُعاد استخدام موافقة حالية لهذا المستودع على GitHub. اترك الحقل فارغًا لمواصلة طلب الموافقة كالمعتاد.`;
+      case "de":
+        return `Verwendet eine bestehende Genehmigung für dieses GitHub-Repository erneut. Bleibt das Feld leer, wird wie gewohnt nachgefragt.`;
+      case "es":
+        return `Reutiliza una aprobación existente para este repositorio de GitHub. Si lo dejas vacío, se pedirá aprobación como siempre.`;
+      case "fr":
+        return `Réutilise une autorisation existante pour ce dépôt GitHub. Laissez le champ vide pour conserver les demandes habituelles.`;
+      case "ja":
+        return `この GitHub リポジトリでは既存の承認を再利用します。空欄のままなら通常どおり確認します。`;
+      case "ko":
+        return `이 GitHub 저장소에 기존 승인을 다시 사용합니다. 비워 두면 평소처럼 승인을 요청합니다.`;
+      case "pl":
+        return `Używa istniejącej zgody dla tego repozytorium GitHub. Pozostaw puste pole, aby nadal pytać o zgodę jak zwykle.`;
+      case "pt-BR":
+        return `Reutiliza uma aprovação existente para este repositório do GitHub. Deixe em branco para continuar pedindo aprovação normalmente.`;
+      case "ru":
+        return `Использует уже данное разрешение для этого репозитория GitHub. Оставьте поле пустым, чтобы приложение запрашивало разрешение как обычно.`;
+      case "vi":
+        return `Dùng lại phê duyệt hiện có cho kho lưu trữ GitHub này. Để trống để tiếp tục hỏi như bình thường.`;
+      case "zh-Hans":
+        return `对此 GitHub 仓库使用已有批准。留空则照常询问。`;
+      case "zh-Hant":
+        return `對此 GitHub 儲存庫使用現有的核准。留空則照常詢問。`;
+      case "en-XA":
+        return `[Ŕéûšé áñ éẋîšţîñĝ áþþŕöṽáļ ƒöŕ ţĥîš ĜîţĤûƀ ŕéþöšîţöŕý. Ļéáṽé îţ ƀļáñķ ţö ķééþ ášķîñĝ áš ûšûáļ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Reuse an existing approval for this GitHub repository. Leave it blank to keep asking as usual.‬`;
+    }
+    return `Reuse an existing approval for this GitHub repository. Leave it blank to keep asking as usual.`;
+  }
+  function settingsProjectsRehearsalEmpty() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `غير محدد`;
+      case "de":
+        return `Nicht festgelegt`;
+      case "es":
+        return `Sin configurar`;
+      case "fr":
+        return `Non défini`;
+      case "ja":
+        return `未設定`;
+      case "ko":
+        return `설정 안 됨`;
+      case "pl":
+        return `Nie ustawiono`;
+      case "pt-BR":
+        return `Não definido`;
+      case "ru":
+        return `Не задан`;
+      case "vi":
+        return `Chưa đặt`;
+      case "zh-Hans":
+        return `未设置`;
+      case "zh-Hant":
+        return `未設定`;
+      case "en-XA":
+        return `[Ñöţ šéţ ~~~]`;
+      case "ar-XB":
+        return `‮Not set‬`;
+    }
+    return `Not set`;
+  }
+  function settingsProjectsRehearsalInvalid() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `أدخل مستودعًا آخر على GitHub بالتنسيق المالك/المستودع.`;
+      case "de":
+        return `Gib ein anderes GitHub-Repository im Format Eigentümer/Repository ein.`;
+      case "es":
+        return `Introduce otro repositorio de GitHub con el formato propietario/repositorio.`;
+      case "fr":
+        return `Saisissez un autre dépôt GitHub au format propriétaire/dépôt.`;
+      case "ja":
+        return `別の GitHub リポジトリを所有者/リポジトリの形式で入力してください。`;
+      case "ko":
+        return `다른 GitHub 저장소를 소유자/저장소 형식으로 입력하세요.`;
+      case "pl":
+        return `Wpisz inne repozytorium GitHub w formacie właściciel/repozytorium.`;
+      case "pt-BR":
+        return `Informe outro repositório do GitHub no formato proprietário/repositório.`;
+      case "ru":
+        return `Укажите другой репозиторий GitHub в формате владелец/репозиторий.`;
+      case "vi":
+        return `Nhập một kho lưu trữ GitHub khác theo dạng chủ-sở-hữu/kho-lưu-trữ.`;
+      case "zh-Hans":
+        return `请按所有者/仓库的格式输入另一个 GitHub 仓库。`;
+      case "zh-Hant":
+        return `請以擁有者/儲存庫的格式輸入另一個 GitHub 儲存庫。`;
+      case "en-XA":
+        return `[Éñţéŕ á ðîƒƒéŕéñţ ĜîţĤûƀ ŕéþöšîţöŕý áš öŵñéŕ/ŕéþöšîţöŕý. ~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Enter a different GitHub repository as owner/repository.‬`;
+    }
+    return `Enter a different GitHub repository as owner/repository.`;
+  }
+  function settingsProjectsRehearsalSet(input2) {
+    const project = input2.project;
+    const repository = input2.repository;
+    switch (currentLanguage()) {
+      case "ar":
+        return `أصبح ${repository} مستودع التجربة للمشروع ${project}.`;
+      case "de":
+        return `${repository} ist jetzt das Test-Repository für ${project}.`;
+      case "es":
+        return `Se configuró ${repository} como repositorio de ensayo de ${project}.`;
+      case "fr":
+        return `Le dépôt de répétition de ${project} est maintenant ${repository}.`;
+      case "ja":
+        return `${project} のリハーサル用リポジトリを ${repository} に設定しました。`;
+      case "ko":
+        return `${project}의 리허설 저장소를 ${repository}(으)로 설정했습니다.`;
+      case "pl":
+        return `Ustawiono ${repository} jako repozytorium próbne projektu ${project}.`;
+      case "pt-BR":
+        return `${repository} foi definido como repositório de ensaio de ${project}.`;
+      case "ru":
+        return `Для проекта ${project} задан репозиторий для репетиций ${repository}.`;
+      case "vi":
+        return `Đã đặt ${repository} làm kho lưu trữ diễn tập của ${project}.`;
+      case "zh-Hans":
+        return `已将 ${project} 的演练仓库设为 ${repository}。`;
+      case "zh-Hant":
+        return `已將 ${project} 的演練儲存庫設為 ${repository}。`;
+      case "en-XA":
+        return `[Šéţ ţĥé ŕéĥéáŕšáļ ŕéþöšîţöŕý ƒöŕ ${project} ţö ${repository}. ~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Set the rehearsal repository for ‬${project}‮ to ‬${repository}‮.‬`;
+    }
+    return `Set the rehearsal repository for ${project} to ${repository}.`;
+  }
+  function settingsProjectsRehearsalSourceChanged() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تغيّر عنوان المشروع على GitHub. افتح إعداداته مجددًا قبل الحفظ.`;
+      case "de":
+        return `Die GitHub-Adresse des Projekts hat sich geändert. Öffne die Einstellungen erneut, bevor du speicherst.`;
+      case "es":
+        return `La dirección de GitHub del proyecto cambió. Vuelve a abrir sus ajustes antes de guardar.`;
+      case "fr":
+        return `L’adresse GitHub du projet a changé. Rouvrez ses réglages avant d’enregistrer.`;
+      case "ja":
+        return `プロジェクトの GitHub アドレスが変わりました。設定を開き直してから保存してください。`;
+      case "ko":
+        return `프로젝트의 GitHub 주소가 변경되었습니다. 설정을 다시 연 후 저장하세요.`;
+      case "pl":
+        return `Adres projektu na GitHubie się zmienił. Przed zapisaniem ponownie otwórz jego ustawienia.`;
+      case "pt-BR":
+        return `O endereço do projeto no GitHub mudou. Abra as configurações novamente antes de salvar.`;
+      case "ru":
+        return `Адрес проекта на GitHub изменился. Перед сохранением откройте настройки заново.`;
+      case "vi":
+        return `Địa chỉ GitHub của dự án đã đổi. Hãy mở lại phần cài đặt trước khi lưu.`;
+      case "zh-Hans":
+        return `项目的 GitHub 地址已更改。请重新打开项目设置后再保存。`;
+      case "zh-Hant":
+        return `專案的 GitHub 位址已變更。請重新開啟專案設定再儲存。`;
+      case "en-XA":
+        return `[Ţĥé þŕöĵéçţ'š ĜîţĤûƀ áððŕéšš çĥáñĝéð. Öþéñ îţš šéţţîñĝš áĝáîñ ƀéƒöŕé šáṽîñĝ. ~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮The project's GitHub address changed. Open its settings again before saving.‬`;
+    }
+    return `The project's GitHub address changed. Open its settings again before saving.`;
+  }
+  function settingsProjectsRehearsalWithDetails(input2) {
+    const details = input2.details;
+    const rehearsal = input2.rehearsal;
+    switch (currentLanguage()) {
+      case "ar":
+        return `${rehearsal} ${details}`;
+      case "de":
+        return `${rehearsal} ${details}`;
+      case "es":
+        return `${rehearsal} ${details}`;
+      case "fr":
+        return `${rehearsal} ${details}`;
+      case "ja":
+        return `${rehearsal} ${details}`;
+      case "ko":
+        return `${rehearsal} ${details}`;
+      case "pl":
+        return `${rehearsal} ${details}`;
+      case "pt-BR":
+        return `${rehearsal} ${details}`;
+      case "ru":
+        return `${rehearsal} ${details}`;
+      case "vi":
+        return `${rehearsal} ${details}`;
+      case "zh-Hans":
+        return `${rehearsal} ${details}`;
+      case "zh-Hant":
+        return `${rehearsal} ${details}`;
+      case "en-XA":
+        return `[${rehearsal} ${details} ~]`;
+      case "ar-XB":
+        return `${rehearsal}‮ ‬${details}`;
+    }
+    return `${rehearsal} ${details}`;
+  }
+  function settingsProjectsRehearsalWriteChanged() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تغيّر مصدر التجربة أو وجهتها. لم يُرسَل شيء.`;
+      case "de":
+        return `Quelle oder Ziel des Testlaufs hat sich geändert. Es wurde nichts gesendet.`;
+      case "es":
+        return `Cambió el origen o el destino del ensayo. No se envió nada.`;
+      case "fr":
+        return `La source ou la destination de la répétition a changé. Rien n’a été envoyé.`;
+      case "ja":
+        return `リハーサルの送信元か送信先が変わりました。何も送信していません。`;
+      case "ko":
+        return `리허설의 출처 또는 대상이 변경되었습니다. 아무것도 보내지 않았습니다.`;
+      case "pl":
+        return `Źródło lub cel próby uległy zmianie. Niczego nie wysłano.`;
+      case "pt-BR":
+        return `A origem ou o destino do ensaio mudou. Nada foi enviado.`;
+      case "ru":
+        return `Исходный или целевой репозиторий для репетиции изменился. Ничего не отправлено.`;
+      case "vi":
+        return `Nguồn hoặc đích diễn tập đã đổi. Không có gì được gửi.`;
+      case "zh-Hans":
+        return `演练的来源或目标已更改。未发送任何内容。`;
+      case "zh-Hant":
+        return `演練的來源或目的地已變更。未傳送任何內容。`;
+      case "en-XA":
+        return `[Ţĥé ŕéĥéáŕšáļ šöûŕçé öŕ ðéšţîñáţîöñ çĥáñĝéð. Ñöţĥîñĝ ŵáš šéñţ. ~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮The rehearsal source or destination changed. Nothing was sent.‬`;
+    }
+    return `The rehearsal source or destination changed. Nothing was sent.`;
+  }
   function settingsProjectsRemoveCancel() {
     switch (currentLanguage()) {
       case "ar":
@@ -264433,6 +264804,17 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsProjectsOriginDescription,
     settingsProjectsOriginLabel,
     settingsProjectsProjectLabel,
+    settingsProjectsRehearsal,
+    settingsProjectsRehearsalCleared,
+    settingsProjectsRehearsalClearedForAddress,
+    settingsProjectsRehearsalClearedForLocalAddress,
+    settingsProjectsRehearsalDescription,
+    settingsProjectsRehearsalEmpty,
+    settingsProjectsRehearsalInvalid,
+    settingsProjectsRehearsalSet,
+    settingsProjectsRehearsalSourceChanged,
+    settingsProjectsRehearsalWithDetails,
+    settingsProjectsRehearsalWriteChanged,
     settingsProjectsRemoveCancel,
     settingsProjectsRemoveCheckFailed,
     settingsProjectsRemoveConfirm,
@@ -271440,6 +271822,17 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsProjectsOriginDescription": ["place"],
     "settingsProjectsOriginLabel": [],
     "settingsProjectsProjectLabel": [],
+    "settingsProjectsRehearsal": [],
+    "settingsProjectsRehearsalCleared": ["project"],
+    "settingsProjectsRehearsalClearedForAddress": ["origin", "project"],
+    "settingsProjectsRehearsalClearedForLocalAddress": ["project"],
+    "settingsProjectsRehearsalDescription": [],
+    "settingsProjectsRehearsalEmpty": [],
+    "settingsProjectsRehearsalInvalid": [],
+    "settingsProjectsRehearsalSet": ["project", "repository"],
+    "settingsProjectsRehearsalSourceChanged": [],
+    "settingsProjectsRehearsalWithDetails": ["details", "rehearsal"],
+    "settingsProjectsRehearsalWriteChanged": [],
     "settingsProjectsRemoveCancel": [],
     "settingsProjectsRemoveCheckFailed": [],
     "settingsProjectsRemoveConfirm": [],
@@ -293074,7 +293467,7 @@ ${startersHtml()}`;
     name: string().nullable()
   }).nullable();
   const batchGapSchema = number().int().positive();
-  object({
+  const repoPolicyPatchSchema = object({
     contributionDestination: contributionDestinationSchema.optional(),
     placementRequirements: placementRequirementsSchema.nullable().optional(),
     delivery: repoDeliverySchema.optional(),
@@ -293127,6 +293520,13 @@ ${startersHtml()}`;
   }).strict().refine((patch) => Object.values(patch).some((value) => value !== void 0), {
     // i18n-exempt: a tool answer served to the first mate
     message: "pass delivery, autonomy, decisionCards, rigor, costLimit, scope, name, path, origin, requireChecks, batchGap, contributorDisclosure, reviewGate, workingBranch, or several"
+  });
+  const rehearsalRepositorySchema = string().trim().regex(/^[a-z\d][a-z\d-]{0,38}\/(?!\.{1,2}$)[a-z\d._-]{1,100}$/i).toLowerCase();
+  repoPolicyPatchSchema.safeExtend({
+    rehearsalRepository: strictObject({
+      sourceOrigin: string().min(1),
+      destination: rehearsalRepositorySchema.nullable()
+    }).optional()
   });
   const noChecksRecordSchema = object({
     at: number(),
@@ -293221,6 +293621,8 @@ ${startersHtml()}`;
      * offered onto; absent, the host's default branch.
      */
     workingBranch: workingBranchSchema.optional(),
+    // Explicit null distinguishes an unset field on a capable home from an older home.
+    rehearsalRepository: rehearsalRepositorySchema.nullable().optional(),
     /**
      * Whether a runbook that is on at the home offers batched pull requests,
      * so the project may newly choose them (`deliveryChoices`); absent from an
@@ -293601,13 +294003,9 @@ ${startersHtml()}`;
     }),
     object({
       type: literal("repo_configured"),
-      /** Exact name, folder or approved address change, when one changed. */
+      /** English fallback for a settings change whose fact is worded where it is shown. */
       description: string().optional(),
-      /**
-       * The line as a fact, worded where it is shown, when the app itself
-       * started or ended the project's no-checks record; `description` is its
-       * English (docs/i18n.md, "Saved facts").
-       */
+      /** The localized settings fact, when one exists (docs/i18n.md, "Saved facts"). */
       said: saidSchema.optional(),
       actor: _enum(["captain", "firstmate"]).optional(),
       /** The panel the captain changed it in, by its title (docs/ui-plugins.md, "Changing settings"). */

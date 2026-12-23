@@ -506,15 +506,9 @@ export class IntegrationsService {
     return sendingRef(this.rows(), signIn);
   }
 
-  /** Apply the connection's preflight to a kept write reusing a named approval. */
-  async checkWriteConnection(
-    taskId: string,
-    signIn: string,
-    input: unknown,
-  ): Promise<string | undefined> {
-    const connection = this.connectionSending(signIn);
-    if (connection === undefined) return undefined;
-    const checked = await this.checked({ kind: "task", taskId }, connection, "write", input);
+  /** Apply a connection's preflight to a kept write reusing a named approval, sending nothing. */
+  async checkWrite(taskId: string, ref: string, input: unknown): Promise<string | undefined> {
+    const checked = await this.checked({ kind: "task", taskId }, ref, "write", input);
     return "row" in checked ? undefined : checked.text;
   }
 

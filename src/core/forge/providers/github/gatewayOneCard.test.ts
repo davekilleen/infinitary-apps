@@ -93,9 +93,9 @@ describe("reusing approval for a rehearsal write", () => {
   it("does not send after the source changes during connection preflight, even when the replacement names the same destination", async () => {
     const { repos, tasks, integrations, writeAs, seen, presented } = await paired();
     tasks.delivery.recordAllowance("task-meter-release", approval);
-    const checkConnection = integrations.checkWriteConnection.bind(integrations);
+    const checkConnection = integrations.checkWrite.bind(integrations);
     const replacement = "https://github.com/meter-team/meter-launch.git";
-    vi.spyOn(integrations, "checkWriteConnection").mockImplementationOnce(async (...args) => {
+    vi.spyOn(integrations, "checkWrite").mockImplementationOnce(async (...args) => {
       const result = await checkConnection(...args);
       repos.configure(REHEARSAL_SOURCE_ID, { origin: replacement });
       repos.configure(REHEARSAL_SOURCE_ID, {

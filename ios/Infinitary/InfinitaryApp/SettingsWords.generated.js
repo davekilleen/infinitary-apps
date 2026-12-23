@@ -27726,7 +27726,7 @@ ${events}` : prompt;
     );
   }
   const batchGapSchema = number().int().positive();
-  object({
+  const repoPolicyPatchSchema = object({
     contributionDestination: contributionDestinationSchema.optional(),
     placementRequirements: placementRequirementsSchema.nullable().optional(),
     delivery: repoDeliverySchema.optional(),
@@ -27779,6 +27779,13 @@ ${events}` : prompt;
   }).strict().refine((patch) => Object.values(patch).some((value) => value !== void 0), {
     // i18n-exempt: a tool answer served to the first mate
     message: "pass delivery, autonomy, decisionCards, rigor, costLimit, scope, name, path, origin, requireChecks, batchGap, contributorDisclosure, reviewGate, workingBranch, or several"
+  });
+  const rehearsalRepositorySchema = string().trim().regex(/^[a-z\d][a-z\d-]{0,38}\/(?!\.{1,2}$)[a-z\d._-]{1,100}$/i).toLowerCase();
+  repoPolicyPatchSchema.safeExtend({
+    rehearsalRepository: strictObject({
+      sourceOrigin: string().min(1),
+      destination: rehearsalRepositorySchema.nullable()
+    }).optional()
   });
   const noChecksRecordSchema = object({
     at: number(),
@@ -27873,6 +27880,8 @@ ${events}` : prompt;
      * offered onto; absent, the host's default branch.
      */
     workingBranch: workingBranchSchema.optional(),
+    // Explicit null distinguishes an unset field on a capable home from an older home.
+    rehearsalRepository: rehearsalRepositorySchema.nullable().optional(),
     /**
      * Whether a runbook that is on at the home offers batched pull requests,
      * so the project may newly choose them (`deliveryChoices`); absent from an
@@ -28692,13 +28701,9 @@ ${events}` : prompt;
     }),
     object({
       type: literal("repo_configured"),
-      /** Exact name, folder or approved address change, when one changed. */
+      /** English fallback for a settings change whose fact is worded where it is shown. */
       description: string().optional(),
-      /**
-       * The line as a fact, worded where it is shown, when the app itself
-       * started or ended the project's no-checks record; `description` is its
-       * English (docs/i18n.md, "Saved facts").
-       */
+      /** The localized settings fact, when one exists (docs/i18n.md, "Saved facts"). */
       said: saidSchema.optional(),
       actor: _enum(["captain", "firstmate"]).optional(),
       /** The panel the captain changed it in, by its title (docs/ui-plugins.md, "Changing settings"). */

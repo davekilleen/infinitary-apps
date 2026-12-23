@@ -4,7 +4,7 @@ import { PassThrough, pipeline, Readable } from "node:stream";
 import { type ForgeKind, forgeOf } from "@shared/forge";
 import { CHANGE_REQUEST_HOSTS, changeHostOf, changeRequestKind } from "@shared/forgeKinds";
 import { softHoldWords } from "@shared/holds";
-import { englishOf, type SaidPart, saidPart } from "@shared/i18n/said";
+import type { SaidPart } from "@shared/i18n/said";
 import { INTEGRATION_KIND_NAMES, type IntegrationApprovalChoice } from "@shared/integrations";
 import type { ValidationForgeWrite } from "@shared/liveValidation";
 import { fencedAnswer } from "@shared/outsideData";
@@ -55,7 +55,6 @@ import {
   modeKeepOf,
   standingYes,
 } from "../yeses/outsideYeses";
-import { rehearsalDefaultBranch, rehearsalRoute } from "../yeses/rehearsalRepo";
 import { render, rendered } from "./gatewayAnswer";
 import { askThrough, auditSentOnWords, type KeptWriteHand } from "./keptWriteThrough";
 import {
@@ -67,6 +66,13 @@ import {
 } from "./keptWriteYes";
 import { routeWorkingBranches } from "./protectedBranches";
 import { projectReadHeld, publicProjectRead } from "./readerPublicReads";
+import {
+  guardProjectWrite,
+  type RehearsalSource,
+  refusalFactOf,
+  rehearsalSource,
+  takenWrite,
+} from "./rehearsalWrite";
 
 /** Thrown before a release file is sent, so an ask records it as nothing sent. */
 const FILE_CHANGED_BEFORE_SEND = "The file changed before it was sent.";
@@ -102,16 +108,6 @@ const REREAD_DELAY_MS = 2000;
  * takes a check reading when this task has a pull request. Accepted starts
  * and reruns also arm the independent run watch from their exact run number.
  */
-type RehearsalSource = { repoId: string; origin: string; destination: string };
-
-function sameRehearsal(held: RehearsalSource, current: RehearsalSource | undefined): boolean {
-  return (
-    current?.repoId === held.repoId &&
-    current.origin === held.origin &&
-    current.destination === held.destination
-  );
-}
-
 /** Where a task's calls go, and whose sign-in sends them. */
 type Target = {
   api: ForgeApi;
@@ -616,8 +612,8 @@ export class GithubGatewayService {
             `${appTool("github_write")} sends POST, PATCH, PUT or DELETE only.`,
           );
         if (reader && !route.own) throw new ForgeError("refused", READER_WRITE_REFUSAL);
-        const rehearsal = this.rehearsal(taskId, target, route);
-        await this.guardProjectWrite(taskId, target, route, parsed, rehearsal);
+        const rehearsal = rehearsalSource(this.options, taskId, target, route);
+        await guardProjectWrite(this.options, target, route, parsed, rehearsal);
         this.guardPresentationWrite(taskId, forge, route, parsed);
         // The integration let this write run, on a yes or the captain's click, so nothing here asks again.
         const covered =
@@ -625,20 +621,14 @@ export class GithubGatewayService {
             ? undefined
             : await this.cover(taskId, route, target, input, !input.validationEffect, rehearsal);
         if (covered && !isOwnProject(covered))
-          return this.keepOrPass(
-            taskId,
-            target,
-            route,
-            covered,
-            {
-              body,
-              validationEffect: input.validationEffect,
-              replaces: input.replaces,
-              reason: input.reason,
-              standing: input.standing,
-            },
+          return this.keepOrPass(taskId, target, route, covered, {
+            body,
+            validationEffect: input.validationEffect,
+            replaces: input.replaces,
+            reason: input.reason,
+            standing: input.standing,
             rehearsal,
-          );
+          });
         const dispatched = await this.dispatchBaseline(taskId, target, route, parsed);
         const response = await this.send(
           taskId,
@@ -810,11 +800,7 @@ export class GithubGatewayService {
       return { ok: false, call: "", place: "", outcome: { kind: "refused", why } };
     }
     const ask = taken.ask;
-    const done = (
-      outcome: WriteAskOutcome,
-      answer?: string,
-      refusalFact?: SaidPart,
-    ): WriteAskSent => {
+    const done = (outcome: WriteAskOutcome, answer?: string): WriteAskSent => {
       this.options.tasks.delivery.recordWriteAskOutcome(taskId, ask.id, outcome);
       return {
         ok: outcome.kind === "answered" && outcome.status < 300,
@@ -823,12 +809,7 @@ export class GithubGatewayService {
         place: ask.place,
         outcome,
         ...(answer !== undefined ? { answer } : {}),
-        ...(refusalFact ? { refusalFact } : {}),
       };
-    };
-    const pairingChanged = () => {
-      const fact = saidPart("settingsProjectsRehearsalWriteChanged");
-      return done({ kind: "refused", why: englishOf(fact) }, undefined, fact);
     };
     if (choice === "deny")
       // i18n-exempt: served to the crewmate as a tool answer or write-answered outcome
@@ -872,20 +853,9 @@ export class GithubGatewayService {
       }
       if (!route.write) throw new ForgeError("refused", "only a write is asked for.");
       const body = ask.body === undefined ? undefined : JSON.parse(ask.body);
-      const rehearsal = this.rehearsal(taskId, target, route);
-      const needsPairing = !!heldRehearsal || (ask.yes && target.via === "project" && !route.own);
-      if (needsPairing && (!heldRehearsal || !sameRehearsal(heldRehearsal, rehearsal)))
-        return pairingChanged();
-      await this.guardProjectWrite(taskId, target, route, body, rehearsal);
+      const write = takenWrite(this.options, taskId, target, route, ask, heldRehearsal);
+      await write.guard(body, { hand: this.keptWrites, signIn: sendingSignIn(target) });
       this.guardPresentationWrite(taskId, target.forge, route, body);
-      if (heldRehearsal) {
-        const refusal = await this.keptWrites?.checkConnection(taskId, sendingSignIn(target), {
-          method: route.method,
-          path: route.path,
-          ...(ask.body === undefined ? {} : { body: ask.body }),
-        });
-        if (refusal) throw new ForgeError("refused", refusal);
-      }
       this.spend(taskId, target.api);
       await this.beforeValidationWrite(
         taskId,
@@ -895,10 +865,9 @@ export class GithubGatewayService {
         route.path,
         ask.body,
       );
-      if (heldRehearsal && !sameRehearsal(heldRehearsal, this.rehearsal(taskId, target, route)))
-        return pairingChanged();
+      write.samePair();
     } catch (caught) {
-      return done({ kind: "refused", why: messageOf(caught) });
+      return { ...done({ kind: "refused", why: messageOf(caught) }), ...refusalFactOf(caught) };
     }
     let response: ForgeApiResponse;
     try {
@@ -1037,42 +1006,6 @@ export class GithubGatewayService {
     );
   }
 
-  private rehearsal(taskId: string, target: Target, route: ApiRoute): RehearsalSource | undefined {
-    if (target.via !== "project" || target.integration) return undefined;
-    const repoId = this.options.tasks.get(taskId)?.repoId;
-    const repo = repoId ? this.options.repos.get(repoId) : undefined;
-    if (!repo?.origin) return undefined;
-    const destination = rehearsalRoute(
-      forgeOf(repo.origin),
-      target.forge,
-      repo.rehearsalRepository ?? undefined,
-      route,
-    );
-    return destination ? { repoId: repo.id, origin: repo.origin, destination } : undefined;
-  }
-
-  private async guardProjectWrite(
-    taskId: string,
-    target: Target,
-    route: ApiRoute,
-    body: unknown,
-    rehearsal: RehearsalSource | undefined,
-  ): Promise<void> {
-    const { forge } = target;
-    const kind = apiDialectAt(forge.kind, forge.host);
-    if (!kind) return;
-    if (!route.own && target.via !== "account" && !rehearsal) return;
-    await guardApiWrite(
-      kind,
-      route,
-      body,
-      rehearsal
-        ? () => rehearsalDefaultBranch(target.api, rehearsal.destination)
-        : () => forge.defaultBranch(),
-      routeWorkingBranches(this.options.repos, route.path, this.options.tasks),
-    );
-  }
-
   /**
    * A reword (`GithubWriteInput.replaces`) is an unsafe data reader's JSON
    * write kept for the captain's click; which waiting write it may replace
@@ -1103,8 +1036,8 @@ export class GithubGatewayService {
       replaces?: string;
       reason?: string;
       standing?: string;
+      rehearsal?: RehearsalSource;
     },
-    rehearsal?: RehearsalSource,
   ): Promise<string> | string {
     if ("refused" in covered)
       return covered.refused === "hard-deny"
@@ -1112,8 +1045,7 @@ export class GithubGatewayService {
         : covered.refused === "gate-yes"
           ? gateYesWords(covered.allowance)
           : notStandingWords(covered.allowance);
-    if ("goes" in covered)
-      return this.passOnYes(taskId, target, route, covered.yes, call, rehearsal);
+    if ("goes" in covered) return this.passOnYes(taskId, target, route, covered.yes, call);
     // A named yes the crew's mode kept passed nothing because of the mode, which the
     // line says in place of where a yes in words may pass.
     const mode = modeKeepOf(covered);
@@ -1136,8 +1068,9 @@ export class GithubGatewayService {
     target: Target,
     route: ApiRoute,
     yes: { card: string; words: string },
-    call: { body?: string; file?: string; validationEffect?: string },
-    rehearsal?: RehearsalSource,
+    call: Pick<ForgeWriteAsk, "body" | "file" | "validationEffect"> & {
+      rehearsal?: RehearsalSource;
+    },
   ): Promise<string> {
     const ask = this.askOf(target, route, call, yes.card);
     // The ask is taken here and is never replayed, so the exact source only needs to follow this send.
@@ -1146,7 +1079,7 @@ export class GithubGatewayService {
       taskId,
       this.options.tasks.delivery.takeWriteAsk(taskId, ask.id),
       "once",
-      rehearsal,
+      call.rehearsal,
     );
     auditSentOnWords(this.keptWrites, taskId, sendingSignIn(target), route, call, sent);
     if (sent.ask) {

@@ -183,8 +183,8 @@ import type {
   ProjectsFolderView,
   RepoMoveResult,
   RepoMoveTarget,
-  RepoPolicyPatch,
   RepoRemoval,
+  RepoSettingsPatch,
   RepoSetupResult,
   RepoSetupSpec,
   RepoView,
@@ -480,7 +480,7 @@ export type FirstmateApi = {
     /** Moves repositories into another project, keeping their settings and their tasks' keys (docs/fleet.md). */
     move: (repoIds: string[], target: RepoMoveTarget) => Promise<RepoMoveResult>;
     list: () => Promise<RepoView[]>;
-    configure: (repoId: string, changes: RepoPolicyPatch) => Promise<RepoView>;
+    configure: (repoId: string, changes: RepoSettingsPatch) => Promise<RepoView>;
     /** Apply a waiting change to the repository's own settings file, at the commit shown. */
     applyFileSettings: (repoId: string, commit: string) => Promise<RepoView>;
     /** Answer a held batch of the captain's own approved changes: try again, or send changes back. */

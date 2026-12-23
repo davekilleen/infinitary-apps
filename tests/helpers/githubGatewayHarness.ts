@@ -617,10 +617,11 @@ export async function fixture(
     { kind: "github", host: rehearsalSourceHost, owner: "meter-team", name: "meter-desktop", dir },
     { apiBaseUrl: base, token: async () => "gho_fixture_owned_by_app" },
   );
+  const desktopDir = scratchDir("fm-gateway-dex-");
   seedProject(db, {
     id: "repo-meter-desktop",
     name: "meter-desktop",
-    path: scratchDir("fm-gateway-dex-"),
+    path: desktopDir,
     setupKind: "adopt",
     origin: `https://${rehearsalSourceHost}/meter-team/meter-desktop.git`,
     addedAt: 2,
@@ -732,7 +733,7 @@ export async function fixture(
   const service = new GithubGatewayService({
     tasks,
     repos,
-    forgeFor: (repo) => (repo.id === "repo-meter-desktop" ? rehearsalSourceForge : forge),
+    forgeFor: (repo) => (repo?.path === desktopDir ? rehearsalSourceForge : forge),
     accountForge: (host = "github.com") =>
       new GitHubForge(
         { kind: "github", host, dir: "" },

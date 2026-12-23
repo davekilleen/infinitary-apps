@@ -12,20 +12,19 @@ import type { IntegrationsService } from "./service";
 export function keptWriteHand(
   integrations: Pick<
     IntegrationsService,
-    | "call"
-    | "connectionSending"
-    | "checkWriteConnection"
-    | "auditWords"
-    | "crewMode"
-    | "reviewWrite"
+    "call" | "connectionSending" | "checkWrite" | "auditWords" | "crewMode" | "reviewWrite"
   >,
   takesReason: (taskId: string) => boolean,
 ): KeptWriteHand {
   return {
     connection: (taskId, signIn) =>
       takesReason(taskId) ? integrations.connectionSending(signIn) : undefined,
-    checkConnection: (taskId, signIn, input) =>
-      integrations.checkWriteConnection(taskId, signIn, input),
+    checkConnection: async (taskId, signIn, input) => {
+      const connection = integrations.connectionSending(signIn);
+      return connection === undefined
+        ? undefined
+        : integrations.checkWrite(taskId, connection, input);
+    },
     ask: async (taskId, connection, input, reason, standing, reviewed) => {
       const answer = await integrations.call(
         { kind: "task", taskId },
