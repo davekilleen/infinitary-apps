@@ -2042,6 +2042,7 @@
   "settingsProjectsProjectLabel": "Проект",
   "settingsProjectsRehearsal": "Репозиторий для репетиций",
   "settingsProjectsRehearsalCleared": "Настройка репозитория для репетиций проекта {project} сброшена.",
+  "settingsProjectsRehearsalClearedForAddress": "Источник проекта {project} изменён на {origin}, а настройка репозитория для репетиций сброшена.",
   "settingsProjectsRehearsalDescription": "Использует уже данное разрешение для этого репозитория GitHub. Оставьте поле пустым, чтобы приложение запрашивало разрешение как обычно.",
   "settingsProjectsRehearsalEmpty": "Не задан",
   "settingsProjectsRehearsalInvalid": "Укажите другой репозиторий GitHub в формате владелец/репозиторий.",

@@ -6657,6 +6657,7 @@ settingsProjectsOriginLabel
 settingsProjectsProjectLabel		
 settingsProjectsRehearsal		
 settingsProjectsRehearsalCleared	project	
+settingsProjectsRehearsalClearedForAddress	origin,project	
 settingsProjectsRehearsalDescription		
 settingsProjectsRehearsalEmpty		
 settingsProjectsRehearsalInvalid		

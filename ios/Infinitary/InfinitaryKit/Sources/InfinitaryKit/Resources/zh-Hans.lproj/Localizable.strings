@@ -6409,6 +6409,7 @@
 "settingsProjectsProjectLabel" = "项目";
 "settingsProjectsRehearsal" = "演练仓库";
 "settingsProjectsRehearsalCleared" = "已清除 %1$@ 的演练仓库设置。";
+"settingsProjectsRehearsalClearedForAddress" = "已将 %2$@ 的来源改为 %1$@，并清除演练仓库设置。";
 "settingsProjectsRehearsalDescription" = "对此 GitHub 仓库使用已有批准。留空则照常询问。";
 "settingsProjectsRehearsalEmpty" = "未设置";
 "settingsProjectsRehearsalInvalid" = "请按所有者/仓库的格式输入另一个 GitHub 仓库。";

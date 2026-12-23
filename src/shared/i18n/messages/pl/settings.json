@@ -2042,6 +2042,7 @@
   "settingsProjectsProjectLabel": "Projekt",
   "settingsProjectsRehearsal": "Repozytorium próbne",
   "settingsProjectsRehearsalCleared": "Wyczyszczono ustawienie repozytorium próbnego projektu {project}.",
+  "settingsProjectsRehearsalClearedForAddress": "Zmieniono źródło projektu {project} na {origin} i wyczyszczono ustawienie repozytorium próbnego.",
   "settingsProjectsRehearsalDescription": "Używa istniejącej zgody dla tego repozytorium GitHub. Pozostaw puste pole, aby nadal pytać o zgodę jak zwykle.",
   "settingsProjectsRehearsalEmpty": "Nie ustawiono",
   "settingsProjectsRehearsalInvalid": "Wpisz inne repozytorium GitHub w formacie właściciel/repozytorium.",

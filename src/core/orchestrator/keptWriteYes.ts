@@ -47,7 +47,7 @@ export const STANDING_NOT_OFFERED =
 /** The line a kept write's answer ends with when the allowance it named could not pass it. */
 export function passedNothingWords(allowance: string): string {
   // i18n-exempt: served to the crewmate as a tool answer
-  return `The allowance ${allowance} passed nothing: a named yes passes only a write this task would keep on its own project or through the github.com sign-in, or a shipping task's write to the rehearsal repository configured for its project on github.com. It never passes an unsafe data reader's write or one through an integration.`;
+  return `The allowance ${allowance} passed nothing: a named yes passes only a write this task would keep on its own project or through the github.com sign-in, or an ordinary JSON write to the rehearsal repository configured for its project on github.com by a change or operation task; release files and validation effects are not rehearsal writes. It never passes an unsafe data reader's write or one through an integration.`;
 }
 
 /** What the crewmate hears of a write sent once on the yes it named, by what came of it. */

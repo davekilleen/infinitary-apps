@@ -10,6 +10,7 @@ A number placeholder sits directly against its counter with no space (「{count}
 ## Terms
 
 | English | Japanese | Note |
+| rehearsal repository | リハーサル用リポジトリ | The Changes setting for a GitHub.com destination that can reuse an existing approval; it is not an approval. |
 | --- | --- | --- |
 | a crewmate's notes | 乗組員のノート | Replaces the crewmate's session log. |
 | a panel by <name> | <name> 作のパネル | 作 marks who made it. |

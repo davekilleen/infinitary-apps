@@ -7657,6 +7657,7 @@
     <string name="settingsProjectsProjectLabel">Projeto</string>
     <string name="settingsProjectsRehearsal">Repositório de ensaio</string>
     <string name="settingsProjectsRehearsalCleared">O repositório de ensaio de %1$s foi removido da configuração.</string>
+    <string name="settingsProjectsRehearsalClearedForAddress">A origem de %2$s mudou para %1$s e a configuração do repositório de ensaio foi removida.</string>
     <string name="settingsProjectsRehearsalDescription">Reutiliza uma aprovação existente para este repositório do GitHub. Deixe em branco para continuar pedindo aprovação normalmente.</string>
     <string name="settingsProjectsRehearsalEmpty">Não definido</string>
     <string name="settingsProjectsRehearsalInvalid">Informe outro repositório do GitHub no formato proprietário/repositório.</string>

@@ -7159,6 +7159,7 @@
     <string name="settingsProjectsProjectLabel">Dự án</string>
     <string name="settingsProjectsRehearsal">Kho lưu trữ diễn tập</string>
     <string name="settingsProjectsRehearsalCleared">Đã xóa thiết lập kho lưu trữ diễn tập của %1$s.</string>
+    <string name="settingsProjectsRehearsalClearedForAddress">Đã đổi nguồn của %2$s thành %1$s và xóa thiết lập kho lưu trữ diễn tập.</string>
     <string name="settingsProjectsRehearsalDescription">Dùng lại phê duyệt hiện có cho kho lưu trữ GitHub này. Để trống để tiếp tục hỏi như bình thường.</string>
     <string name="settingsProjectsRehearsalEmpty">Chưa đặt</string>
     <string name="settingsProjectsRehearsalInvalid">Nhập một kho lưu trữ GitHub khác theo dạng chủ-sở-hữu/kho-lưu-trữ.</string>

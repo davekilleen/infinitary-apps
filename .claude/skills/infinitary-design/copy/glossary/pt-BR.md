@@ -10,6 +10,7 @@ The plural forms are "one", "many" and "other"; "many" repeats the "other" wordi
 ## Terms
 
 | English | Portuguese (Brazil) | Note |
+| rehearsal repository | Repositório de ensaio | The Changes setting for a GitHub.com destination that can reuse an existing approval; it is not an approval. |
 | --- | --- | --- |
 | a panel by <name> | um painel de <nome> | |
 | A phone (the item under Devices) | Um celular |  |

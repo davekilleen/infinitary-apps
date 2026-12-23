@@ -6409,6 +6409,7 @@
 "settingsProjectsProjectLabel" = "專案";
 "settingsProjectsRehearsal" = "演練儲存庫";
 "settingsProjectsRehearsalCleared" = "已清除 %1$@ 的演練儲存庫設定。";
+"settingsProjectsRehearsalClearedForAddress" = "已將 %2$@ 的來源改為 %1$@，並清除演練儲存庫設定。";
 "settingsProjectsRehearsalDescription" = "對此 GitHub 儲存庫使用現有的核准。留空則照常詢問。";
 "settingsProjectsRehearsalEmpty" = "未設定";
 "settingsProjectsRehearsalInvalid" = "請以擁有者/儲存庫的格式輸入另一個 GitHub 儲存庫。";

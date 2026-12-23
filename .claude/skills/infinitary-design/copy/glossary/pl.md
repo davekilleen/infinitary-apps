@@ -12,6 +12,7 @@ The plural forms are "one", "few", "many" and "other": "one" for 1 alone ("1 zad
 ## Terms
 
 | English | Polish | Note |
+| rehearsal repository | Repozytorium próbne | The Changes setting for a GitHub.com destination that can reuse an existing approval; it is not an approval. |
 | --- | --- | --- |
 | a crewmate's notes | notatki członka załogi | |
 | a panel by <name> | panel od <nazwa> | |

@@ -3,11 +3,15 @@
     {
       "id": "rehearsal-writes-skip-second-card",
       "kind": "fix",
-      "area": "cards",
-      "title": "Approved rehearsal writes no longer ask twice",
-      "body": "When a supported GitHub rehearsal write already has the right approval, it goes ahead without another request. Other repositories keep their existing approval rules.",
-      "noPicture": "The change removes a duplicate request and does not add or change any screen.",
-      "noDocsSite": "The docs site does not describe the approval rules for rehearsal writes.",
+      "area": "projects",
+      "title": "Choose a rehearsal repository for approved writes",
+      "body": "In Settings → Projects → Changes, you can name a GitHub rehearsal repository. Leave it blank or clear it to turn off approval reuse. Eligible writes that already have the right approval can go ahead without another request. Other repositories keep their existing approval rules.",
+      "picture": {
+        "dark": "rehearsal-writes-skip-second-card-dark.webp",
+        "light": "rehearsal-writes-skip-second-card-light.webp",
+        "alt": "The Rehearsal repository setting in the Changes group of a GitHub project"
+      },
+      "docsSite": ["projects"],
       "provenance": { "origin": "change" }
     }
   ],

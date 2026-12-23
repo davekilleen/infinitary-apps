@@ -9,7 +9,7 @@
  */
 import type { ForgeWriteAsk } from "@shared/writeAsk";
 import { afterEach, describe, expect, it } from "vitest";
-import { cleanup, fixture } from "../../../../../tests/helpers/githubGatewayHarness";
+import { cleanup, fixture, HEAD } from "../../../../../tests/helpers/githubGatewayHarness";
 import { seedDelivery } from "../../../../../tests/helpers/taskDelivery";
 import { KnowledgeService } from "../../../knowledge/knowledgeService";
 
@@ -233,7 +233,7 @@ describe("a kept write passed by a yes that still stands", () => {
       heard: { from: "turn" },
     });
     const allowance = "d:intake-replies";
-    const passedNothing = `The allowance ${allowance} passed nothing: a named yes passes only a write this task would keep on its own project or through the github.com sign-in, or a shipping task's write to the rehearsal repository configured for its project on github.com. It never passes an unsafe data reader's write or one through an integration.`;
+    const passedNothing = `The allowance ${allowance} passed nothing: a named yes passes only a write this task would keep on its own project or through the github.com sign-in, or an ordinary JSON write to the rehearsal repository configured for its project on github.com by a change or operation task; release files and validation effects are not rehearsal writes. It never passes an unsafe data reader's write or one through an integration.`;
 
     const reader = (await writeAs("task-reader").run({ ...REPLY, allowance })).text;
     expect(reader).toContain(
@@ -319,10 +319,12 @@ describe("a kept write passed by a yes that still stands", () => {
   it.each([
     ["staging", false, "requires the merge card"],
     ["release-candidate", false, "requires the merge card"],
+    ["rehearsal-main", false, "requires the merge card"],
     ["exercise/next", true, "The default branch could not be read"],
+    ["exercise/next", false, null],
   ] as const)(
-    "refuses changes to rehearsal branch %s when the branch guard blocks it",
-    async (branch, rehearsalDefaultUnreadable, message) => {
+    "checks rehearsal branch %s with unreadable default %s",
+    async (branch, rehearsalDefaultUnreadable, refusal) => {
       const { writeAs, tasks, sent } = await gateway({
         pairRehearsal: true,
         protectRehearsalBranches: true,
@@ -334,17 +336,22 @@ describe("a kept write passed by a yes that still stands", () => {
         covers: `Prepare the rehearsal ref ${branch}`,
         at: 2,
       });
+      const path = `${rehearsalRoot}/git/refs`;
       const result = await writeAs("task-meter-release").run({
         method: "POST",
-        path: `${rehearsalRoot}/git/refs`,
+        path,
         allowance,
-        body: JSON.stringify({
-          ref: `refs/heads/${branch}`,
-          sha: "18ae402facf68fa8b619ac4d51b81ab15c2a1a10",
-        }),
+        body: JSON.stringify({ ref: `refs/heads/${branch}`, sha: HEAD }),
       });
-      expect(result.text).toContain(message);
-      expect(sent().filter((request) => !request.startsWith("GET "))).toEqual([]);
+      const mutations = sent().filter((request) => !request.startsWith("GET "));
+      if (refusal !== null) {
+        expect(result.text).toContain(refusal);
+        expect(mutations).toEqual([]);
+      } else {
+        expect(result.text).toContain('"status": 201');
+        expect(mutations).toEqual([`POST ${path}`]);
+      }
+      expect(sent()).toContain(`GET ${rehearsalRoot}`);
     },
   );
 

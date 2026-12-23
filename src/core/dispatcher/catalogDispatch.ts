@@ -12,7 +12,7 @@ import { ambientMusicTrailValue } from "@shared/ambientActions";
 import type { PastCard } from "@shared/cards";
 import { projectCostChange } from "@shared/costLimit";
 import { CREATE_PANEL_SLOT_ID } from "@shared/createPanelSlot";
-import * as m from "@shared/i18n/messages.generated";
+import { englishOf, said, saidPart } from "@shared/i18n/said";
 import {
   type CoreInvokeChannel,
   type InvokeRequest,
@@ -415,18 +415,33 @@ export function createCatalogDispatch({
         const rehearsalChange =
           was?.rehearsalRepository !== repo.rehearsalRepository
             ? repo.rehearsalRepository
-              ? m.settingsProjectsRehearsalSet({
+              ? said("settingsProjectsRehearsalSet", {
                   project: repo.name,
                   repository: repo.rehearsalRepository,
                 })
               : was?.rehearsalRepository
-                ? m.settingsProjectsRehearsalCleared({ project: repo.name })
+                ? changed.includes("origin")
+                  ? said("settingsProjectsRehearsalClearedForAddress", {
+                      project: repo.name,
+                      origin: repo.origin ?? saidPart("placeThisComputer"),
+                    })
+                  : said("settingsProjectsRehearsalCleared", { project: repo.name })
                 : undefined
             : undefined;
-        const description =
-          rehearsalChange ??
-          (descriptions.length ? `Changed ${repo.name}: ${descriptions.join("; ")}.` : undefined);
-        trail(name, { repo, ...(description ? { description } : {}) }, actor);
+        const description = rehearsalChange
+          ? englishOf(rehearsalChange)
+          : descriptions.length
+            ? `Changed ${repo.name}: ${descriptions.join("; ")}.`
+            : undefined;
+        trail(
+          name,
+          {
+            repo,
+            ...(description ? { description } : {}),
+            ...(rehearsalChange ? { said: rehearsalChange } : {}),
+          },
+          actor,
+        );
       } else if (name === "project-file-apply") {
         trail(name, { repo: result }, actor);
       } else if (name === "project-name" || name === "project-move") {

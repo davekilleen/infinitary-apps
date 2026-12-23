@@ -7408,6 +7408,7 @@
     <string name="settingsProjectsProjectLabel">Projekt</string>
     <string name="settingsProjectsRehearsal">Test-Repository</string>
     <string name="settingsProjectsRehearsalCleared">Die Einstellung für das Test-Repository von %1$s wurde geleert.</string>
+    <string name="settingsProjectsRehearsalClearedForAddress">Die Quelle von %2$s wurde auf %1$s geändert und die Einstellung für das Test-Repository wurde geleert.</string>
     <string name="settingsProjectsRehearsalDescription">Verwendet eine bestehende Genehmigung für dieses GitHub-Repository erneut. Bleibt das Feld leer, wird wie gewohnt nachgefragt.</string>
     <string name="settingsProjectsRehearsalEmpty">Nicht festgelegt</string>
     <string name="settingsProjectsRehearsalInvalid">Gib ein anderes GitHub-Repository im Format Eigentümer/Repository ein.</string>

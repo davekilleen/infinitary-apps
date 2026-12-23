@@ -5784,6 +5784,7 @@
   {"said":{"m":"settingsProjectsProjectLabel"},"words":"Project"},
   {"said":{"m":"settingsProjectsRehearsal"},"words":"Rehearsal repository"},
   {"said":{"m":"settingsProjectsRehearsalCleared","a":{"project":"‹project›"}},"words":"Cleared the rehearsal repository for ‹project›."},
+  {"said":{"m":"settingsProjectsRehearsalClearedForAddress","a":{"origin":"‹origin›","project":"‹project›"}},"words":"Changed the source of ‹project› to ‹origin› and cleared its rehearsal repository."},
   {"said":{"m":"settingsProjectsRehearsalDescription"},"words":"Reuse an existing approval for this GitHub repository. Leave it blank to keep asking as usual."},
   {"said":{"m":"settingsProjectsRehearsalEmpty"},"words":"Not set"},
   {"said":{"m":"settingsProjectsRehearsalInvalid"},"words":"Enter a different GitHub repository as owner/repository."},

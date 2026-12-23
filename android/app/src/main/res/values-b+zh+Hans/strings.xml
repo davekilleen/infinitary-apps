@@ -7159,6 +7159,7 @@
     <string name="settingsProjectsProjectLabel">项目</string>
     <string name="settingsProjectsRehearsal">演练仓库</string>
     <string name="settingsProjectsRehearsalCleared">已清除 %1$s 的演练仓库设置。</string>
+    <string name="settingsProjectsRehearsalClearedForAddress">已将 %2$s 的来源改为 %1$s，并清除演练仓库设置。</string>
     <string name="settingsProjectsRehearsalDescription">对此 GitHub 仓库使用已有批准。留空则照常询问。</string>
     <string name="settingsProjectsRehearsalEmpty">未设置</string>
     <string name="settingsProjectsRehearsalInvalid">请按所有者/仓库的格式输入另一个 GitHub 仓库。</string>

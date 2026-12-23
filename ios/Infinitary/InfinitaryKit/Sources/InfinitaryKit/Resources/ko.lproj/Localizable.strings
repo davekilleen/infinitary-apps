@@ -6411,6 +6411,7 @@
 "settingsProjectsProjectLabel" = "프로젝트";
 "settingsProjectsRehearsal" = "리허설 저장소";
 "settingsProjectsRehearsalCleared" = "%1$@의 리허설 저장소 설정을 지웠습니다.";
+"settingsProjectsRehearsalClearedForAddress" = "%2$@의 출처를 %1$@(으)로 변경하고 리허설 저장소 설정을 지웠습니다.";
 "settingsProjectsRehearsalDescription" = "이 GitHub 저장소에 기존 승인을 다시 사용합니다. 비워 두면 평소처럼 승인을 요청합니다.";
 "settingsProjectsRehearsalEmpty" = "설정 안 됨";
 "settingsProjectsRehearsalInvalid" = "다른 GitHub 저장소를 소유자/저장소 형식으로 입력하세요.";

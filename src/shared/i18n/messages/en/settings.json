@@ -1958,6 +1958,7 @@
   "settingsProjectsProjectLabel": "Project",
   "settingsProjectsRehearsal": "Rehearsal repository",
   "settingsProjectsRehearsalCleared": "Cleared the rehearsal repository for {project}.",
+  "settingsProjectsRehearsalClearedForAddress": "Changed the source of {project} to {origin} and cleared its rehearsal repository.",
   "settingsProjectsRehearsalDescription": "Reuse an existing approval for this GitHub repository. Leave it blank to keep asking as usual.",
   "settingsProjectsRehearsalEmpty": "Not set",
   "settingsProjectsRehearsalInvalid": "Enter a different GitHub repository as owner/repository.",

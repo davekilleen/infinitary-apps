@@ -10,6 +10,7 @@ Particles after a filled value are avoided by word order, or written in the pair
 ## Terms
 
 | English | Korean | Note |
+| rehearsal repository | 리허설 저장소 | The Changes setting for a GitHub.com destination that can reuse an existing approval; it is not an approval. |
 | --- | --- | --- |
 | a panel by <name> | <name>의 패널 | |
 | A phone (the item under Devices) | 휴대폰 항목 |  |

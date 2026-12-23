@@ -197,6 +197,7 @@ export function createActionTrail(
       services.broadcastEvent({
         ...repoConfiguredEvent(value.repo as RepoView),
         ...(value.description ? { description: value.description as string } : {}),
+        ...(said ? { said } : {}),
         actor: actor.kind,
         ...(actor.kind === "captain" && actor.panel ? { panel: actor.panel } : {}),
       });

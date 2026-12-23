@@ -7159,6 +7159,7 @@
     <string name="settingsProjectsProjectLabel">專案</string>
     <string name="settingsProjectsRehearsal">演練儲存庫</string>
     <string name="settingsProjectsRehearsalCleared">已清除 %1$s 的演練儲存庫設定。</string>
+    <string name="settingsProjectsRehearsalClearedForAddress">已將 %2$s 的來源改為 %1$s，並清除演練儲存庫設定。</string>
     <string name="settingsProjectsRehearsalDescription">對此 GitHub 儲存庫使用現有的核准。留空則照常詢問。</string>
     <string name="settingsProjectsRehearsalEmpty">未設定</string>
     <string name="settingsProjectsRehearsalInvalid">請以擁有者/儲存庫的格式輸入另一個 GitHub 儲存庫。</string>

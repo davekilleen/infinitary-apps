@@ -267,6 +267,7 @@ const actionLines = {
     toRequest: (v) => [v.repoId, v.changes],
     readValue: (c) => ({ projects: projectSettingsRead(c as RepoView[]) }),
     done: (v) => (v.description as string | undefined) ?? repoPolicyOutcome(v.repo as RepoView),
+    doneSaid: (v) => v.said as Said | undefined,
   },
   // A repository's own settings file (docs/project-files.md, "Settings"):
   // a change to it the captain did not merge applies only on their Apply.

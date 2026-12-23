@@ -6663,6 +6663,7 @@ object PhoneMessages {
     fun `settingsProjectsProjectLabel`(): String = PhoneWords.format("settingsProjectsProjectLabel", listOf())
     fun `settingsProjectsRehearsal`(): String = PhoneWords.format("settingsProjectsRehearsal", listOf())
     fun `settingsProjectsRehearsalCleared`(`project`: String): String = PhoneWords.format("settingsProjectsRehearsalCleared", listOf(`project`))
+    fun `settingsProjectsRehearsalClearedForAddress`(`origin`: String, `project`: String): String = PhoneWords.format("settingsProjectsRehearsalClearedForAddress", listOf(`origin`, `project`))
     fun `settingsProjectsRehearsalDescription`(): String = PhoneWords.format("settingsProjectsRehearsalDescription", listOf())
     fun `settingsProjectsRehearsalEmpty`(): String = PhoneWords.format("settingsProjectsRehearsalEmpty", listOf())
     fun `settingsProjectsRehearsalInvalid`(): String = PhoneWords.format("settingsProjectsRehearsalInvalid", listOf())

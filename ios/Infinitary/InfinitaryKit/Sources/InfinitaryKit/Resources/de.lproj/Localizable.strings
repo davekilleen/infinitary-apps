@@ -6409,6 +6409,7 @@
 "settingsProjectsProjectLabel" = "Projekt";
 "settingsProjectsRehearsal" = "Test-Repository";
 "settingsProjectsRehearsalCleared" = "Die Einstellung für das Test-Repository von %1$@ wurde geleert.";
+"settingsProjectsRehearsalClearedForAddress" = "Die Quelle von %2$@ wurde auf %1$@ geändert und die Einstellung für das Test-Repository wurde geleert.";
 "settingsProjectsRehearsalDescription" = "Verwendet eine bestehende Genehmigung für dieses GitHub-Repository erneut. Bleibt das Feld leer, wird wie gewohnt nachgefragt.";
 "settingsProjectsRehearsalEmpty" = "Nicht festgelegt";
 "settingsProjectsRehearsalInvalid" = "Gib ein anderes GitHub-Repository im Format Eigentümer/Repository ein.";

@@ -10,6 +10,7 @@ The plural forms are "one" and "other"; menu items that open a dialog end in a s
 ## Terms
 
 | English | German | Note |
+| rehearsal repository | Test-Repository | The Changes setting for a GitHub.com destination that can reuse an existing approval; it is not an approval. |
 | --- | --- | --- |
 | a crewmate's notes | die Notizen des Crewmitglieds | |
 | a panel by <name> | ein Panel von <Name> | |

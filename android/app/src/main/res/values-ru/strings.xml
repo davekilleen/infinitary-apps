@@ -7906,6 +7906,7 @@
     <string name="settingsProjectsProjectLabel">Проект</string>
     <string name="settingsProjectsRehearsal">Репозиторий для репетиций</string>
     <string name="settingsProjectsRehearsalCleared">Настройка репозитория для репетиций проекта %1$s сброшена.</string>
+    <string name="settingsProjectsRehearsalClearedForAddress">Источник проекта %2$s изменён на %1$s, а настройка репозитория для репетиций сброшена.</string>
     <string name="settingsProjectsRehearsalDescription">Использует уже данное разрешение для этого репозитория GitHub. Оставьте поле пустым, чтобы приложение запрашивало разрешение как обычно.</string>
     <string name="settingsProjectsRehearsalEmpty">Не задан</string>
     <string name="settingsProjectsRehearsalInvalid">Укажите другой репозиторий GitHub в формате владелец/репозиторий.</string>

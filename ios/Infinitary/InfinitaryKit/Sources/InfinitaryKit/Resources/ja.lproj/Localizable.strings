@@ -6409,6 +6409,7 @@
 "settingsProjectsProjectLabel" = "プロジェクト";
 "settingsProjectsRehearsal" = "リハーサル用リポジトリ";
 "settingsProjectsRehearsalCleared" = "%1$@ のリハーサル用リポジトリの設定を解除しました。";
+"settingsProjectsRehearsalClearedForAddress" = "%2$@ の送信元を %1$@ に変更し、リハーサル用リポジトリの設定を解除しました。";
 "settingsProjectsRehearsalDescription" = "この GitHub リポジトリでは既存の承認を再利用します。空欄のままなら通常どおり確認します。";
 "settingsProjectsRehearsalEmpty" = "未設定";
 "settingsProjectsRehearsalInvalid" = "別の GitHub リポジトリを所有者/リポジトリの形式で入力してください。";

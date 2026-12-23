@@ -12,6 +12,7 @@ The plural forms are "one", "few", "many" and "other": "one" for 1, 21, 31, "few
 ## Terms
 
 | English | Russian | Note |
+| rehearsal repository | Репозиторий для репетиций | The Changes setting for a GitHub.com destination that can reuse an existing approval; it is not an approval. |
 | --- | --- | --- |
 | a crewmate's notes | заметки члена экипажа | |
 | a panel by <name> | панель от <имя> | |

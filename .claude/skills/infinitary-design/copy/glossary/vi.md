@@ -9,6 +9,7 @@ Vietnamese does not inflect nouns for plural, so every plural message gives only
 ## Terms
 
 | English | Vietnamese | Note |
+| rehearsal repository | Kho lưu trữ diễn tập | The Changes setting for a GitHub.com destination that can reuse an existing approval; it is not an approval. |
 | --- | --- | --- |
 | a panel by <name> | bảng của <tên> | |
 | A phone (the item under Devices) | Một điện thoại | |

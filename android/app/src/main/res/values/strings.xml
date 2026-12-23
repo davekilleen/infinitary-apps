@@ -7408,6 +7408,7 @@
     <string name="settingsProjectsProjectLabel">Project</string>
     <string name="settingsProjectsRehearsal">Rehearsal repository</string>
     <string name="settingsProjectsRehearsalCleared">Cleared the rehearsal repository for %1$s.</string>
+    <string name="settingsProjectsRehearsalClearedForAddress">Changed the source of %2$s to %1$s and cleared its rehearsal repository.</string>
     <string name="settingsProjectsRehearsalDescription">Reuse an existing approval for this GitHub repository. Leave it blank to keep asking as usual.</string>
     <string name="settingsProjectsRehearsalEmpty">Not set</string>
     <string name="settingsProjectsRehearsalInvalid">Enter a different GitHub repository as owner/repository.</string>

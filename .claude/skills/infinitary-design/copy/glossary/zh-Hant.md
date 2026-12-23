@@ -10,6 +10,7 @@ Words the person meets on GitHub follow what Taiwan's developers and Microsoft's
 ## Terms
 
 | English | Traditional Chinese (Taiwan) | Note |
+| rehearsal repository | 演練儲存庫 | The Changes setting for a GitHub.com destination that can reuse an existing approval; it is not an approval. |
 | --- | --- | --- |
 | a panel by <name> | {name} 製作的面板 | Avoids 外掛 and 擴充功能 (plugin, extension). |
 | A phone (the item under Devices) | 「手機」 |  |

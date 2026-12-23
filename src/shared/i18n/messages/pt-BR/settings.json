@@ -2000,6 +2000,7 @@
   "settingsProjectsProjectLabel": "Projeto",
   "settingsProjectsRehearsal": "Repositório de ensaio",
   "settingsProjectsRehearsalCleared": "O repositório de ensaio de {project} foi removido da configuração.",
+  "settingsProjectsRehearsalClearedForAddress": "A origem de {project} mudou para {origin} e a configuração do repositório de ensaio foi removida.",
   "settingsProjectsRehearsalDescription": "Reutiliza uma aprovação existente para este repositório do GitHub. Deixe em branco para continuar pedindo aprovação normalmente.",
   "settingsProjectsRehearsalEmpty": "Não definido",
   "settingsProjectsRehearsalInvalid": "Informe outro repositório do GitHub no formato proprietário/repositório.",

@@ -1421,6 +1421,10 @@ describe("the core, driven with no Electron in the process", () => {
           type: "repo_configured",
           repoId: repo.id,
           description: `Set the rehearsal repository for ${repo.name} to ${destination}.`,
+          said: {
+            m: "settingsProjectsRehearsalSet",
+            a: { project: repo.name, repository: destination },
+          },
         }),
       );
       expect(core.services.tasks.list()).toContainEqual(
@@ -1435,6 +1439,15 @@ describe("the core, driven with no Electron in the process", () => {
       await expect(
         core.dispatch("inf:repos:configure", [repo.id, { origin: replacement }]),
       ).resolves.toMatchObject({ rehearsalRepository: null });
+      expect(events.at(-1)).toMatchObject({
+        type: "repo_configured",
+        repoId: repo.id,
+        description: `Changed the source of ${repo.name} to ${replacement} and cleared its rehearsal repository.`,
+        said: {
+          m: "settingsProjectsRehearsalClearedForAddress",
+          a: { project: repo.name, origin: replacement },
+        },
+      });
       await expect(save(origin, destination)).rejects.toThrow("GitHub address changed");
       await expect(save(replacement, destination)).resolves.toMatchObject({
         rehearsalRepository: destination,

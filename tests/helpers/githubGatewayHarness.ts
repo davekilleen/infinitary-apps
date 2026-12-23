@@ -490,7 +490,17 @@ export async function fixture(
       req.method === "GET"
     ) {
       if (options.rehearsalDefaultUnreadable) json({ message: "Not Found" }, 404);
-      else json({ default_branch: "main" });
+      else json({ default_branch: "rehearsal-main" });
+    } else if (url.pathname === "/repos/meter-team/meter-desktop" && req.method === "GET") {
+      json({ default_branch: "main" });
+    } else if (
+      url.pathname === "/repos/meter-team/meter-desktop-check-rehearsal/git/refs" &&
+      req.method === "POST"
+    ) {
+      const { ref, sha } = JSON.parse(body);
+      if (typeof ref === "string" && ref.startsWith("refs/heads/") && sha === HEAD)
+        json({ ref, object: { type: "commit", sha } }, 201);
+      else json({ message: "Validation Failed" }, 422);
     } else if (url.pathname === "/repos/octo/meter/issues/2/comments") {
       json({ message: "Validation Failed" }, 422);
     } else if (url.pathname === "/repos/octo/meter/issues/3/comments" && req.method === "POST") {

@@ -7159,6 +7159,7 @@
     <string name="settingsProjectsProjectLabel">プロジェクト</string>
     <string name="settingsProjectsRehearsal">リハーサル用リポジトリ</string>
     <string name="settingsProjectsRehearsalCleared">%1$s のリハーサル用リポジトリの設定を解除しました。</string>
+    <string name="settingsProjectsRehearsalClearedForAddress">%2$s の送信元を %1$s に変更し、リハーサル用リポジトリの設定を解除しました。</string>
     <string name="settingsProjectsRehearsalDescription">この GitHub リポジトリでは既存の承認を再利用します。空欄のままなら通常どおり確認します。</string>
     <string name="settingsProjectsRehearsalEmpty">未設定</string>
     <string name="settingsProjectsRehearsalInvalid">別の GitHub リポジトリを所有者/リポジトリの形式で入力してください。</string>

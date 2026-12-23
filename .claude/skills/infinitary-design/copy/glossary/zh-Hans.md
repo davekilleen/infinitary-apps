@@ -10,6 +10,7 @@ Counts take a measure word after the number (3 个部分, 2 条消息, 1 张卡�
 ## Terms
 
 | English | Simplified Chinese | Note |
+| rehearsal repository | 演练仓库 | The Changes setting for a GitHub.com destination that can reuse an existing approval; it is not an approval. |
 | --- | --- | --- |
 | a crewmate's notes | 船员的笔记 | Used instead of session log. |
 | a panel by <name> | 由 <name> 制作的面板 | Used instead of plugin or extension. |

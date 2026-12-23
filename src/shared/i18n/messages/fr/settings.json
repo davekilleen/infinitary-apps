@@ -2000,6 +2000,7 @@
   "settingsProjectsProjectLabel": "Projet",
   "settingsProjectsRehearsal": "Dépôt de répétition",
   "settingsProjectsRehearsalCleared": "Le dépôt de répétition de {project} a été supprimé des réglages.",
+  "settingsProjectsRehearsalClearedForAddress": "La source de {project} est maintenant {origin} et son dépôt de répétition a été retiré des réglages.",
   "settingsProjectsRehearsalDescription": "Réutilise une autorisation existante pour ce dépôt GitHub. Laissez le champ vide pour conserver les demandes habituelles.",
   "settingsProjectsRehearsalEmpty": "Non défini",
   "settingsProjectsRehearsalInvalid": "Saisissez un autre dépôt GitHub au format propriétaire/dépôt.",

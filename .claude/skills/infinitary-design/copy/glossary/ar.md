@@ -10,6 +10,7 @@ Numbers reach the messages as digits from the runtime, a unit follows the number
 ## Terms
 
 | English | Arabic | Note |
+| rehearsal repository | مستودع التجربة | The Changes setting for a GitHub.com destination that can reuse an existing approval; it is not an approval. |
 | --- | --- | --- |
 | a panel by <name> | لوحة من صنع <name> | |
 | A phone (the item under Devices) | «هاتف» |  |

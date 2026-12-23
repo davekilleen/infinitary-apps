@@ -7906,6 +7906,7 @@
     <string name="settingsProjectsProjectLabel">Projekt</string>
     <string name="settingsProjectsRehearsal">Repozytorium próbne</string>
     <string name="settingsProjectsRehearsalCleared">Wyczyszczono ustawienie repozytorium próbnego projektu %1$s.</string>
+    <string name="settingsProjectsRehearsalClearedForAddress">Zmieniono źródło projektu %2$s na %1$s i wyczyszczono ustawienie repozytorium próbnego.</string>
     <string name="settingsProjectsRehearsalDescription">Używa istniejącej zgody dla tego repozytorium GitHub. Pozostaw puste pole, aby nadal pytać o zgodę jak zwykle.</string>
     <string name="settingsProjectsRehearsalEmpty">Nie ustawiono</string>
     <string name="settingsProjectsRehearsalInvalid">Wpisz inne repozytorium GitHub w formacie właściciel/repozytorium.</string>

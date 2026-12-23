@@ -6663,6 +6663,7 @@ public enum PhoneMessages {
     public static func `settingsProjectsProjectLabel`() -> String { PhoneWords.format("settingsProjectsProjectLabel", []) }
     public static func `settingsProjectsRehearsal`() -> String { PhoneWords.format("settingsProjectsRehearsal", []) }
     public static func `settingsProjectsRehearsalCleared`(`project`: String) -> String { PhoneWords.format("settingsProjectsRehearsalCleared", [`project`]) }
+    public static func `settingsProjectsRehearsalClearedForAddress`(`origin`: String, `project`: String) -> String { PhoneWords.format("settingsProjectsRehearsalClearedForAddress", [`origin`, `project`]) }
     public static func `settingsProjectsRehearsalDescription`() -> String { PhoneWords.format("settingsProjectsRehearsalDescription", []) }
     public static func `settingsProjectsRehearsalEmpty`() -> String { PhoneWords.format("settingsProjectsRehearsalEmpty", []) }
     public static func `settingsProjectsRehearsalInvalid`() -> String { PhoneWords.format("settingsProjectsRehearsalInvalid", []) }
@@ -15071,6 +15072,7 @@ extension PhoneWords {
         "settingsProjectsProjectLabel": [],
         "settingsProjectsRehearsal": [],
         "settingsProjectsRehearsalCleared": ["project"],
+        "settingsProjectsRehearsalClearedForAddress": ["origin", "project"],
         "settingsProjectsRehearsalDescription": [],
         "settingsProjectsRehearsalEmpty": [],
         "settingsProjectsRehearsalInvalid": [],
