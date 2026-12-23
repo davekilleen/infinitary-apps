@@ -1,0 +1,14 @@
+{
+  "entries": [
+    {
+      "id": "claude-runout-move-waits-for-commands",
+      "kind": "fix",
+      "area": "subscriptions",
+      "title": "A task moving off a Claude account that ran out no longer cuts its background commands",
+      "body": "When a Claude account runs out, its tasks move by themselves to another account. A task that had a command running in the background, or a heavy run waiting its turn, lost them in the move: the command was cut, and the run lost its place in line. Such a task now moves once those commands have ended.",
+      "noPicture": "No view changes: the task moves a little later, with the same timeline and feed line.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

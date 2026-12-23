@@ -136,6 +136,8 @@ function world() {
         switchAccount: async () => {
           throw new Error("no account there with room serves the work's model");
         },
+        // Waiting work runs no command of its own.
+        eligibility: { runsCommands: () => false },
       },
       cards: {
         hostCards: {

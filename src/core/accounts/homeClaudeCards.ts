@@ -49,6 +49,7 @@ export function startHomeClaudeCards({
     servedModel: (taskId) => router.servedChoice(taskId)?.model,
     switchAccount: (taskId, accountId, ranOut) =>
       supervisor.moves.switchAccount(taskId, accountId, ranOut),
+    runsCommands: (taskId) => supervisor.moves.eligibility.runsCommands(taskId),
     couldNotMove: (taskId, from, error) =>
       broadcastEvent({
         type: "firstmate_note",

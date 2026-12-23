@@ -499,6 +499,24 @@ export class ComputerMoveEligibility {
     return [...new Set(waits)];
   }
 
+  /**
+   * Whether commands the task started still run: a job in the app's runner
+   * or a run in its computer's heavy-run line, waiting or running
+   * (`hasRunningJobs`), or work its client runs by itself. Letting go of the
+   * conversation ends the client and every command it still runs, and a
+   * waiting run whose command ended loses its place in the line, so a move
+   * that lets the conversation go by itself waits for them: the safe pause
+   * of a move to another computer (`pauseBlockers`) and the move off a spent
+   * account (`ClaudeRunoutMoves`).
+   */
+  runsCommands(taskId: string): boolean {
+    return (
+      this.options.hasRunningJobs?.(taskId) === true ||
+      this.host.clientJobStart(taskId) !== undefined ||
+      this.host.clientTaskCount(taskId) > 0
+    );
+  }
+
   pauseBlockers(taskId: string): string[] {
     const record = this.options.tasks.get(taskId);
     if (!record) return [];
@@ -524,13 +542,7 @@ export class ComputerMoveEligibility {
     if (modelSwitch && (record.shape?.model_switch || this.host.switchingModel(taskId)))
       blockers.push(modelSwitch);
     const commands = waitsFor("runningCommands", path);
-    if (
-      commands &&
-      (this.options.hasRunningJobs?.(taskId) === true ||
-        this.host.clientJobStart(taskId) !== undefined ||
-        this.host.clientTaskCount(taskId) > 0)
-    )
-      blockers.push(commands);
+    if (commands && this.runsCommands(taskId)) blockers.push(commands);
     blockers.push(...this.lastingBlockers(record, path));
     // Off a computer out of reach only the destination is waited for.
     for (const id of move ? (away ? [move.to] : [move.from, move.to]) : []) {
