@@ -11,7 +11,6 @@ import {
   setup,
 } from "../../../tests/helpers/crewHarness";
 import type { AccountFacts } from "../computers/accountFacts";
-import { signInsNowOf } from "../computers/deviceComputer";
 import { startHomeClaudeCards } from "./homeClaudeCards";
 
 fakeCrewTimersEachTest();
@@ -83,11 +82,26 @@ async function idleTask() {
   let tick = () => {};
   const cards = startHomeClaudeCards({
     computerIds: () => [],
+    // This Mac's own accounts as the computer port reads them (`ComputerSignInsSide.now`).
     computers: () => ({
       at: () => ({
         id: null,
         place: null,
-        signIns: { now: () => signInsNowOf({ providers: [], ...facts() }, Date.now()) },
+        signIns: {
+          now: () => ({
+            accounts: [
+              { ...SPENT, spent },
+              { ...ROOMY, spent: false },
+            ].map((account) => ({
+              ...account,
+              providerId: CLAUDE_PROVIDER_ID,
+              enabled: true,
+              onTerminalLogin: false,
+              onAccess: false,
+            })),
+            allowance: null,
+          }),
+        },
       }),
     }),
     selectors: () => computerSelectors(() => null, { home: facts }),

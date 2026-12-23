@@ -281,6 +281,7 @@ export const SPLIT_OWNER_DEPENDENCIES: ReadonlyArray<ContractDependency> = [
     owns: (path) => path === "src/core/orchestrator/crewSessionPlacement.ts",
     readers: [
       "src/core/accounts/claudeDisconnect.bounded.test.ts",
+      "src/core/accounts/claudeRunoutMoves.commands.test.ts",
       "src/core/accounts/homeClaudeCards.test.ts",
       "src/core/bootRecovery.test.ts",
       "src/core/browser/homeBrowserRules.test.ts",
