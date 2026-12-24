@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { capWithOverflow } from "../overflow";
 import type { CrewCore } from "./crewCore";
+import type { LimitStarts } from "./limitStarts";
 import { namedModelDiffers, namedModelFor } from "./namedModel";
 import type { SpentStarts } from "./spentStarts";
 import { type StartSettle, startFailureReason } from "./startSettle";
@@ -24,7 +25,8 @@ export class StartsBehind {
     private readonly core: CrewCore,
     private readonly settle: StartSettle,
     private readonly spent: SpentStarts,
-    private readonly starts: Pick<CrewStarts, "dispatchQueuedTask" | "retryAfterLimit">,
+    private readonly starts: Pick<CrewStarts, "dispatchQueuedTask">,
+    private readonly limits: Pick<LimitStarts, "retryAfterLimit">,
   ) {}
 
   /**
@@ -163,7 +165,7 @@ export class StartsBehind {
         (thrown: unknown) => {
           // A quit stopped it; it did not fail (`dispatchOnce`).
           if (this.core.disposed()) return;
-          const ended = this.starts.retryAfterLimit(taskId, thrown);
+          const ended = this.limits.retryAfterLimit(taskId, thrown);
           if (!ended) return;
           const caught = ended.failed;
           const reason = startFailureReason(caught);

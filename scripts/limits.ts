@@ -249,13 +249,6 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
       way: "a shorter start is answered as no direction, with words to read the directions for the whole d: id; the whole id always names it",
     },
   },
-  // The approved ask: a start a time limit stopped is tried up to three more times, then the first mate is told.
-  "src/core/orchestrator/limitStarts.ts": {
-    LIMIT_RETRIES: {
-      rests: "consent",
-      way: "the task is Could not start and the first mate hears why; a start anyone asks for tries at once with three retries again",
-    },
-  },
   // INF-10079's approved plan, part 2: a Codex crewmate's web search answers "up to ten sources".
   "src/core/pi/codexSearch.ts": {
     WEB_SEARCH_MAX_SOURCES: {

@@ -10,8 +10,8 @@ import type { TaskRecord } from "../storage/taskRecords";
 import { liveGate } from "../tasks/taskHolds";
 import { ForgeAuthRequiredError } from "../workspace/forgeAuth";
 import type { CrewCore } from "./crewCore";
-import type { LimitTries } from "./limitStarts";
-import { lostStepWords, type StartStep } from "./lostStarts";
+import type { HeldStart } from "./limitStarts";
+import { lostStepWords } from "./lostStarts";
 import { namedModelOf, namedModelWords } from "./namedModel";
 import { startRoomOf } from "./spentStarts";
 import type { StartFacts } from "./startWakes";
@@ -96,10 +96,7 @@ export class StartSettle {
 
   constructor(
     private readonly core: CrewCore,
-    private readonly lostAt: ReadonlyMap<
-      string,
-      { step?: StartStep; device?: string; limits?: LimitTries }
-    >,
+    private readonly lostAt: ReadonlyMap<string, HeldStart>,
   ) {}
 
   /**

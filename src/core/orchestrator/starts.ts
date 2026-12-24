@@ -53,7 +53,7 @@ import {
   withDeliveryLine,
 } from "./intentBrief";
 import { unnamedBackgroundWork } from "./jobWakes";
-import { type LimitTries, limitSpentReason, limitTriesAfter } from "./limitStarts";
+import { type HeldStart, LimitStarts, limitSpentReason, limitTriesAfter } from "./limitStarts";
 import { lostComputer, lostStartLine, lostTwiceReason, type StartStep } from "./lostStarts";
 import { namedModelDiffers, namedModelServed } from "./namedModel";
 import { heldForPremium, PremiumUnasked, stopUnaskedPremium } from "./premiumHold";
@@ -205,17 +205,7 @@ export class CrewStarts {
    * which a computer lost in between leaves as they are, so the two together
    * never try without end.
    */
-  private readonly lostAt = new Map<
-    string,
-    {
-      step?: StartStep;
-      device?: string;
-      source?: string;
-      limits?: LimitTries;
-      backlog: boolean;
-      ignoreAsk: boolean;
-    }
-  >();
+  private readonly lostAt = new Map<string, HeldStart>();
 
   /**
    * Tasks named for a computer whose person said Not now to their start, so
@@ -248,6 +238,7 @@ export class CrewStarts {
   readonly reasoning: ReasoningHolds;
   readonly spent: SpentStarts;
   private readonly rooms: RoomRetries;
+  private readonly limits: LimitStarts;
   private readonly startsBehind: StartsBehind;
   private readonly requested: RequestedStarts;
 
@@ -256,7 +247,8 @@ export class CrewStarts {
     this.reasoning = new ReasoningHolds(core);
     this.spent = new SpentStarts(core);
     this.rooms = new RoomRetries(core);
-    this.startsBehind = new StartsBehind(core, this.settle, this.spent, this);
+    this.limits = new LimitStarts(core, this.settle, this.lostAt);
+    this.startsBehind = new StartsBehind(core, this.settle, this.spent, this, this.limits);
     this.requested = new RequestedStarts(core, this.settle, this.captainStarts, this);
   }
 
@@ -1032,7 +1024,7 @@ export class CrewStarts {
         // the computer answers where it is; nothing began a crewmate turn.
         const kept = { keepWorkspace: placed };
         if (tries) {
-          this.backAfterLimit(taskId, tries, {
+          this.limits.backAfterLimit(taskId, tries, {
             backlog:
               spec.backlog === true ||
               record?.startPolicy === "on-request" ||
@@ -1081,59 +1073,6 @@ export class CrewStarts {
     this.core.facts.broadcastCrewCounts();
     void this.core.turns.prepareFirstTurn(task, minted, [briefRowId], pictures.images);
     return { taskId, crewmate };
-  }
-
-  /** Puts a start a time limit stopped back in line for its next try (`limitStarts.ts`). */
-  private backAfterLimit(
-    taskId: string,
-    limits: LimitTries,
-    kept: { backlog: boolean; ignoreAsk: boolean; keepWorkspace: boolean },
-  ): void {
-    this.lostAt.set(taskId, { limits, backlog: kept.backlog, ignoreAsk: kept.ignoreAsk });
-    this.core.options.tasks.starts.returnStart(taskId, {
-      kind: "limit",
-      ...saidLine(said("taskRecordStartLimitReturned")),
-      keepWorkspace: kept.keepWorkspace,
-    });
-    this.core.cards.scheduleBroadcast();
-    this.core.facts.broadcastCrewCounts();
-  }
-
-  /**
-   * A start a time limit stopped outside `startTask`'s own settle, before its
-   * claim or before its working copy began, goes back in line for its next
-   * try: undefined then, and the first mate hears nothing. Any other failure,
-   * and one whose tries are spent, comes back as the error to settle and tell.
-   */
-  retryAfterLimit(
-    taskId: string,
-    caught: unknown,
-    options: { backlog?: boolean; ignoreAsk?: boolean } = {},
-  ): { failed: unknown } | undefined {
-    const record = this.core.options.tasks.get(taskId);
-    if (
-      !record ||
-      TaskService.isClosed(record) ||
-      this.core.tasks.has(taskId) ||
-      !this.settle.beganNothing(record)
-    )
-      return { failed: caught };
-    const prior = this.lostAt.get(taskId);
-    const tries = limitTriesAfter(caught, prior?.limits, this.core.now());
-    if (!tries) return { failed: caught };
-    if (tries === "spent") {
-      this.lostAt.delete(taskId);
-      return {
-        failed: new Error(limitSpentReason(startFailureReason(caught)), { cause: caught }),
-      };
-    }
-    this.backAfterLimit(taskId, tries, {
-      backlog:
-        options.backlog === true || record.startPolicy === "on-request" || prior?.backlog === true,
-      ignoreAsk: options.ignoreAsk === true || prior?.ignoreAsk === true,
-      keepWorkspace: true,
-    });
-    return undefined;
   }
 
   /**
@@ -1673,7 +1612,7 @@ export class CrewStarts {
       // A close took this attempt; there is no failed start to settle or tell.
       const after = this.core.options.tasks.get(taskId);
       if (after && TaskService.isClosed(after)) return;
-      const ended = this.retryAfterLimit(taskId, thrown, {
+      const ended = this.limits.retryAfterLimit(taskId, thrown, {
         ...(options.requested?.backlog ? { backlog: true } : {}),
         ...(options.ignoreAsk ? { ignoreAsk: true } : {}),
       });

@@ -109,7 +109,7 @@ A limit is read from the error's type, never its words (`passedTimeLimit`, `src/
 A stop someone asked for, a sign-in the start waits for and every other failure end the start as before.
 
 - Each try waits at least a minute after the limit (`RETRY_GAP_MS`), and the ready sweep starts it.
-- After three retries (`LIMIT_RETRIES`) that passed a limit too, the task is Could not start, its reason says each of 4 tries passed one, and the first mate hears it once (`queued-start-failed`).
+- After three retries (`START_RETRIES`) that passed a limit too, the task is Could not start, its reason says each of 4 tries passed one, and the first mate hears it once (`queued-start-failed`).
 - A start someone asks for tries at once and has its three retries again.
 - The task keeps its computer choice, its working copy on another computer and the go it was started on, and a computer lost in between keeps the tries already used.
 - The count is held in memory, so an app restart begins it again.
