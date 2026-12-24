@@ -82,6 +82,7 @@ export class FirstmateSessionEvents {
         if (source) this.host.turn.sourcesRead.push(source);
       }
       for (const id of input.asks) this.host.turn.read.add(id);
+      this.host.asks.noteWordsRead(input.asks);
       this.host.asks.select([...this.host.turn.read].at(-1));
       if (input.asks.includes(this.host.options.tasks.capture.latestAskId() ?? "")) {
         this.host.turn.replyFacts = {};

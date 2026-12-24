@@ -2,6 +2,7 @@ import { formatRefusalList } from "@shared/refusalList";
 import { type TObject, Type } from "typebox";
 import type { BoundTool } from "../session/tools";
 import type { AskCapture } from "./askCapture";
+import type { EarlyNaming } from "./askEnding";
 import { type HeldRead, unnamedAuthority } from "./turnSources";
 
 /** Withdrawal must see a named message before even a bad origin can refuse the call. */
@@ -81,6 +82,11 @@ const FILING_TOOLS = new Set(["spawn_crewmate", "create_task"]);
 
 // The tools whose ask_id may list every message the work answers.
 const WORK_TOOLS = new Set([...FILING_TOOLS, "steer_crewmate"]);
+
+// The tools that may name a message before its own step, once its words were
+// read: work begun early, update_task's start_now included. Every other tool
+// waits, since the message's own step is the one that answers it.
+const EARLY_WORK_TOOLS = new Set([...WORK_TOOLS, "update_task"]);
 
 // i18n-exempt: a tool description served to the first mate
 const ORIGIN = Type.Optional(
@@ -249,13 +255,14 @@ type AttributedTool<Tool> =
  * One action's source, shared by both session backends and every attachment
  * writer. `witnessed` says whether this step read the message; one it did
  * not read may still be named when `nameRefusal` gives no reason against
- * it (INF-2664: any open message a finished reply has read).
+ * it (INF-2664: any open message a finished reply has read; and, on work,
+ * one waiting for its own step whose words were read).
  */
 export function withAskAttribution<Tool extends BoundTool>(
   tool: Tool,
   capture: AskCapture,
   witnessed: (askId: string) => boolean,
-  nameRefusal: (askId: string) => string | undefined = () => UNREAD,
+  nameRefusal: (askId: string, early: EarlyNaming) => string | undefined = () => UNREAD,
   unreadSteers: () => readonly string[] = () => [],
   besideSources: () => string | undefined = () => undefined,
   held: () => HeldSources = () => NONE_HELD,
@@ -294,7 +301,10 @@ export function withAskAttribution<Tool extends BoundTool>(
       const { messages: declaredIds, namesOrigin, omitted } = callSource(params);
       for (const declared of declaredIds) {
         if (witnessed(declared)) continue;
-        const refusal = nameRefusal(declared);
+        const refusal = nameRefusal(declared, {
+          wordsRead: capture.hasReadWords(declared),
+          work: EARLY_WORK_TOOLS.has(tool.name),
+        });
         if (refusal) throw new Error(refusal);
       }
       const [first, ...also] = declaredIds;

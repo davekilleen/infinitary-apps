@@ -55,6 +55,7 @@ import { blockerCleared, liveGate, liveGates } from "../tasks/taskHolds";
 import { type TaskCardClick, TaskService } from "../tasks/taskService";
 import { waitedTaskWords } from "../tasks/taskWaits";
 import type { TurnOrigin } from "./askCapture";
+import type { AskThread } from "./askEnding";
 import { cardEmitter } from "./cardEmit";
 import { putOffRefusal } from "./cardPutOff";
 import { firstmateSettleRefusal, firstmateSignOffRefusal } from "./cardSignOff";
@@ -67,7 +68,7 @@ import {
   DELIVERY_COMPLETE,
 } from "./contextDelivery";
 import type { FirstmateAgentOptions } from "./firstmateAgent";
-import { asksInTurn, IN_TURN } from "./openWork";
+import { asksInTurn, IN_TURN, stateWords } from "./openWork";
 import type { ProjectFilter } from "./projectFilter";
 import {
   answersWithAuthorWordsMarked,
@@ -82,6 +83,8 @@ import { choiceOrigin } from "./turnOrigins";
 
 /** The open messages the context block lists, newest first; open_work reads them all. */
 export const OPEN_ASKS_LISTED = 12;
+/** The tasks one message's `message_work` row lists; `tasks` reads the rest. */
+const MESSAGE_WORK_LISTED = 6;
 /**
  * What the captain did outside the conversation that a context block lists -
  * his card choices and closes and his task card clicks: the newest this many,
@@ -311,6 +314,7 @@ export class FirstmateContext {
     pastCardId?: string,
     sourceFacts = this.source,
     captainPlace?: CaptainInputPlace,
+    parkedAsks: readonly string[] = [],
   ): string {
     this.source = sourceFacts;
     const builtAt = Date.now();
@@ -323,6 +327,7 @@ export class FirstmateContext {
         this.captainFilter,
         sourceFacts,
         captainPlace,
+        parkedAsks,
       ),
     );
     const rendered = this.delivery.render(parts.saved);
@@ -719,6 +724,7 @@ export class FirstmateContext {
     filter?: ProjectFilter,
     sourceFacts?: SelfSourceFacts,
     captainPlace?: CaptainInputPlace,
+    parkedAsks: readonly string[] = [],
   ): {
     saved: Record<string, ContextSection>;
     turn: Record<string, unknown>;
@@ -857,6 +863,7 @@ export class FirstmateContext {
         : undefined);
     const filterLine = this.projectFilterLine(filter);
     const captainAt = this.captainAtLine(captainPlace, this.now());
+    const messageWork = this.messageWork(parkedAsks);
     // The first mate reads every standing direction whoever's words the turn
     // carries: reading one grants nothing.
     const standing = this.options.knowledge?.directions.standing({
@@ -1034,8 +1041,51 @@ export class FirstmateContext {
       ...(maybeCard ? { visible_card_hint: maybeCard } : {}),
       ...(about ? { about } : {}),
       ...(captainAt ? { captain_at: captainAt } : {}),
+      ...(messageWork ? { message_work: messageWork } : {}),
     };
     return { saved, turn, told };
+  }
+
+  /**
+   * What an earlier step already did for the parked messages this input
+   * serves: work named for one before its own step, or done by a step that
+   * failed and put its words back. The words arrive as if new, so without
+   * this the step that answers them could start the same work again.
+   */
+  private messageWork(askIds: readonly string[]): Record<string, unknown> | undefined {
+    const ending = this.options.supervisor.askEnding;
+    const messages = askIds.flatMap((id) => {
+      const thread = ending.thread(id);
+      if (!thread) return [];
+      const state = ending.state(thread);
+      const work = ending.listedWork(thread);
+      if (work.length === 0 && state.kind === "missing") return [];
+      return [
+        {
+          ask_id: id,
+          state: stateWords(state),
+          ...(work.length > 0
+            ? {
+                work: work.slice(0, MESSAGE_WORK_LISTED).map((task) => ({
+                  task: task.key || task.id,
+                  task_id: task.id,
+                  status: TaskService.isClosed(task)
+                    ? (task.closedReason ?? task.status)
+                    : task.status,
+                  title: this.taskTitle({ id: task.id, title: cutText(task.title, 80) }),
+                })),
+              }
+            : {}),
+          ...(work.length > MESSAGE_WORK_LISTED ? { more: work.length - MESSAGE_WORK_LISTED } : {}),
+        },
+      ];
+    });
+    if (messages.length === 0) return undefined;
+    return {
+      // i18n-exempt: the first mate's context note, served only to its model
+      note: "An earlier step of yours already acted on these messages, which this input serves. Do only what is still left: start none of the listed work again, and show no second answer beside a card already up.",
+      messages,
+    };
   }
 
   /**
@@ -1174,14 +1224,19 @@ export class FirstmateContext {
     try {
       const threads = ending.openThreads();
       for (const ask of asksInTurn(this.options.tasks, threads)) {
+        const thread = ending.thread(ask.id);
         rows.push({
           at: ask.at,
-          row: { ask_id: ask.id, sent: new Date(ask.at).toISOString(), state: IN_TURN },
+          row: {
+            ask_id: ask.id,
+            sent: new Date(ask.at).toISOString(),
+            state: IN_TURN,
+            ...(thread ? this.runningWork(thread) : {}),
+          },
         });
       }
       for (const thread of threads) {
         const state = ending.state(thread);
-        const live = ending.listedWork(thread).filter((task) => !TaskService.isClosed(task));
         rows.push({
           at: thread.ask.at,
           row: {
@@ -1195,16 +1250,7 @@ export class FirstmateContext {
                   : state.kind === "accepted"
                     ? "answer accepted"
                     : "no answer yet",
-            ...(live.length > 0
-              ? {
-                  running: live
-                    .slice(0, 4)
-                    .map(
-                      (task) =>
-                        `${task.key || task.id}: ${this.taskTitle({ id: task.id, title: cutText(task.title, 80) })}`,
-                    ),
-                }
-              : {}),
+            ...this.runningWork(thread),
           },
         });
       }
@@ -1238,6 +1284,23 @@ export class FirstmateContext {
       ...(more > 0 ? { unlisted: `${more} more, older, are not listed.` } : {}),
       rows: listed.map(([id, value]) => ({ id, value })),
     };
+  }
+
+  /** An `open_asks` row's work still open, its first few by key and title. */
+  private runningWork(thread: AskThread): { running?: string[] } {
+    const live = this.options.supervisor.askEnding
+      .listedWork(thread)
+      .filter((task) => !TaskService.isClosed(task));
+    return live.length > 0
+      ? {
+          running: live
+            .slice(0, 4)
+            .map(
+              (task) =>
+                `${task.key || task.id}: ${this.taskTitle({ id: task.id, title: cutText(task.title, 80) })}`,
+            ),
+        }
+      : {};
   }
 
   /**

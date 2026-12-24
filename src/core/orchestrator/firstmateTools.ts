@@ -872,8 +872,8 @@ export function buildFirstmateTools(
         )
       : []),
     // What is still open, read from the app: a fold's recovery (INF-1712).
-    createOpenWorkTool((input) =>
-      readOpenWork(
+    createOpenWorkTool((input) => {
+      const answer = readOpenWork(
         {
           tasks: host.options.tasks,
           ending: supervisor.askEnding,
@@ -887,8 +887,10 @@ export function buildFirstmateTools(
           served: supervisor.cards.threads,
         },
         input,
-      ),
-    ),
+      );
+      host.asks.noteWordsRead(answer.wordsRead ?? []);
+      return answer;
+    }),
     // Design B: the durable outcome store's query side - what the fleet
     // did while the captain was not looking, on demand, never as a turn.
     ...(host.options.supervisionLog ? [createSupervisionLogTool(host.options.supervisionLog)] : []),
@@ -1190,7 +1192,7 @@ export function buildFirstmateTools(
       tool,
       host.asks,
       (id) => host.holdsWords(id),
-      (id) => host.options.supervisor.askEnding.nameRefusal(id),
+      (id, early) => host.options.supervisor.askEnding.nameRefusal(id, early),
       () => host.unreadSteers(),
       () => host.besideSources(),
       () => host.heldSources(),

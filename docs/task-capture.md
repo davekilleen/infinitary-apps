@@ -20,9 +20,15 @@ An answer given while the first mate handles a crewmate's report saves that repo
 
 1. `inf:converse` opens a `captain_asks` row before the first mate turn runs (`TaskService.capture.openAsk`, policy in `src/core/orchestrator/askCapture.ts`).
    The hint is the task the open card points at: an explicit `taskId` on the turn (the P4 record card), else the visible card's `taskId`, else the decision row a visible first mate decision card carries.
-2. The first mate's attributing tools accept `ask_id`: a message this turn has read, a message the session accepted as a steer into the running turn, any open message a finished reply has read (INF-2664), or the empty string for operational work unrelated to a captain message.
+2. The first mate's attributing tools accept `ask_id`: a message this turn has read, a message the session accepted as a steer into the running turn, any open message a finished reply has read (INF-2664), on work a message whose words it has read before that message's own step, or the empty string for operational work unrelated to a captain message.
    Which message work serves is the first mate's to declare: its description tells it to name the message on work that comes from a click on its card or a report on its work.
-   The host checks only typed facts (`AskEnding.nameRefusal`): a message still waiting for its own step is refused as unread, and one that has ended - answered, or its notice closed - is refused with a reason saying it ended.
+   The host checks only typed facts (`AskEnding.nameRefusal`): one that has ended - answered, or its notice closed - is refused with a reason saying it ended, and a message still waiting for its own step is refused apart from work begun early.
+   Work begun early is a `spawn_crewmate`, `create_task`, `steer_crewmate` or `update_task` call that names a waiting message whose whole words the first mate has read: `open_work` gave them, whole with `ask` or in a list row that cut nothing and left out no picture or file, or a step read them and failed, which put them back on the lane.
+   `AskCapture` keeps which open messages were read across steps, in memory, so a message read before a restart is read again first.
+   A waiting message whose words were not read is refused with the `open_work` read that lets the call pass.
+   Every other attributing tool is refused for a waiting message, read or not, since the message's own step answers it and nothing answers it twice.
+   When that step comes, its context's `message_work` lists the work already begun for the message and where it stands, so the step does what is left and starts none of it again; a step that serves a failed one's words again is told the same way.
+   Naming a waiting message credits the work to it and gives no authority, as naming one from an earlier turn does.
    A steer counts from the moment the session accepts it, because a session that tells a steer's read only when the turn ends has already put its words before the model; whether the steer was read for delivery still waits for that read, so one handed back unread loses what this turn credited to it by name and is delivered again (`FirstmateAgent.holdsWords`).
    Omission uses the latest message the turn holds only when the turn holds the captain's messages alone.
    Beside any other source the turn holds - a card choice, a crewmate report, an automation run, a notice - an attributing call that leaves `ask_id` out is refused, listing every held source by the name `ask_id` or `origin` takes, so the first mate names the message, names the other source with `origin`, or gives `ask_id` "" (INF-11307: a turn's authority read from its wakes let a report's turn act on the captain's words, and the captain's words lose theirs beside a report).
@@ -66,7 +72,7 @@ An answer given while the first mate handles a crewmate's report saves that repo
 Turn scope is the asks whose inputs the backend witnessed with `input_read`: Pi when the user message enters context, Claude at its acknowledgement.
 Pi shrinks a picture past the model's size (2000 pixels a side by default) and adds a line saying so after the message's words, so its read names the words the input was given with whenever the served words are those plus only such lines (`givenWords` in `src/core/pi/session.ts`): a message with a phone screenshot is read like any other.
 A captain steer opens its ask immediately, but an in-flight action keeps its selected source even when the steer is read.
-New actions can name any message this turn has read, or any open one a finished reply has read; unrelated operational actions select no message rather than inheriting the turn's captain words.
+New actions can name any message this turn has read, or any open one a finished reply has read, and work can name a waiting one whose words were read; unrelated operational actions select no message rather than inheriting the turn's captain words.
 An unread ask stays open without a task attachment or reply from the earlier turn, and its parked captain turn supplies its own read witness later.
 Only a turn end that names an ask closes it (`AskCapture.endTurn` takes the asks it ends), so nothing else files a message before the turn that reads it.
 

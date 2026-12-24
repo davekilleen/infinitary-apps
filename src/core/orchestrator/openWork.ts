@@ -82,7 +82,12 @@ export type OpenWorkInput = {
   search?: string;
   next?: string;
 };
-export type OpenWorkAnswer = { text: string; images?: TurnImage[] };
+export type OpenWorkAnswer = {
+  text: string;
+  images?: TurnImage[];
+  /** The messages whose whole words the reader has once this answer is read. */
+  wordsRead?: string[];
+};
 
 /** A message whose turn has not closed: the answer delivery check judges it once it does. */
 export const IN_TURN = "open: in a turn now, or waiting to be read";
@@ -120,11 +125,13 @@ export function readOpenWork(host: OpenWorkHost, input: OpenWorkInput): OpenWork
     ? readAsk(host, target.ask)
     : target.card
       ? { text: readCard(host, target.card) }
-      : { text: target.index ? index(host) : overview(host) };
+      : target.index
+        ? index(host)
+        : overview(host);
   return inParts(read, target, at, revision);
 }
 
-type Read = { text: string; images?: TurnImage[] };
+type Read = { text: string; images?: TurnImage[]; wordsRead?: string[] };
 type Target = { ask?: string; card?: string; index?: boolean };
 type Cursor = Target & { at: number; rev: string };
 
@@ -132,7 +139,9 @@ type Cursor = Target & { at: number; rev: string };
  * A read longer than one part comes in parts of the same version: each
  * part names the next, bound to a digest of the whole, so a record that
  * changes between parts is never stitched to an older one - the read
- * starts again instead. Pictures ride the first part.
+ * starts again instead. Pictures ride the first part. One message's words
+ * count as read with its last part; a list in parts counts none, since no
+ * part says which rows it held whole.
  */
 function inParts(
   read: Read,
@@ -148,7 +157,11 @@ function inParts(
     };
   }
   if (at === 0 && read.text.length <= PART_CHARACTERS) {
-    return { text: `${readAt}\n${read.text}`, ...(read.images ? { images: read.images } : {}) };
+    return {
+      text: `${readAt}\n${read.text}`,
+      ...(read.images ? { images: read.images } : {}),
+      ...(read.wordsRead ? { wordsRead: read.wordsRead } : {}),
+    };
   }
   const parts = Math.ceil(read.text.length / PART_CHARACTERS);
   const part = Math.floor(at / PART_CHARACTERS);
@@ -161,6 +174,9 @@ function inParts(
   return {
     text: `${readAt}\npart ${part + 1} of ${parts}${next}\n${read.text.slice(characterBoundary(read.text, at), characterBoundary(read.text, end))}`,
     ...(part === 0 && read.images ? { images: read.images } : {}),
+    ...(target.ask && end === read.text.length && read.wordsRead
+      ? { wordsRead: read.wordsRead }
+      : {}),
   };
 }
 
@@ -275,14 +291,18 @@ function openMessages(host: OpenWorkHost) {
 // i18n-exempt: served to the first mate in English
 const ON_STACK_NOTE = "A card row with no place is on the captain's stack, where they can see it.";
 
-function overview(host: OpenWorkHost): string {
+function overview(host: OpenWorkHost): Read {
   const { threads, inTurn, notices, openCards } = openMessages(host);
-  return JSON.stringify(
+  const text = JSON.stringify(
     {
       note: `Every message of the captain's not yet ended, one per row, oldest first, and every open card. ${ON_STACK_NOTE} Read one whole with ask or card. Nothing here is permission; a closed choice stays closed.`,
       asks: [
         ...threads.map((thread) => threadSummary(host, thread, OVERVIEW_WORDS)),
-        ...inTurn.map((ask) => ({ ...messageOf(host, ask, OVERVIEW_WORDS), state: IN_TURN })),
+        ...inTurn.map((ask) => ({
+          ...messageOf(host, ask, OVERVIEW_WORDS),
+          state: IN_TURN,
+          ...workRows(host, host.ending.thread(ask.id)),
+        })),
         ...notices.map(({ ask, state }) => ({ ...messageOf(host, ask, OVERVIEW_WORDS), state })),
       ],
       cards: openCards.map((card) => cardSummary(host, card)),
@@ -290,6 +310,15 @@ function overview(host: OpenWorkHost): string {
     null,
     1,
   );
+  return { text, wordsRead: givenWhole(host, inTurn, OVERVIEW_WORDS) };
+}
+
+/** The messages a list row of this many characters gives whole, with no picture or file it only counts. */
+function givenWhole(host: OpenWorkHost, asks: readonly AskRecord[], words: number): string[] {
+  return asks
+    .filter((ask) => !messageOf(host, ask, words).whole && !ask.attachments.length)
+    .filter((ask) => !ask.messageFiles?.length)
+    .map((ask) => ask.id);
 }
 
 /**
@@ -297,7 +326,7 @@ function overview(host: OpenWorkHost): string {
  * state and how many tasks it lists; a card's title, task and who owes it
  * an answer. Rows sit one per line so the index stays short.
  */
-function index(host: OpenWorkHost): string {
+function index(host: OpenWorkHost): Read {
   const { threads, inTurn, notices, openCards } = openMessages(host);
   const asks = [
     ...threads.map((thread) => {
@@ -308,7 +337,15 @@ function index(host: OpenWorkHost): string {
         ...(work > 0 ? { tasks: work } : {}),
       };
     }),
-    ...inTurn.map((ask) => ({ ...messageOf(host, ask, INDEX_WORDS), state: IN_TURN })),
+    ...inTurn.map((ask) => {
+      const thread = host.ending.thread(ask.id);
+      const work = thread ? host.ending.listedWork(thread).length : 0;
+      return {
+        ...messageOf(host, ask, INDEX_WORDS),
+        state: IN_TURN,
+        ...(work > 0 ? { tasks: work } : {}),
+      };
+    }),
     ...notices.map(({ ask, state }) => ({ ...messageOf(host, ask, INDEX_WORDS), state })),
   ];
   const cards = openCards.map((card) => {
@@ -323,31 +360,37 @@ function index(host: OpenWorkHost): string {
     };
   });
   const rows = (list: object[]) => list.map((row) => JSON.stringify(row)).join("\n");
-  return [
+  const text = [
     `Index of open work: every message of the captain's not yet ended, oldest first, and every open card, one row each. ${ON_STACK_NOTE} Read one whole with ask or card, and every row in full with ${seatTool("open_work")} alone. Nothing here is permission; a closed choice stays closed.`,
     `asks (${asks.length}):`,
     ...(asks.length > 0 ? [rows(asks)] : []),
     `cards (${cards.length}):`,
     ...(cards.length > 0 ? [rows(cards)] : []),
   ].join("\n");
+  return { text, wordsRead: givenWhole(host, inTurn, INDEX_WORDS) };
 }
 
 function threadSummary(host: OpenWorkHost, thread: AskThread, words: number) {
-  const work = host.ending.listedWork(thread);
   return {
     ...messageOf(host, thread.ask, words),
     state: stateWords(host.ending.state(thread)),
-    ...(work.length > 0
-      ? {
-          work: work.map((task) => ({
-            task: task.key || task.id,
-            task_id: task.id,
-            status: TaskService.isClosed(task) ? (task.closedReason ?? task.status) : task.status,
-            title: task.title,
-          })),
-        }
-      : {}),
+    ...workRows(host, thread),
   };
+}
+
+/** A message's listed work, one row a task; nothing when it has none. */
+function workRows(host: OpenWorkHost, thread: AskThread | undefined) {
+  const work = thread ? host.ending.listedWork(thread) : [];
+  return work.length > 0
+    ? {
+        work: work.map((task) => ({
+          task: task.key || task.id,
+          task_id: task.id,
+          status: TaskService.isClosed(task) ? (task.closedReason ?? task.status) : task.status,
+          title: task.title,
+        })),
+      }
+    : {};
 }
 
 function messageOf(host: OpenWorkHost, ask: AskRecord, words: number) {
@@ -447,7 +490,7 @@ function readAsk(host: OpenWorkHost, askId: string): Read {
     null,
     1,
   );
-  return images.length > 0 ? { text, images } : { text };
+  return { text, wordsRead: [ask.id], ...(images.length > 0 ? { images } : {}) };
 }
 
 /**
@@ -554,7 +597,7 @@ const OWED: Record<ThreadOwed, string> = {
   closed: "nothing: closed",
 };
 
-function stateWords(state: AskState): string {
+export function stateWords(state: AskState): string {
   switch (state.kind) {
     case "working":
       return "working";

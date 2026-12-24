@@ -268,6 +268,9 @@ export class FirstmateLane {
         undefined,
         sourceFacts,
         captainPlace,
+        batch.flatMap((row) =>
+          row.facts?.kind === "captain-turn" && row.facts.askId ? [row.facts.askId] : [],
+        ),
       ),
       batch,
     );

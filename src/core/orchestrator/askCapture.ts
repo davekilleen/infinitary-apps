@@ -104,6 +104,13 @@ export type TurnOrigin = { origin: SavedOrigin; refs: readonly string[] };
 export class AskCapture {
   /** The latest read ask, used only when an action omits its own selection. */
   private currentAskId: string | undefined;
+  /**
+   * The open messages whose whole words the first mate has read, kept across
+   * steps: a message can be read long before its own step, through
+   * `open_work` or by a step that failed and put it back on the lane. Kept
+   * in memory, so after a restart a message is read again before it is named.
+   */
+  private readonly wordsRead = new Set<string>();
   private readonly actionAsk = new AsyncLocalStorage<{
     askId: string | undefined;
     origin?: TurnOrigin | undefined;
@@ -168,6 +175,16 @@ export class AskCapture {
   beginTurn(): void {
     const open = this.tasks.capture.listOpenAsks();
     this.currentAskId = open.at(-1)?.id;
+  }
+
+  /** The first mate was served these messages' whole words, in a step's input or by a read. */
+  noteWordsRead(askIds: Iterable<string>): void {
+    for (const id of askIds)
+      if (this.tasks.capture.getAsk(id)?.turnState === "open") this.wordsRead.add(id);
+  }
+
+  hasReadWords(askId: string): boolean {
+    return this.wordsRead.has(askId);
   }
 
   /** The owner's read witness selects which message in-flight tools may attach. */
@@ -525,6 +542,7 @@ export class AskCapture {
       const fallback = this.settle(ask, input);
       if (fallback) fallbacks.push(fallback);
       this.tasks.capture.closeAsk(ask.id, input.failed ? "failed" : "closed");
+      this.wordsRead.delete(ask.id);
     }
     this.currentAskId = undefined;
     return fallbacks;
@@ -539,6 +557,7 @@ export class AskCapture {
     if (ask?.turnState !== "open") return;
     this.settle(ask, { asks: [askId], failed: false });
     this.tasks.capture.closeAsk(askId, "closed");
+    this.wordsRead.delete(askId);
     if (this.currentAskId === askId) this.currentAskId = undefined;
   }
 

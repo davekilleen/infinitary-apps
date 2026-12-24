@@ -1,4 +1,5 @@
 import { type Card, mergeEffectOf } from "@shared/cards";
+import { seatTool } from "../axi/appToolWords";
 import type { AskRecord } from "../storage/askStore";
 import type { TaskCoverageFields } from "../storage/taskRecords";
 import { TaskService } from "../tasks/taskService";
@@ -152,6 +153,14 @@ export function askEndingOf(
   });
 }
 
+/** What an action naming a message before its own step brings: typed facts, never a judgment. */
+export type EarlyNaming = {
+  /** The first mate was served the message's whole words (`AskCapture.hasReadWords`). */
+  wordsRead: boolean;
+  /** The action starts, files or steers work, so it answers nothing. */
+  work: boolean;
+};
+
 export class AskEnding {
   constructor(private readonly host: AskEndingHost) {}
 
@@ -180,15 +189,26 @@ export class AskEnding {
   /**
    * Why the first mate may not name a message on an action from a step
    * that did not read it, or undefined when it may (INF-2664): any open
-   * message a finished reply has read, a notice-up one included. Typed
-   * facts only - which message the work serves is the first mate's to say.
+   * message a finished reply has read, a notice-up one included, and one
+   * still waiting for its own step on work for it once its words were read
+   * (`early`). Its answer stays with that step, so it is answered once.
+   * Typed facts only - which message the work serves is the first mate's to say.
    */
-  nameRefusal(askId: string): string | undefined {
+  nameRefusal(
+    askId: string,
+    early: EarlyNaming = { wordsRead: false, work: false },
+  ): string | undefined {
     const ask = this.host.tasks.capture.getAsk(askId);
     if (!ask) return "ask_id must name an open message (open_asks id), or be empty.";
     if (ask.takenBackAt !== undefined) return TAKEN_BACK_NAMED;
     if (ask.turnState === "open") {
-      return "ask_id must name a message a step has read; this one waits for its own step.";
+      if (!early.work)
+        // i18n-exempt: served to the first mate as a refusal, never shown to a person
+        return "ask_id must name a message a step has read; this one waits for its own step, which answers it. Before that step only starting, filing or steering work may name it.";
+      return early.wordsRead
+        ? undefined
+        : // i18n-exempt: served to the first mate as a refusal, never shown to a person
+          `ask_id must name a message a step has read; this one waits for its own step. To act on it sooner, read its words with ${seatTool("open_work")} ask ${askId}, then call again.`;
     }
     const ended =
       !ask.followed ||
