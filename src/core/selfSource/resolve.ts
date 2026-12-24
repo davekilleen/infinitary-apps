@@ -73,7 +73,11 @@ export function selfSourceStamp(
   ]);
 }
 
-/** Facts are read again for every conversation, never cached across updates or moves. */
+/**
+ * Facts are read as conversations open, never kept for a later one nor across
+ * an update or a move; those opening at once share one read
+ * (`sharedSelfSourceReader`).
+ */
 export type SelfSourceFacts = SourceIdentity & {
   root: string;
   index: string;
@@ -197,6 +201,53 @@ export async function readSelfSourceAsync(
     };
   } catch (error) {
     return { ...facts, reason: error instanceof Error ? error.message : String(error) };
+  }
+}
+
+/**
+ * One read for the conversations opening at the same moment. Each
+ * conversation's opening waits on a walk of every indexed file, and dozens
+ * reopening together, as when their account's allowance runs out, each walked
+ * on its own: all of them waited tens of seconds on a main process busy with
+ * the same checks dozens of times over. A conversation that opens while a
+ * walk is under way takes that walk's facts, as long as the source's stamp
+ * (`selfSourceStamp`) is still the one the walk began under, so an update or
+ * a move of the source during a walk starts another. Nothing outlives its
+ * walk: a conversation opening after it ended walks again.
+ */
+export function sharedSelfSourceReader(
+  /** Asked at each opening, since a computer's name can change while the app runs. */
+  locate: () => SelfSourceLocation & { computer: string; version: string },
+): () => Promise<SelfSourceFacts> {
+  let walking: { stamp: string; facts: Promise<SelfSourceFacts> } | undefined;
+  return () => {
+    const location = locate();
+    const stamp = stampOrNone(location);
+    if (stamp === undefined) return readSelfSourceAsync(location);
+    if (walking?.stamp === stamp) return walking.facts;
+    const walk = { stamp, facts: readSelfSourceAsync(location) };
+    walking = walk;
+    // A walk begun since, under a newer stamp, stays the one to share.
+    const ended = () => {
+      if (walking === walk) walking = undefined;
+    };
+    walk.facts.then(ended, ended);
+    return walk.facts;
+  };
+}
+
+/**
+ * The stamp, or none when an index cannot be examined: that walk is shared
+ * with nobody and reports what is wrong itself, where a throw here would fail
+ * the conversation's opening instead.
+ */
+function stampOrNone(
+  location: SelfSourceLocation & { computer: string; version: string },
+): string | undefined {
+  try {
+    return selfSourceStamp(location);
+  } catch {
+    return undefined;
   }
 }
 

@@ -52,7 +52,7 @@ import { quotaGateRefValid } from "../routing/quotaGate";
 import type { Runbooks } from "../runbooks/runbooks";
 import type { SecretBrings } from "../secrets/bring";
 import type { SecretsSettings } from "../secrets/settings";
-import { readSelfSourceAsync } from "../selfSource/resolve";
+import { type readSelfSourceAsync, sharedSelfSourceReader } from "../selfSource/resolve";
 import type { SessionBinder } from "../session/binding";
 import type { JobEnds } from "../session/conversationRules";
 import type { HomePersonalSet } from "../session/homePersonalSet";
@@ -379,7 +379,7 @@ export function startHomeCrew({
     // Each runtime's switch, read at each crewmate's open (docs/axi-commands.md, "The switch").
     appToolCommands: (backend) =>
       appToolCommandsOn("crewmate", backend, { version: host.app.version, env: process.env }),
-    source: () => readSelfSourceAsync(sourceLocation),
+    source: sharedSelfSourceReader(() => sourceLocation),
     sessions: sessionFactories,
     machines: placed,
     copiesOf: (deviceId) => later.port().at(deviceId).copies,

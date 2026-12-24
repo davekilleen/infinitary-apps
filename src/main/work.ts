@@ -15,7 +15,7 @@ import { configureWindowsGit, findWindowsGit } from "@core/windowsGit";
 import { settingFrom } from "@shared/envSettings";
 import { app, powerMonitor, powerSaveBlocker } from "electron";
 import { hostPlatform } from "../core/platform";
-import { readSelfSourceAsync, readSelfSourceIdentity } from "../core/selfSource/resolve";
+import { readSelfSourceIdentity, sharedSelfSourceReader } from "../core/selfSource/resolve";
 import { electronAwakePort } from "./awakeHold";
 import { chooseChromiumPasswordStore } from "./chromiumPasswordStore";
 import { registerFrameScheme } from "./frames/frameScheme";
@@ -260,14 +260,13 @@ export function runWorkMode(args: readonly string[], mainDir: string): void {
         : null,
     }),
     appDir: app.getAppPath(),
-    source: () =>
-      readSelfSourceAsync({
-        isPackaged: app.isPackaged,
-        resourcesPath: process.resourcesPath,
-        appPath: app.getAppPath(),
-        version: app.getVersion(),
-        computer: hostname(),
-      }),
+    source: sharedSelfSourceReader(() => ({
+      isPackaged: app.isPackaged,
+      resourcesPath: process.resourcesPath,
+      appPath: app.getAppPath(),
+      version: app.getVersion(),
+      computer: hostname(),
+    })),
     place,
     // The background starts this app again as it was started here: the
     // installed app itself, or Electron with the checkout's folder.

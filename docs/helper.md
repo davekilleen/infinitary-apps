@@ -2316,6 +2316,7 @@ A removal, or leaving a home that is gone, deletes `kept-files/` with the rest (
 Each installed app already carries its tracked source and index; background installations use their own resources folder, never a guessed Applications location.
 The home sends only its build identity in the optional placed-session `homeSource` field, not its source path.
 The executing computer resolves its own source facts when opening or reopening a conversation and adds them before stamping the effective instructions for either backend.
+Conversations it opens at the same moment share one check of the indexed files, as the home's do (`sharedSelfSourceReader` in `src/core/selfSource/resolve.ts`).
 An idle conversation whose source facts changed renews on its next open; restart, update and task relocation resolve from the new app location.
 Missing, unreadable or inconsistent maps remain explicit and do not block unrelated work; older computers with no source facts stay unknown.
 Agents compare known immutable source commits before investigating another computer's build and use the existing verified file handoff when they differ or are unknown.
