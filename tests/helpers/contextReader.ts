@@ -83,6 +83,7 @@ export const CONTEXT_TURN_ONLY: readonly string[] = [
   "visible_card_hint",
   "about",
   "captain_at",
+  "message_work",
   "recovery",
 ];
 

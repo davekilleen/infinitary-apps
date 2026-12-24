@@ -1,0 +1,15 @@
+{
+  "entries": [
+    {
+      "id": "start-work-on-read-message",
+      "kind": "fix",
+      "area": "firstmate",
+      "title": "Your first mate starts work on a message as soon as it has read it",
+      "body": "While your first mate was busy with cards and reports, a message you sent waited for its turn, and the app refused to start work on it even after your first mate had read it. That work now starts right away, and your first mate still answers the message once, when its turn comes.",
+      "noPicture": "Nothing on screen looks different; the work a message asks for starts sooner.",
+      "noDocsSite": "No page describes when work on a waiting message starts.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

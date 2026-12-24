@@ -906,9 +906,11 @@ export function buildFirstmateTools(
         )
       : []),
     // What is still open, read from the app (INF-1712).
-    createOpenWorkTool((input) =>
-      readOpenWork(openWorkHost(host.options.tasks, supervisor), input),
-    ),
+    createOpenWorkTool((input) => {
+      const answer = readOpenWork(openWorkHost(host.options.tasks, supervisor), input);
+      host.asks.noteWordsRead(answer.wordsRead ?? []);
+      return answer;
+    }),
     // Design B: the durable outcome store's query side - what the fleet
     // did while the captain was not looking, on demand, never as a turn.
     ...(host.options.supervisionLog ? [createSupervisionLogTool(host.options.supervisionLog)] : []),
@@ -1215,7 +1217,7 @@ export function buildFirstmateTools(
       tool,
       host.asks,
       (id) => host.holdsWords(id),
-      (id) => host.options.supervisor.askEnding.nameRefusal(id),
+      (id, early) => host.options.supervisor.askEnding.nameRefusal(id, early),
       () => host.unreadSteers(),
       () => host.besideSources(),
       () => host.heldSources(),

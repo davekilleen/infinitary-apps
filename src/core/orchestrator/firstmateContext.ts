@@ -74,7 +74,7 @@ import {
 } from "./contextDelivery";
 import { ContextReadAhead, type OpenAskRows } from "./contextReadAhead";
 import type { FirstmateAgentOptions } from "./firstmateAgent";
-import { askLine, asksInTurn, cardLine, IN_TURN, lineText, openWorkHost } from "./openWork";
+import { askLine, asksInTurn, cardLine, IN_TURN, lineText, openWorkHost, stateWords } from "./openWork";
 import type { ProjectFilter } from "./projectFilter";
 import {
   answersWithAuthorWordsMarked,
@@ -89,6 +89,8 @@ import { choiceOrigin } from "./turnOrigins";
 
 /** The open messages the context block lists, newest first; open_work reads them all. */
 export const OPEN_ASKS_LISTED = 12;
+/** The tasks one message's `message_work` row lists; `tasks` reads the rest. */
+const MESSAGE_WORK_LISTED = 6;
 /**
  * What the captain did outside the conversation that a context block lists -
  * his card choices and closes and his task card clicks: the newest this many,
@@ -362,6 +364,7 @@ export class FirstmateContext {
     pastCardId?: string,
     sourceFacts = this.source,
     captainPlace?: CaptainInputPlace,
+    parkedAsks: readonly string[] = [],
   ): string {
     this.source = sourceFacts;
     const builtAt = Date.now();
@@ -374,6 +377,7 @@ export class FirstmateContext {
         this.captainFilter,
         sourceFacts,
         captainPlace,
+        parkedAsks,
       ),
     );
     const rendered = this.delivery.render(parts.saved);
@@ -778,6 +782,7 @@ export class FirstmateContext {
     filter?: ProjectFilter,
     sourceFacts?: SelfSourceFacts,
     captainPlace?: CaptainInputPlace,
+    parkedAsks: readonly string[] = [],
   ): {
     saved: Record<string, ContextSection>;
     turn: Record<string, unknown>;
@@ -918,6 +923,7 @@ export class FirstmateContext {
         : undefined);
     const filterLine = this.projectFilterLine(filter);
     const captainAt = this.captainAtLine(captainPlace, this.now());
+    const messageWork = this.messageWork(parkedAsks);
     // The first mate reads every standing direction whoever's words the turn
     // carries: reading one grants nothing.
     const standing = this.options.knowledge?.directions.standing({
@@ -1103,8 +1109,51 @@ export class FirstmateContext {
       ...(maybeCard ? { visible_card_hint: maybeCard } : {}),
       ...(about ? { about } : {}),
       ...(captainAt ? { captain_at: captainAt } : {}),
+      ...(messageWork ? { message_work: messageWork } : {}),
     };
     return { saved, turn, told };
+  }
+
+  /**
+   * What an earlier step already did for the parked messages this input
+   * serves: work named for one before its own step, or done by a step that
+   * failed and put its words back. The words arrive as if new, so without
+   * this the step that answers them could start the same work again.
+   */
+  private messageWork(askIds: readonly string[]): Record<string, unknown> | undefined {
+    const ending = this.options.supervisor.askEnding;
+    const messages = askIds.flatMap((id) => {
+      const thread = ending.thread(id);
+      if (!thread) return [];
+      const state = ending.state(thread);
+      const work = ending.listedWork(thread);
+      if (work.length === 0 && state.kind === "missing") return [];
+      return [
+        {
+          ask_id: id,
+          state: stateWords(state),
+          ...(work.length > 0
+            ? {
+                work: work.slice(0, MESSAGE_WORK_LISTED).map((task) => ({
+                  task: task.key || task.id,
+                  task_id: task.id,
+                  status: TaskService.isClosed(task)
+                    ? (task.closedReason ?? task.status)
+                    : task.status,
+                  title: this.taskTitle({ id: task.id, title: cutText(task.title, 80) }),
+                })),
+              }
+            : {}),
+          ...(work.length > MESSAGE_WORK_LISTED ? { more: work.length - MESSAGE_WORK_LISTED } : {}),
+        },
+      ];
+    });
+    if (messages.length === 0) return undefined;
+    return {
+      // i18n-exempt: the first mate's context note, served only to its model
+      note: "An earlier step of yours already acted on these messages, which this input serves. Do only what is still left: start none of the listed work again, and show no second answer beside a card already up.",
+      messages,
+    };
   }
 
   /**
@@ -1276,15 +1325,27 @@ export class FirstmateContext {
       // lists them all has them read ahead of its turn (`ContextReadAhead`).
       const threads = new Map(
         ending
-          .threadsFor(listed.flatMap(({ ask, state }) => (state === undefined ? [ask] : [])))
+          .threadsFor(
+            listed.flatMap(({ ask, state }) =>
+              state === undefined || state === IN_TURN ? [ask] : [],
+            ),
+          )
           .map((thread) => [thread.ask.id, thread] as const),
       );
       for (const { ask, state } of listed) {
         const thread = threads.get(ask.id);
+        const value =
+          state === undefined && thread
+            ? row(ask, ...this.threadWords(thread))
+            : state === IN_TURN
+              ? row(ask, IN_TURN, thread ? this.threadWords(thread)[1] : [])
+              : row(ask, state ?? IN_TURN);
         rows.push({
           id: ask.id,
-          value: thread ? row(ask, ...this.threadWords(thread)) : row(ask, state ?? IN_TURN),
-          ...(openWork ? { line: askLine(openWork, ask, thread ?? state ?? IN_TURN) } : {}),
+          value,
+          ...(openWork
+            ? { line: askLine(openWork, ask, state === undefined && thread ? thread : (state ?? IN_TURN)) }
+            : {}),
         });
       }
     } catch (caught) {
