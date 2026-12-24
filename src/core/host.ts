@@ -978,6 +978,8 @@ export type HostCapabilities = {
    * Starts the small process that starts git on Linux
    * (src/core/workspace/gitHelper.ts). Electron spawns a utility process; a
    * test forks the same entry with Node. Absent, the core starts git itself.
+   * Its `onExit` stays silent for the end the app's own quit gives it, since
+   * the core stops the gits of a helper it hears has ended.
    */
   readonly gitHelperProcess?: HostChildSpawner;
 };
@@ -986,7 +988,10 @@ export type HostCapabilities = {
 export type HostChildProcess = {
   postMessage: (message: unknown) => void;
   onMessage: (listener: (message: unknown) => void) => void;
-  /** Fires once, however the process ended (its own exit, a crash, `kill`). */
+  /**
+   * Fires once, however the process ended (its own exit, a crash, `kill`);
+   * `HostCapabilities.gitHelperProcess` names its one exception.
+   */
   onExit: (listener: (code: number | null) => void) => void;
   /**
    * Hears each line the process prints, on either stream, until its streams
