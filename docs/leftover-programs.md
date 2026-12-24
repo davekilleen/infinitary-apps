@@ -21,6 +21,7 @@ A stop deletes what the task created, such as a machine or a simulator it made, 
 
 Every record close goes through `TaskClosing.closeAndPurge`, which begins the sweep as the record closes, after the crewmate's session and shell commands have ended (`LeftoverPrograms`, `src/core/tasks/leftoverPrograms.ts`): a finished, discarded, cancelled or failed task, a stronger-model retry's earlier attempt, and a task dropped before it started alike.
 The working copy's retirement and the temporary folder's removal (`TaskTempFiles`) wait for the sweep, so nothing that holds a folder is moved away under it.
+The close itself waits for neither: it answers once it is saved (`docs/task-record.md`, "A close answers before its working copy goes").
 
 1. Each registered stop runs once, newest first, in its own process group with the host's environment, for at most a minute; the file is emptied first, so a close asked again runs none, and a stop that failed or did not finish is kept (see "What a close leaves").
    The task's keeps follow the stops: a merged or answered close leaves each job running, and any other close runs each keep's remove once, in the job's kept folder (see "A job the captain asked to keep").

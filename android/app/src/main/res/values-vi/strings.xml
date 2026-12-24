@@ -5429,6 +5429,7 @@
     </plurals>
     <string name="recordComparedComputers">Đã so sánh máy tính lúc bắt đầu</string>
     <string name="recordContinue">Tiếp tục</string>
+    <string name="recordCopyNotRemoved">không thể xóa bản sao làm việc của tác vụ; ứng dụng sẽ thử lại vào lần khởi động tới</string>
     <string name="recordCreated">Đã tạo tác vụ “%1$s”</string>
     <string name="recordCrewmateOnModel">%1$s trên %2$s</string>
     <string name="recordCrewmateReplied">Thủy thủ đã trả lời trên “%1$s”: %2$s</string>
@@ -5441,12 +5442,12 @@
     <string name="recordDeliveredCommitOnMain">Commit %1$s nằm trên nhánh chính</string>
     <string name="recordDeliveredCopyClean">Bản sao làm việc của nó không có thay đổi nào</string>
     <plurals name="recordDeliveredCopyCommits">
-        <item quantity="other">%1$s commit không nằm trên nhánh chính, đã lưu</item>
+        <item quantity="other">%1$s commit không nằm trên nhánh chính</item>
     </plurals>
     <plurals name="recordDeliveredCopyCommitsEdits">
-        <item quantity="other">%1$s commit không nằm trên nhánh chính và thay đổi chưa commit, đã lưu</item>
+        <item quantity="other">%1$s commit không nằm trên nhánh chính và thay đổi chưa commit</item>
     </plurals>
-    <string name="recordDeliveredCopyEdits">Thay đổi chưa commit, đã lưu</string>
+    <string name="recordDeliveredCopyEdits">Thay đổi chưa commit</string>
     <string name="recordDeliveredCopyUnread">Không thể đọc bản sao làm việc của nó</string>
     <string name="recordDeliveredOwnPullMerged">Pull request %1$s của chính tác vụ đã được gộp</string>
     <string name="recordDeliveredOwnPullOpen">Pull request %1$s của chính tác vụ vẫn đang mở</string>

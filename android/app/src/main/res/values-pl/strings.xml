@@ -6017,6 +6017,7 @@
     </plurals>
     <string name="recordComparedComputers">Komputery porównane przy uruchomieniu</string>
     <string name="recordContinue">Kontynuuj</string>
+    <string name="recordCopyNotRemoved">nie udało się usunąć jego kopii roboczej; aplikacja spróbuje ponownie przy następnym uruchomieniu</string>
     <string name="recordCreated">Utworzono zadanie „%1$s”</string>
     <string name="recordCrewmateOnModel">%1$s na modelu %2$s</string>
     <string name="recordCrewmateReplied">Odpowiedź członka załogi na karcie „%1$s”: %2$s</string>
@@ -6029,18 +6030,18 @@
     <string name="recordDeliveredCommitOnMain">Commit %1$s jest na gałęzi głównej</string>
     <string name="recordDeliveredCopyClean">Jego kopia robocza nie ma zmian</string>
     <plurals name="recordDeliveredCopyCommits">
-        <item quantity="one">%1$s commit spoza gałęzi głównej, zapisany</item>
-        <item quantity="few">%1$s commity spoza gałęzi głównej, zapisane</item>
-        <item quantity="many">%1$s commitów spoza gałęzi głównej, zapisane</item>
-        <item quantity="other">%1$s commita spoza gałęzi głównej, zapisane</item>
+        <item quantity="one">%1$s commit spoza gałęzi głównej</item>
+        <item quantity="few">%1$s commity spoza gałęzi głównej</item>
+        <item quantity="many">%1$s commitów spoza gałęzi głównej</item>
+        <item quantity="other">%1$s commita spoza gałęzi głównej</item>
     </plurals>
     <plurals name="recordDeliveredCopyCommitsEdits">
-        <item quantity="one">%1$s commit spoza gałęzi głównej i zmiany bez commita, zapisane</item>
-        <item quantity="few">%1$s commity spoza gałęzi głównej i zmiany bez commita, zapisane</item>
-        <item quantity="many">%1$s commitów spoza gałęzi głównej i zmiany bez commita, zapisane</item>
-        <item quantity="other">%1$s commita spoza gałęzi głównej i zmiany bez commita, zapisane</item>
+        <item quantity="one">%1$s commit spoza gałęzi głównej i zmiany bez commita</item>
+        <item quantity="few">%1$s commity spoza gałęzi głównej i zmiany bez commita</item>
+        <item quantity="many">%1$s commitów spoza gałęzi głównej i zmiany bez commita</item>
+        <item quantity="other">%1$s commita spoza gałęzi głównej i zmiany bez commita</item>
     </plurals>
-    <string name="recordDeliveredCopyEdits">Zmiany bez commita, zapisane</string>
+    <string name="recordDeliveredCopyEdits">Zmiany bez commita</string>
     <string name="recordDeliveredCopyUnread">Nie udało się odczytać jego kopii roboczej</string>
     <string name="recordDeliveredOwnPullMerged">Jego własny pull request %1$s jest scalony</string>
     <string name="recordDeliveredOwnPullOpen">Jego własny pull request %1$s jest nadal otwarty</string>

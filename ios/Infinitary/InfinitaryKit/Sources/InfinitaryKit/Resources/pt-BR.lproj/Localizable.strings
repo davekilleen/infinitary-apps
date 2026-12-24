@@ -4838,6 +4838,7 @@
 "recordClosedWithdrawn" = "retirada por estar obsoleta";
 "recordComparedComputers" = "Computadores comparados no início";
 "recordContinue" = "Continuar";
+"recordCopyNotRemoved" = "não foi possível remover a cópia de trabalho; o app tenta de novo na próxima vez que iniciar";
 "recordCreated" = "Tarefa criada: “%1$@”";
 "recordCrewmateOnModel" = "%1$@ com %2$@";
 "recordCrewmateReplied" = "O tripulante respondeu em “%1$@”: %2$@";
@@ -4849,7 +4850,7 @@
 "recordDeliveredCommitNotOnMain" = "O commit %1$@ não está no branch principal";
 "recordDeliveredCommitOnMain" = "O commit %1$@ está no branch principal";
 "recordDeliveredCopyClean" = "A cópia de trabalho dela não tem alterações";
-"recordDeliveredCopyEdits" = "Edições sem commit, salvas";
+"recordDeliveredCopyEdits" = "Edições sem commit";
 "recordDeliveredCopyUnread" = "Não foi possível ler a cópia de trabalho dela";
 "recordDeliveredOwnPullMerged" = "A solicitação de pull %1$@ da própria tarefa foi mesclada";
 "recordDeliveredOwnPullOpen" = "A solicitação de pull %1$@ da própria tarefa continua aberta";

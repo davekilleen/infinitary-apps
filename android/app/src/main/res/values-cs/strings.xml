@@ -6017,6 +6017,7 @@
     </plurals>
     <string name="recordComparedComputers">Počítače porovnané při spuštění</string>
     <string name="recordContinue">Pokračovat</string>
+    <string name="recordCopyNotRemoved">jeho pracovní kopii se nepodařilo odstranit; aplikace to zkusí znovu při příštím spuštění</string>
     <string name="recordCreated">vytvořen úkol „%1$s“</string>
     <string name="recordCrewmateOnModel">%1$s na modelu %2$s</string>
     <string name="recordCrewmateReplied">Člen posádky odpověděl pod kartou „%1$s“: %2$s</string>
@@ -6029,18 +6030,18 @@
     <string name="recordDeliveredCommitOnMain">Commit %1$s je na hlavní větvi</string>
     <string name="recordDeliveredCopyClean">Jeho pracovní kopie neobsahuje žádné změny</string>
     <plurals name="recordDeliveredCopyCommits">
-        <item quantity="one">%1$s commit mimo hlavní větev, uložený</item>
-        <item quantity="few">%1$s commity mimo hlavní větev, uložené</item>
-        <item quantity="many">%1$s commitu mimo hlavní větev, uloženo</item>
-        <item quantity="other">%1$s commitů mimo hlavní větev, uloženo</item>
+        <item quantity="one">%1$s commit mimo hlavní větev</item>
+        <item quantity="few">%1$s commity mimo hlavní větev</item>
+        <item quantity="many">%1$s commitu mimo hlavní větev</item>
+        <item quantity="other">%1$s commitů mimo hlavní větev</item>
     </plurals>
     <plurals name="recordDeliveredCopyCommitsEdits">
-        <item quantity="one">%1$s commit mimo hlavní větev a necommitnuté úpravy, uloženo</item>
-        <item quantity="few">%1$s commity mimo hlavní větev a necommitnuté úpravy, uloženo</item>
-        <item quantity="many">%1$s commitu mimo hlavní větev a necommitnuté úpravy, uloženo</item>
-        <item quantity="other">%1$s commitů mimo hlavní větev a necommitnuté úpravy, uloženo</item>
+        <item quantity="one">%1$s commit mimo hlavní větev a necommitnuté úpravy</item>
+        <item quantity="few">%1$s commity mimo hlavní větev a necommitnuté úpravy</item>
+        <item quantity="many">%1$s commitu mimo hlavní větev a necommitnuté úpravy</item>
+        <item quantity="other">%1$s commitů mimo hlavní větev a necommitnuté úpravy</item>
     </plurals>
-    <string name="recordDeliveredCopyEdits">Necommitnuté úpravy, uložené</string>
+    <string name="recordDeliveredCopyEdits">Necommitnuté úpravy</string>
     <string name="recordDeliveredCopyUnread">Jeho pracovní kopii se nepodařilo přečíst</string>
     <string name="recordDeliveredOwnPullMerged">Jeho vlastní pull request %1$s je sloučený</string>
     <string name="recordDeliveredOwnPullOpen">Jeho vlastní pull request %1$s je stále otevřený</string>

@@ -4838,6 +4838,7 @@
 "recordClosedWithdrawn" = "retirada por obsoleta";
 "recordComparedComputers" = "Computadoras comparadas al inicio";
 "recordContinue" = "Continuar";
+"recordCopyNotRemoved" = "no se pudo eliminar su copia de trabajo; la app lo vuelve a intentar la próxima vez que se inicie";
 "recordCreated" = "Tarea creada: «%1$@»";
 "recordCrewmateOnModel" = "%1$@ con %2$@";
 "recordCrewmateReplied" = "El tripulante respondió en «%1$@»: %2$@";
@@ -4849,7 +4850,7 @@
 "recordDeliveredCommitNotOnMain" = "La confirmación %1$@ no está en la rama principal";
 "recordDeliveredCommitOnMain" = "La confirmación %1$@ está en la rama principal";
 "recordDeliveredCopyClean" = "Su copia de trabajo no contiene cambios";
-"recordDeliveredCopyEdits" = "Cambios sin confirmar, guardados";
+"recordDeliveredCopyEdits" = "Cambios sin confirmar";
 "recordDeliveredCopyUnread" = "No se pudo leer su copia de trabajo";
 "recordDeliveredOwnPullMerged" = "Su propia solicitud de incorporación de cambios %1$@ se fusionó";
 "recordDeliveredOwnPullOpen" = "Su propia solicitud de incorporación de cambios %1$@ sigue abierta";

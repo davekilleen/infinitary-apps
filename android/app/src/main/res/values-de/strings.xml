@@ -5625,6 +5625,7 @@
     </plurals>
     <string name="recordComparedComputers">Beim Start verglichene Computer</string>
     <string name="recordContinue">Fortsetzen</string>
+    <string name="recordCopyNotRemoved">ihre Arbeitskopie konnte nicht entfernt werden; die App versucht es beim nächsten Start erneut</string>
     <string name="recordCreated">Aufgabe „%1$s“ angelegt</string>
     <string name="recordCrewmateOnModel">%1$s mit %2$s</string>
     <string name="recordCrewmateReplied">Das Crewmitglied hat unter „%1$s“ geantwortet: %2$s</string>
@@ -5637,14 +5638,14 @@
     <string name="recordDeliveredCommitOnMain">Commit %1$s ist auf dem Hauptbranch</string>
     <string name="recordDeliveredCopyClean">Ihre Arbeitskopie enthält keine Änderung</string>
     <plurals name="recordDeliveredCopyCommits">
-        <item quantity="one">%1$s Commit nicht auf dem Hauptbranch, gespeichert</item>
-        <item quantity="other">%1$s Commits nicht auf dem Hauptbranch, gespeichert</item>
+        <item quantity="one">%1$s Commit nicht auf dem Hauptbranch</item>
+        <item quantity="other">%1$s Commits nicht auf dem Hauptbranch</item>
     </plurals>
     <plurals name="recordDeliveredCopyCommitsEdits">
-        <item quantity="one">%1$s Commit nicht auf dem Hauptbranch und Änderungen ohne Commit, gespeichert</item>
-        <item quantity="other">%1$s Commits nicht auf dem Hauptbranch und Änderungen ohne Commit, gespeichert</item>
+        <item quantity="one">%1$s Commit nicht auf dem Hauptbranch und Änderungen ohne Commit</item>
+        <item quantity="other">%1$s Commits nicht auf dem Hauptbranch und Änderungen ohne Commit</item>
     </plurals>
-    <string name="recordDeliveredCopyEdits">Änderungen ohne Commit, gespeichert</string>
+    <string name="recordDeliveredCopyEdits">Änderungen ohne Commit</string>
     <string name="recordDeliveredCopyUnread">Ihre Arbeitskopie konnte nicht gelesen werden</string>
     <string name="recordDeliveredOwnPullMerged">Ihr eigener Pull Request %1$s ist zusammengeführt</string>
     <string name="recordDeliveredOwnPullOpen">Ihr eigener Pull Request %1$s ist noch offen</string>

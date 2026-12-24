@@ -161,6 +161,7 @@
   },
   "recordComparedComputers": "Compared computers at start",
   "recordContinue": "Continue",
+  "recordCopyNotRemoved": "its working copy could not be removed; the app tries again when it next starts",
   "recordCreated": "created \"{title}\"",
   "recordCrewmateOnModel": "{crewmate} on {model}",
   "recordCrewmateReplied": "The crewmate replied under \"{title}\": {words}",
@@ -174,15 +175,15 @@
   "recordDeliveredCopyClean": "Its working copy holds no change",
   "recordDeliveredCopyCommits": {
     "plural": "count",
-    "one": "{count} commit not on the main branch, saved",
-    "other": "{count} commits not on the main branch, saved"
+    "one": "{count} commit not on the main branch",
+    "other": "{count} commits not on the main branch"
   },
   "recordDeliveredCopyCommitsEdits": {
     "plural": "count",
-    "one": "{count} commit not on the main branch and uncommitted edits, saved",
-    "other": "{count} commits not on the main branch and uncommitted edits, saved"
+    "one": "{count} commit not on the main branch and uncommitted edits",
+    "other": "{count} commits not on the main branch and uncommitted edits"
   },
-  "recordDeliveredCopyEdits": "uncommitted edits, saved",
+  "recordDeliveredCopyEdits": "uncommitted edits",
   "recordDeliveredCopyUnread": "Its working copy could not be read",
   "recordDeliveredOwnPullMerged": "Its own pull request {change} merged",
   "recordDeliveredOwnPullOpen": "Its own pull request {change} is still open",

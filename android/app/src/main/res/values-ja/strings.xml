@@ -5429,6 +5429,7 @@
     </plurals>
     <string name="recordComparedComputers">開始時に比較したコンピューター</string>
     <string name="recordContinue">続行</string>
+    <string name="recordCopyNotRemoved">作業コピーを削除できませんでした。次回のアプリ起動時にもう一度試します</string>
     <string name="recordCreated">タスク「%1$s」を作成しました</string>
     <string name="recordCrewmateOnModel">%1$s（%2$s）</string>
     <string name="recordCrewmateReplied">乗組員が「%1$s」で返信しました：%2$s</string>
@@ -5441,12 +5442,12 @@
     <string name="recordDeliveredCommitOnMain">コミット %1$s はメインブランチにあります</string>
     <string name="recordDeliveredCopyClean">作業コピーに変更はありません</string>
     <plurals name="recordDeliveredCopyCommits">
-        <item quantity="other">メインブランチにないコミット%1$s件を保存しました</item>
+        <item quantity="other">メインブランチにないコミット%1$s件</item>
     </plurals>
     <plurals name="recordDeliveredCopyCommitsEdits">
-        <item quantity="other">メインブランチにないコミット%1$s件と未コミットの変更を保存しました</item>
+        <item quantity="other">メインブランチにないコミット%1$s件と未コミットの変更</item>
     </plurals>
-    <string name="recordDeliveredCopyEdits">未コミットの変更を保存しました</string>
+    <string name="recordDeliveredCopyEdits">未コミットの変更</string>
     <string name="recordDeliveredCopyUnread">作業コピーを読み取れませんでした</string>
     <string name="recordDeliveredOwnPullMerged">このタスク自身のプルリクエスト %1$s はマージ済みです</string>
     <string name="recordDeliveredOwnPullOpen">このタスク自身のプルリクエスト %1$s はまだ開いています</string>

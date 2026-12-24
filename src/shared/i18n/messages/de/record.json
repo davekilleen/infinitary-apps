@@ -161,6 +161,7 @@
   },
   "recordComparedComputers": "Beim Start verglichene Computer",
   "recordContinue": "Fortsetzen",
+  "recordCopyNotRemoved": "ihre Arbeitskopie konnte nicht entfernt werden; die App versucht es beim nächsten Start erneut",
   "recordCreated": "Aufgabe „{title}“ angelegt",
   "recordCrewmateOnModel": "{crewmate} mit {model}",
   "recordCrewmateReplied": "Das Crewmitglied hat unter „{title}“ geantwortet: {words}",
@@ -174,15 +175,15 @@
   "recordDeliveredCopyClean": "Ihre Arbeitskopie enthält keine Änderung",
   "recordDeliveredCopyCommits": {
     "plural": "count",
-    "one": "{count} Commit nicht auf dem Hauptbranch, gespeichert",
-    "other": "{count} Commits nicht auf dem Hauptbranch, gespeichert"
+    "one": "{count} Commit nicht auf dem Hauptbranch",
+    "other": "{count} Commits nicht auf dem Hauptbranch"
   },
   "recordDeliveredCopyCommitsEdits": {
     "plural": "count",
-    "one": "{count} Commit nicht auf dem Hauptbranch und Änderungen ohne Commit, gespeichert",
-    "other": "{count} Commits nicht auf dem Hauptbranch und Änderungen ohne Commit, gespeichert"
+    "one": "{count} Commit nicht auf dem Hauptbranch und Änderungen ohne Commit",
+    "other": "{count} Commits nicht auf dem Hauptbranch und Änderungen ohne Commit"
   },
-  "recordDeliveredCopyEdits": "Änderungen ohne Commit, gespeichert",
+  "recordDeliveredCopyEdits": "Änderungen ohne Commit",
   "recordDeliveredCopyUnread": "Ihre Arbeitskopie konnte nicht gelesen werden",
   "recordDeliveredOwnPullMerged": "Ihr eigener Pull Request {change} ist zusammengeführt",
   "recordDeliveredOwnPullOpen": "Ihr eigener Pull Request {change} ist noch offen",

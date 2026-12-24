@@ -509,6 +509,8 @@ export class CrewStarts {
           );
         this.startingBranches.set(claim, taskId);
       }
+      const retiring = record && this.core.settling.closing.sourcesRetiring(record);
+      if (retiring) await retiring;
       if (record && deliverableOf(record) === "change") {
         const pending = await this.core.options.prepareContribution?.(taskId);
         if (pending) throw new Error(pending);

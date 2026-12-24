@@ -3542,11 +3542,11 @@
       <key>NSStringFormatValueTypeKey</key>
       <string>ld</string>
       <key>one</key>
-      <string>%1$ld commit absent de la branche principale, enregistré</string>
+      <string>%1$ld commit absent de la branche principale</string>
       <key>many</key>
-      <string>%1$ld commits absents de la branche principale, enregistrés</string>
+      <string>%1$ld commits absents de la branche principale</string>
       <key>other</key>
-      <string>%1$ld commits absents de la branche principale, enregistrés</string>
+      <string>%1$ld commits absents de la branche principale</string>
     </dict>
   </dict>
   <key>recordDeliveredCopyCommitsEdits</key>
@@ -3560,11 +3560,11 @@
       <key>NSStringFormatValueTypeKey</key>
       <string>ld</string>
       <key>one</key>
-      <string>%1$ld commit absent de la branche principale et modifications non validées, enregistrés</string>
+      <string>%1$ld commit absent de la branche principale et modifications non validées</string>
       <key>many</key>
-      <string>%1$ld commits absents de la branche principale et modifications non validées, enregistrés</string>
+      <string>%1$ld commits absents de la branche principale et modifications non validées</string>
       <key>other</key>
-      <string>%1$ld commits absents de la branche principale et modifications non validées, enregistrés</string>
+      <string>%1$ld commits absents de la branche principale et modifications non validées</string>
     </dict>
   </dict>
   <key>recordDeliveredPartsPlanned</key>

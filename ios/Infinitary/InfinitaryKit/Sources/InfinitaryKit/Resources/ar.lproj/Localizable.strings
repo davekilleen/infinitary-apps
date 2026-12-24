@@ -4838,6 +4838,7 @@
 "recordClosedWithdrawn" = "سُحبت لتقادمها";
 "recordComparedComputers" = "الحواسيب التي قورنت عند البدء";
 "recordContinue" = "متابعة";
+"recordCopyNotRemoved" = "تعذّرت إزالة نسخة العمل الخاصة بها؛ سيعيد التطبيق المحاولة عند تشغيله التالي";
 "recordCreated" = "أُنشئت المهمة «%1$@»";
 "recordCrewmateOnModel" = "%1$@ باستخدام %2$@";
 "recordCrewmateReplied" = "ردّ فرد الطاقم في «%1$@»: %2$@";
@@ -4849,7 +4850,7 @@
 "recordDeliveredCommitNotOnMain" = "الإيداع %1$@ ليس على الفرع الرئيسي";
 "recordDeliveredCommitOnMain" = "الإيداع %1$@ موجود على الفرع الرئيسي";
 "recordDeliveredCopyClean" = "لا تحتوي نسخة العمل الخاصة بها على أي تغيير";
-"recordDeliveredCopyEdits" = "تعديلات غير مودَعة، حُفظت";
+"recordDeliveredCopyEdits" = "تعديلات غير مودَعة";
 "recordDeliveredCopyUnread" = "تعذّرت قراءة نسخة العمل الخاصة بها";
 "recordDeliveredOwnPullMerged" = "دُمج طلب السحب الخاص بها %1$@";
 "recordDeliveredOwnPullOpen" = "لا يزال طلب السحب الخاص بها %1$@ مفتوحًا";

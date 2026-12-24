@@ -5429,6 +5429,7 @@
     </plurals>
     <string name="recordComparedComputers">開始時比較過的電腦</string>
     <string name="recordContinue">繼續</string>
+    <string name="recordCopyNotRemoved">無法移除它的工作副本；App 下次啟動時會再試一次</string>
     <string name="recordCreated">建立了任務「%1$s」</string>
     <string name="recordCrewmateOnModel">%1$s，使用 %2$s</string>
     <string name="recordCrewmateReplied">船員在「%1$s」下回覆：%2$s</string>
@@ -5441,12 +5442,12 @@
     <string name="recordDeliveredCommitOnMain">提交 %1$s 已在主分支上</string>
     <string name="recordDeliveredCopyClean">它的工作副本沒有任何變更</string>
     <plurals name="recordDeliveredCopyCommits">
-        <item quantity="other">%1$s 個不在主分支上的提交，已儲存</item>
+        <item quantity="other">%1$s 個不在主分支上的提交</item>
     </plurals>
     <plurals name="recordDeliveredCopyCommitsEdits">
-        <item quantity="other">%1$s 個不在主分支上的提交和未提交的變更，已儲存</item>
+        <item quantity="other">%1$s 個不在主分支上的提交和未提交的變更</item>
     </plurals>
-    <string name="recordDeliveredCopyEdits">未提交的變更，已儲存</string>
+    <string name="recordDeliveredCopyEdits">未提交的變更</string>
     <string name="recordDeliveredCopyUnread">無法讀取它的工作副本</string>
     <string name="recordDeliveredOwnPullMerged">它自己的 pull request %1$s 已合併</string>
     <string name="recordDeliveredOwnPullOpen">它自己的 pull request %1$s 仍是開啟的</string>

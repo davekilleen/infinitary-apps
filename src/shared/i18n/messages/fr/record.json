@@ -165,6 +165,7 @@
   },
   "recordComparedComputers": "Ordinateurs comparés au démarrage",
   "recordContinue": "Poursuivre",
+  "recordCopyNotRemoved": "sa copie de travail n’a pas pu être supprimée ; l’app réessaie à son prochain démarrage",
   "recordCreated": "Tâche créée : « {title} »",
   "recordCrewmateOnModel": "{crewmate} avec {model}",
   "recordCrewmateReplied": "L’équipier a répondu sous « {title} » : {words}",
@@ -178,17 +179,17 @@
   "recordDeliveredCopyClean": "Sa copie de travail ne contient aucune modification",
   "recordDeliveredCopyCommits": {
     "plural": "count",
-    "one": "{count} commit absent de la branche principale, enregistré",
-    "many": "{count} commits absents de la branche principale, enregistrés",
-    "other": "{count} commits absents de la branche principale, enregistrés"
+    "one": "{count} commit absent de la branche principale",
+    "many": "{count} commits absents de la branche principale",
+    "other": "{count} commits absents de la branche principale"
   },
   "recordDeliveredCopyCommitsEdits": {
     "plural": "count",
-    "one": "{count} commit absent de la branche principale et modifications non validées, enregistrés",
-    "many": "{count} commits absents de la branche principale et modifications non validées, enregistrés",
-    "other": "{count} commits absents de la branche principale et modifications non validées, enregistrés"
+    "one": "{count} commit absent de la branche principale et modifications non validées",
+    "many": "{count} commits absents de la branche principale et modifications non validées",
+    "other": "{count} commits absents de la branche principale et modifications non validées"
   },
-  "recordDeliveredCopyEdits": "Modifications non validées, enregistrées",
+  "recordDeliveredCopyEdits": "Modifications non validées",
   "recordDeliveredCopyUnread": "Sa copie de travail n’a pas pu être lue",
   "recordDeliveredOwnPullMerged": "Sa propre demande de tirage {change} est fusionnée",
   "recordDeliveredOwnPullOpen": "Sa propre demande de tirage {change} est toujours ouverte",

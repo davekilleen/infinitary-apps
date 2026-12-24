@@ -5821,6 +5821,7 @@
     </plurals>
     <string name="recordComparedComputers">Computadoras comparadas al inicio</string>
     <string name="recordContinue">Continuar</string>
+    <string name="recordCopyNotRemoved">no se pudo eliminar su copia de trabajo; la app lo vuelve a intentar la próxima vez que se inicie</string>
     <string name="recordCreated">Tarea creada: «%1$s»</string>
     <string name="recordCrewmateOnModel">%1$s con %2$s</string>
     <string name="recordCrewmateReplied">El tripulante respondió en «%1$s»: %2$s</string>
@@ -5833,16 +5834,16 @@
     <string name="recordDeliveredCommitOnMain">La confirmación %1$s está en la rama principal</string>
     <string name="recordDeliveredCopyClean">Su copia de trabajo no contiene cambios</string>
     <plurals name="recordDeliveredCopyCommits">
-        <item quantity="one">%1$s confirmación que no está en la rama principal, guardada</item>
-        <item quantity="many">%1$s de confirmaciones que no están en la rama principal, guardadas</item>
-        <item quantity="other">%1$s confirmaciones que no están en la rama principal, guardadas</item>
+        <item quantity="one">%1$s confirmación que no está en la rama principal</item>
+        <item quantity="many">%1$s de confirmaciones que no están en la rama principal</item>
+        <item quantity="other">%1$s confirmaciones que no están en la rama principal</item>
     </plurals>
     <plurals name="recordDeliveredCopyCommitsEdits">
-        <item quantity="one">%1$s confirmación que no está en la rama principal y cambios sin confirmar, guardados</item>
-        <item quantity="many">%1$s de confirmaciones que no están en la rama principal y cambios sin confirmar, guardados</item>
-        <item quantity="other">%1$s confirmaciones que no están en la rama principal y cambios sin confirmar, guardados</item>
+        <item quantity="one">%1$s confirmación que no está en la rama principal y cambios sin confirmar</item>
+        <item quantity="many">%1$s de confirmaciones que no están en la rama principal y cambios sin confirmar</item>
+        <item quantity="other">%1$s confirmaciones que no están en la rama principal y cambios sin confirmar</item>
     </plurals>
-    <string name="recordDeliveredCopyEdits">Cambios sin confirmar, guardados</string>
+    <string name="recordDeliveredCopyEdits">Cambios sin confirmar</string>
     <string name="recordDeliveredCopyUnread">No se pudo leer su copia de trabajo</string>
     <string name="recordDeliveredOwnPullMerged">Su propia solicitud de incorporación de cambios %1$s se fusionó</string>
     <string name="recordDeliveredOwnPullOpen">Su propia solicitud de incorporación de cambios %1$s sigue abierta</string>

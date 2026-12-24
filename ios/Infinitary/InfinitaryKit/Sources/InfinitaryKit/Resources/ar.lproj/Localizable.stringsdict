@@ -4718,17 +4718,17 @@
       <key>NSStringFormatValueTypeKey</key>
       <string>ld</string>
       <key>zero</key>
-      <string>%1$ld إيداع ليس على الفرع الرئيسي، حُفظ</string>
+      <string>%1$ld إيداع ليس على الفرع الرئيسي</string>
       <key>one</key>
-      <string>%1$ld إيداع ليس على الفرع الرئيسي، حُفظ</string>
+      <string>%1$ld إيداع ليس على الفرع الرئيسي</string>
       <key>two</key>
-      <string>%1$ld إيداعان ليسا على الفرع الرئيسي، حُفظا</string>
+      <string>%1$ld إيداعان ليسا على الفرع الرئيسي</string>
       <key>few</key>
-      <string>%1$ld إيداعات ليست على الفرع الرئيسي، حُفظت</string>
+      <string>%1$ld إيداعات ليست على الفرع الرئيسي</string>
       <key>many</key>
-      <string>%1$ld إيداعًا ليست على الفرع الرئيسي، حُفظت</string>
+      <string>%1$ld إيداعًا ليست على الفرع الرئيسي</string>
       <key>other</key>
-      <string>%1$ld إيداع ليست على الفرع الرئيسي، حُفظت</string>
+      <string>%1$ld إيداع ليست على الفرع الرئيسي</string>
     </dict>
   </dict>
   <key>recordDeliveredCopyCommitsEdits</key>
@@ -4742,17 +4742,17 @@
       <key>NSStringFormatValueTypeKey</key>
       <string>ld</string>
       <key>zero</key>
-      <string>%1$ld إيداع ليس على الفرع الرئيسي وتعديلات غير مودَعة، حُفظت</string>
+      <string>%1$ld إيداع ليس على الفرع الرئيسي وتعديلات غير مودَعة</string>
       <key>one</key>
-      <string>%1$ld إيداع ليس على الفرع الرئيسي وتعديلات غير مودَعة، حُفظت</string>
+      <string>%1$ld إيداع ليس على الفرع الرئيسي وتعديلات غير مودَعة</string>
       <key>two</key>
-      <string>%1$ld إيداعان ليسا على الفرع الرئيسي وتعديلات غير مودَعة، حُفظت</string>
+      <string>%1$ld إيداعان ليسا على الفرع الرئيسي وتعديلات غير مودَعة</string>
       <key>few</key>
-      <string>%1$ld إيداعات ليست على الفرع الرئيسي وتعديلات غير مودَعة، حُفظت</string>
+      <string>%1$ld إيداعات ليست على الفرع الرئيسي وتعديلات غير مودَعة</string>
       <key>many</key>
-      <string>%1$ld إيداعًا ليست على الفرع الرئيسي وتعديلات غير مودَعة، حُفظت</string>
+      <string>%1$ld إيداعًا ليست على الفرع الرئيسي وتعديلات غير مودَعة</string>
       <key>other</key>
-      <string>%1$ld إيداع ليست على الفرع الرئيسي وتعديلات غير مودَعة، حُفظت</string>
+      <string>%1$ld إيداع ليست على الفرع الرئيسي وتعديلات غير مودَعة</string>
     </dict>
   </dict>
   <key>recordDeliveredPartsPlanned</key>

@@ -169,6 +169,7 @@
   },
   "recordComparedComputers": "Komputery porównane przy uruchomieniu",
   "recordContinue": "Kontynuuj",
+  "recordCopyNotRemoved": "nie udało się usunąć jego kopii roboczej; aplikacja spróbuje ponownie przy następnym uruchomieniu",
   "recordCreated": "Utworzono zadanie „{title}”",
   "recordCrewmateOnModel": "{crewmate} na modelu {model}",
   "recordCrewmateReplied": "Odpowiedź członka załogi na karcie „{title}”: {words}",
@@ -182,19 +183,19 @@
   "recordDeliveredCopyClean": "Jego kopia robocza nie ma zmian",
   "recordDeliveredCopyCommits": {
     "plural": "count",
-    "one": "{count} commit spoza gałęzi głównej, zapisany",
-    "few": "{count} commity spoza gałęzi głównej, zapisane",
-    "many": "{count} commitów spoza gałęzi głównej, zapisane",
-    "other": "{count} commita spoza gałęzi głównej, zapisane"
+    "one": "{count} commit spoza gałęzi głównej",
+    "few": "{count} commity spoza gałęzi głównej",
+    "many": "{count} commitów spoza gałęzi głównej",
+    "other": "{count} commita spoza gałęzi głównej"
   },
   "recordDeliveredCopyCommitsEdits": {
     "plural": "count",
-    "one": "{count} commit spoza gałęzi głównej i zmiany bez commita, zapisane",
-    "few": "{count} commity spoza gałęzi głównej i zmiany bez commita, zapisane",
-    "many": "{count} commitów spoza gałęzi głównej i zmiany bez commita, zapisane",
-    "other": "{count} commita spoza gałęzi głównej i zmiany bez commita, zapisane"
+    "one": "{count} commit spoza gałęzi głównej i zmiany bez commita",
+    "few": "{count} commity spoza gałęzi głównej i zmiany bez commita",
+    "many": "{count} commitów spoza gałęzi głównej i zmiany bez commita",
+    "other": "{count} commita spoza gałęzi głównej i zmiany bez commita"
   },
-  "recordDeliveredCopyEdits": "Zmiany bez commita, zapisane",
+  "recordDeliveredCopyEdits": "Zmiany bez commita",
   "recordDeliveredCopyUnread": "Nie udało się odczytać jego kopii roboczej",
   "recordDeliveredOwnPullMerged": "Jego własny pull request {change} jest scalony",
   "recordDeliveredOwnPullOpen": "Jego własny pull request {change} jest nadal otwarty",

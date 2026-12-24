@@ -157,6 +157,7 @@
   },
   "recordComparedComputers": "開始時に比較したコンピューター",
   "recordContinue": "続行",
+  "recordCopyNotRemoved": "作業コピーを削除できませんでした。次回のアプリ起動時にもう一度試します",
   "recordCreated": "タスク「{title}」を作成しました",
   "recordCrewmateOnModel": "{crewmate}（{model}）",
   "recordCrewmateReplied": "乗組員が「{title}」で返信しました：{words}",
@@ -170,13 +171,13 @@
   "recordDeliveredCopyClean": "作業コピーに変更はありません",
   "recordDeliveredCopyCommits": {
     "plural": "count",
-    "other": "メインブランチにないコミット{count}件を保存しました"
+    "other": "メインブランチにないコミット{count}件"
   },
   "recordDeliveredCopyCommitsEdits": {
     "plural": "count",
-    "other": "メインブランチにないコミット{count}件と未コミットの変更を保存しました"
+    "other": "メインブランチにないコミット{count}件と未コミットの変更"
   },
-  "recordDeliveredCopyEdits": "未コミットの変更を保存しました",
+  "recordDeliveredCopyEdits": "未コミットの変更",
   "recordDeliveredCopyUnread": "作業コピーを読み取れませんでした",
   "recordDeliveredOwnPullMerged": "このタスク自身のプルリクエスト {change} はマージ済みです",
   "recordDeliveredOwnPullOpen": "このタスク自身のプルリクエスト {change} はまだ開いています",

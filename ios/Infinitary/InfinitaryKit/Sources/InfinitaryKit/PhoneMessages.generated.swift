@@ -5039,6 +5039,7 @@ public enum PhoneMessages {
     public static func `recordCompacted`(`count`: Int) -> String { PhoneWords.format("recordCompacted", [`count`]) }
     public static func `recordComparedComputers`() -> String { PhoneWords.format("recordComparedComputers", []) }
     public static func `recordContinue`() -> String { PhoneWords.format("recordContinue", []) }
+    public static func `recordCopyNotRemoved`() -> String { PhoneWords.format("recordCopyNotRemoved", []) }
     public static func `recordCreated`(`title`: String) -> String { PhoneWords.format("recordCreated", [`title`]) }
     public static func `recordCrewmateOnModel`(`crewmate`: String, `model`: String) -> String { PhoneWords.format("recordCrewmateOnModel", [`crewmate`, `model`]) }
     public static func `recordCrewmateReplied`(`title`: String, `words`: String) -> String { PhoneWords.format("recordCrewmateReplied", [`title`, `words`]) }
@@ -15286,6 +15287,7 @@ extension PhoneWords {
         "recordCompacted": ["count"],
         "recordComparedComputers": [],
         "recordContinue": [],
+        "recordCopyNotRemoved": [],
         "recordCreated": ["title"],
         "recordCrewmateOnModel": ["crewmate", "model"],
         "recordCrewmateReplied": ["title", "words"],

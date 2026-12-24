@@ -250,7 +250,8 @@ describe("closed task worktrees always go, work saved first (real git)", {
     expect(tasks.timeline(taskId).find((entry) => entry.data?.releaseEvidence)?.data).toMatchObject(
       { releaseEvidence: "PR #65 merged with this work" },
     );
-    await vi.waitFor(() => expect(existsSync(cwd)).toBe(false), REAL_GIT_WAIT);
+    await supervisor.settling.closing.finishWorkspaceRetirement(taskId);
+    expect(existsSync(cwd)).toBe(false);
     await harness.realWorkspace?.deletionsSettled();
     expect(await git(repoDir, ["branch", "--list", branch])).toBe("");
     // The history rides along: the kept commit holds the original commit and its file.

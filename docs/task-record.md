@@ -835,6 +835,19 @@ It asks once, inline, as Drop task does: Cancel takes focus, the sentence says a
 The press closes the task through the one close as done (`HostOps.closeDoneFromRecord`, `inf:task:close-done`) as the captain's, from the task card, with the press as their words, so it passes every soft hold and meets only the real limits; with no why named it closes `finished`.
 The record stays shown and reads Done with its facts; a refusal is the bar's inline line and writes nothing.
 
+## A close answers before its working copy goes
+
+A close answers its caller once it is saved: the record, its approvals, its cards and the closes of its delivery children (`TaskClosing.closeTask`).
+Its working copy is saved and removed afterwards, since every project's removals take turns and a busy computer can take minutes over one.
+
+- The close's delivery facts name the edits and commits it found; the record names the saved work separately after it is kept.
+- What never merged is saved on the kept ref before the copy goes, and a copy whose work cannot be saved stays, as "One drop" says.
+- A removal that fails writes a line on the task's record and in Activity, and the record keeps the copy as `present`.
+- A quit or restart in the middle leaves the record closed with its copy `present`, which the next start's `reconcileFleetHygiene` saves and removes.
+- A task that builds on the closed one, names it in its brief or takes its branch waits in its own start for that removal (`TaskClosing.sourcesRetiring`), so it never starts from work not saved yet.
+- A drop of the closed task is refused while its removal runs, because nobody knows yet whether its work could be saved.
+- Dropping a closed task again to remove a copy it kept waits for that removal, since the removal is all it asks.
+
 ## One drop
 
 Discard and Drop task end a task by one set of rules (`TaskDrop`, `src/core/orchestrator/taskDrop.ts`): the first mate's `settle_task` discard, a card's Discard button, and the captain's Drop task on started and on never-started work all run it.

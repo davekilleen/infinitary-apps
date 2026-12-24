@@ -3934,13 +3934,13 @@
       <key>NSStringFormatValueTypeKey</key>
       <string>ld</string>
       <key>one</key>
-      <string>%1$ld коммит не в основной ветке, сохранён</string>
+      <string>%1$ld коммит не в основной ветке</string>
       <key>few</key>
-      <string>%1$ld коммита не в основной ветке, сохранены</string>
+      <string>%1$ld коммита не в основной ветке</string>
       <key>many</key>
-      <string>%1$ld коммитов не в основной ветке, сохранены</string>
+      <string>%1$ld коммитов не в основной ветке</string>
       <key>other</key>
-      <string>%1$ld коммита не в основной ветке, сохранены</string>
+      <string>%1$ld коммита не в основной ветке</string>
     </dict>
   </dict>
   <key>recordDeliveredCopyCommitsEdits</key>
@@ -3954,13 +3954,13 @@
       <key>NSStringFormatValueTypeKey</key>
       <string>ld</string>
       <key>one</key>
-      <string>%1$ld коммит не в основной ветке и незакоммиченные правки, сохранены</string>
+      <string>%1$ld коммит не в основной ветке и незакоммиченные правки</string>
       <key>few</key>
-      <string>%1$ld коммита не в основной ветке и незакоммиченные правки, сохранены</string>
+      <string>%1$ld коммита не в основной ветке и незакоммиченные правки</string>
       <key>many</key>
-      <string>%1$ld коммитов не в основной ветке и незакоммиченные правки, сохранены</string>
+      <string>%1$ld коммитов не в основной ветке и незакоммиченные правки</string>
       <key>other</key>
-      <string>%1$ld коммита не в основной ветке и незакоммиченные правки, сохранены</string>
+      <string>%1$ld коммита не в основной ветке и незакоммиченные правки</string>
     </dict>
   </dict>
   <key>recordDeliveredPartsPlanned</key>

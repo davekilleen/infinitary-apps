@@ -6017,6 +6017,7 @@
     </plurals>
     <string name="recordComparedComputers">Сравнение компьютеров при запуске</string>
     <string name="recordContinue">Продолжить</string>
+    <string name="recordCopyNotRemoved">не удалось удалить её рабочую копию; приложение попробует снова при следующем запуске</string>
     <string name="recordCreated">Создана задача «%1$s»</string>
     <string name="recordCrewmateOnModel">%1$s на модели %2$s</string>
     <string name="recordCrewmateReplied">Член экипажа ответил в карточке «%1$s»: %2$s</string>
@@ -6029,18 +6030,18 @@
     <string name="recordDeliveredCommitOnMain">Коммит %1$s есть в основной ветке</string>
     <string name="recordDeliveredCopyClean">В её рабочей копии нет изменений</string>
     <plurals name="recordDeliveredCopyCommits">
-        <item quantity="one">%1$s коммит не в основной ветке, сохранён</item>
-        <item quantity="few">%1$s коммита не в основной ветке, сохранены</item>
-        <item quantity="many">%1$s коммитов не в основной ветке, сохранены</item>
-        <item quantity="other">%1$s коммита не в основной ветке, сохранены</item>
+        <item quantity="one">%1$s коммит не в основной ветке</item>
+        <item quantity="few">%1$s коммита не в основной ветке</item>
+        <item quantity="many">%1$s коммитов не в основной ветке</item>
+        <item quantity="other">%1$s коммита не в основной ветке</item>
     </plurals>
     <plurals name="recordDeliveredCopyCommitsEdits">
-        <item quantity="one">%1$s коммит не в основной ветке и незакоммиченные правки, сохранены</item>
-        <item quantity="few">%1$s коммита не в основной ветке и незакоммиченные правки, сохранены</item>
-        <item quantity="many">%1$s коммитов не в основной ветке и незакоммиченные правки, сохранены</item>
-        <item quantity="other">%1$s коммита не в основной ветке и незакоммиченные правки, сохранены</item>
+        <item quantity="one">%1$s коммит не в основной ветке и незакоммиченные правки</item>
+        <item quantity="few">%1$s коммита не в основной ветке и незакоммиченные правки</item>
+        <item quantity="many">%1$s коммитов не в основной ветке и незакоммиченные правки</item>
+        <item quantity="other">%1$s коммита не в основной ветке и незакоммиченные правки</item>
     </plurals>
-    <string name="recordDeliveredCopyEdits">Незакоммиченные правки, сохранены</string>
+    <string name="recordDeliveredCopyEdits">Незакоммиченные правки</string>
     <string name="recordDeliveredCopyUnread">Не удалось прочитать её рабочую копию</string>
     <string name="recordDeliveredOwnPullMerged">Её собственный пул-реквест %1$s слит</string>
     <string name="recordDeliveredOwnPullOpen">Её собственный пул-реквест %1$s всё ещё открыт</string>

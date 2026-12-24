@@ -2758,7 +2758,7 @@
       <key>NSStringFormatValueTypeKey</key>
       <string>ld</string>
       <key>other</key>
-      <string>メインブランチにないコミット%1$ld件を保存しました</string>
+      <string>メインブランチにないコミット%1$ld件</string>
     </dict>
   </dict>
   <key>recordDeliveredCopyCommitsEdits</key>
@@ -2772,7 +2772,7 @@
       <key>NSStringFormatValueTypeKey</key>
       <string>ld</string>
       <key>other</key>
-      <string>メインブランチにないコミット%1$ld件と未コミットの変更を保存しました</string>
+      <string>メインブランチにないコミット%1$ld件と未コミットの変更</string>
     </dict>
   </dict>
   <key>recordDeliveredPartsPlanned</key>

@@ -169,6 +169,7 @@
   },
   "recordComparedComputers": "Počítače porovnané při spuštění",
   "recordContinue": "Pokračovat",
+  "recordCopyNotRemoved": "jeho pracovní kopii se nepodařilo odstranit; aplikace to zkusí znovu při příštím spuštění",
   "recordCreated": "vytvořen úkol „{title}“",
   "recordCrewmateOnModel": "{crewmate} na modelu {model}",
   "recordCrewmateReplied": "Člen posádky odpověděl pod kartou „{title}“: {words}",
@@ -182,19 +183,19 @@
   "recordDeliveredCopyClean": "Jeho pracovní kopie neobsahuje žádné změny",
   "recordDeliveredCopyCommits": {
     "plural": "count",
-    "one": "{count} commit mimo hlavní větev, uložený",
-    "few": "{count} commity mimo hlavní větev, uložené",
-    "many": "{count} commitu mimo hlavní větev, uloženo",
-    "other": "{count} commitů mimo hlavní větev, uloženo"
+    "one": "{count} commit mimo hlavní větev",
+    "few": "{count} commity mimo hlavní větev",
+    "many": "{count} commitu mimo hlavní větev",
+    "other": "{count} commitů mimo hlavní větev"
   },
   "recordDeliveredCopyCommitsEdits": {
     "plural": "count",
-    "one": "{count} commit mimo hlavní větev a necommitnuté úpravy, uloženo",
-    "few": "{count} commity mimo hlavní větev a necommitnuté úpravy, uloženo",
-    "many": "{count} commitu mimo hlavní větev a necommitnuté úpravy, uloženo",
-    "other": "{count} commitů mimo hlavní větev a necommitnuté úpravy, uloženo"
+    "one": "{count} commit mimo hlavní větev a necommitnuté úpravy",
+    "few": "{count} commity mimo hlavní větev a necommitnuté úpravy",
+    "many": "{count} commitu mimo hlavní větev a necommitnuté úpravy",
+    "other": "{count} commitů mimo hlavní větev a necommitnuté úpravy"
   },
-  "recordDeliveredCopyEdits": "Necommitnuté úpravy, uložené",
+  "recordDeliveredCopyEdits": "Necommitnuté úpravy",
   "recordDeliveredCopyUnread": "Jeho pracovní kopii se nepodařilo přečíst",
   "recordDeliveredOwnPullMerged": "Jeho vlastní pull request {change} je sloučený",
   "recordDeliveredOwnPullOpen": "Jeho vlastní pull request {change} je stále otevřený",

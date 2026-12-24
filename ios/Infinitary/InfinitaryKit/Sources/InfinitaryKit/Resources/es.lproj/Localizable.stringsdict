@@ -3542,11 +3542,11 @@
       <key>NSStringFormatValueTypeKey</key>
       <string>ld</string>
       <key>one</key>
-      <string>%1$ld confirmación que no está en la rama principal, guardada</string>
+      <string>%1$ld confirmación que no está en la rama principal</string>
       <key>many</key>
-      <string>%1$ld de confirmaciones que no están en la rama principal, guardadas</string>
+      <string>%1$ld de confirmaciones que no están en la rama principal</string>
       <key>other</key>
-      <string>%1$ld confirmaciones que no están en la rama principal, guardadas</string>
+      <string>%1$ld confirmaciones que no están en la rama principal</string>
     </dict>
   </dict>
   <key>recordDeliveredCopyCommitsEdits</key>
@@ -3560,11 +3560,11 @@
       <key>NSStringFormatValueTypeKey</key>
       <string>ld</string>
       <key>one</key>
-      <string>%1$ld confirmación que no está en la rama principal y cambios sin confirmar, guardados</string>
+      <string>%1$ld confirmación que no está en la rama principal y cambios sin confirmar</string>
       <key>many</key>
-      <string>%1$ld de confirmaciones que no están en la rama principal y cambios sin confirmar, guardados</string>
+      <string>%1$ld de confirmaciones que no están en la rama principal y cambios sin confirmar</string>
       <key>other</key>
-      <string>%1$ld confirmaciones que no están en la rama principal y cambios sin confirmar, guardados</string>
+      <string>%1$ld confirmaciones que no están en la rama principal y cambios sin confirmar</string>
     </dict>
   </dict>
   <key>recordDeliveredPartsPlanned</key>

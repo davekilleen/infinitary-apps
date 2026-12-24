@@ -3934,13 +3934,13 @@
       <key>NSStringFormatValueTypeKey</key>
       <string>ld</string>
       <key>one</key>
-      <string>%1$ld commit spoza gałęzi głównej, zapisany</string>
+      <string>%1$ld commit spoza gałęzi głównej</string>
       <key>few</key>
-      <string>%1$ld commity spoza gałęzi głównej, zapisane</string>
+      <string>%1$ld commity spoza gałęzi głównej</string>
       <key>many</key>
-      <string>%1$ld commitów spoza gałęzi głównej, zapisane</string>
+      <string>%1$ld commitów spoza gałęzi głównej</string>
       <key>other</key>
-      <string>%1$ld commita spoza gałęzi głównej, zapisane</string>
+      <string>%1$ld commita spoza gałęzi głównej</string>
     </dict>
   </dict>
   <key>recordDeliveredCopyCommitsEdits</key>
@@ -3954,13 +3954,13 @@
       <key>NSStringFormatValueTypeKey</key>
       <string>ld</string>
       <key>one</key>
-      <string>%1$ld commit spoza gałęzi głównej i zmiany bez commita, zapisane</string>
+      <string>%1$ld commit spoza gałęzi głównej i zmiany bez commita</string>
       <key>few</key>
-      <string>%1$ld commity spoza gałęzi głównej i zmiany bez commita, zapisane</string>
+      <string>%1$ld commity spoza gałęzi głównej i zmiany bez commita</string>
       <key>many</key>
-      <string>%1$ld commitów spoza gałęzi głównej i zmiany bez commita, zapisane</string>
+      <string>%1$ld commitów spoza gałęzi głównej i zmiany bez commita</string>
       <key>other</key>
-      <string>%1$ld commita spoza gałęzi głównej i zmiany bez commita, zapisane</string>
+      <string>%1$ld commita spoza gałęzi głównej i zmiany bez commita</string>
     </dict>
   </dict>
   <key>recordDeliveredPartsPlanned</key>

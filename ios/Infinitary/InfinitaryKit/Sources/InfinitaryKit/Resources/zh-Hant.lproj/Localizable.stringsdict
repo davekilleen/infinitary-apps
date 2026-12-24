@@ -2758,7 +2758,7 @@
       <key>NSStringFormatValueTypeKey</key>
       <string>ld</string>
       <key>other</key>
-      <string>%1$ld 個不在主分支上的提交，已儲存</string>
+      <string>%1$ld 個不在主分支上的提交</string>
     </dict>
   </dict>
   <key>recordDeliveredCopyCommitsEdits</key>
@@ -2772,7 +2772,7 @@
       <key>NSStringFormatValueTypeKey</key>
       <string>ld</string>
       <key>other</key>
-      <string>%1$ld 個不在主分支上的提交和未提交的變更，已儲存</string>
+      <string>%1$ld 個不在主分支上的提交和未提交的變更</string>
     </dict>
   </dict>
   <key>recordDeliveredPartsPlanned</key>

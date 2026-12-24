@@ -5429,6 +5429,7 @@
     </plurals>
     <string name="recordComparedComputers">시작할 때 비교한 컴퓨터</string>
     <string name="recordContinue">이어서 하기</string>
+    <string name="recordCopyNotRemoved">작업 사본을 제거하지 못했습니다. 앱이 다음에 시작될 때 다시 시도합니다</string>
     <string name="recordCreated">\"%1$s\" 작업을 만들었어요</string>
     <string name="recordCrewmateOnModel">%1$s, %2$s 사용</string>
     <string name="recordCrewmateReplied">선원이 \"%1$s\"에서 답장했어요: %2$s</string>
@@ -5441,12 +5442,12 @@
     <string name="recordDeliveredCommitOnMain">커밋 %1$s은(는) 기본 분기에 있어요</string>
     <string name="recordDeliveredCopyClean">작업 사본에 변경이 없어요</string>
     <plurals name="recordDeliveredCopyCommits">
-        <item quantity="other">기본 분기에 없는 커밋 %1$s개를 저장했어요</item>
+        <item quantity="other">기본 분기에 없는 커밋 %1$s개</item>
     </plurals>
     <plurals name="recordDeliveredCopyCommitsEdits">
-        <item quantity="other">기본 분기에 없는 커밋 %1$s개와 커밋하지 않은 변경을 저장했어요</item>
+        <item quantity="other">기본 분기에 없는 커밋 %1$s개와 커밋하지 않은 변경</item>
     </plurals>
-    <string name="recordDeliveredCopyEdits">커밋하지 않은 변경을 저장했어요</string>
+    <string name="recordDeliveredCopyEdits">커밋하지 않은 변경</string>
     <string name="recordDeliveredCopyUnread">작업 사본을 읽을 수 없었어요</string>
     <string name="recordDeliveredOwnPullMerged">이 작업 자체의 끌어오기 요청 %1$s이(가) 병합됐어요</string>
     <string name="recordDeliveredOwnPullOpen">이 작업 자체의 끌어오기 요청 %1$s은(는) 아직 열려 있어요</string>

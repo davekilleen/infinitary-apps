@@ -3150,9 +3150,9 @@
       <key>NSStringFormatValueTypeKey</key>
       <string>ld</string>
       <key>one</key>
-      <string>%1$ld commit not on the main branch, saved</string>
+      <string>%1$ld commit not on the main branch</string>
       <key>other</key>
-      <string>%1$ld commits not on the main branch, saved</string>
+      <string>%1$ld commits not on the main branch</string>
     </dict>
   </dict>
   <key>recordDeliveredCopyCommitsEdits</key>
@@ -3166,9 +3166,9 @@
       <key>NSStringFormatValueTypeKey</key>
       <string>ld</string>
       <key>one</key>
-      <string>%1$ld commit not on the main branch and uncommitted edits, saved</string>
+      <string>%1$ld commit not on the main branch and uncommitted edits</string>
       <key>other</key>
-      <string>%1$ld commits not on the main branch and uncommitted edits, saved</string>
+      <string>%1$ld commits not on the main branch and uncommitted edits</string>
     </dict>
   </dict>
   <key>recordDeliveredPartsPlanned</key>

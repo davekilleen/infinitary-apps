@@ -4838,6 +4838,7 @@
 "recordClosedWithdrawn" = "als überholt zurückgezogen";
 "recordComparedComputers" = "Beim Start verglichene Computer";
 "recordContinue" = "Fortsetzen";
+"recordCopyNotRemoved" = "ihre Arbeitskopie konnte nicht entfernt werden; die App versucht es beim nächsten Start erneut";
 "recordCreated" = "Aufgabe „%1$@“ angelegt";
 "recordCrewmateOnModel" = "%1$@ mit %2$@";
 "recordCrewmateReplied" = "Das Crewmitglied hat unter „%1$@“ geantwortet: %2$@";
@@ -4849,7 +4850,7 @@
 "recordDeliveredCommitNotOnMain" = "Commit %1$@ ist nicht auf dem Hauptbranch";
 "recordDeliveredCommitOnMain" = "Commit %1$@ ist auf dem Hauptbranch";
 "recordDeliveredCopyClean" = "Ihre Arbeitskopie enthält keine Änderung";
-"recordDeliveredCopyEdits" = "Änderungen ohne Commit, gespeichert";
+"recordDeliveredCopyEdits" = "Änderungen ohne Commit";
 "recordDeliveredCopyUnread" = "Ihre Arbeitskopie konnte nicht gelesen werden";
 "recordDeliveredOwnPullMerged" = "Ihr eigener Pull Request %1$@ ist zusammengeführt";
 "recordDeliveredOwnPullOpen" = "Ihr eigener Pull Request %1$@ ist noch offen";

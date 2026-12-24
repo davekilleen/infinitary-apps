@@ -6409,6 +6409,7 @@
     </plurals>
     <string name="recordComparedComputers">الحواسيب التي قورنت عند البدء</string>
     <string name="recordContinue">متابعة</string>
+    <string name="recordCopyNotRemoved">تعذّرت إزالة نسخة العمل الخاصة بها؛ سيعيد التطبيق المحاولة عند تشغيله التالي</string>
     <string name="recordCreated">أُنشئت المهمة «%1$s»</string>
     <string name="recordCrewmateOnModel">%1$s باستخدام %2$s</string>
     <string name="recordCrewmateReplied">ردّ فرد الطاقم في «%1$s»: %2$s</string>
@@ -6421,22 +6422,22 @@
     <string name="recordDeliveredCommitOnMain">الإيداع %1$s موجود على الفرع الرئيسي</string>
     <string name="recordDeliveredCopyClean">لا تحتوي نسخة العمل الخاصة بها على أي تغيير</string>
     <plurals name="recordDeliveredCopyCommits">
-        <item quantity="zero">%1$s إيداع ليس على الفرع الرئيسي، حُفظ</item>
-        <item quantity="one">%1$s إيداع ليس على الفرع الرئيسي، حُفظ</item>
-        <item quantity="two">%1$s إيداعان ليسا على الفرع الرئيسي، حُفظا</item>
-        <item quantity="few">%1$s إيداعات ليست على الفرع الرئيسي، حُفظت</item>
-        <item quantity="many">%1$s إيداعًا ليست على الفرع الرئيسي، حُفظت</item>
-        <item quantity="other">%1$s إيداع ليست على الفرع الرئيسي، حُفظت</item>
+        <item quantity="zero">%1$s إيداع ليس على الفرع الرئيسي</item>
+        <item quantity="one">%1$s إيداع ليس على الفرع الرئيسي</item>
+        <item quantity="two">%1$s إيداعان ليسا على الفرع الرئيسي</item>
+        <item quantity="few">%1$s إيداعات ليست على الفرع الرئيسي</item>
+        <item quantity="many">%1$s إيداعًا ليست على الفرع الرئيسي</item>
+        <item quantity="other">%1$s إيداع ليست على الفرع الرئيسي</item>
     </plurals>
     <plurals name="recordDeliveredCopyCommitsEdits">
-        <item quantity="zero">%1$s إيداع ليس على الفرع الرئيسي وتعديلات غير مودَعة، حُفظت</item>
-        <item quantity="one">%1$s إيداع ليس على الفرع الرئيسي وتعديلات غير مودَعة، حُفظت</item>
-        <item quantity="two">%1$s إيداعان ليسا على الفرع الرئيسي وتعديلات غير مودَعة، حُفظت</item>
-        <item quantity="few">%1$s إيداعات ليست على الفرع الرئيسي وتعديلات غير مودَعة، حُفظت</item>
-        <item quantity="many">%1$s إيداعًا ليست على الفرع الرئيسي وتعديلات غير مودَعة، حُفظت</item>
-        <item quantity="other">%1$s إيداع ليست على الفرع الرئيسي وتعديلات غير مودَعة، حُفظت</item>
+        <item quantity="zero">%1$s إيداع ليس على الفرع الرئيسي وتعديلات غير مودَعة</item>
+        <item quantity="one">%1$s إيداع ليس على الفرع الرئيسي وتعديلات غير مودَعة</item>
+        <item quantity="two">%1$s إيداعان ليسا على الفرع الرئيسي وتعديلات غير مودَعة</item>
+        <item quantity="few">%1$s إيداعات ليست على الفرع الرئيسي وتعديلات غير مودَعة</item>
+        <item quantity="many">%1$s إيداعًا ليست على الفرع الرئيسي وتعديلات غير مودَعة</item>
+        <item quantity="other">%1$s إيداع ليست على الفرع الرئيسي وتعديلات غير مودَعة</item>
     </plurals>
-    <string name="recordDeliveredCopyEdits">تعديلات غير مودَعة، حُفظت</string>
+    <string name="recordDeliveredCopyEdits">تعديلات غير مودَعة</string>
     <string name="recordDeliveredCopyUnread">تعذّرت قراءة نسخة العمل الخاصة بها</string>
     <string name="recordDeliveredOwnPullMerged">دُمج طلب السحب الخاص بها %1$s</string>
     <string name="recordDeliveredOwnPullOpen">لا يزال طلب السحب الخاص بها %1$s مفتوحًا</string>

@@ -3542,11 +3542,11 @@
       <key>NSStringFormatValueTypeKey</key>
       <string>ld</string>
       <key>one</key>
-      <string>%1$ld commit fora do branch principal, salvo</string>
+      <string>%1$ld commit fora do branch principal</string>
       <key>many</key>
-      <string>%1$ld commits fora do branch principal, salvos</string>
+      <string>%1$ld commits fora do branch principal</string>
       <key>other</key>
-      <string>%1$ld commits fora do branch principal, salvos</string>
+      <string>%1$ld commits fora do branch principal</string>
     </dict>
   </dict>
   <key>recordDeliveredCopyCommitsEdits</key>
@@ -3560,11 +3560,11 @@
       <key>NSStringFormatValueTypeKey</key>
       <string>ld</string>
       <key>one</key>
-      <string>%1$ld commit fora do branch principal e edições sem commit, salvos</string>
+      <string>%1$ld commit fora do branch principal e edições sem commit</string>
       <key>many</key>
-      <string>%1$ld commits fora do branch principal e edições sem commit, salvos</string>
+      <string>%1$ld commits fora do branch principal e edições sem commit</string>
       <key>other</key>
-      <string>%1$ld commits fora do branch principal e edições sem commit, salvos</string>
+      <string>%1$ld commits fora do branch principal e edições sem commit</string>
     </dict>
   </dict>
   <key>recordDeliveredPartsPlanned</key>

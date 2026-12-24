@@ -157,6 +157,7 @@
   },
   "recordComparedComputers": "Đã so sánh máy tính lúc bắt đầu",
   "recordContinue": "Tiếp tục",
+  "recordCopyNotRemoved": "không thể xóa bản sao làm việc của tác vụ; ứng dụng sẽ thử lại vào lần khởi động tới",
   "recordCreated": "Đã tạo tác vụ “{title}”",
   "recordCrewmateOnModel": "{crewmate} trên {model}",
   "recordCrewmateReplied": "Thủy thủ đã trả lời trên “{title}”: {words}",
@@ -170,13 +171,13 @@
   "recordDeliveredCopyClean": "Bản sao làm việc của nó không có thay đổi nào",
   "recordDeliveredCopyCommits": {
     "plural": "count",
-    "other": "{count} commit không nằm trên nhánh chính, đã lưu"
+    "other": "{count} commit không nằm trên nhánh chính"
   },
   "recordDeliveredCopyCommitsEdits": {
     "plural": "count",
-    "other": "{count} commit không nằm trên nhánh chính và thay đổi chưa commit, đã lưu"
+    "other": "{count} commit không nằm trên nhánh chính và thay đổi chưa commit"
   },
-  "recordDeliveredCopyEdits": "Thay đổi chưa commit, đã lưu",
+  "recordDeliveredCopyEdits": "Thay đổi chưa commit",
   "recordDeliveredCopyUnread": "Không thể đọc bản sao làm việc của nó",
   "recordDeliveredOwnPullMerged": "Pull request {change} của chính tác vụ đã được gộp",
   "recordDeliveredOwnPullOpen": "Pull request {change} của chính tác vụ vẫn đang mở",

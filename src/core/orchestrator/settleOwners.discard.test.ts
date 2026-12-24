@@ -772,12 +772,13 @@ describe("CrewSupervisor", () => {
       evidence: "v1.2.3 published",
     });
     expect(settled.text).toContain("v1.2.3 published");
-    expect(settled.text).toContain("2 commits not on the main branch and uncommitted edits, saved");
+    expect(settled.text).toContain("2 commits not on the main branch and uncommitted edits.");
     expect(tasks.get("release")).toMatchObject({ status: "done", closedReason: "released" });
     expect(
       tasks.timeline("release").find((entry) => entry.text.includes("v1.2.3 published"))?.data,
     ).toMatchObject({ releaseEvidence: "v1.2.3 published" });
     expect(workspace.landTaskWork).not.toHaveBeenCalled();
+    await supervisor.settling.closing.finishWorkspaceRetirement("release");
     expect(workspace.removeTaskWorktree).toHaveBeenCalledOnce();
     expect(
       (

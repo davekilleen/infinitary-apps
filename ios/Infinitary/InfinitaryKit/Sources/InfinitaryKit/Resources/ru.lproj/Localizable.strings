@@ -4838,6 +4838,7 @@
 "recordClosedWithdrawn" = "отозвана как устаревшая";
 "recordComparedComputers" = "Сравнение компьютеров при запуске";
 "recordContinue" = "Продолжить";
+"recordCopyNotRemoved" = "не удалось удалить её рабочую копию; приложение попробует снова при следующем запуске";
 "recordCreated" = "Создана задача «%1$@»";
 "recordCrewmateOnModel" = "%1$@ на модели %2$@";
 "recordCrewmateReplied" = "Член экипажа ответил в карточке «%1$@»: %2$@";
@@ -4849,7 +4850,7 @@
 "recordDeliveredCommitNotOnMain" = "Коммита %1$@ нет в основной ветке";
 "recordDeliveredCommitOnMain" = "Коммит %1$@ есть в основной ветке";
 "recordDeliveredCopyClean" = "В её рабочей копии нет изменений";
-"recordDeliveredCopyEdits" = "Незакоммиченные правки, сохранены";
+"recordDeliveredCopyEdits" = "Незакоммиченные правки";
 "recordDeliveredCopyUnread" = "Не удалось прочитать её рабочую копию";
 "recordDeliveredOwnPullMerged" = "Её собственный пул-реквест %1$@ слит";
 "recordDeliveredOwnPullOpen" = "Её собственный пул-реквест %1$@ всё ещё открыт";

@@ -5625,6 +5625,7 @@
     </plurals>
     <string name="recordComparedComputers">Compared computers at start</string>
     <string name="recordContinue">Continue</string>
+    <string name="recordCopyNotRemoved">its working copy could not be removed; the app tries again when it next starts</string>
     <string name="recordCreated">created \"%1$s\"</string>
     <string name="recordCrewmateOnModel">%1$s on %2$s</string>
     <string name="recordCrewmateReplied">The crewmate replied under \"%1$s\": %2$s</string>
@@ -5637,14 +5638,14 @@
     <string name="recordDeliveredCommitOnMain">Commit %1$s is on the main branch</string>
     <string name="recordDeliveredCopyClean">Its working copy holds no change</string>
     <plurals name="recordDeliveredCopyCommits">
-        <item quantity="one">%1$s commit not on the main branch, saved</item>
-        <item quantity="other">%1$s commits not on the main branch, saved</item>
+        <item quantity="one">%1$s commit not on the main branch</item>
+        <item quantity="other">%1$s commits not on the main branch</item>
     </plurals>
     <plurals name="recordDeliveredCopyCommitsEdits">
-        <item quantity="one">%1$s commit not on the main branch and uncommitted edits, saved</item>
-        <item quantity="other">%1$s commits not on the main branch and uncommitted edits, saved</item>
+        <item quantity="one">%1$s commit not on the main branch and uncommitted edits</item>
+        <item quantity="other">%1$s commits not on the main branch and uncommitted edits</item>
     </plurals>
-    <string name="recordDeliveredCopyEdits">uncommitted edits, saved</string>
+    <string name="recordDeliveredCopyEdits">uncommitted edits</string>
     <string name="recordDeliveredCopyUnread">Its working copy could not be read</string>
     <string name="recordDeliveredOwnPullMerged">Its own pull request %1$s merged</string>
     <string name="recordDeliveredOwnPullOpen">Its own pull request %1$s is still open</string>

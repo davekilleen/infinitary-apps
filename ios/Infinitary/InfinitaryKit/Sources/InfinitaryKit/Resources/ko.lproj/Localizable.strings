@@ -4838,6 +4838,7 @@
 "recordClosedWithdrawn" = "더 이상 유효하지 않아 철회됨";
 "recordComparedComputers" = "시작할 때 비교한 컴퓨터";
 "recordContinue" = "이어서 하기";
+"recordCopyNotRemoved" = "작업 사본을 제거하지 못했습니다. 앱이 다음에 시작될 때 다시 시도합니다";
 "recordCreated" = "\"%1$@\" 작업을 만들었어요";
 "recordCrewmateOnModel" = "%1$@, %2$@ 사용";
 "recordCrewmateReplied" = "선원이 \"%1$@\"에서 답장했어요: %2$@";
@@ -4849,7 +4850,7 @@
 "recordDeliveredCommitNotOnMain" = "커밋 %1$@은(는) 기본 분기에 없어요";
 "recordDeliveredCommitOnMain" = "커밋 %1$@은(는) 기본 분기에 있어요";
 "recordDeliveredCopyClean" = "작업 사본에 변경이 없어요";
-"recordDeliveredCopyEdits" = "커밋하지 않은 변경을 저장했어요";
+"recordDeliveredCopyEdits" = "커밋하지 않은 변경";
 "recordDeliveredCopyUnread" = "작업 사본을 읽을 수 없었어요";
 "recordDeliveredOwnPullMerged" = "이 작업 자체의 끌어오기 요청 %1$@이(가) 병합됐어요";
 "recordDeliveredOwnPullOpen" = "이 작업 자체의 끌어오기 요청 %1$@은(는) 아직 열려 있어요";

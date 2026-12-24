@@ -2758,7 +2758,7 @@
       <key>NSStringFormatValueTypeKey</key>
       <string>ld</string>
       <key>other</key>
-      <string>%1$ld commit không nằm trên nhánh chính, đã lưu</string>
+      <string>%1$ld commit không nằm trên nhánh chính</string>
     </dict>
   </dict>
   <key>recordDeliveredCopyCommitsEdits</key>
@@ -2772,7 +2772,7 @@
       <key>NSStringFormatValueTypeKey</key>
       <string>ld</string>
       <key>other</key>
-      <string>%1$ld commit không nằm trên nhánh chính và thay đổi chưa commit, đã lưu</string>
+      <string>%1$ld commit không nằm trên nhánh chính và thay đổi chưa commit</string>
     </dict>
   </dict>
   <key>recordDeliveredPartsPlanned</key>

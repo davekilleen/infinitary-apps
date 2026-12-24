@@ -2758,7 +2758,7 @@
       <key>NSStringFormatValueTypeKey</key>
       <string>ld</string>
       <key>other</key>
-      <string>기본 분기에 없는 커밋 %1$ld개를 저장했어요</string>
+      <string>기본 분기에 없는 커밋 %1$ld개</string>
     </dict>
   </dict>
   <key>recordDeliveredCopyCommitsEdits</key>
@@ -2772,7 +2772,7 @@
       <key>NSStringFormatValueTypeKey</key>
       <string>ld</string>
       <key>other</key>
-      <string>기본 분기에 없는 커밋 %1$ld개와 커밋하지 않은 변경을 저장했어요</string>
+      <string>기본 분기에 없는 커밋 %1$ld개와 커밋하지 않은 변경</string>
     </dict>
   </dict>
   <key>recordDeliveredPartsPlanned</key>

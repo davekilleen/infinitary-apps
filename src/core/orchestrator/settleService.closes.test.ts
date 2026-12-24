@@ -226,7 +226,8 @@ describe("a release close rechecks after reading its delivery", () => {
     const world = released();
     world.live.work = { dirty: true, unlandedCommits: 0 };
     const answer = await world.done.close(TASK, { why: "released", evidence: "Shipped in 1.4." });
-    expect(answer.text).toContain("uncommitted edits, saved.");
+    expect(answer.text).toContain("uncommitted edits.");
+    await world.closing.finishWorkspaceRetirement(TASK);
     expect(world.log).toContain("retire worktree: done/none");
   });
 });

@@ -4838,6 +4838,7 @@
 "recordClosedWithdrawn" = "stažen jako zastaralý";
 "recordComparedComputers" = "Počítače porovnané při spuštění";
 "recordContinue" = "Pokračovat";
+"recordCopyNotRemoved" = "jeho pracovní kopii se nepodařilo odstranit; aplikace to zkusí znovu při příštím spuštění";
 "recordCreated" = "vytvořen úkol „%1$@“";
 "recordCrewmateOnModel" = "%1$@ na modelu %2$@";
 "recordCrewmateReplied" = "Člen posádky odpověděl pod kartou „%1$@“: %2$@";
@@ -4849,7 +4850,7 @@
 "recordDeliveredCommitNotOnMain" = "Commit %1$@ není na hlavní větvi";
 "recordDeliveredCommitOnMain" = "Commit %1$@ je na hlavní větvi";
 "recordDeliveredCopyClean" = "Jeho pracovní kopie neobsahuje žádné změny";
-"recordDeliveredCopyEdits" = "Necommitnuté úpravy, uložené";
+"recordDeliveredCopyEdits" = "Necommitnuté úpravy";
 "recordDeliveredCopyUnread" = "Jeho pracovní kopii se nepodařilo přečíst";
 "recordDeliveredOwnPullMerged" = "Jeho vlastní pull request %1$@ je sloučený";
 "recordDeliveredOwnPullOpen" = "Jeho vlastní pull request %1$@ je stále otevřený";

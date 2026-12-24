@@ -4838,6 +4838,7 @@
 "recordClosedWithdrawn" = "retirée car obsolète";
 "recordComparedComputers" = "Ordinateurs comparés au démarrage";
 "recordContinue" = "Poursuivre";
+"recordCopyNotRemoved" = "sa copie de travail n’a pas pu être supprimée ; l’app réessaie à son prochain démarrage";
 "recordCreated" = "Tâche créée : « %1$@ »";
 "recordCrewmateOnModel" = "%1$@ avec %2$@";
 "recordCrewmateReplied" = "L’équipier a répondu sous « %1$@ » : %2$@";
@@ -4849,7 +4850,7 @@
 "recordDeliveredCommitNotOnMain" = "Le commit %1$@ n’est pas sur la branche principale";
 "recordDeliveredCommitOnMain" = "Le commit %1$@ est sur la branche principale";
 "recordDeliveredCopyClean" = "Sa copie de travail ne contient aucune modification";
-"recordDeliveredCopyEdits" = "Modifications non validées, enregistrées";
+"recordDeliveredCopyEdits" = "Modifications non validées";
 "recordDeliveredCopyUnread" = "Sa copie de travail n’a pas pu être lue";
 "recordDeliveredOwnPullMerged" = "Sa propre demande de tirage %1$@ est fusionnée";
 "recordDeliveredOwnPullOpen" = "Sa propre demande de tirage %1$@ est toujours ouverte";

@@ -5039,6 +5039,7 @@ object PhoneMessages {
     fun `recordCompacted`(`count`: Int): String = PhoneWords.format("recordCompacted", listOf(`count`), count = `count`)
     fun `recordComparedComputers`(): String = PhoneWords.format("recordComparedComputers", listOf())
     fun `recordContinue`(): String = PhoneWords.format("recordContinue", listOf())
+    fun `recordCopyNotRemoved`(): String = PhoneWords.format("recordCopyNotRemoved", listOf())
     fun `recordCreated`(`title`: String): String = PhoneWords.format("recordCreated", listOf(`title`))
     fun `recordCrewmateOnModel`(`crewmate`: String, `model`: String): String = PhoneWords.format("recordCrewmateOnModel", listOf(`crewmate`, `model`))
     fun `recordCrewmateReplied`(`title`: String, `words`: String): String = PhoneWords.format("recordCrewmateReplied", listOf(`title`, `words`))

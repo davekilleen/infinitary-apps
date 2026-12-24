@@ -157,6 +157,7 @@
   },
   "recordComparedComputers": "開始時比較過的電腦",
   "recordContinue": "繼續",
+  "recordCopyNotRemoved": "無法移除它的工作副本；App 下次啟動時會再試一次",
   "recordCreated": "建立了任務「{title}」",
   "recordCrewmateOnModel": "{crewmate}，使用 {model}",
   "recordCrewmateReplied": "船員在「{title}」下回覆：{words}",
@@ -170,13 +171,13 @@
   "recordDeliveredCopyClean": "它的工作副本沒有任何變更",
   "recordDeliveredCopyCommits": {
     "plural": "count",
-    "other": "{count} 個不在主分支上的提交，已儲存"
+    "other": "{count} 個不在主分支上的提交"
   },
   "recordDeliveredCopyCommitsEdits": {
     "plural": "count",
-    "other": "{count} 個不在主分支上的提交和未提交的變更，已儲存"
+    "other": "{count} 個不在主分支上的提交和未提交的變更"
   },
-  "recordDeliveredCopyEdits": "未提交的變更，已儲存",
+  "recordDeliveredCopyEdits": "未提交的變更",
   "recordDeliveredCopyUnread": "無法讀取它的工作副本",
   "recordDeliveredOwnPullMerged": "它自己的 pull request {change} 已合併",
   "recordDeliveredOwnPullOpen": "它自己的 pull request {change} 仍是開啟的",

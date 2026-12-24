@@ -4838,6 +4838,7 @@
 "recordClosedWithdrawn" = "古くなったため取り下げ";
 "recordComparedComputers" = "開始時に比較したコンピューター";
 "recordContinue" = "続行";
+"recordCopyNotRemoved" = "作業コピーを削除できませんでした。次回のアプリ起動時にもう一度試します";
 "recordCreated" = "タスク「%1$@」を作成しました";
 "recordCrewmateOnModel" = "%1$@（%2$@）";
 "recordCrewmateReplied" = "乗組員が「%1$@」で返信しました：%2$@";
@@ -4849,7 +4850,7 @@
 "recordDeliveredCommitNotOnMain" = "コミット %1$@ はメインブランチにありません";
 "recordDeliveredCommitOnMain" = "コミット %1$@ はメインブランチにあります";
 "recordDeliveredCopyClean" = "作業コピーに変更はありません";
-"recordDeliveredCopyEdits" = "未コミットの変更を保存しました";
+"recordDeliveredCopyEdits" = "未コミットの変更";
 "recordDeliveredCopyUnread" = "作業コピーを読み取れませんでした";
 "recordDeliveredOwnPullMerged" = "このタスク自身のプルリクエスト %1$@ はマージ済みです";
 "recordDeliveredOwnPullOpen" = "このタスク自身のプルリクエスト %1$@ はまだ開いています";

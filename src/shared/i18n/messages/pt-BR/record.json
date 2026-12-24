@@ -165,6 +165,7 @@
   },
   "recordComparedComputers": "Computadores comparados no início",
   "recordContinue": "Continuar",
+  "recordCopyNotRemoved": "não foi possível remover a cópia de trabalho; o app tenta de novo na próxima vez que iniciar",
   "recordCreated": "Tarefa criada: “{title}”",
   "recordCrewmateOnModel": "{crewmate} com {model}",
   "recordCrewmateReplied": "O tripulante respondeu em “{title}”: {words}",
@@ -178,17 +179,17 @@
   "recordDeliveredCopyClean": "A cópia de trabalho dela não tem alterações",
   "recordDeliveredCopyCommits": {
     "plural": "count",
-    "one": "{count} commit fora do branch principal, salvo",
-    "many": "{count} commits fora do branch principal, salvos",
-    "other": "{count} commits fora do branch principal, salvos"
+    "one": "{count} commit fora do branch principal",
+    "many": "{count} commits fora do branch principal",
+    "other": "{count} commits fora do branch principal"
   },
   "recordDeliveredCopyCommitsEdits": {
     "plural": "count",
-    "one": "{count} commit fora do branch principal e edições sem commit, salvos",
-    "many": "{count} commits fora do branch principal e edições sem commit, salvos",
-    "other": "{count} commits fora do branch principal e edições sem commit, salvos"
+    "one": "{count} commit fora do branch principal e edições sem commit",
+    "many": "{count} commits fora do branch principal e edições sem commit",
+    "other": "{count} commits fora do branch principal e edições sem commit"
   },
-  "recordDeliveredCopyEdits": "Edições sem commit, salvas",
+  "recordDeliveredCopyEdits": "Edições sem commit",
   "recordDeliveredCopyUnread": "Não foi possível ler a cópia de trabalho dela",
   "recordDeliveredOwnPullMerged": "A solicitação de pull {change} da própria tarefa foi mesclada",
   "recordDeliveredOwnPullOpen": "A solicitação de pull {change} da própria tarefa continua aberta",

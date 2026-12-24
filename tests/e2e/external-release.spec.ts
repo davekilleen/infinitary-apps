@@ -11,6 +11,7 @@ import { scratchDir } from "../helpers/scratchDirs";
 import { launchApp } from "./launch";
 import { seedHostedOrigins, seedProject } from "./projectSeed";
 import { promptInput } from "./prompt";
+import { latestServedTurn } from "./providerRequest";
 import { nowFrame, pressRow, recordCard } from "./rails";
 import { externalRelease, RELEASE_PROMPT_MARKER } from "./scenarios/externalRelease";
 import { noteDone, shownCard } from "./stack";
@@ -85,8 +86,7 @@ test("a verified external release closes reported work, not a dismissed note, an
 
     // e2e-fixture: input -- Author the real project files this journey commits, preserves or merges.
     writeFileSync(join(worktreeDir, "pending.txt"), "not released\n");
-    // The release names where the work went, so an uncommitted edit no longer
-    // holds the close: the close saves it and says so (one close as done).
+    // The release names where the work went, so the edit does not hold the close.
     const input = promptInput(page);
     await input.fill(`${RELEASE_PROMPT_MARKER}Publish the build`);
     await input.press("Enter");
@@ -95,9 +95,9 @@ test("a verified external release closes reported work, not a dismissed note, an
       .toMatchObject({ status: "done", closedReason: "released" });
     await expect
       .poll(() =>
-        mockProvider?.requestBodies().some((body) => body.includes("uncommitted edits, saved")),
+        mockProvider?.requestBodies().flatMap((body) => latestServedTurn(body)?.toolResults ?? []),
       )
-      .toBe(true);
+      .toEqual(expect.arrayContaining([expect.stringContaining("uncommitted edits.")]));
     await expect.poll(() => existsSync(worktreeDir)).toBe(false);
     expect(git("-C", repoDir, "show", `${keptRefFor("released")}:pending.txt`)).toBe(
       "not released\n",

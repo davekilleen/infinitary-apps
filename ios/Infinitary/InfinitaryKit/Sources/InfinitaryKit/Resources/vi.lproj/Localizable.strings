@@ -4838,6 +4838,7 @@
 "recordClosedWithdrawn" = "đã rút lại vì lỗi thời";
 "recordComparedComputers" = "Đã so sánh máy tính lúc bắt đầu";
 "recordContinue" = "Tiếp tục";
+"recordCopyNotRemoved" = "không thể xóa bản sao làm việc của tác vụ; ứng dụng sẽ thử lại vào lần khởi động tới";
 "recordCreated" = "Đã tạo tác vụ “%1$@”";
 "recordCrewmateOnModel" = "%1$@ trên %2$@";
 "recordCrewmateReplied" = "Thủy thủ đã trả lời trên “%1$@”: %2$@";
@@ -4849,7 +4850,7 @@
 "recordDeliveredCommitNotOnMain" = "Commit %1$@ không nằm trên nhánh chính";
 "recordDeliveredCommitOnMain" = "Commit %1$@ nằm trên nhánh chính";
 "recordDeliveredCopyClean" = "Bản sao làm việc của nó không có thay đổi nào";
-"recordDeliveredCopyEdits" = "Thay đổi chưa commit, đã lưu";
+"recordDeliveredCopyEdits" = "Thay đổi chưa commit";
 "recordDeliveredCopyUnread" = "Không thể đọc bản sao làm việc của nó";
 "recordDeliveredOwnPullMerged" = "Pull request %1$@ của chính tác vụ đã được gộp";
 "recordDeliveredOwnPullOpen" = "Pull request %1$@ của chính tác vụ vẫn đang mở";

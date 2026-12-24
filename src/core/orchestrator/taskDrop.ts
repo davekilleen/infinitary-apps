@@ -99,6 +99,15 @@ export class TaskDrop {
         text: `Cannot drop task ${taskId}: ${pending} is already in progress. Wait for its outcome.`,
       };
     const closed = record.status === "done" || record.status === "dropped";
+    // Until that removal ends, nobody knows whether the copy's work could be
+    // saved; a drop now would throw away work the captain never heard was kept.
+    if (closed && this.closing.retiring(taskId) && !failedWithPullRequest(record))
+      return {
+        ok: false,
+        contention: true,
+        // i18n-exempt: served to the first mate, never shown to a person
+        text: `Cannot drop task ${taskId}: it is already ${describeStatus(record)}, and the save and removal of its working copy is already in progress. Wait for its outcome.`,
+      };
     if (closed && !keptCopy(record) && !failedWithPullRequest(record))
       return {
         ok: false,
@@ -126,6 +135,7 @@ export class TaskDrop {
     if (refused) return refused;
     const record = this.host.tasks.get(taskId) as TaskRecord;
     const closed = record.status === "done" || record.status === "dropped";
+    const kept = keptCopy(record) && !this.closing.retiring(taskId);
     if (!closed && neverStarted(record) && this.host.runtimeState(taskId) === undefined)
       return this.dropNeverStarted(record, input);
     const lease = this.locks.claim(taskId, "a drop");
@@ -160,7 +170,7 @@ export class TaskDrop {
           : failedWithPullRequest(record)
             ? await this.closing.closeOpenPullRequest(taskId, { line: input.actor === "firstmate" })
             : undefined;
-        if (keptCopy(record)) {
+        if (kept) {
           try {
             await this.closing.closeTask(taskId, {
               status: "dropped",

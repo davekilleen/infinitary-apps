@@ -1,0 +1,16 @@
+{
+  "entries": [
+    {
+      "id": "close-answers-before-removal",
+      "kind": "fix",
+      "area": "tasks",
+      "title": "Closing a task no longer waits for its files to be removed",
+      "body": "Your first mate moves on as soon as a close is saved, and the task's working copy is saved and removed afterwards. Before, a close could hold your first mate for minutes on a busy computer. If a working copy cannot be removed, Activity says so and the app tries again when it next starts.",
+      "noPicture": "No screen changes: a close answers sooner, and a failed removal is a line of text in Activity.",
+      "provenance": {
+        "origin": "change"
+      }
+    }
+  ],
+  "exclusions": []
+}

@@ -3150,9 +3150,9 @@
       <key>NSStringFormatValueTypeKey</key>
       <string>ld</string>
       <key>one</key>
-      <string>%1$ld Commit nicht auf dem Hauptbranch, gespeichert</string>
+      <string>%1$ld Commit nicht auf dem Hauptbranch</string>
       <key>other</key>
-      <string>%1$ld Commits nicht auf dem Hauptbranch, gespeichert</string>
+      <string>%1$ld Commits nicht auf dem Hauptbranch</string>
     </dict>
   </dict>
   <key>recordDeliveredCopyCommitsEdits</key>
@@ -3166,9 +3166,9 @@
       <key>NSStringFormatValueTypeKey</key>
       <string>ld</string>
       <key>one</key>
-      <string>%1$ld Commit nicht auf dem Hauptbranch und Änderungen ohne Commit, gespeichert</string>
+      <string>%1$ld Commit nicht auf dem Hauptbranch und Änderungen ohne Commit</string>
       <key>other</key>
-      <string>%1$ld Commits nicht auf dem Hauptbranch und Änderungen ohne Commit, gespeichert</string>
+      <string>%1$ld Commits nicht auf dem Hauptbranch und Änderungen ohne Commit</string>
     </dict>
   </dict>
   <key>recordDeliveredPartsPlanned</key>

@@ -157,6 +157,7 @@
   },
   "recordComparedComputers": "开始时比较过的电脑",
   "recordContinue": "继续",
+  "recordCopyNotRemoved": "无法移除它的工作副本；应用下次启动时会重试",
   "recordCreated": "创建了任务“{title}”",
   "recordCrewmateOnModel": "{crewmate}，使用 {model}",
   "recordCrewmateReplied": "船员在“{title}”下回复：{words}",
@@ -170,13 +171,13 @@
   "recordDeliveredCopyClean": "它的工作副本没有任何改动",
   "recordDeliveredCopyCommits": {
     "plural": "count",
-    "other": "{count} 个不在主分支上的提交，已保存"
+    "other": "{count} 个不在主分支上的提交"
   },
   "recordDeliveredCopyCommitsEdits": {
     "plural": "count",
-    "other": "{count} 个不在主分支上的提交和未提交的改动，已保存"
+    "other": "{count} 个不在主分支上的提交和未提交的改动"
   },
-  "recordDeliveredCopyEdits": "未提交的改动，已保存",
+  "recordDeliveredCopyEdits": "未提交的改动",
   "recordDeliveredCopyUnread": "无法读取它的工作副本",
   "recordDeliveredOwnPullMerged": "它自己的拉取请求 {change} 已合并",
   "recordDeliveredOwnPullOpen": "它自己的拉取请求 {change} 仍处于打开状态",

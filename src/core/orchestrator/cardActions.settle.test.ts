@@ -890,7 +890,7 @@ describe("CrewSupervisor", () => {
     expect(mergePullRequest).toHaveBeenCalledTimes(2);
   });
 
-  it("reports landing refusals and shell discard failures instead of dropping them", async () => {
+  it("reports landing refusals and a discard's failed cleanup instead of dropping them", async () => {
     const { supervisor, tasks, workspace, events } = setup(fakeCrewmate());
     seedTask(tasks, { id: "land", title: "Branch", status: "idle", worktreeDir: "/work" });
     vi.mocked(workspace.landTaskWork).mockRejectedValue(new Error("The main worktree is dirty."));
@@ -912,7 +912,17 @@ describe("CrewSupervisor", () => {
     });
     vi.mocked(workspace.removeTaskWorktree).mockRejectedValue(new Error("Cleanup failed."));
     await supervisor.settling.settle.requestDiscard("land");
-    expect(settleLines(tasks, "land")).toContain(`Could not discard: ${PLAIN_PROBLEM_FALLBACK}`);
+    // The discard answers once it is saved (#2671), so its failed cleanup has a line of its own.
+    await vi.waitFor(() =>
+      expect(tasks.timeline("land")).toContainEqual(
+        expect.objectContaining({
+          text: "its working copy could not be removed; the app tries again when it next starts",
+          feed: true,
+          data: expect.objectContaining({ removalFailed: "Cleanup failed." }),
+        }),
+      ),
+    );
+    await vi.waitFor(() => expect(supervisor.settling.closing.retiring("land")).toBe(false));
     // The row closed but its worktree is still there, so a second discard
     // retries the cleanup instead of claiming there is nothing left (WI-7).
     expect(tasks.get("land")).toMatchObject({ status: "dropped", workspaceState: "present" });

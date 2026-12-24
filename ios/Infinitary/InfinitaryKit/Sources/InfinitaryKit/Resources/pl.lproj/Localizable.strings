@@ -4838,6 +4838,7 @@
 "recordClosedWithdrawn" = "wycofane jako nieaktualne";
 "recordComparedComputers" = "Komputery porównane przy uruchomieniu";
 "recordContinue" = "Kontynuuj";
+"recordCopyNotRemoved" = "nie udało się usunąć jego kopii roboczej; aplikacja spróbuje ponownie przy następnym uruchomieniu";
 "recordCreated" = "Utworzono zadanie „%1$@”";
 "recordCrewmateOnModel" = "%1$@ na modelu %2$@";
 "recordCrewmateReplied" = "Odpowiedź członka załogi na karcie „%1$@”: %2$@";
@@ -4849,7 +4850,7 @@
 "recordDeliveredCommitNotOnMain" = "Commita %1$@ nie ma na gałęzi głównej";
 "recordDeliveredCommitOnMain" = "Commit %1$@ jest na gałęzi głównej";
 "recordDeliveredCopyClean" = "Jego kopia robocza nie ma zmian";
-"recordDeliveredCopyEdits" = "Zmiany bez commita, zapisane";
+"recordDeliveredCopyEdits" = "Zmiany bez commita";
 "recordDeliveredCopyUnread" = "Nie udało się odczytać jego kopii roboczej";
 "recordDeliveredOwnPullMerged" = "Jego własny pull request %1$@ jest scalony";
 "recordDeliveredOwnPullOpen" = "Jego własny pull request %1$@ jest nadal otwarty";

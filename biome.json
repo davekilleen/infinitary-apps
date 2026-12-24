@@ -522,6 +522,7 @@
         "!src/core/orchestrator/inPlaceWork.folders.test.ts",
         "!src/core/orchestrator/intake.git.test.ts",
         "!src/core/orchestrator/repositoryMoves.git.test.ts",
+        "!src/core/orchestrator/taskClose.answer.git.test.ts",
         "!src/core/projectFiles/githubRebaseApproval.git.test.ts",
         "!src/core/projectFiles/localLandApproval.git.test.ts",
         "!src/core/projectFiles/projectFileRules.git.test.ts",

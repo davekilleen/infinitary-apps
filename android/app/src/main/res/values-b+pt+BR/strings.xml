@@ -5821,6 +5821,7 @@
     </plurals>
     <string name="recordComparedComputers">Computadores comparados no início</string>
     <string name="recordContinue">Continuar</string>
+    <string name="recordCopyNotRemoved">não foi possível remover a cópia de trabalho; o app tenta de novo na próxima vez que iniciar</string>
     <string name="recordCreated">Tarefa criada: “%1$s”</string>
     <string name="recordCrewmateOnModel">%1$s com %2$s</string>
     <string name="recordCrewmateReplied">O tripulante respondeu em “%1$s”: %2$s</string>
@@ -5833,16 +5834,16 @@
     <string name="recordDeliveredCommitOnMain">O commit %1$s está no branch principal</string>
     <string name="recordDeliveredCopyClean">A cópia de trabalho dela não tem alterações</string>
     <plurals name="recordDeliveredCopyCommits">
-        <item quantity="one">%1$s commit fora do branch principal, salvo</item>
-        <item quantity="many">%1$s commits fora do branch principal, salvos</item>
-        <item quantity="other">%1$s commits fora do branch principal, salvos</item>
+        <item quantity="one">%1$s commit fora do branch principal</item>
+        <item quantity="many">%1$s commits fora do branch principal</item>
+        <item quantity="other">%1$s commits fora do branch principal</item>
     </plurals>
     <plurals name="recordDeliveredCopyCommitsEdits">
-        <item quantity="one">%1$s commit fora do branch principal e edições sem commit, salvos</item>
-        <item quantity="many">%1$s commits fora do branch principal e edições sem commit, salvos</item>
-        <item quantity="other">%1$s commits fora do branch principal e edições sem commit, salvos</item>
+        <item quantity="one">%1$s commit fora do branch principal e edições sem commit</item>
+        <item quantity="many">%1$s commits fora do branch principal e edições sem commit</item>
+        <item quantity="other">%1$s commits fora do branch principal e edições sem commit</item>
     </plurals>
-    <string name="recordDeliveredCopyEdits">Edições sem commit, salvas</string>
+    <string name="recordDeliveredCopyEdits">Edições sem commit</string>
     <string name="recordDeliveredCopyUnread">Não foi possível ler a cópia de trabalho dela</string>
     <string name="recordDeliveredOwnPullMerged">A solicitação de pull %1$s da própria tarefa foi mesclada</string>
     <string name="recordDeliveredOwnPullOpen">A solicitação de pull %1$s da própria tarefa continua aberta</string>

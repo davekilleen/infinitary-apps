@@ -165,6 +165,7 @@
   },
   "recordComparedComputers": "Computadoras comparadas al inicio",
   "recordContinue": "Continuar",
+  "recordCopyNotRemoved": "no se pudo eliminar su copia de trabajo; la app lo vuelve a intentar la próxima vez que se inicie",
   "recordCreated": "Tarea creada: «{title}»",
   "recordCrewmateOnModel": "{crewmate} con {model}",
   "recordCrewmateReplied": "El tripulante respondió en «{title}»: {words}",
@@ -178,17 +179,17 @@
   "recordDeliveredCopyClean": "Su copia de trabajo no contiene cambios",
   "recordDeliveredCopyCommits": {
     "plural": "count",
-    "one": "{count} confirmación que no está en la rama principal, guardada",
-    "many": "{count} de confirmaciones que no están en la rama principal, guardadas",
-    "other": "{count} confirmaciones que no están en la rama principal, guardadas"
+    "one": "{count} confirmación que no está en la rama principal",
+    "many": "{count} de confirmaciones que no están en la rama principal",
+    "other": "{count} confirmaciones que no están en la rama principal"
   },
   "recordDeliveredCopyCommitsEdits": {
     "plural": "count",
-    "one": "{count} confirmación que no está en la rama principal y cambios sin confirmar, guardados",
-    "many": "{count} de confirmaciones que no están en la rama principal y cambios sin confirmar, guardados",
-    "other": "{count} confirmaciones que no están en la rama principal y cambios sin confirmar, guardados"
+    "one": "{count} confirmación que no está en la rama principal y cambios sin confirmar",
+    "many": "{count} de confirmaciones que no están en la rama principal y cambios sin confirmar",
+    "other": "{count} confirmaciones que no están en la rama principal y cambios sin confirmar"
   },
-  "recordDeliveredCopyEdits": "Cambios sin confirmar, guardados",
+  "recordDeliveredCopyEdits": "Cambios sin confirmar",
   "recordDeliveredCopyUnread": "No se pudo leer su copia de trabajo",
   "recordDeliveredOwnPullMerged": "Su propia solicitud de incorporación de cambios {change} se fusionó",
   "recordDeliveredOwnPullOpen": "Su propia solicitud de incorporación de cambios {change} sigue abierta",

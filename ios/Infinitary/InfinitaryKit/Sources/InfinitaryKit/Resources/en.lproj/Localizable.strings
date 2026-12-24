@@ -4838,6 +4838,7 @@
 "recordClosedWithdrawn" = "withdrawn as obsolete";
 "recordComparedComputers" = "Compared computers at start";
 "recordContinue" = "Continue";
+"recordCopyNotRemoved" = "its working copy could not be removed; the app tries again when it next starts";
 "recordCreated" = "created \"%1$@\"";
 "recordCrewmateOnModel" = "%1$@ on %2$@";
 "recordCrewmateReplied" = "The crewmate replied under \"%1$@\": %2$@";
@@ -4849,7 +4850,7 @@
 "recordDeliveredCommitNotOnMain" = "Commit %1$@ is not on the main branch";
 "recordDeliveredCommitOnMain" = "Commit %1$@ is on the main branch";
 "recordDeliveredCopyClean" = "Its working copy holds no change";
-"recordDeliveredCopyEdits" = "uncommitted edits, saved";
+"recordDeliveredCopyEdits" = "uncommitted edits";
 "recordDeliveredCopyUnread" = "Its working copy could not be read";
 "recordDeliveredOwnPullMerged" = "Its own pull request %1$@ merged";
 "recordDeliveredOwnPullOpen" = "Its own pull request %1$@ is still open";

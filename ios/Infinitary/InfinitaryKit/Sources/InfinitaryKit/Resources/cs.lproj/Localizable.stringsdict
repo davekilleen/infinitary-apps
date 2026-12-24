@@ -3934,13 +3934,13 @@
       <key>NSStringFormatValueTypeKey</key>
       <string>ld</string>
       <key>one</key>
-      <string>%1$ld commit mimo hlavní větev, uložený</string>
+      <string>%1$ld commit mimo hlavní větev</string>
       <key>few</key>
-      <string>%1$ld commity mimo hlavní větev, uložené</string>
+      <string>%1$ld commity mimo hlavní větev</string>
       <key>many</key>
-      <string>%1$ld commitu mimo hlavní větev, uloženo</string>
+      <string>%1$ld commitu mimo hlavní větev</string>
       <key>other</key>
-      <string>%1$ld commitů mimo hlavní větev, uloženo</string>
+      <string>%1$ld commitů mimo hlavní větev</string>
     </dict>
   </dict>
   <key>recordDeliveredCopyCommitsEdits</key>
@@ -3954,13 +3954,13 @@
       <key>NSStringFormatValueTypeKey</key>
       <string>ld</string>
       <key>one</key>
-      <string>%1$ld commit mimo hlavní větev a necommitnuté úpravy, uloženo</string>
+      <string>%1$ld commit mimo hlavní větev a necommitnuté úpravy</string>
       <key>few</key>
-      <string>%1$ld commity mimo hlavní větev a necommitnuté úpravy, uloženo</string>
+      <string>%1$ld commity mimo hlavní větev a necommitnuté úpravy</string>
       <key>many</key>
-      <string>%1$ld commitu mimo hlavní větev a necommitnuté úpravy, uloženo</string>
+      <string>%1$ld commitu mimo hlavní větev a necommitnuté úpravy</string>
       <key>other</key>
-      <string>%1$ld commitů mimo hlavní větev a necommitnuté úpravy, uloženo</string>
+      <string>%1$ld commitů mimo hlavní větev a necommitnuté úpravy</string>
     </dict>
   </dict>
   <key>recordDeliveredPartsPlanned</key>
