@@ -305,7 +305,7 @@ A Pi failure is prose, with two typed exceptions.
 The first is xAI's `402` (credits spent), read from where Pi's error puts the status, `xai API error (402): ...` or `402: ...`, never from its words, and only for xAI (`isOutOfCreditsRefusal`, with the session's provider; another provider's 402 can be about one oversized request).
 The second is a Codex account's used-up allowance (`src/core/pi/codexLimit.ts`), typed as `no_headroom` with the service's own reset.
 `observeRequests` reads `usage_limit_reached` and its `resets_at` from the raw stream event, since Pi's error text leaves the reset out, and keeps them on the failed message as a diagnostic.
-A refusal over HTTP never reaches that hook, and Pi replaces its body with "You have hit your ChatGPT usage limit (<plan> plan). Try again in ~N min.", so the reset is read from that sentence, plus a minute because Pi rounds.
+A refusal over HTTP never reaches that hook, and Pi replaces its body with a sentence of its own that ends in "Try again in ~N min", so the reset is read from that sentence, plus a minute because Pi rounds.
 Pi writes the same sentence without a time for any other 429, which stays an ordinary failed turn, as `rate_limit_exceeded` does.
 A hold lasts at least a minute, so a reset already past never sends the work straight back, and a Codex event that names no reset is held against the account's own reading as xAI's 402 is.
 A summary refused before a prompt was sent ends its turn the same way (`fitsWindow` in `src/core/pi/session.ts`).

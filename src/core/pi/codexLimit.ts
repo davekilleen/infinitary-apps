@@ -2,7 +2,7 @@ import type { AssistantMessage } from "@earendil-works/pi-ai";
 import type { CutOff } from "@shared/authFailure";
 
 const CODEX_PROVIDER_ID = "openai-codex";
-const LIMIT_DIAGNOSTIC = "codex_usage_limit";
+const SPENT_DIAGNOSTIC = "codex_usage_limit";
 
 /**
  * The least a hold lasts. The service can still refuse at the reset it named,
@@ -16,7 +16,7 @@ const SHORTEST_HOLD_MS = 60_000;
  * of the reset. Pi writes it for every 429, and only a spent allowance names
  * a time, so the sentence without one is not a match.
  */
-const HTTP_LIMIT =
+const HTTP_REFUSAL =
   /^You have hit your ChatGPT usage limit(?: \([^)]*\))?\. Try again in ~(\d+) min\.$/;
 
 /** A spent allowance as the Codex service's own event said it, with its reset (epoch ms) when named. */
@@ -51,7 +51,7 @@ export function readCodexLimit(provider: string, event: unknown): CodexLimit | u
 export function rememberCodexLimit(message: AssistantMessage, limit: CodexLimit): void {
   message.diagnostics = [
     ...(message.diagnostics ?? []),
-    { type: LIMIT_DIAGNOSTIC, timestamp: Date.now(), details: { ...limit } },
+    { type: SPENT_DIAGNOSTIC, timestamp: Date.now(), details: { ...limit } },
   ];
 }
 
@@ -64,7 +64,7 @@ export function codexCutOff(
   if (provider !== CODEX_PROVIDER_ID) return undefined;
   const failed = message as Partial<AssistantMessage> | undefined;
   if (failed?.stopReason !== "error") return undefined;
-  const typed = failed.diagnostics?.find((entry) => entry.type === LIMIT_DIAGNOSTIC);
+  const typed = failed.diagnostics?.find((entry) => entry.type === SPENT_DIAGNOSTIC);
   if (typed) {
     const resetsAt = typed.details?.resetsAt;
     return {
@@ -74,7 +74,7 @@ export function codexCutOff(
         : {}),
     };
   }
-  const minutes = HTTP_LIMIT.exec(failed.errorMessage ?? "")?.[1];
+  const minutes = HTTP_REFUSAL.exec(failed.errorMessage ?? "")?.[1];
   if (minutes === undefined) return undefined;
   // Pi rounds to the nearest minute, so one more keeps the hold from ending early.
   return { class: "no_headroom", resetsAt: now + (Number(minutes) + 1) * 60_000 };
