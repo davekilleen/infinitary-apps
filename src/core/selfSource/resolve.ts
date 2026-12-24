@@ -207,10 +207,10 @@ export async function readSelfSourceAsync(
 /**
  * One read for the conversations opening at the same moment. Each
  * conversation's opening waits on a walk of every indexed file, and dozens
- * reopening together, as when their account's allowance runs out, each walked
- * on its own: all of them waited tens of seconds on a main process busy with
- * the same checks dozens of times over. A conversation that opens while a
- * walk is under way takes that walk's facts, as long as the source's stamp
+ * reopen together when their account's allowance runs out: walking each on
+ * its own, they all wait tens of seconds on a main process busy with the
+ * same checks dozens of times over. A conversation that opens while a walk
+ * is under way takes that walk's facts, as long as the source's stamp
  * (`selfSourceStamp`) is still the one the walk began under, so an update or
  * a move of the source during a walk starts another. Nothing outlives its
  * walk: a conversation opening after it ended walks again.
