@@ -31,6 +31,7 @@ import { gitFailure } from "../workspace/git";
 import { installSaid } from "../workspace/installText";
 import type { DependencyInstall } from "../workspace/workspaceService";
 import { AccountRefusals } from "./accountRefusals";
+import { carryOnBehindHold, carryOnRow } from "./carryOnRow";
 import { computerOfTask, openTasksOn, tellConnectionBack } from "./crewConnection";
 import type { CrewCore } from "./crewCore";
 import { servesDirections } from "./crewDirections";
@@ -1020,22 +1021,8 @@ export class CrewTurns {
       !overflowed &&
       !quiet &&
       inFlight.length === 0
-    ) {
-      const waiting = this.core.options.inbox
-        .allFor(task.id)
-        .find(
-          (row) =>
-            row.facts?.kind === "turn-resumed" &&
-            row.facts.stopped === "provider" &&
-            row.escalatedAt === null,
-        );
-      inFlight.push(
-        waiting?.id ??
-          this.core.options.inbox.enqueue(task.id, {
-            facts: { kind: "turn-resumed", stopped: "provider" },
-          }),
-      );
-    }
+    )
+      inFlight.push(carryOnRow(this.core, task.id));
     if (quiet && (paused || (!priorityTurn && (providerError || cut)))) {
       // Nothing waits on a look that failed or was cut: its row goes rather
       // than going again past the cache's hour, and the task rests as it was.
@@ -1210,17 +1197,8 @@ export class CrewTurns {
         accountId: task.accountId ?? null,
         deviceId: this.core.options.tasks.get(task.id)?.deviceId ?? null,
       });
-    // Only behind a hold: with no cut-off standing, nothing ends a wait for
-    // the sign-in, so the row would run at once and fail the same way.
-    if (
-      signInFailure &&
-      accountHeld &&
-      inFlight.length === 0 &&
-      !this.core.facts.waitsForTurn(task.id)
-    )
-      this.core.options.inbox.enqueue(task.id, {
-        facts: { kind: "turn-resumed", stopped: "provider" },
-      });
+    if (signInFailure && accountHeld && inFlight.length === 0)
+      carryOnBehindHold(this.core, task.id);
     if (report) task.lastCompleteText = report;
     // The record carries the report (task-system P0): crew_status reads the
     // outcome column after a restart, when no runtime remembers it.
