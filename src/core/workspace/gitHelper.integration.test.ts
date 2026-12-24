@@ -9,10 +9,9 @@ import { GitHelper, type GitRun, HELPER_RESTART_MS } from "./gitHelper";
 import { adoptGitHelper, runGitProcess } from "./gitProcess";
 
 /**
- * The app's gits started from one small process on Linux (SCR-1810's approved
- * plan, part git-start-helper: "one small long-lived helper process start each
- * git, keeping today's output limits, time limits, aborts and process group
- * stops"). The real entry runs under Node's `fork` and starts real git.
+ * On Linux one small long-lived process starts the app's gits, and each keeps
+ * the output limit, time limit, abort and process group stop it has when
+ * started directly. The real entry runs under Node's `fork` and starts real git.
  */
 
 let entry = "";
