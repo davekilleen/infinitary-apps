@@ -56,8 +56,10 @@ type Pending = {
  * output limits, time limits and group stops included, and lives as long as
  * the app. No git waits for it: until it says it is ready, and after it ended,
  * `run` answers undefined and the caller starts git itself. A helper that ends
- * with gits running takes their limits with it, so each is stopped and fails;
- * none is run a second time, since it may have written already.
+ * with gits running while the app runs takes their limits with it, so each is
+ * stopped and fails; none is run a second time, since it may have written
+ * already. The end a quit gives the helper is not told here
+ * (`HostCapabilities.gitHelperProcess`), so those gits run on.
  */
 export class GitHelper {
   private child: HostChildProcess | undefined;
