@@ -93,6 +93,10 @@ beforeAll(async () => {
   server = createServer((request, response) => {
     if (!standIn.handle(request, response)) response.writeHead(404).end();
   });
+  // An idle connection stays open until the test closes it. Node's own idle close counts the wall clock, so a busy
+  // computer that holds this worker past it resets the request the app has just sent, and the app reads a failed
+  // status request as sharing closed (docs/test-cohorts.md, "Budgets").
+  server.keepAliveTimeout = 0;
   await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
   address = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   keys = mkdtempSync(join(tmpdir(), "inf-share-sends-"));

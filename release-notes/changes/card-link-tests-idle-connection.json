@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "card-link-tests-idle-connection",
+      "reason": "Test-only repair: the card link tests' stand-in share service keeps an idle connection open until the test closes it, so a busy computer no longer fails them with a reset request; nothing in the app changes."
+    }
+  ]
+}
