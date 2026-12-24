@@ -956,6 +956,29 @@ describe("the idle ladder (idle crew recovery, docs/report-sort.md)", () => {
         await settle();
         expect(crewmate.promptCalls.slice(prompts)).toEqual(["use the other library"]);
       });
+
+      it("still leaves its carry-on message when only a priority notice waits", async () => {
+        const login = claudeLogin();
+        const harness = await stopped(login.extras, claudeCrewmate());
+        const { supervisor, crewmate, taskId, tasks } = harness;
+        const prompts = crewmate.promptCalls.length;
+        crewmate.emit({ type: "continuation_started" });
+        tasks.updateFields(taskId, { priority: 0 }, "firstmate");
+        expect(supervisor.notePriority(taskId, 2)).toBe(true);
+        crewmate.emit({
+          type: "continuation_ended",
+          error: "Failed to reach Claude.",
+          cutOff: { class: "signed_out" },
+        });
+        await settle();
+
+        login.clear();
+        supervisor.reconcileCutOffs();
+        await settle();
+        const told = crewmate.promptCalls.slice(prompts).join("\n");
+        expect(told).toContain("Your task's priority changed from");
+        expect(told).toContain(CARRY_ON);
+      });
     });
 
     it("the wake for an account that is back names no task with nothing to go on with", async () => {
@@ -972,6 +995,25 @@ describe("the idle ladder (idle crew recovery, docs/report-sort.md)", () => {
       expect(backWakes(ops)[0]).not.toContain(taskId);
       expect(sorts.filter((sort) => sort.rule === "provider-back")).toEqual([]);
       expect(crewmate.promptCalls).toHaveLength(prompts);
+    });
+
+    it("the wake for an account that is back names no task that only hears its new priority", async () => {
+      const login = claudeLogin();
+      const harness = await stopped(login.extras, claudeCrewmate());
+      const { supervisor, crewmate, taskId, tasks, ops } = harness;
+      const prompts = crewmate.promptCalls.length;
+      login.extras.noteCutOff(CLAUDE_ACCOUNT, { class: "signed_out" });
+      supervisor.reconcileCutOffs();
+      tasks.updateFields(taskId, { priority: 0 }, "firstmate");
+      expect(supervisor.notePriority(taskId, 2)).toBe(true);
+      login.clear();
+      supervisor.reconcileCutOffs();
+      await settle();
+      expect(backWakes(ops)).toHaveLength(1);
+      expect(backWakes(ops)[0]).not.toContain(taskId);
+      expect(crewmate.promptCalls.slice(prompts)).toEqual([
+        expect.stringContaining("Your task's priority changed from"),
+      ]);
     });
 
     it("a cut-off with nothing held behind it is still one failed turn, as before", async () => {

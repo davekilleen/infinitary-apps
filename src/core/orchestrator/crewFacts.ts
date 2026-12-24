@@ -418,10 +418,14 @@ export class CrewFacts {
     return this.served(taskId, fresh).length > 0;
   }
 
-  /** Whether the lane holds a row a turn will serve, however long it has waited. */
+  /**
+   * Whether the lane holds a row that sends the crewmate back to its work,
+   * however long it has waited. A priority notice gets a turn too, but one
+   * that asks for no work, so a task holding only that stays where it is.
+   */
   waitsForTurn(taskId: string): boolean {
     const rows = this.core.options.inbox.deliverable(taskId, INBOX_ATTEMPT_MAX);
-    return this.served(taskId, rows).length > 0;
+    return this.served(taskId, rows).some((row) => !leavesTaskAsItWas(row));
   }
 
   /**
