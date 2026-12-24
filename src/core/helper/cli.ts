@@ -108,6 +108,7 @@ export type CliContext = Pick<
   | "diskDiscovery"
   | "graphicsProcess"
   | "setAsideProcess"
+  | "gitHelperProcess"
 > &
   Partial<Pick<HostCapabilities, "keychain" | "processesGone" | "someoneUsing">> & {
     /** The guard outside a run (docs/run.md, "When the system pauses it"). */
@@ -828,6 +829,7 @@ async function runCommand(
               },
             }
           : {}),
+        ...(context.gitHelperProcess ? { gitHelperProcess: context.gitHelperProcess } : {}),
         signOutClaude,
         cleanUp: removing,
         ...(serviceManager

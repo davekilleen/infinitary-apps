@@ -825,6 +825,7 @@
         "!src/core/workspace/gitCleanup.integration.test.ts",
         "!src/core/workspace/gitFetchLocks.integration.test.ts",
         "!src/core/workspace/gitHooksOff.integration.test.ts",
+        "!src/core/workspace/gitHelper.integration.test.ts",
         "!src/core/workspace/projectTags.integration.test.ts",
         "!src/core/tasks/releaseFacts.integration.test.ts",
         "!src/core/workspace/projectTags.bounded.test.ts",

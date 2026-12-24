@@ -45,7 +45,7 @@ import { createPanelProcessSpawner } from "./panelProcess";
 import { createProgramProcessSpawner } from "./programProcess";
 import { createSecretRecoveryDialogs } from "./secretRecoveryDialogs";
 import { createSetAsideProcessSpawner } from "./setAsideProcess";
-import { createSqlProcessSpawner } from "./sqlProcess";
+import { createGitHelperSpawner, createSqlProcessSpawner } from "./sqlProcess";
 import { createTaskBrowserHost } from "./taskBrowser";
 import { createWindowsSecretClipboard } from "./windowsSecretClipboard";
 
@@ -110,6 +110,8 @@ export type ElectronHostOptions = {
   setAsideProcessPath?: string | undefined;
   /** The built `localDialProcess` entry: the process that holds a task browser's connections to this computer's own servers. */
   localDialProcessPath?: string | undefined;
+  /** The built `gitHelperProcess` entry: the small process that starts git on Linux. */
+  gitHelperProcessPath?: string | undefined;
   /** The Linux autostart entry's name: this run's data folder's name (`startAtLoginFor`). */
   autostartName?: string | undefined;
   /** The flavor of this run's folders (../workContext.ts `ownRunFlavor`), when the window knows it. */
@@ -227,6 +229,7 @@ export function createElectronHost(options: ElectronHostOptions = {}): HostCapab
     panelProcessPath,
     setAsideProcessPath,
     localDialProcessPath,
+    gitHelperProcessPath,
     openWindow,
   } = options;
   const startAtLogin = startAtLoginFor(options.autostartName ?? ownAutostartName());
@@ -425,6 +428,9 @@ export function createElectronHost(options: ElectronHostOptions = {}): HostCapab
       ? { programProcess: createProgramProcessSpawner(programProcessPath) }
       : {}),
     ...(panelProcessPath ? { panelProcess: createPanelProcessSpawner(panelProcessPath) } : {}),
+    ...(gitHelperProcessPath
+      ? { gitHelperProcess: createGitHelperSpawner(gitHelperProcessPath) }
+      : {}),
     ...(setAsideProcessPath
       ? { setAsideProcess: createSetAsideProcessSpawner(setAsideProcessPath) }
       : {}),
