@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "journeys-list-no-batch-runs",
+      "reason": "Let the journey chooser pass on a copy of the project where no batch has run, by reading GitHub's 404 for the batch workflow's run list as no batch; only how the project is checked changes."
+    }
+  ]
+}

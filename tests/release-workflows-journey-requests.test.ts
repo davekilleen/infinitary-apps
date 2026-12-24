@@ -720,7 +720,8 @@ describe("local packaging identity (electron-builder.dev.yml)", () => {
    * Linux timings to choosing, against GitHub's record of a passing batch that
    * ran every journey on hosted Ubuntu (hosted-batch-run.json), for the request
    * named in hosted-request.json. `jobLists` answers each attempt's job list:
-   * the recorded jobs, or the error GitHub's client throws.
+   * the recorded jobs, or the error GitHub's client throws. `refusedRuns` is
+   * the error it throws for the batch workflow's run list, where it refuses it.
    */
   const recordedHosted = () =>
     JSON.parse(read("tests/fixtures/journey-timing/hosted-batch-run.json")) as {
@@ -735,6 +736,7 @@ describe("local packaging identity (electron-builder.dev.yml)", () => {
   const chooseHosted = async (
     vars: Record<string, string>,
     jobLists?: Record<number, unknown[] | Error>,
+    refusedRuns?: Error,
   ) => {
     const journeys = loadYamlFile(".github/workflows/journeys.yml") as {
       jobs: Record<string, { steps: Step[] }>;
@@ -762,6 +764,7 @@ describe("local packaging identity (electron-builder.dev.yml)", () => {
         actions: {
           listWorkflowRuns: async (parameters: Record<string, unknown>) => {
             expect(parameters).toMatchObject({ workflow_id: "batch-pull-request.yml" });
+            if (refusedRuns) throw refusedRuns;
             return { data: { total_count: runs.length, workflow_runs: runs } };
           },
           listWorkflowRunArtifacts: async ({ run_id }: Record<string, unknown>) => {
@@ -904,5 +907,28 @@ describe("local packaging identity (electron-builder.dev.yml)", () => {
     expect(unlisted.placement.timingSource).toBe("conservative");
     expect(unlisted.placement.linux).toEqual(pc.linux);
     expect(placedFiles(unlisted.placement)).toEqual(hostedRequest().toSorted());
+  });
+
+  /**
+   * Run 51585501520, a branch push on a contributor's copy of the project, ran
+   * no journey: no batch had ever run there, so GitHub had no
+   * batch-pull-request.yml registered and answered its run list 404 Not Found.
+   * The request must run every journey it named, placed as on the PC. Any other
+   * refusal says nothing about batches and still fails the chooser.
+   */
+  it("places a hosted request as on the PC where GitHub knows no batch workflow, and fails on any other refusal", async () => {
+    const refusal = (status: number, message: string) =>
+      Object.assign(new Error(message), { name: "HttpError", status });
+    const unknown = await chooseHosted({}, undefined, refusal(404, "Not Found"));
+    const pc = (await chooseHosted({ LINUX_RUNNER: "shell-pc-linux" })).placement;
+    expect(unknown.downloads).toEqual([]);
+    expect(unknown.placement.timingSource).toBe("conservative");
+    expect(unknown.placement.linux).toEqual(pc.linux);
+    expect(placedFiles(unknown.placement)).toEqual(hostedRequest().toSorted());
+    for (const [status, message] of [
+      [403, "Resource not accessible by integration"],
+      [502, "Server Error"],
+    ] as const)
+      await expect(chooseHosted({}, undefined, refusal(status, message))).rejects.toThrow(message);
   });
 });

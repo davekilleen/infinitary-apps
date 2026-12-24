@@ -128,7 +128,9 @@ runs:
     # and the request ran no journey. A job list GitHub cannot serve
     # leaves the request on the PC's placement, as a missing archive does;
     # an unreadable run or artifact list still fails the step after the
-    # retries, as in the steps around it.
+    # retries, as in the steps around it. Only a 404 for the run list reads
+    # as no batch: GitHub answers it where batch-pull-request.yml is not
+    # registered, as on a copy of the project where no batch has run.
     - id: hosted-timing-run
       name: Find the newest passing batch's hosted Linux timings
       if: inputs.hosted-timings == 'true'
@@ -140,6 +142,9 @@ runs:
           const own = `${context.repo.owner}/${context.repo.repo}`;
           const {data} = await github.rest.actions.listWorkflowRuns({
             ...context.repo, workflow_id: 'batch-pull-request.yml', exclude_pull_requests: true, per_page: 100
+          }).catch(error => {
+            if (error.status !== 404) throw error;
+            return {data: {workflow_runs: []}};
           });
           for (const run of data.workflow_runs) {
             if (run.conclusion !== 'success' || run.head_repository?.full_name !== own) continue;
