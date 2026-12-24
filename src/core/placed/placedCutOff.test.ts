@@ -1015,6 +1015,31 @@ describe("a task on another Mac while that Mac holds its model for usage credits
     await expect.poll(() => at.claude.turns.length).toBe(2);
     expect(at.claude.turns[1]?.text).toContain("Also the header.");
   });
+
+  // Issue 991: that Mac's own reading shows the model has room days before the reset.
+  it("takes its kept steer as soon as that Mac reads more of the model's allowance than at the refusal", async () => {
+    const at = await world();
+    const { home } = at;
+    at.claude.play({ kind: "ok" });
+    await at.dispatch("t1", "website footer", "Fix the footer.");
+    await expect.poll(() => home.tasks.get("t1")?.activity).toBe("idle");
+    const model = home.tasks.get("t1")?.model?.split("/").pop() ?? "";
+    const holds = at.computerVault.modelHolds;
+    const resetsAt = at.clock.now() + 5 * 24 * 60 * MINUTE;
+    holds.hold(at.computerAccount, model, { resetsAt, creditsLeft: 0, modelLeft: 0 });
+    await expect
+      .poll(() => home.supervisor.facts.laneHold("t1"))
+      .toEqual({ kind: "account", model });
+    expect(await home.supervisor.steer.steerCrewmate("t1", "Also the header.", "captain")).toBe(
+      "recorded-held",
+    );
+    await at.ticks(20 * MINUTE, 5 * MINUTE);
+    expect(at.claude.turns).toHaveLength(1);
+
+    holds.noteModelRoom(at.computerAccount, () => 79);
+    await expect.poll(() => at.claude.turns.length).toBe(2);
+    expect(at.claude.turns[1]?.text).toContain("Also the header.");
+  });
 });
 
 describe("moving a crewmate off a spent subscription on another computer (INF-4980)", () => {

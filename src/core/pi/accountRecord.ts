@@ -128,7 +128,10 @@ export type AccountCutOff = {
 };
 
 /** What the sensor showed when a spent allowance was held (`noteCutOff`). */
-export type HoldSeen = { leftPercent?: number; creditsLeft?: number };
+export type HoldSeen = { leftPercent?: number; creditsLeft?: number; modelLeft?: number };
+
+/** A turn the provider served: the model that answered it, and when it began, epoch ms. */
+export type ServedTurn = { model?: string; startedAt: number };
 
 /**
  * How strict each cut-off's way back is: a refusal clears only on the

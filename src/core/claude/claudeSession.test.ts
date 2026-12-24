@@ -796,6 +796,27 @@ describe("the Claude crewmate's coding session", () => {
     session.dispose();
   });
 
+  // Issue 1552: a served turn ends its model's hold only when it began after the refusal,
+  // so the account hears the model and when the turn began, not when it ended.
+  it("tells the account which model served a turn, and when the turn began", async () => {
+    const clock = vi.spyOn(Date, "now").mockReturnValue(1_000);
+    const served: unknown[] = [];
+    const { factory } = scriptedQuery({
+      onInput: answering(() => {
+        clock.mockReturnValue(61_000);
+        return [result({ cost: 0.01, input: 10, output: 2 }, "yes")];
+      }),
+    });
+    const session = await createClaudeSession(
+      { ...baseSpec, model: "claude-fable-5-2", onServed: (_id, turn) => served.push(turn) },
+      factory,
+    );
+    await session.prompt("go");
+    clock.mockRestore();
+    expect(served).toEqual([{ model: "claude-fable-5-2", startedAt: 1_000 }]);
+    session.dispose();
+  });
+
   it("settles an interrupted turn quietly and stays steerable", async () => {
     let interrupted = false;
     const { factory } = scriptedQuery({

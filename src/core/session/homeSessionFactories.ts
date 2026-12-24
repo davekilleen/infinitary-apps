@@ -84,7 +84,7 @@ export function startHomeSessionFactories({
         clock,
         onRateLimit: recordClaudeRateLimit,
         onLimitRefused,
-        onServed: (accountId) => vault.noteAccepted(accountId),
+        onServed: (accountId, turn) => vault.noteAccepted(accountId, turn),
         onLoginMissing: (accountId) => {
           void checkMissingLogin(vault, accountId, noteCutOff).catch((error: unknown) =>
             console.warn(`[claude-session] a missing login was not checked: ${String(error)}`),

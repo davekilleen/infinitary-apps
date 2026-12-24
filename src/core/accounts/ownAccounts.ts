@@ -57,6 +57,7 @@ import {
 import type { QuotaRefresh } from "../quota/quotaService";
 import {
   lowestLeft,
+  modelLeftIn,
   readerHold,
   recordCutOff,
   roomOf,
@@ -316,6 +317,7 @@ export function ownAllowance(
     if (left !== undefined && vault.noteReading(accountId, left)) refusalEnded?.(accountId);
     const room = roomOf(windows);
     sensedRoom.set(accountId, room);
+    vault.modelHolds.noteModelRoom(accountId, (model) => modelLeftIn(room, model));
     return room;
   };
   /**

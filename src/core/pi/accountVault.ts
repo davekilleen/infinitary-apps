@@ -57,7 +57,13 @@ import {
   servesModels,
 } from "../accounts/credentialHealth";
 import type { AppPaths } from "../paths";
-import type { AccountCutOff, AccountRecord, HoldSeen, QuotaWait } from "./accountRecord";
+import type {
+  AccountCutOff,
+  AccountRecord,
+  HoldSeen,
+  QuotaWait,
+  ServedTurn,
+} from "./accountRecord";
 import { AccountVaultCustom } from "./accountVaultCustom";
 import type { AccountVaultOptions } from "./accountVaultOptions";
 import { COPILOT_PROVIDER_ID, copilotMeterAuth } from "./copilotMeter";
@@ -826,11 +832,13 @@ export class AccountVault {
    * The provider accepted this account's login again: a good allowance
    * reading, or a turn that succeeded on it. A sign-out was waiting on a
    * rewrite a still-live login never makes, so this is what lets work resume.
-   * A refusal is not a credential problem and stays. Answers whether a
-   * sign-out stood.
+   * A refusal is not a credential problem and stays. A `served` turn also
+   * proves its own model has room (`ModelHoldBook.noteServed`). Answers
+   * whether a sign-out stood.
    */
-  noteAccepted(accountId: string): boolean {
+  noteAccepted(accountId: string, served?: ServedTurn): boolean {
     this.acceptedMarks.set(accountId, this.acceptedMark(accountId) + 1);
+    if (served?.model) this.modelHolds.noteServed(accountId, served.model, served.startedAt);
     if (this.cutOff(accountId)?.class !== "signed_out") return false;
     this.clearCutOff(accountId);
     return true;

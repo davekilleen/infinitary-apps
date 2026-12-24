@@ -3,6 +3,7 @@ import type { CutOff } from "@shared/authFailure";
 import type { QuotaSnapshotView, QuotaWindowView } from "@shared/quota";
 import { boundsNothing, classifyProviderWindows } from "@shared/quotaSignals";
 import type { HoldSeen } from "../pi/accountVault";
+import { scopeAppliesToModel } from "./catalog";
 
 /**
  * What a provider's refusal of a spent allowance (xAI's 402, which names no
@@ -67,19 +68,40 @@ export function creditsLeft(windows: readonly QuotaWindowView[]): number {
 /**
  * What a credits-only model's refusal is judged against: the least percent
  * left among the account-wide windows (a model's own weekly bounds only that
- * model, so its 0% says nothing of the plan's room), and the credits left.
+ * model, so its 0% says nothing of the plan's room), the credits left, and
+ * the least left of each model's own windows, by scope (`model:fable`).
  * Only Claude names a refused model, so the windows are read as Claude's.
  */
-export type SensedRoom = { planLeft?: number; creditsLeft: number };
+export type SensedRoom = {
+  planLeft?: number;
+  creditsLeft: number;
+  modelsLeft?: Readonly<Record<string, number>>;
+};
 
 export function roomOf(windows: readonly QuotaWindowView[]): SensedRoom {
-  const lefts = classifyProviderWindows("claude", [...windows]).bounding.flatMap((window) =>
-    window.percentRemaining === undefined ? [] : [window.percentRemaining],
-  );
+  const read = (some: readonly QuotaWindowView[]) =>
+    some.flatMap((window) =>
+      window.percentRemaining === undefined ? [] : [window.percentRemaining],
+    );
+  const { bounding, scoped } = classifyProviderWindows("claude", [...windows]);
+  const lefts = read(bounding);
+  const models = [...scoped].flatMap(([scope, own]): [string, number][] => {
+    const left = read(own);
+    return left.length > 0 ? [[scope, Math.min(...left)]] : [];
+  });
   return {
     ...(lefts.length > 0 ? { planLeft: Math.min(...lefts) } : {}),
     creditsLeft: creditsLeft(windows),
+    ...(models.length > 0 ? { modelsLeft: Object.fromEntries(models) } : {}),
   };
+}
+
+/** The percent left of one model's own allowance; undefined when the reading has no window of it. */
+export function modelLeftIn(room: SensedRoom | undefined, model: string): number | undefined {
+  const lefts = Object.entries(room?.modelsLeft ?? {}).flatMap(([scope, left]) =>
+    scopeAppliesToModel(scope, model) ? [left] : [],
+  );
+  return lefts.length > 0 ? Math.min(...lefts) : undefined;
 }
 
 /**
@@ -123,7 +145,14 @@ export function spentAllowanceHold(
     // the plan is spent too, and the account is held as any spent allowance.
     const planLeft = sensedRoom?.planLeft;
     if (planLeft !== undefined && planLeft > 0 && cutOff.resetsAt !== undefined) {
-      return { cutOff, seen: { creditsLeft: sensedRoom?.creditsLeft ?? 0 } };
+      const modelLeft = modelLeftIn(sensedRoom, cutOff.model);
+      return {
+        cutOff,
+        seen: {
+          creditsLeft: sensedRoom?.creditsLeft ?? 0,
+          ...(modelLeft !== undefined ? { modelLeft } : {}),
+        },
+      };
     }
     const { model: _model, ...account } = cutOff;
     return spentAllowanceHold(account, spent, sensedLeft);
