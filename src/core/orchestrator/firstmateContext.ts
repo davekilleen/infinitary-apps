@@ -1223,17 +1223,21 @@ export class FirstmateContext {
     const rows: { at: number; row: Record<string, unknown> }[] = [];
     try {
       const threads = ending.openThreads();
-      for (const ask of asksInTurn(this.options.tasks, threads)) {
-        const thread = ending.thread(ask.id);
+      // Only the newest rows are listed, so only theirs read their work.
+      const inTurn = asksInTurn(this.options.tasks, threads).sort((a, b) => b.at - a.at);
+      for (const thread of ending.threadsTogether(inTurn.slice(0, OPEN_ASKS_LISTED))) {
         rows.push({
-          at: ask.at,
+          at: thread.ask.at,
           row: {
-            ask_id: ask.id,
-            sent: new Date(ask.at).toISOString(),
+            ask_id: thread.ask.id,
+            sent: new Date(thread.ask.at).toISOString(),
             state: IN_TURN,
-            ...(thread ? this.runningWork(thread) : {}),
+            ...this.runningWork(thread),
           },
         });
+      }
+      for (const ask of inTurn.slice(OPEN_ASKS_LISTED)) {
+        rows.push({ at: ask.at, row: { ask_id: ask.id } });
       }
       for (const thread of threads) {
         const state = ending.state(thread);

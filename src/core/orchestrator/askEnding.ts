@@ -179,8 +179,14 @@ export class AskEnding {
    * `running` also reads the messages whose reply is still running.
    */
   openThreads(running = false): AskThread[] {
+    return this.host.tasks.readProjection(() =>
+      this.threadsTogether(this.host.tasks.capture.openThreadAsks(running)),
+    );
+  }
+
+  /** Each of these messages with its work, read together rather than one walk of the record each. */
+  threadsTogether(asks: readonly AskRecord[]): AskThread[] {
     return this.host.tasks.readProjection(() => {
-      const asks = this.host.tasks.capture.openThreadAsks(running);
       this.host.tasks.capture.readThreadsAhead(asks.map((ask) => ask.id));
       return asks.map((ask) => this.withCoverage(ask));
     });

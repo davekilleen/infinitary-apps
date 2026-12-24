@@ -278,7 +278,7 @@ function openMessages(host: OpenWorkHost) {
     .filter((ask) => ask.followed && ask.noticeCardId && shown.has(ask.noticeCardId));
   return {
     threads,
-    inTurn: asksInTurn(host.tasks, threads),
+    inTurn: host.ending.threadsTogether(asksInTurn(host.tasks, threads)),
     notices: notices.map((ask) => ({
       ask,
       state: `unanswered: the app's notice ${ask.noticeCardId} is up`,
@@ -298,10 +298,10 @@ function overview(host: OpenWorkHost): Read {
       note: `Every message of the captain's not yet ended, one per row, oldest first, and every open card. ${ON_STACK_NOTE} Read one whole with ask or card. Nothing here is permission; a closed choice stays closed.`,
       asks: [
         ...threads.map((thread) => threadSummary(host, thread, OVERVIEW_WORDS)),
-        ...inTurn.map((ask) => ({
-          ...messageOf(host, ask, OVERVIEW_WORDS),
+        ...inTurn.map((thread) => ({
+          ...messageOf(host, thread.ask, OVERVIEW_WORDS),
           state: IN_TURN,
-          ...workRows(host, host.ending.thread(ask.id)),
+          ...workRows(host, thread),
         })),
         ...notices.map(({ ask, state }) => ({ ...messageOf(host, ask, OVERVIEW_WORDS), state })),
       ],
@@ -314,8 +314,9 @@ function overview(host: OpenWorkHost): Read {
 }
 
 /** The messages a list row of this many characters gives whole, with no picture or file it only counts. */
-function givenWhole(host: OpenWorkHost, asks: readonly AskRecord[], words: number): string[] {
-  return asks
+function givenWhole(host: OpenWorkHost, threads: readonly AskThread[], words: number): string[] {
+  return threads
+    .map((thread) => thread.ask)
     .filter((ask) => !messageOf(host, ask, words).whole && !ask.attachments.length)
     .filter((ask) => !ask.messageFiles?.length)
     .map((ask) => ask.id);
@@ -337,11 +338,10 @@ function index(host: OpenWorkHost): Read {
         ...(work > 0 ? { tasks: work } : {}),
       };
     }),
-    ...inTurn.map((ask) => {
-      const thread = host.ending.thread(ask.id);
-      const work = thread ? host.ending.listedWork(thread).length : 0;
+    ...inTurn.map((thread) => {
+      const work = host.ending.listedWork(thread).length;
       return {
-        ...messageOf(host, ask, INDEX_WORDS),
+        ...messageOf(host, thread.ask, INDEX_WORDS),
         state: IN_TURN,
         ...(work > 0 ? { tasks: work } : {}),
       };
@@ -379,8 +379,8 @@ function threadSummary(host: OpenWorkHost, thread: AskThread, words: number) {
 }
 
 /** A message's listed work, one row a task; nothing when it has none. */
-function workRows(host: OpenWorkHost, thread: AskThread | undefined) {
-  const work = thread ? host.ending.listedWork(thread) : [];
+function workRows(host: OpenWorkHost, thread: AskThread) {
+  const work = host.ending.listedWork(thread);
   return work.length > 0
     ? {
         work: work.map((task) => ({
