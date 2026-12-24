@@ -43,6 +43,7 @@ export class ClaudeOneShotSession extends ClaudeQueryCore<SessionEvent> implemen
   private input: MessageQueue | undefined;
   private flags: HandedSettings | undefined;
   private asked = false;
+  private askedAt = 0;
   /** A result arrived: the client exits on its own once its input ends. */
   private answered = false;
   private readonly request: RequestReading = {};
@@ -90,6 +91,7 @@ export class ClaudeOneShotSession extends ClaudeQueryCore<SessionEvent> implemen
   prompt(text: string): Promise<void> {
     if (this.disposed || this.asked) return Promise.reject(new Error(ONE_QUESTION_TEXT));
     this.asked = true;
+    this.askedAt = this.deps.clock?.now() ?? Date.now();
     const settled = new Promise<void>((resolve, reject) => {
       this.turn = { resolve, reject };
     });
@@ -250,7 +252,10 @@ export class ClaudeOneShotSession extends ClaudeQueryCore<SessionEvent> implemen
   }
 
   protected resultClean(result: ClaudeNormalizeResult): void {
-    this.deps.onServed?.(this.accountId);
+    this.deps.onServed?.(this.accountId, {
+      model: this.modelRef()?.id,
+      startedAt: this.askedAt,
+    });
     this.answer(result, result.finalText?.trim() || undefined);
   }
 

@@ -1,0 +1,110 @@
+import { describe, expect, it } from "vitest";
+import { type ModelHold, ModelHoldBook } from "./modelHolds";
+
+// Reported in issues 991 and 1552: a hold on one model outlived the allowance
+// it was for, because only usage credits or its original reset ended it. It
+// ends once that model's own allowance shows more room than at the refusal,
+// or a later turn on it is served; a reading or a turn that only trails the
+// refusal never ends it.
+const ACCOUNT = "acct_claude";
+const FABLE = "claude-fable-5-2";
+const OPUS = "claude-opus-5-6";
+const MINUTE = 60_000;
+const REFUSED = Date.parse("2026-12-20T14:06:00Z");
+const RESET = Date.parse("2026-12-27T10:00:00Z");
+
+function book() {
+  const row: { modelHolds?: Record<string, ModelHold> } = {};
+  const clock = { now: REFUSED };
+  const holds = new ModelHoldBook({
+    row: (accountId) => (accountId === ACCOUNT ? row : undefined),
+    save: () => {},
+    changed: () => {},
+    now: () => clock.now,
+  });
+  return {
+    refuse: (modelLeft?: number) =>
+      holds.hold(ACCOUNT, FABLE, {
+        resetsAt: RESET,
+        creditsLeft: 0,
+        ...(modelLeft !== undefined ? { modelLeft } : {}),
+      }),
+    /** A reading of one model's own weekly, `minutes` after the first refusal. */
+    read: (minutes: number, percent: number, of = FABLE) => {
+      clock.now = REFUSED + minutes * MINUTE;
+      holds.noteModelRoom(ACCOUNT, (model) => (model === of ? percent : undefined));
+    },
+    serve: (startedAfterMinutes: number, model = FABLE) =>
+      holds.noteServed(ACCOUNT, model, REFUSED + startedAfterMinutes * MINUTE),
+    at: (minutes: number) => {
+      clock.now = REFUSED + minutes * MINUTE;
+    },
+    held: () => holds.held(ACCOUNT, FABLE) !== undefined,
+  };
+}
+
+describe("a hold on one model, by that model's own readings", () => {
+  it("outlasts readings that catch up with the refusal, and ends on the first one above them", () => {
+    const at = book();
+    at.refuse(5);
+    for (const [minutes, percent] of [
+      [1, 5],
+      [6, 3],
+      [11, 0],
+      [600, 0],
+    ] as const) {
+      at.read(minutes, percent);
+      expect(at.held()).toBe(true);
+    }
+    at.read(605, 1);
+    expect(at.held()).toBe(false);
+  });
+
+  it("ignores another model's room", () => {
+    const at = book();
+    at.refuse(0);
+    at.read(600, 90, OPUS);
+    expect(at.held()).toBe(true);
+  });
+
+  // A hold an older build saved kept no reading of the model.
+  it("ends on any room when it kept no reading, once the refusal is well past", () => {
+    const at = book();
+    at.refuse();
+    at.read(600, 93);
+    expect(at.held()).toBe(false);
+  });
+
+  it("takes a reading moments after the refusal as what it is held at when it kept none", () => {
+    const at = book();
+    at.refuse();
+    at.read(1, 4);
+    at.read(600, 4);
+    expect(at.held()).toBe(true);
+    at.read(605, 79);
+    expect(at.held()).toBe(false);
+  });
+});
+
+describe("a hold on one model, by a turn served on it", () => {
+  it("ends on a turn begun after the refusal, not on one already running then or on another model", () => {
+    const at = book();
+    at.refuse(0);
+    at.serve(-1);
+    at.serve(5, OPUS);
+    expect(at.held()).toBe(true);
+    at.serve(5);
+    expect(at.held()).toBe(false);
+  });
+
+  it("counts from the latest refusal", () => {
+    const at = book();
+    at.refuse(0);
+    at.at(10);
+    at.refuse(0);
+    at.serve(5);
+    expect(at.held()).toBe(true);
+    at.serve(11);
+    expect(at.held()).toBe(false);
+  });
+});

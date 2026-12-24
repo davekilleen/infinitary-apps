@@ -59,6 +59,7 @@ import type { QuotaRefresh } from "../quota/quotaService";
 import {
   latestSpentWindow,
   lowestLeft,
+  modelLeftIn,
   readerHold,
   recordCutOff,
   roomOf,
@@ -344,6 +345,7 @@ export function ownAllowance(
     }
     const room = roomOf(windows);
     sensedRoom.set(accountId, room);
+    vault.modelHolds.noteModelRoom(accountId, (model) => modelLeftIn(room, model));
     return room;
   };
   /**
