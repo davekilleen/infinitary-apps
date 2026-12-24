@@ -1,9 +1,44 @@
 import { withoutSignIns } from "@shared/forge";
 import { saidPart } from "@shared/i18n/said";
 import { SaidError } from "@shared/i18n/saidError";
+import type { HostChildSpawner } from "../host";
 import { processRoots } from "../placed/processRoots";
 import { hostPlatform } from "../platform";
 import { type ProgramEnd, startProgram, startProgramInline } from "../programThread";
+import { abortError, commandLine, GitHelper, type GitRun } from "./gitHelper";
+
+let helper: GitHelper | undefined;
+
+/**
+ * Takes the process that starts this app's gits (`GitHelper`), on Linux alone.
+ * Each composition that stays up names it before anything runs git; with none,
+ * as in a test, every git is started directly. A second composition in the
+ * same process keeps the helper the first took, since ending it would stop the
+ * gits it runs. The answer lets it go again.
+ */
+export function adoptGitHelper(spawner: HostChildSpawner | undefined): () => void {
+  if (!helper && spawner && hostPlatform() === "linux") helper = new GitHelper(spawner);
+  const adopted = helper;
+  return () => {
+    adopted?.dispose();
+    if (helper === adopted) helper = undefined;
+  };
+}
+
+/** Runs one git (`runGitDirectly`), through the git helper while one is ready. */
+export function runGitProcess(
+  file: string,
+  args: readonly string[],
+  options: GitRun & { signal?: AbortSignal; onStart?: (pid: number) => void },
+): Promise<string> {
+  // Copying a project records its git synchronously so a destination crash
+  // cannot leave an unrecorded git writing into the folder an undo removes.
+  if (options.onStart) return runGitDirectly(file, args, options);
+  const { signal, ...run } = options;
+  // An aborted run starts nothing, wherever it would have run.
+  const helped = signal?.aborted ? undefined : helper?.run(file, args, run, signal);
+  return helped ?? runGitDirectly(file, args, options);
+}
 
 /** A git that had not answered within the `limitMs` its caller gave it, and was stopped. */
 export class GitTookTooLong extends SaidError {
@@ -44,32 +79,27 @@ export class GitTookTooLong extends SaidError {
  * Such a git starts on the calling thread, since a number sent from another
  * thread would come after the app had gone on.
  */
-export async function runGitProcess(
+export async function runGitDirectly(
   file: string,
   args: readonly string[],
-  options: {
-    env: NodeJS.ProcessEnv;
-    maxBuffer: number;
-    timeoutMs?: number;
-    limitMs?: number;
-    input?: string;
+  options: GitRun & {
     signal?: AbortSignal;
-    ownGroup?: boolean;
-    onStart?: (pid: number) => void;
+    onStart?: (pid: number, ownGroup: boolean) => void;
   },
 ): Promise<string> {
   const { env, maxBuffer, timeoutMs, limitMs, input, signal, onStart } = options;
-  const cmd = [file, ...args].join(" ");
+  const cmd = commandLine(file, args);
   if (signal?.aborted)
     throw Object.assign(abortError(signal), { cmd: withoutSignIns(cmd), stdout: "", stderr: "" });
+  const ownGroup =
+    (options.ownGroup || Boolean(timeoutMs) || Boolean(limitMs) || signal !== undefined) &&
+    hostPlatform() !== "win32";
   const program = {
     file,
     args,
     env,
     maxBuffer,
-    ownGroup:
-      (options.ownGroup || Boolean(timeoutMs) || Boolean(limitMs) || signal !== undefined) &&
-      hostPlatform() !== "win32",
+    ownGroup,
     ...(input === undefined ? {} : { input }),
     ...(limitMs ? { limitMs } : {}),
   };
@@ -89,7 +119,7 @@ export async function runGitProcess(
   const onAbort = () => stop(signal && abortError(signal));
   signal?.addEventListener("abort", onAbort, { once: true });
   try {
-    if (here?.pid !== undefined) onStart?.(here.pid);
+    if (here?.pid !== undefined) onStart?.(here.pid, ownGroup);
   } catch (caught) {
     stop(caught instanceof Error ? caught : new Error(String(caught)));
   }
@@ -125,11 +155,4 @@ function gitError(ran: string, end: ProgramEnd, why: Error | undefined): Error |
     signal,
   });
   return Object.assign(error, { cmd, stdout, stderr });
-}
-
-function abortError(signal: AbortSignal): Error {
-  return Object.assign(new Error("The operation was aborted", { cause: signal.reason }), {
-    name: "AbortError",
-    code: "ABORT_ERR",
-  });
 }

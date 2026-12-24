@@ -125,6 +125,8 @@ export type StartHelperOptions = {
    * absent, nothing guards it.
    */
   silenceGuard?: SilenceGuardHost & { startsAgain: boolean };
+  /** Starts the small process that starts git on Linux (`GitHelper`). */
+  gitHelperProcess?: HostChildSpawner;
   diskDiscovery?: DiskDiscovery | undefined;
   /** Starts the program that reads a Mac's graphics chip (`HostCapabilities.graphicsProcess`). */
   graphicsProcess?: HostChildSpawner;

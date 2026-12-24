@@ -138,6 +138,7 @@ import { leftBehindHere } from "../tasks/leftoverPrograms";
 import { runInTerminal } from "../terminalStep/opener";
 import { keepWorkBelowUi } from "../workPriority";
 import { deleteTree } from "../workspace/deleteTree";
+import { adoptGitHelper } from "../workspace/gitProcess";
 import { readAutomaticStartup, retireStrays, separateMac } from "./background";
 import { type CleanUpResult, LEFT_CLAUDE_ACCOUNTS, signOutLeftClaude } from "./cleanUp";
 import type { Conversations } from "./conversations";
@@ -232,6 +233,7 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
   const followWhereHomeIs = () => keepWorkBelowUi(!separateMac(dataDir, options.interfaces));
   followWhereHomeIs();
   const log = options.log ?? workLog(dataDir);
+  adoptGitHelper(options.gitHelperProcess);
   const step = startSteps(log);
   step("run-note");
   // Under the lock, so the note has this one writer: whether the last run

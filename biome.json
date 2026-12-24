@@ -926,6 +926,7 @@
         "!src/core/placed/copyInUse.link.integration.test.ts",
         "!src/core/workspace/gitFetchLocks.integration.test.ts",
         "!src/core/workspace/gitHooksOff.integration.test.ts",
+        "!src/core/workspace/gitHelper.integration.test.ts",
         "!src/core/workspace/gitLfsHooksOff.integration.test.ts",
         "!src/core/workspace/projectTags.integration.test.ts",
         "!src/core/tasks/releaseFacts.integration.test.ts",

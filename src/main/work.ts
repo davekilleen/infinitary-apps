@@ -35,6 +35,7 @@ import { nativeStandbyLock } from "./host/nativeSecrets";
 import { sessionScreen } from "./host/sessionScreen";
 import { createSetAsideProcessSpawner } from "./host/setAsideProcess";
 import { createSilenceGuardSpawner } from "./host/silenceGuardProcess";
+import { createGitHelperSpawner } from "./host/sqlProcess";
 import { createTaskBrowserHost } from "./host/taskBrowser";
 import { startOwnDisplay, xvfbFailedWords } from "./ownDisplay";
 import { choosePresenceReading } from "./presence";
@@ -398,6 +399,7 @@ export function runWorkMode(args: readonly string[], mainDir: string): void {
       : {}),
     setAsideProcess: createSetAsideProcessSpawner(join(mainDir, "setAsideProcess.js")),
     ...(guardHost ? { silenceGuard: { ...guardHost, ready: app.whenReady() } } : {}),
+    gitHelperProcess: createGitHelperSpawner(join(mainDir, "gitHelperProcess.js")),
     env: process.env,
     stdin: hostPlatform() === "win32" ? windowsStdin() : process.stdin,
     stdout: process.stdout,
