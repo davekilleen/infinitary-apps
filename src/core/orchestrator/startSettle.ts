@@ -10,6 +10,7 @@ import type { TaskRecord } from "../storage/taskRecords";
 import { liveGate } from "../tasks/taskHolds";
 import { ForgeAuthRequiredError } from "../workspace/forgeAuth";
 import type { CrewCore } from "./crewCore";
+import type { LimitTries } from "./limitStarts";
 import { lostStepWords, type StartStep } from "./lostStarts";
 import { namedModelOf, namedModelWords } from "./namedModel";
 import { startRoomOf } from "./spentStarts";
@@ -95,7 +96,10 @@ export class StartSettle {
 
   constructor(
     private readonly core: CrewCore,
-    private readonly lostAt: ReadonlyMap<string, { step?: StartStep; device?: string }>,
+    private readonly lostAt: ReadonlyMap<
+      string,
+      { step?: StartStep; device?: string; limits?: LimitTries }
+    >,
   ) {}
 
   /**
@@ -178,10 +182,15 @@ export class StartSettle {
     if (caught instanceof StartFailure || this.core.tasks.has(taskId)) return;
     const record = this.core.options.tasks.get(taskId);
     if (!record) return;
-    const claimed = record.status === "active" && !record.worktreeDir && !record.sessionFile;
+    const claimed = record.status === "active" && this.beganNothing(record);
     const unclaimed = asked && record.status === "open" && !record.startNotice;
     if (claimed || unclaimed)
       this.settleFailedStart(taskId, caught, record.deviceId ?? LOCAL_MACHINE_ID, swept);
+  }
+
+  /** Whether the task's record holds no working copy and no conversation. */
+  beganNothing(record: TaskRecord): boolean {
+    return !record.worktreeDir && !record.sessionFile;
   }
 
   /** Someone asked for this start, so it is an attempt of its own. */
@@ -308,6 +317,11 @@ export class StartSettle {
         shown: true,
       };
     }
+    if (now?.status === "open" && now.startPolicy === "when-ready" && lost?.limits)
+      return {
+        text: `${handle} ${m.taskRecordStartLimitReturned()}`,
+        shown: true,
+      };
     if (
       now?.status !== "active" &&
       now?.deviceId &&

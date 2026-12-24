@@ -86,6 +86,7 @@ import { APP_TOOL_REQUESTS } from "../session/toolCrossing";
 import { bindTools, OutcomeUnknownError } from "../session/tools";
 import { changeRecoveryCheck, sameNames } from "../session/workRecovery";
 import { HANDOVER_IN_DIR_NAME } from "../tasks/handoverFiles";
+import { passedTimeLimit } from "../timeLimit";
 import { withCommitName } from "../workspace/commitName";
 import { conversationHostedTools } from "./besideHosted";
 import { homeActionGate, homeCrewHooks } from "./homeActionGate";
@@ -565,7 +566,10 @@ export class SessionHost {
           if (open.spec.notOpened && caught instanceof NothingOpened)
             return caught.cause instanceof UseOnLeftOut
               ? { notOpened: caught.message, leftOut: true }
-              : { notOpened: caught.message };
+              : {
+                  notOpened: caught.message,
+                  ...(passedTimeLimit(caught) ? { timeLimit: true as const } : {}),
+                };
           throw caught instanceof NothingOpened ? caught.cause : caught;
         }
       }

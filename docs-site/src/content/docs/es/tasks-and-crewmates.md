@@ -3,7 +3,7 @@ source:
   start:
     "806201a37b5f0720"
   "#where-a-task-stands":
-    "defd451ae580806b"
+    "e83b8d0126be8b60"
   "#the-mark-beside-each-task":
     "ebf508fa38b04a21"
   "#the-task-board":
@@ -61,6 +61,7 @@ Una fila puede agregar una palabra después de su título, como «bloqueada», �
 Una tarea que no pudo iniciarse ofrece **Volver a intentar**.
 Su fila dice por qué.
 Si el ordenador donde se ejecuta no tenía una suscripción con margen, se inicia de nuevo por sí sola cuando una allí tenga margen.
+Un inicio que tarda demasiado se vuelve a intentar por sí solo, hasta tres veces, antes de que su fila diga «no pudo iniciarse».
 Una tarea que pediste dejar esperando detrás de otra vuelve a tu primer oficial, que te pregunta por ella, cuando esa otra se cierra.
 
 Haz clic en una fila para abrir la tarea.

@@ -8066,6 +8066,7 @@
 "taskRecordRenewedTools" = "Ela passou para uma nova conversa porque as ferramentas com que a anterior começou mudaram. A anterior foi mantida.";
 "taskRecordRenewedUpdate" = "Ela passou para uma nova conversa porque o app foi atualizado. A anterior foi mantida.";
 "taskRecordStartAgainRoom" = "Iniciando de novo sozinha: uma assinatura onde ela roda tem folga agora";
+"taskRecordStartLimitReturned" = "voltou para a fila - passou de um limite de tempo antes de o tripulante começar; ela tenta de novo sozinha";
 "taskStartWaitsTag" = "Ainda não é possível iniciar %1$@: ela começa quando uma das tags do projeto contém todo o trabalho mesclado que ela aguarda.";
 "taskStartWithFirstmate" = "%1$@ já está com seu imediato: ele faz o trabalho com as próprias ferramentas, então nenhum tripulante a inicia.";
 "taskStatusComputerCatchingUp" = "Recuperando o atraso desde %2$@: %1$@";

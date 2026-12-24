@@ -56,6 +56,7 @@ import { type LocalDoorRun, localDoorRunOf } from "../connection/localDoor";
 import { packInvokeFrames, STAGED_CHANNELS } from "../connection/stagedText";
 import { thisDeviceSystem } from "../platform";
 import { localYesRefusalOf } from "../policy/localYes";
+import { passedTimeLimit } from "../timeLimit";
 import { dialHome } from "./dial";
 import { FIRST_HOME_NUMBER, type HeardTakeOver } from "./homeNumber";
 import { keptRoutes } from "./reachAnother";
@@ -1239,7 +1240,7 @@ export class HomeLink {
   ): Promise<void> {
     let outcome:
       | { ok: true; value: unknown }
-      | { ok: false; error: string; refusal?: LocalYesRefusalShape };
+      | { ok: false; error: string; refusal?: LocalYesRefusalShape; timeLimit?: true };
     try {
       if (!this.options.onInvoke)
         throw new Error(`${frame.channel} is not a request this device answers.`);
@@ -1251,6 +1252,7 @@ export class HomeLink {
         ok: false,
         error: error instanceof Error ? error.message : String(error),
         ...(refusal ? { refusal: refusal.refusal } : {}),
+        ...(passedTimeLimit(error) ? { timeLimit: true as const } : {}),
       };
     }
     // An answer for a connection that went is dropped: the home asks again.

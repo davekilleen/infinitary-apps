@@ -8066,6 +8066,7 @@
 "taskRecordRenewedTools" = "它已转到新的对话，因为之前的对话开始时所用的工具有了变化。之前的对话已保留。";
 "taskRecordRenewedUpdate" = "它已转到新的对话，因为应用已更新。之前的对话已保留。";
 "taskRecordStartAgainRoom" = "自动重新开始：运行处的订阅现在有余量了";
+"taskRecordStartLimitReturned" = "已回到队列 - 船员开始之前超过了时间限制；它会自己重试";
 "taskStartWaitsTag" = "暂时无法开始 %1$@：当其项目的某个标签包含它所等待的全部已合并工作时，它才会开始。";
 "taskStartWithFirstmate" = "%1$@ 已交给你的大副：它用自己的工具完成这项工作，所以不会有船员开始它。";
 "taskStatusComputerCatchingUp" = "自 %2$@ 起正在补上错过的更改：%1$@";

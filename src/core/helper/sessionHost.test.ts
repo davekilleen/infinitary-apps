@@ -660,6 +660,40 @@ describe("a conversation held on a computer that runs work", () => {
     ).rejects.toThrow("The renewal could not be read.");
   });
 
+  // A start a limit stopped here is tried again by the home, so each answer that
+  // ends a start says when one did (docs/task-graph.md, "A start that passed a time limit").
+  it("answers that a time limit stopped an open or a working copy here", async () => {
+    const passed = new DOMException("The operation timed out.", "TimeoutError");
+    const at = await placed();
+    const opening = at.host() as unknown as {
+      options: { factories: { pi: { open: () => Promise<unknown> } } };
+    };
+    vi.spyOn(opening.options.factories.pi, "open").mockRejectedValue(passed);
+    expect(
+      await at.order("inf:session:open", [
+        { orderId: `open:${TASK}:1`, task: TASK, spec: { ...at.spec, notOpened: true } },
+      ]),
+    ).toEqual({ notOpened: "The operation timed out.", timeLimit: true });
+    const copying = await placed({ copies: true });
+    const { copies } = (
+      copying.host() as unknown as {
+        copyHost: { copies: { prepare?: () => Promise<unknown> } };
+      }
+    ).copyHost;
+    // Stands in for the clone a limit stopped, the only copying this order asks for.
+    copies.prepare = () => Promise.reject(passed);
+    const project = { origin: "https://github.com/examples/meter.git" };
+    expect(
+      await copying.order("inf:working-copy:prepare", [
+        { orderId: "prepare:1", task: TASK, project },
+      ]),
+    ).toEqual({
+      refused: "preparation-failed",
+      message: "The operation timed out.",
+      timeLimit: true,
+    });
+  });
+
   // INF-5438 finding 1: an open asked only to reattach never creates or
   // replaces a conversation there; it answers that a new one is needed, so
   // the home routes first (`reattach-only-open.md`).

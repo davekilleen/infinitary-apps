@@ -9539,6 +9539,7 @@
     <string name="taskRecordRenewedTools">Pasó a una conversación nueva porque cambiaron las herramientas con las que empezó la anterior. La anterior se conserva.</string>
     <string name="taskRecordRenewedUpdate">Pasó a una conversación nueva porque la app se actualizó. La anterior se conserva.</string>
     <string name="taskRecordStartAgainRoom">Se inicia de nuevo por sí sola: una suscripción donde se ejecuta ya tiene margen</string>
+    <string name="taskRecordStartLimitReturned">volvió a la cola: superó un límite de tiempo antes de que empezara su tripulante; vuelve a intentarlo por sí sola</string>
     <string name="taskStartWaitsTag">Todavía no se puede iniciar %1$s: se inicia cuando uno de los tags de su proyecto contiene todo el trabajo fusionado que espera.</string>
     <string name="taskStartWithFirstmate">%1$s ya está con tu primer oficial: hace el trabajo con sus propias herramientas, así que ningún tripulante la inicia.</string>
     <string name="taskStatusComputerCatchingUp">Poniéndose al día desde %2$s: %1$s</string>

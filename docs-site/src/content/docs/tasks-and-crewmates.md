@@ -26,6 +26,7 @@ A row may add a word after its title, such as "blocked", "held", "checks" or "co
 A task that could not start offers **Try again**.
 Its row says why.
 When the computer it runs on had no subscription with room, it starts again by itself once one there has room.
+A start that takes too long is tried again by itself, up to three times, before its row says "could not start".
 A task you asked to keep waiting behind another task comes back to your first mate, who asks you about it, once that task closes.
 
 Click a row to open the task.

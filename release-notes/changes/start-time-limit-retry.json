@@ -1,0 +1,19 @@
+{
+  "entries": [
+    {
+      "id": "start-time-limit-retry",
+      "kind": "fix",
+      "area": "tasks",
+      "title": "A task start that runs out of time tries again by itself",
+      "body": "When a busy computer takes too long to get a task ready, the task goes back in line and tries again up to three times, at least a minute apart. Before, it stopped at Could not start and waited for someone to start it. Your first mate hears about it only when every try ran out of time.",
+      "noPicture": "The task waits in line looking as any queued task does; only its record gains a line saying it tries again.",
+      "docsSite": [
+        "tasks-and-crewmates"
+      ],
+      "provenance": {
+        "origin": "change"
+      }
+    }
+  ],
+  "exclusions": []
+}

@@ -3,7 +3,7 @@ source:
   start:
     "806201a37b5f0720"
   "#where-a-task-stands":
-    "defd451ae580806b"
+    "e83b8d0126be8b60"
   "#the-mark-beside-each-task":
     "ebf508fa38b04a21"
   "#the-task-board":
@@ -61,6 +61,7 @@ Một hàng có thể thêm một từ sau tiêu đề, chẳng hạn “bị ch
 Một tác vụ không khởi chạy được sẽ có **Thử lại**.
 Hàng của nó cho biết lý do.
 Nếu máy tính nơi nó chạy không có gói đăng ký nào còn hạn mức, nó tự khởi chạy lại khi một gói đăng ký ở đó còn hạn mức.
+Một lần khởi chạy mất quá nhiều thời gian sẽ tự được thử lại, tối đa ba lần, trước khi hàng của nó ghi “không khởi chạy được”.
 Một tác vụ bạn bảo chờ sau một tác vụ khác sẽ quay về với thuyền phó của bạn, người sẽ hỏi bạn về nó, khi tác vụ kia đóng.
 
 Nhấp vào một hàng để mở tác vụ.

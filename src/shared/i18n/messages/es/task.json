@@ -220,6 +220,7 @@
   "taskRecordRenewedTools": "Pasó a una conversación nueva porque cambiaron las herramientas con las que empezó la anterior. La anterior se conserva.",
   "taskRecordRenewedUpdate": "Pasó a una conversación nueva porque la app se actualizó. La anterior se conserva.",
   "taskRecordStartAgainRoom": "Se inicia de nuevo por sí sola: una suscripción donde se ejecuta ya tiene margen",
+  "taskRecordStartLimitReturned": "volvió a la cola: superó un límite de tiempo antes de que empezara su tripulante; vuelve a intentarlo por sí sola",
   "taskStartWaitsTag": "Todavía no se puede iniciar {task}: se inicia cuando uno de los tags de su proyecto contiene todo el trabajo fusionado que espera.",
   "taskStartWithFirstmate": "{task} ya está con tu primer oficial: hace el trabajo con sus propias herramientas, así que ningún tripulante la inicia.",
   "taskStatusComputerCatchingUp": "Poniéndose al día desde {time}: {computer}",

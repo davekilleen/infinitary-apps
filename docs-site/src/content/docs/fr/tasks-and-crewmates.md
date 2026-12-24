@@ -3,7 +3,7 @@ source:
   start:
     "806201a37b5f0720"
   "#where-a-task-stands":
-    "defd451ae580806b"
+    "e83b8d0126be8b60"
   "#the-mark-beside-each-task":
     "ebf508fa38b04a21"
   "#the-task-board":
@@ -61,6 +61,7 @@ Une ligne peut ajouter un mot après son titre, comme « bloquée », « rete
 Une tâche qui n’a pas pu démarrer propose **Réessayer**.
 Sa ligne dit pourquoi.
 Si l’ordinateur où elle s’exécute n’avait aucun abonnement avec de la marge, elle redémarre d’elle-même dès qu’un abonnement y a de la marge.
+Un démarrage qui prend trop de temps est retenté de lui-même, jusqu’à trois fois, avant que sa ligne n’indique « n’a pas pu démarrer ».
 Une tâche que vous avez fait attendre derrière une autre revient à votre second, qui vous la soumet, dès que cette autre tâche est fermée.
 
 Cliquez sur une ligne pour ouvrir la tâche.

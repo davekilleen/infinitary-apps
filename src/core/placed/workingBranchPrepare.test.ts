@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ComputerBehindError } from "../connection/contractChanges";
-import { PlacedCopies } from "./placedCopies";
+import { passedTimeLimit } from "../timeLimit";
+import { PlacedCopies, PreparationFailed } from "./placedCopies";
 
 // Intent: the working-branch setting. A computer that lists the prepare
 // change is sent the branch. An older computer is asked to update and is
@@ -63,6 +64,19 @@ describe("a placed start from the working branch", () => {
       /the other computer must be updated before new work can start from staging/i,
     );
     expect(sent).toEqual([]);
+  });
+
+  // A working copy a limit stopped there is tried again; any other failure is not
+  // (docs/task-graph.md, "A start that passed a time limit").
+  it("reads a preparation that passed a time limit there as one, and any other as a failure", async () => {
+    const failure = (answer: object) =>
+      copies([], null, { refused: "preparation-failed", ...answer })
+        .placed.prepare("device-1", "t-staged", "repo-meter")
+        .catch((caught: unknown) => caught);
+    const stopped = await failure({ message: "The operation timed out.", timeLimit: true });
+    expect(stopped).toBeInstanceOf(PreparationFailed);
+    expect(passedTimeLimit(stopped)).toBe(true);
+    expect(passedTimeLimit(await failure({ message: "The operation timed out." }))).toBe(false);
   });
 
   // Review finding: a working branch cleared while the start waits ends that wait.

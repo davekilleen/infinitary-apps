@@ -274200,6 +274200,41 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Starting again by itself: a subscription where it runs has room now`;
   }
+  function taskRecordStartLimitReturned() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `عادت إلى قائمة الانتظار - تجاوزت مهلة زمنية قبل أن يبدأ فرد الطاقم؛ وستحاول مجددًا من تلقاء نفسها`;
+      case "cs":
+        return `vráceno do fronty – překročil se časový limit, než člen posádky začal; zkusí se to znovu samo`;
+      case "de":
+        return `zurück in die Warteschlange - sie hat ein Zeitlimit überschritten, bevor ihr Crewmitglied begann; sie versucht es von selbst noch einmal`;
+      case "es":
+        return `volvió a la cola: superó un límite de tiempo antes de que empezara su tripulante; vuelve a intentarlo por sí sola`;
+      case "fr":
+        return `remise dans la file - elle a dépassé un délai avant que son équipier ne commence ; elle réessaie d’elle-même`;
+      case "ja":
+        return `キューに戻りました - 乗組員が始める前に制限時間を超えました。自動でもう一度試します`;
+      case "ko":
+        return `대기열로 돌아갔어요 - 선원이 시작하기 전에 제한 시간을 넘겼어요. 알아서 다시 시도해요`;
+      case "pl":
+        return `wróciło do kolejki – przekroczyło limit czasu, zanim członek załogi zaczął; spróbuje ponownie samo`;
+      case "pt-BR":
+        return `voltou para a fila - passou de um limite de tempo antes de o tripulante começar; ela tenta de novo sozinha`;
+      case "ru":
+        return `вернулась в очередь — превышен лимит времени до того, как член экипажа начал; она попробует снова сама`;
+      case "vi":
+        return `đã trở lại hàng đợi - tác vụ đã vượt quá giới hạn thời gian trước khi thủy thủ bắt đầu; tác vụ sẽ tự thử lại`;
+      case "zh-Hans":
+        return `已回到队列 - 船员开始之前超过了时间限制；它会自己重试`;
+      case "zh-Hant":
+        return `已回到佇列 - 船員開始之前超過了時間限制；它會自動重試`;
+      case "en-XA":
+        return `[ŕéţûŕñéð ţö ţĥé ǫûéûé - îţ þáššéð á ţîɱé ļîɱîţ ƀéƒöŕé îţš çŕéŵɱáţé ƀéĝáñ; îţ ţŕîéš áĝáîñ ƀý îţšéļƒ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮returned to the queue - it passed a time limit before its crewmate began; it tries again by itself‬`;
+    }
+    return `returned to the queue - it passed a time limit before its crewmate began; it tries again by itself`;
+  }
   function taskStartWaitsTag(input2) {
     const task = input2.task;
     switch (currentLanguage()) {
@@ -297741,6 +297776,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     taskRecordRenewedTools,
     taskRecordRenewedUpdate,
     taskRecordStartAgainRoom,
+    taskRecordStartLimitReturned,
     taskStartWaitsTag,
     taskStartWithFirstmate,
     taskStatusComputerCatchingUp,
@@ -305140,6 +305176,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "taskRecordRenewedTools": [],
     "taskRecordRenewedUpdate": [],
     "taskRecordStartAgainRoom": [],
+    "taskRecordStartLimitReturned": [],
     "taskStartWaitsTag": ["task"],
     "taskStartWithFirstmate": ["task"],
     "taskStatusComputerCatchingUp": ["computer", "time"],
@@ -328884,7 +328921,9 @@ ${startersHtml()}`;
       ok: literal(false),
       error: string(),
       /** The order waits for, or was refused by, the person at the computer that answered (`local-yes`). */
-      refusal: localYesRefusalSchema.optional()
+      refusal: localYesRefusalSchema.optional(),
+      /** A time limit that passed on the computer that answered is why it failed (`time-limit-failures`). */
+      timeLimit: literal(true).optional()
     })
   ];
   union([

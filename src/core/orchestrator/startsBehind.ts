@@ -24,7 +24,7 @@ export class StartsBehind {
     private readonly core: CrewCore,
     private readonly settle: StartSettle,
     private readonly spent: SpentStarts,
-    private readonly starts: Pick<CrewStarts, "dispatchQueuedTask">,
+    private readonly starts: Pick<CrewStarts, "dispatchQueuedTask" | "retryAfterLimit">,
   ) {}
 
   /**
@@ -160,9 +160,12 @@ export class StartsBehind {
             "agent",
           );
         },
-        (caught: unknown) => {
+        (thrown: unknown) => {
           // A quit stopped it; it did not fail (`dispatchOnce`).
           if (this.core.disposed()) return;
+          const ended = this.starts.retryAfterLimit(taskId, thrown);
+          if (!ended) return;
+          const caught = ended.failed;
           const reason = startFailureReason(caught);
           this.settle.settleOutsideStart(taskId, caught, true, false);
           if (this.spent.failed(taskId, caught)) return;

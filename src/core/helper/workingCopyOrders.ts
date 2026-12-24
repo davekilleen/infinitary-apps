@@ -4,6 +4,7 @@ import { cutText } from "@shared/textCut";
 import type { WorkOrderChannel, WorkOrderRequest, WorkOrderResponse } from "@shared/work";
 import type { ModelSession } from "../session/session";
 import { HANDOVER_IN_DIR_NAME } from "../tasks/handoverFiles";
+import { passedTimeLimit } from "../timeLimit";
 import { ForgeAuthRequiredError } from "../workspace/forgeAuth";
 import type { MovedFolders } from "../workspace/workMove";
 import type { PlacedTaskState, PlacedTasks } from "./placedTasks";
@@ -152,6 +153,7 @@ export async function workingCopyOrder<H extends CopyingConversation>(
             answer = {
               refused: "preparation-failed",
               message: cutText(caught instanceof Error ? caught.message : String(caught), 2000),
+              ...(passedTimeLimit(caught) ? { timeLimit: true as const } : {}),
             };
             break;
           }

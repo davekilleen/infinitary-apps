@@ -53,6 +53,7 @@ import {
   withDeliveryLine,
 } from "./intentBrief";
 import { unnamedBackgroundWork } from "./jobWakes";
+import { type LimitTries, limitSpentReason, limitTriesAfter } from "./limitStarts";
 import { lostComputer, lostStartLine, lostTwiceReason, type StartStep } from "./lostStarts";
 import { namedModelDiffers, namedModelServed } from "./namedModel";
 import { heldForPremium, PremiumUnasked, stopUnaskedPremium } from "./premiumHold";
@@ -199,6 +200,10 @@ export class CrewStarts {
    * an Automatic order is reconciled: a second loss of the same computer at
    * the same step is news for the first mate (INF-5142 part 4). Kept in
    * memory, so a restart here begins again, as any start after a restart does.
+   *
+   * One a time limit stopped keeps here the tries it has used (`limits`),
+   * which a computer lost in between leaves as they are, so the two together
+   * never try without end.
    */
   private readonly lostAt = new Map<
     string,
@@ -206,6 +211,7 @@ export class CrewStarts {
       step?: StartStep;
       device?: string;
       source?: string;
+      limits?: LimitTries;
       backlog: boolean;
       ignoreAsk: boolean;
     }
@@ -933,9 +939,15 @@ export class CrewStarts {
               record?.startPolicy === "on-request" ||
               prior?.backlog === true,
             ignoreAsk: prior?.ignoreAsk === true,
+            ...(prior?.limits ? { limits: prior.limits } : {}),
           });
         else this.lostAt.delete(taskId);
       }
+      const limit =
+        current && !updateFirst && !reconciling && needs === undefined
+          ? limitTriesAfter(caught, prior?.limits, this.core.now())
+          : undefined;
+      const tries = limit === "spent" ? undefined : limit;
       const who = needs
         ? (this.core.options.machines?.nameOf(needs) ?? `the ${COMPUTER.one} it needs`)
         : "";
@@ -954,7 +966,8 @@ export class CrewStarts {
         this.core.placement.sayAutomaticWait(this.core.options.tasks.get(taskId) ?? record);
         return { taskId, crewmate: "queued" };
       }
-      const backInLine = needs !== undefined && !lostAgain;
+      const lostNow = needs !== undefined && !lostAgain;
+      const backInLine = lostNow || tries !== undefined;
       // A start that goes back in line keeps its computer choice and order.
       if (
         record?.placement &&
@@ -1017,17 +1030,33 @@ export class CrewStarts {
       if (backInLine) {
         // A working copy there stays for the start that tries again, which
         // the computer answers where it is; nothing began a crewmate turn.
+        const kept = { keepWorkspace: placed };
+        if (tries) {
+          this.backAfterLimit(taskId, tries, {
+            backlog:
+              spec.backlog === true ||
+              record?.startPolicy === "on-request" ||
+              prior?.backlog === true,
+            ignoreAsk: prior?.ignoreAsk === true,
+            ...kept,
+          });
+          return { taskId, crewmate: "queued" };
+        }
         this.core.options.tasks.starts.returnStart(taskId, {
           kind: "lost",
           text: lostStartLine(who, step),
           step,
-          keepWorkspace: placed,
+          ...kept,
         });
         this.core.cards.scheduleBroadcast();
         this.core.facts.broadcastCrewCounts();
         return { taskId, crewmate: "queued" };
       }
-      const reason = lostAgain ? lostTwiceReason(who, step, startFailureReason(caught)) : undefined;
+      const reason = lostAgain
+        ? lostTwiceReason(who, step, startFailureReason(caught))
+        : limit === "spent"
+          ? limitSpentReason(startFailureReason(caught))
+          : undefined;
       this.settle.settleFailedStart(
         taskId,
         reason ? new StartFailure(reason) : caught,
@@ -1052,6 +1081,59 @@ export class CrewStarts {
     this.core.facts.broadcastCrewCounts();
     void this.core.turns.prepareFirstTurn(task, minted, [briefRowId], pictures.images);
     return { taskId, crewmate };
+  }
+
+  /** Puts a start a time limit stopped back in line for its next try (`limitStarts.ts`). */
+  private backAfterLimit(
+    taskId: string,
+    limits: LimitTries,
+    kept: { backlog: boolean; ignoreAsk: boolean; keepWorkspace: boolean },
+  ): void {
+    this.lostAt.set(taskId, { limits, backlog: kept.backlog, ignoreAsk: kept.ignoreAsk });
+    this.core.options.tasks.starts.returnStart(taskId, {
+      kind: "limit",
+      ...saidLine(said("taskRecordStartLimitReturned")),
+      keepWorkspace: kept.keepWorkspace,
+    });
+    this.core.cards.scheduleBroadcast();
+    this.core.facts.broadcastCrewCounts();
+  }
+
+  /**
+   * A start a time limit stopped outside `startTask`'s own settle, before its
+   * claim or before its working copy began, goes back in line for its next
+   * try: undefined then, and the first mate hears nothing. Any other failure,
+   * and one whose tries are spent, comes back as the error to settle and tell.
+   */
+  retryAfterLimit(
+    taskId: string,
+    caught: unknown,
+    options: { backlog?: boolean; ignoreAsk?: boolean } = {},
+  ): { failed: unknown } | undefined {
+    const record = this.core.options.tasks.get(taskId);
+    if (
+      !record ||
+      TaskService.isClosed(record) ||
+      this.core.tasks.has(taskId) ||
+      !this.settle.beganNothing(record)
+    )
+      return { failed: caught };
+    const prior = this.lostAt.get(taskId);
+    const tries = limitTriesAfter(caught, prior?.limits, this.core.now());
+    if (!tries) return { failed: caught };
+    if (tries === "spent") {
+      this.lostAt.delete(taskId);
+      return {
+        failed: new Error(limitSpentReason(startFailureReason(caught)), { cause: caught }),
+      };
+    }
+    this.backAfterLimit(taskId, tries, {
+      backlog:
+        options.backlog === true || record.startPolicy === "on-request" || prior?.backlog === true,
+      ignoreAsk: options.ignoreAsk === true || prior?.ignoreAsk === true,
+      keepWorkspace: true,
+    });
+    return undefined;
   }
 
   /**
@@ -1251,6 +1333,9 @@ export class CrewStarts {
     // back, and its next start is a recovery nobody needs to hear of
     // (INF-5142 part 4). One whose computer is gone from the list waits no more.
     const lost = this.lostAt.get(taskId);
+    // A start someone asks for tries at once, with every try ahead of it.
+    if (lost && options.requested) lost.limits = undefined;
+    if (lost?.limits && this.core.now() < lost.limits.nextAt) return;
     if (lost?.device) {
       if (!this.stillNeeds(record, lost)) {
         // Its need moved on: it waits no more, and that loss counts no more.
@@ -1545,7 +1630,7 @@ export class CrewStarts {
       const started = this.core.options.tasks.get(taskId);
       const model = started && namedModelServed(started, this.core.options.router);
       if (lost) {
-        // A start that recovered from a lost computer: its record says so.
+        // A start that recovered from a lost computer or a time limit: its record says so.
       } else if (options.requested?.behind) {
         if (model && namedModelDiffers(model))
           this.core.routeCrewEvent(
@@ -1578,7 +1663,7 @@ export class CrewStarts {
           "agent",
         );
       }
-    } catch (caught) {
+    } catch (thrown) {
       // A quit stops a start, whoever began it; it did not fail. The row
       // stays as the quit left it for the next launch, which starts a queued
       // row again and returns a claimed one that began nothing
@@ -1588,6 +1673,12 @@ export class CrewStarts {
       // A close took this attempt; there is no failed start to settle or tell.
       const after = this.core.options.tasks.get(taskId);
       if (after && TaskService.isClosed(after)) return;
+      const ended = this.retryAfterLimit(taskId, thrown, {
+        ...(options.requested?.backlog ? { backlog: true } : {}),
+        ...(options.ignoreAsk ? { ignoreAsk: true } : {}),
+      });
+      if (!ended) return;
+      const caught = ended.failed;
       const message = caught instanceof Error ? caught.message : String(caught);
       this.settle.settleOutsideStart(taskId, caught, asked, !options.requested);
       const current = this.core.options.tasks.get(taskId);

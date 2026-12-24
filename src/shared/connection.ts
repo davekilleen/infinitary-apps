@@ -444,6 +444,8 @@ const resultFrameSchemas = [
     error: z.string(),
     /** The order waits for, or was refused by, the person at the computer that answered (`local-yes`). */
     refusal: localYesRefusalSchema.optional(),
+    /** A time limit that passed on the computer that answered is why it failed (`time-limit-failures`). */
+    timeLimit: z.literal(true).optional(),
   }),
 ] as const;
 

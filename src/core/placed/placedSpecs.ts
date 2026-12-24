@@ -394,7 +394,7 @@ export function sameModel(
 export type OpenOutcome<S> =
   | { state: S; browserlessReplacement?: string }
   | { needsOpen: true }
-  | { notOpened: string; leftOut?: true };
+  | { notOpened: string; leftOut?: true; timeLimit?: true };
 
 /**
  * Reads an open's answer as exactly one outcome: its state; `needsOpen`, only
@@ -409,16 +409,21 @@ export function openOutcome<S>(
     needsOpen?: true | undefined;
     notOpened?: string | undefined;
     leftOut?: true | undefined;
+    timeLimit?: true | undefined;
   },
   asked: Pick<PlacedSpec, "reattach" | "notOpened">,
 ): OpenOutcome<S> {
-  const { state, needsOpen, notOpened, leftOut } = answer;
+  const { state, needsOpen, notOpened, leftOut, timeLimit } = answer;
   const given = [state !== undefined, needsOpen === true, notOpened !== undefined];
   if (given.filter(Boolean).length === 1) {
     if (state !== undefined) return { state };
     if (needsOpen && asked.reattach) return { needsOpen: true };
     if (notOpened !== undefined && asked.notOpened)
-      return { notOpened, ...(leftOut ? { leftOut } : {}) };
+      return {
+        notOpened,
+        ...(leftOut ? { leftOut } : {}),
+        ...(timeLimit ? { timeLimit } : {}),
+      };
   }
   // i18n-exempt: an internal failure the home catches; no person reads it.
   throw new Error("The computer's answer to an open said nothing sure about what opened there.");

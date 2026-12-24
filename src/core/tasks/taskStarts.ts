@@ -84,11 +84,15 @@ const UNFINISHED_START_RETURNED = "returned to the queue - the start did not fin
  *   begun, so it goes back in line, as a lost start does, and starts by
  *   itself once that computer lists what it lacked; the working copy there
  *   stays.
+ * - `limit`: a time limit stopped the start before its crewmate began, so it
+ *   goes back in line, as a lost start does, and tries again by itself
+ *   (docs/task-graph.md, "A start that passed a time limit").
  */
 export type StartReturn =
   | { kind: "retry"; text: string; feed?: true; said?: Said; backlog?: true }
   | { kind: "lost"; text: string; step: string; keepWorkspace: boolean }
   | { kind: "behind"; text: string; said: Said }
+  | { kind: "limit"; text: string; said: Said; keepWorkspace: boolean }
   | { kind: "held"; gate: TaskGate }
   | { kind: "failed"; reason: string; feed?: true; room?: Omit<StartRoom, "tried"> };
 
@@ -785,7 +789,7 @@ export class TaskStarts {
           ? { gate: null, startNotice: JSON.stringify(notice) }
           : outcome.kind === "held"
             ? { gate: outcome.gate }
-            : outcome.kind === "lost" || outcome.kind === "behind"
+            : outcome.kind === "lost" || outcome.kind === "behind" || outcome.kind === "limit"
               ? { gate: null, startNotice: null, startPolicy: "when-ready" as const }
               : {};
       const backlog = outcome.kind === "failed" || (outcome.kind === "retry" && outcome.backlog);
@@ -801,7 +805,7 @@ export class TaskStarts {
       const keepsWorkspace =
         outcome.kind === "retry" ||
         outcome.kind === "behind" ||
-        (outcome.kind === "lost" && outcome.keepWorkspace);
+        ((outcome.kind === "lost" || outcome.kind === "limit") && outcome.keepWorkspace);
       this.writer.patch(id, {
         status: "open",
         activity: null,
@@ -837,7 +841,7 @@ export class TaskStarts {
             }
           : outcome.kind === "lost"
             ? { text: outcome.text, data: { startLost: outcome.step }, feed: false }
-            : outcome.kind === "behind"
+            : outcome.kind === "behind" || outcome.kind === "limit"
               ? { text: outcome.text, data: { said: outcome.said }, feed: false }
               : outcome.kind === "held"
                 ? {

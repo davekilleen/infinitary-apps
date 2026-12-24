@@ -186,6 +186,7 @@
   "taskRecordRenewedTools": "이전 대화를 시작할 때의 도구가 바뀌어 새 대화로 옮겼어요. 이전 대화는 그대로 남아 있어요.",
   "taskRecordRenewedUpdate": "앱이 업데이트되어 새 대화로 옮겼어요. 이전 대화는 그대로 남아 있어요.",
   "taskRecordStartAgainRoom": "저절로 다시 시작해요: 실행되는 곳의 구독에 이제 여유가 있어요",
+  "taskRecordStartLimitReturned": "대기열로 돌아갔어요 - 선원이 시작하기 전에 제한 시간을 넘겼어요. 알아서 다시 시도해요",
   "taskStartWaitsTag": "{task}은(는) 아직 시작할 수 없어요. 기다리는 병합된 일을 프로젝트의 태그 하나가 모두 담게 되면 시작해요.",
   "taskStartWithFirstmate": "{task}은(는) 이미 일등항해사가 맡고 있어요. 자기 도구로 일하므로 크루가 시작하지 않아요.",
   "taskStatusComputerCatchingUp": "{time}부터 따라잡는 중: {computer}",

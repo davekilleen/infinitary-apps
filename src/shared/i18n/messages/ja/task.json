@@ -186,6 +186,7 @@
   "taskRecordRenewedTools": "以前の会話の開始時からツールが変わったため、新しい会話に移りました。以前の会話は残っています。",
   "taskRecordRenewedUpdate": "アプリがアップデートされたため、新しい会話に移りました。以前の会話は残っています。",
   "taskRecordStartAgainRoom": "自動でもう一度開始します：実行先のサブスクリプションに余裕ができました",
+  "taskRecordStartLimitReturned": "キューに戻りました - 乗組員が始める前に制限時間を超えました。自動でもう一度試します",
   "taskStartWaitsTag": "{task} はまだ開始できません。待っているマージ済みの作業すべてをプロジェクトのいずれかのタグが含んだときに開始します。",
   "taskStartWithFirstmate": "{task} はすでに一等航海士が担当しています。自分のツールで作業するので、クルーは開始しません。",
   "taskStatusComputerCatchingUp": "見逃した変更を {time} から取り込み中：{computer}",

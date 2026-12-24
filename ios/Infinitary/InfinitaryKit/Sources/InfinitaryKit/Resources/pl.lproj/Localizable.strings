@@ -8066,6 +8066,7 @@
 "taskRecordRenewedTools" = "Przeszło do nowej rozmowy, ponieważ zmieniły się narzędzia, z którymi zaczęła się wcześniejsza. Wcześniejsza rozmowa jest zachowana.";
 "taskRecordRenewedUpdate" = "Przeszło do nowej rozmowy, ponieważ aplikacja została zaktualizowana. Wcześniejsza rozmowa jest zachowana.";
 "taskRecordStartAgainRoom" = "Uruchamia się ponownie sama: subskrypcja tam, gdzie działa, ma teraz zapas";
+"taskRecordStartLimitReturned" = "wróciło do kolejki – przekroczyło limit czasu, zanim członek załogi zaczął; spróbuje ponownie samo";
 "taskStartWaitsTag" = "Nie można jeszcze uruchomić zadania %1$@: uruchomi się, gdy jeden z tagów jego projektu obejmie całą scaloną pracę, na którą ono czeka.";
 "taskStartWithFirstmate" = "Zadaniem %1$@ zajmuje się już twój pierwszy oficer: wykonuje pracę własnymi narzędziami, więc nie uruchamia go żaden członek załogi.";
 "taskStatusComputerCatchingUp" = "Nadrabianie zaległości z komputerem %1$@ od %2$@";

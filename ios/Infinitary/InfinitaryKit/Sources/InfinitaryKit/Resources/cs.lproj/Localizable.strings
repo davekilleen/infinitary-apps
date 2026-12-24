@@ -8066,6 +8066,7 @@
 "taskRecordRenewedTools" = "Přešel do nové konverzace, protože se změnily nástroje, se kterými začala ta předchozí. Předchozí konverzace zůstává zachována.";
 "taskRecordRenewedUpdate" = "Přešel do nové konverzace, protože se aplikace aktualizovala. Předchozí konverzace zůstává zachována.";
 "taskRecordStartAgainRoom" = "Znovu se spouští sám: předplatné, na kterém běží, teď má volný limit";
+"taskRecordStartLimitReturned" = "vráceno do fronty – překročil se časový limit, než člen posádky začal; zkusí se to znovu samo";
 "taskStartWaitsTag" = "Úkol %1$@ zatím nelze spustit: spustí se, až některý z tagů jeho projektu bude obsahovat veškerou sloučenou práci, na kterou čeká.";
 "taskStartWithFirstmate" = "Úkol %1$@ už má váš první důstojník: udělá ho vlastními nástroji, takže ho žádný člen posádky nespouští.";
 "taskStatusComputerCatchingUp" = "Synchronizace s počítačem %1$@ od %2$@";

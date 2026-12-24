@@ -108,6 +108,11 @@ it("reads an open's answer only as its state, an asked-for needsOpen or an asked
   expect(openOutcome({ notOpened: "no sign-in" }, { notOpened: true })).toEqual({
     notOpened: "no sign-in",
   });
+  // A limit that passed there stays known as one, so the start is tried again
+  // (docs/task-graph.md, "A start that passed a time limit").
+  expect(
+    openOutcome({ notOpened: "The operation timed out.", timeLimit: true }, { notOpened: true }),
+  ).toEqual({ notOpened: "The operation timed out.", timeLimit: true });
   expect(() => openOutcome({}, { reattach: true, notOpened: true })).toThrow("nothing sure");
   expect(() => openOutcome({ needsOpen: true }, {})).toThrow("nothing sure");
   expect(() => openOutcome({ notOpened: "no sign-in" }, {})).toThrow("nothing sure");

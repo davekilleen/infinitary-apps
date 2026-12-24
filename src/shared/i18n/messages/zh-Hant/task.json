@@ -186,6 +186,7 @@
   "taskRecordRenewedTools": "它已轉到新的對話，因為之前的對話開始時所用的工具有了變化。之前的對話已保留。",
   "taskRecordRenewedUpdate": "它已轉到新的對話，因為應用程式已更新。之前的對話已保留。",
   "taskRecordStartAgainRoom": "自動重新開始：執行處的訂閱方案現在有餘裕了",
+  "taskRecordStartLimitReturned": "已回到佇列 - 船員開始之前超過了時間限制；它會自動重試",
   "taskStartWaitsTag": "暫時無法開始 {task}：當其專案的某個標籤包含它所等待的全部已合併工作時，它才會開始。",
   "taskStartWithFirstmate": "{task} 已交給你的大副：它用自己的工具完成這項工作，所以不會有船員開始它。",
   "taskStatusComputerCatchingUp": "從 {time} 起正在補上錯過的變更：{computer}",

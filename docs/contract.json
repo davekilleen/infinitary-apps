@@ -462,6 +462,10 @@
                 "state",
                 "computer"
               ]
+            },
+            "timeLimit": {
+              "type": "boolean",
+              "const": true
             }
           },
           "required": [
@@ -809,6 +813,10 @@
                 "state",
                 "computer"
               ]
+            },
+            "timeLimit": {
+              "type": "boolean",
+              "const": true
             }
           },
           "required": [
@@ -200053,6 +200061,10 @@
             "leftOut": {
               "type": "boolean",
               "const": true
+            },
+            "timeLimit": {
+              "type": "boolean",
+              "const": true
             }
           }
         }
@@ -201547,6 +201559,10 @@
                 "message": {
                   "type": "string",
                   "maxLength": 2000
+                },
+                "timeLimit": {
+                  "type": "boolean",
+                  "const": true
                 }
               },
               "required": [

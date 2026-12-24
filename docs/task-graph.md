@@ -94,12 +94,27 @@ When the reason is a typed want of room where the task runs - a computer holding
 Every allowance reading for that computer - this Mac's quota refresh, or a computer that runs work sending its sign-ins - weighs those tasks before a spent allowance's group (`RoomRetries`, `CrewStarts.allowanceRead`): where a start would now route there (`TaskPlacement.ladderChoice`), the task is queued on the go it already had, one line says it starts again by itself, and the ready sweep starts it (`TaskStarts.retryForRoom`).
 The rule is `roomRetryDue`, weighed inside the write against the record as it stands:
 
-- only a failure with a typed room on that computer starts again; any other reason waits for a Start and says why;
+- only a failure with a typed room on that computer starts again; any other reason waits for a Start and says why, except a time limit (below, "A start that passed a time limit");
 - only while its failure's own line is the newest line that stopped or started it, so the captain's stop, the first mate's, a Start, a queue or a drop since then leaves it alone; the captain's stop, and the end of a hold behind other work, also drop the saved room, so its row and record no longer say it starts again by itself (`noticeWithoutRoom`);
 - only on a go someone already gave (`hadGo`), and never while a start of it is under way;
 - once per room: the model a start would take and the reset the failure named, so a retry that fails again for the same room waits for a new one instead of looping.
 
 A retry that fails again reaches the first mate as any queued start's failure does (`queued-start-failed`), and a spent allowance's group lists only the stopped tasks still on request, so it never tells the first mate to start one the app already queued.
+
+## A start that passed a time limit
+
+A busy computer passes limits that a quieter minute does not, so a start that a time limit stopped before its crewmate began goes back in line instead of becoming Could not start.
+The record says "returned to the queue - it passed a time limit before its crewmate began; it tries again by itself", and the first mate hears nothing (`limitStarts.ts`, `StartReturn` `limit`).
+A limit is read from the error's type, never its words (`passedTimeLimit`, `src/core/timeLimit.ts`): a signal's `TimeoutError`, or `killed` on a program its own limit stopped, on the error or on any cause it carries.
+A stop someone asked for, a sign-in the start waits for and every other failure end the start as before.
+
+- Each try waits at least a minute after the limit (`RETRY_GAP_MS`), and the ready sweep starts it.
+- After three retries (`LIMIT_RETRIES`) that passed a limit too, the task is Could not start, its reason says each of 4 tries passed one, and the first mate hears it once (`queued-start-failed`).
+- A start someone asks for tries at once and has its three retries again.
+- The task keeps its computer choice, its working copy on another computer and the go it was started on, and a computer lost in between keeps the tries already used.
+- The count is held in memory, so an app restart begins it again.
+- A computer that runs work says when a limit passed there, in its answer to the working copy, the conversation's opening or any other request (`timeLimit`; `src/shared/contract-changes/time-limit-failures.md`).
+  One on an older build does not, so a failure there is Could not start as before.
 
 ## A hold behind another task
 

@@ -67,6 +67,7 @@ import { createKeyIdentity } from "../devices/identity";
 import type { CoreActor } from "../dispatcher";
 import type { LoopbackEnds } from "../placed/loopbackCaller";
 import { LocalYesRefusal } from "../policy/localYes";
+import { TimeLimitError } from "../timeLimit";
 import { isLoopback, listenAddresses, listenOn } from "./addresses";
 import {
   CARD_ANSWER_SKIPPED,
@@ -1159,6 +1160,7 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
           if (frame.ok) waiting.resolve(frame.value);
           // A computer's person has not said yes, or said Not now (`local-yes`).
           else if (frame.refusal) waiting.reject(new LocalYesRefusal(frame.refusal));
+          else if (frame.timeLimit) waiting.reject(new TimeLimitError(frame.error));
           else waiting.reject(new Error(frame.error));
         } else void answer(client, frame);
       });

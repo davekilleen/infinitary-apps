@@ -3,7 +3,7 @@ source:
   start:
     "806201a37b5f0720"
   "#where-a-task-stands":
-    "defd451ae580806b"
+    "e83b8d0126be8b60"
   "#the-mark-beside-each-task":
     "ebf508fa38b04a21"
   "#the-task-board":
@@ -61,6 +61,7 @@ Eine Zeile kann nach ihrem Titel ein Wort ergänzen, etwa „blockiert“, „zu
 Bei einer Aufgabe, die nicht starten konnte, steht **Erneut versuchen** zur Wahl.
 Ihre Zeile sagt, warum.
 Hatte der Computer, auf dem sie läuft, kein Abo mit Platz, startet sie von selbst neu, sobald eines dort Platz hat.
+Dauert ein Start zu lange, wird er von selbst bis zu dreimal wiederholt, bevor in der Zeile „nicht gestartet“ steht.
 Eine Aufgabe, die du hinter einer anderen hast warten lassen, kommt zu deinem ersten Offizier zurück, der dich dazu fragt, sobald die andere geschlossen ist.
 
 Klick auf eine Zeile, um die Aufgabe zu öffnen.

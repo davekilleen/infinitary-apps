@@ -9833,6 +9833,7 @@
     <string name="taskRecordRenewedTools">Она перешла в новый разговор, потому что изменились инструменты, с которыми начался прежний. Прежний разговор сохранён.</string>
     <string name="taskRecordRenewedUpdate">Она перешла в новый разговор, потому что приложение обновилось. Прежний разговор сохранён.</string>
     <string name="taskRecordStartAgainRoom">Запускается снова сама: у подписки там, где она работает, теперь есть запас</string>
+    <string name="taskRecordStartLimitReturned">вернулась в очередь — превышен лимит времени до того, как член экипажа начал; она попробует снова сама</string>
     <string name="taskStartWaitsTag">Пока нельзя запустить задачу %1$s: она запустится, как только один из тегов её проекта будет содержать всю слитую работу, которую она ждёт.</string>
     <string name="taskStartWithFirstmate">Задача %1$s уже у вашего старпома: он делает работу своими инструментами, поэтому член экипажа её не запускает.</string>
     <string name="taskStatusComputerCatchingUp">Загрузка пропущенного с %2$s: %1$s</string>

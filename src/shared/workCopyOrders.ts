@@ -98,7 +98,12 @@ export const workingCopyOrders = {
     }),
     response: z.union([
       z.object({ refused: z.literal("preparation-unknown") }),
-      z.object({ refused: z.literal("preparation-failed"), message: z.string().max(2000) }),
+      z.object({
+        refused: z.literal("preparation-failed"),
+        message: z.string().max(2000),
+        /** A time limit that passed there is why (`time-limit-failures.md`). */
+        timeLimit: z.literal(true).optional(),
+      }),
       z.object({
         dir: z.string(),
         branch: z.string(),

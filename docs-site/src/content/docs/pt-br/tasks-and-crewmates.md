@@ -3,7 +3,7 @@ source:
   start:
     "806201a37b5f0720"
   "#where-a-task-stands":
-    "defd451ae580806b"
+    "e83b8d0126be8b60"
   "#the-mark-beside-each-task":
     "ebf508fa38b04a21"
   "#the-task-board":
@@ -61,6 +61,7 @@ Uma linha pode trazer uma palavra depois do título, como “bloqueada”, “re
 Uma tarefa que não iniciou oferece **Tentar de novo**.
 A linha dela diz o porquê.
 Se o computador onde ela roda não tinha assinatura com folga, ela inicia de novo sozinha quando uma assinatura lá tiver folga.
+Um início que demora demais é tentado de novo sozinho, até três vezes, antes de a linha dizer “não iniciou”.
 Uma tarefa que você pediu para esperar atrás de outra volta ao seu imediato, que pergunta a você sobre ela, quando essa outra fecha.
 
 Clique em uma linha para abrir a tarefa.

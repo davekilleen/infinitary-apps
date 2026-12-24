@@ -9833,6 +9833,7 @@
     <string name="taskRecordRenewedTools">Přešel do nové konverzace, protože se změnily nástroje, se kterými začala ta předchozí. Předchozí konverzace zůstává zachována.</string>
     <string name="taskRecordRenewedUpdate">Přešel do nové konverzace, protože se aplikace aktualizovala. Předchozí konverzace zůstává zachována.</string>
     <string name="taskRecordStartAgainRoom">Znovu se spouští sám: předplatné, na kterém běží, teď má volný limit</string>
+    <string name="taskRecordStartLimitReturned">vráceno do fronty – překročil se časový limit, než člen posádky začal; zkusí se to znovu samo</string>
     <string name="taskStartWaitsTag">Úkol %1$s zatím nelze spustit: spustí se, až některý z tagů jeho projektu bude obsahovat veškerou sloučenou práci, na kterou čeká.</string>
     <string name="taskStartWithFirstmate">Úkol %1$s už má váš první důstojník: udělá ho vlastními nástroji, takže ho žádný člen posádky nespouští.</string>
     <string name="taskStatusComputerCatchingUp">Synchronizace s počítačem %1$s od %2$s</string>

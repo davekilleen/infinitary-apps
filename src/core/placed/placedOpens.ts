@@ -14,6 +14,7 @@ import { crewmateResumeToken } from "../orchestrator/crewSession";
 import { errorText } from "../personal/errorText";
 import { compactionNow } from "../session/compaction";
 import type { ControlProfile, SessionBackend, SessionSpec } from "../session/session";
+import { TimeLimitError } from "../timeLimit";
 import {
   FRESH_OPEN,
   NeedsNewConversation,
@@ -174,7 +175,12 @@ export class PlacedOpens {
       task,
       refresh ? { ...placedSpec, fresh: true } : placedSpec,
     );
-    if ("notOpened" in outcome) throw new NothingOpenedThere(outcome.notOpened, outcome.leftOut);
+    if ("notOpened" in outcome)
+      throw new NothingOpenedThere(
+        outcome.notOpened,
+        outcome.leftOut,
+        outcome.timeLimit ? { cause: new TimeLimitError(outcome.notOpened) } : undefined,
+      );
     if (!("state" in outcome)) throw new NeedsNewConversation(task);
     const { state } = outcome;
     placed.reopening = undefined;

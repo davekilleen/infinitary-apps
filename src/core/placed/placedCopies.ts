@@ -36,6 +36,7 @@ import { writePiece } from "../files/pieces";
 import { KeyedTurns } from "../keyedTurns";
 import { type AppPaths, crewmatePlacedDir } from "../paths";
 import { TaskService } from "../tasks/taskService";
+import { TimeLimitError } from "../timeLimit";
 import { bundleRef, commitOf, takeBundle } from "../workspace/bundles";
 import { ForgeAuthRequiredError } from "../workspace/forgeAuth";
 import { git } from "../workspace/git";
@@ -292,7 +293,10 @@ export class PlacedCopies {
     if ("refused" in answer && answer.refused === "preparation-failed") {
       if (committed)
         this.options.tasks.placement.releasePlacement(taskId, committed.orderId, "ended");
-      throw new PreparationFailed(answer.message);
+      throw new PreparationFailed(
+        answer.message,
+        answer.timeLimit ? { cause: new TimeLimitError(answer.message) } : undefined,
+      );
     }
     if ("refused" in answer) {
       if (committed)

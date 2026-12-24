@@ -8066,6 +8066,7 @@
 "taskRecordRenewedTools" = "Tác vụ đã chuyển sang cuộc trò chuyện mới vì các công cụ có từ khi cuộc trò chuyện trước bắt đầu đã thay đổi. Cuộc trò chuyện trước vẫn được giữ lại.";
 "taskRecordRenewedUpdate" = "Tác vụ đã chuyển sang cuộc trò chuyện mới vì ứng dụng đã được cập nhật. Cuộc trò chuyện trước vẫn được giữ lại.";
 "taskRecordStartAgainRoom" = "Tự khởi chạy lại: một gói đăng ký nơi nó chạy giờ đã còn hạn mức";
+"taskRecordStartLimitReturned" = "đã trở lại hàng đợi - tác vụ đã vượt quá giới hạn thời gian trước khi thủy thủ bắt đầu; tác vụ sẽ tự thử lại";
 "taskStartWaitsTag" = "Chưa thể khởi chạy %1$@: tác vụ sẽ khởi chạy khi một tag của dự án chứa tất cả công việc đã gộp mà nó đang chờ.";
 "taskStartWithFirstmate" = "%1$@ đã ở chỗ thuyền phó của bạn: thuyền phó tự thực hiện bằng các công cụ của mình, nên không có thủy thủ nào khởi chạy nó.";
 "taskStatusComputerCatchingUp" = "Đang cập nhật phần đã lỡ từ %2$@: %1$@";

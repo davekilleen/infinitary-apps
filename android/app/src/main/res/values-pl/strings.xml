@@ -9833,6 +9833,7 @@
     <string name="taskRecordRenewedTools">Przeszło do nowej rozmowy, ponieważ zmieniły się narzędzia, z którymi zaczęła się wcześniejsza. Wcześniejsza rozmowa jest zachowana.</string>
     <string name="taskRecordRenewedUpdate">Przeszło do nowej rozmowy, ponieważ aplikacja została zaktualizowana. Wcześniejsza rozmowa jest zachowana.</string>
     <string name="taskRecordStartAgainRoom">Uruchamia się ponownie sama: subskrypcja tam, gdzie działa, ma teraz zapas</string>
+    <string name="taskRecordStartLimitReturned">wróciło do kolejki – przekroczyło limit czasu, zanim członek załogi zaczął; spróbuje ponownie samo</string>
     <string name="taskStartWaitsTag">Nie można jeszcze uruchomić zadania %1$s: uruchomi się, gdy jeden z tagów jego projektu obejmie całą scaloną pracę, na którą ono czeka.</string>
     <string name="taskStartWithFirstmate">Zadaniem %1$s zajmuje się już twój pierwszy oficer: wykonuje pracę własnymi narzędziami, więc nie uruchamia go żaden członek załogi.</string>
     <string name="taskStatusComputerCatchingUp">Nadrabianie zaległości z komputerem %1$s od %2$s</string>

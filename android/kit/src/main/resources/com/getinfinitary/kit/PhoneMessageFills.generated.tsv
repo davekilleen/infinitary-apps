@@ -8359,6 +8359,7 @@ taskRecordRenewedPersonal
 taskRecordRenewedTools		
 taskRecordRenewedUpdate		
 taskRecordStartAgainRoom		
+taskRecordStartLimitReturned		
 taskStartWaitsTag	task	
 taskStartWithFirstmate	task	
 taskStatusComputerCatchingUp	computer,time	

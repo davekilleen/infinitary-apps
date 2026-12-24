@@ -9539,6 +9539,7 @@
     <string name="taskRecordRenewedTools">Elle est passée à une nouvelle conversation, car les outils avec lesquels la précédente avait commencé ont changé. La précédente est conservée.</string>
     <string name="taskRecordRenewedUpdate">Elle est passée à une nouvelle conversation, car l\'app a été mise à jour. La précédente est conservée.</string>
     <string name="taskRecordStartAgainRoom">Redémarre d’elle-même : un abonnement là où elle s’exécute a maintenant de la marge</string>
+    <string name="taskRecordStartLimitReturned">remise dans la file - elle a dépassé un délai avant que son équipier ne commence ; elle réessaie d’elle-même</string>
     <string name="taskStartWaitsTag">Impossible de démarrer %1$s pour l’instant : elle démarre dès qu’un des tags de son projet contient tout le travail fusionné qu’elle attend.</string>
     <string name="taskStartWithFirstmate">%1$s est déjà chez votre second : il fait le travail avec ses propres outils, donc aucun membre d’équipage ne la démarre.</string>
     <string name="taskStatusComputerCatchingUp">Rattrapage depuis %2$s : %1$s</string>

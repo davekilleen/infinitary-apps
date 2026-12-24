@@ -9245,6 +9245,7 @@
     <string name="taskRecordRenewedTools">It moved to a new conversation, because the tools its earlier one started with changed. The earlier one is kept.</string>
     <string name="taskRecordRenewedUpdate">It moved to a new conversation, because the app was updated. The earlier one is kept.</string>
     <string name="taskRecordStartAgainRoom">Starting again by itself: a subscription where it runs has room now</string>
+    <string name="taskRecordStartLimitReturned">returned to the queue - it passed a time limit before its crewmate began; it tries again by itself</string>
     <string name="taskStartWaitsTag">Cannot start %1$s yet: it starts once one of its project\'s tags holds all the merged work it waits on.</string>
     <string name="taskStartWithFirstmate">%1$s is with your first mate already: it does the work with its own tools, so no crewmate starts it.</string>
     <string name="taskStatusComputerCatchingUp">Catching up with %1$s since %2$s</string>

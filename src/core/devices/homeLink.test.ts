@@ -30,6 +30,7 @@ import {
 import { STAGED_MISSING } from "../connection/stagedText";
 import { PLACED_REQUEST_WAIT_MS, PLACED_TOOL_WAIT_MS } from "../helper/toolWait";
 import { thisDeviceSystem } from "../platform";
+import { passedTimeLimit } from "../timeLimit";
 import { asDeviceName } from "./computerName";
 import { dialHome, HOME_DIAL_TIMEOUT_MS, probeHome } from "./dial";
 import {
@@ -1290,6 +1291,8 @@ describe("a computer that runs work, on its side of the connection", () => {
     const { link, states, until } = follow(grant, {
       onInvoke: async (channel) => {
         if (channel === "inf:session:roster") return { tasksDir: "/w/tasks", tasks: [] };
+        if (channel === "inf:session:open")
+          throw new DOMException("The operation timed out.", "TimeoutError");
         throw new Error(`${channel} is not a request this computer answers.`);
       },
     });
@@ -1302,6 +1305,18 @@ describe("a computer that runs work, on its side of the connection", () => {
     await expect(at.connection().ask(grant.deviceId, "inf:session:launch", [])).rejects.toThrow(
       "not a request this computer answers",
     );
+    // A limit that passed there reads as one here, and a plain refusal does not
+    // (docs/task-graph.md, "A start that passed a time limit").
+    const failure = (channel: "inf:session:open" | "inf:session:launch") =>
+      at
+        .connection()
+        .ask(grant.deviceId, channel, [])
+        .then(
+          () => undefined,
+          (caught: unknown) => caught,
+        );
+    expect(passedTimeLimit(await failure("inf:session:open"))).toBe(true);
+    expect(passedTimeLimit(await failure("inf:session:launch"))).toBe(false);
     // A device that answers nothing refuses every request.
     const plain = await at.joinWork();
     const silent = follow(plain);

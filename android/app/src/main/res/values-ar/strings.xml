@@ -10421,6 +10421,7 @@
     <string name="taskRecordRenewedTools">انتقلت إلى محادثة جديدة لأن الأدوات التي بدأت بها المحادثة السابقة تغيّرت. المحادثة السابقة محفوظة.</string>
     <string name="taskRecordRenewedUpdate">انتقلت إلى محادثة جديدة لأن التطبيق حُدّث. المحادثة السابقة محفوظة.</string>
     <string name="taskRecordStartAgainRoom">تبدأ من تلقاء نفسها مجددًا: صار لدى اشتراك حيث تعمل متسع لها الآن</string>
+    <string name="taskRecordStartLimitReturned">عادت إلى قائمة الانتظار - تجاوزت مهلة زمنية قبل أن يبدأ فرد الطاقم؛ وستحاول مجددًا من تلقاء نفسها</string>
     <string name="taskStartWaitsTag">لا يمكن بدء %1$s بعد: تبدأ حين يحمل أحد وسوم مشروعها كل العمل المدمج الذي تنتظره.</string>
     <string name="taskStartWithFirstmate">%1$s لدى نائب القبطان الآن: يعمل عليها بأدواته، فلا يبدؤها أي فرد من الطاقم.</string>
     <string name="taskStatusComputerCatchingUp">اللحاق بما فات منذ %2$s: %1$s</string>
