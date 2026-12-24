@@ -9,7 +9,7 @@ import {
 } from "../../../tests/helpers/firstmateHarness";
 import { FIRSTMATE_RECIPIENT, type InboxRow, InboxStore } from "../storage/inboxStore";
 import { LANE_TURN_ROWS, LANE_WINDOW_ROWS, laneTurn } from "./firstmateLane";
-import type { TypedWake } from "./wakes";
+import { captainTurn, captainTurnRef, type TypedWake } from "./wakes";
 
 fakeClockEachTest();
 
@@ -77,9 +77,12 @@ describe("laneTurn", () => {
       if (id === null) throw new Error("the wake was not queued");
       return id;
     };
+    /** The captain's words, parked as the first mate parks a message it could not serve at once. */
+    const park = (words: string): number =>
+      inbox.enqueue(FIRSTMATE_RECIPIENT, captainTurn(words, false), captainTurnRef(), "captain");
     const due = (): InboxRow[] =>
       inbox.pending(FIRSTMATE_RECIPIENT, Date.now(), { limit: LANE_WINDOW_ROWS });
-    return { add, due };
+    return { add, park, due };
   }
   /** The reads as the lane makes them when no message waits on a requested answer. */
   const reads = {
@@ -123,6 +126,18 @@ describe("laneTurn", () => {
     const turn = laneTurn(due(), reads, false);
 
     expect(ids(turn.batch)).toEqual([first, second, answer]);
+    expect(turn.passed).toBe(false);
+  });
+
+  it("takes the captain's parked words from behind more reports than a turn holds, in a turn of that size", () => {
+    const { add, park, due } = lane();
+    const older = SHARDS.map(({ task, excerpt }) => add(report(task, excerpt), task.id));
+    add(report(ALPHA, ALPHA_ANSWER, ["ask-alpha"]), ALPHA.id);
+    const words = park("is the new alpha out yet?");
+
+    const turn = laneTurn(due(), reads, false);
+
+    expect(ids(turn.batch)).toEqual([...older.slice(0, LANE_TURN_ROWS - 1), words]);
     expect(turn.passed).toBe(false);
   });
 

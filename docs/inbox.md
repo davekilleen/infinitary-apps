@@ -439,7 +439,7 @@ The first mate's drain reads its due rows oldest first, up to `LANE_WINDOW_ROWS`
 
 1. A captain's click on a first mate card, alone.
 2. The answer-delivery retry (`answer-missing`), alone.
-3. The captain's parked words, with the oldest rows a turn holds; an answer a captain's message waits on is left out of that turn.
+3. The captain's parked words, with the oldest other rows the turn still has room for; an answer a captain's message waits on is left out of that turn.
 4. An answer a captain's message waits on (`requested-response`, `AnswerDeliveryCheck.waitingOn`), alone.
 5. Awaited reports ("An awaited report goes first" below).
 6. The oldest rows a turn holds.

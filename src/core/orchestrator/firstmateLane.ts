@@ -86,8 +86,9 @@ export type LaneReads = {
  *    authority.
  * 2. The answer-delivery retry, alone: a typed wake of its own, never
  *    batched with anything and never carried on a captain's turn.
- * 3. Parked captain words, with the oldest rows a turn holds; answers a
- *    message waits on are left out, as a live captain turn leaves them.
+ * 3. Parked captain words, with the oldest other rows the turn still has
+ *    room for; answers a message waits on are left out, as a live captain
+ *    turn leaves them.
  * 4. An answer a captain's message waits on, alone: the turn that reads it
  *    reads that message alone, so nothing else in it counts toward it
  *    (docs/task-capture.md "Waiting for an answer").
@@ -111,13 +112,17 @@ export function laneTurn(
   const retry = due.find((row) => row.facts?.kind === "answer-missing");
   if (retry) return { batch: [retry], retry: true, passed };
   const head = due.slice(0, LANE_TURN_ROWS);
-  if (due.some((row) => row.origin === "captain")) {
-    const taken = new Set(head);
-    const batch = [
-      ...head.filter((row) => !reads.waitedOn(row)),
-      ...due.filter((row) => row.origin === "captain" && !taken.has(row)),
-    ];
-    return { batch, retry: false, passed: false };
+  const words = due.filter((row) => row.origin === "captain").slice(0, LANE_TURN_ROWS);
+  if (words.length > 0) {
+    const others = head
+      .filter((row) => row.origin !== "captain" && !reads.waitedOn(row))
+      .slice(0, LANE_TURN_ROWS - words.length);
+    const taken = new Set([...words, ...others]);
+    return {
+      batch: due.filter((row) => taken.has(row)),
+      retry: false,
+      passed: others.length > 0 ? false : passed,
+    };
   }
   const answer = due.find((row) => reads.waitedOn(row));
   if (answer) return { batch: [answer], retry: false, passed };
