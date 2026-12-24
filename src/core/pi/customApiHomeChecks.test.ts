@@ -401,9 +401,13 @@ function seeded(seed: number) {
   return { chance: (p: number) => next() < p };
 }
 
-it("marks a model checked on the home exactly when it is not the first model the home checked, that model passed there, the home's check counts, its line is the home's and the list names it (120 Uses, seed 8364)", async () => {
+/**
+ * The 120 Uses of seed 8364, drawn in one pass before any test runs, so each
+ * test below tries the same Uses whichever of them run.
+ */
+const USES = (() => {
   const random = seeded(8364);
-  for (let round = 0; round < 120; round++) {
+  return Array.from({ length: 120 }, (_, round) => {
     const ids = ["m0", "m1", "m2", "m3", "m4"].slice(0, 2 + (round % 4));
     const facts = ids.map((id) => ({
       id,
@@ -413,7 +417,24 @@ it("marks a model checked on the home exactly when it is not the first model the
       listed: random.chance(0.75),
       refused: random.chance(0.15),
     }));
-    const hasList = random.chance(0.85);
+    return { round, facts, hasList: random.chance(0.85) };
+  });
+})();
+
+// Ten Uses a test: a Use sends about eight real requests through the product
+// to a server on loopback, and all 120 in one test took the whole of a unit
+// test's 5 s limit on a slower Linux computer, a limit no unit file raises
+// (docs/test-cohorts.md, "The list").
+const TENS = USES.filter(({ round }) => round % 10 === 0).map(({ round }) => ({
+  from: round + 1,
+  to: round + 10,
+  uses: USES.slice(round, round + 10),
+}));
+const RULE =
+  "marks a model checked on the home exactly when it is not the first model the home checked, that model passed there, the home's check counts, its line is the home's and the list names it (Uses $from to $to of 120, seed 8364)";
+
+it.each(TENS)(RULE, async ({ uses }) => {
+  for (const { round, facts, hasList } of uses) {
     const homeChecks = facts
       .filter((fact) => fact.counts)
       .map((fact) => ({

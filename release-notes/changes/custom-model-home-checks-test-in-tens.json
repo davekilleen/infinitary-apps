@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "custom-model-home-checks-test-in-tens",
+      "reason": "Test only: the 120 seeded cases of the custom model home checks test run as twelve tests of ten, so each fits a unit test's 5-second limit on a slower computer; nothing in the app changes."
+    }
+  ]
+}
