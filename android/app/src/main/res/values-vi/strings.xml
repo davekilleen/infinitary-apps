@@ -8769,6 +8769,11 @@
     <string name="shellLastTurnRevert">Hoàn tác tin nhắn gần nhất của bạn</string>
     <string name="shellLastTurnReverted">Đã hoàn tác</string>
     <string name="shellLastTurnRevertedUnread">Đã hoàn tác trước khi thuyền phó của bạn đọc</string>
+    <string name="shellLastTurnTakenUp">Đã tiếp nhận lúc %1$s · Đang làm…</string>
+    <string name="shellLastTurnWaitingAutomation">Đang chờ sau một tự động hóa · bận từ %1$s</string>
+    <string name="shellLastTurnWaitingChoice">Đang chờ sau lựa chọn trên thẻ của bạn · bận từ %1$s</string>
+    <string name="shellLastTurnWaitingMessage">Đang chờ sau tin nhắn trước của bạn · bận từ %1$s</string>
+    <string name="shellLastTurnWaitingUpdates">Đang chờ sau cập nhật từ thủy thủ đoàn · bận từ %1$s</string>
     <string name="shellLastTurnWorking">Đang làm…</string>
     <string name="shellMainMessageConnectFirst">Hãy kết nối gói đăng ký trước</string>
     <string name="shellMainMessagePickingKey">Cài đặt đang chờ phím nhập giọng nói</string>

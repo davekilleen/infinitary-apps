@@ -5,7 +5,7 @@ source:
   "#1-say-what-you-want":
     "b50c11d9c34edf40"
   "#2-your-first-mate-takes-it":
-    "d40fcd89239331ef"
+    "54ae7b7ff5c305dd"
   "#3-a-crewmate-does-the-work":
     "4659684f3091eabb"
   "#4-the-merge-card":
@@ -38,6 +38,7 @@ Siehe [Der erste Offizier](/de/the-first-mate/).
 
 Deine Nachricht erscheint direkt über dem Nachrichtenfeld.
 Darunter dreht sich das Zeichen deines ersten Offiziers neben „Arbeitet …“, bis seine Antwort diesen Platz einnimmt.
+Schickst du eine Nachricht, während dein erster Offizier mit etwas anderem beschäftigt ist, sagt diese Zeile, wohinter deine Nachricht wartet, und dann, wann dein erster Offizier sie aufgenommen hat.
 Die Antwort ist ein kurzer Satz, der sagt, was er getan hat, zum Beispiel eine Aufgabe zu starten.
 
 Eine Frage, die er selbst beantworten kann, kommt als Karte zurück.

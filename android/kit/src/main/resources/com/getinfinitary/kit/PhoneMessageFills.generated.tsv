@@ -8205,6 +8205,11 @@ shellLastTurnPictureOnly
 shellLastTurnRevert		
 shellLastTurnReverted		
 shellLastTurnRevertedUnread		
+shellLastTurnTakenUp	time	
+shellLastTurnWaitingAutomation	time	
+shellLastTurnWaitingChoice	time	
+shellLastTurnWaitingMessage	time	
+shellLastTurnWaitingUpdates	time	
 shellLastTurnWorking		
 shellMainMessageConnectFirst		
 shellMainMessagePickingKey		

@@ -7,7 +7,7 @@ import type { ActionName } from "@shared/actions";
 import type { AttachmentRef } from "@shared/attachments";
 import { AUTOMATIC_EMOTE_WORDS, type HostReplyEmote } from "@shared/emotes";
 import { isFeedbackRequest } from "@shared/feedback";
-import type { LastTurnReply } from "@shared/lastTurn";
+import type { LastTurn, LastTurnReply, TakeUp } from "@shared/lastTurn";
 import { ridingAndMore } from "@shared/pictureSets";
 import { plainProblem } from "@shared/plainProblem";
 import type { QuotaSnapshotView } from "@shared/quota";
@@ -69,6 +69,7 @@ import { digestEntry, digestFor, keepDigest } from "./seatDigest";
 import { SourceFactsRead } from "./sourceFactsRead";
 import type { TagSuggestionFacts } from "./tagSuggestionNote";
 import { receiptOf, TakeBacks } from "./takeBack";
+import { TakeUps } from "./takeUps";
 import {
   type ActionAuthority,
   leastAuthority,
@@ -292,6 +293,12 @@ export class FirstmateAgent {
   private readonly delivery: AnswerDeliveryCheck;
   /** Taking back the captain's newest message (docs/task-capture.md, "Taking back a message"). */
   private readonly takeBacks: TakeBacks;
+  /** Which messages wait behind the running turn, and when each was taken up. */
+  private readonly takeUps = new TakeUps({
+    now: () => this.now(),
+    behind: () => this.runningOn(),
+    broadcastEvent: (event) => this.options.broadcastEvent(event),
+  });
   /** Messages steered into the running turn that the session refused: a later turn reads them. */
   private unreadAsks = new Set<string>();
   /** Prospective provenance: one decision per served turn (R2). */
@@ -353,7 +360,10 @@ export class FirstmateAgent {
       holds: (id) => this.holdsWords(id) || (this.running && this.turn.liveCaptain?.askId === id),
       steer: (input) => this.appSteer(input),
       forget: (id) => this.unreadAsks.delete(id),
-      answerEnded: (id) => this.delivery.takenBack(id),
+      answerEnded: (id) => {
+        this.delivery.takenBack(id);
+        this.takeUps.forget([id]);
+      },
       drain: () => void this.drainInbox(),
     });
     this.lane = new FirstmateLane({
@@ -383,6 +393,7 @@ export class FirstmateAgent {
       running: () => this.running,
       contextRecoveryAttempted: () => this.contextRecoveryAttempted,
       servedSources: () => this.lane.servedSources,
+      messagesRead: (askIds) => this.takeUps.read(askIds),
       appSteer: (input, first) => this.appSteer(input, first),
       emote: (emote) => {
         this.turn.delivered = true;
@@ -713,6 +724,7 @@ export class FirstmateAgent {
       // not count as the earlier one's answer.
       this.park(accepted);
       this.unreadAsks.add(ask.id);
+      this.takeUps.waits(ask.id);
       return;
     }
     if (session.isStreaming() || this.running) {
@@ -738,6 +750,7 @@ export class FirstmateAgent {
     if (this.delivery.servedAlone) {
       this.park(accepted);
       this.unreadAsks.add(ask.id);
+      this.takeUps.waits(ask.id);
       return;
     }
     if (admitted.isStreaming() || this.running) {
@@ -901,7 +914,11 @@ export class FirstmateAgent {
     const { askId } = steer;
     const id = this.park(steer);
     this.expectRead(input.framed.text, askId ? [askId] : []);
-    if (askId) this.takeBacks.handing(askId, true);
+    if (askId) {
+      this.takeBacks.handing(askId, true);
+      // Before the steer: the session may read it as it accepts it.
+      this.takeUps.waits(askId);
+    }
     try {
       await session.steer(input.framed.text, images);
       this.options.inbox.ack([id]);
@@ -1006,6 +1023,7 @@ export class FirstmateAgent {
     this.lane.clearCoalesceTimer();
     await this.seat.forget();
     this.options.inbox.deleteFor(FIRSTMATE_RECIPIENT);
+    this.takeUps.clear();
     this.delivery.lanePurged();
   }
 
@@ -1167,6 +1185,25 @@ export class FirstmateAgent {
     const steered = this.acceptedSteers.flatMap((steer) => (steer.askId ? [steer.askId] : []));
     const sent = new Set([...this.delivery.spokenAsks(), ...steered]);
     return [...new Set([...[...this.turn.read].filter((id) => sent.has(id)), ...steered])];
+  }
+
+  /** What a message sent now waits behind: the captain's own words and clicks first, then what else the turn serves. */
+  private runningOn(): Extract<TakeUp, { state: "waiting" }>["behind"] {
+    // A turn served alone is still settling an earlier message's answer.
+    if (
+      this.delivery.servedAlone ||
+      this.delivery.spokenAsks().length > 0 ||
+      this.heldMessages().length > 0
+    )
+      return "message";
+    const kinds = new Set([...this.lane.servedSources.values()].map(({ source }) => source.kind));
+    if (kinds.has("click")) return "choice";
+    return kinds.has("run") ? "automation" : "updates";
+  }
+
+  /** The last turn above the input, with where a message sent mid-turn stands now. */
+  lastTurn(): LastTurn | null {
+    return this.takeUps.onto(this.options.tasks.capture.lastTurn());
   }
 
   /** The words of the captain's messages, by their saved message. */
@@ -1365,14 +1402,12 @@ export class FirstmateAgent {
     this.quiet.began();
     if (!inboxRows) this.lane.servedSources.clear();
     if (this.turn.liveCaptain?.askId) this.delivery.spoke(this.turn.liveCaptain.askId);
-    this.expectRead(
-      input.framed.text,
-      [
-        ...this.delivery.adoptedAsks(),
-        ...(this.turn.liveCaptain?.askId ? [this.turn.liveCaptain.askId] : []),
-      ],
-      inboxRows?.map((row) => row.id) ?? [],
-    );
+    const carried = [
+      ...this.delivery.adoptedAsks(),
+      ...(this.turn.liveCaptain?.askId ? [this.turn.liveCaptain.askId] : []),
+    ];
+    this.expectRead(input.framed.text, carried, inboxRows?.map((row) => row.id) ?? []);
+    this.takeUps.turnBegan(carried);
     const localTurn = this.seat.boundLocal;
     // Tools attach only to messages the backend has actually read.
     this.asks.beginTurn();
@@ -1652,6 +1687,7 @@ export class FirstmateAgent {
     this.unreadAsks.clear();
     this.delivery.endTurn({ asks: readAsks, held: failed || pausing, unread });
     this.takeBacks.ended(readAsks);
+    this.takeUps.forget(this.turn.read);
     this.turn.pendingReads = [];
     this.turn.read.clear();
     this.sourceRead.turnEnded();

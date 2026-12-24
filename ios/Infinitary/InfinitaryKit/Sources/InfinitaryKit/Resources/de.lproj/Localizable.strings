@@ -7926,6 +7926,11 @@
 "shellLastTurnRevert" = "Deine letzte Nachricht zurücknehmen";
 "shellLastTurnReverted" = "Zurückgenommen";
 "shellLastTurnRevertedUnread" = "Zurückgenommen, bevor dein erster Offizier sie gelesen hat";
+"shellLastTurnTakenUp" = "Aufgenommen um %1$@ · Arbeitet …";
+"shellLastTurnWaitingAutomation" = "Wartet hinter einer Automatisierung · beschäftigt seit %1$@";
+"shellLastTurnWaitingChoice" = "Wartet hinter deiner Kartenauswahl · beschäftigt seit %1$@";
+"shellLastTurnWaitingMessage" = "Wartet hinter deiner früheren Nachricht · beschäftigt seit %1$@";
+"shellLastTurnWaitingUpdates" = "Wartet hinter Neuigkeiten der Crew · beschäftigt seit %1$@";
 "shellLastTurnWorking" = "Arbeitet …";
 "shellMainMessageConnectFirst" = "Verbinde zuerst ein Abo";
 "shellMainMessagePickingKey" = "Die Einstellungen warten auf eine Diktiertaste";

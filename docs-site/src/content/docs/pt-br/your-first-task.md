@@ -5,7 +5,7 @@ source:
   "#1-say-what-you-want":
     "b50c11d9c34edf40"
   "#2-your-first-mate-takes-it":
-    "d40fcd89239331ef"
+    "54ae7b7ff5c305dd"
   "#3-a-crewmate-does-the-work":
     "4659684f3091eabb"
   "#4-the-merge-card":
@@ -38,6 +38,7 @@ Veja [O imediato](/pt-br/the-first-mate/).
 
 Sua mensagem aparece logo acima da caixa de mensagem.
 Embaixo dela, a marca do seu imediato gira ao lado de “Trabalhando…” até que a resposta dele tome esse lugar.
+Se você enviar uma mensagem enquanto seu imediato está ocupado com outra coisa, essa linha diz após o que sua mensagem aguarda e, depois, quando seu imediato a atendeu.
 A resposta é uma frase curta dizendo o que ele fez, como iniciar uma tarefa.
 
 Uma pergunta que ele consegue responder sozinho volta como um cartão.

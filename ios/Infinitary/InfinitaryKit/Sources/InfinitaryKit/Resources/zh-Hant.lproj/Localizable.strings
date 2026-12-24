@@ -7926,6 +7926,11 @@
 "shellLastTurnRevert" = "撤回你的上一則訊息";
 "shellLastTurnReverted" = "已撤回";
 "shellLastTurnRevertedUnread" = "在你的大副讀到之前已撤回";
+"shellLastTurnTakenUp" = "已於 %1$@ 開始處理 · 處理中…";
+"shellLastTurnWaitingAutomation" = "排在一項自動化後面 · 自 %1$@ 起忙碌";
+"shellLastTurnWaitingChoice" = "排在你的卡片選擇後面 · 自 %1$@ 起忙碌";
+"shellLastTurnWaitingMessage" = "排在你先前的訊息後面 · 自 %1$@ 起忙碌";
+"shellLastTurnWaitingUpdates" = "排在船員的動態後面 · 自 %1$@ 起忙碌";
 "shellLastTurnWorking" = "處理中…";
 "shellMainMessageConnectFirst" = "請先連結一個訂閱方案";
 "shellMainMessagePickingKey" = "設定正在等待聽寫按鍵";

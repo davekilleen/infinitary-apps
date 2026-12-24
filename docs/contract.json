@@ -1547,6 +1547,52 @@
                 "type": "boolean",
                 "const": true
               },
+              "takeUp": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "state": {
+                        "type": "string",
+                        "const": "waiting"
+                      },
+                      "behind": {
+                        "type": "string",
+                        "enum": [
+                          "message",
+                          "choice",
+                          "automation",
+                          "updates"
+                        ]
+                      },
+                      "since": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "state",
+                      "behind",
+                      "since"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "state": {
+                        "type": "string",
+                        "const": "taken"
+                      },
+                      "at": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "state",
+                      "at"
+                    ]
+                  }
+                ]
+              },
               "previous": {
                 "anyOf": [
                   {
@@ -1636,6 +1682,52 @@
                       "takenBack": {
                         "type": "boolean",
                         "const": true
+                      },
+                      "takeUp": {
+                        "oneOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "state": {
+                                "type": "string",
+                                "const": "waiting"
+                              },
+                              "behind": {
+                                "type": "string",
+                                "enum": [
+                                  "message",
+                                  "choice",
+                                  "automation",
+                                  "updates"
+                                ]
+                              },
+                              "since": {
+                                "type": "number"
+                              }
+                            },
+                            "required": [
+                              "state",
+                              "behind",
+                              "since"
+                            ]
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "state": {
+                                "type": "string",
+                                "const": "taken"
+                              },
+                              "at": {
+                                "type": "number"
+                              }
+                            },
+                            "required": [
+                              "state",
+                              "at"
+                            ]
+                          }
+                        ]
                       }
                     },
                     "required": [
@@ -171669,6 +171761,69 @@
                               "properties": {
                                 "type": {
                                   "type": "string",
+                                  "const": "firstmate_take_up"
+                                },
+                                "askId": {
+                                  "type": "string"
+                                },
+                                "takeUp": {
+                                  "oneOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "state": {
+                                          "type": "string",
+                                          "const": "waiting"
+                                        },
+                                        "behind": {
+                                          "type": "string",
+                                          "enum": [
+                                            "message",
+                                            "choice",
+                                            "automation",
+                                            "updates"
+                                          ]
+                                        },
+                                        "since": {
+                                          "type": "number"
+                                        }
+                                      },
+                                      "required": [
+                                        "state",
+                                        "behind",
+                                        "since"
+                                      ]
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "state": {
+                                          "type": "string",
+                                          "const": "taken"
+                                        },
+                                        "at": {
+                                          "type": "number"
+                                        }
+                                      },
+                                      "required": [
+                                        "state",
+                                        "at"
+                                      ]
+                                    }
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "type",
+                                "askId",
+                                "takeUp"
+                              ]
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "type": {
+                                  "type": "string",
                                   "const": "task_changed"
                                 },
                                 "taskId": {
@@ -178900,6 +179055,69 @@
               "type",
               "askId",
               "text"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "firstmate_take_up"
+              },
+              "askId": {
+                "type": "string"
+              },
+              "takeUp": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "state": {
+                        "type": "string",
+                        "const": "waiting"
+                      },
+                      "behind": {
+                        "type": "string",
+                        "enum": [
+                          "message",
+                          "choice",
+                          "automation",
+                          "updates"
+                        ]
+                      },
+                      "since": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "state",
+                      "behind",
+                      "since"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "state": {
+                        "type": "string",
+                        "const": "taken"
+                      },
+                      "at": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "state",
+                      "at"
+                    ]
+                  }
+                ]
+              }
+            },
+            "required": [
+              "type",
+              "askId",
+              "takeUp"
             ]
           },
           {

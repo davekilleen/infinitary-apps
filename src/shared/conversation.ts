@@ -219,6 +219,7 @@ export function stripRounds(input: StripInput): StripRound[] {
         ...(said.askId ? { askId: said.askId } : {}),
         ...(said.sentAt !== undefined ? { sentAt: said.sentAt } : {}),
         ...(said.takenBack || savedTakenBack ? { takenBack: true as const } : {}),
+        ...(said.takeUp ? { takeUp: said.takeUp } : {}),
       },
     };
   };

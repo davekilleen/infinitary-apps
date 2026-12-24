@@ -8211,6 +8211,11 @@ public enum PhoneMessages {
     public static func `shellLastTurnRevert`() -> String { PhoneWords.format("shellLastTurnRevert", []) }
     public static func `shellLastTurnReverted`() -> String { PhoneWords.format("shellLastTurnReverted", []) }
     public static func `shellLastTurnRevertedUnread`() -> String { PhoneWords.format("shellLastTurnRevertedUnread", []) }
+    public static func `shellLastTurnTakenUp`(`time`: String) -> String { PhoneWords.format("shellLastTurnTakenUp", [`time`]) }
+    public static func `shellLastTurnWaitingAutomation`(`time`: String) -> String { PhoneWords.format("shellLastTurnWaitingAutomation", [`time`]) }
+    public static func `shellLastTurnWaitingChoice`(`time`: String) -> String { PhoneWords.format("shellLastTurnWaitingChoice", [`time`]) }
+    public static func `shellLastTurnWaitingMessage`(`time`: String) -> String { PhoneWords.format("shellLastTurnWaitingMessage", [`time`]) }
+    public static func `shellLastTurnWaitingUpdates`(`time`: String) -> String { PhoneWords.format("shellLastTurnWaitingUpdates", [`time`]) }
     public static func `shellLastTurnWorking`() -> String { PhoneWords.format("shellLastTurnWorking", []) }
     public static func `shellMainMessageConnectFirst`() -> String { PhoneWords.format("shellMainMessageConnectFirst", []) }
     public static func `shellMainMessagePickingKey`() -> String { PhoneWords.format("shellMainMessagePickingKey", []) }
@@ -17090,6 +17095,11 @@ extension PhoneWords {
         "shellLastTurnRevert": [],
         "shellLastTurnReverted": [],
         "shellLastTurnRevertedUnread": [],
+        "shellLastTurnTakenUp": ["time"],
+        "shellLastTurnWaitingAutomation": ["time"],
+        "shellLastTurnWaitingChoice": ["time"],
+        "shellLastTurnWaitingMessage": ["time"],
+        "shellLastTurnWaitingUpdates": ["time"],
         "shellLastTurnWorking": [],
         "shellMainMessageConnectFirst": [],
         "shellMainMessagePickingKey": [],

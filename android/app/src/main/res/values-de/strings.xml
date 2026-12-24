@@ -9049,6 +9049,11 @@
     <string name="shellLastTurnRevert">Deine letzte Nachricht zurücknehmen</string>
     <string name="shellLastTurnReverted">Zurückgenommen</string>
     <string name="shellLastTurnRevertedUnread">Zurückgenommen, bevor dein erster Offizier sie gelesen hat</string>
+    <string name="shellLastTurnTakenUp">Aufgenommen um %1$s · Arbeitet …</string>
+    <string name="shellLastTurnWaitingAutomation">Wartet hinter einer Automatisierung · beschäftigt seit %1$s</string>
+    <string name="shellLastTurnWaitingChoice">Wartet hinter deiner Kartenauswahl · beschäftigt seit %1$s</string>
+    <string name="shellLastTurnWaitingMessage">Wartet hinter deiner früheren Nachricht · beschäftigt seit %1$s</string>
+    <string name="shellLastTurnWaitingUpdates">Wartet hinter Neuigkeiten der Crew · beschäftigt seit %1$s</string>
     <string name="shellLastTurnWorking">Arbeitet …</string>
     <string name="shellMainMessageConnectFirst">Verbinde zuerst ein Abo</string>
     <string name="shellMainMessagePickingKey">Die Einstellungen warten auf eine Diktiertaste</string>

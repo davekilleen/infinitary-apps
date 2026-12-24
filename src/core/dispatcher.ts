@@ -387,7 +387,7 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
       return { ok: true as const };
     },
     "inf:conversation:take-back": ({ askId }) => services.firstmate.takeBack(askId),
-    "inf:conversation:last-turn": () => services.tasks.capture.lastTurn(),
+    "inf:conversation:last-turn": () => services.firstmate.lastTurn(),
     "inf:conversation:thread": (request) => services.tasks.capture.conversation(request),
     "inf:pictures:sent": (owner, number) => services.tasks.capture.sentPicture(owner, number),
     "inf:conversation:state": () => ({ busy: services.firstmate.isBusy() }),

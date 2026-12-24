@@ -7926,6 +7926,11 @@
 "shellLastTurnRevert" = "Annuler votre dernier message";
 "shellLastTurnReverted" = "Annulé";
 "shellLastTurnRevertedUnread" = "Annulé avant que votre second ne le lise";
+"shellLastTurnTakenUp" = "Pris en charge à %1$@ · En cours…";
+"shellLastTurnWaitingAutomation" = "En attente après une automatisation · occupé depuis %1$@";
+"shellLastTurnWaitingChoice" = "En attente après votre choix sur une carte · occupé depuis %1$@";
+"shellLastTurnWaitingMessage" = "En attente après votre message précédent · occupé depuis %1$@";
+"shellLastTurnWaitingUpdates" = "En attente après des nouvelles de l’équipage · occupé depuis %1$@";
 "shellLastTurnWorking" = "En cours…";
 "shellMainMessageConnectFirst" = "Connectez d’abord un abonnement";
 "shellMainMessagePickingKey" = "Les Réglages attendent une touche de dictée";

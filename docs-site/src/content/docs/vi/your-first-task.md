@@ -5,7 +5,7 @@ source:
   "#1-say-what-you-want":
     "b50c11d9c34edf40"
   "#2-your-first-mate-takes-it":
-    "d40fcd89239331ef"
+    "54ae7b7ff5c305dd"
   "#3-a-crewmate-does-the-work":
     "4659684f3091eabb"
   "#4-the-merge-card":
@@ -38,6 +38,7 @@ Xem [Thuyền phó](/vi/the-first-mate/).
 
 Tin nhắn của bạn xuất hiện ngay phía trên ô tin nhắn.
 Bên dưới nó, biểu tượng của thuyền phó xoay bên cạnh “Đang làm…” cho đến khi câu trả lời của thuyền phó thế vào chỗ đó.
+Nếu bạn gửi tin nhắn khi thuyền phó đang bận việc khác, dòng đó cho biết tin nhắn của bạn chờ sau việc gì, rồi thuyền phó tiếp nhận nó lúc nào.
 Câu trả lời là một câu ngắn cho biết thuyền phó đã làm gì, chẳng hạn khởi chạy một tác vụ.
 
 Một câu hỏi thuyền phó tự trả lời được sẽ quay lại dưới dạng một thẻ.

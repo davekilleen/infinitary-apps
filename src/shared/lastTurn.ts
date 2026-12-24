@@ -44,6 +44,27 @@ export const lastTurnReplySchema = z.object({
 });
 export type LastTurnReply = z.infer<typeof lastTurnReplySchema>;
 
+/**
+ * Where a message sent while a turn ran stands (docs/composer.md "The last
+ * turn"): waiting behind that turn, or taken up. Times are in ms since the
+ * epoch. A message no turn delayed has none.
+ */
+export const takeUpSchema = z.discriminatedUnion("state", [
+  z.object({
+    state: z.literal("waiting"),
+    /** What the running turn is on: an earlier message, a card's button, an automation, or crew and app updates. */
+    behind: z.enum(["message", "choice", "automation", "updates"]),
+    /** When that turn began. */
+    since: z.number(),
+  }),
+  z.object({
+    state: z.literal("taken"),
+    /** When the first mate read the message. */
+    at: z.number(),
+  }),
+]);
+export type TakeUp = z.infer<typeof takeUpSchema>;
+
 /** One round: a message of the captain's and the reply line kept beside it. */
 export const lastRoundSchema = z.object({
   /** The captain's words; empty for a message that was only pictures. */
@@ -73,6 +94,8 @@ export const lastRoundSchema = z.object({
   sentAt: z.number().optional(),
   /** The captain took the message back (docs/task-capture.md, "Taking back a message"). */
   takenBack: z.literal(true).optional(),
+  /** Set while a turn that delayed the message, or the turn that then read it, runs. Absent from an older core. */
+  takeUp: takeUpSchema.optional(),
 });
 export type LastRound = z.infer<typeof lastRoundSchema>;
 

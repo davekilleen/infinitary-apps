@@ -8769,6 +8769,11 @@
     <string name="shellLastTurnRevert">마지막 메시지 되돌리기</string>
     <string name="shellLastTurnReverted">되돌림</string>
     <string name="shellLastTurnRevertedUnread">일등항해사가 읽기 전에 되돌렸어요</string>
+    <string name="shellLastTurnTakenUp">%1$s에 확인함 · 처리 중…</string>
+    <string name="shellLastTurnWaitingAutomation">자동화 다음 차례로 대기 중 · %1$s부터 작업 중</string>
+    <string name="shellLastTurnWaitingChoice">카드에서 고른 선택 다음 차례로 대기 중 · %1$s부터 작업 중</string>
+    <string name="shellLastTurnWaitingMessage">이전 메시지 다음 차례로 대기 중 · %1$s부터 작업 중</string>
+    <string name="shellLastTurnWaitingUpdates">선원들 소식 다음 차례로 대기 중 · %1$s부터 작업 중</string>
     <string name="shellLastTurnWorking">처리 중…</string>
     <string name="shellMainMessageConnectFirst">먼저 구독을 연결하세요</string>
     <string name="shellMainMessagePickingKey">설정에서 받아쓰기 키를 기다리는 중이에요</string>

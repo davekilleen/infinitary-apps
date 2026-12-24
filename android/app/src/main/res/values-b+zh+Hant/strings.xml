@@ -8769,6 +8769,11 @@
     <string name="shellLastTurnRevert">撤回你的上一則訊息</string>
     <string name="shellLastTurnReverted">已撤回</string>
     <string name="shellLastTurnRevertedUnread">在你的大副讀到之前已撤回</string>
+    <string name="shellLastTurnTakenUp">已於 %1$s 開始處理 · 處理中…</string>
+    <string name="shellLastTurnWaitingAutomation">排在一項自動化後面 · 自 %1$s 起忙碌</string>
+    <string name="shellLastTurnWaitingChoice">排在你的卡片選擇後面 · 自 %1$s 起忙碌</string>
+    <string name="shellLastTurnWaitingMessage">排在你先前的訊息後面 · 自 %1$s 起忙碌</string>
+    <string name="shellLastTurnWaitingUpdates">排在船員的動態後面 · 自 %1$s 起忙碌</string>
     <string name="shellLastTurnWorking">處理中…</string>
     <string name="shellMainMessageConnectFirst">請先連結一個訂閱方案</string>
     <string name="shellMainMessagePickingKey">設定正在等待聽寫按鍵</string>

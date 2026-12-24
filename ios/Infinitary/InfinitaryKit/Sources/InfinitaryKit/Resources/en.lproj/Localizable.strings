@@ -7926,6 +7926,11 @@
 "shellLastTurnRevert" = "Revert your last message";
 "shellLastTurnReverted" = "Reverted";
 "shellLastTurnRevertedUnread" = "Reverted before your first mate read it";
+"shellLastTurnTakenUp" = "Taken up at %1$@ · Working…";
+"shellLastTurnWaitingAutomation" = "Waiting behind an automation · busy since %1$@";
+"shellLastTurnWaitingChoice" = "Waiting behind your card choice · busy since %1$@";
+"shellLastTurnWaitingMessage" = "Waiting behind your earlier message · busy since %1$@";
+"shellLastTurnWaitingUpdates" = "Waiting behind crew updates · busy since %1$@";
 "shellLastTurnWorking" = "Working…";
 "shellMainMessageConnectFirst" = "Connect a subscription first";
 "shellMainMessagePickingKey" = "Settings is waiting for a dictation key";

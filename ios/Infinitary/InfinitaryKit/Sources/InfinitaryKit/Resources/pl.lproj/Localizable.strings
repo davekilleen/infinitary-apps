@@ -7926,6 +7926,11 @@
 "shellLastTurnRevert" = "Cofnij swoją ostatnią wiadomość";
 "shellLastTurnReverted" = "Cofnięto";
 "shellLastTurnRevertedUnread" = "Cofnięto, zanim twój pierwszy oficer ją przeczytał";
+"shellLastTurnTakenUp" = "Podjęto o %1$@ · Pracuje…";
+"shellLastTurnWaitingAutomation" = "Czeka za automatyzacją · zajęty od %1$@";
+"shellLastTurnWaitingChoice" = "Czeka za twoim wyborem na karcie · zajęty od %1$@";
+"shellLastTurnWaitingMessage" = "Czeka za twoją wcześniejszą wiadomością · zajęty od %1$@";
+"shellLastTurnWaitingUpdates" = "Czeka za wieściami od załogi · zajęty od %1$@";
 "shellLastTurnWorking" = "Pracuje…";
 "shellMainMessageConnectFirst" = "Najpierw połącz subskrypcję";
 "shellMainMessagePickingKey" = "Ustawienia czekają na klawisz dyktowania";

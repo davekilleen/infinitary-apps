@@ -29,6 +29,7 @@ import {
   subscribeFade,
   syncFade,
 } from "./lastTurnFade";
+import { workingWords } from "./lastTurnWords";
 import { conversationFocus, useProjectFocus } from "./projectFocus";
 import { LAST_TURN_GAP, lastTurnLane } from "./promptGeometry";
 import { type ConversationEntry, conversationShown, stackOf } from "./stack";
@@ -54,7 +55,8 @@ import "./lastTurn.css";
  * While the Firstmate works, the newest round's mark turns ember and spins
  * (INF-2483's plan, the captain's Approve and build: "turn the mark to
  * orange and spin it"); a message with no reply yet shows the spinning mark
- * and "Working…" in its reply's place. Working never hides a reply. Becoming the older round starts 15
+ * and "Working…" in its reply's place, or, sent while a turn ran, what it
+ * waits behind and then when it was taken up (./lastTurnWords). Working never hides a reply. Becoming the older round starts 15
  * seconds of visible reading time (./lastTurnFade), after which only that
  * round dissolves, even during work; the newest stays until the next round. Each
  * reply line, and a card round's name, is a button that opens the
@@ -97,7 +99,7 @@ const MARK_REST_DEG = 60;
  * the message writes them (`firstmate_writing`), or the reply line.
  */
 type Mate =
-  | { kind: "working" }
+  | { kind: "working"; text: string }
   | { kind: "writing"; text: string }
   | { kind: "reply"; text: string; problem: boolean };
 
@@ -111,7 +113,7 @@ function mateOf(
   if (!busy) return null;
   return writing && round.askId !== undefined && writing.askId === round.askId
     ? { kind: "writing", text: writing.text }
-    : { kind: "working" };
+    : { kind: "working", text: workingWords(round) };
 }
 
 /**
@@ -171,6 +173,7 @@ function RevertControl({ onRevert }: { onRevert: () => void }) {
 function mateKey(mate: Mate | null): string {
   if (mate === null) return "";
   if (mate.kind === "reply") return `reply:${mate.problem}:${mate.text}`;
+  if (mate.kind === "working") return `working:${mate.text}`;
   return mate.kind;
 }
 
@@ -336,7 +339,7 @@ function MateLine({
   // The words so far grow without a new key, so they are read from the target.
   const writing =
     shown?.kind === "writing" ? (target?.kind === "writing" ? target.text : shown.text) : null;
-  const mateWords = reply ? reply.text : (writing ?? m.shellLastTurnWorking());
+  const mateWords = writing ?? shown?.text ?? "";
   // A reply that follows its own words so far keeps their place, with no
   // second rise: it stays one reply.
   const wrote = useRef(false);
@@ -347,7 +350,7 @@ function MateLine({
       ? "writing"
       : reply
         ? `reply:${reply.text}`
-        : "working";
+        : `working:${mateWords}`;
   const mateFit = useOverflowTitle(shown ? mateWords : undefined);
   const mateCut = useWholeWords(shown ? mateWords : undefined, LANE);
   const mateRef = useCuttingRef(mateFit.ref, mateCut);

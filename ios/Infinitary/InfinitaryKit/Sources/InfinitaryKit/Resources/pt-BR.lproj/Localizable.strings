@@ -7926,6 +7926,11 @@
 "shellLastTurnRevert" = "Reverter sua última mensagem";
 "shellLastTurnReverted" = "Revertida";
 "shellLastTurnRevertedUnread" = "Revertida antes que seu imediato a lesse";
+"shellLastTurnTakenUp" = "Atendida às %1$@ · Trabalhando…";
+"shellLastTurnWaitingAutomation" = "Aguardando após uma automação · ocupado desde %1$@";
+"shellLastTurnWaitingChoice" = "Aguardando após sua escolha em um cartão · ocupado desde %1$@";
+"shellLastTurnWaitingMessage" = "Aguardando após sua mensagem anterior · ocupado desde %1$@";
+"shellLastTurnWaitingUpdates" = "Aguardando após novidades da tripulação · ocupado desde %1$@";
 "shellLastTurnWorking" = "Trabalhando…";
 "shellMainMessageConnectFirst" = "Conecte uma assinatura primeiro";
 "shellMainMessagePickingKey" = "Ajustes está aguardando uma tecla de ditado";

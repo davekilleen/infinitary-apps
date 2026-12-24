@@ -31,6 +31,8 @@ export type FirstmateSessionEventsHost = {
   running(): boolean;
   contextRecoveryAttempted(): boolean;
   servedSources(): ReadonlyMap<number, HeldRead>;
+  /** The backend witnessed the running turn read these messages of the captain's. */
+  messagesRead(askIds: readonly string[]): void;
   appSteer(input: ServedInput, first?: boolean): void;
   /** Play an emote the first mate's words marked (`./emoteMarks`), as an action of the turn. */
   emote(emote: AgentEmote): void;
@@ -82,6 +84,7 @@ export class FirstmateSessionEvents {
         if (source) this.host.turn.sourcesRead.push(source);
       }
       for (const id of input.asks) this.host.turn.read.add(id);
+      this.host.messagesRead(input.asks);
       this.host.asks.select([...this.host.turn.read].at(-1));
       if (input.asks.includes(this.host.options.tasks.capture.latestAskId() ?? "")) {
         this.host.turn.replyFacts = {};

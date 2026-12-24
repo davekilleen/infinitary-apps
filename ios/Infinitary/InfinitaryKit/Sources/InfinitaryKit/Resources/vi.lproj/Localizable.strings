@@ -7926,6 +7926,11 @@
 "shellLastTurnRevert" = "Hoàn tác tin nhắn gần nhất của bạn";
 "shellLastTurnReverted" = "Đã hoàn tác";
 "shellLastTurnRevertedUnread" = "Đã hoàn tác trước khi thuyền phó của bạn đọc";
+"shellLastTurnTakenUp" = "Đã tiếp nhận lúc %1$@ · Đang làm…";
+"shellLastTurnWaitingAutomation" = "Đang chờ sau một tự động hóa · bận từ %1$@";
+"shellLastTurnWaitingChoice" = "Đang chờ sau lựa chọn trên thẻ của bạn · bận từ %1$@";
+"shellLastTurnWaitingMessage" = "Đang chờ sau tin nhắn trước của bạn · bận từ %1$@";
+"shellLastTurnWaitingUpdates" = "Đang chờ sau cập nhật từ thủy thủ đoàn · bận từ %1$@";
 "shellLastTurnWorking" = "Đang làm…";
 "shellMainMessageConnectFirst" = "Hãy kết nối gói đăng ký trước";
 "shellMainMessagePickingKey" = "Cài đặt đang chờ phím nhập giọng nói";

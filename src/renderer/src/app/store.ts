@@ -817,6 +817,15 @@ export const useShellStore = create<ShellState>()((set, get) => ({
       // receipt does not say so, and the core's read does.
       if (event.spoken) void get().loadLastTurn();
     }
+    if (event.type === "firstmate_take_up") {
+      const { askId, takeUp } = event;
+      set(({ lastTurn: turn }) => {
+        if (turn?.askId === askId) return { lastTurn: { ...turn, takeUp } };
+        if (turn?.previous?.askId === askId)
+          return { lastTurn: { ...turn, previous: { ...turn.previous, takeUp } } };
+        return {};
+      });
+    }
     if (event.type === "firstmate_writing")
       set({ firstmateWriting: { askId: event.askId, text: event.text } });
     if (event.type === "firstmate_reply") {

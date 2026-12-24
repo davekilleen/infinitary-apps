@@ -6,7 +6,7 @@ import { deviceAbilitySchema } from "./deviceAbilities";
 import { deviceKindSchema, foundToolsSchema } from "./devices";
 import { emoteWords, FIRSTMATE_EMOTES } from "./emotes";
 import { saidSchema } from "./i18n/said";
-import { lastTurnEligibilitySchema } from "./lastTurn";
+import { lastTurnEligibilitySchema, takeUpSchema } from "./lastTurn";
 import { slotSchema } from "./modelSlots";
 import {
   remoteLoginCopySchema,
@@ -721,6 +721,15 @@ export const fmEventSchema = z.discriminatedUnion("type", [
     type: z.literal("firstmate_writing"),
     askId: z.string(),
     text: z.string(),
+  }),
+  /**
+   * A message sent while a turn ran waits behind it, or was then taken up
+   * (src/shared/lastTurn.ts, `takeUpSchema`); the reply line replaces it.
+   */
+  z.object({
+    type: z.literal("firstmate_take_up"),
+    askId: z.string(),
+    takeUp: takeUpSchema,
   }),
   /**
    * A task record changed (task-system P3): per-task invalidation for

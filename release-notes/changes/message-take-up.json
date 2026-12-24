@@ -1,0 +1,15 @@
+{
+  "entries": [
+    {
+      "id": "message-take-up",
+      "kind": "improvement",
+      "area": "message-box",
+      "title": "See what your message is waiting behind",
+      "body": "When you send a message while your first mate is in the middle of something, the line under it now says so at once: what it waits behind, such as your earlier message or crew updates, and since when your first mate has been busy. It changes to the time your first mate took your message up, then to the reply. Before, it said Working… from the moment you sent it, whether or not your first mate had read it.",
+      "noPicture": "One line of words above the message box changes; the note quotes what it says.",
+      "docsSite": ["your-first-task"],
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

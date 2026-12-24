@@ -8769,6 +8769,11 @@
     <string name="shellLastTurnRevert">最後のメッセージを取り消す</string>
     <string name="shellLastTurnReverted">取り消し済み</string>
     <string name="shellLastTurnRevertedUnread">一等航海士が読む前に取り消しました</string>
+    <string name="shellLastTurnTakenUp">%1$s に対応を開始 · 作業中…</string>
+    <string name="shellLastTurnWaitingAutomation">自動化の後で対応します · %1$s から作業中</string>
+    <string name="shellLastTurnWaitingChoice">カードでの選択の後で対応します · %1$s から作業中</string>
+    <string name="shellLastTurnWaitingMessage">前のメッセージの後で対応します · %1$s から作業中</string>
+    <string name="shellLastTurnWaitingUpdates">乗組員からの報告の後で対応します · %1$s から作業中</string>
     <string name="shellLastTurnWorking">作業中…</string>
     <string name="shellMainMessageConnectFirst">先にサブスクリプションを接続してください</string>
     <string name="shellMainMessagePickingKey">設定が音声入力のキーを待っています</string>

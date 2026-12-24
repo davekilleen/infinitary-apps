@@ -9049,6 +9049,11 @@
     <string name="shellLastTurnRevert">Revert your last message</string>
     <string name="shellLastTurnReverted">Reverted</string>
     <string name="shellLastTurnRevertedUnread">Reverted before your first mate read it</string>
+    <string name="shellLastTurnTakenUp">Taken up at %1$s · Working…</string>
+    <string name="shellLastTurnWaitingAutomation">Waiting behind an automation · busy since %1$s</string>
+    <string name="shellLastTurnWaitingChoice">Waiting behind your card choice · busy since %1$s</string>
+    <string name="shellLastTurnWaitingMessage">Waiting behind your earlier message · busy since %1$s</string>
+    <string name="shellLastTurnWaitingUpdates">Waiting behind crew updates · busy since %1$s</string>
     <string name="shellLastTurnWorking">Working…</string>
     <string name="shellMainMessageConnectFirst">Connect a subscription first</string>
     <string name="shellMainMessagePickingKey">Settings is waiting for a dictation key</string>

@@ -9609,6 +9609,11 @@
     <string name="shellLastTurnRevert">Отменить ваше последнее сообщение</string>
     <string name="shellLastTurnReverted">Отменено</string>
     <string name="shellLastTurnRevertedUnread">Отменено до того, как старпом его прочитал</string>
+    <string name="shellLastTurnTakenUp">Принято в %1$s · Работает…</string>
+    <string name="shellLastTurnWaitingAutomation">Ждёт после автоматизации · занят с %1$s</string>
+    <string name="shellLastTurnWaitingChoice">Ждёт после вашего выбора на карточке · занят с %1$s</string>
+    <string name="shellLastTurnWaitingMessage">Ждёт после вашего предыдущего сообщения · занят с %1$s</string>
+    <string name="shellLastTurnWaitingUpdates">Ждёт после новостей экипажа · занят с %1$s</string>
     <string name="shellLastTurnWorking">Работает…</string>
     <string name="shellMainMessageConnectFirst">Сначала подключите подписку</string>
     <string name="shellMainMessagePickingKey">Настройки ждут выбора клавиши диктовки</string>

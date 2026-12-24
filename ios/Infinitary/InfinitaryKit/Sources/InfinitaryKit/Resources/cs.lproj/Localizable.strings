@@ -7926,6 +7926,11 @@
 "shellLastTurnRevert" = "Vzít zpět poslední zprávu";
 "shellLastTurnReverted" = "Vzato zpět";
 "shellLastTurnRevertedUnread" = "Vzato zpět dřív, než ji váš první důstojník přečetl";
+"shellLastTurnTakenUp" = "Převzato v %1$@ · Pracuje se…";
+"shellLastTurnWaitingAutomation" = "Čeká za automatizací · zaneprázdněn od %1$@";
+"shellLastTurnWaitingChoice" = "Čeká za vaší volbou na kartě · zaneprázdněn od %1$@";
+"shellLastTurnWaitingMessage" = "Čeká za vaší dřívější zprávou · zaneprázdněn od %1$@";
+"shellLastTurnWaitingUpdates" = "Čeká za novinkami od posádky · zaneprázdněn od %1$@";
 "shellLastTurnWorking" = "Pracuje se…";
 "shellMainMessageConnectFirst" = "Nejdřív připojte předplatné";
 "shellMainMessagePickingKey" = "Nastavení čeká na klávesu pro diktování";

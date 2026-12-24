@@ -267988,6 +267988,186 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Reverted before your first mate read it`;
   }
+  function shellLastTurnTakenUp(input2) {
+    const time2 = input2.time;
+    switch (currentLanguage()) {
+      case "ar":
+        return `بدأ تناولها في ${time2} · جارٍ العمل…`;
+      case "cs":
+        return `Převzato v ${time2} · Pracuje se…`;
+      case "de":
+        return `Aufgenommen um ${time2} · Arbeitet …`;
+      case "es":
+        return `Atendido a las ${time2} · Trabajando…`;
+      case "fr":
+        return `Pris en charge à ${time2} · En cours…`;
+      case "ja":
+        return `${time2} に対応を開始 · 作業中…`;
+      case "ko":
+        return `${time2}에 확인함 · 처리 중…`;
+      case "pl":
+        return `Podjęto o ${time2} · Pracuje…`;
+      case "pt-BR":
+        return `Atendida às ${time2} · Trabalhando…`;
+      case "ru":
+        return `Принято в ${time2} · Работает…`;
+      case "vi":
+        return `Đã tiếp nhận lúc ${time2} · Đang làm…`;
+      case "zh-Hans":
+        return `已于 ${time2} 开始处理 · 处理中…`;
+      case "zh-Hant":
+        return `已於 ${time2} 開始處理 · 處理中…`;
+      case "en-XA":
+        return `[Ţáķéñ ûþ áţ ${time2} · Ŵöŕķîñĝ… ~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Taken up at ‬${time2}‮ · Working…‬`;
+    }
+    return `Taken up at ${time2} · Working…`;
+  }
+  function shellLastTurnWaitingAutomation(input2) {
+    const time2 = input2.time;
+    switch (currentLanguage()) {
+      case "ar":
+        return `تنتظر بعد أتمتة · مشغول منذ ${time2}`;
+      case "cs":
+        return `Čeká za automatizací · zaneprázdněn od ${time2}`;
+      case "de":
+        return `Wartet hinter einer Automatisierung · beschäftigt seit ${time2}`;
+      case "es":
+        return `En espera tras una automatización · ocupado desde ${time2}`;
+      case "fr":
+        return `En attente après une automatisation · occupé depuis ${time2}`;
+      case "ja":
+        return `自動化の後で対応します · ${time2} から作業中`;
+      case "ko":
+        return `자동화 다음 차례로 대기 중 · ${time2}부터 작업 중`;
+      case "pl":
+        return `Czeka za automatyzacją · zajęty od ${time2}`;
+      case "pt-BR":
+        return `Aguardando após uma automação · ocupado desde ${time2}`;
+      case "ru":
+        return `Ждёт после автоматизации · занят с ${time2}`;
+      case "vi":
+        return `Đang chờ sau một tự động hóa · bận từ ${time2}`;
+      case "zh-Hans":
+        return `排在一项自动化后面 · 自 ${time2} 起忙碌`;
+      case "zh-Hant":
+        return `排在一項自動化後面 · 自 ${time2} 起忙碌`;
+      case "en-XA":
+        return `[Ŵáîţîñĝ ƀéĥîñð áñ áûţöɱáţîöñ · ƀûšý šîñçé ${time2} ~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Waiting behind an automation · busy since ‬${time2}`;
+    }
+    return `Waiting behind an automation · busy since ${time2}`;
+  }
+  function shellLastTurnWaitingChoice(input2) {
+    const time2 = input2.time;
+    switch (currentLanguage()) {
+      case "ar":
+        return `تنتظر بعد اختيارك في بطاقة · مشغول منذ ${time2}`;
+      case "cs":
+        return `Čeká za vaší volbou na kartě · zaneprázdněn od ${time2}`;
+      case "de":
+        return `Wartet hinter deiner Kartenauswahl · beschäftigt seit ${time2}`;
+      case "es":
+        return `En espera tras tu elección en una tarjeta · ocupado desde ${time2}`;
+      case "fr":
+        return `En attente après votre choix sur une carte · occupé depuis ${time2}`;
+      case "ja":
+        return `カードでの選択の後で対応します · ${time2} から作業中`;
+      case "ko":
+        return `카드에서 고른 선택 다음 차례로 대기 중 · ${time2}부터 작업 중`;
+      case "pl":
+        return `Czeka za twoim wyborem na karcie · zajęty od ${time2}`;
+      case "pt-BR":
+        return `Aguardando após sua escolha em um cartão · ocupado desde ${time2}`;
+      case "ru":
+        return `Ждёт после вашего выбора на карточке · занят с ${time2}`;
+      case "vi":
+        return `Đang chờ sau lựa chọn trên thẻ của bạn · bận từ ${time2}`;
+      case "zh-Hans":
+        return `排在你的卡片选择后面 · 自 ${time2} 起忙碌`;
+      case "zh-Hant":
+        return `排在你的卡片選擇後面 · 自 ${time2} 起忙碌`;
+      case "en-XA":
+        return `[Ŵáîţîñĝ ƀéĥîñð ýöûŕ çáŕð çĥöîçé · ƀûšý šîñçé ${time2} ~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Waiting behind your card choice · busy since ‬${time2}`;
+    }
+    return `Waiting behind your card choice · busy since ${time2}`;
+  }
+  function shellLastTurnWaitingMessage(input2) {
+    const time2 = input2.time;
+    switch (currentLanguage()) {
+      case "ar":
+        return `تنتظر بعد رسالتك السابقة · مشغول منذ ${time2}`;
+      case "cs":
+        return `Čeká za vaší dřívější zprávou · zaneprázdněn od ${time2}`;
+      case "de":
+        return `Wartet hinter deiner früheren Nachricht · beschäftigt seit ${time2}`;
+      case "es":
+        return `En espera tras tu mensaje anterior · ocupado desde ${time2}`;
+      case "fr":
+        return `En attente après votre message précédent · occupé depuis ${time2}`;
+      case "ja":
+        return `前のメッセージの後で対応します · ${time2} から作業中`;
+      case "ko":
+        return `이전 메시지 다음 차례로 대기 중 · ${time2}부터 작업 중`;
+      case "pl":
+        return `Czeka za twoją wcześniejszą wiadomością · zajęty od ${time2}`;
+      case "pt-BR":
+        return `Aguardando após sua mensagem anterior · ocupado desde ${time2}`;
+      case "ru":
+        return `Ждёт после вашего предыдущего сообщения · занят с ${time2}`;
+      case "vi":
+        return `Đang chờ sau tin nhắn trước của bạn · bận từ ${time2}`;
+      case "zh-Hans":
+        return `排在你之前的消息后面 · 自 ${time2} 起忙碌`;
+      case "zh-Hant":
+        return `排在你先前的訊息後面 · 自 ${time2} 起忙碌`;
+      case "en-XA":
+        return `[Ŵáîţîñĝ ƀéĥîñð ýöûŕ éáŕļîéŕ ɱéššáĝé · ƀûšý šîñçé ${time2} ~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Waiting behind your earlier message · busy since ‬${time2}`;
+    }
+    return `Waiting behind your earlier message · busy since ${time2}`;
+  }
+  function shellLastTurnWaitingUpdates(input2) {
+    const time2 = input2.time;
+    switch (currentLanguage()) {
+      case "ar":
+        return `تنتظر بعد مستجدات الطاقم · مشغول منذ ${time2}`;
+      case "cs":
+        return `Čeká za novinkami od posádky · zaneprázdněn od ${time2}`;
+      case "de":
+        return `Wartet hinter Neuigkeiten der Crew · beschäftigt seit ${time2}`;
+      case "es":
+        return `En espera tras novedades de la tripulación · ocupado desde ${time2}`;
+      case "fr":
+        return `En attente après des nouvelles de l’équipage · occupé depuis ${time2}`;
+      case "ja":
+        return `乗組員からの報告の後で対応します · ${time2} から作業中`;
+      case "ko":
+        return `선원들 소식 다음 차례로 대기 중 · ${time2}부터 작업 중`;
+      case "pl":
+        return `Czeka za wieściami od załogi · zajęty od ${time2}`;
+      case "pt-BR":
+        return `Aguardando após novidades da tripulação · ocupado desde ${time2}`;
+      case "ru":
+        return `Ждёт после новостей экипажа · занят с ${time2}`;
+      case "vi":
+        return `Đang chờ sau cập nhật từ thủy thủ đoàn · bận từ ${time2}`;
+      case "zh-Hans":
+        return `排在船员的动态后面 · 自 ${time2} 起忙碌`;
+      case "zh-Hant":
+        return `排在船員的動態後面 · 自 ${time2} 起忙碌`;
+      case "en-XA":
+        return `[Ŵáîţîñĝ ƀéĥîñð çŕéŵ ûþðáţéš · ƀûšý šîñçé ${time2} ~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Waiting behind crew updates · busy since ‬${time2}`;
+    }
+    return `Waiting behind crew updates · busy since ${time2}`;
+  }
   function shellLastTurnWorking() {
     switch (currentLanguage()) {
       case "ar":
@@ -301336,6 +301516,11 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     shellLastTurnRevert,
     shellLastTurnReverted,
     shellLastTurnRevertedUnread,
+    shellLastTurnTakenUp,
+    shellLastTurnWaitingAutomation,
+    shellLastTurnWaitingChoice,
+    shellLastTurnWaitingMessage,
+    shellLastTurnWaitingUpdates,
     shellLastTurnWorking,
     shellMainMessageConnectFirst,
     shellMainMessagePickingKey,
@@ -308822,6 +309007,11 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "shellLastTurnRevert": [],
     "shellLastTurnReverted": [],
     "shellLastTurnRevertedUnread": [],
+    "shellLastTurnTakenUp": ["time"],
+    "shellLastTurnWaitingAutomation": ["time"],
+    "shellLastTurnWaitingChoice": ["time"],
+    "shellLastTurnWaitingMessage": ["time"],
+    "shellLastTurnWaitingUpdates": ["time"],
     "shellLastTurnWorking": [],
     "shellMainMessageConnectFirst": [],
     "shellMainMessagePickingKey": [],
@@ -320894,6 +321084,20 @@ ${FRAME_KEYBOARD_SCRIPT}
      */
     words: string().optional()
   });
+  const takeUpSchema = discriminatedUnion("state", [
+    object({
+      state: literal("waiting"),
+      /** What the running turn is on: an earlier message, a card's button, an automation, or crew and app updates. */
+      behind: _enum(["message", "choice", "automation", "updates"]),
+      /** When that turn began. */
+      since: number()
+    }),
+    object({
+      state: literal("taken"),
+      /** When the first mate read the message. */
+      at: number()
+    })
+  ]);
   const lastRoundSchema = object({
     /** The captain's words; empty for a message that was only pictures. */
     you: string(),
@@ -320921,7 +321125,9 @@ ${FRAME_KEYBOARD_SCRIPT}
      */
     sentAt: number().optional(),
     /** The captain took the message back (docs/task-capture.md, "Taking back a message"). */
-    takenBack: literal(true).optional()
+    takenBack: literal(true).optional(),
+    /** Set while a turn that delayed the message, or the turn that then read it, runs. Absent from an older core. */
+    takeUp: takeUpSchema.optional()
   });
   lastRoundSchema.extend({
     previous: lastRoundSchema.nullable().optional()
@@ -325735,6 +325941,15 @@ ${FRAME_KEYBOARD_SCRIPT}
       type: literal("firstmate_writing"),
       askId: string(),
       text: string()
+    }),
+    /**
+     * A message sent while a turn ran waits behind it, or was then taken up
+     * (src/shared/lastTurn.ts, `takeUpSchema`); the reply line replaces it.
+     */
+    object({
+      type: literal("firstmate_take_up"),
+      askId: string(),
+      takeUp: takeUpSchema
     }),
     /**
      * A task record changed (task-system P3): per-task invalidation for

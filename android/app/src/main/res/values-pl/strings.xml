@@ -9609,6 +9609,11 @@
     <string name="shellLastTurnRevert">Cofnij swoją ostatnią wiadomość</string>
     <string name="shellLastTurnReverted">Cofnięto</string>
     <string name="shellLastTurnRevertedUnread">Cofnięto, zanim twój pierwszy oficer ją przeczytał</string>
+    <string name="shellLastTurnTakenUp">Podjęto o %1$s · Pracuje…</string>
+    <string name="shellLastTurnWaitingAutomation">Czeka za automatyzacją · zajęty od %1$s</string>
+    <string name="shellLastTurnWaitingChoice">Czeka za twoim wyborem na karcie · zajęty od %1$s</string>
+    <string name="shellLastTurnWaitingMessage">Czeka za twoją wcześniejszą wiadomością · zajęty od %1$s</string>
+    <string name="shellLastTurnWaitingUpdates">Czeka za wieściami od załogi · zajęty od %1$s</string>
     <string name="shellLastTurnWorking">Pracuje…</string>
     <string name="shellMainMessageConnectFirst">Najpierw połącz subskrypcję</string>
     <string name="shellMainMessagePickingKey">Ustawienia czekają na klawisz dyktowania</string>

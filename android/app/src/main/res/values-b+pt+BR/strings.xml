@@ -9329,6 +9329,11 @@
     <string name="shellLastTurnRevert">Reverter sua última mensagem</string>
     <string name="shellLastTurnReverted">Revertida</string>
     <string name="shellLastTurnRevertedUnread">Revertida antes que seu imediato a lesse</string>
+    <string name="shellLastTurnTakenUp">Atendida às %1$s · Trabalhando…</string>
+    <string name="shellLastTurnWaitingAutomation">Aguardando após uma automação · ocupado desde %1$s</string>
+    <string name="shellLastTurnWaitingChoice">Aguardando após sua escolha em um cartão · ocupado desde %1$s</string>
+    <string name="shellLastTurnWaitingMessage">Aguardando após sua mensagem anterior · ocupado desde %1$s</string>
+    <string name="shellLastTurnWaitingUpdates">Aguardando após novidades da tripulação · ocupado desde %1$s</string>
     <string name="shellLastTurnWorking">Trabalhando…</string>
     <string name="shellMainMessageConnectFirst">Conecte uma assinatura primeiro</string>
     <string name="shellMainMessagePickingKey">Ajustes está aguardando uma tecla de ditado</string>

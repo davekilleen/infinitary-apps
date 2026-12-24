@@ -10169,6 +10169,11 @@
     <string name="shellLastTurnRevert">التراجع عن آخر رسالة لك</string>
     <string name="shellLastTurnReverted">تم التراجع</string>
     <string name="shellLastTurnRevertedUnread">تم التراجع قبل أن يقرأها نائب القبطان</string>
+    <string name="shellLastTurnTakenUp">بدأ تناولها في %1$s · جارٍ العمل…</string>
+    <string name="shellLastTurnWaitingAutomation">تنتظر بعد أتمتة · مشغول منذ %1$s</string>
+    <string name="shellLastTurnWaitingChoice">تنتظر بعد اختيارك في بطاقة · مشغول منذ %1$s</string>
+    <string name="shellLastTurnWaitingMessage">تنتظر بعد رسالتك السابقة · مشغول منذ %1$s</string>
+    <string name="shellLastTurnWaitingUpdates">تنتظر بعد مستجدات الطاقم · مشغول منذ %1$s</string>
     <string name="shellLastTurnWorking">جارٍ العمل…</string>
     <string name="shellMainMessageConnectFirst">اربط اشتراكًا أولًا</string>
     <string name="shellMainMessagePickingKey">الإعدادات بانتظار مفتاح الإملاء</string>

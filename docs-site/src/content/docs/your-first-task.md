@@ -21,6 +21,7 @@ See [The first mate](/the-first-mate/).
 
 Your message appears just above the message box.
 Under it, your first mate's mark spins beside "Working…" until its reply takes that place.
+Send a message while your first mate is in the middle of something, and that line says what your message waits behind, then when your first mate took it up.
 The reply is one short sentence saying what it did, such as starting a task.
 
 A question it can answer itself comes back as a card.

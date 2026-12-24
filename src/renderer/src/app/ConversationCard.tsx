@@ -8,7 +8,7 @@ import type {
 import { newerRound, sentAsMessage } from "@shared/conversation";
 import { formatDate, formatTime } from "@shared/i18n/format";
 import * as m from "@shared/i18n/messages.generated";
-import type { LastTurn } from "@shared/lastTurn";
+import type { LastTurn, TakeUp } from "@shared/lastTurn";
 import { CAPTAIN_COMMAND } from "@shared/through";
 import {
   type KeyboardEvent,
@@ -35,7 +35,7 @@ import {
   keptConversationVisit,
 } from "./conversationVisit";
 import { MateMark } from "./LastTurn";
-import { conversationHeading } from "./lastTurnWords";
+import { conversationHeading, workingWords } from "./lastTurnWords";
 import { conversationFocus, focusHoldsBack, useProjectFocus } from "./projectFocus";
 import type { ConversationEntry, ConversationView } from "./stack";
 import { useShellStore } from "./store";
@@ -243,10 +243,13 @@ function Mate({
   words,
   problem = false,
   working = false,
+  waiting = false,
   who = "firstmate",
 }: {
-  words: string | null;
+  words: string;
   problem?: boolean;
+  /** The words stand in for a reply not given yet. */
+  waiting?: boolean;
   working?: boolean;
   who?: "firstmate" | "crewmate";
 }) {
@@ -260,9 +263,9 @@ function Mate({
       <div
         className="conversation-words"
         data-conversation-words=""
-        data-state={words === null ? "working" : problem ? "problem" : "reply"}
+        data-state={waiting ? "working" : problem ? "problem" : "reply"}
       >
-        {words ?? m.shellLastTurnWorking()}
+        {words}
       </div>
     </div>
   );
@@ -271,9 +274,12 @@ function Mate({
 function RoundView({
   round,
   working,
+  takeUp,
   onOpen,
 }: {
   round: ConversationRound;
+  /** Where the message stands, when a running turn delayed it. */
+  takeUp: TakeUp | undefined;
   /** The first mate works on this message: its mark spins, and the working words stand in for a reply. */
   working: boolean;
   onOpen: (cardId: string) => void;
@@ -298,7 +304,7 @@ function RoundView({
             working={working}
           />
         ) : working ? (
-          <Mate words={null} working />
+          <Mate words={workingWords({ takeUp, takenBack: round.takenBack })} working waiting />
         ) : null}
       </>
     );
@@ -336,7 +342,7 @@ function RoundView({
           working={working}
         />
       ) : working ? (
-        <Mate words={null} working />
+        <Mate words={workingWords({ takeUp })} working waiting />
       ) : null}
     </>
   );
@@ -357,6 +363,7 @@ type DrawnRounds = Pick<
 function Everything({
   shown,
   newestMessage,
+  turn,
   busy,
   onOpen,
   drawn,
@@ -366,6 +373,8 @@ function Everything({
   /** The rounds oldest first: the newest sits at the foot, nearest the message box. */
   shown: readonly ConversationRound[];
   newestMessage: string | undefined;
+  /** The window's live newest message. */
+  turn: LastTurn | null;
   busy: boolean;
   onOpen: (cardId: string) => void;
   drawn: DrawnRounds;
@@ -410,7 +419,12 @@ function Everything({
               </div>
             )}
             {newTime && <div className="conversation-time">{timeWords(round.at)}</div>}
-            <RoundView round={round} working={busy && round.id === newestMessage} onOpen={onOpen} />
+            <RoundView
+              round={round}
+              working={busy && round.id === newestMessage}
+              takeUp={round.at === turn?.sentAt ? turn.takeUp : undefined}
+              onOpen={onOpen}
+            />
           </li>
         );
       })}
@@ -821,6 +835,7 @@ export function ConversationCard({
             <Everything
               shown={oldestFirst}
               newestMessage={rounds.find(sentAsMessage)?.id}
+              turn={turn}
               busy={busy}
               onOpen={openCard}
               drawn={windowed}

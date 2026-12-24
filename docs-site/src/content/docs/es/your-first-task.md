@@ -5,7 +5,7 @@ source:
   "#1-say-what-you-want":
     "b50c11d9c34edf40"
   "#2-your-first-mate-takes-it":
-    "d40fcd89239331ef"
+    "54ae7b7ff5c305dd"
   "#3-a-crewmate-does-the-work":
     "4659684f3091eabb"
   "#4-the-merge-card":
@@ -38,6 +38,7 @@ Consulta [El primer oficial](/es/the-first-mate/).
 
 Tu mensaje aparece justo encima del cuadro de mensaje.
 Debajo, la marca de tu primer oficial gira junto a «Trabajando…» hasta que su respuesta ocupa ese lugar.
+Si envías un mensaje mientras tu primer oficial está ocupado con otra cosa, esa línea dice tras qué espera tu mensaje y, después, cuándo lo atendió tu primer oficial.
 La respuesta es una frase corta que dice lo que hizo, como iniciar una tarea.
 
 Una pregunta que puede responder por sí mismo vuelve como una tarjeta.

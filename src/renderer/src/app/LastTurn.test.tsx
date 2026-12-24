@@ -80,6 +80,30 @@ describe("a round of the last turn above the input", () => {
     });
   });
 
+  // The intent: a message the running turn delays says what it waits
+  // behind, and when the first mate takes it up. The times are local.
+  it("says what a delayed message waits behind, then when it was taken up, until its reply", () => {
+    const you = "Can you check the server load?";
+    const since = new Date(2026, 11, 24, 10, 52).getTime();
+    const at = new Date(2026, 11, 24, 11, 4).getTime();
+    const mate = (round: Partial<LastRound>) =>
+      render({ you, reply: null, ...round }, { busy: true }).mate;
+    const waiting = { state: "waiting", behind: "updates", since } as const;
+    expect(mate({ takeUp: waiting })).toMatchObject({
+      state: "working",
+      words: expect.stringMatching(/^Waiting behind crew updates · busy since 10:52\sAM$/),
+      spinning: true,
+    });
+    expect(mate({ takeUp: { ...waiting, behind: "message" } })?.words).toMatch(
+      /^Waiting behind your earlier message · /,
+    );
+    const taken = { state: "taken", at } as const;
+    expect(mate({ takeUp: taken })?.words).toMatch(/^Taken up at 11:04\sAM · Working…$/);
+    expect(mate({ takeUp: taken, reply: { text: "Load is fine" } })?.words).toBe("Load is fine");
+    // Taken back, it waits for nothing.
+    expect(mate({ takeUp: waiting, takenBack: true })?.words).toBe(WORKING_WORDS);
+  });
+
   // INF-1771, the captain's ask: "'working' should not block the user from
   // seeing the last message if there is one"; INF-2483's chosen answer: "The
   // reply's own mark turns orange and spins".

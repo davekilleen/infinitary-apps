@@ -9609,6 +9609,11 @@
     <string name="shellLastTurnRevert">Vzít zpět poslední zprávu</string>
     <string name="shellLastTurnReverted">Vzato zpět</string>
     <string name="shellLastTurnRevertedUnread">Vzato zpět dřív, než ji váš první důstojník přečetl</string>
+    <string name="shellLastTurnTakenUp">Převzato v %1$s · Pracuje se…</string>
+    <string name="shellLastTurnWaitingAutomation">Čeká za automatizací · zaneprázdněn od %1$s</string>
+    <string name="shellLastTurnWaitingChoice">Čeká za vaší volbou na kartě · zaneprázdněn od %1$s</string>
+    <string name="shellLastTurnWaitingMessage">Čeká za vaší dřívější zprávou · zaneprázdněn od %1$s</string>
+    <string name="shellLastTurnWaitingUpdates">Čeká za novinkami od posádky · zaneprázdněn od %1$s</string>
     <string name="shellLastTurnWorking">Pracuje se…</string>
     <string name="shellMainMessageConnectFirst">Nejdřív připojte předplatné</string>
     <string name="shellMainMessagePickingKey">Nastavení čeká na klávesu pro diktování</string>

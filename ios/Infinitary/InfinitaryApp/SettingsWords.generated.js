@@ -29953,6 +29953,20 @@ ${events}` : prompt;
      */
     words: string().optional()
   });
+  const takeUpSchema = discriminatedUnion("state", [
+    object({
+      state: literal("waiting"),
+      /** What the running turn is on: an earlier message, a card's button, an automation, or crew and app updates. */
+      behind: _enum(["message", "choice", "automation", "updates"]),
+      /** When that turn began. */
+      since: number()
+    }),
+    object({
+      state: literal("taken"),
+      /** When the first mate read the message. */
+      at: number()
+    })
+  ]);
   const lastRoundSchema = object({
     /** The captain's words; empty for a message that was only pictures. */
     you: string(),
@@ -29980,7 +29994,9 @@ ${events}` : prompt;
      */
     sentAt: number().optional(),
     /** The captain took the message back (docs/task-capture.md, "Taking back a message"). */
-    takenBack: literal(true).optional()
+    takenBack: literal(true).optional(),
+    /** Set while a turn that delayed the message, or the turn that then read it, runs. Absent from an older core. */
+    takeUp: takeUpSchema.optional()
   });
   lastRoundSchema.extend({
     previous: lastRoundSchema.nullable().optional()
@@ -30864,6 +30880,15 @@ ${events}` : prompt;
       type: literal("firstmate_writing"),
       askId: string(),
       text: string()
+    }),
+    /**
+     * A message sent while a turn ran waits behind it, or was then taken up
+     * (src/shared/lastTurn.ts, `takeUpSchema`); the reply line replaces it.
+     */
+    object({
+      type: literal("firstmate_take_up"),
+      askId: string(),
+      takeUp: takeUpSchema
     }),
     /**
      * A task record changed (task-system P3): per-task invalidation for

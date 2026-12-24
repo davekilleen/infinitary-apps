@@ -7926,6 +7926,11 @@
 "shellLastTurnRevert" = "التراجع عن آخر رسالة لك";
 "shellLastTurnReverted" = "تم التراجع";
 "shellLastTurnRevertedUnread" = "تم التراجع قبل أن يقرأها نائب القبطان";
+"shellLastTurnTakenUp" = "بدأ تناولها في %1$@ · جارٍ العمل…";
+"shellLastTurnWaitingAutomation" = "تنتظر بعد أتمتة · مشغول منذ %1$@";
+"shellLastTurnWaitingChoice" = "تنتظر بعد اختيارك في بطاقة · مشغول منذ %1$@";
+"shellLastTurnWaitingMessage" = "تنتظر بعد رسالتك السابقة · مشغول منذ %1$@";
+"shellLastTurnWaitingUpdates" = "تنتظر بعد مستجدات الطاقم · مشغول منذ %1$@";
 "shellLastTurnWorking" = "جارٍ العمل…";
 "shellMainMessageConnectFirst" = "اربط اشتراكًا أولًا";
 "shellMainMessagePickingKey" = "الإعدادات بانتظار مفتاح الإملاء";

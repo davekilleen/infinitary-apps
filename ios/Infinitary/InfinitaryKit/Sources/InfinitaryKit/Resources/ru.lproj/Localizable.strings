@@ -7926,6 +7926,11 @@
 "shellLastTurnRevert" = "Отменить ваше последнее сообщение";
 "shellLastTurnReverted" = "Отменено";
 "shellLastTurnRevertedUnread" = "Отменено до того, как старпом его прочитал";
+"shellLastTurnTakenUp" = "Принято в %1$@ · Работает…";
+"shellLastTurnWaitingAutomation" = "Ждёт после автоматизации · занят с %1$@";
+"shellLastTurnWaitingChoice" = "Ждёт после вашего выбора на карточке · занят с %1$@";
+"shellLastTurnWaitingMessage" = "Ждёт после вашего предыдущего сообщения · занят с %1$@";
+"shellLastTurnWaitingUpdates" = "Ждёт после новостей экипажа · занят с %1$@";
 "shellLastTurnWorking" = "Работает…";
 "shellMainMessageConnectFirst" = "Сначала подключите подписку";
 "shellMainMessagePickingKey" = "Настройки ждут выбора клавиши диктовки";

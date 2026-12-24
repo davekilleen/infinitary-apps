@@ -5,7 +5,7 @@ source:
   "#1-say-what-you-want":
     "b50c11d9c34edf40"
   "#2-your-first-mate-takes-it":
-    "d40fcd89239331ef"
+    "54ae7b7ff5c305dd"
   "#3-a-crewmate-does-the-work":
     "4659684f3091eabb"
   "#4-the-merge-card":
@@ -38,6 +38,7 @@ Voir [Le second](/fr/the-first-mate/).
 
 Votre message apparaît juste au-dessus de la zone de message.
 En dessous, la marque de votre second tourne à côté de « En cours… » jusqu’à ce que sa réponse prenne cette place.
+Si vous envoyez un message pendant que votre second est occupé à autre chose, cette ligne indique après quoi votre message attend, puis quand votre second l’a pris en charge.
 La réponse est une courte phrase qui dit ce qu’il a fait, par exemple démarrer une tâche.
 
 Une question à laquelle il peut répondre lui-même revient sous forme de carte.
