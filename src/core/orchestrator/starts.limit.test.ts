@@ -14,6 +14,7 @@ import {
   setup,
   tick,
 } from "../../../tests/helpers/crewHarness";
+import { sessionCommitName } from "../workspace/commitName";
 import { runGitProcess } from "../workspace/gitProcess";
 
 fakeCrewTimersEachTest();
@@ -35,8 +36,8 @@ const stoppedGit = (reason: unknown) =>
   );
 const limit = () => stoppedGit(new DOMException("The operation timed out.", "TimeoutError"));
 
-async function queuedTask() {
-  const ctx = setup(fakeCrewmate());
+async function queuedTask(extras: Parameters<typeof setup>[1] = {}) {
+  const ctx = setup(fakeCrewmate(), extras);
   const { taskId } = await ctx.supervisor.intake.commission({
     title: "Queued",
     intent: intentOf("do the thing"),
@@ -75,6 +76,38 @@ describe("a start that passed a time limit", () => {
     await h.sweep();
     await tick();
     expect(h.make).toHaveBeenCalledTimes(2);
+    expect(h.tasks.get(h.taskId)?.status).toBe("active");
+    expect(h.failedWakes()).toEqual([]);
+  });
+
+  // Reported: starts became Could not start with "The operation was aborted", the
+  // words git's runner gives a stop, when the commit name's own limit passed.
+  it("tries again when the limit passed while its conversation opened, reading the commit name", async () => {
+    const read = vi.fn((cwd: string, taskId: string) =>
+      sessionCommitName(cwd, { taskId }, () => null),
+    );
+    const h = await queuedTask({ commitName: read });
+    const passed = AbortSignal.abort(
+      new DOMException("The operation was aborted due to timeout", "TimeoutError"),
+    );
+    const clock = vi.spyOn(AbortSignal, "timeout").mockReturnValue(passed);
+    try {
+      await h.sweep();
+    } finally {
+      clock.mockRestore();
+    }
+    await expect(read.mock.results[0]?.value).rejects.toThrow(/^The operation was aborted$/);
+    expect(h.sessionSpecs).toHaveLength(0);
+    expect(h.tasks.get(h.taskId)).toMatchObject({
+      status: "open",
+      startNotice: null,
+      startPolicy: "when-ready",
+    });
+    read.mockResolvedValue({ name: "Ada Lovelace", email: "ada@example.com" });
+    await vi.advanceTimersByTimeAsync(GAP_MS);
+    await h.sweep();
+    await tick();
+    expect(h.sessionSpecs).toHaveLength(1);
     expect(h.tasks.get(h.taskId)?.status).toBe("active");
     expect(h.failedWakes()).toEqual([]);
   });
