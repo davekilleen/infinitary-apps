@@ -1266,6 +1266,13 @@ The owner's verdict: git is bundled with the app, the GitHub Desktop model, beca
   and a pass can ask for many at once,
   such as the tag look's first look (one per wait) or the project-files step (one per project).
   The runner starts them in the order asked, at most `GIT_START_SLICE_MS` (8 ms) of starts per turn of the main thread, and hands the rest to the turns after; a lone git, or a turn's first, starts at once.
+- **On Linux a small helper starts git** (`GitHelper`, `gitHelper.ts`): starting a program there copies the page tables of the process that starts it, so a start from the app's main process holds the main thread longer the more memory the app has: 18 ms just after its start and 25 ms at 2.7 GB in the built app on a busy server, against about 1 ms at either size through the helper.
+  One long-lived process (`gitHelperProcess.ts`, an Electron utility process through `HostCapabilities.gitHelperProcess`, taken with `adoptGitHelper` by the app's own composition and a `work run`) starts each git `runGitProcess` is asked for and answers with its output or its failure, with the same output limit, time limit, abort and process group stop, since it runs the same code (`runGitDirectly`).
+  No git waits for the helper: until it is ready, and after it ended, git starts from the main process.
+  When the helper ends, each git it ran is stopped and fails, since its limits ended with the helper and running it again could write twice; the next helper starts with the first git asked a minute or more after the last one was started.
+  The helper ignores Ctrl-C and a closed terminal's signal, which reach the app's whole process group, because the app still runs git while it quits.
+  A Mac and Windows start a program without copying the starting process, so git starts directly there.
+  `writeGitBlob` (`git.ts`), which streams one file to disk, and the source archive a computer builds from (`sourceArchive.ts`) start their git directly everywhere.
 - **Without it**: an unpackaged checkout that has not vendored the trees (any platform but macOS), or whose Mac could not build the launcher, runs the git on its search path, as before; `INFINITARY_SYSTEM_GIT=1` asks for that on purpose in dev and e2e, and a packaged app ignores it.
 - **A limit**: Apple's git reads its own system config, which names the Mac keychain's credential helper; the app's git does not, and that helper is not part of it.
   A plain host reached over `https://` whose sign-in only that helper held now answers nothing under the app (git fails at once, never prompts).

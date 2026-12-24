@@ -1,5 +1,40 @@
 import { spawn } from "node:child_process";
+import type { HostChildSpawner } from "../host";
 import { hostPlatform } from "../platform";
+import { abortError, commandLine, GitHelper, type GitRun } from "./gitHelper";
+
+let helper: GitHelper | undefined;
+
+/**
+ * Takes the process that starts this app's gits (`GitHelper`), on Linux alone.
+ * Each composition that stays up names it before anything runs git; with none,
+ * as in a test, every git is started directly. A second composition in the
+ * same process keeps the helper the first took, since ending it would stop the
+ * gits it runs. The answer lets it go again.
+ */
+export function adoptGitHelper(spawner: HostChildSpawner | undefined): () => void {
+  if (!helper && spawner && hostPlatform() === "linux") helper = new GitHelper(spawner);
+  const adopted = helper;
+  return () => {
+    adopted?.dispose();
+    if (helper === adopted) helper = undefined;
+  };
+}
+
+/** Runs one git (`runGitDirectly`), through the git helper while one is ready. */
+export function runGitProcess(
+  file: string,
+  args: readonly string[],
+  options: GitRun & { signal?: AbortSignal; onStart?: (pid: number) => void },
+): Promise<string> {
+  // Copying a project records its git synchronously so a destination crash
+  // cannot leave an unrecorded git writing into the folder an undo removes.
+  if (options.onStart) return runGitDirectly(file, args, options);
+  const { signal, ...run } = options;
+  // An aborted run starts nothing, wherever it would have run.
+  const helped = signal?.aborted ? undefined : helper?.run(file, args, run, signal);
+  return helped ?? runGitDirectly(file, args, options);
+}
 
 /**
  * One git process the host runs (`git.ts`), and its output: the whole of
@@ -25,21 +60,16 @@ import { hostPlatform } from "../platform";
  * before the app does anything else, for a caller that has to end it after
  * a restart; when it throws, git is stopped and the run fails with that.
  */
-export function runGitProcess(
+export function runGitDirectly(
   file: string,
   args: readonly string[],
-  options: {
-    env: NodeJS.ProcessEnv;
-    maxBuffer: number;
-    timeoutMs?: number;
-    input?: string;
+  options: GitRun & {
     signal?: AbortSignal;
-    ownGroup?: boolean;
-    onStart?: (pid: number) => void;
+    onStart?: (pid: number, ownGroup: boolean) => void;
   },
 ): Promise<string> {
   const { maxBuffer, timeoutMs, signal } = options;
-  const cmd = [file, ...args].join(" ");
+  const cmd = commandLine(file, args);
   const ownGroup =
     (options.ownGroup || Boolean(timeoutMs) || signal !== undefined) && hostPlatform() !== "win32";
   return new Promise((resolve, reject) => {
@@ -116,16 +146,9 @@ export function runGitProcess(
     child.once("close", settle);
     if (child.pid === undefined) return;
     try {
-      options.onStart?.(child.pid);
+      options.onStart?.(child.pid, ownGroup);
     } catch (caught) {
       stop(caught instanceof Error ? caught : new Error(String(caught)));
     }
-  });
-}
-
-function abortError(signal: AbortSignal): Error {
-  return Object.assign(new Error("The operation was aborted", { cause: signal.reason }), {
-    name: "AbortError",
-    code: "ABORT_ERR",
   });
 }

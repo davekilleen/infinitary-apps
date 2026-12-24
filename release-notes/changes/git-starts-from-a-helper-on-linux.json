@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "git-starts-from-a-helper-on-linux",
+      "reason": "On Linux a small helper process starts each git the app runs, so a start no longer holds the main thread for a time that grows with the app's memory. Every git's output, limits, stops and failures stay the same, and no effect a person notices is established."
+    }
+  ]
+}

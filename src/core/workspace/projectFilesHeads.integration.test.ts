@@ -1,7 +1,7 @@
 /**
  * The project-files look's head read (INF-15981): it asked five to eight
  * gits of every project each minute even when nothing moved, and on Linux,
- * where each git start holds the main thread 10 to 30 ms, a crewmate start's
+ * where each git start held the main thread 10 to 30 ms, a crewmate start's
  * gits waited behind them. Its one listing git was still 300 of the 490 gits
  * started while nine crewmates started together in the main-thread-freeze
  * journey (INF-16816), so a look reads the ref files with no git while they

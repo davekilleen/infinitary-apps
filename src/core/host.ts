@@ -974,6 +974,12 @@ export type HostCapabilities = {
    * Node. Absent, a file is set aside in the core's own process.
    */
   readonly setAsideProcess?: HostChildSpawner;
+  /**
+   * Starts the small process that starts git on Linux
+   * (src/core/workspace/gitHelper.ts). Electron spawns a utility process; a
+   * test forks the same entry with Node. Absent, the core starts git itself.
+   */
+  readonly gitHelperProcess?: HostChildSpawner;
 };
 
 /** A child process the core talks to by messages and may kill at any moment. */

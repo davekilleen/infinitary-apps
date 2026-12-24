@@ -1,0 +1,209 @@
+import { createServer, type Socket } from "node:net";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { bundleGitHelper } from "../../../tests/helpers/gitHelperBundle";
+import { scratchDir } from "../../../tests/helpers/scratchDirs";
+import type { HostChildSpawner } from "../host";
+import { hostEnv } from "../hostEnv";
+import { forkChildProcess } from "../sql/forkChildProcess";
+import { GitHelper, type GitRun, HELPER_RESTART_MS } from "./gitHelper";
+import { adoptGitHelper, runGitProcess } from "./gitProcess";
+
+/**
+ * The app's gits started from one small process on Linux (SCR-1810's approved
+ * plan, part git-start-helper: "one small long-lived helper process start each
+ * git, keeping today's output limits, time limits, aborts and process group
+ * stops"). The real entry runs under Node's `fork` and starts real git.
+ */
+
+let entry = "";
+let repo = "";
+beforeAll(async () => {
+  entry = await bundleGitHelper();
+  repo = scratchDir("infinitary-helped-repo-");
+  await runGitProcess("git", ["init", "--quiet", repo], { env: hostEnv(), maxBuffer: 1024 });
+});
+
+const limits = (extra: Partial<GitRun> = {}): GitRun => ({
+  env: hostEnv({ GIT_TERMINAL_PROMPT: "0", LC_ALL: "C" }),
+  maxBuffer: 1024 * 1024,
+  ...extra,
+});
+
+/** A project host that accepts and never answers, so only the end of git's own helpers closes its connection. */
+async function stalledHost() {
+  const connections: Socket[] = [];
+  let reached: (connection: Socket) => void = () => {};
+  const connected = new Promise<Socket>((resolve) => {
+    reached = resolve;
+  });
+  const server = createServer((connection) => {
+    connection.resume();
+    connection.on("error", () => {});
+    connections.push(connection);
+    reached(connection);
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const { port } = server.address() as { port: number };
+  return {
+    args: ["ls-remote", "--", `http://127.0.0.1:${port}/project.git`, "HEAD"],
+    connected,
+    close: async () => {
+      for (const connection of connections) connection.destroy();
+      await new Promise((resolve) => server.close(resolve));
+    },
+  };
+}
+
+const closed = (connection: Socket) =>
+  new Promise<void>((resolve) => connection.once("close", () => resolve()));
+
+describe("the git helper", () => {
+  let clock = 0;
+  let helper: GitHelper;
+
+  /** Runs one git in the helper, and fails when no helper is ready to take it. */
+  const helped = (args: readonly string[], run = limits(), signal?: AbortSignal, file = "git") => {
+    const running = helper.run(file, args, run, signal);
+    if (!running) throw new Error("no git helper was ready");
+    return running;
+  };
+  const untilReady = () =>
+    vi.waitFor(async () => expect(await helped(["--version"])).toMatch(/^git version /));
+
+  beforeEach(async () => {
+    clock = 0;
+    helper = new GitHelper(forkChildProcess(entry), () => clock);
+    await untilReady();
+  });
+  afterEach(() => helper.dispose());
+
+  it("hands git its input and answers with all it printed", async () => {
+    const hash = await helped(["hash-object", "--stdin"], limits({ input: "hello\n" }));
+    // Git's own id for the six bytes "hello\n".
+    expect(hash).toBe("ce013625030ba8dba906f756967f9e9ca394464a\n");
+  });
+
+  it("fails as a git started directly does: its exit, its words and its command", async () => {
+    await expect(helped(["-C", repo, "rev-parse", "--verify", "gone"])).rejects.toMatchObject({
+      message: `Command failed: git -C ${repo} rev-parse --verify gone\nfatal: Needed a single revision\n`,
+      code: 128,
+      killed: false,
+      signal: null,
+      cmd: `git -C ${repo} rev-parse --verify gone`,
+      stdout: "",
+      stderr: "fatal: Needed a single revision\n",
+    });
+    await expect(helped([], limits(), undefined, "no-such-git")).rejects.toMatchObject({
+      code: "ENOENT",
+      syscall: "spawn no-such-git",
+      cmd: "no-such-git",
+    });
+  });
+
+  it("stops a git at its output limit and hands back what fitted", async () => {
+    const run = helped(["--version"], limits({ maxBuffer: 11 }));
+    await expect(run).rejects.toBeInstanceOf(RangeError);
+    await expect(run).rejects.toMatchObject({
+      message: "stdout maxBuffer length exceeded",
+      code: "ERR_CHILD_PROCESS_STDIO_MAXBUFFER",
+      stdout: "git version",
+    });
+  });
+
+  it("stops a git at its time limit", async () => {
+    // It waits on its input, which stays open, so only the limit ends it.
+    const waiting = ["-C", repo, "cat-file", "--batch"];
+    await expect(helped(waiting, limits({ timeoutMs: 50 }))).rejects.toMatchObject({
+      killed: true,
+    });
+  });
+
+  it("stops an aborted git with the programs it started, for the caller's own reason", async () => {
+    const host = await stalledHost();
+    try {
+      const controller = new AbortController();
+      const run = helped(host.args, limits(), controller.signal);
+      const gone = closed(await host.connected);
+      const reason = new Error("the captain moved on");
+      controller.abort(reason);
+      await expect(run).rejects.toMatchObject({
+        name: "AbortError",
+        code: "ABORT_ERR",
+        cause: reason,
+      });
+      await gone;
+    } finally {
+      await host.close();
+    }
+  });
+
+  it("outlives the terminal's Ctrl-C and hangup, which reach every process of the app", async () => {
+    const { pid } = helper;
+    if (pid === undefined) throw new Error("the helper has no process");
+    process.kill(pid, "SIGINT");
+    process.kill(pid, "SIGHUP");
+    await helped(["--version"]);
+    await helped(["--version"]);
+    expect(helper.pid).toBe(pid);
+  });
+
+  it("stops and fails what ran when it ends, and starts again only after a while", async () => {
+    const host = await stalledHost();
+    try {
+      const { pid } = helper;
+      if (pid === undefined) throw new Error("the helper has no process");
+      const run = helped(host.args, limits({ timeoutMs: 600_000 }));
+      const failed = expect(run).rejects.toMatchObject({ killed: false, signal: "SIGTERM" });
+      const gone = closed(await host.connected);
+      process.kill(pid, "SIGKILL");
+      await failed;
+      await gone;
+
+      clock = HELPER_RESTART_MS - 1;
+      expect(helper.run("git", ["--version"], limits(), undefined)).toBeUndefined();
+      expect(helper.pid).toBeUndefined();
+      clock = HELPER_RESTART_MS;
+      expect(helper.run("git", ["--version"], limits(), undefined)).toBeUndefined();
+      await untilReady();
+      expect(helper.pid).not.toBe(pid);
+    } finally {
+      await host.close();
+    }
+  });
+});
+
+describe("a git with no helper ready", () => {
+  const spawners: [string, HostChildSpawner][] = [
+    [
+      "that has not said it is ready",
+      {
+        spawn: () => ({
+          pid: undefined,
+          postMessage: () => {
+            throw new Error("a git was handed to a helper that is not ready");
+          },
+          onMessage: () => {},
+          onExit: () => {},
+          kill: () => {},
+        }),
+      },
+    ],
+    [
+      "that cannot start",
+      {
+        spawn: () => {
+          throw new Error("no process could start");
+        },
+      },
+    ],
+  ];
+
+  it.each(spawners)("starts directly beside a helper %s", async (_, spawner) => {
+    const release = adoptGitHelper(spawner);
+    try {
+      expect(await runGitProcess("git", ["--version"], limits())).toMatch(/^git version /);
+    } finally {
+      release();
+    }
+  });
+});
