@@ -3,6 +3,7 @@ import { capWithOverflow } from "../overflow";
 import { startedProgramBranches } from "../program/programRunner";
 import { builtOnRows } from "../tasks/taskQuery";
 import { boundedRecoveryOf, type ReportDeclaration } from "../tasks/taskTurns";
+import { awaitsAnswer } from "./askEnding";
 import { routineRepairReviewDeferred } from "./carefulRepair";
 import { ciFactOf } from "./ciFact";
 import type { CrewCore } from "./crewCore";
@@ -282,6 +283,10 @@ export class ReportSorting {
           : undefined;
     const heldMerge = needsFirstmate ? this.core.ladder.heldMerge(record) : undefined;
     const cardFacts = this.core.cards.threads.wakeCards(task.id);
+    const awaited = this.core.options.tasks.capture
+      .asksAbove(task.id)
+      .filter(awaitsAnswer)
+      .map((ask) => ask.id);
     const wake: TypedWake = {
       facts: {
         kind: "report",
@@ -307,6 +312,7 @@ export class ReportSorting {
         ...(finished ? { finished: true } : {}),
         ...(answerUp ? { answerUp } : {}),
         ...(needsFirstmate ? { needsFirstmate } : {}),
+        ...(awaited.length > 0 ? { awaited } : {}),
         ...(needsFirstmate && record?.shape?.unsafe_data_reader === true
           ? { readerAsk: true as const }
           : {}),

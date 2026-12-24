@@ -432,6 +432,44 @@ The first mate's close as done is another (`docs/task-record.md`, "One close as 
 The captain's own take back of their newest message is a third (`docs/task-capture.md`, "Taking back a message"): its words leave the first mate's lane while no turn was handed them, and its undo wake rides `InboxStore.enqueueCaptainOnce`, with the captain's origin and a once-name.
 A crewmate's priority notice is a fourth (`docs/report-sort.md`, "The priority notice"): a later change of its task's priority rewrites the unread notice, and a change back takes it off the lane.
 
+## Which rows a turn takes
+
+The first mate's drain reads its due rows oldest first, up to `LANE_WINDOW_ROWS` (200) of them, and one turn takes at most `LANE_TURN_ROWS` (20).
+`laneTurn` (`src/core/orchestrator/firstmateLane.ts`) chooses the turn's rows from that read, by the first of these that applies:
+
+1. A captain's click on a first mate card, alone.
+2. The answer-delivery retry (`answer-missing`), alone.
+3. The captain's parked words, with the oldest rows a turn holds; an answer a captain's message waits on is left out of that turn.
+4. An answer a captain's message waits on (`requested-response`, `AnswerDeliveryCheck.waitingOn`), alone.
+5. Awaited reports ("An awaited report goes first" below).
+6. The oldest rows a turn holds.
+
+Rules 1 to 4 find their row wherever it stands in the read, so a captain's click or words queued behind more rows than one turn holds are still served first.
+A row further down the lane than the read waits, in order, until the lane is shorter.
+A turn carries the pictures of its own rows only.
+A captain's live message is a turn of its own making and takes the oldest rows with it (`FirstmateAgent`).
+
+### An awaited report goes first
+
+A report wake names the captain's messages above its task that still waited for an answer when its crewmate reported (`awaited` on the report's facts, by id).
+`ReportSorting.reportWake` reads them once, when the wake is built: the messages whose thread holds the task (`AskThreads.asksAbove`) that `awaitsAnswer` (`askEnding.ts`) still counts as waiting, which is a followed message that has not ended, was not taken back and has no answer accepted since it.
+The wake's words never name them: the first mate reads the same words for a report with or without them.
+
+When the drain chooses a turn, a report is awaited while at least one of those messages still waits (`AnswerDeliveryCheck.awaitedBy`, one read of each saved message).
+Awaited reports take the next turn ahead of older rows, together with every other due row about their tasks (the same `ref`), so no row is read before an older one about the same task.
+That turn holds at most `LANE_TURN_ROWS` rows.
+When everything due fits a short turn (`SMALL_TURN_ROWS`, 3 rows), nothing is taken ahead: the report rides that turn with the rest.
+
+No row waits without limit.
+After a turn of awaited reports that left an older row waiting, the lane takes no other such turn until a turn has taken the oldest rows (`FirstmateLane.passed`), so a row is passed by at most one turn of awaited reports between two turns that take the oldest.
+Rules 1 to 4 are not rationed this way: each answers one act of the captain's, while reports are the only rows the crew can keep sending.
+The lane keeps that fact in memory, so after a restart the first turn may pass older rows once more.
+Nothing about acknowledgement changes: a row leaves the lane only when the turn that took it ends clean.
+
+An awaited report gets a turn ahead, not the front of a full turn, because a full turn is slow.
+Over seven days of one home's record a turn of one row ends within half a minute nine times in ten, a turn of two or three within a minute, and a turn of 20 takes more than nine minutes one time in ten.
+Read strictly oldest first, 30% of the reports a message waited on wait more than five minutes for their turn, nine tenths of that behind turns that serve older rows.
+
 ## The wake envelope
 
 The primitives review's P3 (captain-approved 2026-09-26): a wake carries typed facts and the ways out, and is rendered to prose once, where it is served.
@@ -518,6 +556,7 @@ Moved verbatim from `AGENTS.md` on 2026-09-24; `docs/README.md` lists this page.
   Closing a task purges its lane and every wake whose `ref` names it (`InboxStore.purgeTask`, in the close's own transaction via `closeAndPurge`), a wake already in flight for a closed task is acked into a feed line, and a job outliving its task is a feed line; the replays in `tests/fixtures/replay/` pin the counts.
   A wake repeating its lane's last one (same recipient and ref: the newest row, or the newest ack inside `INBOX_DEDUPE_WINDOW_MS`) is not recorded (WI-3, `InboxStore.enqueueWake`, migration 22) - only wake paths use it; steers, briefs, and job results always `enqueue`, a job's end once by its job's id (`InboxStore.enqueueOnce`), and delivery attempts are never deduped.
   The wake diet (P3, WI-13, `WAKE_COALESCE_MS`): the first mate's drain holds the first pending wake 3s for its siblings, then drains pending operational rows as ONE turn (reports, crew failures/stalls, script-fired card choices, queued-task changes, host settles - the five families, `routeCrewEvent` the one router for everything but a report, which `sortReport` answers first); a captain turn is never delayed and carries the pending rows before its `[user]` line, except a Chrome click on a first mate card: that closing choice is its own captain turn with the card id/title and task id, separate from pending operational wakes.
+  Which of the pending rows that one turn takes is "Which rows a turn takes" above.
   The `project-setup` wake, which tells how the captain's explicit Start, Add project or Not now choice came out, a held `captain-start {move: "start"}` and a `firstmate-task-handed` from the captain's Start bypass that window: the captain is waiting on them.
   The window is read from the clock, not a wall-timer, so a replay coalesces from its own frozen clock; `coalesceMs` injects it (0 = immediate) in tests.
   A job's end reaches its owner once, on whichever computer it ran and across any restart of either (`JobEnds`, `src/core/session/conversationRules.ts`): its row stays until its owner's lane kept the end, and the lane keeps each job's end once by its id.

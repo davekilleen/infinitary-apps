@@ -128,6 +128,31 @@ function ownOf(
   );
 }
 
+/**
+ * The card the captain accepted as a message's answer, when they accepted
+ * it since the message.
+ */
+function acceptedCard(ask: AskRecord): string | undefined {
+  if (!ask.answerCardId || ask.acceptedAt === null) return undefined;
+  return ask.acceptedAt < ask.at ? undefined : ask.answerCardId;
+}
+
+/**
+ * Whether a captain's message still waits for its answer: followed, not
+ * ended or taken back, with no answer accepted since it. Read from the
+ * saved message alone, so the first mate's lane can ask it of every row it
+ * holds (`AnswerDeliveryCheck.awaitedBy`).
+ */
+export function awaitsAnswer(ask: AskRecord): boolean {
+  return (
+    ask.followed &&
+    ask.answeredAt === null &&
+    ask.delivery !== "unresolved" &&
+    ask.takenBackAt === undefined &&
+    acceptedCard(ask) === undefined
+  );
+}
+
 export function askEndingOf(
   tasks: TaskService,
   cards: {
@@ -303,9 +328,7 @@ export class AskEnding {
    * the accepted card still answers it, revised with the outcome.
    */
   private acceptance(thread: AskThread): string | undefined {
-    const { ask } = thread;
-    if (!ask.answerCardId || ask.acceptedAt === null) return undefined;
-    return ask.acceptedAt < ask.at ? undefined : ask.answerCardId;
+    return acceptedCard(thread.ask);
   }
 
   /**

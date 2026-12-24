@@ -119,6 +119,13 @@ export type ReportFacts =
       /** The report declared that the Firstmate must act, and what on (FI3-710). */
       needsFirstmate?: string;
       /**
+       * The captain's messages above its task that still waited for an answer
+       * when it reported (`awaitsAnswer`), by id: the first mate's lane reads
+       * such a report ahead of the other crew reports (docs/inbox.md, "An
+       * awaited report goes first"). The wake's words never name them.
+       */
+      awaited?: string[];
+      /**
        * That ask comes from an unsafe data reader, which cannot search the
        * captain's saved knowledge or projects (INF-12051 finding 3).
        */

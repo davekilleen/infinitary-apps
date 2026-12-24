@@ -13,7 +13,7 @@ import {
   refusalOf,
   shownCardOf,
 } from "./answerDelivery";
-import type { AskEnding, AskThread } from "./askEnding";
+import { type AskEnding, type AskThread, awaitsAnswer } from "./askEnding";
 import { answerMissingWake } from "./captainWakes";
 
 /**
@@ -166,6 +166,21 @@ export class AnswerDeliveryCheck {
           ask.answeredAt === null &&
           (ask.delivery === "covered" || JUDGEABLE_DELIVERY.includes(ask.delivery)),
       );
+  }
+
+  /**
+   * The captain's messages a report wake named as waiting for an answer
+   * when it was queued that still wait now (`awaitsAnswer`): its lane reads
+   * such a report ahead of the other crew reports. Read by id, one saved
+   * message each, so the lane can ask it of every row it holds.
+   */
+  awaitedBy(row: InboxRow): AskRecord[] {
+    const facts = row.facts;
+    if (facts?.kind !== "report" || !facts.awaited) return [];
+    return facts.awaited.flatMap((id) => {
+      const ask = this.host.tasks.capture.getAsk(id);
+      return ask && awaitsAnswer(ask) ? [ask] : [];
+    });
   }
 
   /** The saved messages a drained batch carried back to the running turn. */

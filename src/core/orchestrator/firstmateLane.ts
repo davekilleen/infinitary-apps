@@ -53,6 +53,90 @@ export function servedTurn(
   return { framed: frameServedInput(segments), rows: sources };
 }
 
+/** The most rows one first mate turn takes from its lane. */
+export const LANE_TURN_ROWS = 20;
+
+/**
+ * How far down its lane a drain reads. The rows a turn takes first can stand
+ * anywhere in it, so the drain reads past the one turn it serves; a row
+ * further down than this waits, in order, until the lane is shorter.
+ */
+export const LANE_WINDOW_ROWS = 200;
+
+/**
+ * The most rows that still make a short turn. A turn this small ends soon
+ * enough that an awaited report rides it with the rest; past it the report
+ * gets a turn ahead of them.
+ */
+export const SMALL_TURN_ROWS = 3;
+
+/** What the lane's choice of a turn reads about a row; the saved record answers each. */
+export type LaneReads = {
+  /** An answer a captain's message waits on (`AnswerDeliveryCheck.waitingOn`). */
+  waitedOn(row: InboxRow): boolean;
+  /** A report from the work of a captain's message that still waits for its answer (`awaitedBy`). */
+  awaited(row: InboxRow): boolean;
+};
+
+/**
+ * The rows one turn takes from the lane's due rows, oldest first
+ * (docs/inbox.md, "Which rows a turn takes"). In order:
+ *
+ * 1. A captain's card click, alone: no operational report can borrow its
+ *    authority.
+ * 2. The answer-delivery retry, alone: a typed wake of its own, never
+ *    batched with anything and never carried on a captain's turn.
+ * 3. Parked captain words, with the oldest rows a turn holds; answers a
+ *    message waits on are left out, as a live captain turn leaves them.
+ * 4. An answer a captain's message waits on, alone: the turn that reads it
+ *    reads that message alone, so nothing else in it counts toward it
+ *    (docs/task-capture.md "Waiting for an answer").
+ * 5. Awaited reports, with every other row about their tasks so no row is
+ *    read before an older one about the same task - unless `passed`, or
+ *    everything due fits a short turn.
+ * 6. The oldest rows a turn holds.
+ *
+ * `passed` says a turn of rule 5 left older rows waiting and no turn has
+ * taken the oldest rows since; the answer carries it forward. Only rule 5 is
+ * rationed by it: its rows are the only ones the crew can keep sending,
+ * while rules 1 to 4 each answer one act of the captain's.
+ */
+export function laneTurn(
+  due: readonly InboxRow[],
+  reads: LaneReads,
+  passed: boolean,
+): { batch: InboxRow[]; retry: boolean; passed: boolean } {
+  const choice = due.find((row) => row.origin === "captain" && row.facts?.kind === "card-choice");
+  if (choice) return { batch: [choice], retry: false, passed };
+  const retry = due.find((row) => row.facts?.kind === "answer-missing");
+  if (retry) return { batch: [retry], retry: true, passed };
+  const head = due.slice(0, LANE_TURN_ROWS);
+  if (due.some((row) => row.origin === "captain")) {
+    const taken = new Set(head);
+    const batch = [
+      ...head.filter((row) => !reads.waitedOn(row)),
+      ...due.filter((row) => row.origin === "captain" && !taken.has(row)),
+    ];
+    return { batch, retry: false, passed: false };
+  }
+  const answer = due.find((row) => reads.waitedOn(row));
+  if (answer) return { batch: [answer], retry: false, passed };
+  if (passed || due.length <= SMALL_TURN_ROWS) return { batch: head, retry: false, passed: false };
+  const awaited = new Set(due.filter((row) => reads.awaited(row)));
+  const tasks = new Set([...awaited].flatMap((row) => (row.ref === null ? [] : [row.ref])));
+  const batch = due
+    .filter((row) => awaited.has(row) || (row.ref !== null && tasks.has(row.ref)))
+    .slice(0, LANE_TURN_ROWS);
+  const newest = batch.at(-1);
+  if (!newest) return { batch: head, retry: false, passed: false };
+  const taken = new Set(batch);
+  return {
+    batch,
+    retry: false,
+    passed: due.some((row) => row.id < newest.id && !taken.has(row)),
+  };
+}
+
 /** What the lane borrows from the agent, which runs every turn it serves. */
 export type FirstmateLaneHost = {
   options: FirstmateAgentOptions;
@@ -101,6 +185,13 @@ export class FirstmateLane {
   private coalesceTimer: ReturnType<typeof setTimeout> | undefined;
   private readonly coalesceMs: number;
   /**
+   * A turn of awaited reports left older rows waiting, and no turn has taken
+   * the oldest rows since (`laneTurn`): until one does, awaited reports get
+   * no turn ahead, so no row waits behind more than one such turn. Kept in
+   * memory: after a restart the first turn may pass older rows once more.
+   */
+  private passed = false;
+  /**
    * The source each served row is once read, by inbox row, with the origin
    * a task filed from it keeps (INF-2326).
    */
@@ -137,7 +228,9 @@ export class FirstmateLane {
   private async drainInWords(): Promise<void> {
     if (this.host.disposed() || this.host.running()) return;
     const now = this.host.now();
-    const rows = this.host.options.inbox.pending(FIRSTMATE_RECIPIENT, now, { limit: 20 });
+    const rows = this.host.options.inbox.pending(FIRSTMATE_RECIPIENT, now, {
+      limit: LANE_WINDOW_ROWS,
+    });
     const oldest = rows[0];
     if (!oldest) return;
     const waited = now - oldest.createdAt;
@@ -181,37 +274,23 @@ export class FirstmateLane {
     // Admission, the instructions served or a cut turn may have queued a
     // wake of their own: the batch is read after it.
     const served = this.host.pictures.serve(
-      this.host.options.inbox.pending(FIRSTMATE_RECIPIENT, this.host.now(), { limit: 20 }),
+      this.host.options.inbox.pending(FIRSTMATE_RECIPIENT, this.host.now(), {
+        limit: LANE_WINDOW_ROWS,
+      }),
       admitted,
     );
-    const pending = served.rows;
-    // A card click has its own turn: no operational report can borrow its
-    // authority. Ordinary parked captain words retain their prior co-batching.
-    const choice = pending.find(
-      (row) => row.origin === "captain" && row.facts?.kind === "card-choice",
+    const { batch, retry, passed } = laneTurn(
+      served.rows,
+      {
+        waitedOn: (row) => this.host.delivery.waitingOn(row).length > 0,
+        awaited: (row) => this.host.delivery.awaitedBy(row).length > 0,
+      },
+      this.passed,
     );
-    // The answer-delivery retry is served alone: a typed wake of its own,
-    // never batched with anything and never carried on a captain's turn.
-    const retry = choice ? undefined : pending.find((row) => row.facts?.kind === "answer-missing");
-    // So is an answer a captain's message waits on: the turn that reads it
-    // reads that message alone, so nothing else in it counts toward it
-    // (docs/task-capture.md "Waiting for an answer"). Parked captain words
-    // go first, with such answers left out, as a live captain turn does.
-    const words = pending.some((row) => row.origin === "captain");
-    const answer =
-      choice || retry || words
-        ? undefined
-        : pending.find((row) => this.host.delivery.waitingOn(row).length > 0);
-    const batch = choice
-      ? [choice]
-      : retry
-        ? [retry]
-        : answer
-          ? [answer]
-          : pending.filter((row) => this.host.delivery.waitingOn(row).length === 0);
     if (batch.length === 0) return;
-    // A choice's turn carries only that choice's own pictures (`choice-attachments.md`).
-    const batchImages = choice ? this.host.pictures.serve([choice]).images : served.images;
+    // A turn carries only its own rows' pictures (`choice-attachments.md`):
+    // the lane was read further down than the turn takes.
+    const batchImages = this.host.pictures.serve(batch).images;
     // WI-13: a parked captain turn keeps its judgment budget; operational
     // wakes run at the low default. Only the budget reads the batch as one:
     // each action's authority is its own source's (`./turnSources`).
@@ -272,6 +351,7 @@ export class FirstmateLane {
       batch,
     );
     this.host.options.inbox.markDelivered(batch.map((row) => row.id));
+    this.passed = passed;
     this.serveSources(batch);
     this.host.delivery.adopt(batch);
     this.host.takeBacks.serving(batch);

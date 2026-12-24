@@ -1,0 +1,15 @@
+{
+  "entries": [
+    {
+      "id": "awaited-report-first",
+      "kind": "improvement",
+      "area": "firstmate",
+      "title": "An answer your crew has found reaches you sooner on a busy day",
+      "body": "When a crewmate reports on work you asked for and you are still waiting for its answer, your first mate now reads that report next, ahead of the other crew reports waiting for it. Before, it read reports strictly in the order they came, up to 20 at a time, so on a busy day an answer could sit behind several rounds of routine reports. Your own messages and clicks still come first, and the other reports are read in the round after, so none is skipped.",
+      "noPicture": "No screen changes: the same cards arrive, sooner when many crew reports are waiting.",
+      "noDocsSite": "The docs site does not describe the order in which the first mate reads crew reports.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

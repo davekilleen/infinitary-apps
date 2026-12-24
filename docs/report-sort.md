@@ -694,6 +694,7 @@ A new stay (a new `since`) starts over, and a task's close purges its names with
 Every sort is one `sort` row of the decision ledger (`decisions`, migration 50; `docs/decision-models.md`, "The decision ledger"), with the rule that sorted it in `rule` and the wake's typed facts beside its served text, written through the `CrewTurns.recordSort` seam into `DecisionStore`; the wake rides the store's own transaction, so a decision and its effect still commit together.
 Read through `supervision_outcomes`, the view over those rows, a rule's sort still names its rule where the triage model's name used to sit (`model = "rule:<id>"`).
 The verdict vocabulary is unchanged: `routine | captain`.
+A report wake's facts also name the captain's messages that still wait on its task (`awaited`), which the sort never reads: the first mate's lane reads them to choose which rows its next turn takes (`docs/inbox.md`, "An awaited report goes first").
 So `flag_missed_escalation` (C3), the miss deriver (C2), the supervision-turn extractor (G1) and the replay scorer all keep reading one ledger - a rule-sorted row simply has no transcript to join, which G1 already reports as a miss with a reason, the way it always did for a host-sorted repeat.
 
 There is no user surface.
