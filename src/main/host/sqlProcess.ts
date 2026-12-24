@@ -1,5 +1,5 @@
 import type { HostChildProcess, HostChildSpawner } from "@core/host";
-import { utilityProcess } from "electron";
+import { app, utilityProcess } from "electron";
 import { stopsWithoutWaiting } from "./stopWithoutWaiting";
 
 /**
@@ -17,10 +17,30 @@ export function createSqlProcessSpawner(entryPath: string): HostChildSpawner {
  * The small process that starts git on Linux (src/core/workspace/gitHelper.ts),
  * a utility process for the same fuse's sake. The entry is the built
  * `gitHelperProcess`.
+ *
+ * Electron ends every utility process as the app quits, after `quit`, while
+ * its exit events still reach JavaScript. That end is not told: the core stops
+ * what a helper that failed was running, and a git still running when the app
+ * quits is to run on, as one the app started itself does.
  */
 export function createGitHelperSpawner(entryPath: string): HostChildSpawner {
+  let quit = false;
+  app.on("quit", () => {
+    quit = true;
+  });
   // i18n-exempt: the process's own name in the system's list, as the others are named
-  return utilitySpawner(entryPath, "Infinitary Git");
+  const spawner = utilitySpawner(entryPath, "Infinitary Git");
+  return {
+    spawn: () => {
+      const child = spawner.spawn();
+      const { onExit } = child;
+      child.onExit = (listener) =>
+        onExit((code) => {
+          if (!quit) listener(code);
+        });
+      return child;
+    },
+  };
 }
 
 function utilitySpawner(entryPath: string, serviceName: string): HostChildSpawner {
