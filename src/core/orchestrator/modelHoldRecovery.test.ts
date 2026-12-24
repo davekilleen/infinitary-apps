@@ -19,6 +19,7 @@ import { absentKeychain } from "../host";
 import { appPathsFor } from "../paths";
 import { AccountVault } from "../pi/accountVault";
 import type { QuotaHttp } from "../quota/http";
+import { FIRSTMATE_RECIPIENT } from "../storage/inboxStore";
 import { type ChangeDelivery, createChangeDelivery } from "./changeDelivery";
 
 // Reported in issues 991 and 1552: a Fable refusal held the model until the
@@ -200,10 +201,18 @@ async function idleOnChecks(at: Awaited<ReturnType<typeof claudeAccount>>) {
       modelHeld: (accountId, model) => at.vault.modelHolds.held(accountId, model),
       providerName: () => "Claude",
     },
+    openChange: (taskId, input) => service().publication.open(taskId, input),
     checkChange: (taskId, input) => service().checkTool.checkForCrew(taskId, input),
     readCheckWatch: (taskId) => service().checks.readWatched(taskId),
   } satisfies SetupExtras);
-  const { supervisor, tasks, repos } = harness;
+  const { supervisor, tasks, repos, inbox } = harness;
+  // A hold's end is told from the durable name its beginning was stored under.
+  supervisor.setFirstmateHooks({
+    notifyOp: (wake, origin, ref) => {
+      if (typeof wake !== "string") inbox.enqueueWake(FIRSTMATE_RECIPIENT, wake, origin, ref);
+    },
+    retryConverse: () => {},
+  });
   delivery = createChangeDelivery({ tasks, repos, forgeFor: () => forge, now });
   at.vault.onCutOffChange(() => supervisor.reconcileCutOffs());
   const { repo } = await repos.setup({ kind: "init", name: "watched" });
@@ -222,6 +231,7 @@ async function idleOnChecks(at: Awaited<ReturnType<typeof claudeAccount>>) {
     finishChecks: async () => {
       checks.state = "success";
       at.clock.now += 5 * MINUTE;
+      supervisor.watch.reconcileIdle(at.clock.now);
       await supervisor.watch.pollCheckWatches(at.clock.now);
       await supervisor.watch.sweepInbox(at.clock.now);
       await tick();
