@@ -6,6 +6,7 @@ import {
   classifyProviderWindows,
   compareBandRank,
   formatDurationShort,
+  heldModelWindow,
   providerScopes,
   scopeSignals,
   spendBand,
@@ -306,6 +307,28 @@ describe("classifyProviderWindows / providerScopes", () => {
     expect(bounding.map((window) => window.id)).toEqual(["five_hour", "seven_day"]);
     expect([...scoped.keys()]).toEqual(["model:opus"]);
     expect(excluded.map((window) => window.id)).toEqual(["seven_day_overage_included", "overage"]);
+  });
+
+  // Intent: a hold on one model never takes a sibling whose id begins with it.
+  it("bounds one held model alone, by its whole id", () => {
+    const held = heldModelWindow("gemini-4");
+    const view = providerScopes(
+      {
+        provider: "antigravity",
+        label: "Antigravity",
+        status: "ok",
+        stale: false,
+        windows: [
+          { id: "model:gemini:7d", label: "weekly (Gemini)", percentRemaining: 80 },
+          { id: held, label: held, percentRemaining: 0 },
+        ],
+      },
+      NOW,
+    );
+    const left = Object.fromEntries(
+      view.scopes.map((scope) => [scope.scope, scope.effectivePercentRemaining]),
+    );
+    expect(left).toEqual({ "model:gemini": 80, [held]: 0 });
   });
 
   it("reports nothing derived for a stale row - a stale percentage is not current headroom", () => {

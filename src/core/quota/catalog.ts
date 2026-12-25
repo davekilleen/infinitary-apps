@@ -5,6 +5,7 @@ import { allowanceProviderOf, answersOnCredits } from "@shared/quota";
 import {
   allowanceSpent,
   compareSpendRank,
+  heldModelWindow,
   providerScopes,
   type ScopeSignals,
 } from "@shared/quotaSignals";
@@ -114,6 +115,10 @@ function modelScope(
 ): ScopeSignals | undefined {
   const view = providerScopes(provider, nowMs);
   if (modelId) {
+    // A hold is the model's own refusal, so it outranks its group's reading,
+    // which can still show room.
+    const held = view.scopes.find((candidate) => candidate.scope === heldModelWindow(modelId));
+    if (held) return held;
     const match = view.scopes.find(
       (candidate) =>
         candidate.scope.startsWith("model:") && scopeAppliesToModel(candidate.scope, modelId),
@@ -232,6 +237,8 @@ export function effectiveFromProvider(
         : { lastsThroughReset: false }),
     ...(scope.effectivePercentRemaining !== undefined &&
     scope.effectivePercentRemaining <= 0 &&
+    // A held model is refused with the credits its account answers on.
+    !(modelId && scope.scope === heldModelWindow(modelId)) &&
     answersOnCredits(row)
       ? { onCredits: true as const }
       : {}),

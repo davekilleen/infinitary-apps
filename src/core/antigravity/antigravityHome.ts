@@ -18,11 +18,12 @@ import {
   type AntigravityAccount,
   AntigravityAllowance,
   antigravityAccounts,
+  groupsOf,
   type UsageRead,
 } from "./antigravityUsage";
 import { type AntigravitySettled, settleAntigravityAccounts } from "./oneAccount";
 import { createAntigravitySessionFactory } from "./session";
-import { groupOf, type UsageGroup } from "./usageReport";
+import { groupOf, namesEach, showsRoom, type UsageGroup, type UsageHold } from "./usageReport";
 
 /**
  * How long an account's offers stay fresh enough that opening Subscriptions
@@ -155,18 +156,12 @@ export class AntigravityHome {
       activeAccountId: () => vault.pinnedAccount(ANTIGRAVITY_PROVIDER_ID),
       record: (accountId, windows) => pushed.replace(accountId, windows),
       onReading: (accountId, windows, groups) => {
-        // Every limit counts, the five-hour one the meter does not show
-        // too: a hold on it must not end on the weekly window's room.
-        let lowest: number | undefined;
-        for (const limit of groups?.flatMap((group) => group.limits) ?? []) {
-          if (lowest === undefined || limit.leftPercent < lowest) lowest = limit.leftPercent;
-        }
-        for (const window of groups ? [] : windows) {
-          if (window.utilization === undefined) continue;
-          const left = Math.max(0, Math.min(100, 100 * (1 - window.utilization)));
-          if (lowest === undefined || left < lowest) lowest = left;
-        }
-        if (lowest !== undefined) vault.noteReading(accountId, lowest);
+        // Every limit counts, one of a length the meter does not show too, and
+        // a report that leaves out a limit the account is held on says nothing
+        // of that hold.
+        const limits = (groups ?? groupsOf(windows)).flatMap((group) => group.limits);
+        if (limits.length > 0 && namesEach(limits, vault.cutOff(accountId)?.spent))
+          vault.noteReading(accountId, Math.min(...limits.map((limit) => limit.leftPercent)));
         if (groups) this.endRoomyHolds(accountId, groups);
       },
       onWorkingRead: () => void quota.refresh("pushed"),
@@ -220,26 +215,23 @@ export class AntigravityHome {
    * model of the group does not spend a turn to find the same limit. The
    * turn's own model is held by its cut-off (`recordCutOff`).
    */
-  private holdGroup(
-    accountId: string,
-    model: { id: string } | undefined,
-    held: { resetsAt: number; limit?: string },
-  ): void {
+  private holdGroup(accountId: string, model: { id: string } | undefined, held: UsageHold): void {
     const vault = this.vault;
     const groups = this.allowance?.lastGroups(accountId);
-    if (!vault || !groups || !held.limit) return;
-    const group = groups.find((each) => each.name === held.limit);
+    const { limit, resetsAt, spent } = held;
+    if (!vault || !groups || !limit) return;
+    const group = groups.find((each) => each.name === limit);
     if (!group) return;
     for (const offered of this.offers.models(accountId)) {
       if (offered.id === model?.id || groupOf(offered, groups) !== group) continue;
-      vault.modelHolds.hold(accountId, offered.id, { resetsAt: held.resetsAt, limit: held.limit });
+      vault.modelHolds.hold(accountId, offered.id, { resetsAt, limit, spent });
     }
   }
 
   /**
-   * A reading shows room again in every limit of a group whose spending
-   * held a model: that hold ends before its reset, as an account's does
-   * when a reading shows more left (`AccountVault.noteReading`).
+   * A reading shows room again in the limits of a group whose spending held a
+   * model (`showsRoom`): that hold ends before its reset, as an account's
+   * does when a reading shows more left (`AccountVault.noteReading`).
    */
   private endRoomyHolds(accountId: string, groups: readonly UsageGroup[]): void {
     const vault = this.vault;
@@ -248,8 +240,8 @@ export class AntigravityHome {
     for (const hold of vault.modelHolds.standing(accountId)) {
       if (!hold.limit) continue;
       const group = groups.find((each) => each.name === hold.limit);
-      if (group && group.limits.length > 0 && group.limits.every((limit) => limit.leftPercent > 0))
-        ended.push(hold.model);
+      const spent = vault.modelHolds.held(accountId, hold.model)?.spent;
+      if (group && showsRoom(group.limits, spent)) ended.push(hold.model);
     }
     if (ended.length > 0) vault.modelHolds.end(accountId, ended);
   }

@@ -32363,6 +32363,7 @@ ${events}` : prompt;
       ...unmeasurableWindowIds.length > 0 ? { unmeasurableWindowIds } : {}
     };
   }
+  const HELD_MODEL_WINDOW = "held-model:";
   function boundsNothing(windowId) {
     return windowId.includes("overage") || windowId.includes("extra_usage");
   }
@@ -32377,6 +32378,10 @@ ${events}` : prompt;
     };
     for (const window of windows) {
       const id = window.id;
+      if (id.startsWith(HELD_MODEL_WINDOW)) {
+        addScoped(id, window);
+        continue;
+      }
       if (boundsNothing(id)) {
         excluded.push(window);
         continue;

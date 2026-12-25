@@ -1,0 +1,19 @@
+{
+  "entries": [
+    {
+      "id": "held-model-starts-move",
+      "kind": "fix",
+      "title": "New work no longer starts on a model that ran out",
+      "body": "When one model on an account has used up its limit, new tasks start on another model that still has allowance, on every computer. This holds even when the limit runs out while a task is getting ready to start. Antigravity's five-hour limits now show beside the weekly ones in Settings → Intelligence.",
+      "area": "subscriptions",
+      "picture": {
+        "dark": "held-model-starts-move-dark.webp",
+        "light": "held-model-starts-move-light.webp",
+        "alt": "An Antigravity subscription showing a weekly and a five-hour limit for each group of models, with Gemini's five-hour limit used up"
+      },
+      "docsSite": ["subscriptions-and-quota"],
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

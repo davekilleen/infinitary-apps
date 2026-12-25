@@ -465,6 +465,7 @@
         "!src/core/core.settings.test.ts",
         "!src/core/core.settings.trail.test.ts",
         "!src/core/core.settingsParity.test.ts",
+        "!src/core/core.usedUpGemini.integration.test.ts",
         "!src/core/core.wiring.test.ts",
         "!tests/e2e-provider-addresses.bounded.test.ts",
         "!src/core/core.feedback.test.ts",

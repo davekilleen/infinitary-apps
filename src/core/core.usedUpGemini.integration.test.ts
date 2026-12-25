@@ -1,0 +1,279 @@
+import { readFileSync, writeFileSync } from "node:fs";
+import { createServer, type Server } from "node:http";
+import type { AddressInfo } from "node:net";
+import { join } from "node:path";
+import { ANTIGRAVITY_PROVIDER_ID } from "@shared/antigravity";
+import { CLAUDE_PROVIDER_ID, runAntigravityMultiAccount } from "@shared/providers";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  seedAccountRegistry,
+  seedAccountRoot,
+  seedAccountStore,
+} from "../../tests/e2e/accountFixtures";
+import { ANTIGRAVITY_ONE_ACCOUNT, agyHome, standInAgy } from "../../tests/e2e/agyStandIn";
+import {
+  claudeOwnFolderHome,
+  writeClaudeModelListing,
+  writeMockClaudeClient,
+} from "../../tests/e2e/mockClaudeClient";
+import type { AgyCommandScenario } from "../../tests/helpers/agyCommandStandIn";
+import type { AgyStep } from "../../tests/helpers/agyStandIn";
+import { fakeHost } from "../../tests/helpers/bootedCore";
+import { scratchDir } from "../../tests/helpers/scratchDirs";
+import { type Core, startCore } from "./index";
+import { catalogRefreshesSettled } from "./pi/modelRuntime";
+
+vi.mock("./utilityQos", async (importOriginal) =>
+  (await import("../../tests/helpers/unclampedQos")).unclampedQos(importOriginal),
+);
+
+/**
+ * Intent: work assigned to a model whose allowance has run out moves on to
+ * another model that has room now (docs/quota.md, "Which account serves").
+ * The whole core on a scratch home with two subscriptions:
+ * Antigravity, played by the stand-in program, whose Gemini five-hour limit
+ * runs out while its weekly limit has room, and Claude, whose allowance a
+ * local server answers.
+ */
+
+const HOUR = 60 * 60_000;
+const GEMINI_ACCOUNT = "acct_gemini";
+const CLAUDE_ACCOUNT = "acct_claude";
+const SPENT: AgyStep[] = [{ errorStep: "5-hour usage limit reached" }];
+const MODELS = [
+  { id: "gemini-4-carbon", name: "Gemini 4 Carbon" },
+  { id: "gemini-4-neon", name: "Gemini 4 Neon" },
+  { id: "gemini-4-hydrogen", name: "Gemini 4 Hydrogen" },
+];
+const WAIT = { timeout: 30_000, interval: 50 };
+
+// The report prints whole seconds.
+const ahead = (ms: number) => Math.floor(Date.now() / 1000) * 1000 + ms;
+const printed = (at: number) => new Date(at).toISOString().replace(".000Z", "Z");
+
+/** The captured usage report, its weekly limits with room, and Gemini's five-hour limit as given. */
+function usageReport(fiveHour: { left: number; resetsAt: number }): string {
+  const report = JSON.parse(readFileSync("tests/fixtures/antigravity/usage-report.json", "utf8"));
+  const [gemini, others] = report.command.data.groups;
+  gemini.buckets[0].remaining_fraction = 0.7987;
+  gemini.buckets[0].reset_time = printed(ahead(134 * HOUR));
+  gemini.buckets.push({
+    id: "gemini-5h",
+    name: "Five Hour Limit Remaining",
+    window: "5h",
+    remaining_fraction: fiveHour.left,
+    reset_time: printed(fiveHour.resetsAt),
+  });
+  others.buckets[0].remaining_fraction = 0.5;
+  others.buckets[0].reset_time = printed(ahead(163 * HOUR));
+  return JSON.stringify(report);
+}
+
+let core: Core;
+let claudeUsage: Server;
+let agy: ReturnType<typeof standInAgy>;
+let resetsAt: number;
+
+const play = (fiveHourLeft: number): AgyCommandScenario => {
+  const stdout = usageReport({ left: fiveHourLeft, resetsAt });
+  return {
+    acp: {
+      tier: "Google AI Ultra",
+      models: MODELS,
+      currentModel: "gemini-4-carbon",
+      thoughtLevels: ["high", "medium", "low"],
+      turns: [SPENT, SPENT],
+    },
+    print: { stdout, exit: 0 },
+    usage: { stdout, exit: 0 },
+  };
+};
+
+/** Every turn the program was sent, each spent on the used-up account. */
+const geminiTurns = () => agy.log().filter((entry) => entry.method === "session/prompt").length;
+
+/** Boots with Gemini's five-hour limit read as 30% left, then spent for every later turn and report. */
+async function bootUsedUp(): Promise<void> {
+  runAntigravityMultiAccount(false);
+  resetsAt = ahead(2 * HOUR);
+  const home = scratchDir("infinitary-used-up-gemini-");
+  seedAccountRoot(home);
+  seedAccountStore(home, ANTIGRAVITY_PROVIDER_ID, GEMINI_ACCOUNT);
+  seedAccountStore(home, CLAUDE_PROVIDER_ID, CLAUDE_ACCOUNT);
+  seedAccountRegistry(
+    home,
+    [
+      {
+        id: GEMINI_ACCOUNT,
+        providerId: ANTIGRAVITY_PROVIDER_ID,
+        kind: "subscription_oauth",
+        label: "Gemini",
+        enabled: true,
+        createdAt: 1,
+      },
+      {
+        id: CLAUDE_ACCOUNT,
+        providerId: CLAUDE_PROVIDER_ID,
+        kind: "subscription_oauth",
+        label: "Claude",
+        enabled: true,
+        createdAt: 2,
+      },
+    ],
+    { [ANTIGRAVITY_PROVIDER_ID]: GEMINI_ACCOUNT },
+  );
+  agy = standInAgy(play(0.3));
+  agyHome(agy)(home);
+  claudeOwnFolderHome(home)(home);
+  const listing = join(home, "claude-models.json");
+  writeClaudeModelListing(listing, [
+    { value: "claude-opus-5-5", displayName: "Opus 5.5" },
+    { value: "claude-sonnet-5-5", displayName: "Sonnet 5.5" },
+    { value: "claude-haiku-5-5", displayName: "Haiku 5.5" },
+  ]);
+  const client = writeMockClaudeClient(join(home, "claude-client"), { listModelsFile: listing });
+  claudeUsage = createServer((_request, response) => {
+    response.setHeader("content-type", "application/json");
+    response.end(
+      JSON.stringify({
+        five_hour: { utilization: 31, resets_at: printed(ahead(2 * HOUR)) },
+        seven_day: { utilization: 75, resets_at: printed(ahead(75 * HOUR)) },
+      }),
+    );
+  });
+  await new Promise<void>((resolve) => claudeUsage.listen(0, "127.0.0.1", resolve));
+  const { port } = claudeUsage.address() as AddressInfo;
+  vi.stubEnv("HOME", home);
+  vi.stubEnv("CFFIXED_USER_HOME", home);
+  vi.stubEnv("INFINITARY_CLAUDE_CLI", client);
+  vi.stubEnv("INFINITARY_CLAUDE_USAGE_URL", `http://127.0.0.1:${port}/usage`);
+  vi.stubEnv("INFINITARY_STARTERS_URL", "http://127.0.0.1:9/infinitary-starters.json");
+  vi.stubEnv("PI_OFFLINE", "1");
+  for (const [name, value] of Object.entries(ANTIGRAVITY_ONE_ACCOUNT)) vi.stubEnv(name, value);
+  core = await startCore(fakeHost(home).host);
+  // Opening Subscriptions reads the program's report and the models it offers.
+  await core.dispatch("inf:quota:opened", []);
+  await core.dispatch("inf:quota:refresh", []);
+  await vi.waitFor(() => {
+    const read = core.services.quota
+      .latestModels()
+      ?.models.filter((model) => model.effectivePercentRemaining !== undefined)
+      .map((model) => model.id);
+    const offered = core.services.vault.availableModels().map((model) => model.id);
+    for (const ids of [read, offered])
+      expect(ids).toEqual(expect.arrayContaining(["gemini-4-neon", "claude-sonnet-5-5"]));
+  }, WAIT);
+  writeFileSync(agy.scenarioPath, JSON.stringify(play(0)));
+}
+
+function commission(title: string, named?: string) {
+  return core.services.supervisor.intake.commission({
+    title,
+    intent: { goal: `${title}.`, userWords: title },
+    shape: {
+      kind: "research",
+      intelligence: "medium",
+      ...(named ? { override_model_id: named } : {}),
+    },
+  });
+}
+
+/** Starts a task the router puts on Gemini, whose turn meets the spent limit and holds its models. */
+async function refuseOnGemini(): Promise<void> {
+  const { taskId, started } = await commission("Read the first note");
+  await started;
+  await vi.waitFor(
+    () =>
+      expect(
+        core.services.tasks.eventsOfKinds(taskId, ["failed"]).map((event) => event.data),
+      ).toMatchObject([{ cutOff: { class: "no_headroom", resetsAt } }]),
+    WAIT,
+  );
+  const held = core.services.vault.modelHolds.standing(GEMINI_ACCOUNT).map((hold) => hold.model);
+  expect(held.sort()).toEqual(MODELS.map((model) => model.id).sort());
+}
+
+const modelOf = (taskId: string) => core.services.tasks.get(taskId)?.model ?? "";
+
+/** The provider of each routing choice the task was given, oldest first. */
+const routedTo = (taskId: string) =>
+  core.services.recordDatabase
+    .prepare("SELECT provider FROM decisions WHERE kind = 'routing' AND task_id = ? ORDER BY id")
+    .all(taskId)
+    .map((row) => (row as { provider: string }).provider);
+
+afterEach(async () => {
+  await core?.dispose();
+  await core?.services.workspace.poolSettled();
+  await core?.services.workspace.deletionsSettled();
+  await catalogRefreshesSettled();
+  await new Promise((resolve) => claudeUsage?.close(resolve));
+  vi.unstubAllEnvs();
+  runAntigravityMultiAccount(true);
+});
+
+describe("new work after a turn found Gemini's five-hour limit spent", () => {
+  it("starts on a model with allowance, spending no turn on the held ones", async () => {
+    await bootUsedUp();
+    await refuseOnGemini();
+    const spent = geminiTurns();
+
+    const { taskId, started } = await commission("Read the second note");
+    await started;
+
+    expect(modelOf(taskId)).toMatch(/^anthropic-claude\//);
+    expect(geminiTurns()).toBe(spent);
+  }, 90_000);
+
+  // The start chose Gemini, then waited for its working copy while another
+  // task's turn found the limit spent.
+  it("moves a start that chose Gemini before the limit was found spent", async () => {
+    await bootUsedUp();
+    const { workspace } = core.services;
+    const make = workspace.createTaskWorktree.bind(workspace);
+    let release = () => {};
+    const released = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let late = "";
+    vi.spyOn(workspace, "createTaskWorktree").mockImplementation(async (...args) => {
+      if (!late) {
+        late = args[0];
+        await released;
+      }
+      return make(...args);
+    });
+    const { started } = await commission("Read the late note");
+    await vi.waitFor(() => expect(routedTo(late)).toEqual([ANTIGRAVITY_PROVIDER_ID]), WAIT);
+    await refuseOnGemini();
+    const spent = geminiTurns();
+
+    release();
+    await started;
+
+    await vi.waitFor(() => expect(modelOf(late)).toMatch(/^anthropic-claude\//), WAIT);
+    expect(routedTo(late)).toEqual([ANTIGRAVITY_PROVIDER_ID, CLAUDE_PROVIDER_ID]);
+    expect(core.services.tasks.eventsOfKinds(late, ["failed"])).toEqual([]);
+    expect(geminiTurns()).toBe(spent);
+  }, 90_000);
+
+  // The captain's own pick of a model outranks the move (docs/routing.md, "the captain's ask").
+  it("waits for a named Gemini model instead of moving to another", async () => {
+    await bootUsedUp();
+    await refuseOnGemini();
+    const spent = geminiTurns();
+
+    const { taskId, started } = await commission(
+      "Read the named note",
+      `${ANTIGRAVITY_PROVIDER_ID}/gemini-4-neon`,
+    );
+    await started;
+
+    expect(core.services.tasks.get(taskId)).toMatchObject({
+      status: "open",
+      startPolicy: "when-ready",
+      shape: { placement_wait: { kind: "model" } },
+    });
+    expect(geminiTurns()).toBe(spent);
+  }, 90_000);
+});
