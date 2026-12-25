@@ -1,3 +1,4 @@
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { ANTIGRAVITY_PROVIDER_ID } from "@shared/antigravity";
 import type { CutOff } from "@shared/authFailure";
@@ -6,7 +7,7 @@ import type { QuotaSnapshotView } from "@shared/quota";
 import type { AntigravityMoved } from "@shared/signIns";
 import type { ServedModels } from "../models/servedModels";
 import type { AccountVault } from "../pi/accountVault";
-import type { PushedQuotaStore } from "../quota/pushedQuota";
+import type { PushedQuotaStore, PushedWindow } from "../quota/pushedQuota";
 import type { QuotaService } from "../quota/quotaService";
 import type { SessionFactory } from "../session/session";
 import type { OfferedModel } from "./acpReading";
@@ -29,6 +30,23 @@ import { groupOf, type UsageGroup } from "./usageReport";
  * checks them no sooner (INF-8664's approved plan, part 1).
  */
 export const OFFERS_FRESH_MS = 10 * 60_000;
+
+/**
+ * Tolerance for server-side rounding on a weekly reset timestamp before a
+ * shift while the previous reset is still in the future counts as a sign-in
+ * change to a different Google account.
+ */
+const WEEKLY_RESET_DRIFT_MS = 5 * 60_000;
+
+/** Persisted per-account sign-in epoch metadata (timestamps only, never credentials). */
+const SIGN_IN_EPOCH_FILE = "antigravity-signin-epoch.json";
+
+type SignInEpochState = {
+  epoch: number;
+  switchedAt?: number;
+  weeklyResets: Map<string, number>;
+  loaded: boolean;
+};
 
 /**
  * This computer's Google AI plan through the installed Antigravity
@@ -81,6 +99,8 @@ export class AntigravityHome {
   private settling: Promise<AntigravitySettled | undefined> = Promise.resolve(undefined);
   /** What that move did, once it ended with something moved. */
   private movedNow: AntigravityMoved | undefined;
+  /** Sign-in generations per account, bumped when the signed-in Google account changes. */
+  private readonly signInEpochs = new Map<string, SignInEpochState>();
 
   /**
    * Stand-ins for the program a test plays: its conversations, its usage
@@ -111,8 +131,9 @@ export class AntigravityHome {
       // A check that failed before the sign-in says nothing about the new one,
       // so the next opening of Settings checks again unless the sign-in's own
       // read heard the offers (#808).
-      onSignedIn: (accountId) => {
+      onSignedIn: (accountId, freshLogin) => {
         this.checkedAt.delete(accountId);
+        if (freshLogin) this.noteAccountSwitch(accountId, true);
       },
     });
   }
@@ -168,6 +189,7 @@ export class AntigravityHome {
         }
         if (lowest !== undefined) vault.noteReading(accountId, lowest);
         if (groups) this.endRoomyHolds(accountId, groups);
+        this.noteWeeklyResets(accountId, windows);
       },
       onWorkingRead: () => void quota.refresh("pushed"),
       onSignedOut: (accountId) => noteCutOff(accountId, { class: "signed_out" }),
@@ -211,7 +233,108 @@ export class AntigravityHome {
         return held;
       },
       onCutOff: (accountId, cutOff) => this.noteCutOff?.(accountId, cutOff),
+      signInEpoch: (accountId) => {
+        const state = this.epochState(accountId);
+        return {
+          epoch: state.epoch,
+          ...(state.switchedAt !== undefined ? { switchedAt: state.switchedAt } : {}),
+        };
+      },
     });
+  }
+
+  /**
+   * Detects when the Google account signed in to `agy` changed outside the app:
+   * a weekly quota window's `resetsAt` stays fixed until that week ends, so a
+   * shift larger than `WEEKLY_RESET_DRIFT_MS` while the previous reset is still
+   * in the future means a different Google account answered the reading.
+   */
+  private noteWeeklyResets(accountId: string, windows: readonly PushedWindow[]): void {
+    const state = this.epochState(accountId);
+    const now = this.now();
+    let switched = false;
+    for (const window of windows) {
+      if (window.resetsAt === undefined) continue;
+      const prev = state.weeklyResets.get(window.windowId);
+      if (
+        prev !== undefined &&
+        prev > now &&
+        Math.abs(window.resetsAt - prev) > WEEKLY_RESET_DRIFT_MS
+      ) {
+        switched = true;
+      }
+    }
+    if (switched) {
+      state.epoch += 1;
+      state.switchedAt = now;
+    }
+    let changed = switched;
+    for (const window of windows) {
+      if (window.resetsAt === undefined) continue;
+      if (state.weeklyResets.get(window.windowId) !== window.resetsAt) {
+        state.weeklyResets.set(window.windowId, window.resetsAt);
+        changed = true;
+      }
+    }
+    if (changed) this.saveEpochState(accountId, state);
+  }
+
+  private noteAccountSwitch(accountId: string, clearResets: boolean): void {
+    const state = this.epochState(accountId);
+    state.epoch += 1;
+    state.switchedAt = this.now();
+    if (clearResets) state.weeklyResets.clear();
+    this.saveEpochState(accountId, state);
+  }
+
+  private epochState(accountId: string): SignInEpochState {
+    let state = this.signInEpochs.get(accountId);
+    if (!state) {
+      state = { epoch: 0, weeklyResets: new Map(), loaded: false };
+      this.signInEpochs.set(accountId, state);
+    }
+    if (!state.loaded && this.accountsDir) {
+      state.loaded = true;
+      try {
+        const raw = JSON.parse(
+          readFileSync(
+            join(this.accountsDir, ANTIGRAVITY_PROVIDER_ID, accountId, SIGN_IN_EPOCH_FILE),
+            "utf8",
+          ),
+        ) as { switchedAt?: unknown; weeklyResets?: unknown };
+        if (typeof raw.switchedAt === "number" && Number.isFinite(raw.switchedAt)) {
+          state.switchedAt = raw.switchedAt;
+        }
+        if (raw.weeklyResets && typeof raw.weeklyResets === "object") {
+          for (const [key, value] of Object.entries(raw.weeklyResets as Record<string, unknown>)) {
+            if (typeof value === "number" && Number.isFinite(value)) {
+              state.weeklyResets.set(key, value);
+            }
+          }
+        }
+      } catch {
+        // First run or unreadable file: start with no prior reset baseline.
+      }
+    }
+    return state;
+  }
+
+  private saveEpochState(accountId: string, state: SignInEpochState): void {
+    if (!this.accountsDir) return;
+    try {
+      const dir = join(this.accountsDir, ANTIGRAVITY_PROVIDER_ID, accountId);
+      mkdirSync(dir, { recursive: true, mode: 0o700 });
+      writeFileSync(
+        join(dir, SIGN_IN_EPOCH_FILE),
+        JSON.stringify({
+          ...(state.switchedAt !== undefined ? { switchedAt: state.switchedAt } : {}),
+          weeklyResets: Object.fromEntries(state.weeklyResets),
+        }),
+        { mode: 0o600 },
+      );
+    } catch {
+      // Best-effort persistence: in-memory epoch still moves live sessions.
+    }
   }
 
   /**

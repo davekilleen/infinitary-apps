@@ -1,7 +1,8 @@
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { ANTIGRAVITY_PROVIDER_ID } from "@shared/antigravity";
 import type { CutOff } from "@shared/authFailure";
+import { runAntigravityMultiAccount } from "@shared/providers";
 import type { WorkShape } from "@shared/routingPolicy";
 import { describe, expect, it } from "vitest";
 import type { AgyScenario } from "../../../tests/helpers/agyStandIn";
@@ -16,11 +17,12 @@ import { recordCutOff } from "../quota/spentAllowance";
 import { AccountSelector } from "../routing/accountRouter";
 import { Router } from "../routing/router";
 import { SessionBinder } from "../session/binding";
-import type { SessionEvent } from "../session/session";
+import type { ModelSession, SessionEvent } from "../session/session";
 import { DecisionStore } from "../storage/decisionStore";
 import { SettingsStore } from "../storage/settingsStore";
 import { AntigravityHome } from "./antigravityHome";
 import { antigravityAvailableModels } from "./antigravityModels";
+import { AntigravityRecord } from "./antigravityRecord";
 import { ANTIGRAVITY_WORDS } from "./antigravitySession";
 import type { UsageRead } from "./antigravityUsage";
 import { parseUsageGroups, parseUsageReport } from "./usageReport";
@@ -639,5 +641,388 @@ describe("an Antigravity account that reaches a plan limit", () => {
     expect(world.events.some((event) => event.type === "turn_failed" && event.cutOff)).toBe(false);
     expect(world.vault.cutOff(SAVED_ID)).toBeUndefined();
     expect(world.serves()).toBe(true);
+  });
+
+  /**
+   * Intent: when the Google account signed in to Antigravity on a computer
+   * changes, every task there runs its next turn on the new account in a
+   * fresh conversation instead of failing with the old account's "Individual
+   * quota reached", no running turn is cut, and an unchanged account never
+   * gets a new conversation.
+   */
+  describe("when the signed-in Google account changes on the computer", () => {
+    async function switchWorld(options: {
+      scenario: () => AgyScenario;
+      firstReport: string;
+      now?: () => number;
+    }) {
+      const root = scratchDir("infinitary-agy-switch-");
+      const cwd = join(root, "project");
+      const person = join(root, "person");
+      const accountsDir = join(root, "vault");
+      mkdirSync(cwd, { recursive: true });
+      mkdirSync(person, { recursive: true });
+      mkdirSync(accountsDir, { recursive: true });
+
+      const now = options.now ?? Date.now;
+      let report = options.firstReport;
+      let launchCount = 0;
+      const logPaths: string[] = [];
+      const open: ModelSession[] = [];
+
+      const vault = accountVault();
+      await vault.status(SAVED_ID);
+      const { quota } = routing(vault);
+      const home = new AntigravityHome({
+        home: person,
+        now,
+        launch: () => {
+          launchCount += 1;
+          const scenarioPath = join(root, `scenario-${launchCount}.json`);
+          const logPath = join(root, `log-${launchCount}.jsonl`);
+          writeFileSync(scenarioPath, JSON.stringify(options.scenario()));
+          logPaths.push(logPath);
+          return { command: process.execPath, args: [STAND_IN, scenarioPath, logPath] };
+        },
+        readUsage: async () => readOf(report),
+      });
+      home.connect(vault, { replace: () => {} }, quota, () => {}, {
+        served: { refresh: async () => undefined },
+        accountsDir,
+      });
+      const factory = home.sessions("9.9.9-test", { refresh: async () => undefined });
+      const offered = programChoice("model");
+      const modelId = offered.currentValue;
+
+      async function openTask(name: string, resumeId?: string) {
+        const recordDir = join(root, `record-${name}`);
+        mkdirSync(recordDir, { recursive: true });
+        const session = await factory.open(
+          codingSpec({
+            owner: `task-${name}`,
+            binding: { backend: "antigravity", accountId: SAVED_ID },
+            cwd,
+            recordDir,
+            model: { provider: ANTIGRAVITY_PROVIDER_ID, id: modelId },
+            ...(resumeId ? { resume: { backend: "antigravity", sessionId: resumeId } } : {}),
+          }),
+        );
+        open.push(session);
+        const events: SessionEvent[] = [];
+        session.subscribe((event) => events.push(event));
+        return { session, events, recordDir };
+      }
+
+      function readLog(index: number): Record<string, unknown>[] {
+        const path = logPaths[index];
+        if (!path) return [];
+        try {
+          return readFileSync(path, "utf8")
+            .trim()
+            .split("\n")
+            .filter(Boolean)
+            .map((line) => JSON.parse(line) as Record<string, unknown>);
+        } catch {
+          return [];
+        }
+      }
+
+      return {
+        home,
+        openTask,
+        setReport: (next: string) => {
+          report = next;
+        },
+        launches: () => launchCount,
+        readLog,
+        closeAll: async () => {
+          for (const session of open.splice(0)) {
+            session.dispose();
+            await session.closed();
+          }
+        },
+      };
+    }
+
+    const offeredModels = () =>
+      programChoice("model").options.map((option) => ({ id: option.value, name: option.name }));
+
+    it("opens a fresh conversation on the next turn after an allowance read sees a different weekly reset", async () => {
+      runAntigravityMultiAccount(false);
+      const now = ahead(0);
+      const resetA = now + 48 * HOUR;
+      const resetB = now + 120 * HOUR;
+      let account: "A" | "B" = "A";
+      const world = await switchWorld({
+        now: () => now,
+        firstReport: usageReport({ weekly: 0.1 }, { weekly: resetA }),
+        scenario: () =>
+          account === "A"
+            ? {
+                resume: true,
+                models: offeredModels(),
+                currentModel: programChoice("model").currentValue,
+                turns: [
+                  [{ say: "Account A turn 1." }],
+                  [{ errorStep: "Individual quota reached" }],
+                ],
+              }
+            : {
+                resume: true,
+                models: offeredModels(),
+                currentModel: programChoice("model").currentValue,
+                turns: [[{ say: "Account B turn 2." }]],
+              },
+      });
+      try {
+        const task = await world.openTask("one");
+        const firstId = task.session.sessionId;
+        await world.home.press();
+        await task.session.prompt("First turn on A.");
+        expect(task.events.at(-1)).toEqual({ type: "turn_closed", text: "Account A turn 1." });
+
+        account = "B";
+        world.setReport(usageReport({ weekly: 0.9 }, { weekly: resetB }));
+        await world.home.press();
+
+        await task.session.prompt("Second turn after switch.");
+        expect(world.launches()).toBe(2);
+        expect(task.session.sessionId).not.toBe(firstId);
+        expect(task.events.filter((event) => event.type === "turn_failed")).toEqual([]);
+        expect(task.events.at(-1)).toEqual({ type: "turn_closed", text: "Account B turn 2." });
+        expect(world.readLog(1).some((entry) => entry.method === "session/resume")).toBe(false);
+        expect(world.readLog(1).some((entry) => entry.method === "session/new")).toBe(true);
+      } finally {
+        await world.closeAll();
+        runAntigravityMultiAccount(true);
+      }
+    });
+
+    it("recovers a stale live session on its first quota error before any poll, and moves idle tasks cleanly on their next turn", async () => {
+      runAntigravityMultiAccount(false);
+      const now = ahead(0);
+      const resetA = now + 48 * HOUR;
+      const resetB = now + 130 * HOUR;
+      let account: "A" | "B" = "A";
+      const world = await switchWorld({
+        now: () => now,
+        firstReport: usageReport({ weekly: 0.1 }, { weekly: resetA }),
+        scenario: () =>
+          account === "A"
+            ? {
+                resume: true,
+                models: offeredModels(),
+                currentModel: programChoice("model").currentValue,
+                turns: [[{ say: "Turn 1 on A." }], [{ promptError: "Individual quota reached" }]],
+              }
+            : {
+                resume: true,
+                models: offeredModels(),
+                currentModel: programChoice("model").currentValue,
+                turns: [[{ say: "Recovered on B." }]],
+              },
+      });
+      try {
+        const task1 = await world.openTask("first");
+        const task2 = await world.openTask("second");
+        const id1 = task1.session.sessionId;
+        const id2 = task2.session.sessionId;
+        await world.home.press();
+        await task1.session.prompt("Start 1.");
+        await task2.session.prompt("Start 2.");
+
+        account = "B";
+        world.setReport(usageReport({ weekly: 0.88 }, { weekly: resetB }));
+
+        await task1.session.prompt("Next turn on 1.");
+        expect(task1.session.sessionId).not.toBe(id1);
+        expect(task1.events.filter((event) => event.type === "turn_failed")).toEqual([]);
+        expect(task1.events.at(-1)).toEqual({ type: "turn_closed", text: "Recovered on B." });
+
+        await task2.session.prompt("Next turn on 2.");
+        expect(task2.session.sessionId).not.toBe(id2);
+        expect(task2.events.filter((event) => event.type === "turn_failed")).toEqual([]);
+        expect(task2.events.at(-1)).toEqual({ type: "turn_closed", text: "Recovered on B." });
+      } finally {
+        await world.closeAll();
+        runAntigravityMultiAccount(true);
+      }
+    });
+
+    it("recovers a stale live session when the old account ends a turn on a failed error step", async () => {
+      runAntigravityMultiAccount(false);
+      const now = ahead(0);
+      const resetA = now + 48 * HOUR;
+      const resetB = now + 130 * HOUR;
+      let account: "A" | "B" = "A";
+      const world = await switchWorld({
+        now: () => now,
+        firstReport: usageReport({ weekly: 0.1 }, { weekly: resetA }),
+        scenario: () =>
+          account === "A"
+            ? {
+                resume: true,
+                models: offeredModels(),
+                currentModel: programChoice("model").currentValue,
+                turns: [[{ say: "Turn 1 on A." }], [{ errorStep: "Individual quota reached" }]],
+              }
+            : {
+                resume: true,
+                models: offeredModels(),
+                currentModel: programChoice("model").currentValue,
+                turns: [[{ say: "Recovered after error step on B." }]],
+              },
+      });
+      try {
+        const task = await world.openTask("error-step");
+        const id1 = task.session.sessionId;
+        await world.home.press();
+        await task.session.prompt("Start.");
+
+        account = "B";
+        world.setReport(usageReport({ weekly: 0.9 }, { weekly: resetB }));
+
+        await task.session.prompt("Next turn.");
+        expect(task.session.sessionId).not.toBe(id1);
+        expect(task.events.filter((event) => event.type === "turn_failed")).toEqual([]);
+        expect(task.events.at(-1)).toEqual({
+          type: "turn_closed",
+          text: "Recovered after error step on B.",
+        });
+      } finally {
+        await world.closeAll();
+        runAntigravityMultiAccount(true);
+      }
+    });
+
+    it("skips session/resume when reopening a recorded conversation that predates the account switch", async () => {
+      runAntigravityMultiAccount(false);
+      let clock = ahead(0);
+      const resetA = clock + 48 * HOUR;
+      const resetB = clock + 120 * HOUR;
+      let account: "A" | "B" = "A";
+      const world = await switchWorld({
+        now: () => clock,
+        firstReport: usageReport({ weekly: 0.1 }, { weekly: resetA }),
+        scenario: () => ({
+          resume: true,
+          models: offeredModels(),
+          currentModel: programChoice("model").currentValue,
+          turns: [[{ say: account === "A" ? "From A." : "From B." }]],
+        }),
+      });
+      try {
+        const first = await world.openTask("reopen");
+        const oldId = first.session.sessionId;
+        await world.home.press();
+        await first.session.prompt("Before switch.");
+        const recordPath = AntigravityRecord.pathIn(first.recordDir, oldId);
+        const beforeSwitch = new Date(clock - 10_000);
+        utimesSync(recordPath, beforeSwitch, beforeSwitch);
+        first.session.dispose();
+        await first.session.closed();
+
+        clock += 60_000;
+        account = "B";
+        world.setReport(usageReport({ weekly: 0.95 }, { weekly: resetB }));
+        await world.home.press();
+
+        const reopened = await world.openTask("reopen", oldId);
+        expect(reopened.session.sessionId).not.toBe(oldId);
+        expect(world.readLog(1).some((entry) => entry.method === "session/resume")).toBe(false);
+        expect(world.readLog(1).some((entry) => entry.method === "session/new")).toBe(true);
+      } finally {
+        await world.closeAll();
+        runAntigravityMultiAccount(true);
+      }
+    });
+
+    it("does not cut a running turn when the account changes mid-turn, and switches on the next turn", async () => {
+      runAntigravityMultiAccount(false);
+      const now = ahead(0);
+      const resetA = now + 48 * HOUR;
+      const resetB = now + 120 * HOUR;
+      let account: "A" | "B" = "A";
+      const world = await switchWorld({
+        now: () => now,
+        firstReport: usageReport({ weekly: 0.1 }, { weekly: resetA }),
+        scenario: () =>
+          account === "A"
+            ? {
+                resume: true,
+                models: offeredModels(),
+                currentModel: programChoice("model").currentValue,
+                turns: [[{ say: "Still finishing on A." }]],
+              }
+            : {
+                resume: true,
+                models: offeredModels(),
+                currentModel: programChoice("model").currentValue,
+                turns: [[{ say: "Next turn on B." }]],
+              },
+      });
+      try {
+        const task = await world.openTask("midturn");
+        const firstId = task.session.sessionId;
+        await world.home.press();
+
+        const running = task.session.prompt("Running turn.");
+        account = "B";
+        world.setReport(usageReport({ weekly: 0.92 }, { weekly: resetB }));
+        await world.home.press();
+        await running;
+
+        expect(task.session.sessionId).toBe(firstId);
+        expect(task.events.filter((event) => event.type === "turn_failed")).toEqual([]);
+        expect(task.events.at(-1)).toEqual({ type: "turn_closed", text: "Still finishing on A." });
+
+        await task.session.prompt("Next turn.");
+        expect(task.session.sessionId).not.toBe(firstId);
+        expect(task.events.at(-1)).toEqual({ type: "turn_closed", text: "Next turn on B." });
+      } finally {
+        await world.closeAll();
+        runAntigravityMultiAccount(true);
+      }
+    });
+
+    it("keeps the existing conversation when the account is unchanged", async () => {
+      runAntigravityMultiAccount(false);
+      let clock = ahead(0);
+      const resetA = clock + 48 * HOUR;
+      const world = await switchWorld({
+        now: () => clock,
+        firstReport: usageReport({ weekly: 0.8 }, { weekly: resetA }),
+        scenario: () => ({
+          resume: true,
+          models: offeredModels(),
+          currentModel: programChoice("model").currentValue,
+          turns: [[{ say: "Turn 1." }], [{ say: "Turn 2." }], [{ say: "Turn 3." }]],
+        }),
+      });
+      try {
+        const task = await world.openTask("same");
+        const firstId = task.session.sessionId;
+        await world.home.press();
+        await task.session.prompt("Turn 1.");
+
+        // Small server clock jitter (+30s) on the same account.
+        world.setReport(usageReport({ weekly: 0.75 }, { weekly: resetA + 30_000 }));
+        await world.home.press();
+        await task.session.prompt("Turn 2.");
+        expect(world.launches()).toBe(1);
+        expect(task.session.sessionId).toBe(firstId);
+
+        // Weekly rollover after resetA has passed: still the same account.
+        clock = resetA + 60_000;
+        world.setReport(usageReport({ weekly: 1.0 }, { weekly: resetA + 168 * HOUR }));
+        await world.home.press();
+        await task.session.prompt("Turn 3.");
+        expect(world.launches()).toBe(1);
+        expect(task.session.sessionId).toBe(firstId);
+      } finally {
+        await world.closeAll();
+        runAntigravityMultiAccount(true);
+      }
+    });
   });
 });
