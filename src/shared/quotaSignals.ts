@@ -266,6 +266,19 @@ export function scopeSignals(input: {
   };
 }
 
+/** The window routing lays over an account's reading for a model the account holds (`heldReadings`). */
+const HELD_MODEL_WINDOW = "held-model:";
+
+/**
+ * The id of the window that says an account holds this one model as used up,
+ * and of the scope it bounds. It names the model by its whole id: a
+ * `model:<slug>` scope matches every id holding the slug's words, so a hold
+ * on gemini-4 would take gemini-4-neon with it.
+ */
+export function heldModelWindow(modelId: string): string {
+  return `${HELD_MODEL_WINDOW}${modelId}`;
+}
+
 /** Overage and extra-usage windows: credits past the plan, which bound none of its allowance. */
 export function boundsNothing(windowId: string): boolean {
   return windowId.includes("overage") || windowId.includes("extra_usage");
@@ -276,7 +289,8 @@ export function boundsNothing(windowId: string): boolean {
  * semantics: account-wide windows jointly bound
  * "all_models"; a model- or product-scoped window bounds only its own scope
  * (on top of the account-wide bounds) and never drags the account minimum
- * down; overage/extra-credit windows bound nothing. Every offered provider
+ * down; a hold on one model bounds that model alone; overage/extra-credit
+ * windows bound nothing. Every offered provider
  * has a known account-wide bound, so a combined minimum is reported.
  */
 export function classifyProviderWindows(
@@ -302,6 +316,10 @@ export function classifyProviderWindows(
   };
   for (const window of windows) {
     const id = window.id;
+    if (id.startsWith(HELD_MODEL_WINDOW)) {
+      addScoped(id, window);
+      continue;
+    }
     if (boundsNothing(id)) {
       excluded.push(window);
       continue;

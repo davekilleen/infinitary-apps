@@ -121,6 +121,8 @@ export const IDLE_CLIENT_MS = 60 * 1000;
  */
 export const IDLE_CLIENT_LOOK_MS = 15 * 1000;
 
+type BeforeOpen = (model: SessionSpec["model"], accountId: string | undefined) => void;
+
 export class CrewSessions {
   /** Each task's conversation opening here now (`resumeTask`), which a plain resume joins. */
   private readonly resuming = new Map<string, Promise<TaskRuntime>>();
@@ -170,8 +172,11 @@ export class CrewSessions {
     accountId: string | undefined,
     servedModel?: string,
     movedTo?: string,
-    /** The start's last say, with the model the factory is about to receive; it throws to open nothing. */
-    beforeOpen?: (model: SessionSpec["model"]) => void,
+    /**
+     * The start's last say, with the model the factory is about to receive and
+     * the account that serves it there; it throws to open nothing.
+     */
+    beforeOpen?: BeforeOpen,
   ): Promise<ModelSession> {
     const binding =
       crewmate.machineId === LOCAL_MACHINE_ID
@@ -205,7 +210,7 @@ export class CrewSessions {
     binding: SessionBinding,
     factory: SessionFactory,
     movedTo: string | undefined,
-    beforeOpen: ((model: SessionSpec["model"]) => void) | undefined,
+    beforeOpen: BeforeOpen | undefined,
   ): Promise<ModelSession> {
     // Provision before the prompt is served, so a new folder is the app's.
     // A temp directory that already holds files is left on the old policy.
@@ -324,7 +329,7 @@ export class CrewSessions {
       spec.shell = await this.core.toolHooks.homeShell(task.id, spec, commitName);
     if (this.core.disposed()) throw new Error("This computer is stopping.");
     spec.projectFilesSkipped = (files) => noteSkippedProjectFiles(this.core, task.id, files);
-    beforeOpen?.(spec.model);
+    beforeOpen?.(spec.model, binding.accountId);
     const session = await factory.open(spec);
     if (spec.personalResources)
       await notePersonalRead(this.core, task.id, crewmate.machineId, !spec.noClaudePluginSkills);

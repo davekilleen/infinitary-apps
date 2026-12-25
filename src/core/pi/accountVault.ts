@@ -685,6 +685,7 @@ export class AccountVault {
         ...seen,
         resetsAt: cutOff.resetsAt,
         ...(cutOff.limit !== undefined ? { limit: cutOff.limit } : {}),
+        ...(cutOff.spent ? { spent: cutOff.spent } : {}),
       });
       return;
     }
@@ -700,6 +701,7 @@ export class AccountVault {
       const learned = {
         ...(cutOff.resetsAt !== undefined ? { resetsAt: cutOff.resetsAt } : {}),
         ...(cutOff.creditsState !== undefined ? { creditsState: cutOff.creditsState } : {}),
+        ...(cutOff.spent ? { spent: cutOff.spent } : {}),
       };
       const next = { ...standing, ...learned };
       if (
@@ -722,6 +724,7 @@ export class AccountVault {
       ...(cutOff.class === "no_headroom" && seen?.leftPercent !== undefined
         ? { leftPercent: seen.leftPercent }
         : {}),
+      ...(cutOff.class === "no_headroom" && cutOff.spent ? { spent: cutOff.spent } : {}),
       ...(cutOff.class === "refused" && cutOff.credits === true ? { credits: true as const } : {}),
       ...(cutOff.class === "no_headroom" && cutOff.creditsState !== undefined
         ? { creditsState: cutOff.creditsState }

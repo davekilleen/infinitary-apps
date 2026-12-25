@@ -138,6 +138,12 @@ export type AccountCutOff = {
    * back before the one it named.
    */
   leftPercent?: number;
+  /**
+   * The limits a usage report showed spent (`CutOff.spent`, `no_headroom`
+   * only): a report that leaves one out ends nothing. Absent on a hold no
+   * such report set, and on one saved before they were kept.
+   */
+  spent?: string[];
   stamp: CredentialStamp;
 };
 
@@ -170,6 +176,7 @@ export function withReadableCutOff(account: AccountRecord): AccountRecord {
     typeof cutOff.since === "number" &&
     (cutOff.resetsAt === undefined || typeof cutOff.resetsAt === "number") &&
     (cutOff.leftPercent === undefined || typeof cutOff.leftPercent === "number") &&
+    (cutOff.spent === undefined || Array.isArray(cutOff.spent)) &&
     (cutOff.credits === undefined || cutOff.credits === true) &&
     (cutOff.creditsState === undefined || CREDITS_REFUSED_STATES.includes(cutOff.creditsState)) &&
     cutOff.stamp !== null &&

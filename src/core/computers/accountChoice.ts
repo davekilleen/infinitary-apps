@@ -1,4 +1,4 @@
-import { type AccountView, standingCutOff } from "@shared/accounts";
+import { type AccountView, standingCutOff, standingModelHolds } from "@shared/accounts";
 import { ANTIGRAVITY_PROVIDER_ID } from "@shared/antigravity";
 import { CLAUDE_CLIENT_MISSING_TEXT, CLIENT_MISSING, CLIENT_OUTDATED } from "@shared/claudeClient";
 import { backendForProvider } from "@shared/providers";
@@ -105,10 +105,10 @@ export function reportedAccountPool(
       const account = row(accountId);
       return account !== undefined && standingCutOff(account, now())?.class === "no_headroom";
     },
-    heldModels: (accountId) =>
-      (row(accountId)?.modelHolds ?? [])
-        .filter((hold) => hold.resetsAt > now())
-        .map((hold) => hold.model),
+    heldModels: (accountId) => {
+      const account = row(accountId);
+      return account ? standingModelHolds(account, now()).map((hold) => hold.model) : [];
+    },
     markSelected: (accountId) => marks.mark(accountKeyOn(deviceId, accountId)),
     limitedToSync: (accountId) => row(accountId)?.useOn,
     quota: { latest: () => readingNow(facts()?.quota, now()) },

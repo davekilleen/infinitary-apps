@@ -187,6 +187,10 @@ export type CutOffClass = (typeof CUT_OFF_CLASSES)[number];
  * shares with a group of the account's models, named as the provider names
  * the group (an Antigravity usage report's "Claude and GPT models"), not
  * usage credits.
+ * `spent` rides a `no_headroom` read from a usage report that names each of
+ * the account's limits (an Antigravity one): the limits that report showed
+ * with nothing left, so a later report ends the hold early only once it names
+ * them again with room.
  * `credits` rides a `refused` the provider gave because this sign-in has too
  * few usage credits for what it sent, not because it declines the sign-in.
  * `creditsState` rides a `no_headroom` whose refusal also said what the
@@ -198,6 +202,7 @@ export type CutOff = {
   resetsAt?: number;
   model?: string;
   limit?: string;
+  spent?: string[];
   credits?: true;
   creditsState?: CreditsRefusedState;
 };
