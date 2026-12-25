@@ -63,7 +63,7 @@ import type { AccountVaultOptions } from "./accountVaultOptions";
 import { COPILOT_PROVIDER_ID, copilotMeterAuth } from "./copilotMeter";
 import { OPENAI_VOICE_MISSES, type OpenAiVoiceMiss } from "./customApiAccounts";
 import { claudeLoginContext, MachineLogins } from "./machineLogins";
-import { ModelHoldBook } from "./modelHolds";
+import { ModelHoldBook, mergeSpent } from "./modelHolds";
 import { modelLookup } from "./modelRuntime";
 import {
   activateAddedOneActive,
@@ -676,19 +676,23 @@ export class AccountVault {
     const standing = this.cutOff(accountId);
     if (standing && CUT_OFF_RANK[cutOff.class] < CUT_OFF_RANK[standing.class]) return;
     // The same cut-off seen again is the fact that already stands; only a
-    // spent allowance learns its reset.
+    // spent allowance learns its reset and which limits are spent until it.
     if (standing?.class === cutOff.class) {
-      if (
-        account.cutOff &&
-        cutOff.resetsAt !== undefined &&
-        cutOff.resetsAt !== standing.resetsAt
-      ) {
-        account.cutOff = {
-          ...account.cutOff,
-          resetsAt: cutOff.resetsAt,
-          ...(cutOff.spent ? { spent: cutOff.spent } : {}),
-        };
-        this.saveRegistry();
+      if (account.cutOff && cutOff.resetsAt !== undefined) {
+        if (cutOff.resetsAt !== standing.resetsAt) {
+          account.cutOff = {
+            ...account.cutOff,
+            resetsAt: cutOff.resetsAt,
+            ...(cutOff.spent?.length ? { spent: [...cutOff.spent] } : {}),
+          };
+          this.saveRegistry();
+        } else {
+          const spent = mergeSpent(standing.spent, cutOff.spent);
+          if (spent) {
+            account.cutOff = { ...account.cutOff, spent };
+            this.saveRegistry();
+          }
+        }
       }
       return;
     }
@@ -703,7 +707,9 @@ export class AccountVault {
       ...(cutOff.class === "no_headroom" && seen?.leftPercent !== undefined
         ? { leftPercent: seen.leftPercent }
         : {}),
-      ...(cutOff.class === "no_headroom" && cutOff.spent ? { spent: cutOff.spent } : {}),
+      ...(cutOff.class === "no_headroom" && cutOff.spent?.length
+        ? { spent: [...cutOff.spent] }
+        : {}),
       ...(cutOff.class === "refused" && cutOff.credits === true ? { credits: true as const } : {}),
       stamp: {},
     };
