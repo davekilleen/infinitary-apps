@@ -595,8 +595,8 @@ export class TaskMoves {
     // The hold is the fact: the model it holds never takes the task again,
     // whatever its account's reading still shows or its one model's limit is.
     const held = routed && this.host.spentHold(taskId) ? offeringKey(routed.model) : undefined;
-    // Routing reads no hold on one model, so a carry-on passes over each model
-    // whose accounts hold it: its lane would be held again at once.
+    // A carry-on passes over each model whose accounts hold it, as the holds
+    // stand at the choice itself: its lane would be held again at once.
     const free = (model: { provider: string; id: string }) =>
       offeringKey(model) !== held &&
       this.options.accounts?.onlyHeld?.(taskId, model.provider, model.id, record.deviceId) !== true;

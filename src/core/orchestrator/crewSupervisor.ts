@@ -762,7 +762,7 @@ export class CrewSupervisor {
       steer: (taskId, wake) => this.steer.steerInternal(taskId, wake, SUPERVISOR_STEER),
       takeBack: (taskId, ids) => this.steer.takeBack(taskId, ids),
       unheardRows: (taskId) => this.facts.unheardRows(taskId),
-      startTask: (spec) => this.starts.startTask(spec),
+      startTask: (spec) => this.starts.startRecorded(spec),
       reviewBuilderOf: (record) => this.reviewReads.reviewBuilderOf(record),
       heldModel: (deviceId, bucket) => this.starts.spent.held(deviceId, bucket),
       reviewSections: (builderId, changes) => this.briefs.reviewSections(builderId, changes),
@@ -845,7 +845,7 @@ export class CrewSupervisor {
       personalFacts: () => this.facts.personalFacts(),
       taskDelivery: (taskId) => this.facts.taskDelivery(taskId),
       openReviewOf: (builderId) => this.reviewReads.openReviewOf(builderId),
-      startTask: (spec) => this.starts.startTask(spec),
+      startTask: (spec) => this.starts.startRecorded(spec),
       startBehind: (taskId, options) => this.starts.startBehind(taskId, options),
       directionCanSetMerging: (repoId) =>
         this.mergeDirections?.enabled() === true &&

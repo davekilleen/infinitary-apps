@@ -183,24 +183,25 @@ describe("unstick move and a spent allowance's wake, over every mix of holds and
   );
 });
 
-// docs/quota.md, "Which account serves": only the carry-on refuses a model its
-// account holds; any other pick binds that account and its lane waits.
+// docs/quota.md, "Which account serves": a new start opens nothing on a model
+// its account holds; any other pick binds that account and its lane waits.
 describe("a model the only account serving it holds, outside a carry-on", () => {
   const room = { lane: "free", otherAccount: "none", sonnetRoom: true } as const;
 
-  it("still starts a task routed to it, on that account", async () => {
+  it("opens no conversation for a task routed to it", async () => {
     const h = await held({ ...room, hold: "spent-model", solAt: "room" });
     const { taskId } = await h.supervisor.intake.commission({
       title: "Print the meter",
       intent: intentOf("print the meter"),
       shape: { intelligence: "high" },
     });
-    await vi.waitFor(() => expect(h.opened).toHaveLength(2));
-    expect(h.tasks.get(taskId)).toMatchObject({
-      status: "active",
-      model: offeringKey(grok),
-      accountId: "acct-grok",
-    });
+    await vi.waitFor(() =>
+      expect(h.tasks.get(taskId)).toMatchObject({
+        status: "open",
+        startNotice: expect.stringContaining("No eligible account can serve the selected model"),
+      }),
+    );
+    expect(h.opened).toHaveLength(1);
   });
 
   it("still takes a started task the captain switches to it by name, on that account", async () => {

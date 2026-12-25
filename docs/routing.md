@@ -7,6 +7,7 @@ Model lists are `docs/model-lists.md`; decision models are `docs/decision-models
 
 A model named for the task is tried first, then the eligible pins in the saved order, then a review's preferred model, then models ranked by the task’s level and available allowance.
 A model named for the task passes the ladder's own allowance check: where its allowance is spent and its account does not keep going on credits, nothing is chosen, since a named model is never swapped for another, while an allowance with no reading still serves it (`RoutingInput.named`).
+A saved pin whose allowance is spent there is passed over, saying so in the routing record, and the next choice is tried, since a pin is a preference and not the task's own ask.
 A review's preferred model (`review_model`, the reviewer question's pick from the standing directions, `docs/decision-models.md`) is taken only while it passes the ladder's own per-model checks (`preferenceMiss`), and otherwise the ladder chooses as if it were not set.
 The first mate’s own model is chosen separately in Settings → Intelligence.
 `TaskPlacement.routeTask` uses the same capability, allowance and premium rules on every start and records the result in the task’s model explanation.
@@ -151,6 +152,7 @@ They come in the person's placements' order: the level nearest the asked one fir
 A provider the catalog cannot name, such as a custom connection with an allowance reader, is named by its reading's label, the name the person gave the connection, never its internal id.
 A provider spent by its spending budget carries that budget (`SpentAllowance.budgets`), so the served words say the allowance is a budget of so many US dollars a period, spent until the period ends, and the card says what it spent of the amount.
 On a computer that runs work, a sign-in held as spent there until its reset counts as spent the same way, even while that computer's own reading of it still shows room (`heldReadings`, docs/helper.md, "A task's model").
+On this Mac and on a computer that runs work, a hold on one model counts that model as spent and no other (docs/quota.md, "A hold on one model").
 Any other cause keeps its words: a computer holding no sign-in that can take the work is still told to sign one in.
 A premium ask or an escalation still waits on its level's reset instead, with the first mate's `reasoning-wait` wake; an ordinary start never begins to wait silently.
 
@@ -178,6 +180,25 @@ The first mate may answer the card from the captain's words (`app_change spent-s
 `close_card` still refuses the app's card, naming that action.
 The card names the reset in the app's language: the time on the same day, the weekday within a week, the date past it.
 The group and its answer are kept in memory: a restart withdraws the card it left, and the next stopped start asks again.
+
+## A start whose model is held before it opens
+
+A model can run out after a start chose it, while its working copy is made or its account is picked.
+So a start reads the hold once more as its conversation is about to open,
+on the account it opens on and on whichever computer that is (`stopHeldModel`,
+`src/core/orchestrator/modelHeld.ts`):
+a spent allowance on the account,
+or a hold on that one model,
+opens nothing.
+The task goes back in line with why on its record and chooses again at once,
+under every rule of a queued start:
+a named model waits as it does above,
+Automatic compares its computers again,
+and a review keeps away from its builder's provider ("Which model reviews").
+A record born started, such as a review, goes on as that queued row (`CrewStarts.startRecorded`).
+The same model on the same computer chosen a second time stops the start as Could not start, saying no eligible account can serve it.
+A pick that finds no account to serve the model it was routed to is read the same way.
+A reopened conversation is not a start: its lane waits for the hold's reset (`docs/inbox.md`, "A lane on a withheld account").
 
 ## A level's words
 

@@ -412,6 +412,17 @@ function startHome(options: {
   return {
     settings,
     accountOf: (deviceId: string, task: string) => placed.accountOf(deviceId, task),
+    /** The model of each routing choice the task was given, oldest first. */
+    routedTo: (task: string) =>
+      db
+        .prepare("SELECT model FROM decisions WHERE kind = 'routing' AND task_id = ? ORDER BY id")
+        .all(task)
+        .map((row) => (row as { model: string }).model),
+    /** The models that computer last said its accounts hold as used up. */
+    heldThere: (deviceId: string) =>
+      (signIns.lastSaid(deviceId)?.accounts ?? []).flatMap((account) =>
+        (account.modelHolds ?? []).map((hold) => hold.model),
+      ),
     /** Waits behind the branch an idle end brings here on its own, one task at a time. */
     branchHome: (task: string) => placed.bringBranchHome(task),
     tasks,
@@ -1014,6 +1025,79 @@ describe("a task on another Mac while that Mac holds its model for usage credits
     expect(home.supervisor.facts.laneHold("t1")).toBeUndefined();
     await expect.poll(() => at.claude.turns.length).toBe(2);
     expect(at.claude.turns[1]?.text).toContain("Also the header.");
+  });
+});
+
+// Intent: work assigned to a model whose allowance has run out moves on to
+// another model that has room now (docs/quota.md, "Which account serves").
+// That Mac's own account holds the models, so this home reads the holds from
+// what that Mac says.
+describe("a start on another Mac whose account holds its models as used up", () => {
+  /** Holds the models on that Mac's own account, and waits until this home has heard of it. */
+  async function holdThere(at: World, models: readonly string[]) {
+    const resetsAt = at.clock.now() + 160 * MINUTE;
+    for (const model of models)
+      at.computerVault.modelHolds.hold(at.computerAccount, model, { resetsAt, limit: "Models" });
+    await expect
+      .poll(() => at.home.heldThere(at.deviceId))
+      .toEqual(expect.arrayContaining([...models]));
+  }
+
+  it("goes to another model of that Mac's", async () => {
+    const at = await world();
+    await at.dispatch("t1", "website footer", "Fix the footer.");
+    await expect.poll(() => at.claude.turns.length).toBe(1);
+    const spent = at.home.routedTo("t1").at(-1) ?? "";
+    await holdThere(at, [spent]);
+
+    await at.dispatch("t2", "website header", "Fix the header.");
+
+    await expect.poll(() => at.claude.turns.length).toBe(2);
+    // One choice, made knowing the hold: nothing opened there on the held model first.
+    const chosen = at.home.routedTo("t2");
+    expect(chosen).toEqual([expect.not.stringMatching(new RegExp(`^${spent}$`))]);
+    expect(at.home.tasks.get("t2")?.model).toBe(`${CLAUDE_PROVIDER_ID}/${chosen[0]}`);
+  });
+
+  it("runs no turn there while every model is held", async () => {
+    const at = await world();
+    await holdThere(
+      at,
+      at.computerVault.availableModels().map((model) => model.id),
+    );
+
+    await at.dispatch("t1", "website footer", "Fix the footer.");
+
+    expect(at.home.tasks.get("t1")?.status).toBe("open");
+    expect(at.claude.turns).toEqual([]);
+  });
+
+  it("chooses again when that Mac holds the model after the start chose it", async () => {
+    const at = await world();
+    // The hold arrives between the choice and the conversation: making the
+    // working copy there is the long step between them.
+    let first = "";
+    const prepare = PlacedSessions.prototype.prepare;
+    const preparing = vi
+      .spyOn(PlacedSessions.prototype, "prepare")
+      .mockImplementation(async function (this: PlacedSessions, ...args) {
+        const prepared = await prepare.apply(this, args);
+        if (!first) {
+          first = at.home.routedTo("t1").at(-1) ?? "";
+          await holdThere(at, [first]);
+        }
+        return prepared;
+      });
+    try {
+      await at.dispatch("t1", "website footer", "Fix the footer.");
+      await expect.poll(() => at.claude.turns.length).toBe(1);
+      const chosen = at.home.routedTo("t1");
+      expect(chosen).toHaveLength(2);
+      expect(chosen[1]).not.toBe(first);
+      expect(at.home.tasks.get("t1")?.model).toBe(`${CLAUDE_PROVIDER_ID}/${chosen[1]}`);
+    } finally {
+      preparing.mockRestore();
+    }
   });
 });
 

@@ -465,11 +465,14 @@ export function route(input: RoutingInput): RoutingDecision {
     const piProvider = servedProviderOf(pin.provider);
     if (!isOfferedProvider(piProvider) && !isCustomApiProvider(piProvider)) continue;
     if (availableKeys.has(servedModelKey(pin))) {
-      const row =
-        pin === input.named
-          ? input.catalog.find((model) => servedModelKey(model) === servedModelKey(pin))
-          : undefined;
-      if (row && allowanceSpent(row)) {
+      const row = input.catalog.find((model) => servedModelKey(model) === servedModelKey(pin));
+      const spent = row !== undefined && allowanceSpent(row);
+      if (spent && pin !== input.named) {
+        // i18n-exempt: a routing record's reason, read by the first mate's model, never shown as is.
+        reasons.push(`skipped the pinned ${piProvider}/${pin.id}: its allowance is spent`);
+        continue;
+      }
+      if (spent) {
         const ref = { provider: piProvider, id: pin.id };
         // i18n-exempt: a routing record's reason, read by the first mate's model, never shown as is.
         reasons.push(`skipped the named ${piProvider}/${pin.id}: its allowance is spent`);

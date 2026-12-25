@@ -65,6 +65,7 @@ import { AntigravityRecord } from "./antigravityRecord";
 import { AGY_OLDEST_SERVED, ANTIGRAVITY_WORDS } from "./antigravityWords";
 import { CrewGate, writeCrewHooks } from "./crewHooks";
 import { agyCut, agyFieldGuide, agyNotEnabled } from "./toolBudget";
+import type { UsageHold } from "./usageReport";
 
 export { ANTIGRAVITY_WINDOWS_SHELL } from "./antigravityInstructions";
 export { AGY_OLDEST_SERVED, ANTIGRAVITY_WORDS } from "./antigravityWords";
@@ -208,14 +209,12 @@ export type AntigravitySessionDeps = {
   /**
    * A turn on the account, on `model`, ended as the program ends a failed
    * one: read the account's usage report now and answer when what it holds
-   * resets, with `limit` naming the model group whose spent limit holds the
-   * model alone; undefined when the report shows room or cannot be read
-   * (`AntigravityAllowance.spentUntil`). Absent, no turn is held on it.
+   * resets and which limits are spent, with `limit` naming the model group
+   * whose spent limit holds the model alone; undefined when the report shows
+   * room or cannot be read (`AntigravityAllowance.spentUntil`). Absent, no
+   * turn is held on it.
    */
-  spentUntil?: (
-    accountId: string,
-    model?: { id: string },
-  ) => Promise<{ resetsAt: number; limit?: string } | undefined>;
+  spentUntil?: (accountId: string, model?: { id: string }) => Promise<UsageHold | undefined>;
   /** Platform override for tests; defaults to `hostPlatform()`. */
   platform?: NodeJS.Platform;
 };
@@ -1186,9 +1185,10 @@ export class AntigravitySession implements ModelSession {
       .spentUntil(binding.accountId, model ? { id: model.id } : undefined)
       .catch(() => undefined);
     if (!held || this.turn !== turn || turn.cancel) return undefined;
-    return held.limit && model
-      ? { class: "no_headroom", resetsAt: held.resetsAt, model: model.id, limit: held.limit }
-      : { class: "no_headroom", resetsAt: held.resetsAt };
+    const { limit, ...spent } = held;
+    return limit && model
+      ? { class: "no_headroom", ...spent, model: model.id, limit }
+      : { class: "no_headroom", ...spent };
   }
 
   /** Ends a turn on the answer that carries its end. */

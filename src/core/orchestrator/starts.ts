@@ -54,6 +54,7 @@ import {
 } from "./intentBrief";
 import { unnamedBackgroundWork } from "./jobWakes";
 import { lostComputer, lostStartLine, lostTwiceReason, type StartStep } from "./lostStarts";
+import { ModelHeld, noAccountServes, stopHeldModel } from "./modelHeld";
 import { namedModelDiffers, namedModelServed } from "./namedModel";
 import { heldForPremium, PremiumUnasked, stopUnaskedPremium } from "./premiumHold";
 import { heldForGo, keepAskedGo } from "./readyGo";
@@ -170,6 +171,8 @@ export type DispatchOptions = {
     backlog?: boolean;
   };
   message?: { attachments: readonly AttachmentRef[]; files: readonly MessageFile[] };
+  /** The models this dispatch already stopped on (`ModelHeld.offering`): it chooses again once for each. */
+  stopped?: ReadonlySet<string>;
 };
 
 /**
@@ -429,7 +432,9 @@ export class CrewStarts {
     attachments?: readonly AttachmentRef[];
     /** A start the captain asked for: its brief makes a mark the host set theirs (`captainStarts`). */
     captainStart?: boolean;
-  }): Promise<{ taskId: string; crewmate: string }> {
+    /** The models this start already stopped on (`DispatchOptions.stopped`). */
+    stopped?: ReadonlySet<string>;
+  }): Promise<{ taskId: string; crewmate: string; stopped?: string }> {
     const { taskId, title, brief } = spec;
     if (spec.repoId) await this.core.hostOps.projectChange?.inspect(spec.repoId);
     const repoDir = spec.repoId ? this.core.options.repos.get(spec.repoId)?.path : undefined;
@@ -705,9 +710,7 @@ export class CrewStarts {
         !accountId &&
         this.core.options.accountlessServes?.(routedModel) !== true
       ) {
-        throw new Error(
-          "No eligible account can serve the selected model now. Check your accounts and their allowance in Settings → Intelligence.",
-        );
+        throw noAccountServes(machine, routedModel);
       }
       if (accountId) task.accountId = accountId;
       // Care must be stamped before opening the session: its first request
@@ -748,9 +751,13 @@ export class CrewStarts {
         accountId,
         undefined,
         undefined,
-        // The captain may have placed the part's model at premium while its
-        // working copy, account and session were prepared: read last, at the open.
-        (model) => stopUnaskedPremium(this.core, taskId, model),
+        // While its working copy, account and session were prepared, the
+        // captain may have placed the part's model at premium, or other work
+        // may have spent the model's limit: read last, at the open.
+        (model, opensOn) => {
+          stopUnaskedPremium(this.core, taskId, model);
+          stopHeldModel(this.core, taskId, opensOn, model);
+        },
       );
       task.session = session;
       // An effort named after the start read it waits for this first turn's end.
@@ -917,6 +924,12 @@ export class CrewStarts {
         this.core.facts.broadcastCrewCounts();
         return { taskId, crewmate: "queued" };
       }
+      // Its account holds the model it chose, or none serves it: it chooses
+      // again once, and stopped there a second time it fails.
+      const heldModel =
+        current && caught instanceof ModelHeld && !spec.stopped?.has(caught.offering)
+          ? caught
+          : undefined;
       // A start that lost a computer it needs - the one it runs on, or the
       // one its brief reads from - goes back in line and waits for that
       // computer, once per step: lost again at the same step, it could not
@@ -931,7 +944,8 @@ export class CrewStarts {
         needs === undefined &&
         record?.placement !== undefined &&
         caught instanceof PreparationUnknown;
-      if (current && !reconciling) {
+      // Choosing again carries what an earlier loss recorded too.
+      if (current && !reconciling && !heldModel) {
         if (needs !== undefined && !lostAgain)
           this.lostAt.set(taskId, {
             step,
@@ -982,7 +996,10 @@ export class CrewStarts {
       const forge = caught instanceof ForgeAuthRequiredError;
       // Its answer named the task, or the captain started it from the
       // backlog: the working copy stays for the start that tries again.
-      const held = caught instanceof PremiumUnasked || caught instanceof SourceNotHome;
+      const held =
+        caught instanceof PremiumUnasked ||
+        caught instanceof SourceNotHome ||
+        heldModel !== undefined;
       const keep = !forge && !held && (spec.asked || spec.backlog);
       if (spec.fresh && !forge && !keep && !backInLine && !held && !updateFirst) {
         await this.core.sessions.cleanupFailedSpawn(task);
@@ -995,6 +1012,20 @@ export class CrewStarts {
       this.core.cards.deleteRowsForTask(taskId);
       if (task.workspace && !keep)
         await this.core.options.workspace.removeTaskWorktree(task.workspace).catch(() => {});
+      if (heldModel) {
+        // Automatic compares its computers again, since the one it chose may
+        // have no other model for this task.
+        if (record?.placement && this.core.placement.automaticFor(record))
+          this.core.options.tasks.placement.clearPlacement(
+            taskId,
+            record.placement.snapshot.orderId,
+          );
+        this.core.options.tasks.starts.returnStart(taskId, {
+          kind: "retry",
+          ...saidLine(heldModel.said),
+        });
+        return { taskId, crewmate: "queued", stopped: heldModel.offering };
+      }
       if (held) {
         // Nothing began: it goes back in line, its reservation let go above, and waits.
         this.core.options.tasks.starts.returnStart(taskId, {
@@ -1061,6 +1092,24 @@ export class CrewStarts {
     this.core.facts.broadcastCrewCounts();
     void this.core.turns.prepareFirstTurn(task, minted, [briefRowId], pictures.images);
     return { taskId, crewmate };
+  }
+
+  /**
+   * Starts a record born active, such as a review, on the model routed for
+   * it. Stopped on a model its account holds, it goes on as the queued row it
+   * went back to: a queued start chooses again under every rule of its own.
+   */
+  async startRecorded(
+    spec: Parameters<CrewStarts["startTask"]>[0],
+  ): Promise<{ taskId: string; crewmate: string }> {
+    const { taskId, attachments = [], messageFiles: files = [] } = spec;
+    const start = await this.startTask(spec);
+    if (!start.stopped) return start;
+    await this.dispatchQueuedTask(taskId, {
+      message: { attachments, files },
+      stopped: new Set([start.stopped]),
+    });
+    return { taskId, crewmate: this.core.tasks.get(taskId)?.crewmate ?? start.crewmate };
   }
 
   /**
@@ -1318,6 +1367,9 @@ export class CrewStarts {
         shape,
         options.message?.attachments,
       );
+      // A review that went back in line still prefers another provider than its builder's.
+      const builder = shape.kind === "review" ? shape.basis : undefined;
+      const avoidProvider = builder ? this.core.options.router?.servedProvider(builder) : undefined;
       const choice =
         automatic && repo
           ? await this.core.options.automaticPlacement?.choose(
@@ -1426,7 +1478,10 @@ export class CrewStarts {
       const routed =
         selected?.routed ??
         (ready
-          ? await this.core.placement.routeTask(taskId, record.prompt, shape, target, { images })
+          ? await this.core.placement.routeTask(taskId, record.prompt, shape, target, {
+              ...(avoidProvider ? { avoidProvider } : {}),
+              images,
+            })
           : undefined);
       // From here to the claim nothing waits; a quit that came meanwhile starts nothing.
       if (this.core.disposed()) return;
@@ -1521,7 +1576,13 @@ export class CrewStarts {
           ? { attachments: options.message.attachments }
           : {}),
         ...(options.message?.files.length ? { messageFiles: options.message.files } : {}),
+        ...(options.stopped ? { stopped: options.stopped } : {}),
       });
+      if (start.stopped)
+        return this.dispatchOnce(taskId, {
+          ...options,
+          stopped: new Set([...(options.stopped ?? []), start.stopped]),
+        });
       if (start.crewmate === "queued") {
         // Its next start carries this one's routing authorization.
         const back = this.lostAt.get(taskId);
