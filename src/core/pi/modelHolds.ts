@@ -8,28 +8,45 @@
  * A hold ends at `resetsAt`, when the store names another login, on the
  * captain's Try again (`AccountVault.tryPastSpent`), or when a reading shows
  * more usage credits left than `creditsLeft`, the least the sensor read
- * since it was held (`creditsRose`). The functions edit the row in place and
- * answer whether it changed, so the vault saves and announces it.
+ * since it was held (`creditsRose`), or when a usage report names every limit
+ * in `spent`, whose spending the hold is for, with room again (`showsRoom`);
+ * a hold saved before `spent` was kept has none. The functions edit the row
+ * in place and answer whether it changed, so the vault saves and announces it.
  */
-export type ModelHold = { since: number; resetsAt: number; creditsLeft?: number; limit?: string };
+export type ModelHold = {
+  since: number;
+  resetsAt: number;
+  creditsLeft?: number;
+  limit?: string;
+  spent?: string[];
+};
+
+type NewHold = Omit<ModelHold, "since">;
 
 type Row = { modelHolds?: Record<string, ModelHold> };
 
 /**
  * Hold `model` until `resetsAt`. The same model refused again keeps the
- * hold it has, learning a new reset. Answers whether a new hold began, and
- * whether the row changed at all.
+ * hold it has, learning a new reset and what is spent until it. Answers
+ * whether a new hold began, and whether the row changed at all.
  */
 function holdModel(
   row: Row,
   model: string,
-  hold: { resetsAt: number; creditsLeft?: number; limit?: string },
+  hold: NewHold,
   now: number,
 ): { began: boolean; changed: boolean } {
   const standing = row.modelHolds?.[model];
   if (standing && standing.resetsAt > now) {
     if (standing.resetsAt === hold.resetsAt) return { began: false, changed: false };
-    row.modelHolds = { ...row.modelHolds, [model]: { ...standing, resetsAt: hold.resetsAt } };
+    row.modelHolds = {
+      ...row.modelHolds,
+      [model]: {
+        ...standing,
+        resetsAt: hold.resetsAt,
+        ...(hold.spent ? { spent: hold.spent } : {}),
+      },
+    };
     return { began: false, changed: true };
   }
   row.modelHolds = {
@@ -39,6 +56,7 @@ function holdModel(
       resetsAt: hold.resetsAt,
       ...(hold.creditsLeft !== undefined ? { creditsLeft: hold.creditsLeft } : {}),
       ...(hold.limit !== undefined ? { limit: hold.limit } : {}),
+      ...(hold.spent ? { spent: hold.spent } : {}),
     },
   };
   return { began: true, changed: true };
@@ -111,11 +129,7 @@ export class ModelHoldBook {
   constructor(private readonly rows: ModelHoldRows) {}
 
   /** Hold `model` on the account until `resetsAt` (`holdModel`). */
-  hold(
-    accountId: string,
-    model: string,
-    hold: { resetsAt: number; creditsLeft?: number; limit?: string },
-  ): void {
+  hold(accountId: string, model: string, hold: NewHold): void {
     const row = this.rows.row(accountId);
     if (!row) return;
     const held = holdModel(row, model, hold, this.rows.now());
