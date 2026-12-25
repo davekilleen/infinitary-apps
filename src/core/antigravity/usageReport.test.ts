@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   familyOf,
   groupOf,
+  namesEach,
   parseUsageGroups,
   parseUsageReport,
   showsRoom,
@@ -283,9 +284,12 @@ describe("a report that shows a held allowance has room again", () => {
     expect(showsRoom([fiveHour(100)], ["gemini-weekly", "gemini-5h"])).toBe(false);
   });
 
-  it("reads a hold saved without its limits' names by the limits the report names", () => {
-    expect(showsRoom([weekly(98)], undefined)).toBe(true);
+  it("does not lift a hold saved without its spent limits' names", () => {
+    expect(showsRoom([weekly(98)], undefined)).toBe(false);
+    expect(showsRoom([weekly(98)], [])).toBe(false);
     expect(showsRoom([weekly(0)], undefined)).toBe(false);
     expect(showsRoom([], undefined)).toBe(false);
+    expect(namesEach([weekly(98)], undefined)).toBe(false);
+    expect(namesEach([weekly(98)], [])).toBe(false);
   });
 });

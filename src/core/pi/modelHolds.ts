@@ -10,7 +10,8 @@
  * more usage credits left than `creditsLeft`, the least the sensor read
  * since it was held (`creditsRose`), or when a usage report names every limit
  * in `spent`, whose spending the hold is for, with room again (`showsRoom`);
- * a hold saved before `spent` was kept has none. The functions edit the row
+ * a hold saved before `spent` was kept has none and waits for its reset until
+ * a repeat refusal records them. The functions edit the row
  * in place and answer whether it changed, so the vault saves and announces it.
  */
 export type ModelHold = {
@@ -26,6 +27,27 @@ type NewHold = Omit<ModelHold, "since">;
 type Row = { modelHolds?: Record<string, ModelHold> };
 
 /**
+ * Combine the spent limit names a standing hold already knows with those a
+ * repeat refusal at the same reset names, keeping order and dropping
+ * duplicates. Answers undefined when nothing changed.
+ */
+export function mergeSpent(
+  standing: readonly string[] | undefined,
+  incoming: readonly string[] | undefined,
+): string[] | undefined {
+  if (!incoming || incoming.length === 0) return undefined;
+  const merged = [...(standing ?? [])];
+  let added = false;
+  for (const name of incoming) {
+    if (!merged.includes(name)) {
+      merged.push(name);
+      added = true;
+    }
+  }
+  return added ? merged : undefined;
+}
+
+/**
  * Hold `model` until `resetsAt`. The same model refused again keeps the
  * hold it has, learning a new reset and what is spent until it. Answers
  * whether a new hold began, and whether the row changed at all.
@@ -38,13 +60,21 @@ function holdModel(
 ): { began: boolean; changed: boolean } {
   const standing = row.modelHolds?.[model];
   if (standing && standing.resetsAt > now) {
-    if (standing.resetsAt === hold.resetsAt) return { began: false, changed: false };
+    if (standing.resetsAt === hold.resetsAt) {
+      const spent = mergeSpent(standing.spent, hold.spent);
+      if (!spent) return { began: false, changed: false };
+      row.modelHolds = {
+        ...row.modelHolds,
+        [model]: { ...standing, spent },
+      };
+      return { began: false, changed: true };
+    }
     row.modelHolds = {
       ...row.modelHolds,
       [model]: {
         ...standing,
         resetsAt: hold.resetsAt,
-        ...(hold.spent ? { spent: hold.spent } : {}),
+        ...(hold.spent?.length ? { spent: [...hold.spent] } : {}),
       },
     };
     return { began: false, changed: true };
@@ -56,7 +86,7 @@ function holdModel(
       resetsAt: hold.resetsAt,
       ...(hold.creditsLeft !== undefined ? { creditsLeft: hold.creditsLeft } : {}),
       ...(hold.limit !== undefined ? { limit: hold.limit } : {}),
-      ...(hold.spent ? { spent: hold.spent } : {}),
+      ...(hold.spent?.length ? { spent: [...hold.spent] } : {}),
     },
   };
   return { began: true, changed: true };

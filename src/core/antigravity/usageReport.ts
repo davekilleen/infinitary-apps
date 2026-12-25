@@ -130,8 +130,8 @@ function spentOf(
  * Whether a later report shows a held allowance has room again: every limit
  * it names has some, and it names each one whose spending the hold is for
  * (`spent`). One it leaves out it says nothing of, so a weekly limit with
- * room never ends a hold for a spent five-hour one. A hold that kept no
- * names is read by the limits the report does name.
+ * room never ends a hold for a spent five-hour one, and a hold that kept no
+ * names waits for its reset.
  */
 export function showsRoom(
   limits: readonly UsageLimit[],
@@ -142,12 +142,20 @@ export function showsRoom(
   );
 }
 
-/** Whether the report names each limit a hold is for, so it can say anything of that hold. */
+/**
+ * Whether the report names each limit a hold is for, so it can say anything of
+ * that hold. A hold with no saved limit names cannot be verified against a
+ * report, so it returns false.
+ */
 export function namesEach(
   limits: readonly UsageLimit[],
   spent: readonly string[] | undefined,
 ): boolean {
-  return (spent ?? []).every((name) => limits.some((limit) => limit.name === name));
+  return (
+    spent !== undefined &&
+    spent.length > 0 &&
+    spent.every((name) => limits.some((limit) => limit.name === name))
+  );
 }
 
 /** What a reading holds: until when, for which spent limits by name, and the group they bound. */
