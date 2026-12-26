@@ -39,7 +39,7 @@ A record written by another tool does not count (`docs/public-ci.md`, "The Caref
 
 Open an issue from one of its forms: a problem, an idea or a question.
 Inside the app, `/feedback` in the message box writes a problem or an idea for you, with the app's diagnostics and no personal details.
-An issue opened from a form or with `/feedback`, and a new pull request from your own copy of the project, is labeled `needs triage` until the maintainers' crew answers, usually within two working days. Each answer opens with a line saying an AI agent working for the project's maintainer wrote it; a plain answer goes out under the maintainer's standing direction, and anything unusual waits for the maintainer.
+An issue opened from a form or with `/feedback`, and a new pull request from your own copy of the project, is labeled `needs triage` until the maintainers' crew answers, usually within two working days. Each answer opens with a line saying an AI agent working for the project's maintainer wrote it; a plain answer goes out under the maintainer's standing direction or, for an issue's first answer while GitHub posts those (`docs/outside-intake.md`, "On GitHub"), once the project's scripted checks pass it, and anything unusual waits for the maintainer.
 
 The answer says what happens next, with a label:
 
@@ -47,6 +47,7 @@ The answer says what happens next, with a label:
 - `released`: the release named in the answer holds the work, and the answer thanks you and closes the issue if it is still open.
 - `pr-welcome`: the maintainers will not plan the issue themselves, but a pull request for it is welcome; the issue stays open.
 - `waiting on author`: the answer asks you for something, such as more detail, the steps for a problem that did not happen when the maintainers' crew tried it, or a change. Your reply, or a new version of your pull request, puts it back in line.
+- `needs reproduce` or `needs maintainer`: the maintainers' crew takes the issue from here, to make the problem happen or to answer what the first reading could not; the next answer takes the label off.
 - `duplicate`, declined or answered: the issue or pull request is closed, and the answer says why.
 
 A pull request also waits on you while its "Contributor License Agreement" or "PR raised with Infinitary's Careful review" check fails; each check's comment says what it needs.

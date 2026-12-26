@@ -237,6 +237,10 @@ Desativá-lo enquanto há execuções esperando pede confirmação primeiro e di
 As execuções já em andamento continuam de qualquer forma.
 Depois da atualização que o trouxe, um computador cuja tripulação tinha execuções esperando ou rodando o manteve ativado; os outros começam com ele desativado.
 
+Quando outro computador pode pegar esse trabalho agora, ele não espera por horas.
+Quando uma execução já esperou 30 minutos, o app passa a tarefa dela para um computador que aceita trabalho, está dentro do seu horário, não tem nenhuma execução pesada e tem espaço para ela, a menos que você tenha escolhido ou mantido o computador da tarefa ou que suas diretrizes digam outra coisa.
+Ela se muda no fim do turno, sua execução mantém o lugar na fila, e a **Atividade** da tarefa diz quanto tempo ela esperou e para onde foi.
+
 ## Espaço em disco em um computador que executa tarefas {#disk-space-on-a-computer-that-runs-work}
 
 A Atividade avisa uma vez quando o disco pode ficar cheio em até duas horas ou tem menos de 20 GiB livres, mesmo quando a tripulação não está trabalhando.

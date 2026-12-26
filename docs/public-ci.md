@@ -177,6 +177,7 @@ GitHub sorts each new outside issue and pull request with no model, and a mainta
   | `released` | adds `released` | as completed, if still open |
   | `pr-welcome` (issues only) | adds `pr-welcome` and takes `accepted` off | no |
 
+  Every disposition also takes `needs reproduce` and `needs maintainer` off, the labels that hand an issue to the maintainers' own rounds (`docs/outside-intake.md`, "The hand-off").
   Every disposition but the two that wait on the author takes `waiting on author` off too, and a pull request closes with no reason, which GitHub keeps for issues.
   The same mark from anyone else changes nothing, and a name off the list is no mark.
   When an item's own author comments while it is labeled `waiting on author`, the label comes off and `needs triage` goes on, so the next answer reads the reply.
@@ -184,12 +185,24 @@ GitHub sorts each new outside issue and pull request with no model, and a mainta
   `waiting-on-author.yml` runs each day on hosted Ubuntu and reads only open items labeled `waiting on author` (`scripts/waiting-on-author.mjs`).
   An item starts waiting at the later of the label's newest addition and its author's newest comment, reopening or push.
   After 14 days it gets one reminder; 14 days after that reminder it closes, issues as not planned, with a note inviting a new one that links it.
-- **The intake shadow.**
-  `intake-shadow.yml` runs outside intake's reading, drafting and checking on GitHub in shadow, posting nothing (`docs/outside-intake.md`, "On GitHub, in shadow").
+- **Intake on GitHub.**
+  `intake-shadow.yml` runs outside intake's reading,
+  drafting and checking on GitHub,
+  and posts nothing while `GITHUB_SENDS` in `scripts/intake/sending.mjs` is false (`docs/outside-intake.md`,
+  "On GitHub").
   It starts on a new issue, a new comment, every 30 minutes and by hand, never on a pull request event, and checks out only the default branch.
   A list with no model reads metadata; a reader, a drafter and a checker run Claude Code with no shell, web or write tool, signed in by a dedicated Claude plan's token, which is a secret of the `intake-agents` environment that admits only `main`; a gate with no model stores each decision as a run artifact.
   Before a run starts a batch, its list checks with no token that Claude Code starts, and a batch whose read failed is neither drafted nor checked, and is read once more by a later run that day.
-  Every job runs on GitHub's hosted Ubuntu with a read-only token and no cache, and a run starts at most 25 batches of 20, and a day 60 (`tests/intake-shadow-workflow.test.ts`).
+  While `GITHUB_SENDS` is true,
+  a job with no model on `main` posts each first reply the gate passed,
+  as the workflow's bot,
+  applies its mark itself,
+  since a bot's comment starts no workflow,
+  and labels the other issues `needs reproduce` or `needs maintainer`;
+  another job then starts `intake-handoff.yml`,
+  which lists the labeled issues in one artifact.
+  The posting job alone holds an issue write and the job that starts the hand-off alone an Actions write; neither holds the plan's token, and every other job's token only reads.
+  Every job runs on GitHub's hosted Ubuntu with no cache, and a run starts at most 25 batches of 20, and a day 60 (`tests/intake-shadow-workflow.test.ts`).
 - **The pull request limit.**
   The project's interaction limits allow each account without write access at most 3 open pull requests, drafts not counted; GitHub offers this setting in Settings, Moderation options, Interaction limits, and only the repository's admins can read it through the API (`GET /repos/{owner}/{repo}/interaction-limits/pulls/creation-cap`).
 
@@ -198,9 +211,10 @@ The labels are `needs triage`,
 `accepted`,
 `released`,
 `pr-welcome`,
+`needs reproduce`,
+`needs maintainer`,
 `idea` and `question`,
-and the registry's `registry listing`,
-`listing report` and `needs maintainer`,
+and the registry's `registry listing` and `listing report`,
 beside GitHub's defaults and the project's own.
 Like the agreement check, the triage mark and the timer check out only their own scripts from the default branch, never a pull request's code, read words only as data, use no secret beyond their token, hold only issue and pull request writes and run on GitHub's hosted Ubuntu; neither uses `pull_request_target` (`tests/outside-intake.test.ts`).
 
@@ -277,7 +291,7 @@ The public registry of panels and runbooks is the branch `registry` of this repo
 It holds `listings/`,
 one file an item (`listingSchema` in `src/shared/listings.ts`),
 `index.json`,
-made from those files for the app to read with no sign-in from GitHub's raw address (no release reads it yet),
+made from those files for the app to read with no sign-in from GitHub's raw address (`docs/personal-panels.md`, "Adding a listed one"),
 and a README;
 its first two files are `scripts/registry/branch/`.
 A branch rule keeps it from being deleted or force pushed, and only an account that can write to the project, or a workflow's own token, can push to it.
@@ -339,7 +353,8 @@ and `registry-upkeep.yml` started by hand does at once.
   Only a harmful verdict withdraws the listing (`withdrawn`, reason `harmful`) and labels the issue `needs maintainer`.
   One it is not sure of, one naming an unlisted version or files that cannot be fetched or read, and one whose review fails three times also reach a maintainer, and change nothing.
   A report with nothing to review is answered and closed.
-- Every hour, and after the agreement check finishes, it starts again each listing and report that waits: for the day's cap, a review that could not run, or the agreement.
+- Every hour it starts again each listing and report that waits: for the day's cap, a review that could not run, a run that failed, or the agreement.
+  After the agreement check finishes, on any pull request, it starts only a listing that passed and waited for the agreement.
 - Each night it marks a listing `withdrawn` with the reason `gone` when its repository is gone or private,
   or a fresh clone no longer holds its newest commit,
   and makes `index.json` again from the listing files.
@@ -356,7 +371,7 @@ Place credentials in the environment of their consumers, not in repository- or o
 | `mac-installer-signing` | Developer ID certificate and password and the App Store Connect values used by signed installer verification |
 | `ios-release` | App Store Connect values used for TestFlight readiness, upload, availability and external testing |
 | `docs-site` | Docs site publishing credentials |
-| `intake-agents` | The Claude plan token, `CLAUDE_CODE_OAUTH_TOKEN`, of the intake shadow (`docs/outside-intake.md`, "On GitHub, in shadow") and the registry's review ("The registry") |
+| `intake-agents` | The Claude plan token, `CLAUDE_CODE_OAUTH_TOKEN`, of GitHub's side of intake (`docs/outside-intake.md`, "On GitHub") and the registry's review ("The registry") |
 | `release-announcement` | The Discord webhook and the X OAuth client ID and secret, rotating refresh token and repository-scoped Environments write token (`docs/alpha.md`, "Announcing a stable") |
 
 The signed installer workflow (`mac-installer.yml`) declares no credentials, and `release.yml` and `verify.yml` call it with `secrets: inherit`: a called workflow reads its job environment's credentials only when its caller hands its secrets on.

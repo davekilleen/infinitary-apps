@@ -1,7 +1,6 @@
 import { appFollowLine } from "@shared/appFollow";
 import type { DeviceAbility } from "@shared/deviceAbilities";
 import { offersAddressChange, offersRestart } from "@shared/deviceActs";
-import { HERE } from "@shared/deviceNames";
 import {
   appBehind,
   approvesSecretUses,
@@ -25,7 +24,7 @@ import type React from "react";
 import { Fragment, useState } from "react";
 import { Button, GroupedPills, Input, RowMenu, type RowMenuItem } from "../design";
 import { sshMustBeOn } from "../devices/NearbyList";
-import { useHereAs } from "../devices/useFirstMatePlace";
+import { useFirstMateName, useHereAs } from "../devices/useFirstMatePlace";
 import { abilitiesLead, DeviceAbilities, type FirstMateSwitches } from "./DeviceAbilities";
 import { TailscaleWayRow } from "./DevicesLinks";
 import { DirectedLine } from "./DirectedLine";
@@ -121,6 +120,7 @@ export function DeviceRow({
   firstMate?: FirstMateSwitches | undefined;
 }) {
   const here = useHereAs();
+  const firstMateName = useFirstMateName();
   const label = wordedDeviceLabel(device);
   const works = deviceRunsWork(device.kind);
   const peerTailscale = deviceTailscales?.[device.id];
@@ -256,7 +256,7 @@ export function DeviceRow({
           : moved
             ? remoteLoginWords.reachingRow(moved.address)
             : device.carrying
-              ? m.settingsDevicesCarrying({ to: carryName(devices, device.carrying) })
+              ? carryingLine(carryName(devices, device.carrying, firstMateName))
               : device.restarting
                 ? m.devicesRestartingRow({ device: label })
                 : updatingHere
@@ -713,9 +713,18 @@ export function AddressChange({
   );
 }
 
-function carryName(devices: readonly DeviceView[], id: string): string {
+/** Where tasks are carried to, by name; null for this computer, which takes sentences of its own. */
+function carryName(
+  devices: readonly DeviceView[],
+  id: string,
+  firstMateName: string | null,
+): string | null {
   const device = devices.find((each) => each.id === id);
-  return device ? wordedDeviceLabel(device) : HERE.this;
+  return device ? wordedDeviceLabel(device) : firstMateName;
+}
+
+function carryingLine(to: string | null): string {
+  return to === null ? m.settingsDevicesCarryingToThis() : m.settingsDevicesCarrying({ to });
 }
 
 /**
@@ -735,6 +744,7 @@ export function CarryQuestion({
   onCarry,
 }: DevicesTabViewProps & { ask: CarryAsk }) {
   const here = useHereAs();
+  const firstMateName = useFirstMateName();
   const [picked, setPicked] = useState(ask.to ?? "");
   const from = devices.find((each) => each.id === ask.from);
   if (!from) return null;
@@ -751,9 +761,9 @@ export function CarryQuestion({
               each.carrying === undefined,
           )
           .map((each) => ({ value: each.id, label: wordedDeviceLabel(each) })),
-        { value: RUNS_ON_THIS_MAC, label: here(HERE.This) },
+        { value: RUNS_ON_THIS_MAC, label: firstMateName ?? m.settingsDevicesThisComputerAlone() },
       ];
-  const to = picked ? here(carryName(devices, picked)) : "";
+  const to = carryName(devices, picked, firstMateName);
   const fromName = wordedDeviceLabel(from);
   // Only tasks that move: a review follows its builder, and Remove now stops it.
   const count = from.carriesOn ?? 0;
@@ -777,21 +787,25 @@ export function CarryQuestion({
             />
           </span>
         )}
-        {to && (
+        {picked && (
           <span className="fm-devices-question" data-device-carry-ask="">
             {count > 0
-              ? here(m.settingsDevicesCarryAsk({ count, to }))
+              ? to === null
+                ? m.settingsDevicesCarryAskOnThis({ count })
+                : here(m.settingsDevicesCarryAsk({ count, to }))
               : m.settingsDevicesCarryAskNone()}
           </span>
         )}
-        {to && count > 0 && (
+        {picked && count > 0 && (
           <span className="fm-devices-question">
             {m.settingsDevicesCarryLeft({ from: fromName })}
           </span>
         )}
-        {to && (
+        {picked && (
           <span className="fm-devices-question">
-            {m.settingsDevicesCarryThen({ from: fromName, to })}
+            {to === null
+              ? m.settingsDevicesCarryThenOnThis({ from: fromName })
+              : m.settingsDevicesCarryThen({ from: fromName, to })}
           </span>
         )}
       </span>

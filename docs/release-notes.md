@@ -232,6 +232,12 @@ A run from source on the person's own data records nothing, since its package.js
 - **Where it goes.**
   `CardService.addRecordedFirstmateNote(..., { onTop: true })` gives the note a priority one past the highest card on the stack, so it is the stack's top, shown first at launch; a card arriving later sorts as it always does.
   The priority is saved with the card, so a restart restores it on top.
+- **No notification.**
+  The note asks nothing of the person, so its arrival makes no notification on any surface: the computer's, a view's, or a push to a paired phone (#656).
+  The first mate's answer to a reply under it notifies as under any card, and so does the note's return after the person put it off until later: it comes back without the mark.
+  `addRecordedFirstmateNote` marks it as Infinitary's own (`Card.appNote`, saved as `cards.app_note`), which no emitted card can carry.
+  `CardNotifier` (`src/core/notifications.ts`) skips such a card's arrival.
+  A card about the person's work arriving later notifies as it always does.
 - **Atomic delivery.**
   The note, its completed answer, the new baseline and the delivery stamp commit in one transaction and publish after it.
   A failed write rolls everything back and the next launch retries, holding nothing; a crash after the commit restores the same card.

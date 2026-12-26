@@ -140,6 +140,7 @@
   "panelRailFolded": "طُويت اللوحات لتوفير المساحة",
   "panelRailMore": "{count} أخرى",
   "panelReadsSettings": "مظهرك وموسيقاك وبعض الإعدادات الأخرى",
+  "panelReadsTaskAsks": "رسائلك التي بدأت عملًا، وأين وصل ذلك العمل",
   "panelRemoveBuilding": "تبني {task} اللوحة {title} الآن. أزِلها بعد انتهاء دور هذه المهمة.",
   "panelRemoveBuildingCrew": "يبني فرد من الطاقم {title} الآن. أزِلها بعد انتهاء هذا الدور.",
   "panelRemoveCancel": "إلغاء",

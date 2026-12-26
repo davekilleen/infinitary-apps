@@ -6,7 +6,7 @@
  * signed-out page logs on its own.
  */
 
-import type { BrowserNode, DrawnTyped } from "./outline";
+import type { BrowserNode, DrawnPiece, DrawnText, DrawnTyped } from "./outline";
 
 /** One element's machine-readable time and title tooltip, keyed by the host's node id. */
 export type PageMark = { datetime?: string; title?: string };
@@ -50,11 +50,15 @@ export type PageSnapshot = {
       /** What each `input` or `textarea` holds now, by its index in this list; -1 for an empty one. */
       inputValue?: { index: number[]; value: number[] };
       textValue?: { index: number[]; value: number[] };
+      /** The options chosen now, by their index in this list. */
+      optionSelected?: { index: number[] };
+      /** Where each frame of the page's own site shows a document, and which of `documents` it is. */
+      contentDocumentIndex?: { index: number[]; value: number[] };
       /** Index of each node's parent in this list, or -1 for a root. */
       parentIndex?: number[];
     };
-    /** The laid-out nodes: each one's index in `nodes`, its box on the page and its `SNAPSHOT_STYLES`. */
-    layout?: { nodeIndex?: number[]; bounds?: number[][]; styles?: number[][] };
+    /** The laid-out nodes: each one's index in `nodes`, its box on the page, its `SNAPSHOT_STYLES` and a text's words as drawn, a masked one's as bullets. */
+    layout?: { nodeIndex?: number[]; bounds?: number[][]; styles?: number[][]; text?: number[] };
     /** How far the document is scrolled, in the page's own pixels. */
     scrollOffsetX?: number;
     scrollOffsetY?: number;
@@ -121,6 +125,38 @@ export function applyScreen(nodes: readonly BrowserNode[], screen: PageScreen): 
   });
 }
 
+/**
+ * Give each piece of text the place its own document lays it out at, a
+ * frame's and one past the window's edge included, so two pieces that read
+ * as one run are told from two that only follow each other.
+ */
+export function applyTextLayout(
+  nodes: readonly BrowserNode[],
+  snapshot: PageSnapshot,
+): BrowserNode[] {
+  const places = new Map<number, NonNullable<BrowserNode["layout"]>>();
+  for (const document of snapshot.documents ?? []) {
+    const ids = document.nodes?.backendNodeId ?? [];
+    for (const [at, index] of (document.layout?.nodeIndex ?? []).entries()) {
+      const id = ids[index];
+      const [x = 0, y = 0, width = 0, height = 0] = document.layout?.bounds?.[at] ?? [];
+      if (id === undefined || width <= 0 || height <= 0) continue;
+      const held = places.get(id);
+      // A styled first letter is laid out apart from the rest of its text.
+      const left = Math.min(x, held?.x ?? x);
+      const top = Math.min(y, held?.y ?? y);
+      const right = Math.max(x + width, held ? held.x + held.width : x);
+      const bottom = Math.max(y + height, held ? held.y + held.height : y);
+      places.set(id, { x: left, y: top, width: right - left, height: bottom - top });
+    }
+  }
+  return nodes.map((node) => {
+    const layout =
+      node.role === "StaticText" && node.target !== undefined ? places.get(node.target) : undefined;
+    return layout ? { ...node, layout } : node;
+  });
+}
+
 function textAt(strings: string[], index: number | undefined): string {
   if (index === undefined || index < 0) return "";
   return strings[index] ?? "";
@@ -157,7 +193,7 @@ function typedFields({ nodes }: SnapshotDocument, strings: string[]): Map<number
   const fields = new Map<number, string>();
   for (const held of [nodes?.inputValue, nodes?.textValue]) {
     held?.index.forEach((at, place) => {
-      const type = attributeAt(nodes?.attributes?.[at], strings, "type") ?? "";
+      const type = attributeAt(nodes?.attributes?.[at], strings, "type")?.toLowerCase() ?? "";
       const text = textAt(strings, held.value[place]);
       if (UNTYPED_INPUTS.has(type) || !(text || PARTLY_TYPED_INPUTS.has(type))) return;
       fields.set(at, text);
@@ -195,7 +231,7 @@ function editableParts(document: SnapshotDocument, strings: string[]): (number |
   // The list holds each element after its parent.
   (nodes?.backendNodeId ?? []).forEach((_, at) => {
     const parent = nodes?.parentIndex?.[at] ?? -1;
-    const own = attributeAt(nodes?.attributes?.[at], strings, "contenteditable");
+    const own = attributeAt(nodes?.attributes?.[at], strings, "contenteditable")?.toLowerCase();
     const around = field(parent) ? undefined : parts[parent];
     const inherits = own === undefined || own === "inherit";
     const styled = style(at, "-webkit-user-modify").startsWith("read-write");
@@ -212,9 +248,7 @@ function attributeAt(
 ): string | undefined {
   for (let pair = 0; pair + 1 < (pairs?.length ?? 0); pair += 2) {
     if (textAt(strings, pairs?.[pair]).toLowerCase() === name)
-      return textAt(strings, pairs?.[pair + 1])
-        .trim()
-        .toLowerCase();
+      return textAt(strings, pairs?.[pair + 1]).trim();
   }
   return undefined;
 }
@@ -298,6 +332,124 @@ export function unreadTyped(snapshot: PageSnapshot, nodes: readonly BrowserNode[
   return unread;
 }
 
+/** Inputs that draw no value as words; a password's is drawn as bullets. */
+const WORDLESS_INPUTS = new Set([
+  "checkbox",
+  "color",
+  "file",
+  "hidden",
+  "image",
+  "password",
+  "radio",
+  "range",
+]);
+
+type PlacedWords = {
+  text: string;
+  /** The place that draws them, by which they are in sight or not. */
+  by: number;
+  aside?: boolean;
+};
+
+/**
+ * The words each place of one document gives a picture, were it drawn: its
+ * text, and what the browser draws from an element's value or attributes,
+ * which no text of the page's holds - a field's text or hint, a list's
+ * options, and the words in an image's place.
+ */
+function wordsIn(document: SnapshotDocument, strings: string[]): Map<number, PlacedWords> {
+  const { nodes, layout } = document;
+  const words = new Map<number, PlacedWords>();
+  const put = (at: number, text: string | undefined, by = at, aside = true): void => {
+    if (text?.trim()) words.set(at, { text, by, aside });
+  };
+  const attribute = (at: number, name: string): string | undefined =>
+    attributeAt(nodes?.attributes?.[at], strings, name);
+  layout?.nodeIndex?.forEach((at, place) => {
+    put(at, textAt(strings, layout.text?.[place]), at, false);
+  });
+  for (const held of [nodes?.inputValue, nodes?.textValue]) {
+    held?.index.forEach((at, place) => {
+      const type = attribute(at, "type")?.toLowerCase() ?? "";
+      const value = textAt(strings, held.value[place]);
+      if (type === "image") put(at, attribute(at, "alt"));
+      else if (!value) put(at, attribute(at, "placeholder"));
+      else if (!WORDLESS_INPUTS.has(type)) put(at, value, at, false);
+    });
+  }
+  const chosen = new Set(nodes?.optionSelected?.index);
+  /** The list each node is in, the option, and whether that list shows only its choice. */
+  const within: { list?: number; option?: number; closed?: boolean }[] = [];
+  (nodes?.nodeName ?? []).forEach((named, at) => {
+    const name = textAt(strings, named).toLowerCase();
+    if (name === "img") put(at, attribute(at, "alt"));
+    const around = within[nodes?.parentIndex?.[at] ?? -1] ?? {};
+    const single = attribute(at, "multiple") === undefined && !(Number(attribute(at, "size")) > 1);
+    const here =
+      name === "select"
+        ? { list: at, closed: single }
+        : name === "option"
+          ? { ...around, option: at }
+          : around;
+    within[at] = here;
+    const { list, option, closed } = here;
+    if (list === undefined) return;
+    const laidOut = words.get(at);
+    if (laidOut) laidOut.aside = true;
+    // The engine lays out some lists' options and not others', which count as drawn where their list is.
+    if (laidOut || (closed && !chosen.has(option ?? -1))) return;
+    if (name === "option" || name === "optgroup") put(at, attribute(at, "label"), list);
+    // An option with a label draws that and not its text.
+    else if (!words.has(option ?? -1)) put(at, textAt(strings, nodes?.nodeValue?.[at]), list);
+  });
+  return words;
+}
+
+const oneSpaced = (text: string): string => text.replace(/\s+/g, " ").trim();
+
+/**
+ * The words a picture shows of a page (`BrowserNode.drawnText`), in the
+ * page's reading order, each frame's where the frame stands: a key hidden
+ * from screen readers or behind an open dialog is not in the accessibility
+ * tree, and the label that tells it may be words the tree does read, outside
+ * the key's own frame included. `unread` says whether the tree leaves any out.
+ */
+export function drawnText(snapshot: PageSnapshot, nodes: readonly BrowserNode[]): DrawnText {
+  const said = new Map<number, string>();
+  for (const { ignored, target, name, value } of nodes)
+    if (!ignored && target !== undefined) said.set(target, oneSpaced(`${name} ${value ?? ""}`));
+  const strings = snapshot.strings ?? [];
+  const documents = snapshot.documents ?? [];
+  const pieces: DrawnPiece[] = [];
+  let unread = false;
+  const inFrames = new Set(
+    documents.flatMap((each) => each.nodes?.contentDocumentIndex?.value ?? []),
+  );
+  const read = (document: SnapshotDocument): void => {
+    const ids = document.nodes?.backendNodeId ?? [];
+    const words = wordsIn(document, strings);
+    const drawn = drawnIn(document, strings);
+    const { index = [], value = [] } = document.nodes?.contentDocumentIndex ?? {};
+    const shown = new Map(index.map((at, place) => [at, documents[value[place] ?? -1]]));
+    document.nodes?.nodeName?.forEach((name, at) => {
+      const inner = shown.get(at);
+      const target = ids[at];
+      if (inner) read(inner);
+      else if (target !== undefined && /^i?frame$/i.test(textAt(strings, name)))
+        pieces.push({ frame: target });
+      const word = words.get(at);
+      if (!word || !drawn(word.by)) return;
+      const { text, by, aside } = word;
+      pieces.push({ text, aside });
+      unread ||= ![at, by].some((place) => said.get(ids[place] ?? -1)?.includes(oneSpaced(text)));
+    });
+  };
+  documents.forEach((document, at) => {
+    if (!inFrames.has(at)) read(document);
+  });
+  return { pieces, unread };
+}
+
 /**
  * Say of each node what the accessibility tree does not: whether the page has
  * typed text in there that the tree leaves out (`BrowserNode.typedInside`).
@@ -367,13 +519,18 @@ function aroundTyped(snapshot: PageSnapshot, typed: ReadonlySet<number>): Set<nu
   return around;
 }
 
-/** Say on the document's first node what `unreadTyped` found; nothing found says nothing. */
-export function applyDrawnTyped(
+/** Keep on the document's first node the typed text its tree does not read, if any, and every word a picture shows. */
+export function applyDrawn(
   nodes: readonly BrowserNode[],
-  drawnTyped: NonNullable<BrowserNode["drawnTyped"]>,
+  { drawnTyped = [], drawnText }: Pick<BrowserNode, "drawnTyped" | "drawnText">,
 ): BrowserNode[] {
   const [root, ...rest] = nodes;
-  return root && drawnTyped.length > 0 ? [{ ...root, drawnTyped }, ...rest] : [...nodes];
+  if (!root) return [];
+  const found = {
+    ...(drawnTyped.length > 0 ? { drawnTyped } : {}),
+    ...(drawnText ? { drawnText } : {}),
+  };
+  return [{ ...root, ...found }, ...rest];
 }
 
 /**

@@ -237,6 +237,10 @@ Turning it off while runs wait asks first and says how many start at once.
 Runs already going keep going either way.
 After the update that added it, a computer whose crew had runs waiting or running kept it on; the others start with it off.
 
+When another computer can take that work now, it does not wait for hours.
+After a run has waited 30 minutes, the app moves its task to a computer that takes work, is inside its hours, runs no heavy run and has room for it, unless you chose or kept the task's computer or your directions say otherwise.
+It moves when its turn ends, its run keeps its place in line, and the task's **Activity** says how long it waited and where it went.
+
 ## Disk space on a computer that runs work
 
 Activity warns once when a disk is filling fast enough to run out within two hours or has less than 20 GiB free, even while the crew is idle.

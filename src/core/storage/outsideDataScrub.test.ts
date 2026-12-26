@@ -31,11 +31,12 @@ const rule: ScrubRule = {
 async function scrubLines(
   content: string,
   options: { at: number; legacy?: readonly LegacyCalls[] },
+  by: ScrubRule = rule,
 ) {
   const file = join(scratchDir("fm-scrub-"), "2026-09-20T16-05-00-000Z_01a09ddd.jsonl");
   writeFileSync(file, content);
   utimesSync(file, new Date(options.at), new Date(options.at));
-  const replaced = await rewrite(file, rule, options.legacy ?? []);
+  const replaced = await rewrite(file, by, options.legacy ?? []);
   return { value: readFileSync(file, "utf8"), replaced };
 }
 
@@ -244,6 +245,70 @@ describe("replacing words from outside in a saved record", () => {
     const partial = piResult("call-1", answer, READ).slice(0, 200);
     const content = `${piCall("call-1", CALL, READ)}\n${partial}`;
     expect(await scrubLines(content, { at: NOW })).toEqual({ value: content, replaced: 0 });
+  });
+
+  describe("a line cut inside its JSON", () => {
+    const call = piCall("call-1", CALL, READ);
+    const noWriter: ScrubRule = { ...rule, noWriter: true };
+    /** A result's line, cut just inside its words. */
+    const cutLine = (line: string) => line.slice(0, line.indexOf("is due by Nov 4"));
+    // Pi ends a cut last line with a newline when it opens the conversation again, and writes on after it.
+    const places = [
+      { where: "last in a record nothing writes any more", after: "", by: noWriter },
+      {
+        where: "with lines written after it",
+        after: `\n${piCall("call-9", "ls", NOW)}\n`,
+        by: rule,
+      },
+    ];
+
+    it.each(places)(
+      "loses its due words and keeps what came before them, $where",
+      async ({ after, by }) => {
+        const line = piResult("call-1", `exit 0\n${fencedAnswer(MESSAGE, fence(READ))}`, READ);
+        const done = await scrubLines(`${call}\n${cutLine(line)}${after}`, { at: NOW }, by);
+        expect(done.replaced).toBe(1);
+        const kept = `${call}\n${line.slice(0, line.indexOf("exit 0"))}`;
+        expect(done.value.startsWith(kept)).toBe(true);
+        expect(done.value.endsWith(`${NOTE}${after}`)).toBe(true);
+        expect(done.value).not.toContain("Lena Ortiz");
+      },
+    );
+
+    it.each(places)(
+      "goes whole when cut in an answer from before the fence, dated by its own line, $where",
+      async ({ after, by }) => {
+        const legacy = [{ label: "google-data", names: ["google"] }];
+        const cut = (id: string, at: number) =>
+          `${call}\n${cutLine(piResult(id, MESSAGE, at))}${after}`;
+        expect(await scrubLines(cut("call-1", READ), { at: NOW, legacy }, by)).toEqual({
+          value: `${call}\n${NOTE}${after}`,
+          replaced: 1,
+        });
+        // One read within its days, and another command's.
+        for (const stays of [cut("call-1", NOW - DAY), cut("call-2", READ)])
+          expect(await scrubLines(stays, { at: NOW, legacy }, by)).toEqual({
+            value: stays,
+            replaced: 0,
+          });
+      },
+    );
+
+    it.each(places)("keeps words read within their days, $where", async ({ after, by }) => {
+      const line = piResult("call-1", fencedAnswer(MESSAGE, fence(NOW - DAY)), NOW - DAY);
+      const content = `${call}\n${cutLine(line)}${after}`;
+      expect(await scrubLines(content, { at: NOW }, by)).toEqual({ value: content, replaced: 0 });
+    });
+  });
+
+  it("reads a last line that only lacks its newline as any other, once nothing writes the record", async () => {
+    const line = piResult("call-1", fencedAnswer(MESSAGE, fence(READ)), READ);
+    const content = `${piCall("call-1", CALL, READ)}\n${line}`;
+    const done = await scrubLines(content, { at: NOW }, { ...rule, noWriter: true });
+    expect(done.replaced).toBe(1);
+    expect(JSON.parse(done.value.split("\n")[1] ?? "").message.content).toEqual([
+      { type: "text", text: NOTE },
+    ]);
   });
 
   describe("words read before the fence existed", () => {

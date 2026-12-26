@@ -15,8 +15,8 @@ import { fencedSpans, fenceReminder } from "@shared/outsideData";
  * such a call goes whole (`LegacyCalls`), dated by its own line.
  */
 
-/** Whether a label's words read at `at` are due to go. */
-export type DueSpan = (label: string, at: number) => boolean;
+/** Whether a label's words read at `at` are due to go; `words` are a whole fenced span's own. */
+export type DueSpan = (label: string, at: number, words?: string) => boolean;
 
 export type ScrubRule = {
   due: DueSpan;
@@ -28,6 +28,12 @@ export type ScrubRule = {
    * the lines that hold one rather than every line with a `[[` in it.
    */
   labels?: readonly string[];
+  /**
+   * Nothing writes these records any more, so nothing finishes a last line
+   * with no newline and it is read too. Otherwise a writer may still be on
+   * it, and it is left as it is.
+   */
+  noWriter?: boolean;
 };
 
 /**
@@ -83,7 +89,7 @@ export function scrubText(text: string, rule: ScrubRule, cutAt: number): Scrubbe
     replaced += 1;
   }
   for (const span of spans) {
-    if (span.start < from || !rule.due(span.label, span.at)) continue;
+    if (span.start < from || !rule.due(span.label, span.at, span.words)) continue;
     const start = beforeReminder(text, from, span.start, span.label, span.value);
     out += text.slice(from, start) + rule.note(span.label);
     from = span.closed ? afterReminder(text, span.end, span.label, span.value) : span.end;
@@ -159,6 +165,12 @@ type Entry = Record<string, unknown>;
 function record(value: unknown): Entry | undefined {
   return value && typeof value === "object" && !Array.isArray(value) ? (value as Entry) : undefined;
 }
+
+/**
+ * A cut line's own `timestamp`, when the cut left it. The same words inside a
+ * saved text have their quotes escaped, so they never match.
+ */
+const SAVED_AT = /"timestamp"\s*:\s*"([^"]*)"/;
 
 /** When a saved line was written: Pi's and the Claude client's ISO `timestamp`. */
 function lineTime(entry: Entry, fallback: number): number {
@@ -295,7 +307,8 @@ export class JsonLineScrub {
    * again: the app's copy of a Claude transcript is rewritten apart from the
    * client's and stays a byte prefix of it only while each line's bytes
    * depend on that line alone. Lines holding no mark, no call and no awaited
-   * result are never decoded.
+   * result are never decoded. The record's last line may come without its
+   * newline (`ScrubRule.noWriter`).
    */
   edits(lines: Buffer, start: number): SavedEdit[] {
     const watchesCalls = this.legacy.length > 0 && CALL_HINTS.some((hint) => lines.includes(hint));
@@ -303,7 +316,8 @@ export class JsonLineScrub {
       return [];
     const edits: SavedEdit[] = [];
     for (let from = 0; from < lines.length; ) {
-      const to = lines.indexOf(NEWLINE, from);
+      const newline = lines.indexOf(NEWLINE, from);
+      const to = newline === -1 ? lines.length : newline;
       const { value, replaced } = this.line(lines.toString("utf8", from, to), watchesCalls);
       if (replaced > 0) edits.push({ from: start + from, to: start + to, text: value, replaced });
       from = to + 1;
@@ -330,7 +344,7 @@ export class JsonLineScrub {
     try {
       entry = record(JSON.parse(line));
     } catch {
-      return unchanged;
+      return this.cutLine(line);
     }
     if (!entry) return unchanged;
     const at = lineTime(entry, this.at);
@@ -360,5 +374,21 @@ export class JsonLineScrub {
       count += done.replaced;
     }
     return count === 0 ? unchanged : { value: JSON.stringify(next), replaced: count };
+  }
+
+  /**
+   * A line cut inside its JSON, by its text. Pi ends one with a newline when
+   * it opens the conversation again and writes on after it, so it can stand
+   * anywhere in a record. Words from before the fence have no mark to find
+   * them by, so a cut result that holds some goes whole.
+   */
+  private cutLine(line: string): Scrubbed<string> {
+    const at = lineTime({ timestamp: SAVED_AT.exec(line)?.[1] }, this.at);
+    const marked = scrubText(line, this.rule, at);
+    if (marked.replaced > 0) return marked;
+    for (const calls of this.legacy)
+      if (answersCollected(line, [calls]) && this.rule.due(calls.label, at))
+        return { value: this.rule.note(calls.label), replaced: 1 };
+    return marked;
   }
 }

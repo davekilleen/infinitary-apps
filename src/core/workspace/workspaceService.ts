@@ -55,6 +55,7 @@ import { clearOtherFormat, initRepository, type ObjectFormat } from "./objectFor
 import { PNPM_NOT_FOUND, type PnpmCommand, pnpmCommand } from "./pnpmCommand";
 import { ProjectFilesHeads } from "./projectFilesHeads";
 import { readBranchHead, readSince } from "./reviewRevision";
+import { type ApprovedVersion, stackedBase } from "./stackedBase";
 import {
   branchForWorktree,
   leftoverBranchReading,
@@ -502,38 +503,37 @@ export class WorkspaceService {
   }
 
   /**
-   * The offered change's net text edits. A batch it was rebuilt on is not
-   * part of the change, so prefer that verified ancestor to the fork point.
+   * The offered change's net text edits, from the default branch as it took
+   * it. The batch it was rebuilt on and the approved versions under it are
+   * not part of the change (`stackedBase`).
    */
   async changeLines(
     repoDir: string,
     headSha: string,
     /**
-     * The approved versions the change may be built on, nearest first: its own
-     * lines are counted from the first that `builtOnAt` accepts.
+     * The approved versions the change may be built on, by their own ids or
+     * replayed by a rebase: those under it are left out of the count
+     * (`stackedBase`), and any other changes nothing.
      */
-    builtOn?: string | readonly string[],
+    builtOn: string | readonly ApprovedVersion[] = [],
     /** As `reviewChangedFiles`'s. */
     defaultBranch?: string,
     batchBases: readonly string[] = [],
   ): Promise<ChangeLineCount | null> {
     if (!(await resolveCommit(repoDir, headSha))) return null;
     try {
-      const fork = await git(repoDir, [
-        "merge-base",
-        await reviewDiffBase(repoDir, defaultBranch, this.options.workingBranch?.(repoDir)),
-        headSha,
-      ]);
-      let startingPoint = fork;
-      for (const version of [builtOn ?? []].flat()) {
-        const held = await this.builtOnAt(repoDir, version, headSha, defaultBranch);
-        if (!held) continue;
-        startingPoint = held;
-        break;
-      }
-      const batch = await nearestAncestor(repoDir, headSha, batchBases);
-      const base =
-        batch && !(await isAncestor(repoDir, batch, startingPoint)) ? batch : startingPoint;
+      const main = await reviewDiffBase(
+        repoDir,
+        defaultBranch,
+        this.options.workingBranch?.(repoDir),
+      );
+      const base = await stackedBase(repoDir, {
+        head: headSha,
+        main,
+        fork: await git(repoDir, ["merge-base", main, headSha]),
+        batch: await nearestAncestor(repoDir, headSha, batchBases),
+        versions: typeof builtOn === "string" ? [{ head: builtOn }] : builtOn,
+      });
       const lines = await countChangeLines(repoDir, base, headSha);
       return { base, ...lines, ...(await projectFolderChanges(repoDir, base, headSha)) };
     } catch {
@@ -780,11 +780,13 @@ export class WorkspaceService {
     if (place.refused === "other")
       throw new Error(`Worktree path ${cwd} exists but is not on ${branch}; refuse to reuse it.`);
     if (place.place === "reuse") {
-      // Back on the branch before the move: `reset` on a detached HEAD would leave the branch behind.
-      if (place.attach) await git(cwd, ["checkout", "--quiet", branch]);
-      // Only an idle copy still at its assigned base may move. --keep
-      // also refuses an edit that raced the clean check in `worktreePlace`.
-      if (place.reset) await git(cwd, ["reset", "--keep", place.reset]);
+      // Only an idle copy still at its assigned base may move. A checkout reads
+      // a file whose details git saved are stale, as a resting pass leaves every
+      // file it shares again (`shareFiles`), where `reset --keep` refuses it
+      // unread (INF-17839). It also refuses an edit that raced the clean check
+      // in `worktreePlace`, and takes the branch along from a detached HEAD.
+      if (place.moveTo) await git(cwd, ["checkout", "--quiet", "-B", branch, place.moveTo]);
+      else if (place.attach) await git(cwd, ["checkout", "--quiet", branch]);
       if (remote) await inheritWorktreeRemotes(repo, cwd, remote);
       // A quit between a warm copy's switch and the drop below leaves the pool's ref there.
       if (own) await dropHandoverMark(cwd);

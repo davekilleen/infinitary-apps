@@ -61,6 +61,8 @@
   "placeUncomparedWait": "Waiting for a compatible computer with room to start. Existing work stays where it started.",
   "placeUseOnNoneHere": "No account on this computer may run this project's work. Add the project to an account's Use on in Settings → Intelligence.",
   "placeUseOnWait": "Waiting: no account it could use may run {project}. Add {project} to an account's Use on in Settings → Intelligence.",
+  "placeWaitMoveAsked": "Moves from {from} to {to} at its turn's end: its heavy run has waited {minutes} minutes in line on {from}.",
+  "placeWaitMoved": "Moved from {from} to {to}: its heavy run had waited {minutes} minutes in line on {from}.",
   "placeWorkHoursMoveAsked": "Moves from {from} to {to} at its turn's end: the hours {from} takes work the app sends it have ended.",
   "placeWorkHoursMoved": "Moved from {from} to {to}: the hours {from} takes work the app sends it had ended.",
   "placeWorkHoursPaused": "Paused on {computer} until a computer's hours for work the app sends it open. Messages to it wait.",

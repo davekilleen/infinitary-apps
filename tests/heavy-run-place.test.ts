@@ -513,59 +513,61 @@ describe("repo checks and local Vitest runs in this computer's load line", () =>
     expect(checkChangedLanes({ processors: 4, memoryMib: 4096 })).toBe(2);
     expect(vitestRunNeeds(1)).toEqual({
       workers: 1,
-      needs: { processors: 1, memoryMib: 6656 },
+      needs: { processors: 1, memoryMib: 4096 },
     });
     expect(vitestRunNeeds(2)).toEqual({
       workers: 2,
-      needs: { processors: 2, memoryMib: 7680 },
+      needs: { processors: 2, memoryMib: 5120 },
     });
     expect(vitestRunNeeds(3)).toEqual({
       workers: 2,
-      needs: { processors: 2, memoryMib: 8448 },
+      needs: { processors: 2, memoryMib: 5632 },
     });
     expect(vitestRunNeeds(12)).toEqual({
       workers: 2,
-      needs: { processors: 2, memoryMib: 10496 },
+      needs: { processors: 2, memoryMib: 6656 },
     });
     expect(vitestRunNeeds(12, 1)).toEqual({
       workers: 1,
-      needs: { processors: 1, memoryMib: 8704 },
+      needs: { processors: 1, memoryMib: 5120 },
     });
     expect(vitestRunNeeds(12, 8)).toEqual({
       workers: 2,
-      needs: { processors: 2, memoryMib: 10496 },
+      needs: { processors: 2, memoryMib: 6656 },
     });
   });
 
   // INF-16170: pnpm test declared 1 GiB per worker and 1 GiB more, 3 GiB for two workers, while a run of
   // 33 files on two measured 7850 MiB as the line counts it, so the line admitted other runs beside it.
   describe("a local Vitest run's memory", () => {
-    // Peaks on the Mac mini as the line's end line named them for `node scripts/vitest-run.ts`: over files drawn at
-    // random from the unit, integration and browser files (INF-16170), over INF-15404's selections of its readers,
-    // and INF-16166's run of 33 files it split. INF-11954: the five one-file runs on the Mac mini that asked 5,632 MiB on
-    // Dec 22, and two runs of browser files on the MacBook Pro, which measure less than the rest.
+    // Peaks on the Mac mini since each start runs the test config once, of files that start no whole core, as the line's end
+    // line named them on Dec 24 or a sampler read the same way: other tasks' runs, a browser file and one with a 3.3 GiB
+    // worker among the single files, and INF-17803's runs of 8, 32, 32 and 128 files drawn at random and of 320 quick ones.
+    // The lightest runs stay out of the band, which leans to the heavier ones: 2,024 MiB for one file, 2,369 for 3 and
+    // 4,034 for 41 small unit files.
     const measured = [
-      { files: 1, workers: 1, peakMib: 4615 },
-      { files: 1, workers: 1, peakMib: 5903 },
-      { files: 1, workers: 1, peakMib: 6612 },
-      { files: 1, workers: 1, peakMib: 5433 },
-      { files: 1, workers: 1, peakMib: 5610 },
-      { files: 1, workers: 1, peakMib: 4283 },
-      { files: 16, workers: 2, peakMib: 6298 },
-      { files: 1, workers: 1, peakMib: 4323 },
-      { files: 1, workers: 1, peakMib: 5110 },
-      { files: 1, workers: 1, peakMib: 5317 },
-      { files: 1, workers: 1, peakMib: 5487 },
-      { files: 1, workers: 1, peakMib: 8053 },
-      { files: 7, workers: 2, peakMib: 7723 },
-      { files: 8, workers: 2, peakMib: 6663 },
-      { files: 32, workers: 2, peakMib: 7327 },
-      { files: 32, workers: 2, peakMib: 9477 },
-      { files: 33, workers: 2, peakMib: 7850 },
-      { files: 64, workers: 2, peakMib: 12593 },
-      { files: 100, workers: 2, peakMib: 10131 },
-      { files: 300, workers: 2, peakMib: 7153 },
-      { files: 323, workers: 2, peakMib: 12898 },
+      { files: 1, workers: 1, peakMib: 2304 },
+      { files: 1, workers: 1, peakMib: 2681 },
+      { files: 1, workers: 1, peakMib: 2903 },
+      { files: 1, workers: 1, peakMib: 3212 },
+      { files: 1, workers: 1, peakMib: 3228 },
+      { files: 1, workers: 1, peakMib: 3772 },
+      { files: 1, workers: 1, peakMib: 3999 },
+      { files: 1, workers: 1, peakMib: 4006 },
+      { files: 1, workers: 1, peakMib: 4353 },
+      { files: 1, workers: 1, peakMib: 4961 },
+      { files: 3, workers: 2, peakMib: 4920 },
+      { files: 5, workers: 2, peakMib: 6263 },
+      { files: 6, workers: 2, peakMib: 5148 },
+      { files: 7, workers: 2, peakMib: 3627 },
+      { files: 8, workers: 1, peakMib: 5308 },
+      { files: 8, workers: 2, peakMib: 3923 },
+      { files: 12, workers: 2, peakMib: 4849 },
+      { files: 32, workers: 2, peakMib: 5612 },
+      { files: 32, workers: 2, peakMib: 5869 },
+      { files: 35, workers: 2, peakMib: 4746 },
+      { files: 128, workers: 2, peakMib: 6895 },
+      { files: 320, workers: 2, peakMib: 6141 },
     ];
 
     it.each(measured)(
@@ -573,8 +575,8 @@ describe("repo checks and local Vitest runs in this computer's load line", () =>
       ({ files, workers, peakMib }) => {
         const { needs } = vitestRunNeeds(files, workers);
         expect(needs.processors).toBe(workers);
-        // One command over one file measured 5 and 7.9 GiB on two runs, and runs of 64 to 323 files 7 to 12.6 GiB by
-        // which files ran; the declaration leans to the heavier runs without asking every run's highest.
+        // Runs of one file measured 2 to 4.8 GiB and runs of 3 to 12 files 2.3 to 6.1 GiB by which files ran; the
+        // declaration leans to the heavier runs without asking every run's highest.
         expect(needs.memoryMib).toBeGreaterThanOrEqual(peakMib * 0.65);
         expect(needs.memoryMib).toBeLessThanOrEqual(peakMib * 1.8);
       },

@@ -253,6 +253,18 @@ Moved verbatim from `AGENTS.md` on 2026-09-24; `docs/README.md` lists this page.
     A client that never reports its state settles on the result that follows the last acknowledged message.
   - **Every pushed message carries a uuid**, and the client acknowledges each by it (`isReplay`) as a turn takes it in.
     A steer that no turn took in (it arrived while nothing ran, or the client exited first) goes back through `takeUndeliveredSteers`.
+    One pushed between a turn's last words and the client's `idle` is answered in a turn the client starts by itself,
+    about 2 ms after that `idle` (measured on the installed 2.1.358 and the SDK's own client),
+    with its receipt only once the model answers;
+    an interrupted turn's steer is answered before `idle`,
+    in the same prompt.
+    So the seat's owner asks after it first (`steersInQuestion`), and `claudeFirstmateSession.integration.test.ts` holds that such a steer is never handed back.
+  - **The client's own turn is the first mate's turn** (`FirstmateOwnTurns`):
+    from `continuation_started` to `continuation_ended` it is busy on every window and phone,
+    runs under the seat's time bounds,
+    holds the messages read in it,
+    and keeps their reply line and answers as a prompt's turn does.
+    What the session says of it while the turn before still closes waits for that close.
   - **Effort per turn** is `applyFlagSettings({effortLevel})` before the prompt; it reaches the very next request, mid-turn included.
     A mid-turn instruction change is refused.
     A resumed client serves the system prompt it recorded when the session started (its `prompt_snapshot`, measured on the installed 2.1.283), not the one it is handed, so a seat never resumes on a changed prompt array: at every reattach - an idle-boundary `serveInstructions` and an open with `resume` - the session compares the array it would serve (the prompt, instructions and tool shas) with the contract its client started under (the newest `contract` stamp in `<id>.served.jsonl` before its first `served` one), and when they differ and the client has recorded the session it starts a new session under a new id with the new array rather than resuming.
@@ -274,7 +286,10 @@ Moved verbatim from `AGENTS.md` on 2026-09-24; `docs/README.md` lists this page.
     Every Claude session that serves the app's tools (the seat, a crewmate, a one-shot) carries a `PostToolBatch` hook (`claudeToolNameHint`, `src/core/claude/claudeTaskTools.ts`) that adds the full name to that same result, so the next call is the right one (`claudeToolNames.integration.test.ts`).
   - **The runaway bounds ride the one clock**, kept by the one watcher both backends share (`src/core/session/bounds.ts`, its own `session-bounds` registration): the 300-second per-inference bound (restarted at every request - the session says `request_started` at each `message_start` - and at the last tool's end, stopped while a tool runs) and the 20-minute turn backstop cut the turn with `abort(failure)`, which interrupts the client and fails the turn with the bound's sentence.
     Once the interrupted result lands, both clocks start again: a steer the client still holds is answered in a turn of its own under its own bounds, and a bound that fires on that turn is reported as the first was.
-    The session's own `claude-sessions` registration keeps the client's hygiene: a client that does not answer that interrupt within a tick is stopped and the turn fails anyway, as is a client still running a tick after its input ended.
+    The session's own `claude-sessions` registration keeps the client's hygiene:
+    a client that does not answer that interrupt within a tick is stopped and the turn fails anyway,
+    as is a client still running a tick after its input ended,
+    and an idle one that has not read a message a tick after the seat asked about it (`steersInQuestion`).
     Every other interrupt is watched the same way - a plain `abort()`, a crewmate's interrupt, and the one a dispose sends - so a client that stopped answering is stopped a tick on and its turn ends quietly, and nothing waits on it for good (`src/core/claude/interruptWedge.integration.test.ts`).
     The output cap (measured on 2.1.234 and 2.1.283): the client serves it as every request's `max_tokens` with the model's thinking inside it (adaptive on Fable, Opus and Sonnet; a budget one below the cap on Haiku 4.5), and asks an answer that runs past it to carry on three times before it fails the turn with a typed `max_output_tokens` error, which the seat reports as "Answer kept running past the 8192-token limit" rather than the client's own words (`docs/firstmate-runaway-hardening.md`).
   - **Quota and usage**: a pushed plan reading goes to `onRateLimit(accountId, reading)`, the factory's one quota wiring for every role; matched completed calls can record usage before the result, whose remainder is the share the client states for that result (or, from a client that states none, its delta over that client's running total) less calls already recorded, recorded by the agent under `taskId: "firstmate"` (`docs/usage.md`, "Claude calls during a turn").

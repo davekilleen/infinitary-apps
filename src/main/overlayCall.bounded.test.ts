@@ -149,7 +149,7 @@ function world() {
     muted: page.muted,
     heldOpen: false,
     working: 0,
-    caption: null,
+    turns: [],
     armed: null,
   });
   const idOf = (ask: Extract<CallAsk, { kind: "move" | "browser" }>) =>

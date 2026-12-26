@@ -4,7 +4,9 @@
  * per heading, piece of text and control. Each control the crewmate can use
  * carries a ref (`g3:e5`) that its commands take: it names its page's book
  * (`g3`) as well as the control (`e5`), so it is refused anywhere but on the
- * page that gave it, never used on another page's element. A ref stays the
+ * page that gave it, never used on another page's element. A line whose own
+ * words hide a key carries one too, so a bring can point at the key it
+ * never shows (docs/secrets.md, "Bringing a key a website shows"). A ref stays the
  * same for the same element until the page moves to a new address,
  * including a move that does not load a new document.
  *
@@ -49,6 +51,11 @@ export type BrowserNode = {
   /** Where the page's window shows the element, in the page's own pixels from the window's top left. */
   box?: { x: number; y: number; width: number; height: number };
   /**
+   * Where the element's own document lays its text out, in that document's
+   * pixels, whether or not the window shows it now.
+   */
+  layout?: { x: number; y: number; width: number; height: number };
+  /**
    * For a frame whose document the host read (its children): that
    * document's address, which its line names the site of.
    */
@@ -73,7 +80,23 @@ export type BrowserNode = {
    * it only keeps a picture from being taken.
    */
   drawnTyped?: readonly (DrawnTyped | "unknown")[];
+  /**
+   * On the page's first node: every word a picture shows, its frames'
+   * included (`drawnText` in `reading.ts`). Never read out, as `drawnTyped`
+   * is not.
+   */
+  drawnText?: DrawnText;
 };
+
+/** The words a picture shows, in the page's reading order, and whether the tree leaves any out. */
+export type DrawnText = { pieces: readonly DrawnPiece[]; unread: boolean };
+
+/**
+ * A piece of text, a field's own included; a field's hint, a list's option or
+ * an image's words, which are `aside`, since they name no key after them; or
+ * the element of a frame from another site, where that frame's own words go.
+ */
+export type DrawnPiece = { text: string; aside?: boolean } | { frame: number };
 
 /** A field or an editable part, and the text it holds. */
 export type DrawnTyped = { target: number; text: string };
@@ -235,7 +258,7 @@ const TYPED = new Set(["textbox", "searchbox", "spinbutton"]);
  * browser marks editable - an input a list completes, a part of the page
  * one writes in. A list's chosen option is one of the site's own words.
  */
-function typedInto(node: BrowserNode): boolean {
+export function typedInto(node: BrowserNode): boolean {
   return TYPED.has(node.role) || Boolean(node.properties.editable);
 }
 
@@ -391,6 +414,32 @@ export function unreadTypedOn(
   if (found.some((each) => each !== "unknown" && !refs.holdsTyped(each.target, each.text)))
     return "some";
   return found.includes("unknown") ? "unknown" : "none";
+}
+
+/**
+ * Whether a picture of the page would show a key its tree does not read. The
+ * words it draws are judged as a page's own are (`keysHidden`), so one rule
+ * says what a key is; the page's own come with them, since words anywhere on
+ * a page name its recovery codes, its title and what is around a frame included.
+ */
+export function unreadKeyOn(nodes: readonly BrowserNode[]): boolean {
+  const drawn = nodes.find((node) => node.drawnText)?.drawnText;
+  if (!drawn?.unread) return false;
+  const words = drawn.pieces.flatMap((piece, at): BrowserNode[] =>
+    "frame" in piece
+      ? []
+      : [
+          {
+            id: `${at}`,
+            role: piece.aside ? "generic" : "StaticText",
+            name: piece.text,
+            ignored: false,
+            properties: {},
+            childIds: [],
+          },
+        ],
+  );
+  return keysHidden(words, nodes).hidden;
 }
 
 /** One line each, children folded into the line: a heading's or a button's text is its name. */
@@ -642,13 +691,16 @@ export type OutlineOptions = {
  * The page's nodes with every key in a known format, every run shaped like
  * a key and every recovery code hidden in their words
  * (`OutlineOptions.hideKeys`), and whether any was: then a picture would
- * show it.
+ * show it. `around` is what else the page says (`pageKeyRule`).
  */
-export function keysHidden(nodes: readonly BrowserNode[]): {
+export function keysHidden(
+  nodes: readonly BrowserNode[],
+  around: readonly BrowserNode[] = [],
+): {
   nodes: BrowserNode[];
   hidden: boolean;
 } {
-  const rule = pageKeyRule(nodes);
+  const rule = pageKeyRule(nodes, around);
   const read = nodes.map((node) => nodeKeysHidden(node, rule));
   return { nodes: read.map((each) => each.node), hidden: read.some((each) => each.hidden) };
 }
@@ -694,7 +746,8 @@ const HUMAN_CHECKS: readonly { host: RegExp; path?: RegExp }[] = [
   { host: /(^|\.)captcha-delivery\.com$/ },
 ];
 
-function frameHost(url: string | undefined): string | undefined {
+/** The host a web address names; none for any other address, such as `data:`, which may hold a page's whole content. */
+export function frameHost(url: string | undefined): string | undefined {
   if (!url) return undefined;
   try {
     const parsed = new URL(url);
@@ -794,6 +847,8 @@ export function outlinePage(
       words: full ? `${line}\n${full}` : line,
     });
   };
+  /** Whether a node's own words hide a key: its value, tooltip or address do not count. */
+  const namesHidden = (node: BrowserNode): boolean => onPage.get(node.id)?.name !== node.name;
   const lastLine = (): string | undefined => lines.at(-1)?.text;
 
   const optionNames = (node: BrowserNode): string[] => {
@@ -816,7 +871,7 @@ export function outlinePage(
     const name = squash(node.name);
     const parts = [node.role === "img" ? "image" : node.role];
     if (name) parts.push(quoted(name));
-    if (node.target !== undefined && CONTROLS.has(node.role)) {
+    if (node.target !== undefined && (CONTROLS.has(node.role) || namesHidden(node))) {
       parts.push(`[${refs.refFor(node.target, node.role, name, check)}]`);
     }
     const value = node.value === undefined ? "" : String(node.value);
@@ -902,7 +957,7 @@ export function outlinePage(
         // A label read right after its control says nothing new.
         if (!namesLine(lastLine(), text)) {
           const ref =
-            cutShort(node.name) && node.target !== undefined
+            (cutShort(node.name) || namesHidden(node)) && node.target !== undefined
               ? ` [${refs.refFor(node.target, "text", text, check)}]`
               : "";
           const cut = cutShort(node.name) ? ` (${CUT_SHORT})` : "";

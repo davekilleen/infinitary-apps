@@ -187,6 +187,7 @@ A no-break space sits between a number and its unit or the percent sign ("1,6 Go
 | On demand / Hard / Normal / Simple (a task's level), Difficulty | À la demande / Difficile / Normale / Simple, Difficulté | How hard the task is, never a reasoning word; On demand is the level the person asks for. |
 | Only this time (secrets approval button) | Seulement cette fois | Gives the secret to one run. |
 | out of reach | hors de portée | Never "hors ligne" or "déconnecté". |
+| Override (a merge card's state where your words pass a hold) | Dérogation | The formal word for an exception to a rule; "exception" reads as an error. |
 | Overruled (the Wrapped number) | Corrigées | |
 | panel | panneau | |
 | part (of a task) | partie | Feminine: "toutes les parties". |
@@ -315,5 +316,6 @@ A no-break space sits between a number and its unit or the percent sign ("1,6 Go
 | worktree (never said) | copie de travail | |
 | Wrapped (the Usage view) | Wrapped | The feature's name, never translated. |
 | yes (a person's yes at a computer before another device drives it) | accord | « donner son accord » for the verb; pairs with the Autoriser button; « Retirer tous les accords » for End every yes. |
+| Your asks (the task board view of your messages that started work) | Vos demandes | |
 | your plan's allowance | l’allocation de votre forfait | "Revérifier l’allocation"; "quota" only as a search word. |
 | your project | votre projet | |

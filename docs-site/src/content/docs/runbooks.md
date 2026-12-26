@@ -142,6 +142,9 @@ To go back, turn your copy off and the built-in one on.
 
 Ask your first mate to add a runbook from a web address or a folder, such as "Add the runbook at a web address or folder someone shared."
 
+You can also ask for one from the public list of runbooks people share, such as "Find a runbook for standup notes."
+Your first mate offers what it finds, and the card then names the author's GitHub account and the version listed.
+
 Nothing is added until you answer its card, titled with the runbook's name, such as "Add Release notes?".
 The card names where the runbook comes from, who made it, what it reaches, and any built-in runbook it turns off.
 

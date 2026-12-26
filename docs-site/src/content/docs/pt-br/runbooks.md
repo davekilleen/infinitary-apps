@@ -142,6 +142,9 @@ Para voltar atrás, desative sua cópia e ative o incluído.
 
 Peça ao seu imediato para adicionar um manual de um endereço da web ou de uma pasta, como “Adicione o manual do endereço da web ou da pasta que alguém compartilhou.”
 
+Você também pode pedir um da lista pública de manuais que as pessoas compartilham, como “Encontre um manual para notas de standup.”
+Seu imediato oferece o que encontrar, e o cartão então diz a conta do GitHub do autor e a versão listada.
+
 Nada é adicionado até você responder ao cartão dele, que tem o nome do manual como título, como “Adicionar Release notes?”.
 O cartão diz de onde o manual vem, quem o criou, o que ele alcança e qualquer manual incluído que ele desativa.
 

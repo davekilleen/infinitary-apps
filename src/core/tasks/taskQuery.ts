@@ -3,7 +3,7 @@ import { inLanguage } from "@shared/i18n/current";
 import { SOURCE_LANGUAGE } from "@shared/i18n/languages";
 import type { LiveValidation } from "@shared/liveValidation";
 import type { PlanPart } from "@shared/planParts";
-import type { CaptainAction } from "@shared/requiredActions";
+import { type CaptainAction, stepWayBackWords } from "@shared/requiredActions";
 import { foldForSearch } from "@shared/searchText";
 import { tagExpressionRefusal } from "@shared/tagExpression";
 import { taskChangeOf } from "@shared/taskFacts";
@@ -16,7 +16,7 @@ import type { CardResolution } from "../storage/cardStore";
 import { currentReceipt } from "../storage/changeProjection";
 import type { TaskEvent, TaskEventActor } from "../storage/taskEventStore";
 import type { MarkerMatch } from "../storage/taskMarkerStore";
-import type { TaskDelivery, TaskRecord, TaskStatus } from "../storage/taskRecords";
+import type { TaskDelivery, TaskGate, TaskRecord, TaskStatus } from "../storage/taskRecords";
 import type { TaskSelection, TaskSelectionInput } from "../storage/taskSelection";
 import type { WindowUsage, WindowUsageInput } from "../storage/windowUsage";
 import type { TagReader } from "../workspace/tagReader";
@@ -26,7 +26,8 @@ import { servedAskLines } from "./readerAskLines";
 import { servedLinkLines } from "./readerLinkLines";
 import type { ReportEntry } from "./reportEntry";
 import { servedHoldWords } from "./servedHold";
-import { gateFacts, liveGate } from "./taskHolds";
+import { stepWayBack } from "./stepWaits";
+import { askingDecision, gateFacts, liveGate } from "./taskHolds";
 import { TaskService } from "./taskService";
 import type { TaskTimeline } from "./taskTimeline";
 import {
@@ -867,6 +868,20 @@ function reportRead(entry: ReportEntry): NonNullable<TaskQueryRow["reports"]>[nu
   };
 }
 
+/**
+ * A live captain gate's words in a task read: what it asks the captain, or,
+ * on a step whose card is still held on its waits (`askingDecision`), what
+ * brings that card up, since the step asks nothing until then.
+ */
+function decisionGateWords(tasks: TaskService, record: TaskRecord, gate: TaskGate): string {
+  if (askingDecision(record) !== null) return gate.reason ?? "waiting on you";
+  return (
+    inLanguage(SOURCE_LANGUAGE, () => stepWayBackWords(stepWayBack(tasks.graph, record))) ??
+    // i18n-exempt: served to a model reading the task, not shown to a person
+    "its card comes up once its waits clear"
+  );
+}
+
 function toRow(
   tasks: TaskService,
   record: TaskRecord,
@@ -927,7 +942,7 @@ function toRow(
       : undefined) ??
     (gate
       ? gateFacts(gate).decision !== null
-        ? (gate.reason ?? "waiting on you")
+        ? decisionGateWords(tasks, record, gate)
         : gateFacts(gate).allowance !== null
           ? `quota (${gate.ref ?? "unknown scope"})`
           : "a set time"

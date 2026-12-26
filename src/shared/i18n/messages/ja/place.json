@@ -61,6 +61,8 @@
   "placeUncomparedWait": "開始できる余裕のある、条件に合うコンピューターを待っています。既存の作業は始まった場所に残ります。",
   "placeUseOnNoneHere": "このコンピュータには、このプロジェクトの作業を実行できるアカウントがありません。設定 → インテリジェンス で、どれかのアカウントの使用先にこのプロジェクトを加えてください。",
   "placeUseOnWait": "待機中: 使えるアカウントのうち {project} を実行できるものがありません。設定 → インテリジェンス で、どれかのアカウントの使用先に {project} を加えてください。",
+  "placeWaitMoveAsked": "重い実行が {from} の順番待ちで {minutes} 分待っているため、ターンの終わりに {from} から {to} へ移ります。",
+  "placeWaitMoved": "重い実行が {from} の順番待ちで {minutes} 分待っていたため、{from} から {to} へ移りました。",
   "placeWorkHoursMoveAsked": "アプリが送る作業を {from} が引き受ける時間帯が終わったため、ターンの終わりに {from} から {to} へ移ります。",
   "placeWorkHoursMoved": "アプリが送る作業を {from} が引き受ける時間帯が終わっていたため、{from} から {to} へ移りました。",
   "placeWorkHoursPaused": "アプリが送る作業をいずれかのコンピューターが引き受ける時間帯になるまで {computer} で一時停止しています。このタスクへのメッセージは待機します。",

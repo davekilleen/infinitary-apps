@@ -95,7 +95,11 @@ Khi bạn đang điều khiển:
 
 Sau khi bạn trao lại, thủy thủ nhìn lại trang từ đầu.
 Thủy thủ không đọc những gì bạn đã gõ vào các ô của trang: chúng hiển thị là đã điền, với nội dung được ẩn.
-Thủy thủ chỉ chụp ảnh trang khi có lý do mà nó nêu ra, lý do đó được ghi vào Hoạt động của tác vụ, và không bao giờ chụp một trang chứa những gì bạn đã gõ.
+Thủy thủ chỉ chụp ảnh trang khi có lý do mà nó nêu ra, lý do đó được ghi vào Hoạt động của tác vụ, và không bao giờ chụp một trang chứa những gì bạn đã gõ hoặc hiển thị một khóa, chẳng hạn khóa API mới hay mã khôi phục.
+
+Nếu trang hiển thị khóa hoặc mã mới, hãy đánh dấu **Ẩn trang này với thủy thủ** ở dòng dưới địa chỉ trước khi nhấn **Trả lại quyền điều khiển**.
+Khi đó thủy thủ không đọc gì trên trang đó cho đến khi tải lại trang, kể cả khi mở trang khác rồi quay lại.
+Mỗi lần bạn tiếp quản, ô này bắt đầu ở trạng thái chưa đánh dấu.
 
 ## Chỉ vào một chỗ trên trang {#point-at-a-place-on-the-page}
 

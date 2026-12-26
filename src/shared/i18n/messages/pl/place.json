@@ -61,6 +61,8 @@
   "placeUncomparedWait": "Oczekiwanie na zgodny komputer z miejscem, na którym zadanie może się uruchomić. Rozpoczęta praca zostaje tam, gdzie się zaczęła.",
   "placeUseOnNoneHere": "Żadne konto na tym komputerze nie może wykonywać pracy tego projektu. Dodaj projekt do listy „Używaj w” wybranego konta w sekcji Ustawienia → Inteligencja.",
   "placeUseOnWait": "Oczekiwanie: żadne dostępne konto nie może wykonywać pracy projektu {project}. Dodaj projekt {project} do listy „Używaj w” wybranego konta w sekcji Ustawienia → Inteligencja.",
+  "placeWaitMoveAsked": "Na koniec swojej tury przeniesie się z {from} na {to}: jego ciężkie uruchomienie czeka już {minutes} min w kolejce na {from}.",
+  "placeWaitMoved": "Przeniesiono z {from} na {to}: jego ciężkie uruchomienie czekało {minutes} min w kolejce na {from}.",
   "placeWorkHoursMoveAsked": "Na koniec swojej tury przeniesie się z {from} na {to}: skończyły się godziny, w których {from} przyjmuje pracę, którą aplikacja mu wysyła.",
   "placeWorkHoursMoved": "Przeniesiono z {from} na {to}: skończyły się godziny, w których {from} przyjmuje pracę, którą aplikacja mu wysyła.",
   "placeWorkHoursPaused": "Wstrzymano na {computer}, aż zaczną się godziny, w których jakiś komputer przyjmuje pracę, którą aplikacja mu wysyła. Wiadomości do niej czekają.",

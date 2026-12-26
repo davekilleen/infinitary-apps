@@ -1,6 +1,6 @@
 import type { GitHub } from "./github.mjs";
 
-export function sweep(options: { gh: GitHub; day: string }): Promise<Record<string, string>[]>;
+export function sweep(options: { gh: GitHub; day: string; agreed?: boolean }): Promise<Record<string, string>[]>;
 export function commitServed(address: string, commit: string): Promise<boolean | null>;
 export function markGone(options: {
   gh: GitHub;

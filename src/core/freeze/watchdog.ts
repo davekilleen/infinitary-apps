@@ -2,6 +2,7 @@ import { Worker } from "node:worker_threads";
 import { settingFrom } from "@shared/envSettings";
 import { isAlphaVersion } from "@shared/semver";
 import { NATIVE_SAMPLER_SOURCE } from "./nativeSample";
+import { READY_OF_SOURCE, READY_SAMPLE_MS, READY_SAMPLER_SOURCE } from "./readyTime";
 import { RECORD_WRITER_SOURCE } from "./recordWriter";
 import { SYSTEM_READER_SOURCE } from "./systemReader";
 
@@ -82,8 +83,11 @@ export function isFreezeRecorderEnabled(build: {
  * frame read is a wait or a call outside JavaScript, so on macOS a thread of
  * its own then samples the main thread's native stack (./nativeSample.ts), and
  * the watchdog puts it on the stall's own line whichever of the two ends
- * first. Neither that nor writing the record (./recordWriter.ts) nor reading
- * the system (./systemReader.ts) is the watchdog's work: whatever holds the
+ * first. As a stall begins it also has a thread of its own read how long the
+ * main thread is ready to run with no processor (./readyTime.ts), which the
+ * completion takes from the memory they share. None of these, nor writing the
+ * record (./recordWriter.ts) or reading the system (./systemReader.ts), is
+ * the watchdog's work: whatever holds the
  * main thread, such as a stuck disk, can hold those too, and a held watchdog
  * asks for nothing. A watchdog look that came the line or more past its due
  * time means the whole process or computer paused, such as for sleep, and the
@@ -94,7 +98,9 @@ const { parentPort, Worker, workerData } = require("node:worker_threads");
 const inspector = require("node:inspector");
 const os = require("node:os");
 const { randomUUID } = require("node:crypto");
-const { lateMs, systemMs, nativeAfterMs, samplerSource, writerSource, readerSource, armed } = workerData;
+const { lateMs, systemMs, nativeAfterMs, readyEveryMs, samplerSource, writerSource, readerSource, readySource,
+  armed } = workerData;
+${READY_OF_SOURCE}
 
 // Milliseconds on the process's monotonic clock, which every thread reads
 // alike and which stops while the computer sleeps. The main thread stamps
@@ -151,6 +157,11 @@ let record = null;
 // is held gets no call path.
 let writer = null;
 let reader = null;
+// The thread that reads whether a stalled main thread is ready to run
+// (./readyTime.ts), and the memory it answers in.
+let readySampler = null;
+const readySlots = new BigInt64Array(new SharedArrayBuffer(8 * 3));
+const readySupported = process.platform === "darwin" || process.platform === "linux";
 // Whether a heartbeat was handled. The main thread posts one only when it
 // ends a silence near the line, carries a changed window state, or is the
 // first; it keeps the newest one's stamp, speed probe and fastest probe in
@@ -265,6 +276,7 @@ function noteContext(line, target) {
   if (Object.keys(scheduling).length > 0) line.scheduling = scheduling;
   if (target.taskWrites !== undefined) line.taskWrites = target.taskWrites;
   if (target.gc) line.gc = { ...target.gc };
+  if (target.ready) line.ready = target.ready;
   if (target.memoryBefore && target.memoryAfter) {
     line.paging = {
       majorFaults: Math.max(0, target.memoryAfter.major - target.memoryBefore.major),
@@ -442,11 +454,18 @@ function takeRecord(given) {
   if (process.platform === "darwin" || process.platform === "linux") {
     reader = startHelper(readerSource, { everyMs: systemMs, env }, hearReader);
   }
+  if (readySupported) {
+    readySampler = startHelper(readySource, { beatClock: record.beatClock, atSlot: BEAT_SLOT.at, slots: readySlots,
+      everyMs: readyEveryMs, koffiPath: record.koffiPath }, () => {});
+    if (!readySampler) Atomics.store(readySlots, READY_SLOT.failed, 1n);
+  }
 }
 
 // Ends a stall at the heartbeat that ended it, whose stamp is at.
 function end(done, at, message, probe) {
   done.endedAt = at;
+  // Read now: the next stall's readings take this one's place.
+  done.ready = readyOf(readySlots, done.beat, readySupported);
   done.cpuAfter = message.cpu;
   // The collections the main thread ran since its heartbeat before the stall.
   if (message.gc) done.gc = message.gc;
@@ -555,6 +574,7 @@ function begin(since, beat) {
   // answer or heartbeat can be handled: native waits may never answer the
   // request, and the whole process may end before another heartbeat.
   capture(stall);
+  if (readySampler) readySampler.postMessage(beat);
   persistStarted(stall);
   if (reader) reader.postMessage("read");
 }
@@ -577,9 +597,11 @@ function startWatchdog(wait: boolean): Worker | undefined {
         lateMs: LATE_NAMES_MS,
         systemMs: SYSTEM_READING_MS,
         nativeAfterMs: NATIVE_SAMPLE_AFTER_MS,
+        readyEveryMs: READY_SAMPLE_MS,
         samplerSource: NATIVE_SAMPLER_SOURCE,
         writerSource: RECORD_WRITER_SOURCE,
         readerSource: SYSTEM_READER_SOURCE,
+        readySource: READY_SAMPLER_SOURCE,
         armed: state,
       },
     });

@@ -25,6 +25,21 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
       "a longer command is listed as Not run, shown cut; the person moves it into a script the command names",
     ),
   },
+  // A folder read macOS holds for a person's answer on a Mac nobody sits at may
+  // never answer (docs/macos-privacy.md, "A folder the first mate asks about").
+  "src/core/workspace/heldReads.ts": {
+    FOLDER_READ_LIMIT_MS: physical(
+      "a folder still being read is left out and named in the answer, which says macOS is most likely asking on that Mac's screen; someone answers there, on Screen Sharing or with Full Disk Access, and the first mate asks again",
+    ),
+  },
+  // A voice pass on a graphics card takes seconds; one on Microsoft's software
+  // adapter outlasted 20 minutes, and one that never ended held every later
+  // request behind it (#1517, #1686).
+  "src/shared/voiceRecognizer.ts": {
+    RECOGNIZER_LIMIT_MS: outside(
+      "the recognizer is ended, the window says it could not transcribe, and the next press starts a fresh one; the person can still type",
+    ),
+  },
   // Test counts are read from both versions of each changed test file inside
   // the merge question's 20-second deadline (docs/decision-models.md, "merge").
   "src/core/workspace/changeFileStats.ts": {
@@ -305,6 +320,12 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
       "a batch over the collector's default 20 MiB request limit is refused; terminal usage accounting remains available",
     ),
   },
+  // The whole public list is held in memory and kept on disk; it is one static file GitHub serves.
+  "src/core/plugins/listingIndex.ts": {
+    INDEX_BYTES_CAP: physical(
+      "the read stops past 16 MiB, about forty thousand listings, and counts as out of reach; the last reading is kept, and a list that outgrows it moves to an index in parts",
+    ),
+  },
   "src/core/tailscale/tailscaleService.ts": {
     HEADER_MAX_BYTES: physical(
       "matches the 4 KiB LimitReader on the private loopback control channel; oversized headers close the local socket",
@@ -560,6 +581,9 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
     ),
   },
   "src/core/freeze/freezeTally.ts": {
+    SUMMARY_LOCATIONS_MAX: physical(
+      "the locations with the least time drop from the summary so its saved text stays small; those with the most are kept, and it gives how many dropped with their stalls and time",
+    ),
     SAMPLED_STALLS_MAX: physical(
       "the shortest sampled stalls drop so the tally on disk stays small; the unfinished and longest are kept, and the record keeps each one's line",
     ),

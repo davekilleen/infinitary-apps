@@ -36,6 +36,8 @@ With none added there, both refuse it with the words a changed project folder ge
 An `adopt` path reads from the home folder unless it is absolute, and `~` is the home folder, so "projects/meter" means the folder the captain would say.
 A proposal for a folder that is not there is refused before anything is checked or carded.
 The refusal names the folders `locateProject` finds for the path's last part (`src/core/workspace/projectLocator.ts`), each already a project with its id, and tells the first mate to ask on one decision card offering each folder the captain may have meant and a Choose folder action.
+A folder whose read macOS holds for a person's answer is named in the refusal instead of a candidate.
+A proposed folder whose own check macOS holds is refused naming it (`docs/macos-privacy.md`, "A folder the first mate asks about").
 A Choose folder action is an open effect with target `projects` and `folder: true` (`openEffectSchema`, `src/shared/cards.ts`).
 In a window on the first mate's own computer its click opens the system's folder picker and adds the folder picked as Settings -> Projects does (`pickProjectFolder`, `src/renderer/src/app/projectFolder.ts`), and only then sends the click, so the first mate hears it once the project is on the list.
 Cancel keeps the card up and sends nothing, and a refusal shows on the card.

@@ -46,6 +46,7 @@
     "other": "실패 {count}개"
   },
   "taskChecksIncomplete": "읽기 불완전",
+  "taskChecksMergedOutside": "앱 밖에서 병합됨",
   "taskChecksNeedsDecision": "결정 필요",
   "taskChecksNeedsDecisionCount": {
     "plural": "count",
@@ -56,8 +57,10 @@
     "plural": "count",
     "other": "중립 {count}개"
   },
+  "taskChecksNoPullRequest": "아직 끌어오기 요청 없음",
   "taskChecksNone": "검사 없음",
   "taskChecksNoneReported": "보고된 검사 없음",
+  "taskChecksOtherVersion": "이 버전에서는 읽지 않음",
   "taskChecksOutOfDate": "최신 아님",
   "taskChecksOutOfDateCount": {
     "plural": "count",

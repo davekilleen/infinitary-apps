@@ -229,7 +229,7 @@ Funciona igual en una tarjeta anterior, en [toda la conversación](/es/the-first
 
 ## Enlaces en una tarjeta {#links-in-a-card}
 
-Una dirección web en una tarjeta se abre en tu navegador predeterminado cuando haces clic en ella, la tocas o pulsas Intro sobre ella.
+Una dirección web en una tarjeta se abre en tu navegador predeterminado cuando haces clic en ella, haces clic en ella con el botón central, la tocas o pulsas Intro sobre ella.
 Eso incluye una dirección que un tripulante escribió como texto normal, como un paso que dice que abras una página de inicio de sesión, en tu computadora y en tu iPhone o iPad.
 Se aplica a las direcciones que empiezan por https:// y a las direcciones http:// de tu propia computadora.
 Una dirección larga se ajusta dentro de la tarjeta.
@@ -300,6 +300,10 @@ La tarjeta vuelve cuando la crítica llega y el planificador la ha respondido, o
 Una línea de crítica al final de la tarjeta, justo encima de sus botones, dice cómo va la crítica: cuenta sus hallazgos según su gravedad, y el planificador revisa la misma tarjeta: cambia el plan donde está de acuerdo, te pregunta donde solo tu elección lo decide y pliega los hallazgos en la tarjeta.
 Después de que el plan cambie, el botón dice **Criticar de nuevo**.
 Decidir automáticamente y deslizar nunca lo pulsan.
+
+**Criticar** y **Revisar con cuidado** tienen cada uno una pequeña flecha junto a sus palabras que elige el modelo que hace la revisión.
+**Auto**, el valor por defecto, deja que la app elija como antes; un nivel o un modelo que elijas aparece en el botón, como **Criticar con Grok 5 Heavy**, y no inicia nada hasta que pulses el botón.
+Elige **Auto** otra vez, o pulsa Suprimir sobre la flecha, para borrarlo.
 
 ## Cosas que solo tú puedes hacer {#things-only-you-can-do}
 

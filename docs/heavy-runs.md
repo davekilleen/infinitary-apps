@@ -263,7 +263,11 @@ The wake carries the reading's tied machines with each one's task keys (`machine
 The crewmate decides whether shutting down costs more than it frees; the app stops nothing, and a working or waiting task is never asked this way.
 When a finished task's run still counts as running in a computer's line while another run waits there, the first mate hears it once for that run (`line-blocked`, `LineBlocked` in `src/core/placed/leftBehindNotices.ts`), with the same list; this reads the line facts the resource feed already carries and stops nothing.
 It tells only once that computer's own list names the run, which it does only after the task's close has finished its own cleanup there; a list that cannot be read, or a computer without the list, tells nothing.
-A computer's line wakes the first mate (`line-wait`, `LineWait` in `src/core/placed/lineWait.ts`) only when it holds a choice: a task with a run still waiting after 30 minutes on a fresh line reading that another computer can take and that the captain did not keep there ("A keep"), or a run its low disk holds ("The line holds new runs on a low disk").
+A computer's line wakes the first mate (`line-wait`,
+`LineWait` in `src/core/placed/lineWait.ts`) only when it holds a choice:
+a task with a run still waiting after 30 minutes on a fresh line reading that another computer can take,
+that the captain did not keep there ("A keep") and that the app does not move by itself ("Waiting work that moves"),
+or a run its low disk holds ("The line holds new runs on a low disk").
 A line whose waiting tasks no computer with room can take, or whose every such task is kept, wakes nobody; a run holding the line too long is told by the job bound's note on its task (`job-bound`, `docs/report-sort.md`), and a running run that stays quiet by its own steer ("A quiet run").
 The other computers that count take work, have a fresh empty line, have no reported pressure that blocks admission, and have fresh processor and memory room that fits the run's declaration.
 After checking where each such task can move, the notice rereads the line and room, and offers each task that a computer with room still takes and whose move checks pass (`movable`), each with its oldest wait, its priority when not normal, its destinations and what its move would wait for beyond its turn and commands, which end once its waiting runs leave the line: its merge, its browser, its open independent review (`ComputerMoveEligibility.moveWouldWaitFor`).
@@ -273,20 +277,44 @@ The wake names neither the runs going in the line nor the tasks the captain kept
 One wake goes per computer's line, never one per run, and at most one per line in any 30 minutes.
 A later wake goes only when a task, or a disk hold, that the line's last wake did not name can now be offered, or when the captain answered the line's card, so the next card's id offers every task again; a task leaving the line, or every task already named waiting on, wakes nobody.
 The home remembers each line's last wake by its once name, which carries the card, the time and what it named (`line-wait:<computer>:<card>:<time>:<task ids>`), so a restart wakes nobody for what was already told.
-The first mate keeps one card per computer's line, by the id the notice names (`lineMoveCard`, `line-move-home` for this computer), revising it in place as later wakes for that line come, rather than raising a card per wake; only the captain's choice can request a move, and the first mate names that card as `move_task`'s `from_card`.
+The first mate keeps one card per computer's line,
+by the id the notice names (`lineMoveCard`,
+`line-move-home` for this computer),
+revising it in place as later wakes for that line come,
+rather than raising a card per wake;
+only the captain's choice can request a move of a task on that card,
+and the first mate names that card as `move_task`'s `from_card`.
 A wake saved before one wake per line is served the same way, its run, running and kept lists left out, and one saved before `movable` offers its own run's destinations; one that offered nothing tells the first mate to show no card.
 
 #### A keep
 
 The notice's words tell the first mate to judge each movable task against the standing directions and offer that card only for the tasks no direction already places, and to leave off it, too, each task whose crewmate said its next steps need the computer it is on; the first mate judges both, and the app never reads a direction's words or a crewmate's report.
 Leaving such a task off records no keep.
-A keep is the captain's answer that a task stays where its run waits: their choice on the line's card, or a standing direction the first mate judged to cover the work.
-The first mate records each kept task with `move_task`'s `stay_from`, naming that card or the direction's `d:` id (or a start of it), which must apply to the task's project, First mate only directions included, as the computer question reads them (`directions.applying`).
-The app writes the task's computer, the card or direction and the time on the task's record (`line_kept`, `lineKeepSchema`) with one feed line, which quotes the direction only when the task's crew reads it, since crew read task timelines (`keepInLine`, `src/core/orchestrator/lineKeep.ts`).
+The app moves an Automatic task's waiting work by itself ("Waiting work that moves"),
+so the first mate keeps one whose crewmate reported that its next steps need the computer it is on,
+with `stay_from` `report`;
+the keep names that report's event and its feed line says why.
+A keep says that a task stays where its run waits:
+the captain's choice on the line's card,
+a standing direction the first mate judged to cover the work,
+or a crewmate's report that its next steps need that computer.
+The first mate records each such task with `move_task`'s `stay_from`,
+naming that card or the direction's `d:` id (or a start of it),
+which must apply to the task's project,
+First mate only directions included,
+as the computer question reads them (`directions.applying`).
+The app writes the task's computer,
+the card,
+direction or report's event and the time on the task's record (`line_kept`,
+`lineKeepSchema`) with one feed line,
+which quotes the direction only when the task's crew reads it,
+since crew read task timelines (`keepInLine`,
+`src/core/orchestrator/lineKeep.ts`).
 A later wait on that computer leaves a kept task off `movable` (`keptOn`); when every task that could move was kept, the line wakes nobody.
 A keep holds until the task closes, and only on the computer it was made on, so a task that moved since is offered again where it waits next.
 It never blocks a move: `move_task` with a computer still moves a kept task on the captain's ask, by a reply or another card.
 The notice stops no work and changes no automatic placement.
+A keep also holds the task against the app's own moves for a wait.
 
 The app itself never kills, pauses, slows or moves a running program on a memory pressure change; on Linux the kernel slows task programs held at the crew's memory ceiling, on Windows the system refuses them memory past it, and the crewmate hears either ([helper.md](helper.md), "Task programs in groups of their own"; [windows.md](windows.md), "Task programs under one memory ceiling").
 The disk floor below is independent of memory pressure.
@@ -584,6 +612,79 @@ An order sent again lists the same places, and the line gives none twice.
 A place that arrives after its move already ended is due at once, and none is given while the task is moving again.
 At each end of a move the crewmate is woken once, with the computer the task runs on now and the processors and memory of each run that kept its place; it then runs the same command again, and a run with other processors or memory joins at the back.
 A computer without the `load-moved-places` change is sent no places, so a task that continues there rejoins its line at the back, and a place given to a line lives in memory, so a restart of that computer drops it.
+
+## Waiting work that moves
+
+The app itself moves an Automatic task whose heavy run has waited too long to a computer that may take it now,
+as the captain chose on INF-16603's plan:
+"Yes,
+at its next safe pause,
+unless you named or kept its computer" (`WaitingMoves`,
+`src/core/placed/waitingMoves.ts`).
+It reads the home's resource feed, looks the lines over at most every 15 seconds, and asks no card.
+
+- **Which task.**
+  Its run has waited 30 minutes or more (`LINE_WAIT_BOUND_MS`) in the line of the computer it runs on, whose System resource scheduler is on.
+  Its place follows Automatic (`TaskPlacement.followsAutomatic`): no computer named for it, its parent or its project.
+  It is not kept there ("A keep"), the captain did not move it there, and no move the app asked off that computer was cancelled (`WaitMove.stays`).
+  Nothing would hold its move past its turn:
+  no run of it going in the line,
+  and no settling merge,
+  open page or open independent review,
+  since its waiting run would otherwise leave the line for a move that cannot start.
+- **Where.**
+  To a computer the line's notice would offer (`lineDestinations`):
+  it takes work,
+  is inside its work hours ([Devices](devices.md),
+  "Work hours"),
+  has a fresh empty line,
+  no reported pressure that blocks admission,
+  and fresh room for the most any of the task's waiting runs declares;
+  and its move checks pass (`ComputerMoves.readMoveOptions`).
+  That computer's own switch may be off, since its empty line then starts the run at once.
+  Automatic then answers where the task may go with the question it asks at a start,
+  that computer being busy and the others having room (`AutomaticPlacement.moveTarget`),
+  so a standing direction or the task's own words keep it where it is as they would keep a new task from starting there.
+  While a standing direction applies to the project,
+  an answer that is unsure or failed moves nothing,
+  unlike a start's,
+  and is asked again after a quarter hour;
+  with none applying the computer with the most room then takes it.
+  With the `computer` decision use off nothing is asked, and the computer with the most room takes it.
+- **Whose turn.**
+  The most urgent task goes first, then the longest wait.
+  Each move asked holds its declared room at its destination until its run joins the line there, or for `MOVED_PLACE_MS` after it lands, so several moves never pass that computer's room together.
+- **How often.**
+  At most once in 15 minutes for one task (`WAIT_MOVE_GAP_MS`), written on its record before the ask (`WorkShape.wait_move`), so a refused or lost ask counts too.
+  A run that kept its place through a move carries the wait it brought,
+  so on the computer it landed on its wait counts from when it was first seen in that line:
+  the task moves again only after a new 30 minutes there,
+  which begin again when its run is back from a second move that was refused.
+  After a restart of the home that count starts again, which only makes it wait longer.
+- **How.**
+  The ask goes through the move path with `ComputerMove.waited`,
+  the whole minutes waited,
+  so everything under "A task that moves" holds:
+  the run leaves the line keeping its place,
+  and the task moves only once its crewmate's turn ends.
+  Before it lands the same rule is read again (`WaitingMoves.landing`):
+  a computer whose hours closed,
+  whose line another run took or whose room went,
+  or a task named or kept meanwhile,
+  ends the move there and gives the run its place back;
+  a computer with no current reading is asked for one first,
+  since nothing else may be sampling it once the turn is over,
+  and while it gives none the move waits and says so.
+  Runs the app moved there before it do not count as another run,
+  only by the room they take.
+  Activity says it when the move is asked and when it is done, naming the wait and both computers, in every catalog language; the phone apps word the same saved facts.
+  A move that does not finish wakes the first mate with `computer-move-unfinished`, which says the app may ask again, and a cancelled one leaves the task on that computer for every later wait.
+
+The line's notice leaves these tasks to the app (`WaitingMoves.movesItself`), and reads where they may go by the same reach (`LineReach`).
+Its card offers the rest, and a task the app tried and could not move:
+no move check passed,
+the answer was unsure or failed,
+or the ask was refused, which the log says.
 
 ## On Windows
 

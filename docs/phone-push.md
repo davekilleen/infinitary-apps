@@ -60,6 +60,10 @@ A `pushes.json` or `push-fcm.json` that cannot be read is never written over, an
 
 A second `CardNotifier` (`src/core/notifications.ts`) sits beside the Mac's own on the same `inf:cards` broadcast seam (`cardNotifiers`, `src/core/phonePush.ts`), so a phone hears exactly the moments the Mac's notifications show: a new card on the stage, or a card whose author answered the captain's reply.
 A body revision, an ended card and the cards found at start are not news.
+Nor is a note Infinitary writes from its own copy: the startup note and the first crewmate's note (`Card.appNote`, #656).
+Such a note asks nothing of the person, so neither notifier shows its arrival.
+The first mate's answer to a reply under it is news as under any card.
+The phone apps need no change for this: their alerts come from these pushes, and their in-app notice shows only inside the open app.
 
 - It follows the phone's own notification setting alone: a phone whose setting is off hands no registration ("What the phone hands its computer"), so nothing goes to it.
   The Notifications switch (Settings → General) covers only the notifications computers post, this one's and each view's (`docs/view.md`, "Notifications"), and no phone push or withdrawal reads it.

@@ -35,7 +35,7 @@ import { isXAddress, X_DATA_FENCE, X_NAME, X_SCOPES } from "@shared/x";
 import { seatTool } from "../../../axi/appToolWords";
 import { type HttpCredential, httpSecretBroker } from "../../../secrets/httpBroker";
 import { type ProgramStarted, programSecretBroker } from "../../../secrets/programBroker";
-import type { UseState } from "../../../secrets/requests";
+import type { KeyUnavailable, UseState } from "../../../secrets/requests";
 import { ANSWER_CHANGED, lookAtAction } from "../../answerWatch";
 import {
   type IntegrationBinding,
@@ -677,7 +677,7 @@ export function mcpIntegration(
       if (used.state === "completed" && used.result instanceof Response) return used.result;
       throw new McpSignInError(
         used.state === "unavailable"
-          ? `${name} could not finish its sign-in: Secrets is locked. Unlock it in Settings → Secrets.`
+          ? `${name} could not finish its sign-in: ${unavailableWords(used.why, name, "sign-in")}`
           : `${name} could not finish its sign-in with your app's secret.`,
       );
     } finally {
@@ -708,7 +708,7 @@ export function mcpIntegration(
       if (used.state === "unavailable") {
         setHealth(id, "unavailable");
         throw new McpConnectError(
-          `${name} could not renew its sign-in: Secrets is locked. Unlock it in Settings → Secrets.`,
+          `${name} could not renew its sign-in: ${unavailableWords(used.why, name, "sign-in")}`,
         );
       }
       const response = used.state === "completed" ? used.result : undefined;
@@ -1034,7 +1034,7 @@ export function mcpIntegration(
     const started = (used.state === "completed" ? used.result : undefined) as
       | ProgramStarted<Link>
       | undefined;
-    if (!started) throw new McpConnectError(keptWords(used.state, server.name, keys));
+    if (!started) throw new McpConnectError(keptWords(used, server.name, keys));
     if ("started" in started) return started.started;
     if ("failed" in started) throw new McpConnectError(started.failed);
     throw new McpConnectError(
@@ -1685,7 +1685,11 @@ function challengeOf(response: Response): McpChallenge {
   return { ...(resourceMetadataUrl ? { resourceMetadataUrl } : {}), ...(scope ? { scope } : {}) };
 }
 
-function keptWords(state: UseState, name: string, keys: IntegrationKeys): string {
+function keptWords(
+  { state, why }: { state: UseState; why?: KeyUnavailable },
+  name: string,
+  keys: IntegrationKeys,
+): string {
   switch (state) {
     case "denied":
       return `You did not allow ${name} its keys, so it did not start.`;
@@ -1695,10 +1699,34 @@ function keptWords(state: UseState, name: string, keys: IntegrationKeys): string
       return `${name} did not start: nobody answered whether it may have its keys.`;
     case "unavailable":
       return keys.shown()
-        ? `${name} could not get its keys: Secrets is locked, or a key is no longer there. Unlock Secrets in Settings → Secrets, or remove ${name} and add it again.`
+        ? `${name} could not get its keys: ${unavailableWords(why, name, "remove")}`
         : `${name} keeps its keys in Secrets, which this computer does not offer, so it cannot start here.`;
     default:
       return `${name} did not start: a key or your decisions changed while it waited. Try again.`;
+  }
+}
+
+/**
+ * Why Secrets could not hand over a kept key, each reason in its own words;
+ * only a key that is really gone advises removing the server or signing in
+ * again, so a working connection is never advised away.
+ */
+function unavailableWords(
+  why: KeyUnavailable | undefined,
+  name: string,
+  gone: "remove" | "sign-in",
+): string {
+  switch (why) {
+    case "not-ready":
+      return m.integrationsMcpKeyNotReady();
+    case "locked":
+      return m.integrationsMcpKeyLocked();
+    case "gone":
+      return gone === "remove"
+        ? m.integrationsMcpKeyGoneRemove({ name })
+        : m.integrationsMcpKeyGoneSignIn({ name });
+    default:
+      return m.integrationsMcpKeyUnreadable();
   }
 }
 

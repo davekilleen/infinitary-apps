@@ -128,7 +128,10 @@ This holds only where the part's delivery is batched pull requests, since the ba
 While that approval holds, the wait and the waits it carries neither hold the part's start nor its close; once an approval ends, the wait on that part holds again.
 The part starts in a working copy built on the approved version, fetched from the prerequisite's pushed branch (`WorkspaceService.approvedBaseAt`), and records it as `built_on`; a part placed on a computer that runs work starts only where its prerequisite's working copy is, so Automatic places it only on that computer or on this one, which fetches the version, and otherwise waits in line (`docs/helper.md`, "Automatic starts").
 Its brief names that version, says it is not merged yet, and tells it not to bring its branch up to date onto the branch work goes into while the prerequisite waits.
-Its review, its line count and its story read its difference against that version while the part's version builds on it and has taken in nothing newer from the default branch, whether or not the prerequisite merged since, since a squash merge never puts that version on the default branch (`TaskGraph.startedOn`, `WorkspaceService.builtOnAt`).
+Its review and its story read its difference against that version while the part's version builds on it and has taken in nothing newer from the default branch,
+whether or not the prerequisite merged since,
+since a squash merge never puts that version on the default branch (`TaskGraph.startedOn`, `WorkspaceService.builtOnAt`).
+Its merge card's line count leaves that version out even after the part took in newer commits or was rebased (`docs/card-authoring.md`, "The host's settle facts").
 A part on a computer that runs work is read there the same way: the revision read carries the approved version and answers the one it read from, and a computer without that change reads from the default branch, so its review brief names no approved version.
 If the prerequisite loses its approval before it merges, the idle ladder tells the part's crewmate once for each approval that ends (`base-approval-ended`), unless the prerequisite closed: a closed prerequisite is never approved again, and the batch line leaves the part out in words while its branch carries that unmerged work.
 The part then follows the part under it ("Following the part under it" below).

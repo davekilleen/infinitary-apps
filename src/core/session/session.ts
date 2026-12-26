@@ -542,6 +542,9 @@ export type SessionEvent =
 
 export type WritingModel = { model: string; modelEffort?: Reasoning["level"] };
 
+/** A steer whose turn ended before the client said whether it took it (`steersInQuestion`). */
+export type SteerInQuestion = { text: string; taken: Promise<boolean> };
+
 /** A live session. */
 export type ModelSession = {
   readonly sessionId: string;
@@ -600,6 +603,14 @@ export type ModelSession = {
   steerFirst?(text: string, images?: SessionImage[]): Promise<void>;
   /** Steers accepted that no turn took in, taken idle at a turn's end. */
   takeUndeliveredSteers(): string[];
+  /**
+   * The steers a turn's end left with a live client that may still take each
+   * in a turn it starts by itself (Claude). Asking takes them out of
+   * `takeUndeliveredSteers`; `taken` then settles once for each: true when
+   * the client read it, false when it no longer can, so the owner delivers
+   * it again. An owner that never asks gets them back undelivered.
+   */
+  steersInQuestion?(): SteerInQuestion[];
   /** Honored when the spec asked for `thinking.perTurn`. */
   setThinkingLevel(level: ThinkingLevel): void;
   /**

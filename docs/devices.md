@@ -189,7 +189,7 @@ The app checks them itself, so they hold whichever decision model answers and wh
   and so does the captain's Start now,
   which starts at once on a computer inside its hours when one can take it,
   else on one outside them,
-  and keeps it there until it closes (its hours watch's `startNow`).
+  and keeps it there until it closes or the app moves it for a wait in line (its hours watch's `startNow`).
   Placement refuses a computer outside its hours before the computer question (`outside-hours`),
   so the decision model is never offered it;
   when hours alone keep a task off every computer that could otherwise take it,
@@ -305,7 +305,7 @@ Every refusal is `{ "refused", "reason" }`, and none echoes the code.
 Answers carry `Cache-Control: no-store`.
 
 5. The device keeps its grant, `{ at, homeKey, deviceId, kind, key, cert }` and the link's `via` when it had one (`deviceGrantSchema`), private to itself (0600 in its own data folder).
-6. The home says it once in the feed (`device_joined`, `deviceJoinedLine`), by the device's own name: "MacBook Air joined.
+6. The home says it once in the feed (`device_joined`, `deviceJoinedSaid`), by the device's own name: "MacBook Air joined.
    It can control your first mate and run its work." for a Mac that joined at its first launch, "Mac mini joined your devices.
    It has git and Claude Code, and no sign-ins yet." for one a command or its address set up, "Running as Builder is set up.
    It runs work only, and has no sign-ins yet." for another user on this Mac, and "MacBook Air joined.
@@ -681,7 +681,7 @@ The other first mate is not told: it does not answer.
 
 ### Refusals
 
-Each refusal is two feed lines with `warn` dots, what happened and what to do, and nothing changed there (`remoteLoginWords.refused`).
+Each refusal is two feed lines with `warn` dots, what happened and what to do, and nothing changed there (`remoteLoginSaid.refused`).
 `inf:devices:add` rejects with the same words, one line each, which Settings -> Devices shows in the address aside.
 The address stays in the field.
 Try again runs the same add, and nothing retries on its own.
@@ -1231,9 +1231,25 @@ Each remote's `pushurl` lines cross as the folder's own config keeps them, as `p
 A bundle does not carry objects reachable only through a reflog, such as older stash entries.
 A repository with no refs crosses with its object format instead of a bundle (`home-move-empty-format`); older peers use the receiving Git's default when there is a remote and otherwise leave a plain folder.
 A bundle failure stops the move before the stop, so no project is ever cloned without its commits.
-The record crosses into `home-arriving/<move>/` in the destination's work folder, which stays that computer's own (`RECORD_ROOTS`, `src/core/homeMove/record.ts`): the database, knowledge, the crew's folders, the personal workspace and the files its panels kept, the kept copies of the person's turned-on hooks ([hooks](hooks.md)), the first mate's own folders, the device list with this home's key, and the first mate's Claude conversations, which land in Claude's own folder there.
+The record crosses into `home-arriving/<move>/` in the destination's work folder,
+which stays that computer's own (`RECORD_ROOTS`,
+`src/core/homeMove/record.ts`):
+the database,
+knowledge,
+the crew's folders,
+the personal workspace and the files its panels kept,
+the kept copies of the person's turned-on hooks ([hooks](hooks.md)),
+the first mate's own folders,
+the record of kept jobs,
+the device list with this home's key,
+and the first mate's Claude conversations,
+which land in Claude's own folder there.
 The files command refuses the entire arriving copy (`docs/files.md`, "What is refused").
-A task's temporary folder, the database's side files and anything a computer keeps for itself stay behind.
+A task's temporary folder,
+the database's side files and anything a computer keeps for itself stay behind,
+and so do each task's stops and keeps and every kept job's kept folder,
+which belong to the computer that registered them ([leftover programs](leftover-programs.md),
+"A first mate's move").
 It crosses with `inf:home:pack` under the contract change `home-move-packs` (`src/shared/contract-changes/home-move-packs.md`), so a home moves only to a computer whose hello lists it.
 Small files cross many to an order, up to `PLACED_COPY_CHUNK_BYTES` of bytes or `STANDBY_FILES_PER_ORDER` files, each with its size and SHA-256; the destination checks every file of the order before it writes any, and refuses the whole order when one did not arrive whole.
 A larger file crosses in pieces of `PLACED_COPY_CHUNK_BYTES`, its SHA-256 on the piece that ends it.
@@ -1386,6 +1402,7 @@ It runs inside the arrive, after the record is placed and before the first mate 
    The walk never follows a link (`src/core/files/noFollow.ts`):
    a link moves as a link,
    so a staged skill's link into a working copy or a person's own skill folder never brings that folder's files along.
+   The stops and keeps the service holds for the task come after the first mate's own for it, so its close here runs or decides them.
    The events its conversation made that the old home never kept for good, such as those after the old home stopped, are kept beside the task's placed ledger in `crewmates/<task>/placed/handed-over-outbox.jsonl` (`carryOutbox`), since no home asks for them again; the conversation that made them holds them too.
 4. Each working copy is re-linked from the service's clone in `work/repos/` to the project folder at the same path the first mate's other tasks use (`src/core/homeMove/handOverCopies.ts`): its branch, every object its index and history log name and the branch's settings are brought into the project, the worktree's own folder is copied there, and the copy must then read the same commit, branch, index tree and working tree.
    An index names more than its tree: it keeps each file's earlier versions from a conflict since resolved, and git's cleanup in the project stops at one that is not there, starting over at the next commit or fetch and leaving a partial pack each time, so `carryNamed` (`src/core/homeMove/handOverObjects.ts`) asks git for them as its cleanup lists them.
@@ -1393,8 +1410,18 @@ It runs inside the arrive, after the record is placed and before the first mate 
    A copy that cannot be re-linked, such as one with submodules or in the middle of a merge, is packed and unpacked anew as a task move does, with the same check; one neither way carries stays a worktree of the service's clone, which stays with it, so nothing it holds is lost.
 5. Each started task's conversation reopens on the first mate from its own file, before any turn on its lane (`computer_move` with `joined` and `preparing`, `ComputerMoves.reopenMovedTask`), and its crewmate is told once that its task folders moved (the `work-handed-over` notice), which starts a turn only when one was under way as the work was handed over.
    A conversation that cannot reopen here opens anew on the next look instead, told the same (`restartFrom`).
-6. Runs on choices naming the device name this computer, and its entry, name, switches, reach records and copy go from the record.
-7. The rest of the work folder goes aside in `moved-away/<move>/work/`, deleting nothing, keeping the app copy the first mate starts from, the working copies, what the running service still uses until it ends, its display's key on Linux among them, which the files command refuses in both places (`docs/files.md`, "What is refused"), and a takeover's ask, answer and copy.
+6. Runs on choices and kept jobs naming the device name this computer, and its entry, name, switches, reach records and copy go from the record.
+7. The rest of the work folder goes aside in `moved-away/<move>/work/`,
+   deleting nothing,
+   keeping the app copy the first mate starts from,
+   the working copies,
+   the kept jobs' folders,
+   what the running service still uses until it ends,
+   its display's key on Linux among them,
+   which the files command refuses in both places (`docs/files.md`,
+   "What is refused"),
+   and a takeover's ask,
+   answer and copy.
 
 Step 7 sets aside any part file a start of the work display left beside its key.
 The files command refuses the whole set-aside folder, including a part that holds the live key.
@@ -1419,6 +1446,10 @@ So once after each hand-over, at the first mate's next start and in the backgrou
 It writes nothing in a copy or its index, and notes the look in `moved-away/<move>/copies-checked.json`; one that could not read a copy or a clone it needed is taken again at the next start.
 Nothing in the app clears `moved-away/`; where a person deleted the clone first, what only it held is gone, and git's cleanup in the project finishes again once that task's copy is removed.
 The files command refuses the entire set-aside folder (`docs/files.md`, "What is refused").
+In the task folders set aside there,
+words from outside still go once they are past their days or the captain deletes them,
+and Antigravity sign-ins go at the next start (`docs/task-retention.md`,
+"Words from outside" and "A closed task's leftover files").
 
 ### The computer it leaves
 
@@ -1436,6 +1467,15 @@ A computer an earlier version moved the first mate away from is taken the same w
 No sign-in's contents are read: only the account list's rows, which hold none, and the work log names only counts.
 Every change on disk is noted first in the work folder's `taking-sign-ins.json` (`HandOverJournal`): a failure takes all of it back at once, and a run that ended part way takes it back at its next start before it tries again, so the work half starts with all of them or with its own.
 What that next start finds made again where it puts a sign-in back goes to the work folder's `sign-ins-made-since/`, and the files command refuses it, as it refuses the work half's signed-in sites (`docs/files.md`, "What is refused").
+
+After a move,
+it also keeps the jobs the first mate ran itself there running,
+each in its kept folder,
+and each task's stops and keeps:
+the first mate names those jobs under the entry it made for this computer,
+and the stops go to each task's folder in the work,
+whose close order from the new home runs them here ([leftover programs](leftover-programs.md),
+"A first mate's move").
 
 ### Work a move left beside the first mate
 
@@ -1493,6 +1533,9 @@ The record still has one writer, the first mate on its home, and nothing here ho
 Each named computer first takes one full copy, then every change right after the home saves it, in one numbered stream that every copy follows at its own pace.
 The home starts a new stream each time it starts, and a copy on another stream takes a full copy.
 A change of a database the home writes in WAL mode, the record's database and knowledge, is the pages its commit wrote, read from the database's log as plain bytes (`readWal`, `src/core/standby/wal.ts`).
+The home reads the log in pieces of 256 KB and stops at the first frame that is not the log's own, so a read costs the frames written since the last one, however long the file is.
+The file can be far longer than its log: SQLite starts a log over in its old file, and versions before `limitLogFile` never cut that file back.
+A read that only looks for the log's end holds none of its pages in memory.
 While any computer is named the home decides when the log is folded back (`StandbyLogs`, `src/core/standby/logs.ts`): only as far as it was read, once as many pages gathered as SQLite's own threshold; SQLite would otherwise fold it and begin it again at any write, and pages not yet read would be lost.
 The database thread folds it, as it folds the record's log when no computer is named (`docs/architecture.md`, "The record's log").
 A read of the database, begun in the turn that read the log to its end and held open until the fold ends, keeps the pages written meanwhile: SQLite folds nothing past an open read's end and begins no log again under one.
@@ -1522,13 +1565,30 @@ A full copy is the record as of one change: each WAL database as a read begun in
 SQLite's backup copies each database from that read into the home's `standby-stream/` folder, about 4 MB a turn (`COPY_BYTES_PER_TURN` in `src/core/standby/pinnedCopy.ts`), and the read stays open until it ends, so the home's saves meanwhile neither reach the full copy nor start the backup over.
 No database is held whole in memory: SQLite holds nothing over 2 GiB in one allocation, and a first mate's record database grows past that.
 The computer says which files it lacks; only those cross, and a file already there with the same hash is used again.
+The home names every file before any crosses, so the computer first lets go of each blob the new list does not name: a full copy given up before leaves nothing that adds up.
 They cross as a move's record does ("What crosses"), with `inf:standby:pack` under the contract change `standby-copy-packs` (`src/shared/contract-changes/standby-copy-packs.md`; `CopySender`, `src/core/standby/copyPacks.ts`): small files many to an order, up to `PLACED_COPY_CHUNK_BYTES` of bytes or `STANDBY_FILES_PER_ORDER` files, a larger file in pieces of `PLACED_COPY_CHUNK_BYTES`, each order's bytes compressed with zlib's deflate when that makes them smaller, and up to `HOME_MOVE_ORDERS_IN_FLIGHT`, 8, orders on their way at once.
-A small file is read once and a larger one crosses from its clone, so each file's size and SHA-256 are those of the bytes that crossed, which the full copy then names; a file gone since it was listed crosses empty, and the stream's next change of it says it went.
+A small file is read once and a larger one crosses from its clone (`privateCopyApart`,
+`src/core/storage/privateCopyApart.ts`),
+so each file's size and SHA-256 are those of the bytes that crossed,
+which the full copy then names;
+a file gone since it was listed crosses empty,
+and the stream's next change of it says it went.
 The computer keeps each file as a blob by its hash only once every file of the order matched its size and hash, and refuses the whole order otherwise.
 A blob that crosses in pieces is checked against its hash once its last piece is written, read in pieces, since Node reads no file over 2 GiB whole.
 A computer from before takes each file as a blob of its own with `inf:standby:piece`, several files on their way at once.
 A pack's blobs are not flushed to disk one by one, since a flush of each small file costs a Mac about as long as the round trip a pack saves; the computer trusts a blob only once it wrote it or read it whole again in this run of the app, so one a restart found cut short is asked for again and never put in the copy.
-The copy is built beside the one there and put in place at once.
+The copy is built beside the one there, in `standby/incoming/`, and put in place at once.
+On a Mac each file there is a clone of its blob, by clonefile(2), so a full copy takes the record's size once; a disk that cannot clone holds it twice until the copy is in place.
+The computer puts each file in place off its main thread,
+one after another,
+and removes what a copy replaced the same way,
+renamed `going-` first,
+so it goes on answering the home,
+which drops a computer that misses a ping,
+30 seconds apart.
+One order names at most 1 GiB of files (`FULL_PART_BYTES`, `src/core/standby/stream.ts`), but for one larger file, since a computer from before is held for a whole order.
+A full copy cut short is taken up again: the next one keeps each file already in place whose hash is still the one named, and before the swap removes what only the attempt before named.
+What an earlier run of the app put there is not trusted, and is put in place again from the blobs.
 A copy further behind than the home keeps takes a full copy again, as does one that a change does not fit.
 An order that fails is asked again after two seconds, then twice as long after each failure in a row, up to the minute between looks over the record, and a copy in sync starts the wait over.
 The whole wait holds while the home keeps saving: only the computer coming into or going out of reach, or the copy being stopped, ends it sooner.
@@ -2008,7 +2068,15 @@ Linux keeps its current delivery path, and a Mac a command added downloads over 
    Still on another version after three minutes, the feed says which version it sees rather than claiming the update installed.
    If it is not in reach, the feed says that it has not come back after the update, and one with no background to start it again says it runs the new copy once it is started there again.
 
-Each step is a `device_update` feed line, a count with its `copy` and its `run`, and each refusal two `warn` lines that `inf:devices:update` answers as typed data too (`remoteLoginWords.refused`): `out-of-reach`, `current` (it runs this Mac's version already), `not-updatable`, `cannot-send` (another Mac, from a copy of Infinitary with no bundle to send), and `failed` (the computer could not get or keep the copy).
+Each step is a `device_update` feed line,
+a count with its `copy` and its `run`,
+and each refusal two `warn` lines that `inf:devices:update` answers as typed data too (`remoteLoginSaid.refused`):
+`out-of-reach`,
+`current` (it runs this Mac's version already),
+`not-updatable`,
+`cannot-send` (another Mac,
+from a copy of Infinitary with no bundle to send),
+and `failed` (the computer could not get or keep the copy).
 A turn running there is cut off, as when that computer restarts.
 
 ### Keeping a copy on a Linux package computer
@@ -2686,6 +2754,21 @@ A link that expires with nothing paired stops the listener.
 - `tests/e2e/home-move-devices.spec.ts`: your other devices check the computer the first mate moves to: the Ready list names a window that reached it, warns in `--warn` of a computer that runs work whose dials there have no answer, naming the address and why, names one not connected as not checked, and Move now still goes ("The Ready list").
 - `tests/e2e/standby-copy.spec.ts`: the captain names two computers to keep a copy by keys; both read in sync, Ready to take over lists the copy first, one stops while the first mate saves and reads its copy's time, starts again and catches up, the three records compare equal after a quiet moment, neither computer holds a first mate's record outside its copy, a home killed in the middle of saving leaves copies that pass SQLite's integrity check, and once the home starts again both follow it and Stop keeping a copy deletes one computer's copy while the other keeps its own (above, "Keeping a copy on another computer").
 - `src/core/standby/standby.test.ts`: the stream and two keepers over real SQLite and files: a full copy then each change of databases, a file that grows, a new and a removed file; a file that grows again and again after its full copy sending each copy only what it added, and nothing once it is touched with its bytes the same; a copy that was away catching up through logs folded back and begun again with no second full copy; one further behind than a full copy taking a full copy again; and an apply cut short finished at the keeper's start, and a copy unnamed deleted there; starting to keep a copy and a home starting with one named each listing the record and looking it over, and a full copy's size read before one was measured, with the main thread measuring none of the record's files, a look asked for while the record is still being listed sending nothing that did not change, and the next look starting a minute after the last one ended, never while one runs; a database SQLite refuses to hold whole in memory reaching the copy in one full copy, one copied over many turns while the home saves reaching it as of the change its full copy names, and a blob over 2 GiB kept once its last piece arrives; a copy turned off at each order of its full copy, with another computer named or the link cut meanwhile, asked nothing more, its drop asked only once nothing else was on its way, and nothing left there, nor a copy time kept; a computer forgotten meanwhile asked no drop; and a computer whose copy was dropped refusing pieces, packs and full parts until the next hello.
+- `src/core/standby/keeper.bounded.test.ts`:
+  a bounded check on real files that a full copy after one given up holds exactly what was listed last and keeps no blob it does not name,
+  for every pair of six small records,
+  each place an attempt is cut,
+  a copy there before or not,
+  and the app restarted between or not;
+  a file already in place left as it is;
+  one an attempt could not replace let go once the record no longer names it;
+  the computer answering between any two files it puts in place or removes;
+  a folder on its way out removed at the next start;
+  and how an order's files are bounded.
+- `src/core/standby/keeperClones.integration.test.ts`:
+  on a Mac's own disk,
+  a full copy's file,
+  a change of a whole file and the home's staging of a larger file sharing every byte with what they were made from.
 - `src/core/standby/standby.test.ts`, "a project the takeover clones again pushes where it pushed on the old home": over the home's real reading, the copy's keeper and a real takeover's arrive, a project whose `origin` the app set to push to the person's fork, and a second remote with its own push address, push to the same places in the folder cloned again from where it lives, and releasing the contribution push there puts back what it replaced.
 - `src/core/standby/lookThread.test.ts`: the record's thread over real files: it finds every file `listRecord` lists, and the same total size; after its listing a look finds only the files that appeared, changed or went, never a database whose changes cross as pages; a file the home sent as it is now is not found again, and one changed after it was sent is; every order still waiting is answered once it is closed; and a bounded check that a look finds exactly the files that differ from what was last known, for every case of two files each gone or in one of three readings at the listing and at the look, the first with or without a reading the home sent between.
 - `src/core/standby/pinnedCopy.test.ts`: a bounded check on real SQLite that a database copied from a read pinned in one turn holds exactly what it held in that turn, for every subset of the six places a save can fall in a copy of six turns, each with and without a checkpoint after the save.

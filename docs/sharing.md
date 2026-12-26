@@ -143,9 +143,28 @@ For the Claude subscription the app reads Claude Code's saved sign-in on the per
 The token goes only to Anthropic's own allowance request; a SHA-256 of it exists only in memory to tell one sign-in from another, and the email and IDs stay on the computer, shown in the app.
 Each Claude sign-in renewal leaves one line in `logs/claude-renewals.jsonl` in the app's data folder on the computer that ran it, newest 200 kept and never sent: typed outcomes, the account's internal id, the client's version and the client's own refresh lines with tokens and email addresses removed (`docs/claude-renew-probe.md`, "The record").
 Each failed try at a direct Mac copy's update leaves one line in `logs/update-failures.jsonl` in the app's data folder on that computer, newest 200 kept and never sent: typed facts, both versions and the error's own words with the updater's loopback address, any address's sign-in and query, the home folder, secrets and email addresses removed; a followed version's report to its home carries only the typed words (`docs/mac-installation.md`, "When an update does not go through").
+The voice log,
+`logs/voice.log` in the app's data folder on the computer that dictates,
+keeps where speech runs and the adapters and speech library providers that decided it,
+and each failure of the speech library,
+the voice helper's move to another graphics card,
+the voice helper or a transcription with its error's own words,
+never audio or words heard,
+and is never sent;
+past 1 MB it moves aside to `voice.old.log` (`docs/architecture.md` section 8,
+"Where speech runs").
 Each change of an administrator policy source leaves one line in `logs/policy-changes.jsonl` in the app's data folder on that computer, newest 1,000 kept and never sent: typed states and reasons, the source's location and kind, the first key at fault, and each program the read started with its outcome and milliseconds, never a policy value (`docs/managed-policy.md`, "Reading each source").
 Other providers' sign-ins live in the app's own folder, never in another tool's.
 The published privacy policy should say this in the person's words (a gap those words still owe); a change that reads another tool's files, or sends one of these values anywhere, moves this section, the policy and the notice together.
+
+### The shared list
+
+The public list of shared panels and runbooks is one static file GitHub serves from this project's `registry` branch (`docs/public-ci.md`, "The registry").
+The first mate's computer asks for it once a day, and when a person adds from it or opens it (`docs/personal-panels.md`, "Adding a listed one").
+The request is a plain GET, the same from every install: no account, no sign-in, no identifier, no count and nothing of the search, whose words are matched on this computer.
+Its one header of the app's own is `User-Agent: infinitary`.
+GitHub sees the address it comes from; nothing reaches a service of ours, and no switch covers it.
+`src/core/plugins/listingIndex.test.ts` holds the request to that.
 
 ### The body, exactly
 

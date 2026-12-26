@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { formatTime, servedDateTime } from "./i18n/format.ts";
 import * as m from "./i18n/messages.generated.ts";
-import { saidSchema } from "./i18n/said.ts";
+import { type Said, said, saidSchema } from "./i18n/said.ts";
 
 /**
  * Batches of your own (docs/forge.md, "Batches of your own"): one person's
@@ -93,11 +93,14 @@ export const batchChangeSchema = z.object({
   /**
    * The open batch's version this change was rebuilt on while that batch
    * ran (docs/forge.md, "A change rebuilt on an open batch"), and the
-   * changes, by task and approved version, that version carries. It goes
-   * behind those changes, carried as its own difference from `head`,
-   * never whole; once any of them is neither ahead of it at that version nor
-   * merged at it, that difference still goes while it combines, and the
-   * change is left out for its crewmate to rebuild only when it clashes.
+   * changes, by task and approved version, that version carries in commit
+   * order. It goes behind the other changes among them, carried as its own
+   * difference from `head`, never whole; once any of those is neither ahead
+   * of it at that version nor merged at it, that difference still goes while
+   * it combines, and the change is left out for its crewmate to rebuild when
+   * it clashes. This change's own earlier version may be among them: it never
+   * waits for that one, whose files in `head` go with it (`ownWork`,
+   * `src/core/batches/ownEarlier.ts`).
    */
   onBatch: z
     .object({
@@ -692,6 +695,21 @@ const batchRecordShape = z.object({
    * batch while a declared fix is outstanding.
    */
   repairSet: batchRepairSetSchema.optional(),
+  /**
+   * What each held version the record still names carried, in commit order: one
+   * in `repairSet.held` or verified for a fix (`heldBase`, `fixes[].base`). A fix
+   * built on it takes its own earlier version's files from there, also once that
+   * batch ended (docs/forge.md, "A held batch"). `Batches.save` alone writes it;
+   * an older app drops it on its next save.
+   */
+  heldCarried: z
+    .array(
+      z.object({
+        head: z.string(),
+        members: z.array(z.object({ taskId: z.string(), head: z.string() })),
+      }),
+    )
+    .optional(),
   /** Legacy read-only field mapped into `repairSet` on read. */
   fixes: z.array(z.string()).optional(),
   /** Every send-back of an open task's change, oldest first (`BatchSendBack`). */
@@ -1079,7 +1097,7 @@ export type BatchStatus = {
   /**
    * When the next batch starts, epoch ms, while the change waits in line under
    * the project's batch gap: a person's card words this time in their own form
-   * (`waitingUntilWords`).
+   * (`waitingUntilSaid`).
    */
   startsAt?: number;
 };
@@ -1175,6 +1193,14 @@ export function waitingUntilWords(startsAt: number, reader: "served" | "shown"):
   return BATCH_STATUS_WORDS.waitingUntil(
     reader === "served" ? servedDateTime(startsAt, TIME_OF_DAY) : formatTime(startsAt, TIME_OF_DAY),
   );
+}
+
+/**
+ * The same wait as a person's merge card says it: a fact each window words
+ * in its own language, the time in its own form.
+ */
+export function waitingUntilSaid(startsAt: number): Said {
+  return said("settleBatchWaitingUntil", { time: { time: startsAt } });
 }
 
 /**

@@ -90,6 +90,7 @@ import {
 import {
   type EndedUseReceipt,
   type Injection,
+  type KeyUnavailable,
   SecretRequests,
   type SecretsCommand,
   type UseCheck,
@@ -1329,7 +1330,7 @@ export class SecretsSettings {
     return this.appServices.takeBrokerResult(request);
   }
 
-  use(input: BrokeredUse): Promise<{ state: UseState; result?: unknown }> {
+  use(input: BrokeredUse): Promise<{ state: UseState; result?: unknown; why?: KeyUnavailable }> {
     return this.appServices.use(input);
   }
 

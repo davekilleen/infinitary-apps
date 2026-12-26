@@ -12,6 +12,7 @@ import { backendForProvider, catalogEntry } from "@shared/providers";
 import { clockTime, type QuotaSnapshotView } from "@shared/quota";
 import { type SeatToolHeard, seatServing } from "../axi/seatCommands";
 import type { ServedSequences } from "../personal/sequencesSkill";
+import { FIRSTMATE_CONTRACT_VERSION, firstmatePromptSha } from "../pi/piResources";
 import { createPiSessionFactory } from "../pi/sessionFactory";
 import type {
   ModelSession,
@@ -24,6 +25,7 @@ import type {
 import { FIRSTMATE_RECIPIENT } from "../storage/inboxStore";
 import type { FirstmatePaused } from "../storage/settingsStore";
 import { QUIT_SETTLE_MS } from "./crewRuntime";
+import type { BeginDecision } from "./decisionCapture";
 import type { FirstmateAgentOptions } from "./firstmateAgent";
 import {
   crewOnlyFirstmate,
@@ -50,6 +52,7 @@ import type { SeatMoveReason, SeatMover, WakeSeat } from "./noticeWakes";
 import {
   ALLOWANCE_CHECKING_WORDS,
   allowanceCheckedWords,
+  type FirstmateThinkingLevel,
   firstmateContractStamp,
   type SeatBackend,
   type SeatBinding,
@@ -70,10 +73,6 @@ const RUNAWAY_REFUSE_AFTER = 2;
 
 /** The inbox ref the moved seat's wake rides (W1 S9). */
 const SEAT_MOVED_REF = "seat-moved";
-
-/** Why an attach the quit stopped ended; it reaches no card or feed line. */
-// i18n-exempt: why a stopped attach ended; it reaches no card or feed line
-const QUIT_STOPPED_ATTACH = "The app quit before your first mate attached.";
 
 export function formatFlagshipError(
   model: { provider: string; id: string } | undefined | null,
@@ -127,14 +126,18 @@ type FirstmateSeatHost = {
    */
   sessionOpened(conversation: string): void;
   onSessionEvent(event: SessionEvent): void;
+  /** The attached session is let go: none of its events arrive any more. */
+  sessionReleased(): void;
   /** One delivery attempt of the first mate's inbox lane. */
   drain(): Promise<void>;
 };
 
 export class FirstmateSeat {
   session: ModelSession | undefined;
-  /** The attach in flight, so a second asker shares it. */
-  creating: Promise<ModelSession> | undefined;
+  /** The attach in flight, so a second asker shares it; settles without a session once stopped. */
+  creating: Promise<ModelSession | undefined> | undefined;
+  /** The purge under way, which stops the attach in flight and holds back the next (`forget`). */
+  private purging: Promise<void> | undefined;
   private unsubscribe: (() => void) | undefined;
   /** Set by the quit: no attach goes on after it (`dispose`). */
   private disposed = false;
@@ -234,6 +237,7 @@ export class FirstmateSeat {
     this.unsubscribe = undefined;
     this.session?.dispose();
     this.session = undefined;
+    this.host.sessionReleased();
   }
 
   /**
@@ -289,11 +293,31 @@ export class FirstmateSeat {
   /**
    * The purge (captain decision Q4): let go of the rolling session, forget
    * every backend's pointer and the digest, and remove the transcripts.
+   * `cleared` empties what else the purge deletes, before an attach that waited
+   * for the purge goes on. An attach already in flight as it began stops, and
+   * whoever asked for it asks again once the purge is done.
    */
-  async forget(): Promise<void> {
+  async forget(cleared: () => void): Promise<void> {
+    let done = () => {};
+    const purge = new Promise<void>((resolve) => {
+      done = resolve;
+    });
+    // Before the detach, which hands back a message the client still held and
+    // so drains the lane at once: an attach there would write its session into
+    // the folders being removed, and the removal would fail.
+    this.purging = purge;
+    try {
+      await this.removeConversation();
+      cleared();
+    } finally {
+      if (this.purging === purge) this.purging = undefined;
+      done();
+    }
+  }
+
+  private async removeConversation(): Promise<void> {
     const session = this.session;
     this.detach();
-    this.creating = undefined;
     this.runawayStreak = 0;
     this.runawayRefused = false;
     // Every backend keeps its own rolling session; the purge forgets them all.
@@ -306,8 +330,9 @@ export class FirstmateSeat {
     // The Claude seat copies its transcript as the client exits. Wait for that
     // last write, then remove every Firstmate transcript directory. The
     // supervision session retired with S7c; a leftover transcripts dir still goes.
-    // The client's own copies under ~/.claude/projects stay.
-    await session?.closed().catch(() => {});
+    // The client's own copies under ~/.claude/projects stay. An attach in flight
+    // writes there too, until it has stopped and what it opened has closed.
+    await Promise.all([session?.closed().catch(() => {}), this.creating?.catch(() => {})]);
     await Promise.all([
       rm(this.options.paths.firstmateSessionsDir, { recursive: true, force: true }),
       rm(this.options.paths.firstmateClaudeDir, { recursive: true, force: true }),
@@ -321,30 +346,59 @@ export class FirstmateSeat {
     return this.session?.modelRef() ?? this.options.settings.getFirstmateModel();
   }
 
+  /** Who decides in a turn this seat serves, and the contract it is served under. */
+  decisionStamp(
+    session: ModelSession,
+    thinkingLevel: FirstmateThinkingLevel,
+  ): Pick<BeginDecision, "producer" | "contract"> {
+    return {
+      producer: {
+        actor: "firstmate",
+        role: "firstmate",
+        model: session.modelRef() ?? null,
+        accountId: this.boundAccountId ?? null,
+        thinkingLevel,
+      },
+      contract: {
+        version: FIRSTMATE_CONTRACT_VERSION,
+        promptSha: this.promptSha ?? firstmatePromptSha(),
+        toolsSha: this.toolsSha,
+      },
+    };
+  }
+
   sessionFile(): string | null {
     return this.session?.recordPath() ?? null;
   }
 
   async ensureSession(): Promise<ModelSession | undefined> {
+    while (this.purging) await this.purging;
     if (this.disposed) return undefined;
     if (this.session) return this.session;
-    if (this.creating) return this.creating.catch(() => undefined);
+    if (this.creating) {
+      try {
+        await this.creating;
+      } catch {
+        return undefined;
+      }
+      return this.session ?? this.ensureSession();
+    }
     this.attaching = undefined;
     this.pausedAtAttach = false;
     this.creating = this.doCreateSession();
-    let failure: string;
+    let failure: string | undefined;
     try {
-      const session = await this.creating;
-      this.session = session;
-      return session;
+      await this.creating;
     } catch (caught) {
-      // A quit stopped the attach: nothing failed that a card should say.
       if (this.disposed) return undefined;
       failure = caught instanceof Error ? caught.message : String(caught);
       this.sessionFailure = failure;
     } finally {
       this.creating = undefined;
     }
+    // A purge stops an attach, or lets go of what it opened before this line
+    // runs: neither is a failure, so it is asked for again.
+    if (failure === undefined) return this.session ?? this.ensureSession();
     // An attach a typed fact on its account explains - no client on this
     // Mac to run the seat - is that account's pause, through the ladder
     // like any other (W1 S12): its card in its class's words, and a move
@@ -371,7 +425,8 @@ export class FirstmateSeat {
   /** Why the last session create failed, for the ask that turn had opened. */
   sessionFailure: string | undefined;
 
-  private async doCreateSession(): Promise<ModelSession> {
+  /** Attaches the session, or stops with none once a quit or a purge began. */
+  private async doCreateSession(): Promise<ModelSession | undefined> {
     const left = this.localSeat ? undefined : crewOnlyFirstmate(this.options);
     const model = resolveModel(this.options, this.localSeat);
     if (!model) {
@@ -387,7 +442,7 @@ export class FirstmateSeat {
       : this.options.flagship
         ? await this.options.flagship.resolveBinding(model.provider)
         : { backend: "pi", runtime: this.options.modelRuntime };
-    if (this.disposed) throw new Error(QUIT_STOPPED_ATTACH);
+    if (this.disposed || this.purging) return undefined;
     const factory = this.seats[binding.backend];
     if (!factory) {
       // No factory seats this backend: the create fails like any other, so
@@ -457,9 +512,11 @@ export class FirstmateSeat {
         waitingOn: () => this.host.waitingOn(),
       }),
     );
-    if (this.disposed) {
+    if (this.disposed || this.purging) {
       session.dispose();
-      throw new Error(QUIT_STOPPED_ATTACH);
+      // The purge removes the folders it writes its last copy into next.
+      if (this.purging) await session.closed().catch(() => {});
+      return undefined;
     }
     // A session resumed on the conversation the delivery view was read in
     // keeps that view; a new id (a fresh start, a move, a context recovery,
@@ -492,6 +549,9 @@ export class FirstmateSeat {
     };
     this.boundSeat = seat;
     this.announceMove(seat);
+    // With no wait since the look above, so a purge finds this attach still to
+    // stop or its session to let go of.
+    this.session = session;
     return session;
   }
 

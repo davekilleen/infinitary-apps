@@ -133,6 +133,13 @@ Solo descarga una versión nueva cuando eliges actualizar.
 También puedes presionar **Buscar actualizaciones** tú mismo.
 Consulta [Actualizar y quitar Infinitary](/es/update-and-remove/).
 
+## Paneles y manuales compartidos {#shared-panels-and-runbooks}
+
+Infinitary lee una vez al día la lista pública de paneles y manuales que la gente comparte, un solo archivo en GitHub, y otra vez cuando pides agregar uno.
+La solicitud es igual desde todas las computadoras: no lleva cuenta, ID ni recuento, ni nada sobre ti o tu trabajo.
+GitHub ve la dirección de internet de la que proviene, como cualquier sitio web.
+Cuando pides agregar uno de la lista, sus archivos vienen del repositorio público de su autor en GitHub.
+
 ## Dictado {#dictation}
 
 El dictado convierte tu voz en palabras en tu computadora.

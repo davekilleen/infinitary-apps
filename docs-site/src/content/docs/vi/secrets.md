@@ -199,6 +199,19 @@ Khi bạn chọn **Đưa vào Bí mật**, máy tính đó chạy lệnh và ch�
 **Đọc tệp** gửi mọi giá trị trong tệp một lần, để thẻ có thể liệt kê tên của chúng, và Bí mật vẫn chỉ giữ những gì bạn đánh dấu.
 Khi lệnh đó cần một khóa mà Bí mật đang giữ, bạn xác nhận theo cùng cách đó, và Infinitary gửi khóa đến máy tính đó chỉ cho đúng một lần chạy ấy.
 
+## Chuyển khóa từ một trang web {#move-a-key-from-a-website}
+
+Khi bạn tạo khóa mới trên một trang web trong trình duyệt của tác vụ, thủy thủ thấy rằng trang đang hiện một khóa, không bao giờ thấy chính khóa đó.
+Thủy thủ có thể đưa ra một thẻ chuyển khóa vào Bí mật, nên bạn không phải sao chép gì.
+
+1. Đọc thẻ: thẻ nêu trang web, trang, những chữ bên cạnh khóa, tên để giữ và lý do.
+2. Chọn **Đưa vào Bí mật**, hoặc **Không đưa vào**.
+
+Khi bạn chọn, Infinitary đọc lại khóa từ trang và không giữ gì nếu trang đã thay đổi.
+Thủy thủ nhận được tên của khóa, không bao giờ nhận được khóa.
+Chữ được gõ vào trang, chẳng hạn số thẻ, mã hoặc mật khẩu, không bao giờ được chuyển theo cách này.
+Khi trang web chỉ đưa khóa qua nút Sao chép riêng của nó hoặc trong một ô nhập chữ, thủy thủ sẽ nhờ bạn trên một thẻ dán khóa vào Bí mật.
+
 ## Khóa cho các tích hợp của bạn {#keys-for-your-integrations}
 
 Khi bạn đăng nhập vào Google, GitHub, GitLab, Bitbucket hoặc vào một máy chủ MCP, hoặc thêm một máy chủ MCP kèm khóa, trong Cài đặt → **Tích hợp**, Infinitary giữ các khóa đó trong Bí mật.

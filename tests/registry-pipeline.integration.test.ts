@@ -177,6 +177,22 @@ describe("a sample listing", () => {
     expect(await run(hub, 1, { ask })).toBe("merged");
   });
 
+  it("starts again after an agreement check only when it waited for one, and otherwise by the hour", async () => {
+    const hub = registry();
+    const waited = hub.open(1, octocat, file(listing()));
+    hub.statuses.set(waited.head.sha, []);
+    expect(await run(hub, 1)).toBe("wait");
+    // Its check job failed before it could answer, so it has no verdict.
+    hub.open(2, mona, file(listing({ author: "mona" })));
+    const gh = hub.client();
+    expect(await sweep({ gh, day: DAY, agreed: true })).toEqual([]);
+    hub.statuses.set(waited.head.sha, [
+      { context: "Contributor License Agreement", state: "success" },
+    ]);
+    expect(await sweep({ gh, day: DAY, agreed: true })).toEqual([{ pull: "1" }]);
+    expect(await sweep({ gh, day: DAY })).toEqual([{ pull: "1" }, { pull: "2" }]);
+  });
+
   it("writes nothing when GitHub answers no listings for a branch that holds them", async () => {
     const hub = registry();
     hub.open(1, octocat, file(listing()));

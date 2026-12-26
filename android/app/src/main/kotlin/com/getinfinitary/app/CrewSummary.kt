@@ -279,9 +279,9 @@ private fun Parts(program: PhoneTask, tasks: List<PhoneTask>, labels: Int, show:
 
 /**
  * The footer, one row that never wraps: the model with its level's badge, then the change with its checks as one state
- * and its time (`#612 passed in 14m`); a long model name gives way first, down to its label's width, then a long branch
- * name, each ending in an ellipsis, as on the iPhone and the Mac (INF-2528, INF-17018); the badge and the checks keep
- * their width. A priority other than normal and a review's verdict take a second row.
+ * and its time (`#612 passed in 14m`), as on the iPhone (INF-2528). `ModelThenChange` says what gives way, and in which
+ * order; the badge and a pull request's number never do. A priority other than normal and a review's verdict take a
+ * second row.
  */
 @Composable
 private fun Strip(facts: PhoneTaskFacts, now: Double) {
@@ -294,32 +294,28 @@ private fun Strip(facts: PhoneTaskFacts, now: Double) {
         Spacer(Modifier.height(10.dp))
         Column(verticalArrangement = Arrangement.spacedBy(PhoneTheme.space2)) {
             if (facts.model != null || change != null || checks != null) {
-                ModelThenChange {
+                val numbered = change?.pullRequest == true
+                ModelThenChange(numbered) {
                     facts.model?.let { model ->
-                        Row(Modifier.layoutId(FooterPart.Floor).clearAndSetSemantics {}, horizontalArrangement = Arrangement.spacedBy(PhoneTheme.space2)) {
-                            FactLabel(PhoneMessages.`uiTaskFactsModel`())
-                            facts.tier?.let { SlotBadge(it) }
-                        }
-                        FactCell(PhoneMessages.`uiTaskFactsModel`(), Modifier.layoutId(FooterPart.Model)) {
-                            Row(horizontalArrangement = Arrangement.spacedBy(PhoneTheme.space2), verticalAlignment = Alignment.CenterVertically) {
-                                Text(model, style = PhoneFonts.subheadline.ownDirectionFromLeading(), color = palette.secondary, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f, fill = false).testTag("crew-summary-model"))
-                                facts.tier?.let { SlotBadge(it) }
-                            }
-                        }
+                        FactLabel(PhoneMessages.`uiTaskFactsModel`(), Modifier.layoutId(FooterPart.ModelLabel))
+                        Text(model, style = PhoneFonts.subheadline.ownDirectionFromLeading(), color = palette.secondary, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.layoutId(FooterPart.Model).testTag("crew-summary-model"))
+                        facts.tier?.let { Box(Modifier.layoutId(FooterPart.Badge)) { SlotBadge(it) } }
                     }
                     if (change != null || checks != null) {
-                        FactCell(change?.noun ?: PhoneMessages.`uiTaskFactsChecks`(), Modifier.layoutId(FooterPart.Change)) {
-                            Row(horizontalArrangement = Arrangement.spacedBy(PhoneTheme.space2), verticalAlignment = Alignment.CenterVertically) {
-                                change?.let {
-                                    Text(it.label ?: it.noun, style = PhoneFonts.subheadline.ownDirectionFromLeading(), color = palette.secondary, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.weight(1f, fill = false).testTag("crew-summary-change"))
-                                }
-                                checks?.let {
-                                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                                        FactDot(it.dot)
-                                        Text(it.stateWords(now), style = PhoneFonts.subheadline, color = palette.secondary, maxLines = 1, modifier = Modifier.testTag("crew-summary-checks"))
-                                    }
+                        FactLabel(change?.noun ?: PhoneMessages.`uiTaskFactsChecks`(), Modifier.layoutId(FooterPart.ChangeLabel), TextOverflow.Ellipsis)
+                        Row(Modifier.layoutId(FooterPart.Change), horizontalArrangement = Arrangement.spacedBy(PhoneTheme.space2), verticalAlignment = Alignment.CenterVertically) {
+                            // A Row measures its weighted part last, so the part with the weight is the one that gives way.
+                            val givesWay = Modifier.weight(1f, fill = false)
+                            change?.let {
+                                Text(it.label ?: it.noun, style = PhoneFonts.subheadline.ownDirectionFromLeading(), color = palette.secondary, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                    modifier = (if (numbered) Modifier else givesWay).testTag("crew-summary-change"))
+                            }
+                            checks?.let {
+                                Row(if (numbered) givesWay else Modifier, horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    FactDot(it.dot)
+                                    Text(it.stateWords(now), style = PhoneFonts.subheadline, color = palette.secondary, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f, fill = false).testTag("crew-summary-checks"))
                                 }
                             }
                         }
@@ -347,41 +343,63 @@ private fun Strip(facts: PhoneTaskFacts, now: Double) {
     }
 }
 
-private enum class FooterPart { Model, Floor, Change }
+private enum class FooterPart { ModelLabel, Model, Badge, ChangeLabel, Change }
 
 /**
- * The footer's first row: the change cell is measured first and takes its whole width, short of the model's floor, and
- * the model cell takes what is left, no more than its own width. The floor is the Floor part's width, the model's label
- * with its badge, as the iPhone holds it with a hidden copy of the label, or the model cell's own width when less; the
- * Floor part is never placed, so it draws nothing. A Row with both cells weighted gave each half the row, which cut the
- * change's number to fit its checks' words.
+ * The footer's first row: the model's cell, then the change's, each its label over its value and as wide as its own words
+ * while both fit. Where they do not, the model's name gives way first, down to its label's width (INF-17018). A branch's
+ * name gives way next. A pull request's number never does (INF-17238): the change's label ends in an ellipsis over its
+ * value, then the model's name goes on down to its ellipsis alone, and only then do the checks' words end in one.
+ * `PhoneFooterRow` is the iPhone's.
  */
 @Composable
-private fun ModelThenChange(content: @Composable () -> Unit) {
+private fun ModelThenChange(numbered: Boolean, content: @Composable () -> Unit) {
+    // i18n-exempt: the ellipsis a cut name ends in, measured and never shown
+    val ellipsis = rememberTextMeasurer().measure("…", PhoneFonts.subheadline).size.width
     Layout(content) { parts, constraints ->
+        fun part(id: FooterPart) = parts.firstOrNull { it.layoutId == id }
+        fun whole(id: FooterPart) = part(id)?.maxIntrinsicWidth(Constraints.Infinity) ?: 0
         val gap = PhoneTheme.space4.roundToPx()
-        val modelCell = parts.firstOrNull { it.layoutId == FooterPart.Model }
-        val floor = parts.firstOrNull { it.layoutId == FooterPart.Floor }
-        val changeCell = parts.firstOrNull { it.layoutId == FooterPart.Change }
+        val beforeBadge = PhoneTheme.space2.roundToPx()
+        val belowLabel = VALUE_GAP.roundToPx()
         val room = constraints.maxWidth
-        fun upTo(width: Int) = if (constraints.hasBoundedWidth) Constraints(maxWidth = max(0, width)) else Constraints()
-        val kept = if (modelCell == null || changeCell == null) 0
-            else min(floor?.maxIntrinsicWidth(Constraints.Infinity) ?: 0, modelCell.maxIntrinsicWidth(Constraints.Infinity)) + gap
-        val change = changeCell?.measure(upTo(room - kept))
-        val model = modelCell?.measure(upTo(if (change == null) room else room - change.width - gap))
-        val between = if (model != null && change != null) gap else 0
-        val width = ((model?.width ?: 0) + between + (change?.width ?: 0)).coerceIn(constraints.minWidth, room)
-        val height = max(model?.height ?: 0, change?.height ?: 0).coerceIn(constraints.minHeight, constraints.maxHeight)
-        layout(width, height) {
-            model?.placeRelative(0, 0)
-            change?.placeRelative((model?.width ?: 0) + between, 0)
+        val hasModel = part(FooterPart.Model) != null
+        val hasChange = part(FooterPart.Change) != null
+        val name = whole(FooterPart.Model)
+        val label = whole(FooterPart.ModelLabel)
+        val badge = if (part(FooterPart.Badge) == null) 0 else beforeBadge + whole(FooterPart.Badge)
+        fun modelCell(kept: Int) = max(label, min(name, kept) + badge)
+        fun besideModel(kept: Int) = if (hasModel) room - gap - modelCell(kept) else room
+        val value = whole(FooterPart.Change)
+        val free = besideModel(label)
+        val change = min(max(whole(FooterPart.ChangeLabel), value), if (numbered) max(free, min(value, besideModel(ellipsis))) else free).coerceAtLeast(0)
+        val model = min(modelCell(name), if (hasChange) room - gap - change else room).coerceAtLeast(0)
+
+        fun measured(id: FooterPart, width: Int) = part(id)?.measure(Constraints(maxWidth = max(0, width)))
+        val modelLabel = measured(FooterPart.ModelLabel, model)
+        val modelName = measured(FooterPart.Model, model - badge)
+        val modelBadge = measured(FooterPart.Badge, model)
+        val changeLabel = measured(FooterPart.ChangeLabel, change)
+        val changeValue = measured(FooterPart.Change, change)
+        val modelLine = max(modelName?.height ?: 0, modelBadge?.height ?: 0)
+        val modelTop = (modelLabel?.height ?: 0) + belowLabel
+        val changeTop = (changeLabel?.height ?: 0) + belowLabel
+        val changeStart = if (hasModel) model + gap else 0
+        val width = if (hasChange) changeStart + change else model
+        val height = max(if (hasModel) modelTop + modelLine else 0, if (hasChange) changeTop + changeValue!!.height else 0)
+        layout(width.coerceIn(constraints.minWidth, room), height.coerceIn(constraints.minHeight, constraints.maxHeight)) {
+            modelLabel?.placeRelative(0, 0)
+            modelName?.let { it.placeRelative(0, modelTop + (modelLine - it.height) / 2) }
+            modelBadge?.let { it.placeRelative(modelName!!.width + beforeBadge, modelTop + (modelLine - it.height) / 2) }
+            changeLabel?.placeRelative(changeStart, 0)
+            changeValue?.placeRelative(changeStart, changeTop)
         }
     }
 }
 
 @Composable
 internal fun FactCell(label: String, modifier: Modifier = Modifier, value: @Composable () -> Unit) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(5.dp)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(VALUE_GAP)) {
         FactLabel(label)
         value()
     }
@@ -509,3 +527,4 @@ private fun PlanLabels(nodes: List<PhoneTaskFacts.PlanNode>, column: Dp, above: 
 private val LABEL_WIDTH = 66.dp
 private val LABEL_GAP = 10.dp
 private val ROW_GAP = 6.dp
+private val VALUE_GAP = 5.dp

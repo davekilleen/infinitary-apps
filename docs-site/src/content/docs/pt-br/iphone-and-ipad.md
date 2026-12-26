@@ -71,6 +71,17 @@ Os botões de um painel também funcionam ali, como **Começar agora** e **Pausa
 Pelo celular, um painel não pode mudar a aparência do próprio computador, como o tema.
 Enquanto **Filtro** foca o celular em um projeto, um painel que você configurou para aparecer só em outros projetos sai de **Painéis**, e **Todos os projetos** o traz de volta ao mesmo lugar; veja [Mostrar um painel só em alguns projetos](/pt-br/panels/#show-a-panel-only-in-some-projects).
 
+## Ler um cartão com mais espaço {#read-a-card-with-more-room}
+
+Num iPhone em pé ou deitado, enquanto **Início** mostra um cartão, o paginador de cartões fica embaixo à esquerda, ao lado de uma caixa de mensagem mais curta que diz **Pergunte ao imediato**; no iPad também, enquanto a janela do Infinitary estiver estreita.
+Toque na caixa para escrever: ela ocupa a linha inteira, e o botão de fotos e suas últimas mensagens voltam.
+Ao rolar para baixo num cartão longo, a barra superior, o paginador, a caixa de mensagem e os botões no pé do cartão saem do caminho, e o cartão ocupa a tela enquanto as palavras que você lê ficam onde estão.
+Perto do fim do cartão, os botões e a caixa de mensagem voltam junto com a rolagem.
+Role um pouco para cima, toque na linha do título do cartão, mova o foco do teclado ou chegue ao fim dele, e eles voltam.
+Enquanto estão fora, a linha do título do cartão mostra em qual cartão você está.
+Com o VoiceOver ou o Controle Assistivo por botão ligado, ou durante uma chamada, eles ficam no lugar.
+**Painéis** tira a barra superior do caminho da mesma forma ao rolar; **Tarefas** e **Atividade** a mantêm.
+
 ## Deslizar para decidir {#swipe-to-decide}
 
 Ative **Deslizar para decidir** em Ajustes → **Aparência** para transformar **Início** em um baralho que você responde deslizando.

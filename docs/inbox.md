@@ -200,12 +200,37 @@ Otherwise Pi reads its queue once more after a running tool returns and writes t
 - **The first mate's lane.**
   `FirstmateSteers.redeliverUndeliveredSteers` parks the captain's words the session gave back on the lane as theirs, and the drain serves them as the next turn.
   It finds each steer given back by the text it was sent as, oldest first, so a refused steer goes back even when a later one was read; text that matches none falls back to the newest steer still unmatched.
+  A steer the Claude client still holds is not parked for the drain yet,
+  since the client may answer it in a turn it starts by itself (`ModelSession.steersInQuestion`,
+  `FirstmateSteers.holdInQuestion`):
+  its copy stays on the lane in flight,
+  so a quit or crash still delivers it,
+  and the lane,
+  the seat and the busy signal wait as for a turn.
+  Once the first mate hears that the client read the steer,
+  the copy is acknowledged and the turn that read it holds the message (`FirstmateOwnTurns`,
+  `docs/claude-client.md`);
+  once that client is gone without reading it,
+  or read it only after the conversation was let go,
+  the copy is due at once.
+  An idle client that has not read it within a tick is stopped, so the copy goes out once no reader is left.
 - **A crewmate's lane.**
   The runtime's `CrewTurn` owns its phase and the inbox batch each turn carries, including the rows and words of each live steer, and finds each steer the session gave back by its words among the steers its session has not said it read (`CrewTurn.takeUnheard`, `CrewTurn.noteHeard`), a read counting only for the hand-off it names, never a later steer that carries one of its rows again; where more unread steers share the words than came back, all of them go back, so the crewmate may read one twice but never misses one, and words that match none fall back to the newest steers still unmatched.
   Those rows are re-parked, not acked (`InboxStore.reparkUndelivered`): due at once with the attempt given back, so the next turn reads them.
   A task that finishes re-parks them before it lists anything as never delivered.
 - **Known tail race.**
-  A steer pushed after the Claude client said `idle` but before the session read that `idle` can be delivered twice - the inbox's at-least-once, never a silent loss.
+  On a crewmate's lane, a steer pushed after the Claude client said `idle` but before the session read that `idle` can be delivered twice - the inbox's at-least-once, never a silent loss.
+  On the first mate's,
+  a steer is read and then delivered again only when its client's input is ended while it holds the steer,
+  as by a sign-in or a model change,
+  or its conversation is let go then,
+  as at the context limit.
+  A purge lets it go too, and then deletes what still waits on the lane.
+  A client asked for after the purge began, as that message's drain asks for one, attaches only once the purge is done (`FirstmateSeat.forget`).
+  One already being opened as it began stops before it makes its folders,
+  or is closed as soon as it has opened,
+  and the purge waits for that before it removes a folder.
+  A message that was waiting for that client goes to the one attached after the purge.
 
 ## A quiet look's row
 

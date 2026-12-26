@@ -199,6 +199,19 @@ Cuando eliges **Traer a Secretos**, esa computadora ejecuta el comando y envía 
 **Leerlo** envía una vez cada valor que contiene el archivo, para que la tarjeta pueda enumerar sus nombres, y Secretos sigue guardando solo lo que marcas.
 Cuando ese comando necesita una clave que guarda Secretos, lo confirmas de la misma manera, e Infinitary envía la clave a esa computadora solo para esa ejecución.
 
+## Traer una clave de un sitio web {#move-a-key-from-a-website}
+
+Cuando creas una clave nueva en un sitio del navegador de una tarea, el tripulante ve que la página muestra una clave, nunca la clave en sí.
+Puede poner una tarjeta que trae la clave a Secretos, así que no copias nada.
+
+1. Lee la tarjeta: nombra el sitio, la página, las palabras junto a la clave, el nombre con que se guarda y por qué.
+2. Elige **Traer a Secretos**, o **No traer**.
+
+Cuando eliges, Infinitary vuelve a leer la clave de la página, y no guarda nada si la página cambió.
+El tripulante recibe el nombre de la clave, nunca la clave.
+El texto escrito en una página, como un número de tarjeta, un código o una contraseña, nunca se trae así.
+Cuando un sitio solo da su clave con su propio botón Copiar o dentro de un cuadro de texto, el tripulante te pide en una tarjeta que la pegues en Secretos.
+
 ## Claves de tus integraciones {#keys-for-your-integrations}
 
 Cuando inicias sesión en Google, GitHub, GitLab, Bitbucket o en un servidor MCP, o agregas un servidor MCP con claves, en Configuración → **Integraciones**, Infinitary guarda esas claves en Secretos.

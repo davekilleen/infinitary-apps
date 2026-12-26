@@ -51,6 +51,7 @@
     "other": "{count} failed"
   },
   "taskChecksIncomplete": "reading incomplete",
+  "taskChecksMergedOutside": "merged outside the app",
   "taskChecksNeedsDecision": "needs a decision",
   "taskChecksNeedsDecisionCount": {
     "plural": "count",
@@ -63,8 +64,10 @@
     "one": "{count} neutral",
     "other": "{count} neutral"
   },
+  "taskChecksNoPullRequest": "no pull request yet",
   "taskChecksNone": "no checks",
   "taskChecksNoneReported": "none reported",
+  "taskChecksOtherVersion": "not read for this version",
   "taskChecksOutOfDate": "out of date",
   "taskChecksOutOfDateCount": {
     "plural": "count",

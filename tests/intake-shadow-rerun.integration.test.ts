@@ -1,6 +1,6 @@
 /**
  * The intake shadow's list and agent steps when a run is started again on GitHub, run for real
- * (docs/outside-intake.md, "On GitHub, in shadow"): the workflow's own shell and values against a
+ * (docs/outside-intake.md, "On GitHub"): the workflow's own shell and values against a
  * stand-in Claude Code and GitHub's own record of such a run. The intent is INF-17301: starting only
  * a run's failed jobs again reuses the first attempt's list, so its agents ran batches the day's
  * ledger had not counted; and INF-17323: starting all its jobs again first deletes that ledger.

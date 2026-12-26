@@ -12,7 +12,7 @@ import {
   passHold,
   takeHeavyRunPlace,
   thisRun,
-  unitRepeatsNeeds,
+  vitestRunNeeds,
   wholeCoreFiles,
 } from "./heavy-run-place.ts";
 import { MAC_UNIT_FILES } from "./mac-unit-tests.ts";
@@ -595,11 +595,11 @@ export function localRunNeeds(
   selection: LocalSelection,
   workers?: number,
   mostMib?: number,
-): ReturnType<typeof unitRepeatsNeeds> {
+): ReturnType<typeof vitestRunNeeds> {
   const rounds = [selection.repeat, selection.once].map((files) =>
-    unitRepeatsNeeds(files.length, workers, mostMib, wholeCoreFiles(files)),
+    vitestRunNeeds(files.length, workers, mostMib, wholeCoreFiles(files)),
   );
-  const asks = (round: ReturnType<typeof unitRepeatsNeeds>) => round.measuredMib ?? round.needs.memoryMib;
+  const asks = (round: ReturnType<typeof vitestRunNeeds>) => round.measuredMib ?? round.needs.memoryMib;
   const most = rounds.reduce((held, round) => (asks(round) > asks(held) ? round : held));
   const widest = Math.max(...rounds.map((round) => round.workers));
   return { ...most, workers: widest, needs: { ...most.needs, processors: widest } };

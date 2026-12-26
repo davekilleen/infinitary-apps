@@ -81,6 +81,7 @@
   "InfinitaryTests/PhoneShellTests/testSplitAtTheFoldOffLaysOutAsAnIPad",
   "InfinitaryTests/PhoneShellTests/testTabStripKeepsItsSizeFromLaunch",
   "InfinitaryTests/PhoneSummaryFooterTests/testALongBranchKeepsTheSummaryInsideItsWidth",
+  "InfinitaryTests/PhoneSummaryFooterTests/testAPullRequestsNumberStaysWholeBesideFailedChecks",
   "InfinitaryTests/PhoneSupernovaTests/testASupernovaCutShortLetsTheCrewGoHome",
   "InfinitaryTests/PhoneSupernovaTests/testTheBlastKicksOnlyTheHomeCrewAndEachEndsOnItsSeat",
   "InfinitaryTests/PhoneSupernovaTests/testTheSupernovaReplaysTheDesktopsReadings",

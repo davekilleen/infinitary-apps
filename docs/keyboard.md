@@ -90,6 +90,7 @@ Every reader takes the installed map ("The installed map"), never the catalog's 
 | `cards.choice-2`, Press the second choice | window, run by the shell page | ⌘2 |
 | `cards.choice-3`, Press the third choice | window, run by the shell page | ⌘3 |
 | `cards.choice-4`, Press the fourth choice | window, run by the shell page | ⌘4 |
+| `cards.review-model`, Choose a model for this card's review | window, run by the shell page | ⌥⌘2 (Ctrl+Alt+2 on Linux; critique, review and level find it too); opens the model menu of the shown card's Critique or Review carefully, the ⌘2 button on a ready plan card and a merge card, and is refused on a card with neither (docs/delivery-rigor.md, "Choosing the model that reviews") |
 | `regions.next`, Go to the next part of the window | window, run by the shell page | F6 |
 | `regions.previous`, Go to the previous part of the window | window, run by the shell page | ⇧F6 |
 | `regions.left`, `regions.down`, `regions.up`, `regions.right`, Go to the part of the window on the left, below, above or on the right | window, run by the shell page | none: chosen by name or given a key |
@@ -227,6 +228,7 @@ The app's own Tasks panel is an ordinary panel folder (`docs/ui-plugins.md`, "Th
 | `panel:now/board-find`, Find on task board | the board, with the caret in its Find | none: chosen by name |
 | `panel:now/board-backlog`, Show the backlog | the board, its Backlog list shown with focus on its rows | none: chosen by name |
 | `panel:now/board-done`, Show done tasks | the board, its Done · 7d list shown with focus on its rows | none: chosen by name |
+| `panel:now/board-asks`, Show your asks | the board, its Your asks view shown with focus on its first line | none: chosen by name (messages, requests and asked find it too) |
 | `panel:now/board-dropped`, Show dropped tasks | the board, its Dropped · 7d list shown with focus on its rows | none: chosen by name |
 | `panel:now/board-move`, Move the selected task | the board, the selected tile's ⋯ menu open with focus on its first entry | none: chosen by name |
 | `panel:now/collapse-parts`, Collapse all parts | asks the panel to collapse every task with parts listed under it (`.claude/skills/infinitary-design/components/now/NowPanel.prompt.md`, "Parts"); focus on a hidden part goes to its task's row | none: chosen by name (fold, subtasks, children and hide find it too) |
@@ -268,7 +270,10 @@ The installed map resolves with the key system the app gives the shell (`ShellOp
 A key reads in its system's words: a Mac's glyphs (`⇧⌘L`), or the words Linux writes, joined by `+`, Ctrl, Alt, Shift and Super in that order (`Ctrl+Shift+L`, `Ctrl+,`, `Ctrl+Plus`), with Esc and Space in words and the arrows as ↑ ↓ ← → (`chordLabel(chord, system)`).
 A message field's undo keys follow too (`historyKey`): ⌘Z and ⇧⌘Z on a Mac, Ctrl+Z and Ctrl+Shift+Z or Ctrl+Y on Linux.
 A Mac's app menu holds ⌘Q and ⌘W; Linux has no menu bar, so the window takes Ctrl+Q, which quits, and Ctrl+W, which closes the window, itself (`desktopKeyAction`, run by `followWindowCommands`).
-The dictation key is right Ctrl on Linux by default, read as "right Ctrl" (`dictationKeyLabel`), because right Alt types accented letters on many keyboards there.
+The dictation key is right Ctrl on Linux by default,
+read as "right Ctrl" (the cap from `dictationKeyCap`,
+with each language's own word for right),
+because right Alt types accented letters on many keyboards there.
 
 ## Where a key is heard
 
@@ -347,6 +352,10 @@ The main process's own commands, the size keys, are never refused by the page.
   On Linux Ctrl takes ⌘'s place.
   A fifth button has no key.
   On a merge card, the key for Discard opens the same inline question as a click, with focus on Cancel.
+  Critique and Review carefully carry a chevron of their own beside their words:
+  a Tab stop after the button,
+  where ↓ opens the model menu,
+  Delete or Backspace clears a pick and Esc in the menu returns to the chevron (`cards.review-model` opens it from anywhere in the window).
   Neither button in the question has a choice key, and Enter never confirms: Tab to Discard and press Space to confirm.
   The press is that button's click: an unanswered required question on the default focuses the question and sends nothing, and a pending or disabled button does not run.
   They refuse in Settings, while a recording runs, while the card is still being written, when nothing is shown, when that place has no button, and while the other Mac is out of reach.

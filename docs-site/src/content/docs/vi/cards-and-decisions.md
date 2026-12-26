@@ -229,7 +229,7 @@ Tìm kiếm hoạt động giống vậy trong một thẻ đã qua, trong [toà
 
 ## Liên kết trong thẻ {#links-in-a-card}
 
-Một địa chỉ web trong thẻ sẽ mở trong trình duyệt mặc định của bạn khi bạn nhấp, chạm hoặc nhấn Enter vào nó.
+Một địa chỉ web trong thẻ sẽ mở trong trình duyệt mặc định của bạn khi bạn nhấp, nhấp chuột giữa, chạm hoặc nhấn Enter vào nó.
 Điều đó bao gồm cả địa chỉ mà một thủy thủ viết dưới dạng chữ thường, chẳng hạn một bước bảo mở trang đăng nhập, trên máy tính của bạn và trên iPhone hoặc iPad của bạn.
 Nó nhận các địa chỉ bắt đầu bằng https://, và các địa chỉ http:// trên chính máy tính của bạn.
 Một địa chỉ dài sẽ xuống dòng bên trong thẻ.
@@ -300,6 +300,10 @@ Thẻ quay lại khi phản biện đã có và người lập kế hoạch đã
 Một dòng phản biện ở cuối thẻ, ngay trên các nút, cho biết phản biện đang thế nào: nó đếm các phát hiện theo mức nghiêm trọng, và người lập kế hoạch sửa chính thẻ đó: đổi kế hoạch ở chỗ đồng ý, hỏi bạn ở chỗ chỉ lựa chọn của bạn mới quyết được, và gộp các phát hiện vào thẻ.
 Sau khi kế hoạch thay đổi, nút đổi thành **Phản biện lại**.
 Tự động quyết định và vuốt không bao giờ nhấn nút này.
+
+**Phản biện** và **Rà soát kỹ** mỗi nút có một mũi tên nhỏ bên cạnh chữ để chọn mô hình làm việc rà soát.
+**Tự động**, mặc định, để ứng dụng chọn như trước; mức hoặc mô hình bạn chọn hiện trên nút, chẳng hạn **Phản biện bằng Grok 5 Heavy**, và không bắt đầu gì cho đến khi bạn nhấn nút.
+Chọn lại **Tự động**, hoặc nhấn Delete trên mũi tên, để xóa lựa chọn.
 
 ## Những việc chỉ bạn mới làm được {#things-only-you-can-do}
 

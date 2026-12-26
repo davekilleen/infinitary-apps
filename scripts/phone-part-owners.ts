@@ -68,6 +68,8 @@ const GROUPS: { parts: readonly string[]; files: readonly string[] }[] = [
     "ios/Infinitary/InfinitaryApp/PhoneCardWords.generated.swift",
     "ios/Infinitary/InfinitaryApp/PhoneCards.swift",
     "ios/Infinitary/InfinitaryApp/PhoneCardSignals.swift",
+    // The stage pager's count menu and page chords on Home's first card (PhoneCards.swift).
+    "ios/Infinitary/InfinitaryApp/PhonePagerControls.swift",
     "ios/Infinitary/InfinitaryApp/PhoneStageGreeting.swift",
     "ios/Infinitary/InfinitaryApp/PhoneCardFoot.swift",
     "ios/Infinitary/InfinitaryApp/PhoneCardSections.swift",
@@ -82,6 +84,10 @@ const GROUPS: { parts: readonly string[]; files: readonly string[] }[] = [
     "ios/Infinitary/InfinitaryKit/Sources/InfinitaryKit/PhoneKeptMacs.swift",
     // Home's pages and the one-row bar every tab and sheet asks for (PhoneWorkspace.swift, PhoneStyle.swift).
     "ios/Infinitary/InfinitaryApp/PhonePages.swift",
+    // The rule that steps Home's bar and bottom row aside while a card is read, which every part's Home and Panels follow.
+    "ios/Infinitary/InfinitaryKit/Sources/InfinitaryKit/PhoneChrome.swift",
+    // What the workspace tells that rule (PhoneWorkspace.swift).
+    "ios/Infinitary/InfinitaryApp/PhoneChromeSignals.swift",
     // The Apple Pencil watch and placement under every part's Home and message box (PhoneWorkspace.swift).
     "ios/Infinitary/InfinitaryApp/PhonePencilWatch.swift",
     "ios/Infinitary/InfinitaryKit/Sources/InfinitaryKit/PhonePencil.swift",
@@ -366,7 +372,7 @@ const GROUPS: { parts: readonly string[]; files: readonly string[] }[] = [
     "ios/Infinitary/InfinitaryKit/Sources/InfinitaryKit/PhoneSSHKey.swift",
     "ios/Infinitary/InfinitaryKit/Sources/InfinitaryKit/SSHJoin.swift",
   ] },
-  { parts: family("keyboard"), files: [
+  { parts: [...family("keyboard"), "cards-top-bar"], files: [
     "ios/Infinitary/InfinitaryApp/PhoneHideKeyboard.swift",
   ] },
   { parts: family("google"), files: [
@@ -388,6 +394,8 @@ const GROUPS: { parts: readonly string[]; files: readonly string[] }[] = [
     "ios/Infinitary/InfinitaryApp/PhonePanelStatusMark.swift",
     "ios/Infinitary/InfinitaryApp/PhonePanels.swift",
     "ios/Infinitary/InfinitaryKit/Sources/InfinitaryKit/PhonePanelCards.swift",
+    "ios/Infinitary/InfinitaryKit/Sources/InfinitaryKit/PhonePanelHold.swift",
+    "ios/Infinitary/InfinitaryKit/Sources/InfinitaryKit/PhonePanelStops.swift",
     "ios/Infinitary/InfinitaryKit/Sources/InfinitaryKit/PhonePanels.swift",
     "ios/Infinitary/InfinitaryKit/Sources/InfinitaryKit/PhoneSettingsPlace.swift",
   ] },

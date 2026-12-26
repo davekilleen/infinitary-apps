@@ -50,12 +50,14 @@ import { HomeImages } from "./image/homeImages";
 import { directionYeses } from "./integrations/directionYeses";
 import { startHomeIntegrations } from "./integrations/homeIntegrations";
 import { startHomeSavedOutsideData } from "./integrations/homeSavedOutsideData";
+import { type KeysReady, keysReadyGate } from "./integrations/keysReady";
 import { startHomeKnowledge } from "./knowledge/homeKnowledge";
 import { SETTINGS_READ_GAP_TICKS } from "./models/accountStore";
 import { startHomeObserve } from "./observe/homeObserve";
 import { CardDrafts } from "./orchestrator/cardDrafts";
 import type { CrewSupervisor } from "./orchestrator/crewSupervisor";
 import type { FirstmateAgent } from "./orchestrator/firstmateAgent";
+import { startHomeAsks } from "./orchestrator/homeAsks";
 import { startHomeAutomation } from "./orchestrator/homeAutomation";
 import { startHomeChangeDelivery } from "./orchestrator/homeChangeDelivery";
 import { startHomeCrew } from "./orchestrator/homeCrew";
@@ -66,6 +68,7 @@ import { startHomeSeat } from "./orchestrator/homeSeat";
 import { openHomeTicker } from "./orchestrator/homeTicker";
 import { OfferAnswers } from "./orchestrator/offerAnswers";
 import { printSlowPass } from "./orchestrator/ticker";
+import { waitingMovesOf } from "./orchestrator/waitingMovesHost";
 import type { TypedWake } from "./orchestrator/wakes";
 import { initOverflowDir } from "./overflow";
 import { appPathsFor } from "./paths";
@@ -143,6 +146,20 @@ export async function createServices(
   host: HostCapabilities,
   emit: CoreEventSink,
   options: CoreServiceOptions = {},
+): Promise<CoreServices> {
+  const keysReady = keysReadyGate();
+  // A start that fails answers the connection calls waiting on it, so none waits forever.
+  return buildServices(host, emit, options, keysReady).catch((caught: unknown) => {
+    keysReady.end();
+    throw caught;
+  });
+}
+
+async function buildServices(
+  host: HostCapabilities,
+  emit: CoreEventSink,
+  options: CoreServiceOptions,
+  keysReady: KeysReady,
 ): Promise<CoreServices> {
   const startTimings = new StartTimings(undefined, undefined, options.progress);
   const paths = appPathsFor(host.app.userDataDir);
@@ -668,6 +685,7 @@ export async function createServices(
     axiBinDir,
     forgeSignIns,
     keys: integrationKeys,
+    keysReady,
     gateway: githubGateway,
     tasks,
     panelOutside,
@@ -977,6 +995,7 @@ export async function createServices(
     devices,
     broadcastEvent,
     alwaysOff: () => policy.current().effective.disableSecretsWithoutAsking === true,
+    pageKeys: () => readBrowsers()?.pageKeys,
   });
   secretKeys.attach(secrets);
   // A Google sign-in an earlier version kept in its own file, the keys an
@@ -986,11 +1005,12 @@ export async function createServices(
   void moveDecisionKeys();
   // Each sign-in where projects live keeps its token in Secrets from now on,
   // and one an earlier version kept in its own file moves in at an unpaused
-  // start (`startHomeSignIns` says why a paused one waits); with no native
-  // store there is no Secrets, and each file keeps its own token
-  // (docs/forge.md, "Where a sign-in is kept").
+  // start (`startHomeSignIns` says why a paused one waits). With no native
+  // store each file keeps its own token (docs/forge.md, "Where a sign-in is kept").
   if (host.secrets)
     startHomeSignIns(forgeSignIns, integrationKeys, host.secrets.standbyLock, !!options.paused);
+  // Connection calls and looks made since the panels started waited for this.
+  keysReady.open();
   taskFacts.workPosture = (record) => supervisor.postures.workPosture(record);
   taskFacts.waitFacts = (record) => supervisor.postures.workWaitFacts(record);
   const presentation = startHomeWorkPresentation({
@@ -1021,7 +1041,7 @@ export async function createServices(
   notifier.observe(supervisor.cards.ended.stack());
   // The old name's warning card, once per folder (docs/integrations.md, "The inbox").
   integrationInbox.warnOldNameThrough((card) => supervisor.cards.hostCards.raiseHostCard(card));
-  const { pluginInstaller, removePanel, removeRunbook } = await startHomePlugins({
+  const { pluginInstaller, listings, removePanel, removeRunbook } = await startHomePlugins({
     pluginRecords,
     runbooks,
     projectRunbooks,
@@ -1033,6 +1053,8 @@ export async function createServices(
     personal,
     preferences,
     tasks,
+    ticker,
+    listingsUrl: standIns.listingsUrl,
   });
   startTimings.mark("crew-plugins");
   const { projectContributions, projectSetups, projectChanges, teamQueueLeft } = startHomeProjects({
@@ -1093,13 +1115,12 @@ export async function createServices(
   awakeComputers = computers;
   sweepAtBoot({ supervisor, workspace, now: ticker.now, version: host.app.version });
   // What a closed task left on disk goes on its owners' clocks (docs/task-retention.md).
-  const keptFiles = startHomeTaskFiles(devices, homeName, supervisor, jobs, {
+  const keptFiles = startHomeTaskFiles(homeDevices, homeName, supervisor, jobs, {
     paths,
     tasks,
     placed,
     workspace,
     leftoverPrograms,
-    workDevices,
     ticker,
     settings,
     outsideReads,
@@ -1282,6 +1303,7 @@ export async function createServices(
     workPosture: (record) => supervisor.postures.workPosture(record),
     onHomeMac: (id) => homeDevices.pairing.onThisMac(id),
     broadcast: broadcastEvent,
+    waitingMoves: waitingMovesOf({ tasks, crew: supervisor, automatic: automaticPlacement }),
   });
   // The freeze recorder, in alpha builds only (docs/freeze-recorder.md).
   const freezeRecorder = startHomeFreezeRecorder({
@@ -1299,6 +1321,19 @@ export async function createServices(
     scheduler.start(ticker);
     projectFiles.start(ticker);
   }
+  // Your asks (docs/task-board.md, "Your asks"), with the tag waits' reader.
+  const asks = startHomeAsks({
+    tasks,
+    taskProtocol,
+    supervisor,
+    repos,
+    sourceLocation,
+    starter,
+    devices,
+    work: workDevices,
+    ticker,
+    broadcast: broadcastEvent,
+  });
   const savedOutsideData = startHomeSavedOutsideData({
     paths,
     outsideReads,
@@ -1310,6 +1345,7 @@ export async function createServices(
     firstmate,
     supervisor,
     placed,
+    setAside: homeDevices.setAsideWords(ticker.now),
     scheduleStore,
     inbox,
     ticker,
@@ -1552,6 +1588,8 @@ export async function createServices(
     supervisor,
     tasks,
     taskProtocol,
+    askBoard: asks.board,
+    stopAsks: asks.stop,
     firstmate,
     firstRun: firstLaunch.firstRun,
     localOrchestrator,
@@ -1572,6 +1610,7 @@ export async function createServices(
     personal,
     removePanel,
     removeRunbook,
+    listings,
     panelMounts,
     get browsers() {
       return readBrowsers();

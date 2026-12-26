@@ -95,7 +95,11 @@ Pendant que vous avez le contrôle :
 
 Une fois le contrôle rendu, l’équipier jette un œil neuf sur la page.
 Il ne lit pas ce que vous avez tapé dans les champs de la page : ils apparaissent remplis, avec leurs mots masqués.
-Il ne prend une image de la page qu’avec une raison qu’il donne, qui va dans l’Activité de la tâche, et jamais d’une page qui contient ce que vous avez tapé.
+Il ne prend une image de la page qu’avec une raison qu’il donne, qui va dans l’Activité de la tâche, et jamais d’une page qui contient ce que vous avez tapé ou qui affiche une clé, comme une nouvelle clé d’API ou des codes de récupération.
+
+Si la page affiche une nouvelle clé ou un nouveau code, cochez **Masquer cette page à l’équipier** dans la ligne sous l’adresse avant d’appuyer sur **Rendre le contrôle**.
+L’équipier ne lit alors rien de cette page tant qu’il ne l’a pas rechargée, même s’il ouvre une autre page puis y revient.
+La case est décochée chaque fois que vous prenez le contrôle.
 
 ## Désigner un endroit de la page {#point-at-a-place-on-the-page}
 

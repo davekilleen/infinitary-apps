@@ -71,6 +71,9 @@ data class PhonePanel(
         val since: String, val tries: Int, val answer: String, val asked: Boolean,
     )
 
+    /** Its page can change what the phone shows while nobody sees it: it says whether it shows, or puts a card on Home. */
+    val actsOutOfSight: Boolean get() = ownPresence || cardViews.isNotEmpty()
+
     /** One of the app's own panels, whose files come from `inf:plugins:app-panel-files`. */
     val isApp: Boolean get() = source == PhoneAppPanelList.SOURCE
 
@@ -120,8 +123,14 @@ data class PhonePanel(
      */
     fun grantedChanges(on: Boolean): List<String> = if (on) actions.filter { it in PhonePanelRequest.sharedChanges } else emptyList()
 
-    /** The header's buttons: one that puts up a card in both header states, one that asks the panel only while it shows its body. */
-    fun headerButtons(folded: Boolean): List<PhonePanelHeaderButton> = header.filter { !folded || it.emits != null }
+    /**
+     * The header's buttons: one that puts up a card in both header states, one that asks the panel only while it shows its
+     * body. One of the app's own is named in the app's language, as the desktop words it (`PhonePanelWords.appHeaderLabel`),
+     * or by the computer's English for one this app has no words for; any other panel's as served.
+     */
+    fun headerButtons(folded: Boolean): List<PhonePanelHeaderButton> = header.filter { !folded || it.emits != null }.map { button ->
+        if (isApp) PhonePanelWords.appHeaderLabel(id, button.id)?.let { button.copy(label = it) } ?: button else button
+    }
 
     companion object {
         /** One panel as the computer lists it, or null when a field the phone needs is missing or of another kind. */

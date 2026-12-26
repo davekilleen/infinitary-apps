@@ -1,6 +1,6 @@
 /**
- * Runs one of the intake shadow's three agents with Claude Code (docs/outside-intake.md, "On GitHub,
- * in shadow"): the reader with no tools, and the drafter and the checker with file reads inside the
+ * Runs one of the intake shadow's three agents with Claude Code (docs/outside-intake.md, "On
+ * GitHub"): the reader with no tools, and the drafter and the checker with file reads inside the
  * checkout alone. No role has a shell, a web tool or a write tool. The answer is refused before it
  * is stored when it holds anything token-shaped, so a steered agent cannot carry the plan's
  * sign-in out through its answer.

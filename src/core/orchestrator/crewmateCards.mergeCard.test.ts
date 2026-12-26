@@ -42,6 +42,7 @@ import { nativeServing } from "../decisions/decisionModel";
 import type { EventScreenModels } from "../decisions/eventScreen";
 import { BATCH_CHECK, presentationContentHash, presentationMarkdown } from "../forge";
 import { DecisionStore } from "../storage/decisionStore";
+import type { TaskRecord } from "../storage/taskRecords";
 import { seedTask } from "../tasks/seedTask";
 import { CrewFacts } from "./crewFacts";
 import { coveredNextStep, mergeHold } from "./mergeAuthorization";
@@ -740,6 +741,24 @@ describe("a merge card behind its change (INF-4031)", () => {
     const shown = at.cards().find((entry) => entry.id === at.cardId);
     expect(merges(shown)).toHaveLength(1);
     expect(shown?.body).not.toContain(MERGE_HELD_MARK);
+  });
+
+  // INF-17075 (captain: a held merge card's task "should not be treated as
+  // "waiting on you" because when i open the card it shows "merge will come
+  // back later" and there's nothing i can do"): only the newer card the crew
+  // brings asks them, so until then the work is not paused on them.
+  it("reads the work as paused on no decision while its Merge is held, and on the captain's once it is back", async () => {
+    const at = await pushedPast();
+    at.crewmate.finishPrompt();
+    await tick();
+    const posture = () => at.supervisor.postures.workPosture(at.tasks.get(at.taskId) as TaskRecord);
+    expect(merges(at.cards().find((entry) => entry.id === at.cardId))).toEqual([]);
+    expect(posture()).toEqual({ state: "idle", reason: "inactive" });
+    at.publish(2, PUSHED);
+    await tick();
+    await tick();
+    expect(merges(at.cards().find((entry) => entry.id === at.cardId))).toHaveLength(1);
+    expect(posture()).toEqual({ state: "idle", reason: "captain" });
   });
 
   it("wakes the crewmate when the story's publication at the new version is uncertain", async () => {

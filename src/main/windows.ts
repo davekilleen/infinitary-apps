@@ -1,6 +1,7 @@
 import { BrowserWindow, type WebContents } from "electron";
 import { isTaskBrowserWindow } from "./host/taskBrowser";
 import { isMediaProbeWindow } from "./mediaProbe";
+import { letFrontGo } from "./windowsFront";
 
 const chipWindows = new WeakSet<BrowserWindow>();
 
@@ -115,15 +116,30 @@ export function mainWindowOpen(): boolean {
 /**
  * The window a system confirmation belongs to on Windows (Windows Hello or
  * the password, ./host/windowsFreshAuthentication.ts): the app's focused
- * window, else its first visible one, by its native handle. Absent in a run
- * with no window, where the dialog stands on its own.
+ * window, else its first one on screen, by its native handle: never a
+ * minimized one, since Windows hides a dialog with the window it belongs to.
+ * Absent in a run with no window, which asks the window opened beside it
+ * (`OwnWindow.confirmation`, src/core/ownWindow.ts).
  */
 export function confirmationWindow(): Buffer | undefined {
   const focused = BrowserWindow.getFocusedWindow();
   const own = frontWindows();
   const win =
-    focused && own.includes(focused) ? focused : own.find((candidate) => candidate.isVisible());
+    focused && own.includes(focused)
+      ? focused
+      : own.find((candidate) => candidate.isVisible() && !candidate.isMinimized());
   return win?.getNativeWindowHandle();
+}
+
+/**
+ * That window for the prompt of the first mate a command started beside this
+ * one, with the front let go for it, or null where none is on screen.
+ */
+export function lentConfirmationWindow(): number | null {
+  const handle = confirmationWindow();
+  if (!handle) return null;
+  letFrontGo();
+  return Number(handle.length >= 8 ? handle.readBigUInt64LE(0) : handle.readUInt32LE(0));
 }
 
 const overlayWindows = new WeakSet<BrowserWindow>();

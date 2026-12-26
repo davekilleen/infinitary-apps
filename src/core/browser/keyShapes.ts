@@ -164,11 +164,91 @@ export function labelledNodes(
 /** How a page's words read, each judged by what the whole page says: the rule for one node's text. */
 export type PageKeyRule = (node: BrowserNode, text: string) => string;
 
-export function pageKeyRule(nodes: readonly BrowserNode[]): PageKeyRule {
+/**
+ * `around` is what else the page says, which names and lists its recovery
+ * codes too; a label there reaches none of these nodes, since what it stands
+ * beside is not known.
+ */
+export function pageKeyRule(
+  nodes: readonly BrowserNode[],
+  around: readonly BrowserNode[] = [],
+): PageKeyRule {
   const labelled = labelledNodes(nodes);
   const byCodes = labelledNodes(nodes, namesCodes);
-  const texts = nodes.flatMap((node) => [node.name, String(node.value ?? "")]);
+  const texts = [...nodes, ...around].flatMap((node) => [node.name, String(node.value ?? "")]);
   const listed = new PageCodes(texts);
   return (node, text) =>
     hidePageKeys(text, labelled.has(node.id), { listed, near: byCodes.has(node.id) });
+}
+
+/**
+ * Why a line's hidden words are not one whole key that can be moved
+ * (`soleKeyIn`): it hides none, more than one, only part of a longer run or
+ * of an address, one the page itself masks, or one with a break inside.
+ */
+export type KeyRefusal = "none" | "several" | "joined" | "address" | "masked" | "broken";
+
+/** A line's one hidden key, and the line as a person reads it with that key hidden. */
+export type SoleKey = { value: string; line: string };
+
+/** `API_KEY=` at the start of a run hidden whole: the run is a setting, and the key is what follows. */
+const SETTING = /^([A-Za-z_][A-Za-z0-9_.-]*)=(?=[^=])/;
+
+/** The unbroken characters just before a key that say it starts there: a setting's `NAME=`, or a label's colon. */
+const NAMED_BEFORE = /^["'“‘([{<]*([A-Za-z_][A-Za-z0-9_.-]*)["']?[=:]["']?$/;
+const OPENS = /[\s"'“‘([{<>`]$/;
+const CLOSES = /^(?:[\s"'”’)\]}<>`]|[,;.](?:[\s"'”’)\]}]|$))/;
+
+/** How a page writes the part of a key it keeps back. */
+const MASK = /\.\.|[…•*·●∙]|[xX]{6,}/;
+
+const wordsOf = (name: string) =>
+  name.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/[_.-]+/g, " ");
+
+function startsKey(before: string): boolean {
+  if (before === "" || OPENS.test(before)) return true;
+  const chunk = /\S+$/.exec(before)?.[0] ?? "";
+  const named = NAMED_BEFORE.exec(chunk)?.[1];
+  // A colon after anything but a key's own name may join two halves of one key, as `1234:AbC` does.
+  return named !== undefined && (/=["']?$/.test(chunk) || namesKey(wordsOf(named)));
+}
+
+/**
+ * The one whole key a line hides, read off `read`, the line as the page's
+ * own rule answers it (`PageKeyRule`), so what moves is exactly what reads
+ * `[key hidden]` and there is no second rule for what a key is. `before` and
+ * `after` are what the page shows touching the line, with no space between:
+ * a key split across two pieces of text is refused, never kept in part.
+ */
+export function soleKeyIn(
+  text: string,
+  read: string,
+  touching: { before?: string; after?: string } = {},
+): SoleKey | KeyRefusal {
+  // The page wrote those words itself: which of them hides a key cannot be told.
+  if (text.includes(KEY_HIDDEN)) return "none";
+  const [before = "", after, more] = read.split(KEY_HIDDEN);
+  if (after === undefined) return "none";
+  if (more !== undefined) return "several";
+  let value = text.slice(before.length, text.length - after.length);
+  let lead = `${touching.before ?? ""}${before}`;
+  const rest = `${after}${touching.after ?? ""}`;
+  const setting = SETTING.exec(value);
+  const inner = setting ? value.slice(setting[0].length) : value;
+  const whole = `${/\S*$/.exec(lead)?.[0] ?? ""}${value}${/^\S*/.exec(rest)?.[0] ?? ""}`;
+  if (whole.includes("://")) return "address";
+  if (MASK.test(whole)) return "masked";
+  if (/\s/.test(value)) return "broken";
+  let kept = before;
+  if (setting) {
+    // Only a name in capitals, or one that names a key, says a run's `=` is a setting's.
+    const name = setting[1] ?? "";
+    if (!/^[A-Z][A-Z0-9_]*$/.test(name) && !namesKey(wordsOf(name))) return "joined";
+    if (!startsKey(lead)) return "joined";
+    value = inner;
+    lead += setting[0];
+    kept += setting[0];
+  } else if (/=[^=]/.test(value)) return "joined";
+  if (!startsKey(lead) || !(rest === "" || CLOSES.test(rest))) return "joined";
+  return { value, line: `${kept}${KEY_HIDDEN}${after}` };
 }

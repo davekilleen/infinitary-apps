@@ -134,6 +134,7 @@
   "panelRailFolded": "Paneles plegados por falta de espacio",
   "panelRailMore": "{count} más",
   "panelReadsSettings": "tu apariencia, tu música y algunos ajustes más",
+  "panelReadsTaskAsks": "tus mensajes que iniciaron trabajo y cómo va ese trabajo",
   "panelRemoveBuilding": "{task} está construyendo {title}. Quítalo cuando termine el turno de esa tarea.",
   "panelRemoveBuildingCrew": "Un tripulante está construyendo {title}. Quítalo cuando termine ese turno.",
   "panelRemoveCancel": "Cancelar",

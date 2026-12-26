@@ -1376,10 +1376,11 @@ export const CONTRACT_DEPENDENCIES: ReadonlyArray<ContractDependency> = [
     owns: (path) => path === "src/core/orchestrator/firstmateTools.ts",
     readers: ["src/core/orchestrator/firstmateAgent.actions.test.ts"],
   },
-  // The first mate's line without a body is checked on the real host, through
-  // tests/helpers/firstmateHarness.ts (a hub over TWO_HOP_IMPORTER_CAP).
+  // The first mate's line without a body, and its write on someone else's card, are checked on the
+  // real host, through tests/helpers/firstmateHarness.ts (a hub over TWO_HOP_IMPORTER_CAP).
   {
     owns: (path) =>
+      path === "src/core/orchestrator/cardThreads.ts" ||
       path === "src/core/orchestrator/firstmateLine.ts" ||
       path === "src/core/orchestrator/firstmateTools.ts" ||
       path === "src/core/orchestrator/cardMutationText.ts",

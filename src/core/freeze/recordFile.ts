@@ -1,13 +1,13 @@
 /**
  * How the freeze recorder writes its records (docs/freeze-recorder.md, "The
- * record" and "The minute pass's steps"), as source its thread runs
- * (./recordWriter.ts), which has `fs` in scope. It loads nothing, as the
- * watchdog does.
+ * record", "The minute pass's steps" and "The per-version tally"), as source
+ * the threads that write them run (./recordWriter.ts, ./freezeTally.ts), which
+ * have `fs` in scope. It loads nothing, as the watchdog does.
  *
  * A day of minute passes measured 38 MB on one alpha user's computer, and
  * asking for one text that size while memory was short ended the whole app
  * (INF-17458). So nothing here joins a record: a pass is appended, a trim
- * copies pieces, and a stall's rewrite hands over each line's own bytes.
+ * copies pieces, and a rewrite hands over each line's own bytes.
  */
 // i18n-exempt: code the recorder's thread runs
 export const RECORD_FILE_SOURCE = String.raw`

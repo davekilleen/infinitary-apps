@@ -576,6 +576,11 @@ export class TaskProtocol {
     );
   }
 
+  /** The views of these rows, in their order, as the board would draw them (Your asks' kept work). */
+  viewsOf(ids: readonly string[]): TaskView[] {
+    return this.foundViews(ids);
+  }
+
   /**
    * The tasks with exactly these keys, live or closed at any age, in one
    * read of the key index: the window's lookup of the keys it draws, never

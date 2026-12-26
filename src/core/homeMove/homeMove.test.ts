@@ -43,8 +43,10 @@ import { readHomeNumber } from "../devices/homeNumber";
 import { DevicePairing } from "../devices/pairing";
 import type { CoreEventSink } from "../events";
 import { openDatabase } from "../storage/db";
+import { keptJobsAt, keptJobsFile, readKeptJobs } from "../tasks/keptJobs";
 import { seedTask } from "../tasks/seedTask";
 import { TaskService } from "../tasks/taskService";
+import { stopsFile, taskStopsCommand } from "../tasks/taskStops";
 import { clearManagedOriginPush, git, setManagedOriginPush } from "../workspace/git";
 import { HOME_ARRIVING_DIR } from "./arriving";
 import { leaveBehind } from "./leaveBehind";
@@ -622,6 +624,87 @@ describe("moving the first mate to a computer that runs work", () => {
     expect(readFileSync(join(to.homeData, "firstmate.db"), "utf8")).toBe("the mini's own record");
     expect(existsSync(join(to.homeData, "fleet", "website"))).toBe(false);
     expect(filesUnder(join(to.homeData, "work", HOME_ARRIVING_DIR))).toEqual([]);
+  });
+
+  // Outside request #2057: after a first mate moves to another computer, Kept running still
+  // lists every recorded kept job under the computer it runs on, each running job's kept folder
+  // stays at its path, and each task's stops run on the computer that holds them.
+  describe("with kept jobs and a task's stops on the old home", () => {
+    function keeping() {
+      const old = oldHome();
+      const crewmates = join(old.userData, "crewmates");
+      const folder = join(old.userData, "kept", "task-0-s1");
+      mkdirSync(folder, { recursive: true });
+      writeFileSync(join(folder, "backup.log"), "backed up 112 files\n");
+      const jobs = keptJobsAt(crewmates, () => 1_000);
+      const backup = {
+        id: "s1",
+        label: "the nightly backup",
+        check: "launchctl print gui/501/com.example.backup",
+        remove: "launchctl bootout gui/501/com.example.backup",
+        account: "someone",
+      };
+      jobs.record([{ ...backup, folder }], { computer: null, task: "task-0", key: "INF-1" });
+      jobs.record([{ ...backup, folder: "/Users/someone/work/kept/task-9-s1" }], {
+        computer: "studio",
+        task: "task-9",
+        key: "INF-9",
+      });
+      taskStopsCommand(join(crewmates, "task-1"), () => 1_000).add({
+        label: "the dev server",
+        command: "kill 4242",
+      });
+      return { old, jobs, folder, before: jobs.list() };
+    }
+
+    it("names the old home's own jobs under the entry it made for itself, and leaves its kept folders and stops there", async () => {
+      const { old, jobs, folder, before } = keeping();
+      const to = destination();
+      const { outgoing, progress } = move(old, to, { keptJobs: jobs });
+      expect((await outgoing.start("mini")).ok).toBe(true);
+      expect(await finished(progress)).toMatchObject({ stage: "moved" });
+      expect(readKeptJobs(keptJobsFile(join(to.homeData, "crewmates")))).toEqual([
+        { ...before[0], computer: "old-home" },
+        before[1],
+      ]);
+      expect(readFileSync(join(folder, "backup.log"), "utf8")).toBe("backed up 112 files\n");
+      expect(existsSync(join(to.homeData, "kept", "task-0-s1"))).toBe(false);
+      expect(existsSync(stopsFile(join(old.userData, "crewmates", "task-1")))).toBe(true);
+      expect(existsSync(stopsFile(join(to.homeData, "crewmates", "task-1")))).toBe(false);
+    });
+
+    it("names them its own again once the destination undid an arrive that failed after the stop", async () => {
+      const { old, jobs, before } = keeping();
+      const to = destination(async () => {
+        throw new Error("The disk there is full.");
+      });
+      const { outgoing, progress } = move(old, to, { keptJobs: jobs });
+      await outgoing.start("mini");
+      expect(await finished(progress)).toMatchObject({ stage: "failed" });
+      expect(jobs.list()).toEqual(before);
+      expect(readKeptJobs(keptJobsFile(join(old.userData, "crewmates")))).toEqual(before);
+    });
+
+    it("still takes its entry back and starts the first mate here again when the list of kept jobs cannot be written", async () => {
+      const { old, jobs } = keeping();
+      const to = destination(async () => {
+        throw new Error("The disk there is full.");
+      });
+      const removed: string[] = [];
+      const { outgoing, progress, handOvers } = move(old, to, {
+        keptJobs: {
+          leave: (deviceId) => jobs.leave(deviceId),
+          stay: () => {
+            throw new Error("EACCES: permission denied, open 'kept/jobs.json.next'");
+          },
+        },
+        removeMovedHome: (deviceId) => removed.push(deviceId),
+      });
+      await outgoing.start("mini");
+      expect(await finished(progress)).toMatchObject({ stage: "failed" });
+      expect(removed).toEqual(["old-home"]);
+      expect(handOvers).toEqual([null]);
+    });
   });
 
   it("undoes an arrive a restart cut short, where the first mate does not start, when the old home asks again, and then lets it go", async () => {

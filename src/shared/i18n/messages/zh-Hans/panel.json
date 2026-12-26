@@ -130,6 +130,7 @@
   "panelRailFolded": "面板已折叠以腾出空间",
   "panelRailMore": "还有 {count} 个",
   "panelReadsSettings": "你的外观、音乐和其他几项设置",
+  "panelReadsTaskAsks": "开始了工作的你的消息，以及这些工作进展到哪里",
   "panelRemoveBuilding": "{task} 正在构建 {title}。等这项任务的这一轮结束后再移除。",
   "panelRemoveBuildingCrew": "一位船员正在构建 {title}。等这一轮结束后再移除。",
   "panelRemoveCancel": "取消",

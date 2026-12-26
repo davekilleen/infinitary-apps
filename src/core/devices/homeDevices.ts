@@ -43,8 +43,10 @@ import type { StepRunner } from "../freeze/passSteps";
 import { appLauncher } from "../helper/launcher";
 import { bootedAt } from "../helper/lock";
 import { joinFailedBeside } from "../homeMove/joinHere";
+import { homeSetAsideWords } from "../homeMove/outsideWordsSetAsideHome";
 import type { HostCapabilities } from "../host";
 import { hostEnv } from "../hostEnv";
+import type { SetAsideOutside } from "../integrations";
 import type { CrewSupervisor } from "../orchestrator/crewSupervisor";
 import { SettingPressCards } from "../orchestrator/settingPressCards";
 import { TICK_PERIOD_MS, type Ticker } from "../orchestrator/ticker";
@@ -196,6 +198,12 @@ export type HomeDevices = {
   privacyWatch: AppDataWatch | null;
   /** Each computer that runs work signing in to its own subscriptions. */
   signIns: DeviceSignIns;
+  /**
+   * The words from outside in the task folders moves and joins set aside,
+   * here and on these computers. The call also removes the sign-ins left in
+   * the folders set aside here.
+   */
+  setAsideWords: (now: () => number) => SetAsideOutside;
   /** A computer connected on an older Firstmate takes no new work: answered by Your devices. */
   takesNoWorkUntilUpdated: (deviceId: string) => boolean;
   /** The home follows that computer's update now (`Computers.updatingOf`): it reads updating. */
@@ -966,6 +974,7 @@ export async function startHomeDevices(options: {
     stopPhoneDoor,
     privacyWatch,
     signIns: deviceSignIns,
+    setAsideWords: (now) => homeSetAsideWords(paths.userData, workDevices, devices, now),
     takesNoWorkUntilUpdated: (deviceId) => computers?.takesNoWorkUntilUpdated(deviceId) === true,
     updatingOf: (deviceId) => computers?.updatingOf(deviceId) === true,
     restartingOf: (deviceId) => computers?.restartingOf(deviceId) === true,

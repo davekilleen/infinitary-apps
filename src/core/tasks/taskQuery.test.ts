@@ -640,6 +640,44 @@ describe("a crew filing's wait in the tasks reader (#690)", () => {
   });
 });
 
+// INF-17075: a step whose card still waits on other work read to the first
+// mate as waiting on the captain, so it could tell them so.
+describe("a step's wait in the tasks reader", () => {
+  it("names what brings a held step's card up, and waiting on you once its card is up", () => {
+    const { tasks, query } = setup();
+    tasks.create({ id: "build", title: "Build the scheduler", prompt: "p", repoId: null });
+    tasks.create({ id: "release", title: "Release the scheduler", prompt: "p", repoId: null });
+    tasks.delivery.declareRequiredActions(
+      "release",
+      {
+        cardId: "card-release",
+        offerId: "offer-release",
+        actions: [
+          {
+            id: "scheduler",
+            target: "your two computers",
+            title: "Set System resource scheduler on your two computers",
+            consequence: "The scheduler stays off.",
+            instructions: ["Open Settings, Computers and turn the scheduler on."],
+            criterion: "Both computers run the scheduler.",
+            prerequisites: ["build"],
+            completion: { kind: "manual", label: "Done" },
+          },
+        ],
+      },
+      true,
+    );
+    const step = tasks.listOpen().find((row) => row.delivery?.captainAction);
+    if (!step) throw new Error("The step filed no row");
+    const waiting = () => query({ text: "Set System resource scheduler" }).rows[0]?.waiting;
+    expect(waiting()).toBe(`Its card comes up once this work is done: ${tasks.get("build")?.key}`);
+    seedDelivery(tasks, "build", { mergedSha: "a".repeat(40) });
+    tasks.close("build", { status: "done", reason: "merged", actor: "host" });
+    expect(tasks.delivery.presentCaptainAction(step.id)?.state).toBe("ready");
+    expect(waiting()).toBe("waiting on you");
+  });
+});
+
 describe("the tasks query's time field", () => {
   // The plan for outside request #457, part time-on-record: the crew's tasks
   // key read carries where a task's time went as a time field, read as the

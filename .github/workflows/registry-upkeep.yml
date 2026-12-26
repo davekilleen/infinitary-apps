@@ -88,7 +88,8 @@ jobs:
       - name: Start each waiting listing and report
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: node scripts/registry/upkeep.mjs sweep
+          START: ${{ github.event_name == 'workflow_run' && 'agreed' || 'sweep' }}
+        run: node scripts/registry/upkeep.mjs "$START"
 
   gone:
     if: ${{ github.event.schedule == '17 10 * * *' || github.event_name == 'workflow_dispatch' }}

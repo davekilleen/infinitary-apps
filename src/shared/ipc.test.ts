@@ -461,6 +461,7 @@ describe("ipc contract", () => {
       "inf:voice:recognizer",
       "inf:voice:transcribe",
       "inf:voice:warm-up",
+      "inf:voice:window-failure",
       // The window's own menu for a right click on a task's page (docs/task-browser.md, "Copy").
       "inf:window:browser-menu",
       // The window's own buttons where the app draws them (design skill
@@ -628,6 +629,7 @@ describe("ipc contract", () => {
       "inf:cards:picture",
       "inf:cards:places",
       "inf:cards:reply",
+      "inf:cards:review-models",
       "inf:cards:seen",
       "inf:cards:seen-update",
       "inf:cards:show",
@@ -855,6 +857,7 @@ describe("ipc contract", () => {
       "inf:settings:image-generation:get",
       "inf:settings:image-generation:set",
       "inf:settings:layout:get",
+      "inf:settings:listings:get",
       "inf:settings:live-voice",
       "inf:settings:live-voice:set",
       "inf:settings:local-orchestrator:get",
@@ -919,6 +922,8 @@ describe("ipc contract", () => {
       "inf:task:switch-model",
       "inf:task:switch-options",
       "inf:task:tags",
+      // Your asks (docs/task-board.md): another computer's board draws the view as the home's does.
+      "inf:tasks:asks",
       "inf:tasks:board",
       "inf:tasks:crewmate",
       "inf:tasks:crewmate:live",

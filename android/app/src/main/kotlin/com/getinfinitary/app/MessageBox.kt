@@ -43,7 +43,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -67,6 +69,8 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isCtrlPressed
@@ -149,6 +153,12 @@ fun MessageBox(
      */
     onTop: Boolean = false,
     call: () -> Unit = {},
+    /**
+     * The captain's full-screen cards: Home's bottom row, where the box stands beside the pager's pill. Not focused, it is
+     * the row's narrow field, with the short placeholder, no Photos and no last turn; focused, it takes the whole row and
+     * they come back. Null elsewhere.
+     */
+    beside: HomeChrome? = null,
 ) {
     val palette = LocalPalette.current
     val context = LocalContext.current
@@ -171,6 +181,18 @@ fun MessageBox(
     val loading = adding > 0
     var sending by remember { mutableStateOf<String?>(null) }
     var focused by remember { mutableStateOf(false) }
+    // Once the field has opened the box beside a card, focus anywhere in its column, as on the last turn a keyboard moved
+    // to, keeps it open; the field alone would hide the last turn the moment focus reached it. Focus that lands in the
+    // column without passing through the field, as a hardware keyboard's first focus can, leaves the box at rest.
+    var within by remember { mutableStateOf(false) }
+    var opened by remember { mutableStateOf(false) }
+    val held = focused || (within && opened)
+    SideEffect { if (opened != held) opened = held }
+    val besideRest = beside != null && !held
+    if (beside != null) {
+        SideEffect { beside.composerFocused = held }
+        DisposableEffect(beside) { onDispose { beside.composerFocused = false } }
+    }
     // Report on the first mate's reply opens its sheet over the box (docs/sharing.md, "A report of a model's words").
     var reportingReply by rememberSaveable { mutableStateOf(false) }
     val hides = focused && WindowInsets.isImeVisible
@@ -320,10 +342,16 @@ fun MessageBox(
         }
     }
 
+    // Beside the pill the capsule starts 8 dp after it; the lines above and under the capsule keep the whole row.
+    val pill = if (besideRest) beside?.pillWidth ?: 0f else 0f
+    val besideStart = if (pill > 0f) pill.dp + PhoneTheme.space2 else 0.dp
+    val dpPx = LocalDensity.current.density
     Column(
-        Modifier.fillMaxWidth().widthIn(max = 720.dp).padding(horizontal = PhoneTheme.space4).padding(bottom = PhoneTheme.space2),
+        Modifier.fillMaxWidth().widthIn(max = 720.dp).onFocusChanged { within = it.hasFocus }
+            .padding(horizontal = PhoneTheme.space4).padding(bottom = PhoneTheme.space2),
         verticalArrangement = Arrangement.spacedBy(PhoneTheme.space2),
     ) {
+        // Beside a card's pager the last turn waits for focus, but a live call's words stay, as the call holds the row.
         if (!onItsSide) {
             val caption = onCall.caption
             if (caption != null) {
@@ -335,7 +363,7 @@ fun MessageBox(
                     )
                 }
                 PhoneCallCaptionLines(caption, working = onCall.working || busy)
-            } else LastRounds(
+            } else if (!besideRest) LastRounds(
                 rounds, sending, busy, cardUp || onTop, openConversation, revertible, revert = { ask -> session.launch { takeBack(ask) } }, edit = ::edit,
                 report = { reportingReply = true },
             )
@@ -356,7 +384,12 @@ fun MessageBox(
             }
         }
         Column(
-            Modifier.fillMaxWidth().floating(haze, RoundedCornerShape(24.dp), palette, frosted, over)
+            Modifier.padding(start = besideStart)
+                .then(if (besideRest && beside != null) Modifier.onGloballyPositioned { capsule ->
+                    beside.boxTop = capsule.positionInParent().y / dpPx
+                    beside.boxHeight = capsule.size.height / dpPx
+                } else Modifier)
+                .fillMaxWidth().floating(haze, RoundedCornerShape(24.dp), palette, frosted, over)
                 .then(if (onCall.on) Modifier.border(1.dp, palette.accent.copy(alpha = 0.5f), RoundedCornerShape(24.dp)) else Modifier).padding(PhoneTheme.space2)
                 .testTag(if (aside) "message-box-aside" else "message-box"),
         ) {
@@ -369,7 +402,11 @@ fun MessageBox(
             val firstLine = with(LocalDensity.current) { PhoneFonts.body.lineHeight.roundToPx() }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 val middle = if (onTop) Modifier.alignBy { it.measuredHeight / 2 } else Modifier
-                if (canChange) {
+                // At rest beside the pill with nothing to send, Send and the field's own end gap would only take the short
+                // hint's room, which beside a pill reading "1 new" on a 412 dp phone then held only "Ask fir…"; the capsule's
+                // 8 dp still keeps the words off its edge.
+                val restsEmpty = besideRest && text.isBlank() && photos.isEmpty() && !loading
+                if (canChange && !besideRest) {
                     IconButton(
                         onClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
                         enabled = !loading && PhonePictureBudget.hasRoom(photos.map { it.data.size }, sets),
@@ -378,15 +415,23 @@ fun MessageBox(
                     ) { Icon(PhoneIcons.image, contentDescription = null, tint = palette.secondary, modifier = Modifier.size(20.dp)) }
                 }
                 Box(
-                    Modifier.weight(1f).then(if (onTop) Modifier.alignBy { firstLine / 2 } else Modifier).padding(horizontal = PhoneTheme.space2),
+                    Modifier.weight(1f).then(if (onTop) Modifier.alignBy { firstLine / 2 } else Modifier)
+                        .padding(start = PhoneTheme.space2, end = if (restsEmpty) 0.dp else PhoneTheme.space2),
                     contentAlignment = if (onTop) Alignment.TopStart else Alignment.CenterStart,
                 ) {
-                    if (text.isEmpty()) Text(if (onCall.on) PhoneMessages.`phoneCallPlaceholder`() else PhoneMessages.`phoneComposerPlaceholder`(), style = PhoneFonts.body, color = palette.muted, maxLines = 1,
+                    if (text.isEmpty()) Text(
+                        when {
+                            onCall.on -> PhoneMessages.`phoneCallPlaceholder`()
+                            besideRest -> PhoneMessages.`phoneComposerAskPlaceholder`()
+                            else -> PhoneMessages.`phoneComposerPlaceholder`()
+                        },
+                        style = PhoneFonts.body, color = palette.muted, maxLines = 1,
                         overflow = TextOverflow.Ellipsis)
                     BasicTextField(
                         state = field,
                         textStyle = PhoneFonts.body.copy(color = palette.text).ownDirectionFromLeading(), cursorBrush = SolidColor(palette.accent),
-                        lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = if (onTop) 4 else 1, maxHeightInLines = if (short) 2 else 6),
+                        lineLimits = if (besideRest) TextFieldLineLimits.SingleLine
+                            else TextFieldLineLimits.MultiLine(minHeightInLines = if (onTop) 4 else 1, maxHeightInLines = if (short) 2 else 6),
                         decorator = LinesCentered,
                         // A computer that lets the phone only read takes words alone, so there a copied picture offers no Paste.
                         modifier = (if (canChange) Modifier.contentReceiver { takePictures(it, ::addPhotos) } else Modifier)
@@ -402,7 +447,7 @@ fun MessageBox(
                 // Send's circle is drawn 48 dp wide, Material's minimum touch size, 4 dp past each side of its 40 dp box, so 12 dp
                 // of room beside this circle leaves 8 dp between the two circles.
                 if (hides) Box(middle) { HideKeyboardButton(circle = 40.dp, width = 40.dp + PhoneTheme.space3 * 2, height = 40.dp) }
-                if (callInSendsPlace) Box(middle) { PhoneCallButton(call) } else IconButton(
+                if (callInSendsPlace) Box(middle) { PhoneCallButton(call) } else if (!restsEmpty) IconButton(
                     onClick = ::send, enabled = canSend,
                     modifier = middle.size(40.dp).background(if (canSend) palette.accent else palette.raised, CircleShape)
                         .testTag("send-button").semantics { contentDescription = PhoneMessages.`phoneCommonSend`() },

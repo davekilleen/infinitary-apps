@@ -130,6 +130,7 @@
   "panelRailFolded": "공간이 부족해 접은 패널",
   "panelRailMore": "{count}개 더",
   "panelReadsSettings": "모양, 음악 및 몇 가지 다른 설정",
+  "panelReadsTaskAsks": "작업을 시작한 내 메시지와 그 작업의 진행 상황",
   "panelRemoveBuilding": "{task}에서 {title}을(를) 만드는 중입니다. 그 작업의 차례가 끝난 뒤 제거하세요.",
   "panelRemoveBuildingCrew": "선원이 {title}을(를) 만드는 중입니다. 그 차례가 끝난 뒤 제거하세요.",
   "panelRemoveCancel": "취소",

@@ -11,6 +11,7 @@ import type {
   SessionImage,
   SessionRenewal,
   SessionResume,
+  SteerInQuestion,
   ThinkingLevel,
 } from "./session";
 
@@ -85,9 +86,11 @@ export function outputCapErrorMessage(maxOutputTokens: number): string {
 
 type WatchedBounds = NonNullable<SessionBounds["watched"]>;
 
-/** What one watched session's two clocks read. */
+/** What one watched session's two clocks read, over a prompt's turn and one the client starts by itself. */
 class Watch {
   private promptOpen = false;
+  /** The open turn is one the client started by itself, which can begin before the last prompt settled. */
+  private continuing = false;
   private promptStartedAt = 0;
   private requestStartedAt = 0;
   private toolsInFlight = 0;
@@ -110,10 +113,20 @@ class Watch {
   }
 
   promptEnded(): void {
-    this.promptOpen = false;
+    if (!this.continuing) this.promptOpen = false;
   }
 
   observe(event: SessionEvent): void {
+    if (event.type === "continuation_started") {
+      this.continuing = true;
+      this.promptStarted();
+      return;
+    }
+    if (event.type === "continuation_ended") {
+      this.continuing = false;
+      this.promptOpen = false;
+      return;
+    }
     if (!this.promptOpen) return;
     switch (event.type) {
       case "request_started":
@@ -254,6 +267,10 @@ class WatchedSession implements ModelSession {
 
   takeUndeliveredSteers(): string[] {
     return this.inner.takeUndeliveredSteers();
+  }
+
+  steersInQuestion(): SteerInQuestion[] {
+    return this.inner.steersInQuestion?.() ?? [];
   }
 
   setThinkingLevel(level: ThinkingLevel): void {

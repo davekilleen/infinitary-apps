@@ -1,7 +1,7 @@
 import { cpSync } from "node:fs";
 import { userInfo } from "node:os";
 import { expect, type Page, test } from "@playwright/test";
-import { JOIN_RUNS_WORK } from "../../src/renderer/src/devices/viewWords";
+import { joinRunsWorkWords } from "../../src/renderer/src/devices/viewWords";
 import { runLabelOf } from "../../src/shared/codeNames";
 import { COMPUTER } from "../../src/shared/deviceNames";
 import { computerOf, joinAtRefusalWords } from "../../src/shared/joinByAddress";
@@ -66,7 +66,7 @@ async function joinByItsAddress(page: Page, sshd: SshServer): Promise<void> {
 
   const confirm = page.locator('[data-join-another-mac="confirm"]');
   await expect(confirm).toContainText(computerOf(addressParts(typed).address));
-  await expect(confirm).toContainText(JOIN_RUNS_WORK);
+  await expect(confirm).toContainText(joinRunsWorkWords());
   await pressKey(confirm.getByRole("button", { name: "Control it from here" }), "Enter");
   await expect(topLine(page)).toHaveAttribute("data-remote-control", "in-reach");
 }

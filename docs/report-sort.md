@@ -406,7 +406,16 @@ The order is the rule's own:
    A checks wait is read again on the kept merge's own timer, so the change merges once its checks pass; checks still running when the check watch stops at its bound wake the first mate once for that version instead of the builder (`longChecksWake`).
    The ladder tells a crewmate whose conversation is still open of a line's wait once, in the nudge's place (`merge-line`, `tellMergeLine`); a resting one hears nothing, and no stalled line goes on its crew entry.
    An approval waiting on anything else, a failed check included, is not this witness: its crewmate is nudged and the ladder climbs as for any idle crewmate.
-   Nor is an approval whose version is no longer the task's current one (`keptMergeRests`, `currentVersions`, INF-9867): once the builder's checked-out commit the host read ahead of its push (`unpushed`), or an open review's assignment (the builder's checked-out commit at its last turn), is one no standing approval covers (its approved head or an accepted repair), the wait on that newer version is the crewmate's, so the ladder nudges and climbs as for any idle crewmate and sends no `merge-line` steer.
+   Nor is an approval whose version is no longer the task's current one (`keptMergeRests`,
+   `currentVersions`,
+   INF-9867):
+   once the pushed version the host last read,
+   unless that change merged (INF-18094),
+   the builder's checked-out commit the host read ahead of its push (`unpushed`),
+   or an open review's assignment (the builder's checked-out commit at its last turn),
+   is one no standing approval covers (its approved head or an accepted repair),
+   the wait on that newer version is the crewmate's,
+   so the ladder nudges and climbs as for any idle crewmate and sends no `merge-line` steer.
    A repair assessment names no version here: its repair's own declaration settles the approval.
    A streaming turn never reaches the reconciler; the quiet watchdog owns it, and after twenty quiet minutes it first asks the crewmate's live session whether the turn still works, ending one that no longer does as interrupted so it reaches the reconciler (`docs/helper.md`, "Whether a turn works there").
    For a crewmate on another computer the question goes first and the alert after: the "may be stuck" note and the first mate's quiet wake wait for that computer's answer, and go unless the answer ended the turn here.

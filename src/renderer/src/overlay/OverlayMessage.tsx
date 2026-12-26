@@ -4,12 +4,13 @@ import { CallNotice } from "../app/CallNotice";
 import { ComposerNotice } from "../app/ComposerNotice";
 import { mainInputHeld } from "../app/composer";
 import { inputPlaceholder, useReturnToMessageKey } from "../app/HomePrompt";
-import { LastTurnRound } from "../app/LastTurn";
+import { LastTurnRound, UNRECORDED } from "../app/LastTurn";
 import { useShellStore } from "../app/store";
+import { newestTurn } from "../app/strip";
 import { useMessageBoxCall } from "../app/useCallFace";
 import { mainDestination } from "../attachments/destinations";
 import { useFileIntake } from "../attachments/useFileIntake";
-import { useAnyCallOn, useCallCaption } from "../call/callController";
+import { useAnyCallOn, useCallTurns, useEndedTurns } from "../call/callController";
 import { VoiceInput } from "../design";
 
 /** The box's gap under the pager, or under the card where no pager shows. */
@@ -30,8 +31,8 @@ function roundAfter(sentAt: number | null, seq: number, turn: LastTurn | null): 
  * recall and send - typed only, under the pager, or alone when no card
  * waits. After a send from it, the newest round shows above the field; it
  * opens nothing, since the conversation stays in the window. It offers Call
- * and draws the call on now, whichever page holds it, with the call's words
- * in the round's place (docs/live-voice/in-the-card-overlay.md).
+ * and draws the call on now, whichever page holds it, with the call's newest
+ * turn in the round's place (docs/live-voice/in-the-card-overlay.md).
  */
 export function OverlayMessage({ alone }: { alone: boolean }) {
   const inputText = useShellStore((s) => s.inputText);
@@ -63,7 +64,19 @@ export function OverlayMessage({ alone }: { alone: boolean }) {
   const round = roundAfter(sentAt, lastTurnSeq, lastTurn);
   const call = useMessageBoxCall();
   const onCall = useAnyCallOn();
-  const caption = useCallCaption();
+  const turns = useCallTurns();
+  const turnsLeaving = useEndedTurns((s) => s.leaving);
+  const stripPage = useShellStore((s) => s.stripPage);
+  const cards = useShellStore((s) => s.cards);
+  const pressed = turns.some((one) => one.turn.presses.length > 0);
+  // A call held here places its turns after what the record's newest page holds, and
+  // a card answer the voice gave shows under its turn once that page brings it.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a changed card is a sign of a new answer
+  useEffect(() => {
+    if (onCall || pressed) void useShellStore.getState().loadStripPage();
+  }, [onCall, pressed, cards]);
+  const turn =
+    turns.length > 0 ? newestTurn({ lastTurn, lastTurnSeq, stripPage }, turns) : undefined;
 
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const fileDestination = useMemo(
@@ -136,18 +149,20 @@ export function OverlayMessage({ alone }: { alone: boolean }) {
         event.stopPropagation();
       }}
     >
-      {caption ? (
+      {turn ? (
         <div
-          key={caption.key}
+          key={turn.key}
           data-last-turn=""
           data-last-turn-fade="shown"
           data-overlay-round=""
-          data-overlay-caption=""
+          data-overlay-turn=""
         >
           <LastTurnRound
-            round={{ you: caption.you, reply: null, spoken: true }}
+            round={turn.round ?? UNRECORDED}
             busy={busy}
-            caption={caption.mate}
+            live={turn.live}
+            press={turn.press}
+            fading={turnsLeaving && turn.round === null}
             opens={null}
           />
         </div>

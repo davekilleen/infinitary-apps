@@ -278,7 +278,15 @@ A local task granted the facade receives `CREWMATE_SECRETS_LINE` from `src/core/
 A shell without that grant receives no such instruction.
 A task on a computer that runs work whose app takes such uses is granted the same facade on that computer's own task channel: `list` and `show` ask the home, and each use is decided by the home's Secrets and run there ([`secrets.md`](secrets.md), "On a computer that runs work").
 A task on any other computer is granted the catalog alone and receives `CREWMATE_SECRETS_CATALOG_LINE`: `list` and `show` ask the home, and every use answers `unavailable` ([`secrets.md`](secrets.md), "Current command seam").
-Bare invocation and `list` show the metadata of every secret the captain added, `inject` submits an exact operation using references, `ask` asks the captain to keep a secret by name, place and reason, `bring` asks to bring secrets from another tool's command or file into Secrets, which Infinitary runs or reads itself ([`secrets.md`](secrets.md), "Bringing secrets from another tool"), and `status`/`cancel` read or withdraw unused requests, `cancel` also withdrawing a waiting ask or bring by its id.
+Bare invocation and `list` show the metadata of every secret the captain added,
+`inject` submits an exact operation using references,
+`ask` asks the captain to keep a secret by name,
+place and reason,
+`bring` asks to bring secrets from another tool's command or file or a key a page in the task's browser hides from it into Secrets,
+which Infinitary runs or reads itself ([`secrets.md`](secrets.md),
+"Bringing secrets from another tool" and "Bringing a key a website shows"),
+and `status`/`cancel` read or withdraw unused requests,
+`cancel` also withdrawing a waiting ask or bring by its id.
 For `bring`, `reads: "json"` selects explicit top-level string fields, and a trusted command that needs a kept key can name a `uses` mapping of environment variables to references, subject to fresh confirmation.
 On a computer that runs work, `bring` runs the tool there and sends its values to the home once: only the ticked ones for Bring into Secrets, or every value a `lines` source holds for Read it; a `uses` mapping's kept keys come from the home for the one run the captain's press confirms, and a home whose app cannot hand them refuses it ([`secrets.md`](secrets.md), "Bringing secrets from another tool").
 There is no value-returning getter, approval operation, raw output mode or global environment export.
@@ -497,7 +505,19 @@ The app carries them out in its own process, outside the client's sandbox, as it
 One command answers as the launcher prints it, several each under their command and verb, a line whose every command failed is an error, and a channel the tool cannot reach answers in the launcher's `NO_CHANNEL` words.
 An answer too long to read whole is saved in the task's temporary folder, as every crewmate tool's is (`serveAnswerFiles`, `docs/claude-client.md`).
 
-It refuses each command that would have the app start a program outside the client's sandbox, and runs nothing on that line (`docs/harness-policies.md`: never run a refused action another way): `infinitary-stops-axi`, whose stops the app runs at the task's close; `infinitary-secrets-axi inject`; `infinitary-secrets-axi bring` unless its `--from` names a file source, since a source's `run` starts on the captain's press; `infinitary-browser-axi open` with `--start`; and `infinitary-task-axi program`, whose script runs in the app's program process, a realm that is no security boundary (`docs/programs.md`, "The runner").
+It refuses each command that would have the app start a program outside the client's sandbox,
+and runs nothing on that line (`docs/harness-policies.md`:
+never run a refused action another way):
+`infinitary-stops-axi`,
+whose stops the app runs at the task's close;
+`infinitary-secrets-axi inject`;
+`infinitary-secrets-axi bring` unless its `--from` names a file or page source alone,
+since a source's `run` starts on the captain's press;
+`infinitary-browser-axi open` with `--start`;
+and `infinitary-task-axi program`,
+whose script runs in the app's program process,
+a realm that is no security boundary (`docs/programs.md`,
+"The runner").
 It also refuses the load wrapper's commands, which the sandbox keeps from reaching the app in the shell: `infinitary-load-axi run`, which the channel refuses anyway, and the wrapper's own `claim`, `receipt` and `peak` about its program's process group, which a line sent from the app's process does not have.
 Each refusal says why, and the load wrapper's say to run the program in the shell without it.
 Every other way a Claude crewmate holds to start a program refuses alike under such a policy (`sandboxedCrewSpec`): the command tool of a crewmate with no task channel ("With no task channel") refuses a line holding `infinitary-task-axi program` in this tool's words, at the same command this tool would refuse the line at, and runs nothing on it, while any other line runs as it does without the policy; a typed `start_program`, which a crewmate on tools holds, refuses every call, a start or a change to a program, saying the same of `start_program`.
@@ -579,7 +599,25 @@ and every line of up to three commands of thirteen kinds runs nothing when any p
 on commands it comes sooner by the start a seat served typed tools is sent more,
 on typed tools it opens at 300,000,
 and a point the person chose stays as set.
-`crewCommandTool.integration.test.ts` holds a Claude crewmate's command tool under a sandbox policy against the real channel and command process: each of six lines, a report, a progress note, a page opened and filled, a help read and a refused flag, answers as the launcher answers it through `sh` and reaches the same tools with the same input, a channel gone or not answering answers in the launcher's words, a long answer is saved whole in the task's temporary folder, and a bounded check over every line of up to three commands of seventeen kinds, joined by `;` or `&&`, sends the channel exactly what a shell would run, a bring from a file among them, and nothing when any part is refused, a stop, a load run or its wrapper's requests, a protected secret run, a bring whose source runs a program, a page's `--start` and a program among them.
+`crewCommandTool.integration.test.ts` holds a Claude crewmate's command tool under a sandbox policy against the real channel and command process:
+each of six lines,
+a report,
+a progress note,
+a page opened and filled,
+a help read and a refused flag,
+answers as the launcher answers it through `sh` and reaches the same tools with the same input,
+a channel gone or not answering answers in the launcher's words,
+a long answer is saved whole in the task's temporary folder,
+and a bounded check over every line of up to three commands of nineteen kinds,
+joined by `;` or `&&`,
+sends the channel exactly what a shell would run,
+a bring from a file and one from a page among them,
+and nothing when any part is refused,
+a stop,
+a load run or its wrapper's requests,
+a protected secret run,
+a bring whose source runs a program,
+a page's `--start` and a program among them.
 `sandboxedCrewSpec.bounded.test.ts` checks under a sandbox policy every line of up to three commands of nine kinds, joined by `;` or `&&`, through the command tool of a crewmate with no task channel: it runs the tools a shell's reading of the line would, a stop that seat does not hold among them, and nothing on a line holding `infinitary-task-axi program` for a start, a stop or its help, refusing such a line in the channel's tool's words and any other refused line in the words it has without the policy; and it holds every typed call of a start or change to a program refused and every other bridged tool's call run as before, with a task channel and without; `crewSessions.appCommands.test.ts` and `sessionHostAppCommands.test.ts` hold the same refusal on the tool a channel-less Claude crewmate is served here and on a computer that runs work, which starts the program, or asks the home to, without the policy, and `claudeBypassPolicy.integration.test.ts` on the real client.
 `readerCommandTool.bounded.test.ts` checks an unsafe data reader's command tool over every verb of its ten tools, fixed-seed calls in three forms each, every verb it does not hold, a file named four ways for each verb and seven lines of shell syntax: it runs a reader's tool exactly when its typed call would run, with that call's arguments, and runs nothing else and reads no file.
 `crewSessions.appCommands.test.ts` holds a reader and a crewmate whose computer opened no channel, on Pi and on Claude, served the command tool and no bridged tool, granted nothing and told where their commands run, a line through it running the tool it names, and both keeping their tools while the switch is off; `crewAppCommands.test.ts` holds where each crewmate is served commands, in its shell or through the tool, over every runtime, reader state, build, setting and place, and `tests/e2e/claude-crew-commands.spec.ts` opens a Claude crewmate at a release version with its task channel refused (the stand-in `INFINITARY_TASK_CHANNEL_REFUSED=1`, `src/core/standIns.ts`) and has it report through the tool.

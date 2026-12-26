@@ -1,7 +1,9 @@
 import { createHash } from "node:crypto";
 import { mkdtemp, rm } from "node:fs/promises";
 import { basename, extname, join } from "node:path";
+import { contributesUpstream, contributionOriginMatches } from "@shared/contributions";
 import { HERE } from "@shared/deviceNames";
+import { forgeOf } from "@shared/forge";
 import { said } from "@shared/i18n/said";
 import { cutText } from "@shared/textCut";
 import { appTool } from "../axi/appToolWords";
@@ -16,13 +18,14 @@ import {
   type WorkflowJobList,
   type WorkflowRun,
 } from "../forge";
-import { WORKFLOW_ARTIFACT_MAX_BYTES } from "../forge/workflows";
+import { type ForgeWorkflows, WORKFLOW_ARTIFACT_MAX_BYTES } from "../forge/workflows";
 import { zipFile } from "../forge/zipFile";
 import { isUnder, packedBytes, type ZipEntry, zipEntries, zipOf } from "../forge/zipParts";
 import { evidenceDirectory, writeEvidenceFile } from "../tasks/evidenceFile";
 import { TaskService } from "../tasks/taskService";
 import { ArtifactFolderError, writeArtifact } from "../workspace/artifacts";
 import type { RepoRegistry } from "../workspace/repoRegistry";
+import { publicationRepo } from "./publicationRepo";
 import {
   failedRunJobs,
   RUN_WATCH_LIMIT,
@@ -79,17 +82,17 @@ export class WorkflowEvidenceService {
    */
   async read(taskId: string, input: ReadWorkflowInput): Promise<string> {
     return this.answer(async () => {
-      const { workflows } = this.context(taskId);
+      const context = this.context(taskId);
       const runId = integer(input.runId, "runId");
       if (input.jobId === undefined) {
-        const run = await workflows.run(runId);
+        const { run, workflows } = await this.resolveRun(context, runId);
         const list = await workflows.jobs(runId);
         return `${formatShortRunRead(run, list)}\n${this.observe(taskId, { run, list })}`;
       }
       const jobId = integer(input.jobId, "jobId");
       const offset = integer(input.offset ?? 1, "offset");
       const limit = integer(input.limit ?? 200, "limit", 1, 500);
-      const run = await workflows.run(runId);
+      const { run, workflows } = await this.resolveRun(context, runId);
       const { job, text } = await workflows.jobLog(runId, jobId);
       const lines = text.split(/\r?\n/);
       const selected: string[] = [];
@@ -122,8 +125,8 @@ export class WorkflowEvidenceService {
 
   /** The supervisor reads through the same project/sign-in context, without gateway calls or CI facts. */
   async readWatched(taskId: string, runId: number): Promise<RunReading> {
-    const { workflows } = this.context(taskId);
-    return { run: await workflows.run(runId), list: await workflows.jobs(runId) };
+    const { run, workflows } = await this.resolveRun(this.context(taskId), runId);
+    return { run, list: await workflows.jobs(runId) };
   }
 
   /** An accepted start has an exact run number; arm before the host queues its new attempt. */
@@ -206,7 +209,8 @@ export class WorkflowEvidenceService {
 
   async download(taskId: string, input: DownloadArtifactInput): Promise<string> {
     return this.answer(async () => {
-      const { workflows, cwd, deviceId } = this.context(taskId);
+      const context = this.context(taskId);
+      const { cwd, deviceId } = context;
       const runId = integer(input.runId, "runId");
       const artifactId = integer(input.artifactId, "artifactId");
       if (input.file !== undefined) {
@@ -229,12 +233,17 @@ export class WorkflowEvidenceService {
             "unsupported",
             "The computers running this task need an update before saving a file into task evidence. Nothing was downloaded.",
           );
-        if (!workflows.archive)
+        if (!context.workflows.archive)
           throw new ForgeError(
             "unsupported",
             "This project's host cannot read a single file from an artifact.",
           );
-        const run = await workflows.run(runId);
+        const { run, workflows } = await this.resolveRun(context, runId);
+        if (!workflows.archive)
+          throw new ForgeError(
+            "unsupported",
+            "The fork's host cannot read a single file from an artifact.",
+          );
         const { artifact, archive } = await workflows.archive(runId, artifactId);
         const entries = await zipEntries(archive, WORKFLOW_ARTIFACT_MAX_BYTES);
         const matches = entries.filter(
@@ -278,12 +287,17 @@ export class WorkflowEvidenceService {
             "unsupported",
             "The computer this task runs on needs an update before it can save selected files. Nothing was downloaded.",
           );
-        if (!workflows.archive)
+        if (!context.workflows.archive)
           throw new ForgeError(
             "unsupported",
             "This project's host cannot list an artifact's files or save selected ones.",
           );
-        const run = await workflows.run(runId);
+        const { run, workflows } = await this.resolveRun(context, runId);
+        if (!workflows.archive)
+          throw new ForgeError(
+            "unsupported",
+            "The fork's host cannot list an artifact's files or save selected ones.",
+          );
         const { artifact, archive } = await workflows.archive(runId, artifactId);
         const entries = await zipEntries(archive, WORKFLOW_ARTIFACT_MAX_BYTES);
         if (input.list) {
@@ -323,7 +337,7 @@ export class WorkflowEvidenceService {
           2,
         );
       }
-      const run = await workflows.run(runId);
+      const { run, workflows } = await this.resolveRun(context, runId);
       const { artifact, bytes } = await workflows.download(runId, artifactId);
       const relativePath = await this.write(taskId, cwd, deviceId, { runId, artifactId, bytes });
       return JSON.stringify(
@@ -366,8 +380,8 @@ export class WorkflowEvidenceService {
   /**
    * The task's forge and where its working copy is: this Mac's folder, or
    * the computer that runs work holding it there, when its record names one
-   * (docs/helper.md, "Its working copies"); the forge is the project's
-   * either way.
+   * (docs/helper.md, "Its working copies"). Both upstream and prepared
+   * fork reads use the project's existing forge host and sign-in.
    */
   private context(taskId: string) {
     const task = this.options.tasks.get(taskId);
@@ -377,13 +391,64 @@ export class WorkflowEvidenceService {
     const deviceId = task.deviceId ?? undefined;
     if (!task.worktreeDir && !deviceId)
       throw new ForgeError("refused", "The task has no working copy for workflow evidence.");
-    const forge = this.options.forgeFor(repo, task.worktreeDir || repo.path);
+    const destination = publicationRepo(task, repo);
+    // A prepared origin may outlive a Settings address change, but the current host's
+    // sign-in must never be used to read the old origin's repository path on another host.
+    if (task.delivery?.publicationOrigin) {
+      const host = destination.host;
+      const where = forgeOf(
+        destination.origin,
+        host?.name ? [{ host: host.name, kind: host.kind }] : [],
+      );
+      if (!host || where.host !== host.name || where.kind !== host.kind)
+        throw new ForgeError(
+          "refused",
+          "The task's saved project address no longer matches the project's host.",
+        );
+    }
+    const dir = task.worktreeDir || repo.path;
+    const forge = this.options.forgeFor(destination, dir);
     if (!forge.workflows)
       throw new ForgeError(
         "unsupported",
         forge.noRunsWords ?? "This project's host has no workflow log or artifact reader.",
       );
-    return { workflows: forge.workflows, cwd: task.worktreeDir, deviceId };
+    const route = task.delivery?.contribution;
+    const fork = route?.fork;
+    // Bitbucket build numbers are local to a repository, not unique across the host.
+    // A missing run is an unambiguous fallback only for GitHub and GitLab run IDs.
+    const forkWorkflows =
+      (forge.kind === "github" || forge.kind === "gitlab") &&
+      route &&
+      fork &&
+      contributesUpstream(route) &&
+      forgeOf(destination.origin).host === forge.host &&
+      contributionOriginMatches(route.upstream, destination.origin, forge.kind) &&
+      contributionOriginMatches(fork, fork.origin, forge.kind) &&
+      forgeOf(fork.origin).host === forge.host
+        ? () =>
+            this.options.forgeFor(
+              { ...destination, origin: fork.origin, contribution: undefined },
+              dir,
+            ).workflows
+        : undefined;
+    return { workflows: forge.workflows, forkWorkflows, cwd: task.worktreeDir, deviceId };
+  }
+
+  /** Resolve the run before any dependent read; job/artifact refusals never trigger a repository switch. */
+  private async resolveRun(
+    context: { workflows: ForgeWorkflows; forkWorkflows?: () => ForgeWorkflows | undefined },
+    runId: number,
+  ): Promise<{ workflows: ForgeWorkflows; run: WorkflowRun }> {
+    const { workflows, forkWorkflows } = context;
+    try {
+      return { workflows, run: await workflows.run(runId) };
+    } catch (error) {
+      if (!(error instanceof ForgeError) || error.failure !== "not-found") throw error;
+      const fork = forkWorkflows?.();
+      if (!fork) throw error;
+      return { workflows: fork, run: await fork.run(runId) };
+    }
   }
 
   private elsewhere(

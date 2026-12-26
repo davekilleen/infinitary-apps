@@ -813,6 +813,8 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
 
     "inf:cards:thread": (cardId) => services.supervisor.cards.thread(cardId),
     "inf:cards:drafts": () => services.cardDrafts.read(),
+    "inf:cards:review-models": (cardId, actionId) =>
+      services.supervisor.cardActions.reviewModels.read(cardId, actionId),
     "inf:cards:draft": (cardId, change) => services.cardDrafts.change(cardId, change),
 
     ...cardMediaHandlers(services),
@@ -879,6 +881,8 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
     },
 
     ...starHandlers(services),
+
+    "inf:settings:listings:get": (fresh) => services.listings.view(fresh),
 
     "inf:cards:seen": (cardId, offerId) => {
       services.supervisor.cards.seen(cardId, offerId);
@@ -1073,6 +1077,7 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
 
     "inf:tasks:search": (query, read) => services.taskProtocol.search(query, read),
     "inf:tasks:keys": (keys) => services.taskProtocol.byKeys(keys),
+    "inf:tasks:asks": () => services.askBoard.read(),
 
     "inf:tasks:opened": (taskId) => ({ opened: services.tasks.markOpened(taskId) }),
 
@@ -1520,7 +1525,7 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
     if (channel === "inf:call:audio") {
       const [callId, pcm] = parseInvokeRequest("inf:call:audio", rawArgs);
       services.calls.audio(callId, pcm);
-      return { ok: true };
+      return { ok: true, heardAt: Math.round(performance.now()) };
     }
     if (channel === "inf:call:card") {
       const [callId, cardId] = parseInvokeRequest("inf:call:card", rawArgs);

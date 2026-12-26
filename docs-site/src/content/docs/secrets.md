@@ -199,6 +199,19 @@ When you choose **Bring into Secrets**, that computer runs the command and sends
 **Read it** sends every value the file holds once, so the card can list their names, and Secrets still keeps only what you tick.
 When that command needs a key Secrets keeps, you confirm it the same way, and Infinitary sends the key to that computer for that one run only.
 
+## Move a key from a website
+
+When you make a new key on a site in a task's browser, the crewmate sees that the page shows a key, never the key itself.
+It can put up a card that moves the key into Secrets, so you copy nothing.
+
+1. Read the card: it names the site, the page, the words beside the key, the name to keep and why.
+2. Choose **Bring into Secrets**, or **Don't bring**.
+
+When you choose, Infinitary reads the key from the page again, and keeps nothing if the page changed.
+The crewmate gets the key's name, never the key.
+Text typed into a page, such as a card number, a code or a password, never moves this way.
+When a site gives its key only through its own Copy button or inside a text box, the crewmate asks you on a card to paste it into Secrets.
+
 ## Keys for your integrations
 
 When you sign in to Google, GitHub, GitLab, Bitbucket or an MCP server, or add an MCP server with keys, in Settings → **Integrations**, Infinitary keeps those keys in Secrets.

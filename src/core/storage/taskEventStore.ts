@@ -1,5 +1,6 @@
 import type { AppDatabase } from "./db";
 import { feedGroups } from "./feedProjection";
+import type { GuardNoteKey } from "./guardNotes";
 import { indexedBy, indexedByBuilt } from "./indexReadiness";
 import { presentationRead } from "./presentationReads";
 import { RUN_EVENT, runTaskIds } from "./runTasks";
@@ -748,9 +749,10 @@ export class TaskEventStore {
    * none of the task's history is decoded: the pass over closed tasks'
    * temporary folders asks it of every closed task it could not clear,
    * and reading each one's whole timeline held the main thread for over a
-   * second after a start (INF-5047).
+   * second after a start (INF-5047). It takes only a key compaction keeps:
+   * any other note may be folded away, and would read as never written.
    */
-  hasNoteWith(taskId: string, key: string, value: string | number): boolean {
+  hasNoteWith(taskId: string, key: GuardNoteKey, value: string | number): boolean {
     return this.hasEventWith(taskId, "note", key, value);
   }
 

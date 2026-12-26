@@ -292,3 +292,137 @@ describe("a first mate's line without a body that names a task or an answer", ()
       expect(relatedFrom(f, record)).toEqual([OTHER.id]);
     });
 });
+
+/** A crewmate's card that closed: its task's record stays, and its thread still takes lines. */
+const CLOSED_NOTE: Kind = {
+  name: "crewmate's closed note",
+  own: false,
+  marked: false,
+  filed: true,
+  closed: true,
+};
+const OTHERS = [...KINDS.filter((kind) => !kind.own), CLOSED_NOTE];
+
+/** Puts someone else's card up as its writer reads it, with a revision to name. */
+function raise(f: Fixture, kind: Kind, id: string): void {
+  if (kind.name === "automation's closed card") putAutomationCard(f);
+  else if (kind === CLOSED_NOTE)
+    f.supervisor.cards.put(crewCard(id, CREW_TASK.id, "The step shipped", "<p>One file.</p>"));
+  else f.supervisor.cards.put(f.supervisor.cards.get(id) as Card);
+}
+
+/** Without `revises` the write names no expected_revision, so only its reply is written. */
+type Write = { revises?: "new words" | "the same words"; reply: boolean; answers: boolean };
+const WRITES: Write[] = [
+  { reply: true, answers: true },
+  { reply: true, answers: false },
+  ...(["new words", "the same words"] as const).flatMap((revises) =>
+    [true, false].flatMap((reply) => [true, false].map((answers) => ({ revises, reply, answers }))),
+  ),
+];
+const ASKS_AGAIN = { card: "card-a1000004-old", why: "The file moved." };
+const MARKS = [
+  { call: {}, named: [] },
+  { call: { holds_place: false }, named: [] },
+  { call: { holds_place: true }, named: ["holds_place"] },
+  { call: { asks_again: ASKS_AGAIN }, named: ["asks_again"] },
+  {
+    call: { holds_place: true, asks_again: ASKS_AGAIN },
+    named: ["holds_place", "asks_again"],
+  },
+];
+
+/**
+ * The rule, from INF-17157 (filed by INF-17128's crewmate): a first mate emit_card with a body on a
+ * card it did not write that names related, answering, holds_place or asks_again has each carried
+ * out, is refused in words with nothing written, or, where it lands as a line, reads in its receipt
+ * that the answer mark did nothing (INF-16917), instead of being written without it.
+ *
+ * Carried out or already so: related, each task linked from the card's record and named in the
+ * receipt; answering true on a reply naming the captain's message, which it then answers, or on a
+ * revision of a card already marked, whose mark stays. holds_place true and asks_again are the
+ * card author's own, so they are always refused.
+ *
+ * A bounded check on the real host: five cards of someone else's, a line and each revision with or
+ * without a reply and answers_message, and each state of the four fields below, each under a fresh
+ * captain message nobody has answered.
+ */
+describe("a first mate's write with a body on a card it did not write", () => {
+  it("carries out related and answering, refuses what it cannot carry out and writes nothing, or says the mark did nothing", async () => {
+    let cases = 0;
+    for (const kind of OTHERS)
+      for (const write of WRITES) {
+        // A host for each write keeps the thread every case reads short.
+        const f = await fixture();
+        const id = kind === CLOSED_NOTE ? "card-a1000004-shipped" : await cardOf(f, kind);
+        const other = f.tasks.get(OTHER.id)?.key ?? "";
+        for (const related of ["absent", "one", "one unknown"] as const)
+          for (const answering of [undefined, true])
+            for (const { call, named } of MARKS) {
+              const { revises, reply, answers } = write;
+              const answersThem = reply && answers;
+              const reasons = [
+                ...(related === "one unknown" ? [`unknown related task "${UNKNOWN}"`] : []),
+                ...(related === "one" && !kind.filed
+                  ? ["this card has no task record to link related to"]
+                  : []),
+                ...(named.length ? [`${named.join(", ")} belong to the card's own author`] : []),
+                ...(revises && kind.closed ? ["the card is closed"] : []),
+                ...(revises && !kind.closed && !kind.filed ? ["the app wrote this card"] : []),
+                ...(revises && answering && !answersThem && !kind.marked
+                  ? ["answering marks a card of your own as the captain's answer"]
+                  : []),
+              ];
+              const where = `${kind.name}: ${revises ?? "a line"}, reply ${reply}, answers_message ${answers}, related ${related}, answering ${answering}, ${JSON.stringify(call)}`;
+              raise(f, kind, id);
+              const asked = f.supervisor.cards.addMessage(id, "captain", "Which file is it?").id;
+              if (kind.closed) f.supervisor.cards.takeDown(id, "no-rows-left");
+              const card = kept(f, id);
+              const revision = f.supervisor.cards.cardRead(id)?.revision;
+              expect(revision, where).toBeTruthy();
+              const written = lines(f, id).length;
+              const body = revises === "the same words" ? card.body : `<p>File ${cases}.</p>`;
+              const said = await emit(f, {
+                id,
+                title: card.title,
+                body,
+                ...(revises ? { expected_revision: revision } : {}),
+                ...(reply ? { reply: LINE } : {}),
+                ...(answers ? { answers_message: asked } : {}),
+                ...(related === "absent" ? {} : { related: [other] }),
+                ...(related === "one unknown" ? { related: [other, UNKNOWN] } : {}),
+                ...(answering ? { answering } : {}),
+                ...call,
+              }).catch((caught: Error) => caught.message);
+
+              const refused = reasons.length > 0;
+              expect(/^(Card refused: |Nothing changed on card )/.test(said), where).toBe(refused);
+              if (refused)
+                expect(
+                  reasons.some((reason) => said.includes(reason)),
+                  `${where}: ${said}`,
+                ).toBe(true);
+              expect(lines(f, id).length - written, where).toBe(!refused && reply ? 1 : 0);
+              const revised = !refused && revises === "new words";
+              expect(kept(f, id), where).toEqual({ ...card, ...(revised ? { body } : {}) });
+              const ends = !refused && answersThem;
+              if (ends) expect(lines(f, id).at(-1)?.answersMessage, where).toBe(asked);
+              expect(waits(f, id), where).toBe(!kind.closed && !ends);
+              const comment = !refused && reply && !answers && revises !== "new words";
+              expect(said.includes("Your answering true did nothing"), where).toBe(
+                comment && answering === true,
+              );
+              const record = card.taskId ?? "";
+              const links = !refused && related === "one" ? [OTHER.id] : [];
+              expect(relatedFrom(f, record), where).toEqual(links);
+              expect(
+                said.includes(`Linked to this card's record as related: ${other}.`),
+                where,
+              ).toBe(links.length > 0);
+              for (const toId of links) f.tasks.graph.unlink(record, toId, "related", "firstmate");
+              cases += 1;
+            }
+      }
+    expect(cases).toBe(5 * 300);
+  });
+});

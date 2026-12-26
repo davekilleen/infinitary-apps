@@ -1046,7 +1046,7 @@
     {
       "from": "orchestrator",
       "to": "placed",
-      "why": "places work on other computers, moves or pauses it when its computer's work hours or a direction's hours end, and reads declared runs for supervision"
+      "why": "places work on other computers, moves or pauses it when its computer's work hours or a direction's hours end, moves it when its heavy run waits too long in a line, and reads declared runs for supervision"
     },
     {
       "from": "orchestrator",
@@ -1292,6 +1292,11 @@
       "from": "plugins",
       "to": "workspace",
       "why": "fetches plugins with git"
+    },
+    {
+      "from": "plugins",
+      "to": "GitHub, GitLab and Bitbucket",
+      "why": "reads the public list of shared panels and runbooks"
     },
     {
       "from": "program",
@@ -1616,7 +1621,7 @@
     {
       "from": "freeze",
       "to": "the system",
-      "why": "samples a stuck main thread's native stack with macOS's own tool, and reads the computer's memory and the process's priority"
+      "why": "samples a stuck main thread's native stack with macOS's own tool, and reads whether a stalled one is ready to run, the computer's memory and the process's priority"
     },
     {
       "from": "helper",
@@ -2334,6 +2339,11 @@
       "why": "rewrites the record's paths for the new home"
     },
     {
+      "from": "storage",
+      "to": "workspace",
+      "why": "clones a file with the Mac's own call"
+    },
+    {
       "from": "standby",
       "to": "connection",
       "why": "sends a copy's orders to each computer that keeps one"
@@ -2806,7 +2816,17 @@
     {
       "from": "homeMove",
       "to": "integrations",
-      "why": "finds the programs of MCP servers and the integrations a host's sign-in serves"
+      "why": "finds the programs of MCP servers and the integrations a host's sign-in serves, and replaces words from outside in set-aside task folders"
+    },
+    {
+      "from": "homeMove",
+      "to": "antigravity",
+      "why": "removes the sign-ins left in set-aside task folders"
+    },
+    {
+      "from": "homeMove",
+      "to": "session",
+      "why": "finds the long tool answers saved in set-aside task folders"
     },
     {
       "from": "homeMove",
@@ -2831,7 +2851,7 @@
     {
       "from": "homeMove",
       "to": "tasks",
-      "why": "hands over tasks and their placements"
+      "why": "hands over tasks, their placements and stops, and names each kept job under the computer it runs on"
     },
     {
       "from": "dispatcher",

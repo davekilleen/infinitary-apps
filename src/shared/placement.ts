@@ -819,6 +819,9 @@ export function placementCandidateLines(snapshot: PlacementSnapshot): string[] {
  * then `firstmate`, which an older app reads without this field. Its
  * `workHours` says the hours `from` takes work the app places ended
  * (docs/devices.md, "Work hours") rather than a direction's.
+ * `waited`: the app asked it itself, because the task's heavy run had waited
+ * that many whole minutes in `from`'s line and `to` had room
+ * (docs/heavy-runs.md, "Waiting work that moves"); `by` is then `firstmate` too.
  */
 export const computerMoveSchema = z.object({
   from: z.string().min(1),
@@ -842,6 +845,7 @@ export const computerMoveSchema = z.object({
       workHours: z.literal(true).optional(),
     })
     .optional(),
+  waited: z.number().int().nonnegative().optional(),
 });
 export type ComputerMove = z.infer<typeof computerMoveSchema>;
 
@@ -860,7 +864,7 @@ export type ComputerMove = z.infer<typeof computerMoveSchema>;
  */
 export const hoursWatchSchema = z.object({
   watched: z.literal(true).optional(),
-  /** The captain's Start now placed it: no computer's own hours keep it off its computer until it closes. */
+  /** The captain's Start now placed it: its computer's own hours never keep it off until it closes or the app moves it. */
   startNow: z.literal(true).optional(),
   moved: z.number().optional(),
   paused: z
@@ -878,9 +882,10 @@ export type HoursWatch = z.infer<typeof hoursWatchSchema>;
  * The captain's keep of a task in a computer's heavy-run line
  * (docs/heavy-runs.md, "A keep"): `on` the computer it waits on, by its
  * device id or null for the first mate's own; `from` the card the captain
- * chose it on, or the `d:` id of the standing direction that already says
- * where such work runs. Later line waits on `on` leave the task off their
- * move card; a move the captain asks still goes. Written only by the host.
+ * chose it on, the `d:` id of the standing direction that already says
+ * where such work runs, or `report:` and the event of the crewmate's report
+ * that its next steps need that computer. Later line waits on `on` leave the
+ * task off their move card and the app never moves it off for one; a move the captain asks still goes. Written only by the host.
  */
 export const lineKeepSchema = z.object({
   on: z.string().min(1).nullable(),
@@ -888,6 +893,25 @@ export const lineKeepSchema = z.object({
   at: z.number(),
 });
 export type LineKeep = z.infer<typeof lineKeepSchema>;
+
+/**
+ * What the app keeps of a started task's moves so it never moves its waiting
+ * run too soon or against the captain (docs/heavy-runs.md, "Waiting work that
+ * moves"). `asked`: when it last asked a move for a wait, with `demand`, the
+ * most any of its waiting runs declared, whose room is held where the task
+ * goes until its run joins that line. `landed`: when its last move of any kind
+ * landed, since a run that kept its place carries the wait it brought.
+ * `stays`: the computer the captain moved it to, or kept it on by cancelling a
+ * move the app asked, by its device id or null for the first mate's own; the
+ * app moves it off that computer for no wait. Written only by the host.
+ */
+export const waitMoveSchema = z.object({
+  asked: z.number().optional(),
+  demand: loadDemandSchema.optional(),
+  landed: z.number().optional(),
+  stays: z.string().min(1).nullable().optional(),
+});
+export type WaitMove = z.infer<typeof waitMoveSchema>;
 
 /**
  * A move cancelled while the computer it waited on had not yet confirmed

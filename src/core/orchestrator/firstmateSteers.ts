@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import type { ModelSession } from "../session/session";
 import { FIRSTMATE_RECIPIENT } from "../storage/inboxStore";
 import type { DecisionCapture, ServedInput } from "./decisionCapture";
@@ -15,6 +16,24 @@ export type FirstmateSteersHost = {
   takeBacks: TakeBacks;
   /** The messages credited once the session reads exactly this text. */
   expectRead(text: string, asks: string[]): void;
+  /** Whether the closing turn still waits for the session to read this text. */
+  awaitsRead(sha: string): boolean;
+  disposed(): boolean;
+  /** No turn of the first mate's will hold a held message as it was sent: its copy on the lane is due. */
+  handedBack(held: HeldSteer): void;
+};
+
+/**
+ * A captain's steer whose turn closed before the client said whether it took
+ * it: the client may still answer it in a turn it starts by itself. Its copy
+ * waits on the lane in flight, so no drain delivers it a second time and a
+ * quit or crash still does.
+ */
+export type HeldSteer = {
+  readonly steer: AcceptedSteer;
+  readonly input: ServedInput;
+  readonly sha: string;
+  readonly row: number;
 };
 
 /**
@@ -26,8 +45,9 @@ export type FirstmateSteersHost = {
 export class FirstmateSteers {
   /** The captain's steers the session accepted since the last turn ended, oldest first. */
   accepted: AcceptedSteer[] = [];
-  /** The text each accepted steer went to the session as, which it hands back unread. */
-  private readonly steerTexts = new WeakMap<AcceptedSteer, string>();
+  /** What each accepted steer went to the session as, whose text it hands back unread. */
+  private readonly steerInputs = new WeakMap<AcceptedSteer, ServedInput>();
+  private heldSteers: HeldSteer[] = [];
   /** The app's own steers into a running turn (a fold's recovery, a take back): never a captain's words to redeliver. */
   private readonly recoverySteers = new Set<string>();
   /** Messages steered into the running turn that the session refused: a later turn reads them. */
@@ -76,19 +96,73 @@ export class FirstmateSteers {
     const id = this.park(steer);
     this.host.expectRead(input.framed.text, askId ? [askId] : []);
     if (askId) this.host.takeBacks.handing(askId, true);
+    // Before the session answers: a turn closing in between hands the steer
+    // back, and one it does not know as accepted would be lost.
+    this.accepted.push(steer);
+    this.steerInputs.set(steer, input);
     try {
       await session.steer(input.framed.text, images);
       this.host.options.inbox.ack([id]);
       this.host.decisions.noteSteer(input);
-      this.accepted.push(steer);
-      this.steerTexts.set(steer, input.framed.text);
     } catch {
+      this.accepted = this.accepted.filter((entry) => entry !== steer);
       // The row stays pending; the next drain delivers it as a turn, and that
       // turn reads the message, so this one does not judge it.
       if (!askId) return;
       this.unreadAsks.add(askId);
       this.host.takeBacks.handing(askId);
     }
+  }
+
+  /** The steers a closed turn left with the client, oldest first (`HeldSteer`). */
+  get held(): readonly HeldSteer[] {
+    return this.heldSteers;
+  }
+
+  /**
+   * A closing turn's steers its client may still take leave the turn for
+   * `held`, before anything files or parks what the turn accepted: a later
+   * turn hears the client read each, or its copy is due again.
+   */
+  holdInQuestion(session: ModelSession): void {
+    for (const { text, taken } of session.steersInQuestion?.() ?? []) {
+      const sha = createHash("sha256").update(text).digest("hex");
+      const steer = this.accepted.find((entry) => this.textOf(entry) === text);
+      const input = steer && this.steerInputs.get(steer);
+      // The app's own steer has no captain's words to deliver again, and one
+      // the turn did read before it closed is that turn's.
+      if (!steer || !input || !this.host.awaitsRead(sha)) continue;
+      this.accepted = this.accepted.filter((entry) => entry !== steer);
+      const row = this.park(steer);
+      this.host.options.inbox.markDelivered([row]);
+      if (steer.askId) this.unreadAsks.add(steer.askId);
+      const held: HeldSteer = { steer, input, sha, row };
+      this.heldSteers.push(held);
+      // A read the agent heard already took it out of `held`. One nobody
+      // heard, since the session was let go meanwhile, is as good as none.
+      void taken.then(() => this.giveBack(held));
+    }
+  }
+
+  /** The client read a held steer: its copy on the lane is spent. */
+  readHeld(sha: string): HeldSteer | undefined {
+    const held = this.heldSteers.find((entry) => entry.sha === sha);
+    if (!held) return undefined;
+    this.heldSteers = this.heldSteers.filter((entry) => entry !== held);
+    this.host.options.inbox.ack([held.row]);
+    return held;
+  }
+
+  /** A quit leaves the row in flight, which the next boot makes due. */
+  private giveBack(held: HeldSteer): void {
+    if (!this.heldSteers.includes(held) || this.host.disposed()) return;
+    this.heldSteers = this.heldSteers.filter((entry) => entry !== held);
+    this.host.options.inbox.reparkUndelivered([held.row]);
+    this.host.handedBack(held);
+  }
+
+  private textOf(steer: AcceptedSteer): string | undefined {
+    return this.steerInputs.get(steer)?.framed.text;
   }
 
   /**
@@ -119,7 +193,7 @@ export class FirstmateSteers {
     const left = [...accepted];
     const unread = new Set<AcceptedSteer>();
     for (const text of undelivered) {
-      const at = left.findIndex((steer) => this.steerTexts.get(steer) === text);
+      const at = left.findIndex((steer) => this.textOf(steer) === text);
       const [steer] = left.splice(at >= 0 ? at : left.length - 1, 1);
       if (steer) unread.add(steer);
     }

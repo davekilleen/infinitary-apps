@@ -229,7 +229,7 @@ Funciona do mesmo jeito em um cartão anterior, na [conversa inteira](/pt-br/the
 
 ## Links em um cartão {#links-in-a-card}
 
-Um endereço da web em um cartão abre no seu navegador padrão quando você clica nele, toca nele ou pressiona Enter sobre ele.
+Um endereço da web em um cartão abre no seu navegador padrão quando você clica nele, clica nele com o botão do meio, toca nele ou pressiona Enter sobre ele.
 Isso inclui um endereço que um tripulante escreveu como texto comum, como um passo que diz para abrir uma página de login, no seu computador e no seu iPhone ou iPad.
 Vale para endereços que começam com https:// e para endereços http:// do seu próprio computador.
 Um endereço longo quebra a linha dentro do cartão.
@@ -300,6 +300,10 @@ O cartão volta quando a crítica chega e o planejador já respondeu a ela, ou n
 Uma linha de crítica no fim do cartão, logo acima dos botões, diz como está a crítica: conta os apontamentos por gravidade, e o planejador revisa o mesmo cartão: muda o plano onde concorda, pergunta a você onde só sua escolha decide e recolhe os apontamentos no cartão.
 Depois que o plano muda, o botão passa a ser **Criticar de novo**.
 Decidir automaticamente e deslizar nunca apertam esse botão.
+
+**Criticar** e **Revisar com cuidado** têm cada um uma pequena seta ao lado das palavras que escolhe o modelo que faz a revisão.
+**Auto**, o padrão, deixa o app escolher como antes; um nível ou modelo que você escolher aparece no botão, como **Criticar com Grok 5 Heavy**, e não inicia nada até você apertar o botão.
+Escolha **Auto** de novo, ou aperte Delete na seta, para limpar a escolha.
 
 ## Coisas que só você pode fazer {#things-only-you-can-do}
 

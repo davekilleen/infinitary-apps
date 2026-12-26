@@ -23,7 +23,7 @@ const LIVE: SharedCall = {
   muted: false,
   heldOpen: false,
   working: 0,
-  caption: null,
+  turns: [],
   armed: null,
 };
 

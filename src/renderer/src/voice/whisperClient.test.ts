@@ -19,6 +19,9 @@ function stubVoiceApi(where: Promise<{ where: "helper" | "window" }>) {
   const voice = {
     recognizer: vi.fn(() => where),
     warmUp: vi.fn(async () => ({ ok: true as const })),
+    windowFailure: vi.fn(async (_failure: { request: string; message: string }) => ({
+      ok: true as const,
+    })),
     transcribe: vi.fn(async (_audio: Float32Array) => ({ text: "from the helper" })),
   };
   vi.stubGlobal("window", { infinitary: { voice } });
@@ -71,6 +74,31 @@ describe("where a recording is transcribed", () => {
     vi.advanceTimersByTime(180_000);
     expect(worker.terminate).toHaveBeenCalledOnce();
     expect(voice.transcribe).not.toHaveBeenCalled();
+  });
+
+  // #1686: Dictation off ends the model wherever it runs, so a pass still running stops.
+  it("#1686: ends the window's worker when Dictation goes off, failing the pass it was running", async () => {
+    stubVoiceApi(Promise.resolve({ where: "window" }));
+    const { releaseWhisper, transcribeAudio } = await import("./whisperClient");
+    const words = transcribeAudio(new Float32Array([0.1]));
+    await vi.waitFor(() => expect(FakeWorker.all).toHaveLength(1));
+    releaseWhisper();
+    expect(FakeWorker.all[0]?.terminate).toHaveBeenCalledOnce();
+    await expect(words).rejects.toThrow("Voice was turned off.");
+  });
+
+  // The goal asks for load and inference errors in the voice log, wherever the model runs.
+  it("keeps a failure of the window's own recognizer in the voice log", async () => {
+    const voice = stubVoiceApi(Promise.resolve({ where: "window" }));
+    const { transcribeAudio } = await import("./whisperClient");
+    const words = transcribeAudio(new Float32Array([0.1]));
+    await vi.waitFor(() => expect(FakeWorker.all).toHaveLength(1));
+    FakeWorker.all[0]?.reply(0, { type: "error", message: "No available adapters." });
+    await expect(words).rejects.toThrow("No available adapters.");
+    expect(voice.windowFailure).toHaveBeenCalledWith({
+      request: "transcription",
+      message: "No available adapters.",
+    });
   });
 
   it("falls back to the window when the question cannot be answered", async () => {

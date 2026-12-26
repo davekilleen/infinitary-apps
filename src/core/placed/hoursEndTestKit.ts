@@ -47,7 +47,7 @@ export type Seen =
       why: { direction?: string; workHours?: true };
     }
   | { kind: "pause"; taskId: string; quarter: number; at: Where; text: string; said: Said }
-  | { kind: "resume"; taskId: string; quarter: number; at: Where; text?: string }
+  | { kind: "resume"; taskId: string; quarter: number; at: Where; text?: string; said?: Said }
   | { kind: "deliver"; taskId: string; quarter: number };
 
 /** What a task stood on when the sweep moved, paused or resumed it. */
@@ -188,7 +188,7 @@ export function hoursHost(input: {
           taskId,
           quarter: quarter(),
           at: where(taskId),
-          ...(line ? { text: line.text } : {}),
+          ...(line ? { text: line.text, said: line.said } : {}),
         });
       const shape = { ...now.shape };
       if (watch) shape.hours_watch = watch;

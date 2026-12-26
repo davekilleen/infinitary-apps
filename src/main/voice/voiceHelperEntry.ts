@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import {
   createRecognizerHandler,
+  type RecognizerLogLine,
   type RecognizerRequest,
   type RecognizerResponse,
   type SpeechAbilityRequest,
@@ -35,19 +36,33 @@ const modelsDir = process.argv.length > 2 ? (process.argv.at(-1) ?? "") : "";
 globalThis.fetch = () => Promise.reject(new Error("The voice helper has no network."));
 
 type ParentPort = {
-  postMessage: (message: RecognizerResponse | SpeechAbilityResponse) => void;
+  postMessage: (message: RecognizerResponse | SpeechAbilityResponse | RecognizerLogLine) => void;
   on: (
     event: "message",
     listener: (event: { data: RecognizerRequest | SpeechAbilityRequest }) => void,
   ) => void;
 };
 
-/** The providers this computer's speech library lists, or null where it has no build or fails to load. */
+const parentPort = (process as unknown as { parentPort?: ParentPort }).parentPort;
+
+/** Keeps a line in the app's voice log, through the main process. */
+const log = (line: string) => parentPort?.postMessage({ type: "log", line });
+
+/**
+ * The providers this computer's speech library lists, or null where it has
+ * no build or fails to load. A failed load is logged: on a Windows PC
+ * without the Visual C++ runtime the library's own error was the only sign
+ * that speech had fallen back to the window (#1517).
+ */
 async function libraryProviders(): Promise<string[] | null> {
   try {
     const { listSupportedBackends } = await import("onnxruntime-node");
     return listSupportedBackends().map((backend) => backend.name);
-  } catch {
+  } catch (error) {
+    log(
+      // i18n-exempt: a voice log line, never shown to a person
+      `The speech library did not load: ${error instanceof Error ? error.message : String(error)}`,
+    );
     return null;
   }
 }
@@ -69,9 +84,8 @@ const handle = createRecognizerHandler(async () => {
     device,
   });
   return asr as unknown as Transcriber;
-});
+}, log);
 
-const parentPort = (process as unknown as { parentPort?: ParentPort }).parentPort;
 parentPort?.on("message", ({ data }) => {
   if (data.type === "ability") {
     void libraryProviders().then((providers) =>

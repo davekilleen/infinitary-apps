@@ -71,6 +71,16 @@ struct PhoneCards<Content: View>: View {
 
     private var hasPager: Bool {
         (!visibleStack.isEmpty || deck.heldEntry != nil) && !messageContext.composerAside && !(messageContext.keyboardUp && phoneOnItsSide(verticalSize))
+            // The captain's full-screen cards: the message box takes the whole row while it holds the keyboard.
+            && !(messageContext.besideRow && messageContext.composerFocused)
+    }
+
+    /// The pager as the bottom row's pill (`PhoneMessageContext.besideRow`): its chevrons close around the count on the
+    /// message box's glass, 48 points tall as the box is; under Reduce Motion it fades where the row would slide.
+    private var pagerPill: some View {
+        pager.padding(.horizontal, PhoneLayout.pillPadding).frame(minHeight: 48).phoneInput(floating: true)
+            .opacity(reduceMotion && messageContext.chromeHidden ? messageContext.chromeRide : 1)
+            .accessibilityHidden(messageContext.chromeHidden && messageContext.chromeRide < 1)
     }
 
     private var stage: some View {
@@ -100,7 +110,8 @@ struct PhoneCards<Content: View>: View {
     }
 
     var body: some View {
-        layout(AnyView(stage), AnyView(Group { if hasPager { pager } }))
+        layout(AnyView(stage), AnyView(Group { if hasPager { if messageContext.besideRow { pagerPill } else { pager } } }))
+        .onChange(of: hasPager, initial: true) { _, shown in messageContext.pagerShown = shown }
         // INF-3462: no fill of its own, so the crew scene Home draws under the stage shows past the stage's edges.
         // INF-589 item 12: a soft tap once the computer accepts an answer or a reply; never on a page turn.
         .sensoryFeedback(.phone, trigger: sent)
@@ -122,6 +133,11 @@ struct PhoneCards<Content: View>: View {
         }
         .onChange(of: session.canChange) { _, _ in reconcileDeckReach() }
         .onChange(of: swipeReasonShown) { _, shown in messageContext.swipeReason = shown }
+        // Undo, the reason pill and the swipe menu each hold the chrome shown while they are up (`PhoneChrome.Pin`).
+        .onChange(of: deck.heldEntry != nil || deck.notSent != nil, initial: true) { _, up in messageContext.chrome { $0.pin(.undo, up) } }
+        .onChange(of: swipeReasonShown != nil, initial: true) { _, up in messageContext.chrome { $0.pin(.reason, up) } }
+        .onChange(of: deck.menuOpen, initial: true) { _, up in messageContext.chrome { $0.pin(.menu, up) } }
+        .onChange(of: pagerLabel, initial: true) { _, count in messageContext.pagerCount = count }
         .onChange(of: swipeReasonOpacity) { _, opacity in messageContext.swipeReasonOpacity = opacity }
         .onDisappear { messageContext.swipeReason = nil; messageContext.swipeReasonOpacity = 0; session.call.mover = nil }
         .onChange(of: deck.menuOpen) { old, open in
@@ -131,6 +147,7 @@ struct PhoneCards<Content: View>: View {
             // A panel's card is this phone's own: the computer hears no card it does not hold.
             messageContext.card = card?.panelEntryID == nil ? shown : nil
             messageContext.cardShown = card != nil
+            messageContext.chrome { $0.cardChanged() }
             if card == nil { messageContext.replyTucked = false }
             panels?.shownCard = card?.panelEntryID
         }
@@ -561,6 +578,10 @@ struct PhoneCards<Content: View>: View {
                 }.accessibilityIdentifier("card-new")
             }
         }
+        // Measured as it stands, under the card or in the pill, for the bottom row's fit (`PhoneLayout.besideRowFits`).
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
+            if messageContext.pagerWidth != width { messageContext.pagerWidth = width }
+        }
         .background {
             PhonePagerKeys(previous: canPagePrevious ? { page(-1) } : nil, next: canPageNext ? { page(1) } : nil,
                            fresh: unshown.isEmpty ? nil : { showNew() },
@@ -621,162 +642,6 @@ struct PhoneCards<Content: View>: View {
     }
 }
 
-/// The count, in the stage's mono words and the app's text color, as SwiftUI's menu drew it, opening the menu of the
-/// stack's cards on a tap. INF-2095 and INF-4536: the count is a UIKit button whose menu is set only when the stack's
-/// cards change. SwiftUI's own menu kept the open UIKit menu in step with the views around it: an update of those views,
-/// such as the one a just-arrived card's notice clearing brought, could rebuild the open menu with its content not run
-/// again, and a rebuild inside a quick tap lost the pick and left the menu open. A change to the stack itself still
-/// reaches the open menu.
-private struct PhoneCardPagerButton: UIViewRepresentable {
-    struct Item: Equatable { let id: String; let title: String }
-    let items: [Item]
-    let label: String
-    /// The cards view's pick, which reads nothing the menu draws.
-    let pick: (String) -> Void
-
-    func makeUIView(context: Context) -> Button { Button() }
-
-    func updateUIView(_ button: Button, context: Context) {
-        button.pick = pick
-        button.show(items, label: label)
-    }
-
-    /// At least 44 points each way, the size of a control a finger can press.
-    func sizeThatFits(_ proposal: ProposedViewSize, uiView button: Button, context: Context) -> CGSize? {
-        let fit = button.intrinsicContentSize
-        return CGSize(width: max(44, fit.width), height: max(44, fit.height))
-    }
-
-    final class Button: UIButton {
-        var pick: (String) -> Void = { _ in }
-        private var items: [Item]?
-
-        init() {
-            super.init(frame: .zero)
-            var look = UIButton.Configuration.plain()
-            look.contentInsets = .zero
-            look.baseForegroundColor = UIColor(PhoneTheme.text)
-            look.titleLineBreakMode = .byClipping
-            look.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { words in
-                var words = words
-                // PhoneFont.mono's face and size, scaled with Dynamic Type as its caption role is.
-                let mono = UIFont(name: "JetBrainsMono-Regular", size: 12) ?? .monospacedSystemFont(ofSize: 12, weight: .regular)
-                words.font = UIFontMetrics(forTextStyle: .caption1).scaledFont(for: mono)
-                return words
-            }
-            configuration = look
-            showsMenuAsPrimaryAction = true
-            isPointerInteractionEnabled = true
-            accessibilityIdentifier = "card-pager"
-            registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) { (button: Button, _: UITraitCollection) in
-                button.setNeedsUpdateConfiguration()
-                button.invalidateIntrinsicContentSize()
-            }
-        }
-
-        @available(*, unavailable) required init?(coder: NSCoder) { nil }
-
-        func show(_ items: [Item], label: String) {
-            if configuration?.title != label {
-                configuration?.title = label
-                invalidateIntrinsicContentSize()
-            }
-            guard items != self.items else { return }
-            self.items = items
-            PhoneMenuTapProbe.shared?.menuBuilt()
-            menu = UIMenu(children: items.map { item in
-                UIAction(title: item.title) { [weak self] _ in
-                    PhoneMenuTapProbe.shared?.picked()
-                    self?.pick(item.id)
-                }
-            })
-        }
-    }
-}
-
-/// INF-1753: Shift-Command-[ and Shift-Command-] page the stage, as `cards.previous` and `cards.next` do on the Mac,
-/// and like them never repeat while held. A page turn builds the next card's web view, which on a busy iPad held the
-/// main thread past UIKit's key repeat delay, so a SwiftUI shortcut turned a second page before the key-up arrived.
-/// The chords are UIKit key commands that never repeat (iOS 26 and later), kept on the window's root view controller
-/// beside SwiftUI's own shortcuts while the pager is in the window.
-struct PhonePagerKeys: UIViewRepresentable {
-    let previous: (() -> Void)?
-    let next: (() -> Void)?
-    /// INF-4541: Option-Shift-Command-] shows the next new card, as the Mac's `cards.next-new` does.
-    var fresh: (() -> Void)? = nil
-    /// INF-9611: Command-Z presses Undo while a thrown choice is held.
-    var undo: (() -> Void)? = nil
-
-    func makeUIView(context: Context) -> Anchor { Anchor() }
-    func updateUIView(_ anchor: Anchor, context: Context) {
-        anchor.previousPage = previous
-        anchor.nextPage = next
-        anchor.freshPage = fresh
-        anchor.setUndo(undo)
-    }
-
-    final class Anchor: UIView {
-        fileprivate static weak var shown: Anchor?
-        var previousPage: (() -> Void)?
-        var nextPage: (() -> Void)?
-        var freshPage: (() -> Void)?
-        private var undoAction: (() -> Void)?
-        private weak var owner: UIViewController?
-        private var undoRegistered = false
-        /// The new-card chord's `propertyList`, beside -1 and 1 for the chevrons.
-        static let freshDelta = 2
-        static let undoDelta = 3
-        private let commands = [
-            ("[", PhoneMessages.uiCardStackPrevious(), -1, UIKeyModifierFlags([.command, .shift])),
-            ("]", PhoneMessages.uiCardStackNext(), 1, UIKeyModifierFlags([.command, .shift])),
-            ("]", PhoneMessages.uiCardStackShowNew(), freshDelta, UIKeyModifierFlags([.command, .shift, .alternate])),
-        ].map { input, title, delta, flags in
-            let command = UIKeyCommand(title: title, action: #selector(UIApplication.infinitaryPageCard(_:)), input: input,
-                                       modifierFlags: flags, propertyList: delta)
-            if #available(iOS 26, *) { command.repeatBehavior = .nonRepeatable }
-            return command
-        }
-        private let undoCommand: UIKeyCommand = {
-            let command = UIKeyCommand(title: PhoneMessages.phoneCardsSwipeUndo(), action: #selector(UIApplication.infinitaryPageCard(_:)),
-                                       input: "z", modifierFlags: [.command], propertyList: undoDelta)
-            if #available(iOS 26, *) { command.repeatBehavior = .nonRepeatable }
-            return command
-        }()
-        func setUndo(_ action: (() -> Void)?) {
-            undoAction = action
-            let want = action != nil
-            guard want != undoRegistered, let owner else { return }
-            if want { owner.addKeyCommand(undoCommand) } else { owner.removeKeyCommand(undoCommand) }
-            undoRegistered = want
-        }
-        override func didMoveToWindow() {
-            super.didMoveToWindow()
-            if let owner {
-                commands.forEach(owner.removeKeyCommand)
-                if undoRegistered { owner.removeKeyCommand(undoCommand); undoRegistered = false }
-            }
-            owner = window?.rootViewController
-            if let owner {
-                commands.forEach(owner.addKeyCommand)
-                if undoAction != nil { owner.addKeyCommand(undoCommand); undoRegistered = true }
-            }
-            if window != nil { Self.shown = self } else if Self.shown === self { Self.shown = nil }
-        }
-        fileprivate func press(_ command: UIKeyCommand) {
-            // A sheet keeps the pager's chords from the stage behind it.
-            guard owner?.presentedViewController == nil, let delta = command.propertyList as? Int else { return }
-            if delta == Self.undoDelta { undoAction?(); return }
-            (delta == Self.freshDelta ? freshPage : delta < 0 ? previousPage : nextPage)?()
-        }
-    }
-}
-
-extension UIApplication {
-    /// The pager's chords sit on the root view controller, so their action travels up the responder chain from wherever
-    /// focus is; the application ends every such chain.
-    @objc fileprivate func infinitaryPageCard(_ command: UIKeyCommand) { PhonePagerKeys.Anchor.shown?.press(command) }
-}
-
 /// What a card's pane keeps across a revision that builds it again (INF-2565): the side it shows, how much of its thread
 /// the captain has read, and the offer the face last showed, so the back marks a revision that came while it showed.
 /// A Keep that could not finish raises its card again with new passes, which builds the pane again, so the words saying
@@ -795,6 +660,19 @@ struct PhoneVoiceScroll: Equatable {
     var top: CGFloat = 0
     var end: CGFloat = 0
     var room: CGFloat = 0
+}
+
+/// `ScrollGeometry.containerSize` leaves out the content insets, the end zone's bottom margin included, so none of these
+/// takes an inset off it again: counted twice, the end of the words read as a whole end zone away and never came.
+extension ScrollGeometry {
+    /// How far the words are scrolled from their top.
+    var fromTop: Double { contentOffset.y + contentInsets.top }
+    /// The furthest they scroll.
+    var travel: Double { contentSize.height - containerSize.height }
+    var voiceScroll: PhoneVoiceScroll {
+        PhoneVoiceScroll(offset: contentOffset.y, top: -contentInsets.top, end: max(travel, 0) - contentInsets.top,
+                         room: containerSize.height)
+    }
 }
 
 struct PhoneCardSide: Equatable {
@@ -860,6 +738,12 @@ struct PhoneCardPane: View {
     /// The scroller a voice move scrolls, and where it stood at its last change.
     @State var voicePosition = ScrollPosition()
     @State var voiceScroll = PhoneVoiceScroll()
+    /// The back's thread, scrolled by the top bar's leaving and return as the face's words are.
+    @State var backPosition = ScrollPosition()
+    /// Keep each side's words still while the top bar's leaving or return moves the card's top (`PhoneWordsHold`).
+    @State var frontHold = PhoneWordsHold()
+    @State var backHold = PhoneWordsHold()
+    @State var backScroll = PhoneVoiceScroll()
     var turned: Bool {
         get { side.turned }
         nonmutating set { side.turned = newValue }
@@ -1297,6 +1181,9 @@ struct PhoneCardPane: View {
         if bounces != bouncesUntilRest { bouncesUntilRest = bounces }
         // INF-2568, the captain: "scrolling a card should dismiss the keyboard if keyboard is up".
         if phase == .interacting && messageContext.keyboardUp { dismissPhoneKeyboard() }
+        if shown {
+            messageContext.readerScrolls = phase == .tracking || phase == .interacting || phase == .decelerating
+        }
     }
 
     /// INF-2737: a scroller only starts a drag when its content overflows or it bounces, so while the keyboard is up a
@@ -1354,7 +1241,7 @@ struct PhoneCardPane: View {
 
     /// The card's face: everything a choice needs, with the thread's latest line at its foot.
     var front: some View {
-        let shape = RoundedRectangle(cornerRadius: PhoneTheme.cardRadius, style: .continuous)
+        let shape = PhoneCardShape(bottomInset: edgeRise)
         // INF-944 items 1 and 2, the Mac's shape, with INF-6136's top bar: the one-line bar stays in the frame, and the
         // rest of the head and the body scroll under it in this one native scroller, the choices at the frame's foot when
         // they fit (shapeFrame). The body's web view never scrolls on its own.
@@ -1369,6 +1256,7 @@ struct PhoneCardPane: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                         if hasFoot && !pinsFrame { PhoneCardFoot(pane: self) }
                         Color.clear.frame(height: 0).id(Self.contentEnd)
+                            .background { PhoneWordsHoldFinder(hold: frontHold).accessibilityHidden(true) }
                         // INF-3468: the reply, or a text box at the body's foot, sits a little less than the margin above
                         // the end of the card's content, so while a card's box types in a card that runs past its scroller,
                         // the content runs the margin further and the box can rest with the margin under it. A card that
@@ -1379,13 +1267,32 @@ struct PhoneCardPane: View {
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
                 }
                 .frame(maxHeight: contentHeight > 0 ? contentHeight : nil)
+                // Clipping draws nothing past the scroller but still hit-tests its content there: while reading has
+                // stepped the chrome aside, a tap on the strip under the card's edge pressed the thread's line scrolled
+                // out of sight below it and turned the card over. Taps reach only what the scroller shows.
+                .contentShape(Rectangle())
+                .contentMargins(.bottom, tucked && messageContext.chromeEndRoom ? endZone : 0, for: .scrollContent)
                 .scrollPosition($voicePosition)
-                .onScrollGeometryChange(for: PhoneVoiceScroll.self) { geometry in
-                    PhoneVoiceScroll(offset: geometry.contentOffset.y, top: -geometry.contentInsets.top,
-                                     end: max(geometry.contentSize.height + geometry.contentInsets.bottom - geometry.containerSize.height,
-                                              -geometry.contentInsets.top),
-                                     room: geometry.containerSize.height - geometry.contentInsets.top - geometry.contentInsets.bottom)
-                } action: { _, at in voiceScroll = at }
+                // The captain's full-screen cards: the top bar's leaving or return moves the stage's top, and the side
+                // that shows scrolls by as much frame by frame, under a finger, in a coast or at rest, so the words being
+                // read keep their place while the edges move (`PhoneWordsHold`). A thread resting at its foot keeps the
+                // foot by itself. The hold runs a tenth of a second past the move's own curve, so its last frame lands.
+                .onChange(of: messageContext.topShift) { _, shift in
+                    // While the face's reply types, its caret's rest sets the offset: a turn of the phone moves the top too, and
+                    // a hold then carried the words on to their end, past the field.
+                    guard tucked, replyFocus != .face, !showsBack || backScroll.offset < backScroll.end - 1 else { return }
+                    messageContext.chromeSettles()
+                    (showsBack ? backHold : frontHold).hold(by: shift.by, for: messageContext.chromeSeconds(hiding: shift.by < 0) + 0.1) {
+                        messageContext.chromeSettled()
+                    }
+                }
+                // The captain's full-screen cards: each reading of the shown card's words feeds the chrome's rule.
+                .onScrollGeometryChange(for: [Double].self) { geometry in
+                    [geometry.fromTop, geometry.travel]
+                } action: { _, reading in
+                    if tucked && !showsBack { messageContext.chromeScrolled(offset: reading[0], travel: reading[1], zone: endZone) }
+                }
+                .onScrollGeometryChange(for: PhoneVoiceScroll.self) { $0.voiceScroll } action: { _, at in voiceScroll = at }
                 .scrollBounceBehavior(bounce)
                 // A body that fits and is pulled down past its top, as it bounces, still has nothing below the choices.
                 .onScrollGeometryChange(for: Bool.self) { geometry in
@@ -1418,12 +1325,36 @@ struct PhoneCardPane: View {
                     if !pinsFrame { scroller.scrollTo(restsWithChoices ? Self.contentEnd : Self.replyRest, anchor: .bottom) }
                 }
             }
-            if hasFoot && pinsFrame { PhoneCardFoot(pane: self) }
+            if hasFoot && pinsFrame {
+                // The captain's full-screen cards: while the chrome is hidden, or the message box holds the keyboard,
+                // the foot stands below the card's edge, out of the flow, and rides back in with the end zone's last
+                // lines; it stays in the tree, so a draft in its reply field stays.
+                let away = tucked && (messageContext.chromeHidden || messageContext.composerFocused)
+                PhoneCardFoot(pane: self)
+                    .background(away ? PhoneTheme.surface : .clear)
+                    .frame(height: away ? 0 : nil, alignment: .top)
+                    .offset(y: away && messageContext.chromeHidden ? -messageContext.chromeRide * (footHeight + messageContext.chromeSpan) : 0)
+                    .opacity(away && reduceMotion ? messageContext.chromeRide : 1)
+                    .accessibilityHidden(away && messageContext.chromeRide < 1)
+                    // Drawn below the card's edge while away, where a tap must press nothing.
+                    .allowsHitTesting(!away || messageContext.chromeRide >= 1)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .clipShape(shape)
+        // Clipping draws nothing past the edge but still hit-tests there; the shape holds taps inside the card too.
+        .contentShape(shape)
+        // While a card is read, its scroller still runs under the card's edge, raised or not, to the screen's own, 8 points
+        // on, and neither content shape kept a tap there from the thread's line scrolled past the edge, which turned the
+        // card over; this strip takes it.
+        .overlay(alignment: .bottom) {
+            if tucked && messageContext.chromeHidden {
+                Color.clear.frame(height: edgeRise + PhoneTheme.space2).contentShape(Rectangle()).onTapGesture {}
+                    .accessibilityHidden(true).offset(y: PhoneTheme.space2)
+            }
+        }
         // INF-1524 piece 1: the Mac's raised surface, its edge and shadow outside the clipped content.
-        .phoneCardSurface()
+        .phoneCardSurface(bottomInset: edgeRise)
         // card-frame while its choices stay at its foot; else the scroller's name, which journeys read as choices that scroll.
         .accessibilityElement(children: .contain).accessibilityIdentifier(pinsFrame ? "card-frame" : "card-scroll")
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { surfaceHeight = $0 }
@@ -1484,7 +1415,13 @@ struct PhoneCardPane: View {
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { backHeadHeight = $0 }
             PhoneThreadScroller(messages: messages, working: working, bounce: bounce,
                                 onHeight: { threadHeight = $0 }, onPhase: scrolled,
-                                onNote: card.isPast ? nil : { note in await revealNote(note) })
+                                onNote: card.isPast ? nil : { note in await revealNote(note) },
+                                position: $backPosition, hold: backHold) { offset, travel, at in
+                // The back's thread feeds the same rule. Its foot is its reply field and stays, so it has no end zone;
+                // a thread resting at its foot is at its end, where the chrome shows.
+                backScroll = at
+                if tucked && showsBack { messageContext.chromeScrolled(offset: offset, travel: travel, zone: 0) }
+            }
                 .frame(maxHeight: threadHeight > 0 ? threadHeight : nil)
             Spacer(minLength: 0)
             PhoneCardBackFoot(pane: self).fixedSize(horizontal: false, vertical: true)
@@ -1547,7 +1484,10 @@ struct PhoneCardPane: View {
     /// INF-6136, the captain: the one row that stays in place, on one centre line: the kind of card, its marks, its task's
     /// key and computer, which shortens first, then the size control and the minus.
     var bar: some View {
-        HStack(alignment: .center, spacing: PhoneTheme.space2) {
+        // The captain's full-screen cards: while the pager's pill has stepped aside, the head says the count, always whole.
+        // The place gives it the room, and so does a key that would not fit whole beside it; both come back with the pill.
+        let count = tucked && messageContext.chromeHidden ? messageContext.pagerCount : nil
+        return HStack(alignment: .center, spacing: PhoneTheme.space2) {
             kind
             if card.reviewTaskId != nil {
                 Text(PhoneCardWords.reviewFinding).font(PhoneFont.caption).foregroundStyle(PhoneTheme.warning).lineLimit(1)
@@ -1560,16 +1500,23 @@ struct PhoneCardPane: View {
                     .accessibilityIdentifier("card-quick")
             }
             if let task {
-                Button(task.key) { onTask(task.key) }
+                let key = Button(task.key) { onTask(task.key) }
                     .font(PhoneFont.mono).foregroundStyle(PhoneTheme.secondary).buttonStyle(.plain).lineLimit(1)
                     .frame(minHeight: 28).contentShape(Rectangle())
                     .accessibilityHint(PhoneMessages.phoneCardsTaskKeyHint()).accessibilityIdentifier("card-task-key")
+                if count == nil { key } else {
+                    ViewThatFits(in: .horizontal) { key; Color.clear.frame(width: 0, height: 0) }.layoutPriority(1)
+                }
             }
-            if let place = card.value["place"].text {
+            if count == nil, let place = card.value["place"].text {
                 Text(place).font(PhoneFont.mono).foregroundStyle(PhoneTheme.secondary).lineLimit(1).truncationMode(.tail)
                     .layoutPriority(-1).accessibilityIdentifier("card-place")
             }
             Spacer(minLength: 0)
+            if let count {
+                Text(count).font(PhoneFont.mono).foregroundStyle(PhoneTheme.secondary).lineLimit(1).fixedSize()
+                    .transition(.opacity).accessibilityIdentifier("card-head-count")
+            }
             PhoneCardShareControls(card: card, session: session)
             reportButton(.face)
             PhoneCardSizeButton()
@@ -1579,8 +1526,21 @@ struct PhoneCardPane: View {
         .padding(.horizontal, PhoneTheme.space4)
         .contentShape(Rectangle())
         // INF-3106 direction B: a tap on the card's head puts the keyboard away; the head's own buttons keep their taps.
-        .onTapGesture { if messageContext.keyboardUp { dismissPhoneKeyboard() } }
+        // A tap there also brings back the chrome that reading stepped aside.
+        .onTapGesture {
+            if messageContext.keyboardUp { dismissPhoneKeyboard() }
+            messageContext.chrome { $0.show() }
+        }
     }
+
+    /// The captain's full-screen cards: the shown card on the bottom row's Home, whose foot and edge move with the chrome.
+    var tucked: Bool { shown && messageContext.besideRow }
+    /// While the chrome is hidden the scroller keeps one frame and its words run this much further, so the end zone's
+    /// ride-in, which moves the foot and the card's edge up by as much, leaves the last line meeting the foot's top.
+    var endZone: CGFloat { (hasFoot && pinsFrame ? footHeight : 0) + messageContext.chromeSpan }
+    /// How far the card's bottom edge stands above the stage's foot: none at rest; while hidden, what the end zone's
+    /// ride has brought in.
+    var edgeRise: CGFloat { tucked && messageContext.chromeHidden ? messageContext.chromeRide * messageContext.chromeSpan : 0 }
 
     /// The rest of the head, which scrolls away with the body: the model and risk, the first mate's line, the title, the
     /// revised line and the asked lines.

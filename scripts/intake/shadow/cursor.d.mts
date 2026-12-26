@@ -4,7 +4,7 @@ export type Cursor = {
   read: Record<string, string>;
   failed?: Record<string, string>;
 };
-export function sinceFrom(cursor: Cursor | null, now: number): string | null;
+export function sinceFrom(cursor: Cursor | null, now: number, sends?: boolean): string | null;
 export function dropAlreadyRead<T extends { batches: number[][]; acts?: Record<string, string | null> }>(
   listing: T,
   cursor: Cursor | null,
@@ -19,6 +19,7 @@ export function nextCursor(
     started: number[];
     acts?: Record<string, string | null>;
     finished: number[];
+    settled?: boolean;
   },
 ): Cursor;
 export function finishedItems(dir: string): number[];

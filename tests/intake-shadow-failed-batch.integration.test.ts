@@ -1,6 +1,6 @@
 /**
  * The intake shadow's runs after one batch's reader gives no usable answer, run for real
- * (docs/outside-intake.md, "On GitHub, in shadow"): every job of the workflow in its order, its own
+ * (docs/outside-intake.md, "On GitHub"): every job of the workflow in its order, its own
  * shell, conditions and artifact names, against a stand-in GitHub and Claude Code. The intent is
  * INF-17916: run 51751984999 of 2026-12-25 had 1 of 25 readers answer with something that was not
  * JSON, and the runs after it read the other 24 batches again.
@@ -229,6 +229,8 @@ describe("an intake shadow run whose reader gives one batch no usable answer", {
       draft: "success",
       check: "success",
       gate: "success",
+      post: "skipped",
+      "hand-off": "skipped",
       "keep-cursor": "success",
     });
 
@@ -246,8 +248,64 @@ describe("an intake shadow run whose reader gives one batch no usable answer", {
     runWorkflow(kept, { now: "2026-12-25T08:02:52Z", bad: "521" });
     const second = runWorkflow(kept, { now: "2026-12-25T08:09:08Z", bad: null });
     expect(second.batches).toEqual([SECOND_BATCH]);
-    expect(Object.values(second.results)).toEqual(Array(6).fill("success"));
+    const { post, "hand-off": handOff, ...ran } = second.results;
+    // GitHub's side does not send, so nothing is posted or handed over.
+    expect([post, handOff]).toEqual(["skipped", "skipped"]);
+    expect(Object.values(ran)).toEqual(Array(6).fill("success"));
     const third = runWorkflow(kept, { now: "2026-12-25T08:33:32Z", bad: null });
     expect(third.batches).toEqual([]);
+  });
+});
+
+// The approved sending part (INF-16041): a run whose posting job fails leaves the list's window where
+// it was, so what that job did not answer or hand over is listed again.
+describe("the cursor kept after the posting job", () => {
+  const act = "2026-12-24T09:10:00Z";
+  const started = "2026-12-25T08:33:32.000Z";
+  const earlier = { day: "2026-12-25", since: "2026-12-25T08:02:52.000Z", read: {}, failed: {} };
+  const keep = (post: string, items: number[]) => {
+    const dir = scratchDir("intake-cursor-");
+    const gates = join(dir, "gates");
+    mkdirSync(gates);
+    const inputs = join(dir, "cursor-inputs.json");
+    const now = Date.parse(started);
+    const acts = Object.fromEntries(items.map((n) => [n, act]));
+    writeFileSync(
+      inputs,
+      JSON.stringify({
+        cursor: earlier,
+        now,
+        listedMetadata: true,
+        waiting: 0,
+        started: items,
+        acts,
+      }),
+    );
+    if (items.length)
+      writeFileSync(
+        join(gates, "gate-1.json"),
+        JSON.stringify({ batch: items, finished: true, decisions: [] }),
+      );
+    const out = join(dir, "cursor.json");
+    const args = ["--inputs", inputs, "--gates", gates, "--post", post, "--out", out];
+    const ran = spawnSync(process.execPath, ["scripts/intake/shadow/cursor.mjs", ...args], {
+      encoding: "utf8",
+    });
+    expect(ran.stderr).toBe("");
+    return JSON.parse(readFileSync(out, "utf8"));
+  };
+
+  it.each(["failure", "cancelled"])("lists the run's items again after its %s", (post) => {
+    expect(keep(post, [412])).toEqual({ ...earlier, failed: { 412: act } });
+    // Only hand-overs, which no batch holds.
+    expect(keep(post, [])).toEqual(earlier);
+  });
+
+  it.each(["success", "skipped"])("moves on after its %s", (post) => {
+    expect(keep(post, [412])).toEqual({
+      ...earlier,
+      since: started,
+      read: { 412: act },
+    });
   });
 });

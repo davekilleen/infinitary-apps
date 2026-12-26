@@ -61,6 +61,8 @@
   "placeUncomparedWait": "等待一台有空間可以開始的相容電腦。現有的工作留在開始的地方。",
   "placeUseOnNoneHere": "這台電腦上沒有帳號可以執行這個專案的工作。在 設定 → 智慧等級 中把這個專案加入某個帳號的「用於」。",
   "placeUseOnWait": "等待中：可用的帳號都不能執行 {project}。在 設定 → 智慧等級 中把 {project} 加入某個帳號的「用於」。",
+  "placeWaitMoveAsked": "繁重執行已在 {from} 排隊等待 {minutes} 分鐘，將在本輪結束時從 {from} 移到 {to}。",
+  "placeWaitMoved": "繁重執行已在 {from} 排隊等待 {minutes} 分鐘，已從 {from} 移到 {to}。",
   "placeWorkHoursMoveAsked": "{from} 接應用程式傳給它的工作的時段已結束，將在本輪結束時從 {from} 移到 {to}。",
   "placeWorkHoursMoved": "{from} 接應用程式傳給它的工作的時段已結束，已從 {from} 移到 {to}。",
   "placeWorkHoursPaused": "已在 {computer} 上暫停，直到某台電腦接應用程式傳給它的工作的時段開始。傳給它的訊息會等待。",

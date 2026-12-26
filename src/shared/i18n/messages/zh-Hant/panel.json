@@ -130,6 +130,7 @@
   "panelRailFolded": "面板已收合以騰出空間",
   "panelRailMore": "還有 {count} 個",
   "panelReadsSettings": "你的外觀、音樂和其他幾項設定",
+  "panelReadsTaskAsks": "開始了工作的你的訊息，以及這些工作進展到哪裡",
   "panelRemoveBuilding": "{task} 正在建置 {title}。等這項任務的這一輪結束後再移除。",
   "panelRemoveBuildingCrew": "一位船員正在建置 {title}。等這一輪結束後再移除。",
   "panelRemoveCancel": "取消",

@@ -192,6 +192,23 @@ export class AskEnding {
   }
 
   /**
+   * Each message's own work (`ownWork`), read in one projection with one
+   * read-ahead for them all: Your asks reads the followed messages' a slice
+   * at a time, as the open work list reads each open one's.
+   */
+  ownWorkOf(askIds: readonly string[]): Map<string, TaskCoverageFields[]> {
+    return this.host.tasks.readProjection(() => {
+      const own = new Map<string, TaskCoverageFields[]>();
+      this.host.tasks.capture.readThreadsAhead(askIds);
+      for (const id of askIds) {
+        const ask = this.host.tasks.capture.getAsk(id);
+        if (ask) own.set(id, this.ownWork(this.withCoverage(ask)));
+      }
+      return own;
+    });
+  }
+
+  /**
    * Why the first mate may not name a message on an action from a step
    * that did not read it, or undefined when it may (INF-2664): any open
    * message a finished reply has read, a notice-up one included. Typed

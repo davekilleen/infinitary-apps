@@ -29,6 +29,13 @@ export interface FreshAuthentication {
    * turn asks nothing.
    */
   confirm(reason: string, ended?: AbortSignal): Promise<boolean>;
+  /**
+   * The same confirmation, its prompts taking turns with this one's, shown
+   * over another program's window where this program has none: `window`
+   * answers that window's native handle as each prompt goes out. Only
+   * Windows, whose prompt opens behind every window without one, has it.
+   */
+  over?(window: () => Promise<number | undefined>): FreshAuthentication;
 }
 
 /** The words a confirmation shows, and with `asked`, whether what it would approve still waits. */

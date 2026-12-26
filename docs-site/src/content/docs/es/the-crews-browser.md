@@ -95,7 +95,11 @@ Mientras tienes el control:
 
 Después de que se lo devuelves, el tripulante vuelve a mirar la página.
 No lee lo que escribiste en los campos de la página: aparecen como llenos, con sus palabras ocultas.
-Solo toma una foto de la página con una razón que da, que queda en la Actividad de la tarea, y nunca de una página que contiene lo que escribiste.
+Solo toma una foto de la página con una razón que da, que queda en la Actividad de la tarea, y nunca de una página que contiene lo que escribiste o que muestra una clave, como una clave de API nueva o códigos de recuperación.
+
+Si la página muestra una clave o un código nuevos, marca **Ocultar esta página al tripulante** en la línea debajo de la dirección antes de presionar **Devolver el control**.
+Así el tripulante no lee nada de esa página hasta que la recarga, aunque abra otra página y vuelva.
+La casilla empieza sin marcar cada vez que tomas el control.
 
 ## Señalar un lugar de la página {#point-at-a-place-on-the-page}
 

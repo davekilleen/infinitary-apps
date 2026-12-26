@@ -29,6 +29,7 @@ import {
   HostEngineRefused,
   type HostLoadOutcome,
 } from "../host";
+import type { PageKeys } from "../secrets/bringSource";
 import { auditDownload, auditSender } from "./browserAudit";
 import { BrowserControl } from "./browserControl";
 import { taskBrowserLimit, thisComputerSize } from "./browserLimit";
@@ -41,7 +42,7 @@ import {
   bareAddress,
   browserCountWord,
   heldRefusal,
-  loadOwn,
+  loadWithinBound,
   type PageEntry,
   pageAddress,
   Queues,
@@ -60,6 +61,7 @@ import { PageDiagnostics } from "./diagnostics";
 import { captainEngineRefusal } from "./engineRefusal";
 import { saveDownload } from "./evidenceFiles";
 import { onGoogleRefusal } from "./googleRefusal";
+import { HiddenKeys } from "./hiddenKeys";
 import { RefBook } from "./outline";
 import { PageActions } from "./pageActions";
 import { PageDialogs } from "./pageDialogs";
@@ -275,6 +277,7 @@ export class TaskBrowsers {
   private readonly captain: CaptainInput;
   private readonly control: BrowserControl;
   private readonly events: PageEvents;
+  private readonly keys: HiddenKeys;
   /** The private sites list as last read: what the guard and the policy check a name against. */
   private sites: readonly string[] = [];
   /**
@@ -347,6 +350,7 @@ export class TaskBrowsers {
     this.captain = new CaptainInput(core);
     this.control = new BrowserControl(core);
     this.events = new PageEvents(core);
+    this.keys = new HiddenKeys(core);
   }
 
   /**
@@ -446,6 +450,7 @@ export class TaskBrowsers {
       ...(browser.request ? { request: browser.request } : {}),
       ...(browser.returns > 0 ? { returned: true as const } : {}),
       ...(browser.captains ? { own: true as const } : {}),
+      ...(browser.control === "captain" && !browser.captains ? { canHide: true as const } : {}),
       ...(browser.saved.size > 0
         ? { saved: [...browser.saved.keys()].slice(-SAVED_SIGN_INS_PER_TASK) }
         : {}),
@@ -747,7 +752,8 @@ export class TaskBrowsers {
    */
   async places(taskId: string): Promise<TaskBrowserPlaces> {
     const browser = this.browsers.get(taskId);
-    if (!browser) return { ok: false };
+    // A mark on a page the captain hid leaves with no name from it, as the crewmate reads none.
+    if (!browser || browser.current.hidden) return { ok: false };
     try {
       const nodes = await browser.current.page.nodes();
       const size = { width: browser.size.width, height: browser.size.height };
@@ -899,7 +905,7 @@ export class TaskBrowsers {
     const url = `${server.origin}/${page.path}`;
     browser.firstUrl = url;
     const entry = browser.current;
-    await loadOwn(entry, entry.page.load(url));
+    await loadWithinBound(this.timer, entry, entry.page.load(url));
     if (cancelled()) return browserPolicyResult();
     if (stopped()) return stoppedResult;
     this.options.onChange?.(taskId);
@@ -927,8 +933,12 @@ export class TaskBrowsers {
   }
 
   /** The captain's click on a request card's signed-in site. */
-  grantSavedSignIn(taskId: string, handle: TaskBrowserHandle): Promise<TaskBrowserCommandResult> {
-    return this.grants.grant(taskId, handle);
+  grantSavedSignIn(
+    taskId: string,
+    handle: TaskBrowserHandle,
+    offered?: string,
+  ): Promise<TaskBrowserCommandResult> {
+    return this.grants.grant(taskId, handle, offered);
   }
 
   /** The captain's Remove in Settings: the kept profile signs the site out. */
@@ -960,6 +970,11 @@ export class TaskBrowsers {
     browser.insecure.clear();
     browser.guard?.recheck?.();
     if (browser.kept) void this.keptGuard?.then((guard) => guard?.recheck?.());
+  }
+
+  /** The keys a task's own signed-in page hides, for a bring's card and press alone (docs/secrets.md, "Bringing a key a website shows"). */
+  get pageKeys(): PageKeys {
+    return this.keys;
   }
 
   /** A page this computer serves with no saved start for it: emit_card says so in one line. */
@@ -1102,6 +1117,7 @@ export class TaskBrowsers {
       generation: (this.generations.get(taskId) ?? 0) + 1,
       booksFrom: (this.books.get(taskId) ?? 0) + 1,
       origins: new Set(),
+      hiddenAddresses: new Set(),
       reached: new Set(),
       insecure: new Set(),
       heldPrivate: new Set(),
@@ -1379,7 +1395,7 @@ export class TaskBrowsers {
         // A page that is already gone has nothing left to close.
       }
     }
-    const outcome = await loadOwn(entry, page.load(url)).catch(
+    const outcome = await loadWithinBound(this.timer, entry, page.load(url)).catch(
       (): HostLoadOutcome => ({ ok: false, code: "ERR_FAILED" }),
     );
     this.options.onChange?.(taskId);
@@ -1416,6 +1432,7 @@ export class TaskBrowsers {
     if (!browser) return;
     const fact = why ? this.fact(taskId) : undefined;
     this.browsers.delete(taskId);
+    this.keys.forget(taskId);
     for (const release of browser.releasePicks ?? []) release();
     this.dialogs.end(browser);
     // The captain's Stop browser and the task's close end what it may use; any other stop
@@ -1632,7 +1649,7 @@ export class TaskBrowsers {
     browser.notices.notice = `${why ? `Your earlier browser ${why}. ` : ""}The captain opened this task's browser again at ${check.url.href}: a fresh one, ${browser.saved.size > 0 ? "where the captain's sign-ins this task may use stay" : "with nothing signed in"}.`;
     this.touch(taskId, browser);
     const entry = browser.current;
-    const outcome = await loadOwn(entry, entry.page.load(check.url.href));
+    const outcome = await loadWithinBound(this.timer, entry, entry.page.load(check.url.href));
     if (!outcome.ok) entry.moved = undefined;
     this.options.onChange?.(taskId);
     // The captain waits at its page: whether anything answers there.

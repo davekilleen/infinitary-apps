@@ -19,6 +19,7 @@ import {
 } from "../cards/cardVisual";
 import { CARD_BUTTONS } from "../cards/footerLift";
 import { askQuestionStep } from "../cards/questionEvent";
+import { REVIEW_MODEL_CHEVRON } from "../cards/ReviewModelSplit";
 import { SHOWN_CARD_SHARE, shareShownCard } from "../cards/share/CardShareMenu";
 import { SHOWN_CARD_LINK_INPUT, showShownCardLinkInput } from "../cards/share/LinkInputPanel";
 import {
@@ -197,6 +198,10 @@ const moveComputerButton = (entryId: string) =>
 
 /** The shown record's Model value, a button where its model menu may switch the task. */
 const modelMenuButton = (entryId: string) => shownPart(entryId, "[data-record-model-menu]");
+
+/** The shown card's review button's model menu chevron (`ReviewModelSplit`), while its press can wait. */
+const reviewModelChevron = (entryId: string) =>
+  shownPart(entryId, `[${REVIEW_MODEL_CHEVRON}]:enabled`);
 
 const closeDoneButton = (entryId: string) => shownPart(entryId, "[data-record-close-done]:enabled");
 
@@ -573,6 +578,11 @@ const SHELL_COMMANDS: Readonly<Record<ShellCommandId, (via: CommandVia) => void>
   "task.move-computer": () => toShownPart(moveComputerButton, (button) => button.click()),
   // The click itself: the menu opens with focus on the level the task runs at.
   "task.switch-model": () => toShownPart(modelMenuButton, (button) => button.click()),
+  // Opens the menu, never closes it: a second press leaves it open.
+  "cards.review-model": () =>
+    toShownPart(reviewModelChevron, (button) => {
+      if (button.getAttribute("aria-expanded") !== "true") button.click();
+    }),
   // The click itself: the one confirm opens with focus on Cancel.
   "task.close-done": () => toShownPart(closeDoneButton, (button) => button.click()),
   // The click itself: the menu opens with focus on its first tag.
@@ -900,6 +910,10 @@ function windowFacts(s: ShellState): WindowFacts {
     taskSwitchModel: (() => {
       const id = shownEntry(useShellStore.getState())?.id;
       return !!id && modelMenuButton(id) !== null;
+    })(),
+    cardsReviewModel: (() => {
+      const id = shownEntry(useShellStore.getState())?.id;
+      return !!id && reviewModelChevron(id) !== null;
     })(),
     taskCloseDone: (() => {
       const id = shownEntry(useShellStore.getState())?.id;

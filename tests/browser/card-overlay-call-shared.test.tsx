@@ -6,7 +6,7 @@ import { openOverlay, TITLES } from "./overlayMessage";
 /**
  * A call held in Infinitary's window, drawn in the card overlay's message
  * box (docs/live-voice/in-the-card-overlay.md). INF-15581's approved
- * plan, items 1 and 4: the overlay shows the call row, the call's words take
+ * plan, items 1 and 4: the overlay shows the call row, the call's turn takes
  * the round's place above the box, Mute and End reach the page holding the
  * call, the voice knows the card the panel shows, and the dictation key
  * mutes during a call although the overlay has no dictation.
@@ -19,7 +19,23 @@ const LIVE: SharedCall = {
   muted: false,
   heldOpen: false,
   working: 0,
-  caption: { key: 1, you: "Which card is this", mate: "The login fix waits for you" },
+  turns: [
+    {
+      turn: {
+        key: "call-1.1",
+        words: [{ id: "i1", text: "Which card is this", settled: true, sent: false }],
+        requests: [],
+        presses: [],
+        hearing: false,
+        working: false,
+        voice: { reply: "r1", text: "The login fix waits for you, and then the release" },
+      },
+      after: 0,
+      openedAt: 1,
+      heard: true,
+      said: "The login fix waits for you",
+    },
+  ],
   armed: null,
 };
 
@@ -34,9 +50,13 @@ test("a window's call shows in the overlay; Mute, End and the dictation key reac
   await expect.poll(() => document.querySelector("[data-call-row]")).not.toBeNull();
   expect(document.querySelector("[data-call-row]")?.getAttribute("data-call-row")).toBe("live");
   expect(document.querySelector("[data-call-start]")).toBeNull();
-  const caption = document.querySelector("[data-overlay-caption]");
-  expect(caption?.textContent).toContain("Which card is this");
-  expect(caption?.textContent).toContain("The login fix waits for you");
+  const line = (who: "you" | "firstmate") =>
+    document.querySelector(
+      `[data-overlay-turn] [data-last-turn-bubble="${who}"] [data-last-turn-words]`,
+    )?.textContent;
+  expect(line("you")).toBe("Which card is this");
+  // The voice's words as far as the window's speakers got.
+  expect(line("firstmate")).toBe("The login fix waits for you");
   // The timer counts from the window's own start of the call, a minute and five seconds ago.
   expect(document.querySelector("[data-call-row]")?.textContent).toMatch(/1:0[5-9]/);
 

@@ -1,5 +1,7 @@
 import { readFile, realpath, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { OwnWindow } from "@core/ownWindow";
+import type { FreshAuthentication } from "@core/secrets/approvals";
 import * as m from "@shared/i18n/messages.generated";
 import { SECRET_APPROVAL_CARD_WORDS, SECRETS_WORDS } from "@shared/secrets";
 import { describe, expect, it, vi } from "vitest";
@@ -29,12 +31,13 @@ const CANCELED = 6;
 /** Windows Hello's prompts, one shown at a time as Windows shows them, each waiting for its PIN. */
 function windowsHello() {
   const open: { reason: string; answer: (verified: boolean) => void }[] = [];
-  let shown = 0;
+  /** The window each prompt was asked over, by its handle; null where it stood on its own. */
+  const over: (number | null)[] = [];
   const api: WindowsAuthenticationApi = {
     helloAvailability: async () => HELLO_AVAILABILITY.available,
-    helloVerify: (reason, _window, ended) =>
+    helloVerify: (reason, window, ended) =>
       new Promise((resolve) => {
-        shown += 1;
+        over.push(window ? Number(window.readBigUInt64LE(0)) : null);
         const prompt = {
           reason,
           answer: (verified: boolean) => {
@@ -52,7 +55,8 @@ function windowsHello() {
   return {
     authentication: createWindowsFreshAuthentication({}, api),
     open,
-    shown: () => shown,
+    over,
+    shown: () => over.length,
     /** The person types the PIN into the prompt on screen. */
     pin: () => {
       const prompt = open[0];
@@ -62,9 +66,9 @@ function windowsHello() {
   };
 }
 
-async function home() {
+async function home(asks: (own: FreshAuthentication) => FreshAuthentication = (own) => own) {
   const hello = windowsHello();
-  const f = fixture(hello.authentication ? { authentication: hello.authentication } : {});
+  const f = fixture(hello.authentication ? { authentication: asks(hello.authentication) } : {});
   for (const ref of ["deploy", "release"])
     await f.settings.put({ ...INPUT, ref, label: `${ref} key`, environment: "Work" });
   const cwd = await realpath(f.dir);
@@ -205,5 +209,50 @@ describe("Secrets card presses with Windows Hello", () => {
     await h.shows(0);
     expect(await h.state(a.request)).toBe("denied");
     expect(await h.ran()).toEqual([""]);
+  });
+});
+
+// Intent: #791 and #2263 (INF-12094's reproduction, fix direction 2). On an installed Windows app
+// Secrets confirm in the background run, which has no window, so its prompt went out with no
+// owner and opened behind the maximized window the person pressed in.
+describe("a Windows Hello prompt the background run asks", () => {
+  const HANDLE = 264_502;
+
+  /** The run, with the window opened beside it answering as its program does, unless none is open. */
+  const run = (window?: { changes: string[]; answers: number | null }) => {
+    const own = new OwnWindow(({ id, ask }) => {
+      if (ask.kind === "confirmation-window")
+        own.answer(id, { kind: "confirmation-window", window: window?.answers ?? null });
+    });
+    if (window) own.here({ show: () => {}, onGone: () => {}, changes: window.changes });
+    return home((authentication) => own.confirmation(authentication));
+  };
+
+  it.each([
+    {
+      beside: "the window opened beside it",
+      window: { changes: ["window-confirmation-owner"], answers: HANDLE },
+      over: HANDLE,
+    },
+    {
+      beside: "no window, where the one beside it is minimized",
+      window: { changes: ["window-confirmation-owner"], answers: null },
+      over: null,
+    },
+    {
+      beside: "no window, where the one beside it is from before it could be asked",
+      window: { changes: ["window-secret-copy"], answers: HANDLE },
+      over: null,
+    },
+    { beside: "no window, where none is open", window: undefined, over: null },
+  ])("opens over $beside, and its PIN runs the use", async ({ window, over }) => {
+    const h = await run(window);
+    const use = await h.run("task-a", "--a", "deploy");
+    const press = h.f.click(SECRETS_WORDS.once, h.f.cards.at(-1));
+    await h.shows(1);
+    expect(h.hello.over).toEqual([over]);
+    h.hello.pin();
+    await press;
+    await h.settled(use.request, "completed");
   });
 });

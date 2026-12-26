@@ -196,6 +196,7 @@ export async function appTools(runner: Awaited<ReturnType<typeof openModuleRunne
         const fetched = await fetchPluginSource({
           source: "git",
           spec: `${repository}#${commit}`,
+          asCommitted: true,
           ...(folder === undefined ? {} : { folder }),
           workDir,
         });

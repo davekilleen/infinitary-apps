@@ -1,10 +1,12 @@
 import { randomUUID } from "node:crypto";
 import type { BrowserKey } from "@core/browser/keys";
 import {
-  applyDrawnTyped,
+  applyDrawn,
   applyMarks,
   applyScreen,
+  applyTextLayout,
   applyTyped,
+  drawnText,
   fullPageClip,
   marksFromSnapshot,
   type PageSnapshot,
@@ -963,6 +965,8 @@ export function protocolCommands(page: ProtocolPage, state: ProtocolState): Prot
       if (frame === null) return null;
       if (scroll) {
         await sendTo("DOM.scrollIntoViewIfNeeded", { backendNodeId: at.node }, at.sessionId);
+      } else {
+        await frames.layOut(at.node, at.sessionId);
       }
       const { quads } = await sendTo<{ quads?: number[][] }>(
         "DOM.getContentQuads",
@@ -1093,16 +1097,14 @@ export function protocolCommands(page: ProtocolPage, state: ProtocolState): Prot
             { computedStyles: [...SNAPSHOT_STYLES], includeDOMRects: false },
             sessionId,
           );
-          const marked = applyMarks(
-            applyDrawnTyped(
-              applyTyped(nodes, snapshot),
-              unreadTyped(snapshot, placed ? nodes : []),
-            ),
-            marksFromSnapshot(snapshot),
-          );
+          const drawn = applyDrawn(applyTyped(nodes, snapshot), {
+            drawnTyped: unreadTyped(snapshot, placed ? nodes : []),
+            drawnText: drawnText(snapshot, placed ? nodes : []),
+          });
+          const marked = applyMarks(applyTextLayout(drawn, snapshot), marksFromSnapshot(snapshot));
           return sessionId ? marked : applyScreen(marked, screenFromSnapshot(snapshot, state.size));
         } catch {
-          return applyDrawnTyped(applyTyped(nodes, undefined), ["unknown"]);
+          return applyDrawn(applyTyped(nodes, undefined), { drawnTyped: ["unknown"] });
         }
       });
     },

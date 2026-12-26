@@ -1013,6 +1013,10 @@ export const HOST_ACTION_EXCEPTIONS: Partial<Record<HostInvokeChannel, ActionExc
   ],
   "inf:voice:open-mic-settings": ["window", "Opens this computer's own microphone settings"],
   "inf:voice:warm-up": ["window", "Loads this computer's voice model while the person talks"],
+  "inf:voice:window-failure": [
+    "window",
+    "Keeps a failure of the window's own recognizer in the voice log",
+  ],
   "inf:voice:transcribe": [
     "window",
     "One recording of the person's voice and its words, held in memory only",

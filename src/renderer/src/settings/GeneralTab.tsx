@@ -1,13 +1,6 @@
 import { isCustomApiProvider } from "@shared/customApi";
 import { HERE } from "@shared/deviceNames";
-import {
-  DICTATION_KEY_PICKING,
-  type DictationSettings,
-  dictationKeyCap,
-  dictationKeyChoices,
-  dictationKeyLabel,
-  dictationKeySchema,
-} from "@shared/dictation";
+import { type DictationSettings, dictationKeyCap, dictationKeySchema } from "@shared/dictation";
 import * as m from "@shared/i18n/messages.generated";
 import { catalogEntry, catalogServesRole } from "@shared/providers";
 import type { PiModelRefView } from "@shared/quota";
@@ -468,8 +461,10 @@ function DictationRow({ remote }: { remote: boolean }) {
       description={
         picking
           ? m.settingsGeneralDictationPicking({
-              choices: dictationKeyChoices(desktop.keys),
-              key: dictationKeyLabel(key, desktop.keys),
+              first: dictationKeyCap("AltRight", desktop.keys),
+              second: dictationKeyCap("MetaRight", desktop.keys),
+              third: dictationKeyCap("ControlRight", desktop.keys),
+              key: dictationKeyCap(key, desktop.keys),
             })
           : remote
             ? m.settingsGeneralDictationOnView()
@@ -487,7 +482,7 @@ function DictationRow({ remote }: { remote: boolean }) {
             onClick={() => useShellStore.setState({ pickingDictationKey: true })}
           >
             {picking ? (
-              DICTATION_KEY_PICKING
+              m.settingsGeneralDictationPickingKey()
             ) : (
               <>
                 {m.settingsGeneralDictationRight()}{" "}

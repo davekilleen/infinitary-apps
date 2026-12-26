@@ -379,6 +379,9 @@ export class IdleLadder {
       threadAwaitingAuthor: waiting.length > 0,
       ...(reworking(waiting, this.host.ownMergeCard) ? { threadReworking: true } : {}),
       decisionCardOpen: screen.decision || captainWait || browserWithCaptain,
+      ...(screen.decision && !screen.asks && !captainWait && !browserWithCaptain
+        ? { mergeHeldOnly: true }
+        : {}),
       ...(screen.aside ? { captainAside: true } : {}),
       captainWait,
       answerReady,

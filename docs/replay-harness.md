@@ -331,7 +331,8 @@ It runs as a step of the `mac` lane in `.github/workflows/verify.yml` - inside e
   `firstmateTaskTools.ts`,
   `firstmateTurn.ts`,
   `firstmateLane.ts`,
-  `firstmateSessionEvents.ts` and `firstmateSteers.ts`)
+  `firstmateSessionEvents.ts`,
+  `firstmateSteers.ts` and `firstmateOwnTurns.ts`)
 - the supervisor's placed-session owner (`src/core/orchestrator/crewSessionPlacement.ts`)
 - the routing policy or its classifier (`src/shared/routingPolicy.ts`, `src/core/routing/`)
 - the delivery rigor (`src/shared/rigor.ts`, `src/shared/cardHeadings.ts`)

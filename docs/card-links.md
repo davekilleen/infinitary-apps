@@ -157,6 +157,7 @@ The panel shows, top to bottom:
    Tab or Enter on selected words moves focus to Hide selected words, and clearing the selection (`selection-cleared`) leaves nothing to hide.
 3. Private details found, each hidden until the author shows it: file paths, the names of the first mate's computers and of their user, email addresses and network addresses.
    Keys and tokens are found by the formats the app knows (`KEY_FORMATS`, `src/shared/keyFormats.ts`) and are never shown.
+   A file path is hidden whole even when part of it reads as a key; the panel lists it with that part as `•••••`, and showing it leaves that part hidden.
    The finder is the app's one list of private details (`PrivateDetailFinder`, `docs/private-details.md`).
 4. Pictures, each of which can be left out; text inside a picture is not found, and the panel says so.
 5. The name people see, optional and never checked.

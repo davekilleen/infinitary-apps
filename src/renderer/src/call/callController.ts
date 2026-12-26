@@ -1,12 +1,13 @@
-import type { CallAsk, SharedCall } from "@shared/callShare";
+import type { CallAsk, DrawnTurn, SharedCall } from "@shared/callShare";
 import type { CallEnd, CallLive, CallState } from "@shared/liveVoice";
 import { create } from "zustand";
+import { fadeDurationMs, READING_MS } from "../app/lastTurnFade";
 import { isHeldEntry, shownEntry } from "../app/stack";
 import { useShellStore } from "../app/store";
 import { setCallLevels } from "../voice/callLevels";
 import { readMicAccess, settledMicLine } from "../voice/micAccess";
 import { CallCapture, CallPlayback } from "./callAudio";
-import { type CallCaption, type Captions, captioned, NO_CAPTIONS } from "./callCaption";
+import { turnsAfterRecord, turnsEnded, turnsFromWords, turnsPaced, turnTaken } from "./callTurns";
 import { broughtBack, runVoiceMove, shownCardArriving } from "./voiceMove";
 
 /**
@@ -32,6 +33,8 @@ export type CallProblem =
   | "no-model"
   | "mic-first";
 
+const NO_TURNS: readonly DrawnTurn[] = [];
+
 export type CallView = {
   callId: string | null;
   /** `connecting` until the voice answers, the microphone is open and the speakers play. */
@@ -39,7 +42,8 @@ export type CallView = {
   /** When the call came on, on `performance.now()`'s clock: the timer counts from here. */
   liveAt: number | null;
   problem: CallProblem | null;
-  caption: CallCaption | null;
+  /** The call's newest turns, oldest first (./callTurns). */
+  turns: readonly DrawnTurn[];
   /** Requests the voice sent to the first mate that have no answer yet. */
   working: number;
   muted: boolean;
@@ -58,7 +62,7 @@ const IDLE: CallView = {
   state: "idle",
   liveAt: null,
   problem: null,
-  caption: null,
+  turns: NO_TURNS,
   working: 0,
   muted: false,
   heldOpen: false,
@@ -93,12 +97,39 @@ export function callMuted(): boolean {
   return current ? useCallStore.getState().muted : (useSharedCall.getState().call?.muted ?? false);
 }
 
-/** The call's words above the message box: this page's own call's, or those the holder tells. */
-export function useCallCaption(): CallCaption | null {
-  const own = useCallStore((s) => s.caption);
-  const shared = useSharedCall((s) => s.call?.caption ?? null);
-  const onHere = useCallStore(callOn);
-  return onHere ? own : shared;
+/**
+ * The turns of a call that is over, still drawn for a round's reading time:
+ * what no request took is on no record, so it dissolves (`leaving`) and goes
+ * (docs/live-voice/the-words.md). A recorded turn stays, as its round.
+ */
+export const useEndedTurns = create<{ turns: readonly DrawnTurn[]; leaving: boolean }>(() => ({
+  turns: NO_TURNS,
+  leaving: false,
+}));
+let endedTimer: ReturnType<typeof setTimeout> | undefined;
+
+function dropEndedTurns(): void {
+  clearTimeout(endedTimer);
+  if (useEndedTurns.getState().turns.length > 0)
+    useEndedTurns.setState({ turns: NO_TURNS, leaving: false });
+}
+
+function keepEndedTurns(turns: readonly DrawnTurn[]): void {
+  dropEndedTurns();
+  if (turns.length === 0) return;
+  useEndedTurns.setState({ turns: turnsEnded(turns), leaving: false });
+  endedTimer = setTimeout(() => {
+    useEndedTurns.setState({ leaving: true });
+    endedTimer = setTimeout(dropEndedTurns, fadeDurationMs());
+  }, READING_MS);
+}
+
+/** The call's turns to draw: this page's own call's, those the holder tells, or the last call's while they still show. */
+export function useCallTurns(): readonly DrawnTurn[] {
+  const own = useCallStore((s) => (callOn(s) ? s.turns : null));
+  const shared = useSharedCall((s) => s.call?.turns ?? null);
+  const ended = useEndedTurns((s) => s.turns);
+  return own ?? shared ?? ended;
 }
 
 /**
@@ -127,7 +158,16 @@ type Attempt = {
   unshare: () => void;
   /** Why it ended, once it has; `hung-up` only when the captain ended it here. */
   over: CallEnd | null;
-  captions: Captions;
+  /** The first mate's computer sends turns; one that sends none is read from its words alone. */
+  sendsTurns: boolean;
+  /**
+   * On a computer that sends no turns, whose words come next: a recorded
+   * spoken round's own (`captain`), its answer's (`first-mate`), or a new
+   * exchange's.
+   */
+  roundsOwn: "captain" | "first-mate" | null;
+  /** Follows the voice's sound while its words are still being heard. */
+  pacing: ReturnType<typeof setInterval> | undefined;
   capture: CallCapture | null;
   playback: CallPlayback;
   unhear: () => void;
@@ -182,7 +222,7 @@ function sharedOf(view: CallView): SharedCall | null {
     muted: view.muted,
     heldOpen: view.heldOpen,
     working: view.working,
-    caption: view.caption,
+    turns: [...view.turns],
     armed: view.armed,
   };
 }
@@ -247,7 +287,12 @@ function asked(ask: CallAsk): void {
  */
 export function followSharedCall(): () => void {
   const api = window.infinitary.voice;
-  const stopShared = api.onSharedCall((call) => useSharedCall.setState({ call }));
+  const stopShared = api.onSharedCall((call) => {
+    const before = useSharedCall.getState().call;
+    if (call) dropEndedTurns();
+    else if (before) keepEndedTurns(before.turns);
+    useSharedCall.setState({ call });
+  });
   const stopAsked = api.onCallAsked(asked);
   void api
     .sharedCall()
@@ -270,10 +315,44 @@ function tellEnd(callId: string): void {
   void window.infinitary.voice.callEnd(callId).catch(() => {});
 }
 
-function caption(call: Attempt, event: Parameters<typeof captioned>[1]): void {
-  call.captions = captioned(call.captions, event);
-  if (useCallStore.getState().caption !== call.captions.shown)
-    useCallStore.setState({ caption: call.captions.shown });
+/** The newest moment the record holds, as far as this page knows: what a turn that opens now stands after. */
+function recorded(): number {
+  const { lastTurn, stripPage } = useShellStore.getState();
+  return Math.max(
+    0,
+    lastTurn?.sentAt ?? 0,
+    lastTurn?.previous?.sentAt ?? 0,
+    ...(stripPage?.rounds.map((round) => round.at) ?? []),
+  );
+}
+
+const drawnNow = () => ({ recorded: recorded(), at: Date.now() });
+
+/** How often the voice's words are read against its sound: a few times a word. */
+const PACE_MS = 80;
+
+/** Brings the voice's words to where its sound is, and keeps following it until all of it was heard. */
+function pace(call: Attempt): void {
+  const { turns } = useCallStore.getState();
+  const next = turnsPaced(turns, (reply) => call.playback.played(reply));
+  if (next !== turns) useCallStore.setState({ turns: next });
+  if (!call.playback.speaking) {
+    clearInterval(call.pacing);
+    call.pacing = undefined;
+  } else call.pacing ??= setInterval(() => pace(call), PACE_MS);
+}
+
+/** The words of a call whose computer sends no turns. */
+function words(call: Attempt, live: Extract<CallLive, { kind: "words" }>): void {
+  if (call.sendsTurns) return;
+  if (call.roundsOwn === "captain" && live.who === "captain") return;
+  if (call.roundsOwn && live.who === "first-mate") {
+    call.roundsOwn = "first-mate";
+    return;
+  }
+  call.roundsOwn = null;
+  const { turns } = useCallStore.getState();
+  useCallStore.setState({ turns: turnsFromWords(turns, live.who, live.text, drawnNow()) });
 }
 
 function heard(call: Attempt, live: CallLive): void {
@@ -286,13 +365,23 @@ function heard(call: Attempt, live: CallLive): void {
     return;
   }
   if (call.over || live.callId !== call.id) return;
-  if (live.kind === "audio") call.playback.play(live.pcm);
-  else if (live.kind === "cut") call.playback.cut();
-  else if (live.kind === "working") {
+  if (live.kind === "audio") {
+    call.playback.play(live.pcm, live.reply);
+    pace(call);
+  } else if (live.kind === "cut") {
+    pace(call);
+    call.playback.cut();
+  } else if (live.kind === "turn") {
+    const { turns } = useCallStore.getState();
+    useCallStore.setState({
+      turns: turnTaken(call.sendsTurns ? turns : [], live.turn, drawnNow()),
+    });
+    call.sendsTurns = true;
+    pace(call);
+  } else if (live.kind === "working") {
     useCallStore.setState({ working: live.open });
-    if (live.open === 0) caption(call, { kind: "answered" });
-  } else if (live.kind === "words")
-    caption(call, { kind: live.who === "captain" ? "heard" : "said", text: live.text });
+    if (live.open === 0 && call.roundsOwn === "captain") call.roundsOwn = "first-mate";
+  } else if (live.kind === "words") words(call, live);
   else if (live.kind === "move") {
     if (!passOn(live)) move(() => call.over !== null, live);
   } else if (live.kind === "armed")
@@ -418,6 +507,7 @@ function finish(call: Attempt, reason: CallEnd): void {
   if (call.over) return;
   call.over = reason;
   call.capture?.stop();
+  clearInterval(call.pacing);
   call.playback.stop();
   call.unfollow();
   call.unshare();
@@ -428,6 +518,7 @@ function finish(call: Attempt, reason: CallEnd): void {
   namedElsewhere = undefined;
   hushed = false;
   setCallLevels(null);
+  keepEndedTurns(useCallStore.getState().turns);
   useCallStore.setState({
     ...IDLE,
     problem: problemOf(reason, useCallStore.getState().state === "live"),
@@ -435,7 +526,7 @@ function finish(call: Attempt, reason: CallEnd): void {
   share(null);
 }
 
-/** Names the card in front to the call whenever it changes, and lets a new round take the caption's place. */
+/** Names the card in front to the call whenever it changes. */
 function follow(call: Attempt, cardAtStart: string | undefined): void {
   let lastCard = cardAtStart;
   let lastRound = useShellStore.getState().lastTurnSeq;
@@ -448,7 +539,15 @@ function follow(call: Attempt, cardAtStart: string | undefined): void {
     const { lastTurnSeq, lastTurn } = useShellStore.getState();
     if (lastTurnSeq === lastRound) return;
     lastRound = lastTurnSeq;
-    caption(call, { kind: "round", spoken: lastTurn?.spoken === true });
+    if (call.sendsTurns) {
+      const { turns } = useCallStore.getState();
+      const next = turnsAfterRecord(turns, recorded());
+      if (next !== turns) useCallStore.setState({ turns: next });
+      return;
+    }
+    // The recorded round holds the exchange so far, and the words heard late are its own.
+    call.roundsOwn = lastTurn?.spoken ? "captain" : "first-mate";
+    useCallStore.setState({ turns: NO_TURNS });
   };
   const unsubscribe = useShellStore.subscribe(look);
   lookAgain = look;
@@ -467,13 +566,16 @@ export async function startCall(): Promise<CallEnd | null> {
     id: null,
     unshare: () => {},
     over: null,
-    captions: NO_CAPTIONS,
+    sendsTurns: false,
+    roundsOwn: null,
+    pacing: undefined,
     capture: null,
     playback: new CallPlayback(),
     unhear: () => {},
     unfollow: () => {},
   };
   current = call;
+  dropEndedTurns();
   useCallStore.setState({ ...IDLE, state: "connecting" });
   call.unshare = shareWhileOn();
   const before = answered;

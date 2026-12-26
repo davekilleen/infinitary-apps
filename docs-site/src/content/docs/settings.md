@@ -48,6 +48,7 @@ See [Your other computers](/your-other-computers/).
 - **Show in dock**, on a Mac, hides the dock icon when it is off, while the window stays.
 - **Notify me when my first mate needs me** sends a quiet notification for decisions and reports while the window is in the background.
   It covers only your computers: phones and tablets follow their own notification settings.
+  Infinitary's own notes, such as What's new after an update, never notify on any device when they arrive; an answer to your reply under one still does.
 - **Show personal details** is off from the start, so emails, network addresses and keys show as gray bars, and you can share, record or stream your screen without showing them.
   Point at a bar to see what it hides, and click it, or press Return on it, to show it; Esc hides it again.
   ⌥⌘S (Ctrl+Alt+S on Linux and Windows) turns the switch on or off.

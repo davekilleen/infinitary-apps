@@ -1,6 +1,8 @@
 import InfinitaryKit
+import QuartzCore
 import SwiftUI
 import Observation
+import UIKit
 
 extension EnvironmentValues {
     /// Opens the phone's Settings sheet at a place, which the window that presents Settings supplies; with none, nothing opens.
@@ -122,6 +124,144 @@ extension EnvironmentValues {
     /// shown card holds the keyboard, the pager and the message box with its last turn step aside for the card, a
     /// computer's card or a panel's own card (INF-4350).
     var composerAside: Bool { keyboardUp && (replyFocused || panelCardTyping) }
+    /// The captain's full-screen cards: Home on an upright iPhone column shows a card, so the pager stands in a pill
+    /// before the message box in one bottom row, and reading the card's words steps the chrome aside (`PhoneChrome`).
+    var besideRow = false
+    /// The chrome's rule, fed every scroll reading; only its outputs below are observed, so a reading that changes
+    /// nothing draws nothing.
+    @ObservationIgnored private var chromeRule = PhoneChrome()
+    /// The bottom row and the card's pinned foot have stepped aside for reading.
+    private(set) var chromeHidden = false
+    /// The card's words still run on by the end zone. It outlasts `chromeHidden` by the return's own move: the margin leaves
+    /// in one frame while the card's edge comes in over several, so leaving first, it had UIKit pull a reader at the end of
+    /// the words back by the whole zone, and the choices ended under the card's edge.
+    private(set) var chromeEndRoom = false
+    /// The top bar, and the lines under it, have stepped aside.
+    private(set) var chromeBarHidden = false
+    /// At the end of the words, how far the row and the foot have ridden back in, 0 to 1; it follows the finger.
+    private(set) var chromeRide: Double = 0
+    /// The rest layout's overflow, read while the chrome shows; the chrome's own moves change what the scroller reads.
+    @ObservationIgnored private var restOverflow: Double = 0
+    /// The bottom row's height and the bottom safe area, which the card's end zone rides over.
+    var rowHeight: CGFloat = 0
+    var bottomSafe: CGFloat = 0
+    /// Home's width and the stage pager's own width, which decide whether the pill and the box share one row.
+    var homeWidth: CGFloat = 0
+    var pagerWidth: CGFloat = 0
+    /// The stage draws its pager; `pagerWidth` keeps the last width it had while it does not.
+    var pagerShown = false
+    /// What the message box's capsule leaves at its start for the pager's pill on the bottom row, 8 points after it. Only
+    /// the capsule and its photos step in: a line over or under them keeps the whole row's width.
+    var pillInset: CGFloat {
+        besideRow && pagerShown ? pagerWidth + 2 * PhoneLayout.pillPadding + PhoneTheme.space2 : 0
+    }
+    /// Reduce Motion turns every chrome move into a fade.
+    var reduceMotion = false
+    /// The shown card's count, which its head shows while the pager pill has stepped aside.
+    var pagerCount: String?
+    /// How far the card's bottom edge drops while hidden: the row with its gaps and the bottom safe area, less the
+    /// 8 points the card keeps above the screen's edge.
+    var chromeSpan: CGFloat { rowHeight + bottomSafe - PhoneTheme.space2 }
+
+    /// The captain's scope for full-screen reading: a panel on Panels is one long page, so reading it steps the top
+    /// bar aside by the same rule, with no row or foot of its own.
+    @ObservationIgnored private var panelsRule = PhoneChrome()
+    private(set) var panelsBarHidden = false
+    var panelsReadable = false
+
+    @ObservationIgnored private var panelsInset: Double?
+    /// One reading of the Panels column's scroller, whose `inset` is its top margin (`PhonePanelsTop`). The bar's leaving
+    /// changes nothing in it; a line under the bar that comes or goes does, and never counts as travel.
+    func panelsScrolled(offset: Double, travel: Double, inset: Double) {
+        guard panelsReadable else { return }
+        if panelsInset != inset { panelsInset = inset; panelsRule.rebase() }
+        panelsChrome { $0.scrolled(.init(offset: offset, travel: travel, overflow: travel, zone: 0)) }
+    }
+
+    func panelsChrome(_ change: (inout PhoneChrome) -> Void) {
+        change(&panelsRule)
+        let hidden = panelsReadable && panelsRule.barHidden
+        guard hidden != panelsBarHidden else { return }
+        withAnimation(chromeAnimation(hiding: hidden)) { panelsBarHidden = hidden }
+    }
+
+    /// One reading of the shown card's scroller, in its own points; `zone` is the end zone the foot and row ride over.
+    /// Its speed is the move since the last reading over the time between them, so an upward flick shows the chrome.
+    func chromeScrolled(offset: Double, travel: Double, zone: Double) {
+        let now = CACurrentMediaTime()
+        defer { lastReading = (offset, now) }
+        guard besideRow, !keyboardUp, chromeSettling == 0 else { return }
+        // The app's own scrolls are no reader's travel. Even after the bar's scroll reports done, the scroller can read a
+        // last frame far off its target and then the target, which counted as a 130 point upward run that showed the chrome.
+        guard readerScrolls else { chrome { $0.rebase() }; return }
+        if !chromeRule.hidden { restOverflow = travel }
+        // A reading more than a tenth of a second after the last starts a new move, whose speed is unknown.
+        let speed = lastReading.flatMap { now - $0.at > 0 && now - $0.at < 0.1 ? (offset - $0.offset) / (now - $0.at) : nil }
+        chrome { $0.scrolled(.init(offset: offset, travel: travel, overflow: restOverflow, zone: zone, speed: speed, lift: topLift)) }
+    }
+    @ObservationIgnored private var lastReading: (offset: Double, at: CFTimeInterval)?
+    /// The shown card's scroller is under the reader's finger or coasting from it, as its scroll phase says.
+    @ObservationIgnored var readerScrolls = false
+
+    /// The card's own scrolls by the room the top bar leaves or takes back that are still under way. They run over the
+    /// chrome's animation, one reading a frame, so the rule reads none of them: counted, the 54 or so points of a hide's
+    /// scroll read as an upward run that showed the chrome again, whose own scroll then hid it, and a flick went nowhere.
+    @ObservationIgnored private var chromeSettling = 0
+    func chromeSettles() { chromeSettling += 1 }
+    /// One of those scrolls ended: the next reading measures travel from where it left the words.
+    func chromeSettled() {
+        chromeSettling = max(0, chromeSettling - 1)
+        if chromeSettling == 0 { chrome { $0.rebase() } }
+    }
+
+    /// How far the words' offset drops when the top bar steps aside: Home's top inset while the bar shows, less the
+    /// window's own, which is all that is left above the stage once the bar and the lines under it have gone.
+    @ObservationIgnored private var topLift: Double = 0
+    @ObservationIgnored private var homeTop: CGFloat?
+    @ObservationIgnored private var windowTop: CGFloat?
+    /// Each move of the stage's top while the bottom row stands, as the top bar leaves or comes back; the shown card
+    /// scrolls by as much, so the words being read keep their place on screen while the edges move.
+    private(set) var topShift = PhoneTopShift()
+
+    /// Home's top inset changed; `windowTop` is the window's own.
+    func homeTopChanged(_ top: CGFloat, windowTop: CGFloat) {
+        // A turn or a new window moves the window's own top too: that is a new layout, not the bar moving, and the card
+        // keeps its offset.
+        if let old = homeTop, old != top, besideRow, self.windowTop == windowTop {
+            topShift = PhoneTopShift(count: topShift.count + 1, by: top - old)
+        }
+        homeTop = top; self.windowTop = windowTop
+        if !chromeBarHidden { topLift = Double(max(0, top - windowTop)) }
+    }
+
+    /// The curve every chrome move takes: stepping aside over `--dur-med`, coming back over `--dur-quick`, both a fade
+    /// under Reduce Motion.
+    func chromeAnimation(hiding: Bool) -> Animation {
+        let glide = PhoneTheme.glide
+        return .timingCurve(glide.0, glide.1, glide.2, glide.3, duration: chromeSeconds(hiding: hiding))
+    }
+    func chromeSeconds(hiding: Bool) -> Double {
+        reduceMotion ? PhoneTheme.fadeSeconds : hiding ? PhoneTheme.surfaceSeconds : PhoneTheme.quickSeconds
+    }
+
+    /// A change to the chrome's rule, drawn as the rule's outputs change: stepping aside over `--dur-med`, coming back
+    /// over `--dur-quick` (`chromeAnimation`); the end zone's ride follows the finger with no animation.
+    func chrome(_ change: (inout PhoneChrome) -> Void) {
+        change(&chromeRule)
+        let hidden = besideRow && chromeRule.hidden
+        let barHidden = besideRow && chromeRule.barHidden
+        let ride = hidden ? chromeRule.ride : 0
+        if hidden == chromeHidden && barHidden == chromeBarHidden {
+            if ride != chromeRide { chromeRide = ride }
+            return
+        }
+        if hidden { chromeEndRoom = true }
+        withAnimation(chromeAnimation(hiding: hidden), completionCriteria: .removed) {
+            chromeHidden = hidden; chromeBarHidden = barHidden; chromeRide = ride
+        } completion: { [weak self] in
+            if let self, !self.chromeHidden { self.chromeEndRoom = false }
+        }
+    }
     /// The captain's Approve and build on comfortable Apple Pencil input: where the Pencil's move rule puts the message
     /// box (`PhonePencilPlacement`), and when a touch last came down and whether it was the Pencil, so a field's focus
     /// knows what gave it. Held only while Infinitary runs.
@@ -286,6 +426,20 @@ struct PhoneWorkspace<Tasks: View, Composer: View>: View {
             && !messageContext.keyboardUp && !composerSeparate
     }
     private var composerSeparate: Bool { composerUnderPanel && !panelsFolded }
+    /// The captain's full-screen cards: a card on Home's one column, an iPhone's upright or on its side or a narrow iPad
+    /// window's, takes the pager beside the message box and lets reading step the chrome aside. A wide window, a Duo,
+    /// the Pencil's message box at the top and a maximized card keep their own layouts.
+    private var besideRow: Bool {
+        shown == .home && pages == .column && (horizontalSize == .compact || phoneOnItsSide(verticalSize)) && !composerOnTop
+            && messageContext.cardShown && composer != nil && !maximized
+            // The pager's own width, the same under the card or in the pill, so the answer cannot flip as it moves.
+            && PhoneLayout.besideRowFits(width: messageContext.homeWidth, pill: messageContext.pagerWidth + 2 * PhoneLayout.pillPadding,
+                                         call: session.call.on)
+    }
+    /// The top bar steps aside: on Home while a card is read, on Panels while a panel is read.
+    private var barStepsAside: Bool {
+        (shown == .home && messageContext.chromeBarHidden) || (shown == .panels && messageContext.panelsBarHidden)
+    }
     /// INF-13746, INF-6926: on an iPhone on its side the keyboard and WebKit's form bar above it leave about 23 points
     /// under the bar; keeping 8 of them under the card left a text box in its body, or in a panel's own card, less room
     /// than the line its words type on, which was cut at the card's foot. A card's reply has no form bar, has about 83
@@ -391,6 +545,7 @@ struct PhoneWorkspace<Tasks: View, Composer: View>: View {
                 ToolbarItem(placement: .principal) { PhoneCardSwipeReasonPill(reason: reason, context: messageContext) }
             }
         }
+        .toolbarVisibility(barStepsAside ? .hidden : .automatic, for: .navigationBar)
         // The panel toggle runs when a card replaces the crew scene, and on Home with no card the Tailscale offer's
         // keys step aside while `messageContext.crewBrowsing` holds them, so the two responders never own the keys together.
         .background {
@@ -458,6 +613,7 @@ struct PhoneWorkspace<Tasks: View, Composer: View>: View {
         .background { PhonePanelsOutOfSight(model: panels) }
         // A folded or hidden panel keeps running; one on the screen is told so, and the tab leaves once none is left.
         .onChange(of: shown == .panels || (wideBar && !panelsFolded && !maximized && rail == .panels), initial: true) { _, visible in panels.visible = visible }
+        .onChange(of: scenePhase == .active, initial: true) { _, active in panels.active = active }
         .onChange(of: panels.available) { _, available in
             guard !available else { return }
             if selection == .panels { selection = .home }
@@ -479,12 +635,16 @@ struct PhoneWorkspace<Tasks: View, Composer: View>: View {
         .focusedSceneValue(\.phoneShare, shareActions)
         // The first reading is the layout the workspace opens in, so the bar starts there.
         .onChange(of: paged, initial: true) { old, paged in if old == paged { wideBar = paged } else { settle(paged) } }
-        .onChange(of: shown == .home, initial: true) { _, visible in messageContext.cardsVisible = visible }
+        .onChange(of: shown == .home, initial: true) { _, visible in messageContext.cardsVisible = visible; panels.homeVisible = visible }
         .modifier(PhoneCallInWorkspace(call: session.call, card: messageContext.cardInFront, offered: session.offersCall && !callCovered))
         .onChange(of: session.projectFocus, initial: true) { _, focus in messageContext.projectFocus = focus; panels.focus = focus }
         // The message box is Home's alone, so a keyboard typing into it closes with the tab it leaves.
         .onChange(of: shown) { _, tab in if tab != .home { dismissPhoneKeyboard() } }
         .onPhoneKeyboard { up in messageContext.keyboardUp = up }
+        .modifier(PhoneChromeSignals(session: session, context: messageContext, shown: shown, besideRow: besideRow,
+                                     barStepsAside: barStepsAside,
+                                     panelsReadable: shown == .panels && !wideBar && (horizontalSize == .compact || phoneOnItsSide(verticalSize)),
+                                     viewport: viewport))
         .onChange(of: messageContext.restoring) { _, id in if id != nil { selection = .home } }
         .onChange(of: messageContext.showOnHome) { _, id in if id != nil { selection = .home } }
         // A panel's draft starts the message on Home, whose message box takes the words once it shows.
@@ -529,6 +689,8 @@ struct PhoneWorkspace<Tasks: View, Composer: View>: View {
         }
         .onChange(of: scenePhase, initial: true) { _, phase in
             guard phase == .active else { return }
+            messageContext.chrome { $0.show() }
+            messageContext.panelsChrome { $0.show() }
             let expected = phonePencilExpected()
             if expected { appearance?.sawPencil() }
             messageContext.pencil.expected(expected)
@@ -628,12 +790,13 @@ struct PhoneWorkspace<Tasks: View, Composer: View>: View {
     private func tab(_ tab: PhoneTab, @ViewBuilder content: () -> some View) -> some View {
         content()
             .safeAreaInset(edge: .top, spacing: 0) {
-                VStack(spacing: 0) {
+                // The focused project's row and the sample's line belong to the top bar, and step aside with it.
+                if !(barStepsAside && shown == tab) { VStack(spacing: 0) {
                     if session.call.on && callCovered { PhoneCallChip(call: session.call).padding(.bottom, PhoneTheme.space2) }
                     reachLine(tab)
                     // INF-2820 piece 2: the focused project's row, under the reach line, across the sidebar and the stage.
                     PhoneFocusRow(session: session).background(tab == .home ? .clear : PhoneTheme.background)
-                }
+                } }
             }
             // INF-1208's direction C: the tab controller asks the shown tab about the bar, so each tab asks for one row.
             .phoneOneRowBar()
@@ -645,7 +808,7 @@ struct PhoneWorkspace<Tasks: View, Composer: View>: View {
     /// iPad the sidebar stands beside both. One place in the tree for either layout keeps one draft (INF-209).
     /// INF-3462: the crew scene is Home's bottom layer, drawn across the window, with all of this over it.
     private var home: some View {
-        PhoneCards(session: session, sharedFoot: sharedFoot) { stage, pager in
+        PhoneCards(session: session, sharedFoot: sharedFoot || besideRow) { stage, pager in
             homePages(stage: stage, pager: pager)
         }
     }
@@ -657,7 +820,10 @@ struct PhoneWorkspace<Tasks: View, Composer: View>: View {
         // off the fold by arithmetic as it places them.
         PhonePagesLayout(pages: pages, composerUnderPanel: composerUnderPanel, composerOnTop: composerOnTop, maximized: maximized,
                          folds: heeded(room).folds, panelsFolded: panelsFolded, openDuo: openDuo,
-                         cardWidth: openDuo && !wide ? nil : PhoneLayout.readingWidth(messageContext.cardWidth)) {
+                         cardWidth: openDuo && !wide ? nil : PhoneLayout.readingWidth(messageContext.cardWidth),
+                         besideRow: besideRow && !messageContext.composerFocused, call: session.call.on,
+                         chromeHidden: besideRow && messageContext.chromeHidden, chromeRide: messageContext.chromeRide,
+                         chromeSpan: messageContext.chromeSpan, slides: !reduceMotion) {
             if paged {
                 // Clipped, so a panel squeezed by the keyboard draws nothing past its page. Under a maximized card it
                 // waits hidden in its place, running, its pick and scroll kept for Restore.
@@ -674,7 +840,8 @@ struct PhoneWorkspace<Tasks: View, Composer: View>: View {
                 .accessibilityElement(children: .contain)
                 .phoneWaits(pages.homeWaits)
                 .layoutValue(key: PhonePagesRole.self, value: .stage)
-            if sharedFoot { pager.layoutValue(key: PhonePagesRole.self, value: .pager) }
+            // Over the message box, whose lines run the whole row, so the pill's buttons keep their touches.
+            if sharedFoot || besideRow { pager.zIndex(1).layoutValue(key: PhonePagesRole.self, value: .pager) }
             if let composer {
                 composer
                     .fixedSize(horizontal: false, vertical: true)
@@ -694,9 +861,26 @@ struct PhoneWorkspace<Tasks: View, Composer: View>: View {
                     // INF-1208's direction A: the layout keeps the message box to the card's side of the fold.
                     // Under a maximized card the message box waits hidden, its draft kept, as the Mac's main message does.
                     .phoneWaits(pages.homeWaits || maximized)
+                    // The bottom row's height, which the card's end zone rides over.
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+                        if !messageContext.chromeHidden && !messageContext.composerFocused && height > 0 { messageContext.rowHeight = height }
+                    }
+                    // Reduce Motion: the row fades where it would slide.
+                    .opacity(besideRow && reduceMotion && messageContext.chromeHidden ? messageContext.chromeRide : 1)
                     .layoutValue(key: PhonePagesRole.self, value: .composer)
             }
-        }.phoneReadsRoom($room).phoneSceneBackdrop().background(PhoneTheme.background)
+        }.phoneReadsRoom($room)
+            // Home's insets and width: the bottom inset the card's end zone rides over, the top one the top bar's leaving
+            // and return move (`PhoneMessageContext.topShift`), and the width the bottom row fits in. One reader for all:
+            // a second geometry reader around the cards left an iPad's card body read by assistive tech through a stale
+            // transform, at places the body no longer drew.
+            .onGeometryChange(for: HomeGeometry.self) { HomeGeometry(insets: $0.safeAreaInsets, width: $0.size.width) } action: { home in
+                let insets = home.insets
+                if messageContext.homeWidth != home.width { messageContext.homeWidth = home.width }
+                if messageContext.bottomSafe != insets.bottom { messageContext.bottomSafe = insets.bottom }
+                messageContext.homeTopChanged(insets.top, windowTop: phoneWindowTop())
+            }
+            .phoneSceneBackdrop().background(PhoneTheme.background)
             // INF-1208's direction C: the crew scene's Open task brings the record to the Tasks panel's place too.
             .environment(\.phoneRecordInPlace, recordInPlace)
     }
@@ -1094,4 +1278,21 @@ private struct PhoneActivitySummary: View {
             Text(value).font(PhoneFont.callout).foregroundStyle(PhoneTheme.secondary).fixedSize(horizontal: false, vertical: true)
         }
     }
+}
+
+/// One move of Home's top while the bottom row stands: `by` points, down positive; `count` tells two equal moves apart.
+struct PhoneTopShift: Equatable {
+    var count = 0
+    var by: CGFloat = 0
+}
+
+/// Home's one geometry reading: its safe-area insets and its width.
+private struct HomeGeometry: Equatable {
+    var insets: EdgeInsets
+    var width: CGFloat
+}
+
+/// The key window's own top inset, which is all that is left above a page once the top bar and the lines under it have gone.
+@MainActor func phoneWindowTop() -> CGFloat {
+    UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows).first(where: \.isKeyWindow)?.safeAreaInsets.top ?? 0
 }

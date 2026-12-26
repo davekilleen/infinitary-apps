@@ -308,6 +308,9 @@ The version the card showed is the offer the stage last showed (`CardStore.lastA
 While held, the stage keeps that version beside its thread, with the host's live facts: Merge off and the line saying why ("A merge card behind its change"), which follows its reason while it holds: commits never pushed under the `tip` hold, then a newer version pushed once the push lands, and the fact strip reading the new version's checks; on a local-only change the line says a newer commit was made.
 A held card the captain put aside stays aside while it is held, whether he put it aside before its author's answer or between later turns, a restart included: the close-out reads the hold before it brings the card back, and saves a card the stage kept aside (`StageHold.aside`) as aside again; only a restart between its author's line and that turn's end brings it back, as above.
 `CardService.recheckHeld` returns the card once nothing holds it - after a record change, after the read, and on every tick - once, unread, with no crewmate turn needed; its `card_raised` event carries `heldFor`, the fact that last held it, and the task's timeline carries one note once the record shows the newer version with its checks watched, never for the crewmate's work or the read alone.
+A record change asks for that recheck in the event loop's next turn, and every change before it runs shares it.
+A recheck can write the record itself, and one that asked for the next in a microtask let nothing else in the app run (#1784).
+Compaction keeps the timeline's note, so a restart, or a long timeline, never writes it again (`docs/task-retention.md`, "What is bounded").
 A reply that changed nothing returns once the crewmate's turn and background jobs end, within one read of the change; one that committed without pushing stays away until the push, or until the `tip` hold's bound (INF-8206, the captain's words on INF-8100: "the card would come back before the card content was even updated, and before the change is actually ready for me to review").
 On a local-only change the same reply stays away until its crewmate shows the revised card at the new commit, or until that bound (#483).
 A wake the lane cannot deliver holds nothing: a held account, a lane stuck at its provider, a computer out of reach or waiting for its update.
@@ -866,9 +869,29 @@ A required action's words change only through `revise_required_action` (`docs/re
 The app's own cards are not prose anyone revises.
 A choice that carries an effect is checked against its own task, checks and version, so only its author's path changes it, and a saved change story belongs to its own crewmate.
 Each of those still takes a reply in its thread when it has one.
-What a card's script may read and the files it hands the captain are its author's too: a write naming `reads`, `sql` or `files`, a revision or a reply alone, from a crewmate or the first mate, is refused and writes nothing (`reachRefusal` in `cardThreads.ts`).
+What a card's script may read and the files it hands the captain are its author's too:
+a write naming `reads`,
+`sql` or `files`,
+a revision or a reply alone,
+from a crewmate or the first mate,
+is refused and writes nothing (`authorOnlyRefusal` in `cardThreads.ts`).
+So is one naming `holds_place` true or `asks_again` (INF-17157):
+`holds_place` is its author's declaration of how the card takes its place,
+and `asks_again` only passes the refusal of a question its own author repeats.
 Its words name the reads and views the card declares, which stay and which a revised body may use, and send a file for the captain to a card of the writer's own.
-`src/core/orchestrator/sharedCards.test.ts` checks it for three writer and author pairs, both writes, an open and a closed card and every subset of the three fields (96 cases).
+`src/core/orchestrator/sharedCards.test.ts` checks it for three writer and author pairs, both writes, an open and a closed card and every subset of the five fields (384 cases).
+
+A revision keeps the card's own `answering` mark,
+so one naming it on a card without the mark is refused,
+unless its `reply` names the captain's message in `answers_message` and so answers it.
+The tasks a first mate's write names in `related` link to the card's record and its receipt names them,
+as a line's without a body do ("First mate card threads (phase 2)"),
+whether the write revises the card, adds a line or finds it already says that;
+an unknown task, or any on a card with no record, is refused before anything is written.
+`src/core/orchestrator/firstmateLine.bounded.test.ts` checks both on the real host with the two marks above:
+five cards of someone else's,
+a line and each revision with or without `reply` and `answers_message`,
+and each state of the four fields (1,500 cases).
 
 The record keeps who really wrote (migration `addCardContributions`).
 A thread line written by anyone but the card's answerer carries its contributor in `card_messages.contributor_json`: the first mate, or the crewmate by its task, with the host's own label such as "the crewmate on INF-12".

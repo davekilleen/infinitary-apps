@@ -1,6 +1,6 @@
 /**
  * Which items the intake shadow's next list reads after runs whose batches may fail
- * (docs/outside-intake.md, "On GitHub, in shadow"). The intent is INF-17916: on 2026-12-25 two runs
+ * (docs/outside-intake.md, "On GitHub"). The intent is INF-17916: on 2026-12-25 two runs
  * each had 1 of 25 batches fail, and the runs after them read the same 500 items again.
  */
 

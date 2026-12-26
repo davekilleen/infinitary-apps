@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { createServer as createSecureServer } from "node:https";
 import { join } from "node:path";
+import { HIDDEN_PAGE_WORDS } from "@core/browser/crewmateCommands";
 import { decidePageRequest, headersOf } from "@core/browser/destinations";
 import { TaskBrowsers } from "@core/browser/taskBrowsers";
 import {
@@ -816,6 +817,42 @@ describe.skipIf(!chrome)("the organization's rules in Chrome", () => {
       page.close();
     },
   );
+});
+
+// Hiding the page at Return control (docs/task-browser.md, "Hiding the
+// page") through Chrome. Intent: INF-4121's approved plan, piece 2: the
+// crewmate reads nothing of the page until it reloads it or goes to another
+// page; the captain's answer on its review: coming back to it keeps it hidden
+// "until the crewmate reloads the page".
+describe.skipIf(!chrome)("a page hidden at Return control in Google Chrome", () => {
+  it("stays hidden through a move within it and on going back to it, and reads once reloaded", async () => {
+    const chromeEngine = engine();
+    const browsers = new TaskBrowsers({
+      host: { open: (input) => chromeEngine.open(input) },
+      evidenceDir: () => scratchDir("chrome-hidden-evidence-"),
+    });
+    try {
+      const browser = browsers.forTask("t1");
+      expect((await browser.navigate({ url: local("/loads") })).text).toContain("load 1");
+      const handle = { session: browsers.session, generation: 1 };
+      expect(await browsers.takeControl("t1", handle)).toEqual({ ok: true });
+      expect(await browsers.returnControl("t1", handle, { hidePage: true })).toEqual({ ok: true });
+      const page = chromeEngine.pages()[0];
+      await page?.evaluate("location.hash = 'key'");
+      await until(async () => (await page?.evaluate("location.hash")) === "#key" || undefined);
+      const hidden = (text: string) => {
+        expect(text).toContain(HIDDEN_PAGE_WORDS);
+        expect(text).not.toMatch(/load \d/);
+      };
+      hidden((await browser.inspect({})).text);
+      expect((await browser.navigate({ url: local("/dialog") })).text).toContain("Ask");
+      hidden((await browser.navigate({ go: "back" })).text);
+      hidden((await browser.inspect({})).text);
+      expect((await browser.navigate({ go: "reload" })).text).toMatch(/load [23]/);
+    } finally {
+      browsers.closeAll();
+    }
+  });
 });
 
 // The audit stream (docs/audit-stream.md) through Chrome: the real task

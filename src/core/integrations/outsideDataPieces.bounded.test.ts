@@ -10,11 +10,12 @@ import { ClearedFiles, type DueKind, dueRule, PIECE_BYTES, rewrite } from "./out
  * A pass over words from outside reads a saved file a piece at a time, and a
  * visit tried again skips the files it already found clear (INF-17642: "The
  * clean-up must still remove exactly the same words"; docs/task-retention.md,
- * "Words from outside"). Two rules, each checked on every case up to its
+ * "Words from outside"). Three rules, each checked on every case up to its
  * bound, on real files:
  *
  * 1. Wherever a read of a file ends, a pass replaces every due passage and
- *    leaves every other byte as it was.
+ *    leaves every other byte as it was. A last line with no newline is read
+ *    only once nothing writes the file any more.
  *    Bound: the files below, with every read cut at each length from one
  *    byte to the whole file.
  * 2. A visit tried again finds something due in a file whenever the file
@@ -24,6 +25,10 @@ import { ClearedFiles, type DueKind, dueRule, PIECE_BYTES, rewrite } from "./out
  *    in a visit tried again, among: a passage is written to either, another
  *    line is written to the first, an hour passes, the captain deletes
  *    everything read so far, and the visit is tried.
+ * 3. Wherever reading a file fails, the visit says so, finds nothing in that
+ *    file and never takes it for clear, so the next one reads it again.
+ *    Bound: a conversation and a spilled output, read 16 bytes at a time,
+ *    with each of those reads failing in turn.
  */
 
 const HOUR = 60 * 60 * 1000;
@@ -105,6 +110,13 @@ describe("reading a saved file in pieces", () => {
       after: `${lines.map(([, after]) => after).join("\n")}\n${unended}`,
     },
     {
+      name: "a conversation nothing writes any more",
+      file: "2026-09-20T16-05-00-000Z_01a09ddd.jsonl",
+      saved: `${lines.map(([saved]) => saved).join("\n")}\n${unended}`,
+      after: `${lines.map(([, after]) => after).join("\n")}\n${unended.slice(0, unended.indexOf("[["))}${NOTE}`,
+      noWriter: true,
+    },
+    {
       name: "a spilled output",
       file: "toolu_01.txt",
       saved: `exit 0\n${whole}\n${fenced("ü", fence(RECENT))} 🧾`,
@@ -114,14 +126,14 @@ describe("reading a saved file in pieces", () => {
 
   it.each(cases)(
     "replaces what is due and nothing else, wherever a read of $name ends",
-    async ({ file: name, saved, after }) => {
+    async ({ file: name, saved, after, noWriter }) => {
       const file = join(scratchDir("fm-pieces-"), name);
       const size = Buffer.byteLength(saved);
       let length = 1;
       await watchReads(() => length);
       for (; length <= size; length += 1) {
         writeFileSync(file, saved);
-        await rewrite(file, dueRule(kinds(READ)), LEGACY);
+        await rewrite(file, { ...dueRule(kinds(READ)), noWriter }, LEGACY);
         expect(readFileSync(file, "utf8"), `reads of ${length} bytes`).toBe(after);
       }
     },
@@ -182,7 +194,11 @@ describe("trying a visit again", () => {
         else {
           const until = Math.max(now - 30 * DAY, deleted);
           reads.mockClear();
-          const found = await cleared.dueIn(files, { kinds: kinds(until), legacy: LEGACY }, 0);
+          const { due: found } = await cleared.dueIn(
+            files,
+            { kinds: kinds(until), legacy: LEGACY },
+            0,
+          );
           const begun = reads.mock.calls.filter(([, , , position]) => position === 0);
           const due = read.map((times) => times.some((at) => at <= until));
           expect(
@@ -200,4 +216,65 @@ describe("trying a visit again", () => {
     }
     expect(sequences).toHaveLength(6 + 36 + 216 + 1296 - (5 + 25 + 125 + 625));
   }, 60_000);
+
+  it.each([
+    { name: "a conversation", file: "a.jsonl", saved: `${result("c0", whole)}\n` },
+    { name: "a spilled output", file: "a.txt", saved: `exit 0\n${whole}\n` },
+  ])(
+    "reads $name again after a read of it failed, wherever that was, and not the clear one beside it",
+    async ({ file: name, saved }) => {
+      const dir = scratchDir("fm-failed-");
+      const [failing, clear] = [name, "clear.jsonl"].map((file) => join(dir, file)) as [
+        string,
+        string,
+      ];
+      writeFileSync(clear, `${result("c1", "Filed")}\n`);
+      writeFileSync(failing, saved);
+      const reads = await watchReads(() => 16);
+      const read = reads.getMockImplementation();
+      const asked = { kinds: kinds(READ), legacy: LEGACY };
+      const begun = () => reads.mock.calls.filter(([, , , position]) => position === 0).length;
+      let failures = 0;
+      for (;;) {
+        const cleared = new ClearedFiles();
+        await cleared.dueIn([clear], asked, 0);
+        let left = failures;
+        let failed = false;
+        reads.mockImplementation(function (this: unknown, ...args) {
+          failed ||= left === 0;
+          left -= 1;
+          return failed
+            ? Promise.reject(new Error("EIO: i/o error, read"))
+            : read?.apply(this, args);
+        });
+        const first = await cleared.dueIn([failing, clear], asked, 0);
+        reads.mockImplementation(read ?? (() => undefined));
+        if (!failed) break;
+        failures += 1;
+        expect(first, `read ${failures} failed`).toEqual({
+          due: [],
+          unread: ["EIO: i/o error, read"],
+        });
+
+        reads.mockClear();
+        const again = await cleared.dueIn([failing, clear], asked, 0);
+        expect(again.due.map(({ file }) => file)).toEqual([failing]);
+        expect(again.unread).toEqual([]);
+        expect(begun()).toBe(1);
+      }
+      expect(failures).toBeGreaterThan(1);
+    },
+    60_000,
+  );
+
+  it("reads a clear conversation again once nothing writes it any more, for a last line that was cut", async () => {
+    const file = join(scratchDir("fm-cut-"), "a.jsonl");
+    const line = result("c0", whole);
+    writeFileSync(file, `${result("c1", "Filed")}\n${line.slice(0, line.indexOf("Lena"))}`);
+    const cleared = new ClearedFiles();
+    const asked = { kinds: kinds(READ), legacy: LEGACY };
+    expect((await cleared.dueIn([file], asked, 0)).due).toEqual([]);
+    const { due } = await cleared.dueIn([file], { ...asked, noWriter: true }, 0);
+    expect(due.map((found) => found.file)).toEqual([file]);
+  });
 });

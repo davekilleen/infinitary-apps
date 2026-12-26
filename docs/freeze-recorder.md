@@ -4,7 +4,8 @@ The freeze recorder notices when the app's main thread, which handles the captai
 Its code is `src/core/freeze/freezeRecorder.ts`,
 its watchdog's is `src/core/freeze/watchdog.ts`,
 and the threads the watchdog starts are `src/core/freeze/recordWriter.ts`,
-`src/core/freeze/systemReader.ts` and `src/core/freeze/nativeSample.ts`.
+`src/core/freeze/systemReader.ts`,
+`src/core/freeze/nativeSample.ts` and `src/core/freeze/readyTime.ts`.
 
 ## When it runs
 
@@ -52,6 +53,7 @@ So the watchdog starts a thread for each kind of work that can wait,
 and only passes messages to it (INF-17299):
 one writes the record and the pass record ("The record"),
 one reads the system ("The system's memory"),
+one reads whether a stalled main thread is ready to run ("The ready time"),
 and on a Mac one takes the native sample ("The native sample").
 None of them can hold another, so a stuck program start never delays a stall's line, nor a stuck write a sample.
 
@@ -169,10 +171,55 @@ A line's names can be marked `uncertain`:
   The main thread stamps its read on the heartbeats' clock, and a read at or after the stamp of the heartbeat that ended the stall is late, in whichever order the answer and that heartbeat reach the watchdog.
 
 On a computer busy enough to take the processor away from the app, busy code can also fall under half and be marked `waited`; the mark then errs toward doubt, never toward trust.
+The line's `ready` tells the two apart ("The ready time").
 
 A stall spent inside one long built-in call, such as one JSON parse, is named at its caller, because the main thread answers only when JavaScript runs again, and the innermost name can be the code the caller ran next.
 Every stack is a captured location, not a cause or a duration for any named function, even when processor use is high and capture precedes the ending heartbeat.
 The absence of a `waited` or `late` mark establishes no cause.
+
+## The ready time
+
+A stall mostly off the processor is a wait for something,
+such as the disk or another program,
+or a main thread that could have run and had no processor (INF-17511,
+which found such stalls growing with the computer's load and could not tell the two apart).
+So a completed line carries `ready`:
+`ms`, how long the main thread was ready to run and not running,
+`overMs`, how much of the stall that was measured over,
+and `samples`, from how many readings.
+What is left of `overMs` after `ms` and the processor time is a wait for something else.
+
+As the watchdog notices a stall it tells a thread of its own (`src/core/freeze/readyTime.ts`),
+which reads the main thread every 5 ms (`READY_SAMPLE_MS`) until its next heartbeat and wakes for nothing at rest.
+Each reading is the main thread's state,
+ready or waiting,
+and its processor time so far:
+macOS answers both through `proc_pidinfo`,
+in about 3 microseconds,
+and Linux through the thread's `stat` and `schedstat` under `/proc`.
+A thread that runs also reads as ready,
+so the time it read as ready less its processor time is the time it had no processor.
+Nothing of this runs on the main thread,
+and the watchdog takes the newest answer from memory the threads share.
+
+`ms` is an estimate:
+
+- The readings begin once the stall is noticed, so the first 50 ms are in `wallMs` and not in `overMs`.
+- The state between two readings is taken from the readings at its ends, half and half where they differ.
+  A stall of one long wait is off by a few milliseconds, and one of hundreds of short waits, such as on small writes, by up to some tens.
+- It says the main thread had no processor, not which program had it.
+
+Where there is no such time, `ready` says why (`unavailable`), never zero:
+
+- `system`: the system gives no such reading.
+  Windows gives a thread's state only with every program's at once, too much to ask for every few milliseconds.
+- `failed`: the system should answer and did not, such as a Linux kernel built without scheduler counts.
+- `missed`: fewer than two readings fell inside the stall, as in one that ended just past the line or that the watchdog saw only at its end.
+
+An old line has no `ready`,
+and neither has an unfinished stall,
+which has no processor time either.
+The tally and the version's summary do not count it.
 
 ## The native sample
 
@@ -315,7 +362,12 @@ The same runner times it (`StepRunner`, `CoreServices.step`), so its stalls are 
   that turn's end reads them instead.
   Then it delivers what it queued, such as the one retry for a message left without an answer, so that does not wait for the minute's tick.
 - `message:<channel>`, tallied: every message on the app's connections, a window's, a phone's or another computer's, as the core's dispatcher starts answering it; a request queued behind others runs its handler later as `handler:<channel>`, tallied too.
-- `settle-facts` and `held-recheck`: the check watch's work once its reads came back, and `evidence-record`, a check reading's record writes (`ChangeChecks.readWatched`), each reading's in an event-loop turn of its own.
+- `settle-facts` and `held-recheck`:
+  the check watch's work once its reads came back,
+  `held-recheck` also the card stack's look at its held cards after a record change (`CardService.recheckAfterChange`),
+  and `evidence-record`,
+  a check reading's record writes (`ChangeChecks.readWatched`),
+  each reading's in an event-loop turn of its own.
 - `card-broadcast`, `card-presentation` and `card-order`: the card stack's broadcast timer, its presentation check, and its order check after a task change (`StackOrder`).
 - `devices-list`, tallied: the check whether a turn's task writes moved the Settings -> Devices list, with the list's build when they did (`Computers`).
 - `crew-task-read`,
@@ -412,6 +464,9 @@ then the longest.
 They are kept by stall and never by location,
 since a location's JavaScript names were read after such a wait and one location can hold many different waits,
 and the record's 500 lines can be gone in under two hours.
+The tally's thread hands the disk each location's own bytes (`replaceRecord`, `src/core/freeze/recordFile.ts`),
+because asking for one text of a tally's 13 million characters could end the app while memory was short.
+The file still reads as one JSON value.
 Each stall counts toward the version in its own build identity, so an unfinished stall recovered at the next start counts for the version that had it.
 The tally's thread writes it every minute (`TALLY_WRITE_MS`) and when the recorder stops, which waits up to 2 seconds for that last write (`STOP_WAIT_MS`); a run that is force-quit loses the completed stalls of its last minute from the tally, while its unfinished stall is recovered from the record.
 
@@ -422,7 +477,16 @@ When the app first starts on a new version,
 the record's thread first recovers the previous runs' unfinished stalls and says so (`{ recovered: true }`);
 the recorder then takes every earlier version out of the tally and hands each that had a stall to the core as that version's summary (`onVersionsEnded`).
 When one of the captain's projects lives at Infinitary's own source on GitHub (`INFINITARY_SOURCE`, matched by where the project lives, not its name), the first mate hears each summary as a `freeze-recorded` wake, at most once per installed app version through the durable inbox's once-identity.
-The wake says how many runs and minutes awake the version had, how many times the main thread stopped and about how many a minute, their time and processor time in all and any that never finished, then every location, most time first, each with its count, time, processor time, longest, first and last seen and uncertain marks, and the longest stall's identity and capture timing.
+The wake says how many runs and minutes awake the version had,
+how many times the main thread stopped and about how many a minute,
+their time and processor time in all and any that never finished,
+then its locations, most time first,
+each with its count, time, processor time, longest, first and last seen and uncertain marks,
+and the longest stall's identity and capture timing.
+A summary lists at most 200 locations (`SUMMARY_LOCATIONS_MAX`), those with the most time,
+since a saved report that listed all 6,500 of one alpha's took 13.46 million characters (INF-17426).
+For the others it keeps how many there were and their stalls, time and processor time (`otherLocations`),
+which the wake gives, so nothing of the version's totals is lost.
 When the version had sampled stalls, their native stacks follow the locations, one line each with the stall's length, start and incident; a version with none says nothing of them.
 A list of locations or of native stacks too long for one message spills whole to a file (`capWithOverflow`), and the wake names it.
 Different call paths, restart, acknowledgement or dismissal do not reset that identity; another installed version has its own allowance.

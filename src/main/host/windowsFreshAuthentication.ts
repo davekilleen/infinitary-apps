@@ -27,6 +27,8 @@ export const HELLO_AVAILABILITY = {
 
 /** `UserConsentVerificationResult.Verified`: the only answer that confirms. */
 const HELLO_VERIFIED = 0;
+/** Hello's prompt ended with no answer from Windows, which a person's own dismissal never reads as. */
+export const HELLO_UNANSWERED = -1;
 
 /** What a window is to Windows: its handle, as Electron's `getNativeWindowHandle` gives it. */
 export type WindowHandle = Buffer;
@@ -83,7 +85,7 @@ export function createWindowsFreshAuthentication(
   api: WindowsAuthenticationApi | undefined = loadWindowsAuthenticationApi(),
 ): FreshAuthentication | undefined {
   if (!api) return undefined;
-  const window = () => {
+  const ownWindow = () => {
     try {
       return options.window?.();
     } catch {
@@ -99,11 +101,27 @@ export function createWindowsFreshAuthentication(
     const set = await passwordSet();
     return set !== undefined && Math.abs(set - found) <= SAME_PASSWORD_MS;
   };
-  const confirmOnce = async (reason: string, ended?: AbortSignal): Promise<boolean> => {
+  const confirmOnce = async (
+    reason: string,
+    ended: AbortSignal | undefined,
+    over: OtherWindow | undefined,
+  ): Promise<boolean> => {
+    // This program's own window, or else another program's, lent for this one prompt.
+    const owner = async () => {
+      const own = ownWindow();
+      if (own || !over) return { window: own, lent: false };
+      const window = handleOf(await over().catch(() => undefined));
+      return { window, lent: window !== undefined };
+    };
     const availability = await api.helloAvailability();
     if (ended?.aborted) return false;
     if (availability === HELLO_AVAILABILITY.available) {
-      const answer = await api.helloVerify(reason, window(), ended);
+      const { window, lent } = await owner();
+      if (ended?.aborted) return false;
+      let answer = await api.helloVerify(reason, window, ended);
+      // Where Windows shows nothing over the lent window, such as one closed meanwhile, the prompt stands on its own.
+      if (lent && (answer === "unstarted" || answer === HELLO_UNANSWERED) && !ended?.aborted)
+        answer = await api.helloVerify(reason, undefined, ended);
       if (answer !== "unstarted") return answer === HELLO_VERIFIED;
     } else if (availability !== undefined && !PASSWORD_INSTEAD.has(availability)) {
       // Busy: someone is using the sensor; this confirmation fails rather than switch to the password.
@@ -111,26 +129,39 @@ export function createWindowsFreshAuthentication(
     }
     // Read before the dialog, so a password set while it was up is never taken for the empty one.
     const set = await passwordSet();
+    const { window } = await owner();
     // Windows offers no way to take the password dialog down, so only one not yet shown is skipped.
     if (ended?.aborted) return false;
-    const answer = await api.passwordConfirm(reason, window());
+    const answer = await api.passwordConfirm(reason, window);
     if (answer === "empty" && set !== undefined) foundEmpty.set(api, set);
     return answer === true;
   };
   let queue: Promise<unknown> = Promise.resolve();
-  return {
+  const shownOver = (over?: OtherWindow): FreshAuthentication => ({
     // The password is there to ask until an empty entry shows there is none.
     available: async () => !(await lacksPassword()),
     lacksPassword,
     // One dialog at a time; one whose `ended` aborted while it waited its turn is never shown.
     confirm: (reason, ended) => {
       const turn = queue
-        .then(() => (ended?.aborted ? false : confirmOnce(outsideWords(reason), ended)))
+        .then(() => (ended?.aborted ? false : confirmOnce(outsideWords(reason), ended, over)))
         .catch(() => false);
       queue = turn;
       return turn;
     },
-  };
+    over: shownOver,
+  });
+  return shownOver();
+}
+
+/** Another program's window, by its native handle, asked for as a prompt goes out. */
+type OtherWindow = () => Promise<number | undefined>;
+
+function handleOf(window: number | undefined): WindowHandle | undefined {
+  if (!window) return undefined;
+  const handle = Buffer.alloc(8);
+  handle.writeBigUInt64LE(BigInt(window));
+  return handle;
 }
 
 /**
@@ -366,7 +397,7 @@ function bindHello(): Pick<WindowsAuthenticationApi, "helloAvailability" | "hell
         return "unstarted";
       }
       if (started == null) return "unstarted";
-      return (await settle(started, ended)) ?? -1;
+      return (await settle(started, ended)) ?? HELLO_UNANSWERED;
     },
   };
 }

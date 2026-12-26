@@ -61,6 +61,8 @@
   "placeUncomparedWait": "Đang chờ một máy tính tương thích còn chỗ để bắt đầu. Công việc hiện có vẫn giữ nguyên ở nơi đã bắt đầu.",
   "placeUseOnNoneHere": "Không có tài khoản nào trên máy tính này được phép chạy công việc của dự án này. Hãy thêm dự án vào mục Dùng cho của một tài khoản trong Cài đặt → Trí tuệ.",
   "placeUseOnWait": "Đang chờ: không có tài khoản phù hợp nào được phép chạy {project}. Hãy thêm {project} vào mục Dùng cho của một tài khoản trong Cài đặt → Trí tuệ.",
+  "placeWaitMoveAsked": "Chuyển từ {from} sang {to} khi hết lượt: tác vụ nặng của nó đã chờ {minutes} phút trong hàng chờ trên {from}.",
+  "placeWaitMoved": "Đã chuyển từ {from} sang {to}: tác vụ nặng của nó đã chờ {minutes} phút trong hàng chờ trên {from}.",
   "placeWorkHoursMoveAsked": "Chuyển từ {from} sang {to} khi hết lượt: khung giờ {from} nhận công việc ứng dụng gửi cho nó đã kết thúc.",
   "placeWorkHoursMoved": "Đã chuyển từ {from} sang {to}: khung giờ {from} nhận công việc ứng dụng gửi cho nó đã kết thúc.",
   "placeWorkHoursPaused": "Tạm dừng trên {computer} đến khi một máy tính tới khung giờ nhận công việc ứng dụng gửi cho nó. Tin nhắn gửi đến nó sẽ chờ.",

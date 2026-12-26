@@ -414,6 +414,11 @@ export const QUERY_INDEXES: readonly QueryIndexDefinition[] = [
     sql: "CREATE INDEX captain_asks_unanswered ON captain_asks (followed, answered_at, at)",
   },
   {
+    name: "captain_asks_followed_newest",
+    table: "captain_asks",
+    sql: "CREATE INDEX captain_asks_followed_newest ON captain_asks (at, id) WHERE followed = 1 AND taken_back_at IS NULL",
+  },
+  {
     name: "captain_asks_typed",
     table: "captain_asks",
     sql: "CREATE INDEX captain_asks_typed ON captain_asks (typed_card_id, typed_line) WHERE typed_card_id IS NOT NULL",

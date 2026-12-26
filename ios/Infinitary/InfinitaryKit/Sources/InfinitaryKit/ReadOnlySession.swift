@@ -1740,8 +1740,8 @@ extension ReadOnlySession: PhoneCallLink {
     public func startCall(card: String?) async throws -> PhoneCallStarted {
         try await request(.callStart, args: [card.map { ["cardId": $0] } ?? [:]], as: PhoneCallStarted.self, waits: false)
     }
-    public func sendSpeech(_ callID: String, _ pcm: Data) async throws {
-        _ = try await request(.callAudio, args: [callID, pcm.base64EncodedString()], as: PhoneJSON.self, waits: false)
+    public func sendSpeech(_ callID: String, _ pcm: Data) async throws -> Double? {
+        try await request(.callAudio, args: [callID, pcm.base64EncodedString()], as: PhoneJSON.self, waits: false)["heardAt"].numeric
     }
     public func showOnCall(_ callID: String, card: String?) async throws {
         _ = try await request(.callCard, args: [callID, card ?? NSNull()], as: PhoneJSON.self)

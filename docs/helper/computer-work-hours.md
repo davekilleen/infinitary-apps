@@ -7,7 +7,8 @@ A computer's own work hours (`docs/devices.md`, "Work hours") reach every start 
 Before the computer question, a computer outside its hours is refused for that reason (`outside-hours`) and never offered.
 An answer is kept only while the same computers are closed.
 A task that hours alone keep off every computer waits for the first to open (`placementHoursWait`).
-Start now still starts it at once, and no computer's hours move or pause it until it closes (its hours watch's `startNow`).
+Start now still starts it at once, and no computer's hours move or pause it there (its hours watch's `startNow`).
+Where the app moves it for a wait in line, that computer's hours hold for it again.
 
 ## Work already there when the hours end
 

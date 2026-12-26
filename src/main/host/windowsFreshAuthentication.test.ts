@@ -3,6 +3,7 @@ import {
   accountOf,
   createWindowsFreshAuthentication,
   HELLO_AVAILABILITY,
+  HELLO_UNANSWERED,
   parameterizedIid,
   type WindowsAuthenticationApi,
 } from "./windowsFreshAuthentication";
@@ -119,6 +120,41 @@ describe("Windows fresh authentication", () => {
     expect(await second).toBe(false);
     expect(await third).toBe(true);
     expect(order).toEqual(["start:first", "end:first", "start:second", "start:third", "end:third"]);
+  });
+});
+
+// Intent: #791 (INF-12094's reproduction, fix direction 2): a run with no window shows its prompt
+// over the window opened beside it. That window can close as the prompt goes out, and must not
+// cost the person the prompt they had before.
+describe("a prompt shown over another program's window", () => {
+  it.each(["unstarted", HELLO_UNANSWERED] as const)(
+    "stands on its own where Windows answers %s over that window",
+    async (over) => {
+      const asked: string[] = [];
+      const api: WindowsAuthenticationApi = {
+        helloAvailability: async () => HELLO_AVAILABILITY.available,
+        helloVerify: async (_reason, window) => {
+          asked.push(window ? "over the window" : "alone");
+          return window ? over : VERIFIED;
+        },
+        passwordConfirm: async () => false,
+        passwordSet: async () => undefined,
+      };
+      const confirm = createWindowsFreshAuthentication({}, api)?.over?.(async () => 264_502);
+      expect(await confirm?.confirm("Allow")).toBe(true);
+      expect(asked).toEqual(["over the window", "alone"]);
+    },
+  );
+
+  it("asks nothing again after the person dismissed it there", async () => {
+    const { api, asked } = windows({
+      availability: HELLO_AVAILABILITY.available,
+      hello: CANCELED,
+      password: true,
+    });
+    const confirm = createWindowsFreshAuthentication({}, api)?.over?.(async () => 264_502);
+    expect(await confirm?.confirm("Allow")).toBe(false);
+    expect(asked).toEqual(["hello:Allow:window"]);
   });
 });
 

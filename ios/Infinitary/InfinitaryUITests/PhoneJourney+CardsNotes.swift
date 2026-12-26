@@ -155,6 +155,7 @@ extension PhoneJourney {
         let beside = NSPredicate { _, _ in probe.exists && probe.label.hasPrefix("beside drawn") }
         XCTAssertEqual(waitForPhonePredicate(beside, object: nil, timeout: 30), .completed,
                        "The notes card's body never drew beside the shown card: \(probe.label)")
+        chromeBackOnPhone(in: app)
         tapOnPhone(app.buttons["next-card"])
         let titles = app.staticTexts.matching(identifier: "card-title")
         let settled = NSPredicate { _, _ in titles.count == 1 && titles.firstMatch.label == title }

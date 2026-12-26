@@ -142,6 +142,9 @@ Para volver atrás, desactiva tu copia y activa el incluido.
 
 Pide a tu primer oficial que agregue un manual desde una dirección web o una carpeta, como «Agrega el manual de una dirección web o carpeta que alguien compartió».
 
+También puedes pedir uno de la lista pública de manuales que la gente comparte, como «Busca un manual para notas de standup».
+Tu primer oficial te ofrece lo que encuentra, y la tarjeta nombra entonces la cuenta de GitHub del autor y la versión de la lista.
+
 No se agrega nada hasta que respondes su tarjeta, titulada con el nombre del manual, como «¿Agregar Release notes?».
 La tarjeta nombra de dónde viene el manual, quién lo hizo, a qué llega y cualquier manual incluido que desactiva.
 

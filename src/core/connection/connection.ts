@@ -1,6 +1,7 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Server as NetServer, Socket } from "node:net";
 import type { Duplex } from "node:stream";
+import type { CardDraft } from "@shared/cardDrafts";
 import {
   channelIn,
   FIRST_SPELLING,
@@ -72,6 +73,7 @@ import { isLoopback, listenAddresses, listenOn } from "./addresses";
 import {
   CARD_ANSWER_SKIPPED,
   CARD_ANSWERED_BY_CREWMATE,
+  CARD_APP_NOTE,
   CARD_ASKED_REPLIED,
   CARD_DRAFTS_CHANGE,
   CARD_FILE_KIND,
@@ -125,6 +127,7 @@ import { answerPair } from "./pairRequest";
 import { phoneNamedPush } from "./phoneNamed";
 import { socketRoute } from "./remoteRoute";
 import { readBody } from "./requestBody";
+import { draftFor } from "./reviewModelDraftCompatibility";
 import {
   TERMINAL_STEP,
   type TerminalStepReads,
@@ -597,7 +600,7 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
     // that read them.
     const sendUnnumbered = (
       channel: string,
-      payload: unknown,
+      sent: unknown,
       how: (client: Client) => Unnumbered,
     ) => {
       for (const client of clients) {
@@ -605,6 +608,8 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
         const mode = how(client);
         if (mode === "none") continue;
         const spelled = channelIn(channel, client.spelling);
+        const payload =
+          channel === DRAFTS_CHANNEL ? draftFor(sent as CardDraft, client.changes) : sent;
         if (mode === "live") {
           send(client, JSON.stringify({ t: "live", channel: spelled, payload }), "live");
           continue;
@@ -853,6 +858,8 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
         modelEffort:
           isPhoneSystem(hello.system) || listsChange(hello.changes, FIRSTMATE_CARD_EFFORT),
         askedReplied: isPhoneSystem(hello.system) || listsChange(hello.changes, CARD_ASKED_REPLIED),
+        // An older desktop reads a card strictly; a phone ignores the mark.
+        appNote: isPhoneSystem(hello.system) || listsChange(hello.changes, CARD_APP_NOTE),
       };
       client.sharedCards =
         isPhoneSystem(hello.system) || readsSharedCards(hello.protocolVersion, hello.changes);

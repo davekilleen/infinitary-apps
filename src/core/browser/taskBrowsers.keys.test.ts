@@ -91,6 +91,24 @@ describe('a key the page shows after a handback (docs/task-browser.md, "A signed
     expect(clicked.text).not.toContain(KEY);
   });
 
+  // Intent: the approved plan (INF-17633): "the crewmate points at a place its own task browser shows as [key hidden]".
+  it("gives a line of plain text a ref once it hides a key, and no other line one", async () => {
+    const { browser, page } = await shownKey();
+    page.nodeList = page.nodeList.map((one) => (one.id === "3" ? { ...one, target: 33 } : one));
+    page.nodeList.push({
+      id: "5",
+      role: "StaticText",
+      name: "Shown once",
+      ignored: false,
+      childIds: [],
+      target: 55,
+      properties: {},
+    });
+    const read = await browser.inspect({});
+    expect(read.text).toMatch(/text "Your key: \[key hidden\]" \[g\d+:e\d+\]/);
+    expect(read.text).toMatch(/text "Shown once"$/m);
+  });
+
   it("reads a full passage with the key hidden", async () => {
     const { browser } = await shownKey();
     const read = await browser.inspect({});

@@ -25,6 +25,7 @@ import {
   type SessionRenewal,
   type SessionResume,
   type SessionSpec,
+  type SteerInQuestion,
   StoppedBeforeStartError,
   type ThinkingLevel,
   type WritingModel,
@@ -125,6 +126,15 @@ type Connection = {
 /** One prompt's caller, owned by its starting or running turn. */
 type Completion = { resolve: () => void; reject: (error: Error) => void };
 type Steer = { text: string; images?: SessionImage[]; order?: string };
+/** A steer waiting for its owner; one already written to a client names it and its input. */
+type Held = { text: string; sent?: { input: Pushed; connection: Connection } };
+/** A steer its owner asked about (`steersInQuestion`), until its client reads it or is gone. */
+type Questioned = {
+  input: Pushed;
+  connection: Connection;
+  since: number;
+  answer: (taken: boolean) => void;
+};
 /**
  * `withheld`: the cut is the client's mode refusing a crewmate's work
  * (`notePermissionMode`), because a Claude Code policy left it there.
@@ -214,7 +224,8 @@ export class ClaudeRollingSession extends ClaudeQueryCore<SessionEvent> implemen
   private joinedInput: { input?: Pushed } | undefined;
   private afterJoined: (() => void)[] | undefined;
   /** Steers that arrived while no prompt could take them, for the next one. */
-  private held: string[] = [];
+  private held: Held[] = [];
+  private questioned: Questioned[] = [];
   /** The client reports its session state; without it a result settles. */
   private statesSeen = false;
   /**
@@ -501,14 +512,14 @@ export class ClaudeRollingSession extends ClaudeQueryCore<SessionEvent> implemen
     const connection = this.connection;
     if (this.safeStop.stopping) {
       // A stopping turn takes nothing more: the owner has it back at its end.
-      this.held.push(text);
+      this.held.push({ text });
     } else if (this.turn.kind === "running" && connection) {
       this.push(connection, "steer", text, images, order);
     } else if (this.turn.kind === "starting") {
       // The client is still starting: the steer follows the prompt in.
       this.turn.early.push({ text, ...(images ? { images } : {}), ...(order ? { order } : {}) });
     } else {
-      this.held.push(text);
+      this.held.push({ text });
     }
     return Promise.resolve();
   }
@@ -534,7 +545,32 @@ export class ClaudeRollingSession extends ClaudeQueryCore<SessionEvent> implemen
 
   takeUndeliveredSteers(): string[] {
     if (this.isStreaming()) return [];
-    return this.held.splice(0);
+    return this.held.splice(0).map((steer) => steer.text);
+  }
+
+  steersInQuestion(): SteerInQuestion[] {
+    const connection = this.connection;
+    if (!connection || connection.closing) return [];
+    const asked: SteerInQuestion[] = [];
+    this.held = this.held.filter(({ text, sent }) => {
+      if (sent?.connection !== connection) return true;
+      const { input } = sent;
+      const taken = input.acked
+        ? Promise.resolve(true)
+        : new Promise<boolean>((answer) => {
+            this.questioned.push({ input, connection, since: this.config.clock.now(), answer });
+          });
+      asked.push({ text, taken });
+      return false;
+    });
+    return asked;
+  }
+
+  /** Settles what the owner asked about the steers `of` picks. */
+  private answerQuestions(taken: boolean, of: (asked: Questioned) => boolean): void {
+    const answered = this.questioned.filter(of);
+    this.questioned = this.questioned.filter((asked) => !answered.includes(asked));
+    for (const { answer } of answered) answer(taken);
   }
 
   /**
@@ -658,8 +694,9 @@ export class ClaudeRollingSession extends ClaudeQueryCore<SessionEvent> implemen
 
   /**
    * A client that has not done what it was asked a tick later is stopped:
-   * one still running after its input ended, and one that never answered
-   * an interrupt - that turn ends anyway, failed when a failing abort cut it.
+   * one still running after its input ended, an idle one that has not read a
+   * steer its owner asked about, and one that never answered an interrupt -
+   * that turn ends anyway, failed when a failing abort cut it.
    */
   checkClient(now: number): void {
     const connection = this.connection;
@@ -667,6 +704,18 @@ export class ClaudeRollingSession extends ClaudeQueryCore<SessionEvent> implemen
       connection?.closing &&
       connection.closedAt !== undefined &&
       now - connection.closedAt >= TICK_PERIOD_MS
+    ) {
+      this.close(connection, true);
+    }
+    // An idle client that has not taken a steer in a tick may never do so,
+    // and only its exit makes delivering that steer again safe from a second read.
+    if (
+      connection &&
+      !connection.closing &&
+      !this.isStreaming() &&
+      this.questioned.some(
+        (asked) => asked.connection === connection && now - asked.since >= TICK_PERIOD_MS,
+      )
     ) {
       this.close(connection, true);
     }
@@ -1163,9 +1212,11 @@ export class ClaudeRollingSession extends ClaudeQueryCore<SessionEvent> implemen
       const pushed =
         joined?.uuid === record.uuid
           ? joined
-          : [...(this.turn.kind === "starting" ? [] : this.turn.pushed), ...this.settled].find(
-              (entry) => entry.uuid === record.uuid,
-            );
+          : [
+              ...(this.turn.kind === "starting" ? [] : this.turn.pushed),
+              ...this.settled,
+              ...this.questioned.map((asked) => asked.input),
+            ].find((entry) => entry.uuid === record.uuid);
       if (pushed) this.acknowledge(pushed);
     }
     if (record.type === "stream_event" && record.event?.type === "message_start") {
@@ -1331,6 +1382,7 @@ export class ClaudeRollingSession extends ClaudeQueryCore<SessionEvent> implemen
     const connection = this.connection;
     if (!connection || connection.query !== stream) return;
     this.connection = undefined;
+    this.answerQuestions(false, (asked) => asked.connection === connection);
     if (this.spec.builtins === "coding")
       this.emit({ type: "background_work_changed", count: undefined });
     connection.costReports?.close();
@@ -1393,6 +1445,10 @@ export class ClaudeRollingSession extends ClaudeQueryCore<SessionEvent> implemen
 
   private acknowledge(input: Pushed): void {
     if (input.acked) return;
+    // A client whose input has ended works on it in no turn anyone counts:
+    // the steer goes back to its owner once that client is gone.
+    const asked = this.questioned.find((entry) => entry.input === input);
+    if (asked?.connection.closing && !this.isStreaming()) return;
     input.acked = true;
     // The transcript records a prompt under this uuid, a folded steer naming it as its source.
     this.emit({
@@ -1401,6 +1457,7 @@ export class ClaudeRollingSession extends ClaudeQueryCore<SessionEvent> implemen
       entry: `id:${input.uuid}`,
       ...(input.order ? { order: input.order } : {}),
     });
+    this.answerQuestions(true, (entry) => entry === asked);
   }
 
   private async settleJoined(joined: {
@@ -1430,10 +1487,13 @@ export class ClaudeRollingSession extends ClaudeQueryCore<SessionEvent> implemen
     const joined = turn.kind === "running" && turn.by === "continuation" ? turn.joined : undefined;
     for (const entry of pushed) {
       if (entry.kind === "steer" && !entry.acked && entry !== joined?.input)
-        this.held.push(entry.text);
+        this.held.push({
+          text: entry.text,
+          ...(this.connection ? { sent: { input: entry, connection: this.connection } } : {}),
+        });
     }
     if (turn.kind === "starting") {
-      for (const steer of turn.early) this.held.push(steer.text);
+      for (const steer of turn.early) this.held.push({ text: steer.text });
     }
     this.record.mirror(this.id);
     this.safeStop.turnOver();

@@ -102,3 +102,8 @@
   flex: none;
   color: var(--fg-3);
 }
+/* Each bar grows from its own middle. */
+.spoken-mark[data-hearing] path {
+  transform-box: fill-box;
+  transform-origin: center;
+}

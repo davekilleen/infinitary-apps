@@ -142,6 +142,9 @@ Quy trình tích hợp sẵn vẫn giữ nguyên như cũ.
 
 Hãy nhờ thuyền phó thêm một quy trình từ một địa chỉ web hoặc một thư mục, chẳng hạn “Thêm quy trình ở địa chỉ web hoặc thư mục mà ai đó đã chia sẻ.”
 
+Bạn cũng có thể nhờ tìm một quy trình trong danh sách công khai mà mọi người chia sẻ, chẳng hạn “Tìm một quy trình cho ghi chú standup.”
+Thuyền phó đề xuất những gì tìm được, rồi thẻ nêu tài khoản GitHub của tác giả và phiên bản trong danh sách.
+
 Không có gì được thêm cho đến khi bạn trả lời thẻ của nó, có tiêu đề theo tên quy trình, chẳng hạn “Thêm Ghi chú phát hành?”.
 Thẻ nêu quy trình đến từ đâu, ai tạo ra nó, nó chạm tới những gì, và bất kỳ quy trình tích hợp sẵn nào nó sẽ tắt.
 

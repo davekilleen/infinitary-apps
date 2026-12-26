@@ -518,4 +518,15 @@ export const shellChannels = {
       z.object({ failure: recognizerFailureSchema }),
     ]),
   },
+  // A failure of the window's own recognizer, for the voice log
+  // (AppPaths.voiceLogPath): its request and the speech library's error,
+  // never audio or words heard.
+  "inf:voice:window-failure": {
+    effect: "change",
+    surface: "host",
+    request: z.tuple([
+      z.object({ request: z.enum(["warm-up", "transcription"]), message: z.string().max(4000) }),
+    ]),
+    response: okSchema,
+  },
 } as const satisfies Record<string, ChannelDeclaration>;

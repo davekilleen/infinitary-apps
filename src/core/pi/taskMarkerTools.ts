@@ -9,7 +9,7 @@ import { MARKER_MAX_CHARS, MARKERS_MAX, markerRefusal } from "../tasks/taskMarke
 
 /** The markers a filing gives its task, asked for alike by every tool that files one. */
 export const MARKERS_PARAM = Type.Array(Type.String(), {
-  description: `Short strings later work finds this task by, as your instructions name them, such as item:2065: 1 to ${MARKER_MAX_CHARS} printable ASCII characters each, no spaces, at most ${MARKERS_MAX}.`,
+  description: `Strings later work finds this task by, as your instructions name them, such as item:2065: at most ${MARKERS_MAX}, each 1-${MARKER_MAX_CHARS} printable ASCII, no spaces.`,
 });
 
 /** How the `tasks` query asks for the tasks a marker or a prefix finds. */
@@ -17,12 +17,10 @@ export const MARKER_QUERY_PARAMETERS = {
   marker: Type.Optional(
     Type.String({
       description:
-        "List tasks carrying this whole marker, or carrying on a closed task's that does; rows name the markers that found them",
+        "Tasks carrying this whole marker, or carrying on a closed task's that does; rows name the markers",
     }),
   ),
-  marker_prefix: Type.Optional(
-    Type.String({ description: "As marker, for every marker starting with this prefix" }),
-  ),
+  marker_prefix: Type.Optional(Type.String({ description: "As marker, by prefix" })),
 };
 
 /** Why a `tasks` query cannot look for the marker it names, in words that say what passes, or undefined. */

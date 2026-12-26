@@ -785,7 +785,8 @@ describe("a computer that connects on an older version than the home's", () => {
       doing: "update",
     });
     expect(at.nudged.raised[0]?.id).toBe(deviceUpdateCardId(at.deviceId));
-    expect(at.nudged.raised[0]?.body).toContain(
+    // Each refused line is a saved fact the card words in its reader's language.
+    expect(at.nudged.raised[0]?.body?.replace(/<[^>]+>/g, "")).toContain(
       `The last update was refused. ${refusal.join(" ")}`,
     );
     expect(at.nudged.updates).toEqual([at.deviceId]);

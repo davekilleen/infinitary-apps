@@ -16,6 +16,8 @@ export const MAC_UNIT_FILES = [
   "src/main/host/claudeKeychainAccess.integration.test.ts",
   // macOS's own sample tool reading the test's stuck main thread.
   "src/core/freeze/nativeSample.integration.test.ts",
+  // The kernel's answer for whether the test's own main thread is ready to run.
+  "src/core/freeze/readyTime.integration.test.ts",
   // The kernel's memory answers beside the vm_stat and sysctl they replace.
   "src/main/host/macMemoryNative.integration.test.ts",
   // APFS cloning and macOS filesystem behavior.
@@ -25,6 +27,7 @@ export const MAC_UNIT_FILES = [
   "src/core/tasks/restingTaskFiles.integration.test.ts",
   "src/core/workspace/sharedFiles.integration.test.ts",
   "src/core/workspace/sharedFiles.bounded.test.ts",
+  "src/core/standby/keeperClones.integration.test.ts",
   // macOS's second path to every folder on its data volume (/System/Volumes/Data).
   "src/core/files/fileReach.test.ts",
   // Real macOS tools: taskpolicy, nc, bundled git, and Mac remote commands.

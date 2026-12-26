@@ -7,7 +7,7 @@ import {
   NO_LONGER_WANTED,
   sameDropReview,
 } from "@shared/recordDrop";
-import { recordsCopy } from "../computers/copyClose";
+import { recordsCopy } from "../computers/recordsCopy";
 import { DeviceOutOfReachError } from "../connection/connection";
 import { ComputerBehindError } from "../connection/contractChanges";
 import type { TaskRecord } from "../storage/taskRecords";

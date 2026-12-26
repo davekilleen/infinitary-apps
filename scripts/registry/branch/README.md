@@ -1,7 +1,7 @@
 # Panel and runbook registry
 
 This branch lists the panels and runbooks people share for [Infinitary](https://github.com/infinitary-labs/infinitary-apps).
-It holds only `listings/`, one small file for each shared item, `index.json`, made from them for the app to read (no release reads it yet), and this page.
+It holds only `listings/`, one small file for each shared item, `index.json`, made from them for the app to read, and this page.
 Each item's files stay in its author's own public GitHub repository; a listing names one exact commit of them.
 
 `index.json` needs no sign-in: <https://raw.githubusercontent.com/infinitary-labs/infinitary-apps/registry/index.json>

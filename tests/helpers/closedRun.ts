@@ -87,6 +87,7 @@ export const CLOSED_STAND_INS: { [K in keyof StandIns]-?: Closed } = {
     env: ({ dir }) => ({ INFINITARY_MANAGED_POLICY_DIR: join(dir, "no-managed-policy") }),
   },
   startersUrl: setting("STARTERS_URL", at("/infinitary-starters.json")),
+  listingsUrl: setting("LISTINGS_URL", at("/listings/index.json")),
   piCatalogUrl: setting("PI_CATALOG_URL", at("/pi-dev")),
   pushRelayUrl: setting("PUSH_RELAY_URL", at("/v1/push")),
   shareServiceUrl: setting("SHARE_SERVICE_URL", CLOSED_ORIGIN),

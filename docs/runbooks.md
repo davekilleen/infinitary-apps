@@ -95,7 +95,11 @@ It brings no wake or choice, which a manifest may not declare; the panels it lis
 
 ## Adding and removing
 
-Ask the first mate to add a runbook from a full folder path, a git address (optionally pinned with `#ref`) or an npm package.
+Ask the first mate to add a runbook from a full folder path,
+a git address (optionally pinned with `#ref`),
+an npm package,
+or the public list of shared ones by its listing (`docs/personal-panels.md`,
+"Adding a listed one").
 `PluginInstaller` uses the existing source fetcher, plain-file copy and source pin, staging records and host consent effects.
 A top-level `runbook.json` chooses guidance admission rather than panel compilation; `PluginRecords` owns both kinds in the same table and installed folder root.
 Existing saved records remain panels.

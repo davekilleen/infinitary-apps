@@ -46,6 +46,7 @@
     "other": "{count} 項未通過"
   },
   "taskChecksIncomplete": "讀取不完整",
+  "taskChecksMergedOutside": "已在 Infinitary 之外合併",
   "taskChecksNeedsDecision": "需要決定",
   "taskChecksNeedsDecisionCount": {
     "plural": "count",
@@ -56,8 +57,10 @@
     "plural": "count",
     "other": "{count} 項中性"
   },
+  "taskChecksNoPullRequest": "還沒有 pull request",
   "taskChecksNone": "沒有檢查",
   "taskChecksNoneReported": "沒有回報任何檢查",
+  "taskChecksOtherVersion": "尚未針對這個版本讀取",
   "taskChecksOutOfDate": "已過時",
   "taskChecksOutOfDateCount": {
     "plural": "count",

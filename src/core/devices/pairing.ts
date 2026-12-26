@@ -1251,6 +1251,11 @@ export class DevicePairing implements PairedDevices {
     return this.abilities.unreadable();
   }
 
+  /** Whether a computer that `list` does not show running work is off the list, not left out by a file nobody could read. */
+  knowsComputers(): boolean {
+    return this.readable() && !this.abilitiesUnreadable();
+  }
+
   /** Whether the first mate may place a new task on a device on the list: its Can take work is on. */
   takesWork(deviceId: string): boolean {
     const entry = this.unreadable ? undefined : this.entries.find((each) => each.id === deviceId);

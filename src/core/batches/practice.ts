@@ -11,6 +11,7 @@ import { resolvedWorkBranch } from "@shared/workingBranch";
 import { gitFailure } from "../workspace/git";
 import { KeptAncestry } from "../workspace/projectTags";
 import type { BatchesOptions } from "./batches";
+import { recordedVersions } from "./branchVersions";
 import {
   combine as combineChanges,
   deleteRef,
@@ -442,6 +443,7 @@ export class BatchPractice {
       ...(regenerates ? { regenerates } : {}),
       keep: PRACTICE_HEAD_REF,
       merged: mergedWith,
+      versions: recordedVersions(record),
       ...(this.host.options.unmergedBase ? { unmergedBase: this.host.options.unmergedBase } : {}),
       ...(this.host.options.mergedBase ? { mergedBase: this.host.options.mergedBase } : {}),
       mergedWith,

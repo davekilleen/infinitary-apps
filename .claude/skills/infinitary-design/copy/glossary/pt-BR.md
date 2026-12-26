@@ -177,6 +177,7 @@ The plural forms are "one", "many" and "other"; "many" repeats the "other" wordi
 | On demand / Hard / Normal / Simple (a task's level), Difficulty | Sob demanda / Difícil / Normal / Simples, Dificuldade | How hard the task is, never a reasoning word; On demand is the level the person asks for. |
 | Only this time (secrets approval button) | Só desta vez | Gives the secret to one run. |
 | out of reach | fora de alcance | |
+| Override (a merge card's state where your words pass a hold) | Exceção | An exception your words make to a hold. |
 | Overruled (the Wrapped number) | Corrigidas | |
 | pace (the crew's work, to a budget) | ajustar o ritmo | "ajusta o ritmo da tripulação a um valor que você escolhe". |
 | pair / paired (a device) | parear / pareado | "dispositivos pareados", "sem parear de novo". |
@@ -307,5 +308,6 @@ The plural forms are "one", "many" and "other"; "many" repeats the "other" wordi
 | worktree (avoided) | cópia de trabalho | |
 | Wrapped (the Usage view) | Wrapped | The feature's name, never translated. |
 | yes (a person's yes at a computer before another device drives it) | permissão | Pairs with the Permitir button; "Encerrar todas as permissões" for End every yes. |
+| Your asks (the task board view of your messages that started work) | Seus pedidos | |
 | your plan's allowance | a franquia do seu plano | "franquia" is the everyday Brazilian word for what a plan allows; avoids "cota" and "limite de uso". |
 | your project | seu projeto | |

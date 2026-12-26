@@ -9,6 +9,14 @@ export const PR_WELCOME: string;
 export const REGISTRY_BRANCH: string;
 export const REGISTRY_LISTING: string;
 export const LISTING_REPORT: string;
+/** Whether an item with these label names is the registry's. */
+export function isRegistryItem(labels: readonly string[]): boolean;
+/** On a bug GitHub's side of intake answered first; the local round files its reproduce step. */
+export const NEEDS_REPRODUCE: string;
+/** On an issue GitHub's side of intake left to the local round. */
+export const NEEDS_MAINTAINER: string;
+/** Both of them. */
+export const HANDOFF_LABELS: readonly string[];
 /** The commit statuses main's branch rule requires of an outside pull request. */
 export const REQUIRED: readonly string[];
 /** Takes a label off an item; one already off is no error. */

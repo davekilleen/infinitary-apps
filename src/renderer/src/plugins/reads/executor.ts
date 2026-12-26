@@ -173,6 +173,8 @@ export class ReadExecutor {
     let failed = false;
     // A retry came while a read was under way, which may yet be refused with the link it was asked on.
     let retry = false;
+    // The next read was asked for by a resync: it brings changes no push will, so it is asked until an answer counts.
+    let resynced = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     // Counts every value delivered. A read that started before a pushed
     // value landed resolves to an older snapshot than the subscriber
@@ -202,6 +204,8 @@ export class ReadExecutor {
       }
       inFlight = true;
       retry = false;
+      const forResync = resynced;
+      resynced = false;
       inFlightLesser = narrows !== undefined && wholeReaders.size === 0;
       const started = epoch;
       const held = entry.held && hasValue && !heldUnfit ? entry.held.of(current) : undefined;
@@ -221,9 +225,10 @@ export class ReadExecutor {
         .then((value) => {
           if (disposed) return;
           if (started !== epoch) {
-            // A push or a repaint landed first; a value a failed read still owes, or a
-            // reader still waiting for the whole value, is read again.
-            if (failed || wantsWhole()) dirty = true;
+            // A push or a repaint landed first; a value a failed read still owes, what a
+            // resync missed, or a reader still waiting for the whole value, is read again.
+            if (forResync) resynced = true;
+            if (failed || forResync || wantsWhole()) dirty = true;
             return;
           }
           let next = value;
@@ -351,6 +356,7 @@ export class ReadExecutor {
       detach.push(
         this.api.onResync((round) => {
           welcome = round;
+          resynced = true;
           schedule();
         }),
       );

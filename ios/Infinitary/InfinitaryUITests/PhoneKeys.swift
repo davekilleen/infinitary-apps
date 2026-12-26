@@ -138,6 +138,16 @@ let englishPhone = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
     }
 }
 
+/// Brings back the top bar and the bottom row where reading a card's words stepped them aside, as a person does with a tap
+/// on the card's head, which shows the card's count only while they are aside (docs/ios.md, "Reading a card nearly full
+/// screen"). Aside, the row's controls still read as present, past the screen's edge, where no tap reaches them.
+@MainActor func chromeBackOnPhone(in app: XCUIApplication) {
+    let count = app.staticTexts["card-head-count"]
+    guard count.exists else { return }
+    tapOnPhone(count)
+    XCTAssertTrue(count.waitForAbsence(timeout: 5), "A tap on the card's head left the top bar and the row aside\n\(app.debugDescription)")
+}
+
 @MainActor private func tapOnPhone(_ target: String, steady: XCUIElement?, repeatDiscarded: Bool = true, _ tap: () -> Void) {
     var ignored: [String] = []
     for _ in 0..<2 {

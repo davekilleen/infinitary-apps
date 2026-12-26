@@ -12,7 +12,7 @@ import {
   type WorkShapeAsk,
 } from "@shared/routingPolicy";
 import { seatWords } from "../axi/appToolWords";
-import { recordsCopy } from "../computers/copyClose";
+import { recordsCopy } from "../computers/recordsCopy";
 import { withoutFirstmateHint } from "../overflow";
 import { CLASSIFY_TIMEOUT_MS } from "../routing/decisionKindClassifier";
 import { KIND_SOURCE, type KindInput, resolveKind } from "../routing/kindClassifier";

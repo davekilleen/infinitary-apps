@@ -165,6 +165,12 @@
   "uiTaskPriorityNormal": "Normal",
   "uiTaskPriorityUrgent": "Urgent",
   "uiTaskResourceRun": "Run",
+  "uiTaskResourceRunAhead": "{ahead} ahead",
+  "uiTaskResourceRunDeclared": {
+    "plural": "processors",
+    "one": "{processors} processor · {memory} GB declared",
+    "other": "{processors} processors · {memory} GB declared"
+  },
   "uiTaskResourceRunDisk": "waiting for disk space · {space} GB free",
   "uiTaskResourceRunFree": {
     "plural": "processors",
@@ -173,12 +179,22 @@
   },
   "uiTaskResourceRunHigh": "high priority",
   "uiTaskResourceRunLow": "low priority",
+  "uiTaskResourceRunPressure": "memory pressure",
   "uiTaskResourceRunProgramEnded": {
     "plural": "processes",
     "one": "Program ended on {computer} · {processes} process left",
     "other": "Program ended on {computer} · {processes} processes left"
   },
+  "uiTaskResourceRunProgramEndedHere": {
+    "plural": "processes",
+    "one": "Program ended on this computer · {processes} process left",
+    "other": "Program ended on this computer · {processes} processes left"
+  },
+  "uiTaskResourceRunReadingsUnavailable": "readings unavailable",
+  "uiTaskResourceRunRunning": "Running on {computer}",
+  "uiTaskResourceRunRunningHere": "Running on this computer",
   "uiTaskResourceRunUnavailable": "Run status unavailable on {computer}",
+  "uiTaskResourceRunUnavailableHere": "Run status unavailable on this computer",
   "uiTaskResourceRunUrgent": "urgent",
   "uiTaskResourceRunWaited": {
     "plural": "minutes",
@@ -186,7 +202,24 @@
     "other": "waited {minutes} minutes"
   },
   "uiTaskResourceRunWaitedUnderMinute": "waited under a minute",
+  "uiTaskResourceRunWaiting": "Waiting in line to run on {computer}",
+  "uiTaskResourceRunWaitingHere": "Waiting in line to run on this computer",
   "uiTaskResourceUse": "Use",
+  "uiTaskResourceUseEmpty": "No processes running for this task",
+  "uiTaskResourceUseGigabytes": "{memory} GB resident",
+  "uiTaskResourceUseMegabytes": "{memory} MB resident",
+  "uiTaskResourceUseProcesses": {
+    "plural": "processes",
+    "one": "{processes} process",
+    "other": "{processes} processes"
+  },
+  "uiTaskResourceUseProcessors": {
+    "plural": "processors",
+    "one": "{used} processor",
+    "other": "{used} processors"
+  },
+  "uiTaskResourceUseProcessorsUnavailable": "Processor use unavailable",
+  "uiTaskResourceUseUnavailable": "Use unavailable",
   "uiVoiceAbandon": "Abandon",
   "uiVoiceAccept": "Accept",
   "uiVoiceHint": "type, or press/hold right ⌥ to talk",

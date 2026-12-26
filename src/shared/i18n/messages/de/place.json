@@ -61,6 +61,8 @@
   "placeUncomparedWait": "Wartet auf einen passenden Computer mit Platz zum Starten. Bestehende Arbeit bleibt, wo sie begonnen hat.",
   "placeUseOnNoneHere": "Kein Konto auf diesem Computer darf die Arbeit dieses Projekts ausführen. Füge das Projekt unter Einstellungen → Intelligenz zu „Verwenden für“ eines Kontos hinzu.",
   "placeUseOnWait": "Wartet: Kein Konto, das sie nutzen könnte, darf {project} ausführen. Füge {project} unter Einstellungen → Intelligenz zu „Verwenden für“ eines Kontos hinzu.",
+  "placeWaitMoveAsked": "Zieht am Ende ihres Zugs von {from} auf {to} um: Ihr aufwendiger Lauf wartet seit {minutes} Min. in der Warteschlange auf {from}.",
+  "placeWaitMoved": "Von {from} auf {to} umgezogen: Ihr aufwendiger Lauf hatte {minutes} Min. in der Warteschlange auf {from} gewartet.",
   "placeWorkHoursMoveAsked": "Zieht am Ende ihres Zugs von {from} auf {to} um: die Zeiten, zu denen die App {from} Arbeit schickt, sind vorbei.",
   "placeWorkHoursMoved": "Von {from} auf {to} umgezogen: die Zeiten, zu denen die App {from} Arbeit schickt, waren vorbei.",
   "placeWorkHoursPaused": "Auf {computer} pausiert, bis die Zeiten beginnen, zu denen die App einem Computer Arbeit schickt. Nachrichten an sie warten.",

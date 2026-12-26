@@ -1,5 +1,4 @@
 import { createHash } from "node:crypto";
-import { isAbsolute } from "node:path";
 import type { ApprovalMode } from "@shared/approvalMode";
 import { HERE } from "@shared/deviceNames";
 import { type Said, said, saidLine } from "@shared/i18n/said";
@@ -55,6 +54,7 @@ import {
   type TaskShell,
   type ThinkingLevel,
 } from "../session/session";
+import { isFileToken } from "../session/tokenFile";
 import { type BoundTool, bindTools, type CrewmateToolDelegate } from "../session/tools";
 import { approvalOwner, type MergeIssuer, mergeApprover } from "./mergeIssuerWords";
 import { crossingTold, type MovePath } from "./moveCrossing";
@@ -202,7 +202,8 @@ const CLAUDE_SESSION_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9
 
 /**
  * The recorded resume token, read by the backend that will reopen it: a Pi
- * session file is an absolute `.jsonl` path, a Claude session a uuid, an
+ * session file is an absolute `.jsonl` path in the form of the computer that
+ * wrote it (`isFileToken`), a Claude session a uuid, an
  * Antigravity conversation its id after `antigravity:`. A
  * token of the wrong shape (a record another backend wrote) reopens
  * nothing, so the crewmate starts a fresh conversation rather than failing
@@ -214,7 +215,7 @@ export function crewmateResume(
 ): SessionResume | undefined {
   if (!token) return undefined;
   if (backend === "pi") {
-    return isAbsolute(token) && token.endsWith(".jsonl")
+    return isFileToken(token) && token.endsWith(".jsonl")
       ? { backend: "pi", sessionFile: token }
       : undefined;
   }
@@ -347,6 +348,22 @@ export type CrewmateRestart =
       /** The first mate arrived on the computer whose work service ran it, and took the work over (docs/devices.md, "The work already there"). */
       joined?: true;
     };
+
+const UNSAVED = "unsaved:";
+
+/**
+ * The `from` of a restart whose earlier conversation the record never named,
+ * such as one whose first turn failed before its backend gave an id: `at`
+ * keeps each restart's once-name its own.
+ */
+export function unsavedConversation(at: number): string {
+  return `${UNSAVED}${at}`;
+}
+
+/** Whether a restart's `from` names no saved conversation (`unsavedConversation`). */
+export function isUnsavedConversation(from: string): boolean {
+  return from.startsWith(UNSAVED);
+}
 
 /**
  * The task timeline's line for a renewed conversation: what changed, and that

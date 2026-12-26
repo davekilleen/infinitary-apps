@@ -44,6 +44,7 @@ An older desktop draws such a card as a note whose one button closes it.
 | `browserOrders` | What a home asks a computer that runs work about its tasks' own browsers there (`src/shared/workBrowsers.ts`, `docs/task-browser.md` "On another computer"), from the version `since` names, published the same way |
 | `fileOrders` | What a home asks a computer that runs work for one of its files, for the files command (`src/shared/files.ts`, `docs/files.md`), on the current work major, published the same way |
 | `resourceOrders` | Computer and task-process observations from the version `since` names, plus the consented file change service restart on supporting Macs (`src/shared/resources.ts`) |
+| `setAsideWordsOrders` | What a home asks a computer that runs work, of one that lists the change `change` names, about words from outside in the task folders a move set aside there (`src/shared/outsideWordsSetAside.ts`, `docs/helper/words-from-outside-set-aside.md`), published the same way |
 | `updateOrders` | The one order a home asks a computer that runs work whatever its version (`src/shared/workUpdate.ts`, `docs/devices.md` "Updating over the connection"), from the version `since` names, published the same way; its name and shape never change across majors |
 
 Channels the desktop shell answers itself (`surface: "host"`) are not published: no other client can ask them.
@@ -339,7 +340,11 @@ The read-only `inf:working-copy:revision` order reads a task's committed revisio
 It accepts optional `batchBases` for measuring the merge card's text line count; these do not change the revision's review evidence.
 Its answer names the commits under that revision that the default branch does not hold (`commitsUnder`),
 and the home sends the approved versions among them back as `countFrom`,
-which only the line count starts from (`stacked-line-count.md`).
+which only the line count leaves out (`stacked-line-count.md`).
+To a computer that lists `replayed-line-count` it also names approved versions the head does not hold,
+since a rebase gives replayed commits new ids,
+and the commit each merged version landed as (`landed`),
+since only the computer holding the change can tell whether it took that merge in.
 `inf:working-copy:prepare` takes an optional exact `base`, whose `headSha` its answer must acknowledge, so a computer that ignores the base never starts a review at another commit.
 It may answer the closed variants `preparation-failed` and `preparation-unknown`.
 

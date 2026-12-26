@@ -61,6 +61,7 @@
     "other": "{count} niezaliczonej"
   },
   "taskChecksIncomplete": "odczyt niepełny",
+  "taskChecksMergedOutside": "scalono poza aplikacją",
   "taskChecksNeedsDecision": "wymaga decyzji",
   "taskChecksNeedsDecisionCount": {
     "plural": "count",
@@ -77,8 +78,10 @@
     "many": "{count} neutralnych",
     "other": "{count} neutralnej"
   },
+  "taskChecksNoPullRequest": "nie ma jeszcze pull requesta",
   "taskChecksNone": "bez kontroli",
   "taskChecksNoneReported": "nic nie zgłoszono",
+  "taskChecksOtherVersion": "nie odczytano dla tej wersji",
   "taskChecksOutOfDate": "nieaktualna",
   "taskChecksOutOfDateCount": {
     "plural": "count",

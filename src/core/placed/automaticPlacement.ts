@@ -145,6 +145,11 @@ export class AutomaticPlacement {
       using: string;
     }
   >();
+  /** The computer question's answer for each task the app would move for a wait (`moveTarget`). */
+  private readonly moveAnswers = new Map<
+    string,
+    { asked: string; quarter: number; lasts: boolean; answer: ComputerAnswer }
+  >();
   /**
    * The computers whose person said Not now to a task's start
    * (docs/managed-policy.md, "A yes on this computer"), by task: Automatic
@@ -251,6 +256,7 @@ export class AutomaticPlacement {
     this.reads.clear();
     this.runningSince.clear();
     this.picks.clear();
+    this.moveAnswers.clear();
     this.notNow.clear();
   }
 
@@ -1184,6 +1190,75 @@ export class AutomaticPlacement {
         text: `${name} is not signed in to ${host}, where ${repo?.name ?? "its project"} lives.`,
       };
     return undefined;
+  }
+
+  /**
+   * Where Automatic sends a started task whose heavy run waits in the line on
+   * the computer it runs on (docs/heavy-runs.md, "Waiting work that moves"):
+   * the question a start asks, with that computer busy and each of `to` with
+   * room, so the standing directions and the task's own words hold for a move
+   * as they do for a start. With the use off the one with the most room takes
+   * it. `stays` is an answer that keeps it where it is; `unsure` one that
+   * settles nothing while some direction applies that might.
+   */
+  async moveTarget(
+    record: TaskRecord,
+    to: readonly { computerId: string | null; roomFor: number }[],
+  ): Promise<{ computerId: string | null } | "stays" | "unsure"> {
+    const most = to.reduce<(typeof to)[number] | undefined>(
+      (best, each) => (best && best.roomFor >= each.roomFor ? best : each),
+      undefined,
+    );
+    const repo = record.repoId ? this.options.repo(record.repoId) : undefined;
+    const chooser = this.options.chooser;
+    if (!most) return "stays";
+    if (!repo || !chooser?.allowed()) return most;
+    const on = record.deviceId ?? null;
+    const asked = [on, ...to.map((each) => each.computerId)]
+      .map((id) => id ?? "")
+      .join("\n")
+      .concat(`\n#${chooser.askKey?.(record, repo) ?? ""}`);
+    const quarter = quarterHourOf(this.options.clock?.() ?? Date.now());
+    const kept = this.moveAnswers.get(record.id);
+    let answer = kept?.answer;
+    if (!kept || kept.asked !== asked || (!kept.lasts && kept.quarter !== quarter)) {
+      const live = this.options.resources.snapshot().computers;
+      const continued = this.continuedOn(record);
+      const names = new Map(this.hoursComputers().map((each) => [each.computerId, each.name]));
+      const row = (computerId: string | null) => {
+        const using = usingOf(live, computerId);
+        return {
+          computerId,
+          name: names.get(computerId) ?? HERE.This,
+          here: computerId === null,
+          continued: continued !== undefined && continued.computerId === computerId,
+          ...(using === undefined ? {} : { using }),
+        };
+      };
+      answer = await chooser.pick(record, repo, record.shape ?? { kind: "unclear" }, [
+        { ...row(on), status: "busy" },
+        ...to.map((each) => ({
+          ...row(each.computerId),
+          status: "room" as const,
+          roomFor: each.roomFor,
+        })),
+      ]);
+      this.moveAnswers.set(record.id, {
+        asked,
+        quarter,
+        // Only a sure answer that no hour or person at a computer changes holds past its quarter hour.
+        lasts: answer.sure === true && !answer.depends.clock && !answer.depends.someone,
+        answer,
+      });
+    }
+    if (!answer?.sure && chooser.alone?.(repo) !== false) return "unsure";
+    if (!answer?.pick) return most;
+    const picked = answer.pick;
+    const picks =
+      picked.mode === "start"
+        ? to.find((each) => each.computerId === picked.computerId)
+        : undefined;
+    return picks ?? "stays";
   }
 
   /** "GitHub" for github.com, else the host's own address (`forgePlace`). */

@@ -267,7 +267,9 @@ The listed uses are:
   "Which computer a new task starts on");
   a computer's own work hours are checked by the app before either is asked,
   so no answerer reads them (`docs/devices.md`,
-  "Work hours").
+  "Work hours");
+  the same question decides where a started task goes when its heavy run waits too long in line (`docs/heavy-runs.md`,
+  "Waiting work that moves").
   Off, nothing is asked and the ordinary rules choose.
   It is on by default because, like the reply checks, it reaches only the person's own models or a decision model they approved.
 - `awake`, Keep a computer awake while it works: when work starts on a computer, the questions read the local time, whether that computer is plugged in or on battery and every current standing direction, and answer for plugged in and for battery whether the directions say to keep it awake, let it sleep or say nothing, whether that depends on the time, and which direction decided (`docs/helper.md`, "Staying awake while it works").

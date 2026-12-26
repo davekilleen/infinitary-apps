@@ -133,6 +133,13 @@ Ele só baixa uma nova versão quando você escolhe atualizar.
 Você também pode pressionar **Verificar atualizações** por conta própria.
 Veja [Atualizar e remover o Infinitary](/pt-br/update-and-remove/).
 
+## Painéis e manuais compartilhados {#shared-panels-and-runbooks}
+
+O Infinitary lê uma vez por dia a lista pública de painéis e manuais que as pessoas compartilham, um único arquivo no GitHub, e lê de novo quando você pede para adicionar um.
+A solicitação é igual em todos os computadores: não leva conta, ID nem contagem, nem nada sobre você ou seu trabalho.
+O GitHub vê o endereço de internet de onde ela vem, como qualquer site.
+Quando você pede para adicionar um da lista, os arquivos vêm do repositório público do autor no GitHub.
+
 ## Ditado {#dictation}
 
 O Ditado transforma sua voz em palavras no seu computador.

@@ -53,6 +53,11 @@ struct MessageComposer: View {
         session.offersCall && !session.call.on && !loading && photos.isEmpty && text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
+    /// At rest beside the pill with nothing to send, Send would only take the short placeholder's room.
+    private var restsEmpty: Bool {
+        besideRest && !loading && photos.isEmpty && text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
     private func dial() { session.call.dial(card: messageContext.cardInFront) }
 
     private struct TurnReading: Equatable {
@@ -83,12 +88,18 @@ struct MessageComposer: View {
     typealias Photo = PhonePhoto
     private var photoSizes: [Int] { photos.map(\.data.count) }
 
+    /// The captain's full-screen cards: beside the pager's pill and not focused, the box is the narrow field of the bottom
+    /// row, with the short placeholder, no photo glyph and no last turn; a tap focuses it where it stands, and focused it
+    /// takes the whole row, the glyph and the last turn back.
+    private var besideRest: Bool { messageContext.besideRow && !focused }
+
     var body: some View {
         VStack(alignment: .leading, spacing: PhoneTheme.space2) {
             // INF-589 item 17: on its side an iPhone gives the card this height; the last turn returns upright.
+            // Beside a card's pager the last turn waits for focus, but a live call's words stay, as the call holds the row.
             if !compact, !messageContext.replyTucked {
                 if let caption = session.call.caption { onCall(caption) }
-                else if !session.stripRounds.isEmpty { lastTurn(session.stripRounds) }
+                else if !besideRest, !session.stripRounds.isEmpty { lastTurn(session.stripRounds) }
             }
             // The Mac's mark on a recalled draft: an Edit put the newest message's words back, and the next send replaces
             // it; the cross drops the mark and keeps the words, so the next send goes as a new message.
@@ -117,21 +128,26 @@ struct MessageComposer: View {
                 // A call grows the box by one row under the words; on its side, where height is short, the row stands beside them.
                 (compact ? AnyLayout(HStackLayout(alignment: .bottom, spacing: 0)) : AnyLayout(VStackLayout(spacing: 0))) {
                 HStack(alignment: .bottom, spacing: 0) {
-                    Button { libraryOpen = true } label: {
-                        // The glyph is about 22 points wide, centered in its 44: 5 + 11 puts it 16 in. The inset stays
-                        // inside the button, so its frame starts where the box does, on the reading column.
-                        Label(PhoneMessages.phoneComposerPhotos(), systemImage: "photo").labelStyle(.iconOnly).frame(width: 44, height: 48)
-                            .padding(.leading, 5).contentShape(Rectangle())
-                    }.disabled(loading || !PhonePictureBudget.hasRoom(held: photoSizes, sets: session.homeTakesPictureSets) || session.messagesWhileReading)
-                        // The box's text color overrides the system's disabled look, so between versions the
-                        // photo glyph dims itself: only words can go until Infinitary is updated.
-                        .opacity(session.messagesWhileReading ? 0.35 : 1)
-                        .accessibilityIdentifier("add-photos")
-                    TextField(session.call.on ? PhoneMessages.phoneCallPlaceholder() : PhoneMessages.phoneComposerPlaceholder(), text: $text, axis: .vertical)
+                    if !besideRest {
+                        Button { libraryOpen = true } label: {
+                            // The glyph is about 22 points wide, centered in its 44: 5 + 11 puts it 16 in. The inset stays
+                            // inside the button, so its frame starts where the box does, on the reading column.
+                            Label(PhoneMessages.phoneComposerPhotos(), systemImage: "photo").labelStyle(.iconOnly).frame(width: 44, height: 48)
+                                .padding(.leading, 5).contentShape(Rectangle())
+                        }.disabled(loading || !PhonePictureBudget.hasRoom(held: photoSizes, sets: session.homeTakesPictureSets) || session.messagesWhileReading)
+                            // The box's text color overrides the system's disabled look, so between versions the
+                            // photo glyph dims itself: only words can go until Infinitary is updated.
+                            .opacity(session.messagesWhileReading ? 0.35 : 1)
+                            .accessibilityIdentifier("add-photos")
+                    }
+                    TextField(session.call.on ? PhoneMessages.phoneCallPlaceholder()
+                              : besideRest ? PhoneMessages.phoneComposerAskPlaceholder() : PhoneMessages.phoneComposerPlaceholder(),
+                              text: $text, axis: .vertical)
                         // With a Pencil in hand the box reserves four lines, as Apple's own handwriting fields do.
-                        .lineLimit(messageContext.pencilRoom ? 4...4 : 1...(compact ? 2 : 4)).focused($focused)
+                        .lineLimit(messageContext.pencilRoom ? 4...4 : besideRest ? 1...1 : 1...(compact ? 2 : 4)).focused($focused)
                         .padding(.vertical, PhoneTheme.space3).frame(minHeight: 48)
-                        .padding(.leading, 3)
+                        // Without the photo glyph the words start 16 points in, where the glyph would.
+                        .padding(.leading, besideRest ? PhoneTheme.space4 : 3)
                         .accessibilityIdentifier("message-box")
                         .simultaneousGesture(TapGesture().onEnded { messageContext.replyTucked = false })
                         // A copied picture goes in as the Photos button's do, and not while only words can go.
@@ -139,7 +155,7 @@ struct MessageComposer: View {
                         .tabReachesPhotos(photos, $look) { focused = false }
                     if callInSendsPlace {
                         PhoneCallButton(press: dial).hidesKeyboardBefore(focused && messageContext.keyboardUp, diameter: 32, height: 48)
-                    } else {
+                    } else if !restsEmpty {
                     Button { send() } label: {
                         Image(systemName: "arrow.up").font(.system(size: 15, weight: .semibold))
                             .foregroundStyle(PhoneTheme.onAccent)
@@ -164,6 +180,9 @@ struct MessageComposer: View {
                     .opacity(session.canMessage ? 1 : 0.5)
                     .phoneInput(floating: true, lit: session.call.on)
             }
+            .alignmentGuide(.capsuleFoot) { $0[.bottom] }
+            .frame(maxWidth: besideRest ? PhoneColumn.inside : .infinity).frame(maxWidth: .infinity)
+            .padding(.leading, besideRest ? messageContext.pillInset : 0)
             if let problem = session.call.problem {
                 PhoneCallNotice(problem: problem, computer: session.mac.name, again: dial) { session.call.dismissProblem() }
             }
@@ -180,9 +199,10 @@ struct MessageComposer: View {
             if let problem = problem ?? (compact ? session.takenBack[PhoneIntent.messagePlace] : nil) {
                 Text(problem).foregroundStyle(PhoneTheme.warning).accessibilityIdentifier("message-problem")
             }
-        }.font(PhoneFont.callout).padding(.top, compact ? PhoneTheme.space2 : PhoneTheme.space3)
+        }.font(PhoneFont.callout).padding(.top, compact || messageContext.besideRow ? PhoneTheme.space2 : PhoneTheme.space3)
             // INF-589 item 15: the message box lines up with the card above it, inside the gutters the footer keeps.
-            .frame(maxWidth: PhoneColumn.inside).frame(maxWidth: .infinity)
+            // Beside the pager's pill the lines over and under the box take the whole row, as the pill and the box do.
+            .frame(maxWidth: besideRest ? .infinity : PhoneColumn.inside).frame(maxWidth: .infinity)
             .photoLibrary(isPresented: $libraryOpen,
                           maxSelectionCount: PhonePictureBudget.selectionLimit(held: photoSizes, sets: session.homeTakesPictureSets)) {
                 selection = $0
@@ -477,7 +497,9 @@ struct MessageComposer: View {
         if let replaces { payload["replaces"] = replaces }
         let args: [Any] = plain ? [words] : [payload]
         replacing = nil
-        focused = false
+        // Beside a card's pager the box keeps the keyboard after a send, so the message stands as the last turn above it
+        // (the last turn shows only while the box is focused there) and the field stays for the next line.
+        if !messageContext.besideRow { focused = false }
         problem = nil
         session.call.dismissProblem()
         text = ""; photos = []
@@ -630,55 +652,120 @@ struct MateMark: View {
     let still: Bool
     /// One whole turn, in seconds: INF-2483's chosen steady turn.
     static let turn = 2.0
-    @State private var started = Date()
-    @State private var resting = 0.0
 
-    var body: some View {
-        TimelineView(.animation(paused: !working || still)) { clock in
-            ZStack {
-                MarkHexagon(points: [(8, 1.2), (13.9, 4.6), (13.9, 11.4), (8, 14.8), (2.1, 11.4), (2.1, 4.6)])
-                MarkHexagon(points: [(12, 8), (10, 11.46), (6, 11.46), (4, 8), (6, 4.54), (10, 4.54)]).opacity(0.45)
-                MarkDot()
+    var body: some View { MateMarkPicture(working: working, still: still).accessibilityHidden(true) }
+}
+
+private struct MateMarkPicture: UIViewRepresentable {
+    let working: Bool
+    let still: Bool
+
+    func makeUIView(context: Context) -> MateMarkView { MateMarkView() }
+    func updateUIView(_ view: MateMarkView, context: Context) { view.show(working: working, turning: working && !still) }
+}
+
+/// Drawn as one picture that iOS's render server turns: a mark SwiftUI turned drew again in the app on every frame of the
+/// screen, a fifth of a processor core for as long as the first mate worked.
+final class MateMarkView: UIView {
+    static let turnKey = "turn"
+    let mark = CALayer()
+    private var working: Bool?
+    private var turning = false
+    private var drawnSide: CGFloat = 0
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        isUserInteractionEnabled = false
+        isAccessibilityElement = false
+        layer.addSublayer(mark)
+        registerForTraitChanges([UITraitUserInterfaceStyle.self, PhoneColorThemeTrait.self, UITraitDisplayScale.self]) { (view: MateMarkView, _: UITraitCollection) in
+            view.draw(over: nil)
+        }
+    }
+
+    @available(*, unavailable) required init?(coder: NSCoder) { nil }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        CATransaction.begin(); CATransaction.setDisableActions(true)
+        mark.bounds = CGRect(origin: .zero, size: bounds.size)
+        mark.position = CGPoint(x: bounds.midX, y: bounds.midY)
+        CATransaction.commit()
+        if drawnSide != min(bounds.width, bounds.height) { draw(over: nil) }
+    }
+
+    func show(working: Bool, turning: Bool) {
+        let was = self.working
+        self.working = working
+        if was != working { draw(over: was == nil ? nil : working ? 0.16 : 0.36) }
+        guard turning != self.turning else { return }
+        self.turning = turning
+        if turning { startTurn() } else { endTurn(easing: !working) }
+    }
+
+    private func startTurn() {
+        mark.removeAnimation(forKey: "rest")
+        setRest(0)
+        let turn = CABasicAnimation(keyPath: "transform.rotation.z")
+        turn.fromValue = 0; turn.toValue = 2 * Double.pi
+        turn.duration = MateMark.turn; turn.repeatCount = .infinity
+        turn.preferredFrameRateRange = CAFrameRateRange(minimum: 24, maximum: 30, preferred: 30)
+        // Core Animation removes an animation as its app or tab leaves the screen, and nothing would start this one again.
+        turn.isRemovedOnCompletion = false
+        mark.add(turn, forKey: Self.turnKey)
+    }
+
+    private func endTurn(easing: Bool) {
+        let shown = (mark.presentation()?.value(forKeyPath: "transform.rotation.z") as? Double) ?? 0
+        mark.removeAnimation(forKey: Self.turnKey)
+        guard easing else { setRest(0); return }
+        let at = shown < 0 ? shown + 2 * .pi : shown
+        let sixth = Double.pi / 3
+        let rest = (at / sixth).rounded(.up) * sixth
+        setRest(rest)
+        let ease = CABasicAnimation(keyPath: "transform.rotation.z")
+        ease.fromValue = at; ease.toValue = rest; ease.duration = 0.36
+        ease.timingFunction = CAMediaTimingFunction(name: .easeOut)
+        mark.add(ease, forKey: "rest")
+    }
+
+    private func setRest(_ angle: Double) {
+        CATransaction.begin(); CATransaction.setDisableActions(true)
+        mark.setValue(angle, forKeyPath: "transform.rotation.z")
+        CATransaction.commit()
+    }
+
+    /// Draws the mark in its color now, fading from the picture shown over `seconds`.
+    private func draw(over seconds: Double?) {
+        let side = min(bounds.width, bounds.height)
+        guard side > 0 else { return }
+        drawnSide = side
+        let color = UIColor(working == true ? PhoneTheme.hot : PhoneTheme.accent).resolvedColor(with: traitCollection)
+        let format = UIGraphicsImageRendererFormat(for: traitCollection)
+        format.opaque = false
+        let picture = UIGraphicsImageRenderer(bounds: bounds, format: format).image { _ in
+            let unit = side / 16
+            let at = { [bounds] (x: CGFloat, y: CGFloat) in CGPoint(x: bounds.midX + (x - 8) * unit, y: bounds.midY + (y - 8) * unit) }
+            let hexagon = { (points: [(CGFloat, CGFloat)], alpha: CGFloat) in
+                let path = UIBezierPath()
+                path.move(to: at(points[0].0, points[0].1))
+                for point in points.dropFirst() { path.addLine(to: at(point.0, point.1)) }
+                path.close(); path.lineWidth = 1.2 * unit
+                color.withAlphaComponent(alpha).setStroke(); path.stroke()
             }
-            .foregroundStyle(working ? PhoneTheme.hot : PhoneTheme.accent)
-            .rotationEffect(.degrees(working && !still ? angle(at: clock.date) : resting))
+            hexagon([(8, 1.2), (13.9, 4.6), (13.9, 11.4), (8, 14.8), (2.1, 11.4), (2.1, 4.6)], 1)
+            hexagon([(12, 8), (10, 11.46), (6, 11.46), (4, 8), (6, 4.54), (10, 4.54)], 0.45)
+            color.setFill()
+            UIBezierPath(arcCenter: at(8, 8), radius: 1.3 * unit, startAngle: 0, endAngle: 2 * .pi, clockwise: true).fill()
         }
-        .animation(.linear(duration: working ? 0.16 : 0.36), value: working)
-        .onChange(of: working) { was, now in
-            if now { started = Date(); resting = 0; return }
-            guard was, !still else { resting = 0; return }
-            let at = angle(at: Date())
-            resting = at
-            withAnimation(.easeOut(duration: 0.36)) { resting = (at / 60).rounded(.up) * 60 }
-        }
-        .onAppear { started = Date() }
-        .accessibilityHidden(true)
-    }
-
-    private func angle(at date: Date) -> Double {
-        let turns = date.timeIntervalSince(started) / Self.turn
-        return (turns - turns.rounded(.down)) * 360
-    }
-}
-
-/// A hexagon of the mark as its 1.2-unit outline, its points on the mark's 16-unit grid, drawn at any size.
-private struct MarkHexagon: Shape {
-    let points: [(CGFloat, CGFloat)]
-    func path(in rect: CGRect) -> Path {
-        let scale = min(rect.width, rect.height) / 16
-        var path = Path()
-        path.addLines(points.map { CGPoint(x: rect.minX + $0.0 * scale, y: rect.minY + $0.1 * scale) })
-        path.closeSubpath()
-        return path.strokedPath(StrokeStyle(lineWidth: 1.2 * scale))
-    }
-}
-
-/// The mark's centre dot, 1.3 units of 16 in radius.
-private struct MarkDot: Shape {
-    func path(in rect: CGRect) -> Path {
-        let scale = min(rect.width, rect.height) / 16
-        let dot = 1.3 * scale
-        return Path(ellipseIn: CGRect(x: rect.midX - dot, y: rect.midY - dot, width: dot * 2, height: dot * 2))
+        let before = mark.presentation()?.contents ?? mark.contents
+        CATransaction.begin(); CATransaction.setDisableActions(true)
+        mark.contents = picture.cgImage; mark.contentsScale = picture.scale
+        CATransaction.commit()
+        guard let seconds, let before else { return }
+        let fade = CABasicAnimation(keyPath: "contents")
+        fade.fromValue = before; fade.toValue = picture.cgImage; fade.duration = seconds
+        mark.add(fade, forKey: "color")
     }
 }
 

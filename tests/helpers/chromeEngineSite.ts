@@ -130,6 +130,8 @@ document.getElementById('facts').textContent = JSON.stringify({
   "/stored": `<!doctype html><title>Stored</title><script>localStorage.setItem("session", "sam")</script>`,
   "/long": `<!doctype html><title>Long</title><style>body{margin:0} .band{height:1000px;border-bottom:4px solid #000}</style><div class="band" style="background:#e5484d">top</div>${Array.from({ length: 11 }, (_, at) => `<div class="band">band ${at}</div>`).join("")}<div role="button" aria-label="Green" style="width:300px;height:120px;background:#30a46c"></div>`,
   "/ticking": `<!doctype html><title>Ticking</title><p id="tick"></p><script>let n = 0; (function tick() { document.getElementById("tick").textContent = String(n++); requestAnimationFrame(tick); })();</script>`,
+  // How many times this window loaded it, so a page brought back whole is told from a new one.
+  "/loads": `<!doctype html><title>Loads</title><p id="n"></p><script>const n = Number(sessionStorage.getItem("n") ?? 0) + 1; sessionStorage.setItem("n", String(n)); document.getElementById("n").textContent = "load " + n</script>`,
   "/show": `<!doctype html><title>Show</title><p id="v"></p><script>document.getElementById("v").textContent = "stored " + localStorage.getItem("session")</script>`,
 };
 

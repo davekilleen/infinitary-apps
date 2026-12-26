@@ -503,8 +503,14 @@ export type PlanCritiqueRun = {
   model?: string;
   /** Findings by seriousness, once its verdict is in. */
   counts?: { serious: number; worthRaising: number };
-  /** Why it did not run: no model could take it, it stopped before reporting, the critic could not read the plan, or the start failed. */
-  notRun?: "no-model" | "stopped" | "blocked" | "failed";
+  /**
+   * Why it did not run: no model could take it, the model picked on the
+   * button cannot take it now (`miss` says why), it stopped before reporting,
+   * the critic could not read the plan, or the start failed.
+   */
+  notRun?: "no-model" | "picked" | "stopped" | "blocked" | "failed";
+  /** Why the model picked on the button, named in `model`, cannot take it now. */
+  miss?: import("@shared/modelSwitch").SwitchMiss;
   /** The words for why it did not run: the critic's own when blocked, else the app's English for the record. */
   why?: string;
   /** The words the captain sent with the press. */

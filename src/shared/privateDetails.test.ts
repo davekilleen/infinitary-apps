@@ -1,6 +1,7 @@
 import { generateKeyPairSync } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import type { KEY_FORMATS } from "./keyFormats";
+import { FRAME_PRIVATE_FINDER } from "./plugins/framePrivateScript";
 import { ON_SCREEN_HINT, onScreenDetails, PrivateDetailFinder } from "./privateDetails";
 
 /**
@@ -132,6 +133,18 @@ describe("details hidden on screen", () => {
     }
   });
 
+  /**
+   * A wide run of the check below found that an email whose name reads as a key kept its domain drawn, as did one
+   * whose domain reads as a key. The Share panel never offers to show a key again, so there each stays a key.
+   */
+  it.each(["xai-team@example.com", "sam@xai-labs.com", "üghu_abc@example.com"])(
+    "hides an email holding a key's form whole, on screen and in a shared card: %s",
+    (email) => {
+      expect(onScreen(`Write to ${email}.`)).toEqual([["email", email]]);
+      expect(found(`Write to ${email}.`)).toEqual([["key", email]]);
+    },
+  );
+
   it("hides an email inside a path and leaves the rest of the path drawn", () => {
     expect(onScreen("Saved to ~/mail/sam@example.com/inbox")).toEqual([
       ["email", "sam@example.com"],
@@ -143,7 +156,9 @@ describe("details hidden on screen", () => {
  * Formal verification, property test: in any text built from realistic words and planted details, every planted
  * email, numbered address and key lies inside a hidden range, and nothing else is hidden. The planted positions are
  * known from how the text was built, never read back from the code under test. A private key is planted under every
- * header its file may carry, and public keys and certificates, which are no secret, stand among the plain words.
+ * header its file may carry, and public keys and certificates, which are no secret, stand among the plain words. An
+ * email may hold a key's form in its name or its domain, or follow a private key with nothing between, where the two
+ * are one range. A card's page finds the same details as the window, and a shared card hides each planted one whole.
  */
 describe("every counted detail lies in a hidden range", () => {
   const SEED = 16015;
@@ -171,7 +186,20 @@ describe("every counted detail lies in a hidden range", () => {
   const HEX = "0123456789abcdef";
   const octet = () => String(Math.floor(next() * 256));
   const group = () => run(HEX, 1, 4);
+  const keyForm = () =>
+    pick([
+      () => `xai-${run(LOWER, 1, 8)}`,
+      () => `sk-${run(LOWER, 10, 14)}`,
+      () => `glpat-${run(LOWER, 1, 8)}`,
+      () => `xoxb-${run(LOWER, 1, 8)}`,
+    ])();
   const PLANTED: Record<string, () => string> = {
+    keyNamedEmail: () =>
+      `${pick(["", "ü", "sam.", "é+"])}${pick([keyForm, () => `ghu_${run(ALNUM, 1, 8)}`])()}${pick(["", ".", "_"])}${run(LOWER, 1, 4)}@${run(LOWER, 1, 8)}.${pick(["com", "co.uk"])}`,
+    keyDomainEmail: () =>
+      `${run(LOWER, 1, 8)}@${pick(["", "ü", "mail."])}${keyForm()}.${pick(["com", "co.uk"])}`,
+    emailAfterKey: () =>
+      `${PLANTED.privateKey?.()}${run(LOWER, 1, 8)}@${run(LOWER, 1, 8)}.${pick(["com", "io"])}`,
     email: () =>
       `${run(`${LOWER}0123456789éü`, 1, 8)}${pick(["", ".", "+", "_"])}${run(LOWER, 1, 6)}@${run(`${LOWER}ü`, 1, 8)}${pick(["", `-${run(LOWER, 1, 4)}`])}.${pick(["com", "io", "de", "co.uk", "example", "studio"])}`,
     ipv4: () => [octet(), octet(), octet(), octet()].join("."),
@@ -218,6 +246,10 @@ describe("every counted detail lies in a hidden range", () => {
   ];
   const SEPARATORS = [" ", ", ", ". ", " (", ") ", "\n", " <", "> ", ": "];
 
+  const inPage = new Function(`${FRAME_PRIVATE_FINDER} return privateDetails;`)() as (
+    text: string,
+  ) => ReturnType<typeof onScreenDetails>;
+
   it(`holds for ${CASES} texts, seed ${SEED}`, () => {
     for (let round = 0; round < CASES; round++) {
       let text = "";
@@ -232,8 +264,15 @@ describe("every counted detail lies in a hidden range", () => {
         } else text += pick(FILLER);
       }
       text += pick(SEPARATORS);
-      const hidden = onScreenDetails(text).map(({ start, end, text }) => ({ start, end, text }));
+      const details = onScreenDetails(text);
+      const hidden = details.map(({ start, end, text }) => ({ start, end, text }));
       expect(hidden, JSON.stringify(text)).toEqual(planted);
+      expect(inPage(text), JSON.stringify(text)).toEqual(details);
+      const shared = finder.find(text);
+      const drawn = planted.filter(
+        (detail) => !shared.some(({ start, end }) => start <= detail.start && end >= detail.end),
+      );
+      expect(drawn, JSON.stringify(text)).toEqual([]);
     }
   });
 });

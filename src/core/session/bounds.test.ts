@@ -76,6 +76,28 @@ describe("the watched bounds on the host's one clock", () => {
     ]);
   });
 
+  // INF-17886's approved part: a turn the client starts by itself is the first
+  // mate's own, so it is bounded as one, even when it begins before the last
+  // prompt's caller heard that prompt settle.
+  it("cuts a turn the client started by itself past the per-request bound, and nothing once it ended", async () => {
+    const { session, fake, ticks } = await watched();
+    fake.emit({ type: "continuation_started" });
+    ticks(4);
+    expect(fake.aborts).toEqual([]);
+    ticks(1);
+    expect(fake.aborts).toEqual([requestTimeoutErrorMessage(REQUEST_MS)]);
+    fake.emit({ type: "continuation_ended" });
+    ticks(30);
+    expect(fake.aborts).toHaveLength(1);
+
+    const prompting = session.prompt("hello");
+    fake.settle();
+    fake.emit({ type: "continuation_started" });
+    await prompting;
+    ticks(5);
+    expect(fake.aborts).toHaveLength(2);
+  });
+
   it("starts the per-inference clock over at each model request and at the last tool's end, and stops it while a tool runs", async () => {
     const { session, fake, ticks } = await watched({ requestTimeoutMs: REQUEST_MS });
     void session.prompt("hello");

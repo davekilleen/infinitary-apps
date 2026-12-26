@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import type { ComputerReach } from "@shared/devices";
+import { type ComputerReach, deviceRunsWork } from "@shared/devices";
 import { devicePlace } from "@shared/signIns";
 import type { EnabledClaudePlugins } from "../../src/core/claude/claudePlugins";
 import { signInsNowOf } from "../../src/core/computers/deviceComputer";
@@ -19,6 +19,7 @@ import type {
   ReadWorkflowInput,
 } from "../../src/core/forge";
 import { GitHubForge } from "../../src/core/forge/providers/github/githubForge";
+import { homeSetAsideWords } from "../../src/core/homeMove/outsideWordsSetAsideHome";
 import { HomeImages } from "../../src/core/image/homeImages";
 import {
   FIRSTMATE_READER,
@@ -376,8 +377,9 @@ export function startPlacedHome(options: {
       options
         .pairing()
         .list()
-        .filter((device) => device.kind === "work")
+        .filter((device) => deviceRunsWork(device.kind))
         .map((device) => device.id),
+    knowsComputers: () => options.pairing().knowsComputers(),
     // How the home's words place it, from the real pairing's entry.
     devicePlace: (deviceId) => devicePlace(options.pairing().list(), deviceId),
     projectName: (repoId) => repos.get(repoId)?.name,
@@ -698,7 +700,9 @@ export function startPlacedHome(options: {
             held: (reader) =>
               reader !== FIRSTMATE_READER && supervisor.sessions.conversationHeld(reader),
           },
-          placed: (record, due, files) => placed.deleteOutside(record, due, files),
+          placed: (record, due, files, filesOnly) =>
+            placed.deleteOutside(record, due, files, filesOnly),
+          setAside: homeSetAsideWords(paths.userData, devices, options.pairing(), now),
           runs: { rewrite: () => 0 },
           inbox: { rewrite: (scrub) => inbox.rewritePending(scrub) },
           now,

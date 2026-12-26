@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { callBrowserSchema, callMoveSchema } from "./liveVoice";
+import { CALL_TURN_TEXT_MAX, callBrowserSchema, callMoveSchema, callTurnSchema } from "./liveVoice";
 
 /**
  * One call shown in every page of this program (docs/live-voice/one-call-in-every-page.md): the
@@ -8,12 +8,30 @@ import { callBrowserSchema, callMoveSchema } from "./liveVoice";
  * holder to mute, hold the microphone open, end it or know the card it shows.
  */
 
-/** The call's two caption lines, as the holder draws them (`CallCaption`). */
-const sharedCaptionSchema = z.strictObject({
-  key: z.number().int().nonnegative(),
-  you: z.string().max(4000),
-  mate: z.string().max(4000),
+/** The most turns a page keeps of a call: more than any view of it draws beside the record. */
+export const CALL_TURNS_KEPT = 6;
+
+/**
+ * One turn of the call as a page draws it (docs/live-voice/the-words.md):
+ * the first mate's computer's own turn, with what only the page holding the
+ * call knows of it.
+ */
+export const drawnTurnSchema = z.strictObject({
+  turn: callTurnSchema,
+  /**
+   * When the newest message or card answer the page knew was recorded as the
+   * turn opened, on the first mate's computer's clock; 0 with none. A record
+   * after it stands below the turn.
+   */
+  after: z.number().nonnegative(),
+  /** When the page first heard of the turn, in milliseconds since the epoch. */
+  openedAt: z.number().nonnegative(),
+  /** The captain was heard in it, so its bubble stands before any word is written. */
+  heard: z.boolean(),
+  /** The voice's words whose sound has played. */
+  said: z.string().max(CALL_TURN_TEXT_MAX),
 });
+export type DrawnTurn = z.infer<typeof drawnTurnSchema>;
 
 /** How the call stands, as the page holding it tells it. */
 export const sharedCallSchema = z.strictObject({
@@ -24,7 +42,8 @@ export const sharedCallSchema = z.strictObject({
   muted: z.boolean(),
   heldOpen: z.boolean(),
   working: z.number().int().nonnegative(),
-  caption: sharedCaptionSchema.nullable(),
+  /** The call's newest turns, oldest first, which every page draws above its message box. */
+  turns: z.array(drawnTurnSchema).max(CALL_TURNS_KEPT),
   /** The button the voice got ready, which every page drawing its card lights. */
   armed: z
     .strictObject({

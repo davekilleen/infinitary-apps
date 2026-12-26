@@ -61,6 +61,8 @@
   "placeUncomparedWait": "En attente d’un ordinateur compatible avec de la place pour démarrer. Le travail existant reste là où il a commencé.",
   "placeUseOnNoneHere": "Aucun compte de cet ordinateur ne peut faire tourner le travail de ce projet. Ajoutez le projet au réglage « Utiliser pour » d’un compte dans Réglages → Intelligence.",
   "placeUseOnWait": "En attente : aucun compte utilisable ne peut faire tourner {project}. Ajoutez {project} au réglage « Utiliser pour » d’un compte dans Réglages → Intelligence.",
+  "placeWaitMoveAsked": "Passe de {from} à {to} à la fin de son tour : son exécution lourde attend depuis {minutes} min dans la file sur {from}.",
+  "placeWaitMoved": "Passée de {from} à {to} : son exécution lourde attendait depuis {minutes} min dans la file sur {from}.",
   "placeWorkHoursMoveAsked": "Passe de {from} à {to} à la fin de son tour : les horaires où {from} prend le travail que l’app lui envoie sont terminés.",
   "placeWorkHoursMoved": "Passée de {from} à {to} : les horaires où {from} prend le travail que l’app lui envoie étaient terminés.",
   "placeWorkHoursPaused": "En pause sur {computer} jusqu’à ce que s’ouvrent les horaires d’un ordinateur pour le travail que l’app lui envoie. Les messages qui lui sont destinés attendent.",

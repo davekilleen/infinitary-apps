@@ -199,6 +199,19 @@ Quand vous choisissez **Importer dans Secrets**, cet ordinateur exécute la comm
 **Le lire** envoie une fois chaque valeur que contient le fichier, pour que la carte puisse lister leurs noms, et Secrets ne garde toujours que ce que vous cochez.
 Quand cette commande a besoin d’une clé que Secrets conserve, vous confirmez de la même façon, et Infinitary envoie la clé à cet ordinateur pour cette seule exécution.
 
+## Importer une clé depuis un site web {#move-a-key-from-a-website}
+
+Quand vous créez une nouvelle clé sur un site dans le navigateur d’une tâche, l’équipier voit que la page montre une clé, jamais la clé elle-même.
+Il peut afficher une carte qui importe la clé dans Secrets, et vous ne copiez rien.
+
+1. Lisez la carte : elle nomme le site, la page, les mots à côté de la clé, le nom sous lequel la garder, et pourquoi.
+2. Choisissez **Importer dans Secrets**, ou **Ne pas importer**.
+
+Quand vous choisissez, Infinitary relit la clé sur la page, et ne garde rien si la page a changé.
+L’équipier reçoit le nom de la clé, jamais la clé.
+Un texte saisi dans une page, comme un numéro de carte, un code ou un mot de passe, n’est jamais importé ainsi.
+Quand un site ne donne sa clé que par son propre bouton Copier ou dans une zone de texte, l’équipier vous demande sur une carte de la coller dans Secrets.
+
 ## Les clés de vos intégrations {#keys-for-your-integrations}
 
 Quand vous vous connectez à Google, GitHub, GitLab, Bitbucket ou à un serveur MCP, ou ajoutez un serveur MCP avec des clés, dans Réglages → **Intégrations**, Infinitary garde ces clés dans Secrets.

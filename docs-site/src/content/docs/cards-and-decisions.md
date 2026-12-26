@@ -229,7 +229,7 @@ It works the same in a past card, in [the whole conversation](/the-first-mate/#t
 
 ## Links in a card
 
-A web address in a card opens in your default browser when you click it, tap it or press Enter on it.
+A web address in a card opens in your default browser when you click it, middle-click it, tap it or press Enter on it.
 That includes an address a crewmate wrote as plain words, such as a step that says to open a sign-in page, on your computer and on your iPhone or iPad.
 It takes addresses that start with https://, and http:// addresses on your own computer.
 A long address wraps inside the card.
@@ -300,6 +300,10 @@ The card comes back once the critique is in and the planner has answered it, or 
 A Critique line at the end of the card, just above its buttons, says how the critique stands: it counts the findings by how serious they are, and the planner revises the same card: it changes the plan where it agrees, asks you where only your choice settles it, and folds the findings into the card.
 After the plan changes, the button reads **Critique again**.
 Decide automatically and swiping never press it.
+
+**Critique** and **Review carefully** each have a small arrow beside their words that chooses the model doing the review.
+**Auto**, the default, lets the app choose as before; a level or a model you pick shows in the button, such as **Critique with Grok 5 Heavy**, and starts nothing until you press the button.
+Choose **Auto** again, or press Delete on the arrow, to clear it.
 
 ## Things only you can do
 

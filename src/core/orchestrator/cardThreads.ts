@@ -1014,10 +1014,11 @@ export class CardThreads {
    * its author, task, lifecycle, source offer and answerer, the write
    * records who really made it, and nothing transfers responsibility,
    * attaches the card to the writer's task, approves, completes or settles.
-   * A write naming reads, views or files is refused (`reachRefusal`). A
-   * revision names the revision it read; a stale one, a closed card, a
-   * card the host owns or a choice that carries an effect is refused with
-   * nothing written. Without a revision named, it is a reply alone.
+   * A write naming a field only the card's author may set is refused
+   * (`authorOnlyRefusal`). A revision names the revision it read; a stale
+   * one, a closed card, a card the host owns or a choice that carries an
+   * effect is refused with nothing written. Without a revision named, it is
+   * a reply alone.
    */
   contribute(caller: CardCaller, raw: EmittedCardInput, facts: CardContribution): CardMutation {
     const contributor = this.contributorOf(caller);
@@ -1037,8 +1038,8 @@ export class CardThreads {
     const repeated = this.repeatedContribution(facts.operationId, target.id, contributor);
     if (repeated) return repeated;
     const card = target.card;
-    const reach = reachRefusal(card, raw);
-    if (reach) return this.refusedOn(card, contributor, reach);
+    const authorOnly = authorOnlyRefusal(card, raw);
+    if (authorOnly) return this.refusedOn(card, contributor, authorOnly);
     if (facts.expectedRevision === undefined) {
       const text = raw.reply?.trim();
       if (!text) {
@@ -1527,6 +1528,13 @@ export class CardThreads {
     if (owned.length > 0) {
       return `${owned.join(", ")} belong to the card's own task and author; leave them out of a contribution.`;
     }
+    // A revision keeps the card's own mark, so naming one the card already
+    // has loses nothing; a reply naming the captain's message answers it.
+    const answers = facts.answersMessage !== undefined && raw.reply?.trim();
+    if (raw.answering && !answers && card.answering !== true) {
+      // i18n-exempt: a refusal served only to the writer's model, never shown to a person
+      return "answering marks a card of your own as the captain's answer, and a revision leaves this card without your mark: drop answering, name answers_message when your reply answers their message in this thread, or send a card of your own with answering true when it answers one they typed elsewhere.";
+    }
     return undefined;
   }
 
@@ -1624,18 +1632,22 @@ function stillWaitingWords(cards: readonly { id: string; title: string }[]): str
 }
 
 /**
- * Why a write on someone else's card that names reads, views or files is
- * refused (docs/card-threads.md, "Shared cards"), on a revision and a reply
- * alike. What a card's script may read is its author's grant, and its
+ * Why a write on someone else's card that names a field only its author may
+ * set is refused (docs/card-threads.md, "Shared cards"), on a revision and a
+ * reply alike. What a card's script may read is its author's grant, and its
  * author hears what that script chooses; the files it hands the captain are
- * its author's too. So the card keeps its own, and a write naming any is
- * refused rather than having them dropped with no word.
+ * its author's too. holds_place is its author's declaration of how the card
+ * takes its place, and asks_again only passes a refusal its author's own
+ * question got. So the card keeps its own, and a write naming any is refused
+ * rather than having them dropped with no word.
  */
-function reachRefusal(card: Card, raw: EmittedCardInput): string | undefined {
+function authorOnlyRefusal(card: Card, raw: EmittedCardInput): string | undefined {
   const named = [
     raw.reads?.length && "reads",
     raw.sql?.length && "sql",
     raw.files?.length && "files",
+    raw.holdsPlace && "holds_place",
+    raw.asksAgain && "asks_again",
   ].filter(Boolean);
   if (named.length === 0) return undefined;
   const declared = [...(card.reads ?? []), ...(card.sql ?? [])];

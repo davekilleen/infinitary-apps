@@ -11,7 +11,7 @@ import { describe, expect, it } from "vitest";
 import { claudeArgs, settingsFor } from "../scripts/intake/shadow/agent.mjs";
 import { PICTURES_MEASURED_WITH } from "../scripts/registry/pictures.mjs";
 import { REVIEWER } from "../scripts/registry/review.mjs";
-import { loadYamlFile, read } from "./helpers/releaseWorkflows";
+import { loadYamlFile, read, workflowValue } from "./helpers/releaseWorkflows";
 
 type Step = {
   uses?: string;
@@ -105,6 +105,16 @@ describe("the registry's workflows", () => {
     const settings = settingsFor(REVIEWER, "/tmp/review");
     expect(settings.permissions.allow).toEqual([]);
     expect(settings.switchModelsOnFlag).toBe(false);
+  });
+
+  it("start everything that waits by the hour, and after an agreement check only what waited for it", () => {
+    const step = (upkeep.jobs.sweep as Job).steps.at(-1);
+    expect(step?.run).toBe('node scripts/registry/upkeep.mjs "$START"');
+    const start = (event_name: string) =>
+      workflowValue(step?.env?.START ?? "", { github: { event_name } });
+    expect(start("workflow_run")).toBe("agreed");
+    expect(start("schedule")).toBe("sweep");
+    expect(start("workflow_dispatch")).toBe("sweep");
   });
 
   it("count reviews one job at a time, keeping every one that waits", () => {

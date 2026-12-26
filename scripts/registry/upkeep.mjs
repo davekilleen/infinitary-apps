@@ -29,9 +29,13 @@ import { commitRegistry, listingsAt, reviewsOn } from "./settle.mjs";
 
 const WORKFLOW = "registry.yml";
 
-/** Starts the registry's workflow again for each listing pull request and report still waiting. */
-export async function sweep({ gh, day }) {
-  const reviews = await reviewsOn(gh, day);
+/**
+ * Starts the registry's workflow again for each listing pull request and report still waiting.
+ * `agreed` is the start after an agreement check: any pull request of the project sets one off, so it
+ * takes only the listings that waited for theirs, and one whose own run fails is tried hourly.
+ */
+export async function sweep({ gh, day, agreed = false }) {
+  const reviews = agreed ? [] : await reviewsOn(gh, day);
   const started = [];
   const record = async (number) =>
     readRecord((await gh.all(`/{repo}/issues/${number}/comments?per_page=100`)).find(isRegistryComment)?.body);
@@ -45,10 +49,11 @@ export async function sweep({ gh, day }) {
       const statuses = await gh.all(`/{repo}/commits/${pull.head.sha}/statuses?per_page=100`);
       if (statuses.find((status) => status.context === AGREEMENT_STATUS)?.state === "success")
         await start({ pull: String(pull.number) });
-    } else if ((!verdict || verdict === "failed") && reviewRoom(reviews, { author: pull.user.id, day }).ok) {
+    } else if (!agreed && (!verdict || verdict === "failed") && reviewRoom(reviews, { author: pull.user.id, day }).ok) {
       await start({ pull: String(pull.number) });
     }
   }
+  if (agreed) return started;
   const reports = await gh.all(`/{repo}/issues?state=open&labels=${encodeURIComponent(LISTING_REPORT)}&per_page=100`);
   for (const issue of reports) {
     // A report is answered once; only a review that could not run starts again.
@@ -124,7 +129,8 @@ export async function appeal({ gh, number, commenter, body }) {
 async function main() {
   const gh = gitHub({ repository: process.env.GITHUB_REPOSITORY, token: process.env.GITHUB_TOKEN });
   const [step] = process.argv.slice(2);
-  if (step === "sweep") console.log(JSON.stringify(await sweep({ gh, day: dayOf(Date.now()) })));
+  if (step === "sweep" || step === "agreed")
+    console.log(JSON.stringify(await sweep({ gh, day: dayOf(Date.now()), agreed: step === "agreed" })));
   else if (step === "gone") console.log(JSON.stringify(await markGone({ gh })));
   else if (step === "appeal")
     console.log(
@@ -136,7 +142,7 @@ async function main() {
       }),
     );
   else {
-    console.error("Usage: upkeep.mjs sweep|gone|appeal");
+    console.error("Usage: upkeep.mjs sweep|agreed|gone|appeal");
     process.exit(2);
   }
 }

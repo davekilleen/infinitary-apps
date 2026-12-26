@@ -185,6 +185,35 @@ describe("cards shared as links", () => {
     expect(text).toContain("rounds tax twice");
   });
 
+  // The ask: a path the panel hides is hidden whole when part of it reads as a key. `xai-demo` is an ordinary folder,
+  // so the author can still show the path; the part that reads as a key stays hidden even then.
+  it("sends a path holding a key's form as one hidden detail, and never the key once the path is shown", async () => {
+    const shop = card("card-demo", "Tidy the demo folder");
+    const cards = new Map([
+      ["card-demo", { ...shop, body: "<p>Update /Users/sam/xai-demo/README.md tonight?</p>" }],
+    ]);
+    const { links: shared } = links(cards);
+    const preview = shared.preview("card-demo", CHOICES, LOOK);
+    if (!preview.ok) throw new Error(`preview refused: ${preview.refusal}`);
+    const [detail, ...others] = preview.preview.details;
+    expect(others).toEqual([]);
+    expect(detail).toMatchObject({
+      kind: "path",
+      text: `/Users/sam/${HIDDEN}/README.md`,
+      shown: false,
+    });
+
+    const link = await created(shared, "card-demo");
+    const { card: copy } = await served(link.url);
+    expect(copy?.html).toContain(`>Update ${HIDDEN} tonight?</p>`);
+
+    const show = { ...CHOICES, show: [detail?.id ?? ""] };
+    const updated = await shared.update(link.id, show, seenLook(shared, "card-demo", show));
+    expect(updated.ok).toBe(true);
+    const { card: again } = await served(link.url);
+    expect(again?.html).toContain(`>Update /Users/sam/${HIDDEN}/README.md tonight?</p>`);
+  });
+
   // The ask: sharing opens to alpha builds first, for trying it out, and stays off stable builds until the service opens
   // it there too. The status answers are the share service's own shapes: `{"open":true}` and `{"open":false}` as it
   // answers today, with `stable` added once sharing opens to stable builds.

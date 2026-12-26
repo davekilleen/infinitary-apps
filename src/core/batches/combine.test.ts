@@ -864,6 +864,48 @@ describe("a change rebuilt on an open batch's version", () => {
     ).toBeUndefined();
   });
 
+  // Intent: a bug being fixed: the combine carries a change approved again on the batch version
+  // that carried its earlier version with that version's files, so the line's try reads the same
+  // work, and tells no rebuild of a change that combines.
+  it("tries a change approved again on the batch version that carried it with its earlier version's files", async () => {
+    const at = host();
+    const rows = change(at, ROWS);
+    const zone = { taskId: "task-zone", title: "feat(zone): read a zone", approvedAt: 2_000 };
+    const earlier = change(at, { ...zone, files: { "src/zone.ts": "export const zone = 1;\n" } });
+    const first = await combine({
+      repoDir: at.home,
+      defaultBranch: "main",
+      changes: [rows, earlier],
+      at: AT,
+    });
+    await pushBatch({ repoDir: at.home, branch: BATCH, head: first.head, expected: null });
+    const again = change(at, {
+      ...zone,
+      files: { "src/zone.ts": "export const zone = 2;\n" },
+      from: `origin/${BATCH}`,
+    });
+    const without = await combine({
+      repoDir: at.home,
+      defaultBranch: "main",
+      changes: [rows],
+      at: AT + 60_000,
+    });
+    const members = [rows, earlier].map(({ taskId, head }) => ({ taskId, head }));
+    const ask = (stands: boolean) =>
+      clashesWithBatch({
+        repoDir: at.home,
+        branch: again.branch,
+        head: again.head,
+        batch: without.head,
+        onBatch: first.head,
+        own: { taskId: again.taskId, members, stands: () => stands },
+      });
+
+    expect(await ask(false)).toBe(false);
+    // Read as standing in a batch that does not hold it, its new version edits a missing file.
+    expect(await ask(true)).toBe(true);
+  });
+
   it("is left out of the batch for its clash, then joins right behind that batch's change as its own difference when the batch is combined again", async () => {
     const at = host();
     const { rows, count, first, rebuilt } = await openBatch(at);

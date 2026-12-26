@@ -1,6 +1,13 @@
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
 import { connect, createServer } from "node:net";
 import { userInfo } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
@@ -17,6 +24,7 @@ import {
   standbyHelloSchema,
 } from "@shared/standby";
 import koffi from "koffi";
+import { VC_RUNTIME_FILES } from "../../scripts/place-windows-vc-runtime.mjs";
 import { startConnection } from "../../src/core/connection/connection";
 import { thisDeviceUser } from "../../src/core/devices/deviceUser";
 import { joinCommand } from "../../src/core/devices/joinCommand";
@@ -904,6 +912,46 @@ test("the Windows installer installs for this person, offers Git, starts the com
     }
   });
 
+  // #1517: the speech library's Windows build imports the Visual C++ runtime, which this fresh
+  // Windows 11 lacks; without it the library failed to load and dictation hid. #1686: on
+  // Microsoft's software adapter, the only one this machine has, Whisper ran for over 20 minutes.
+  await test.step("the speech library loads beside the Visual C++ runtime the package carries, speech runs only where a graphics card is, and the voice log says where", async () => {
+    const library = join(dirname(executable), ...SPEECH_LIBRARY_PATH);
+    expect(VC_RUNTIME_FILES.filter((file) => !existsSync(join(library, file)))).toEqual([]);
+    const shipped = speechLibraryProviders(library);
+    const system32 = join(process.env.SystemRoot ?? "C:\\Windows", "System32");
+    const systemRuntime = VC_RUNTIME_FILES.filter((file) => existsSync(join(system32, file)));
+    // The same library without the runtime beside it, where Windows itself has none of it,
+    // shows the load this check proves the shipped files make.
+    let bare: ReturnType<typeof speechLibraryProviders> | null = null;
+    if (systemRuntime.length === 0) {
+      const alone = scratchDir("infinitary-speech-library-alone-");
+      for (const file of readdirSync(library))
+        if (!VC_RUNTIME_FILES.includes(file)) copyFileSync(join(library, file), join(alone, file));
+      bare = speechLibraryProviders(alone);
+    }
+    keep("speech-library.json", JSON.stringify({ shipped, systemRuntime, bare }, null, 2));
+    expect(shipped).toEqual({ providers: expect.arrayContaining(["webgpu"]) });
+    if (bare) expect(bare).toEqual({ error: expect.stringContaining("could not be found") });
+
+    const vendors = videoAdapterVendors();
+    const graphicsCard = vendors.some((vendor) => vendor !== "1414");
+    const launched = await launchInstalled();
+    try {
+      const { where } = await launched.page.evaluate(() => window.infinitary.voice.recognizer());
+      const voiceLog = join(launched.userDataDir, "logs", "voice.log");
+      await expect.poll(() => existsSync(voiceLog), { timeout: 30_000 }).toBe(true);
+      const logged = readFileSync(voiceLog, "utf8");
+      keep("speech-place.json", JSON.stringify({ vendors, where, logged }, null, 2));
+      expect(where).toBe(graphicsCard ? "helper" : "none");
+      expect(logged).toContain(
+        `Speech runs in: ${where} (graphics card ${graphicsCard ? "present" : "absent"}`,
+      );
+    } finally {
+      await launched.close();
+    }
+  });
+
   await test.step("crew task commands answer from Windows PowerShell 5.1 and PowerShell 7, preserve quotes and JSON, claim the shell job for heavy runs, and keep infinitary-axi refused", async () => {
     const pwsh7 = process.env.INFINITARY_WINDOWS_PWSH7;
     if (!pwsh7 || !existsSync(pwsh7)) {
@@ -1640,4 +1688,64 @@ async function suspendedRunForce(): Promise<void> {
   } finally {
     if (stillRunning([pid]).length > 0) run.kill();
   }
+}
+
+/** Where the speech library's Windows x64 build sits under the installed app's folder. */
+const SPEECH_LIBRARY_PATH = [
+  "resources",
+  "app.asar.unpacked",
+  "node_modules",
+  "onnxruntime-node",
+  "bin",
+  "napi-v6",
+  "win32",
+  "x64",
+];
+
+/**
+ * Loads the speech library's binding from `folder` in the job's own Node,
+ * since the app's fuses keep it from running as Node, and answers the
+ * providers it lists or the error its load failed with. Node links its own
+ * C runtime in, as Electron does, so the library's imports come only from
+ * its own folder or Windows'.
+ */
+function speechLibraryProviders(folder: string): { providers: string[] } | { error: string } {
+  const script = `
+    try {
+      const binding = require(require("node:path").join(process.env.SPEECH_LIBRARY, "onnxruntime_binding.node"));
+      console.log(JSON.stringify({ providers: binding.listSupportedBackends().map((backend) => backend.name) }));
+    } catch (error) {
+      console.log(JSON.stringify({ error: String(error && error.message) }));
+    }`;
+  const run = spawnSync(process.execPath, ["-e", script], {
+    encoding: "utf8",
+    env: { ...process.env, SPEECH_LIBRARY: folder },
+    timeout: 60_000,
+  });
+  const line = run.stdout.trim().split(/\r?\n/).at(-1) ?? "";
+  if (!line) return { error: `node printed nothing (status ${run.status}): ${run.stderr}` };
+  return JSON.parse(line) as { providers: string[] } | { error: string };
+}
+
+/**
+ * The PCI vendor of each display adapter Windows lists, read apart from the
+ * app: a virtual machine's display, such as Hyper-V Video, has no PCI vendor
+ * and counts as Microsoft's (1414), as Basic Render Driver does.
+ */
+function videoAdapterVendors(): string[] {
+  const listed = execFileSync(
+    "powershell.exe",
+    [
+      "-NoProfile",
+      "-NonInteractive",
+      "-Command",
+      "Get-CimInstance Win32_VideoController | ForEach-Object { $_.PNPDeviceID }",
+    ],
+    { encoding: "utf8" },
+  );
+  return listed
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((id) => /VEN_([0-9A-F]{4})/i.exec(id)?.[1]?.toLowerCase() ?? "1414");
 }

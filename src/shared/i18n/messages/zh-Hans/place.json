@@ -61,6 +61,8 @@
   "placeUncomparedWait": "等待一台有空间可以开始的兼容电脑。已有的工作留在开始的地方。",
   "placeUseOnNoneHere": "这台电脑上没有账户可以运行这个项目的工作。在 设置 → 智能 中把这个项目加入某个账户的“用于”。",
   "placeUseOnWait": "等待中：可用的账户都不能运行 {project}。在 设置 → 智能 中把 {project} 加入某个账户的“用于”。",
+  "placeWaitMoveAsked": "繁重运行已在 {from} 排队等待 {minutes} 分钟，将在本轮结束时从 {from} 移到 {to}。",
+  "placeWaitMoved": "繁重运行已在 {from} 排队等待 {minutes} 分钟，已从 {from} 移到 {to}。",
   "placeWorkHoursMoveAsked": "{from} 接应用发给它的工作的时段已结束，将在本轮结束时从 {from} 移到 {to}。",
   "placeWorkHoursMoved": "{from} 接应用发给它的工作的时段已结束，已从 {from} 移到 {to}。",
   "placeWorkHoursPaused": "已在 {computer} 上暂停，直到某台电脑接应用发给它的工作的时段开始。发给它的消息会等待。",

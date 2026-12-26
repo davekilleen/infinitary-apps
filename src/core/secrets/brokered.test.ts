@@ -434,7 +434,7 @@ describe("protected brokered delivery", () => {
         "renewal-request",
         f.options.now() + SECRET_REQUEST_LIFETIME_MS,
       );
-      if (!renewal) throw new Error("No prepared renewal.");
+      if (!renewal || "gone" in renewal) throw new Error("No prepared renewal.");
       expect(await renewal.current()).toBe(false);
       expect(await renewal.execute()).toEqual({ state: "invalidated" });
       await renewal.dispose("invalidated");
@@ -444,8 +444,9 @@ describe("protected brokered delivery", () => {
         "read-request",
         f.options.now() + SECRET_REQUEST_LIFETIME_MS,
       );
-      expect(await read?.current()).toBe(true);
-      await read?.dispose("invalidated");
+      if (!read || "gone" in read) throw new Error("No prepared read.");
+      expect(await read.current()).toBe(true);
+      await read.dispose("invalidated");
       land.resolve();
       await written;
       expect(f.received).toEqual([]);
@@ -470,7 +471,7 @@ describe("protected brokered delivery", () => {
       "renewal-request",
       f.options.now() + SECRET_REQUEST_LIFETIME_MS,
     );
-    if (!renewal) throw new Error("No prepared renewal.");
+    if (!renewal || "gone" in renewal) throw new Error("No prepared renewal.");
     expect(await renewal.current()).toBe(true);
     const write = vi.spyOn(f.custody, "write").mockResolvedValue("unavailable");
     expect(await f.backend.restoreRecovery(files, async () => () => {})).toBe("unavailable");

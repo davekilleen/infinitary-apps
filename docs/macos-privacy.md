@@ -54,6 +54,20 @@ What it does not cover:
 - The log's format is Apple's and undocumented, so a macOS update can change it; the parser reads only the fields above and passes over any line it cannot read.
 - It reads a request that waits on a person by the same three lines, its result written once the person answers.
 
+## A folder the first mate asks about
+
+macOS also protects Documents, Desktop, Downloads, and removable and network volumes, and asks before the app's own process opens one.
+That question holds the read until a person answers on that Mac's own screen, which a Mac used without one may never get (issue #1546).
+The first mate's `locate_project` lists `~/Documents` among its roots, and project setup checks the folder a proposal names, so either can meet the question.
+
+Those reads go through Node's thread pool, never the main thread, and their callers wait at most `FOLDER_READ_LIMIT_MS`, 4 seconds, for each step (`src/core/workspace/heldReads.ts`).
+`locate_project` has two steps: listing its roots, then looking inside the candidates it picked.
+A folder still being read at the limit is left out of `locate_project`'s candidates and named in its answer; a held folder check refuses the proposal naming it.
+On a Mac the answer says macOS is most likely asking on that Mac's own screen, and that someone there or on Screen Sharing can answer, or Full Disk Access answers it for every folder.
+A path has one read at a time: a later ask joins the held read instead of holding another of the pool's four threads, and once macOS has its answer the next ask reads the folder again.
+
+The privacy watch above does not see these questions: it keeps App Data requests that a crewmate's process makes.
+
 ## A crewmate's program and the microphone
 
 macOS gives a permission to a whole app and holds Infinitary responsible for every program it starts.

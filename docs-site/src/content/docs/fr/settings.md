@@ -48,6 +48,7 @@ Voir [Vos autres ordinateurs](/fr/your-other-computers/).
 - **Afficher dans le Dock**, sur un Mac, masque l’icône du Dock quand il est désactivé, tandis que la fenêtre reste.
 - **M’avertir quand mon second a besoin de moi** envoie une notification discrète pour les décisions et les rapports pendant que la fenêtre est à l’arrière-plan.
   Il ne concerne que vos ordinateurs : les téléphones et les tablettes suivent leurs propres réglages de notifications.
+  Les notes d’Infinitary lui-même, comme les nouveautés après une mise à jour, n’envoient de notification sur aucun appareil à leur arrivée ; une réponse à ce que vous écrivez sous l’une d’elles en envoie une.
 - **Afficher les données personnelles** est désactivé dès le départ : les adresses e-mail, les adresses réseau et les clés s’affichent en barres grises, et tu peux partager, enregistrer ou diffuser ton écran sans les montrer.
   Pointe une barre pour voir ce qu’elle masque, puis clique dessus, ou appuie sur Retour dessus, pour l’afficher ; Échap la masque à nouveau.
   ⌥⌘S (Ctrl+Alt+S sous Linux et Windows) active ou désactive l’interrupteur.

@@ -221,6 +221,7 @@ A count, a price or a version a person types keeps the form the app reads, such 
 | on {place} (a host such as GitHub) | ve službě {place} | |
 | Only this time (secrets approval button) | Jen tentokrát | Gives the secret to one run. |
 | out of reach | mimo dosah | Replaces offline and unreachable. |
+| Override (a merge card's state where your words pass a hold) | Výjimka | An exception your words make to a hold. |
 | Overruled (the Wrapped number) | Přehlasováno | The share of decisions where the recommendation was changed. |
 | panel | panel | Masculine, plural "panely". |
 | part (of a task) | část | Plural "části", as in "Sbalit všechny části". |
@@ -361,3 +362,4 @@ A count, a price or a version a person types keeps the form the app reads, such 
 | Wrapped (the Usage view) | Wrapped | The feature's name, never translated. |
 | write (to a host) | zápis | |
 | yes (a person's yes at a computer before another device drives it) | souhlas | „Ano“ alone reads as a button; „souhlasit“ for the verb, „Ukončit každý souhlas“ for End every yes. |
+| Your asks (the task board view of your messages that started work) | Vaše žádosti | |

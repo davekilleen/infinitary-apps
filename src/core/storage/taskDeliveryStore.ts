@@ -121,6 +121,36 @@ export class TaskDeliveryStore {
     return rows.map((row) => row.task_id);
   }
 
+  /**
+   * The approval records of a project's live tasks, then of those that closed
+   * at or after `closedSince`, the last closed first. At most `limit`: a merge
+   * card's redraw reads them on the main thread, and a long record holds
+   * thousands of merged tasks.
+   */
+  approvalsOf(
+    repoId: string,
+    closedSince: number,
+    limit: number,
+  ): { taskId: string; approval: string }[] {
+    if (!this.exists()) return [];
+    // i18n-exempt: SQL, never shown to a person
+    const approvals = `SELECT t.id AS taskId, p.merge_authorization_json AS approval
+      FROM tasks t CROSS JOIN task_permissions p ON p.task_id = t.id
+      WHERE t.repo_id = ? AND p.merge_authorization_json IS NOT NULL`;
+    type Row = { taskId: string; approval: string };
+    // i18n-exempt: SQL, never shown to a person
+    const live = prepared(this.db, `${approvals} AND t.status IN ('open', 'active') LIMIT ?`).all(
+      repoId,
+      limit,
+    ) as Row[];
+    // i18n-exempt: SQL, never shown to a person
+    const closed = prepared(
+      this.db,
+      `${approvals} AND t.closed_at >= ? ORDER BY t.closed_at DESC LIMIT ?`,
+    ).all(repoId, closedSince, limit - live.length) as Row[];
+    return [...live, ...closed];
+  }
+
   evidence(taskId: string): EvidenceRow | undefined {
     if (!this.exists()) return undefined;
     return prepared(this.db, "SELECT * FROM task_delivery_evidence WHERE task_id = ?").get(

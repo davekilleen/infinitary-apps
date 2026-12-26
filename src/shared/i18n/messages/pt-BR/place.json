@@ -61,6 +61,8 @@
   "placeUncomparedWait": "Aguardando um computador compatível com espaço para começar. O trabalho existente fica onde começou.",
   "placeUseOnNoneHere": "Nenhuma conta deste computador pode rodar o trabalho deste projeto. Adicione o projeto ao “Usar em” de uma conta em Ajustes → Inteligência.",
   "placeUseOnWait": "Aguardando: nenhuma conta que ela poderia usar pode rodar {project}. Adicione {project} ao “Usar em” de uma conta em Ajustes → Inteligência.",
+  "placeWaitMoveAsked": "Passa de {from} para {to} no fim do turno: sua execução pesada espera há {minutes} min na fila em {from}.",
+  "placeWaitMoved": "Passou de {from} para {to}: sua execução pesada esperava há {minutes} min na fila em {from}.",
   "placeWorkHoursMoveAsked": "Passa de {from} para {to} no fim do turno: o horário em que {from} aceita o trabalho que o app envia para ele acabou.",
   "placeWorkHoursMoved": "Passou de {from} para {to}: o horário em que {from} aceita o trabalho que o app envia para ele tinha acabado.",
   "placeWorkHoursPaused": "Pausada em {computer} até abrir o horário de um computador para o trabalho que o app envia para ele. As mensagens para ela aguardam.",

@@ -132,6 +132,7 @@
   "panelRailFolded": "Panels folded for room",
   "panelRailMore": "{count} more",
   "panelReadsSettings": "your look, music and a few other settings",
+  "panelReadsTaskAsks": "your messages that started work, and where that work stands",
   "panelRemoveBuilding": "{title} is being built by {task}. Remove it once that task's turn ends.",
   "panelRemoveBuildingCrew": "{title} is being built by a crewmate. Remove it once that turn ends.",
   "panelRemoveCancel": "Cancel",

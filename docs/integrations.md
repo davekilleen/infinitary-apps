@@ -305,6 +305,22 @@ Removing an integration forgets its key in Secrets.
 No kind takes a key typed into its row except a signed-out Discord row, which takes its bot's new token in a field under it through `inf:integrations:discord` ("Discord"); the older request that set a key, `inf:integrations:secret`, refuses every slot.
 An MCP server's keys move into Secrets too, and its Runs line keeps only references to them ("MCP servers").
 
+The app starts its panels before it builds Secrets, which raises its cards through the crew, and attaches the code-host sign-ins after Secrets.
+So every call,
+look and approved ask through a connection first waits until Secrets and those sign-ins are attached (`KeysReady`,
+`src/core/integrations/keysReady.ts`);
+one still waiting when the app quits or its start fails answers that Infinitary stopped before they were ready.
+A panel's first background read at start therefore gets the same kept key or sign-in as any later one (INF-17628).
+A use Secrets cannot answer says why (`KeyUnavailable`):
+not ready,
+which only a use outside a connection's call can still meet at start;
+locked;
+gone,
+when a secret the use names is no longer kept;
+or unreadable,
+for any other failure to read or write the store.
+An MCP server's refusal words each apart, and only gone advises removing the server or signing in again.
+
 ## GitHub
 
 GitHub's row is the app's own github.com sign-in, made and kept by the forge (`ForgeSignIns`, `docs/forge.md`), seen through the binding in `src/core/integrations/providers/github.ts`.

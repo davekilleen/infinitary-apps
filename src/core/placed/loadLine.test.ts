@@ -1111,7 +1111,7 @@ describe("how long a run has waited", () => {
     if (!later) throw new Error("The waiting run left the line");
     expect(later.ageMs).toBe(76 * minute + 30_000);
     expect(loadRunWords(later, "Mac mini")).toBe(
-      "Waiting in line to run on Mac mini · waited 76 minutes · readings unavailable · 4 processors · 1.00 GB declared",
+      "Waiting in line to run on \u2068Mac mini\u2069 · waited 76 minutes · readings unavailable · 4 processors · 1.00 GB declared",
     );
     expect(loadRunWords({ ...later, ageMs: 59_999 }, "Mac mini")).toContain(
       "waited under a minute",
@@ -1717,10 +1717,10 @@ describe("a group left holding only exited processes (#1139)", () => {
     const one = await observed("exited", [1, 1], "running");
     const two = await observed("absent", [2, 0], "running");
     expect(loadRunWords(one.runs[0] as LoadRun, "Mac mini")).toBe(
-      "Program ended on Mac mini · 1 process left · 3 processors · 3.91 GB declared",
+      "Program ended on \u2068Mac mini\u2069 · 1 process left · 3 processors · 3.91 GB declared",
     );
     expect(loadRunWords(two.runs[0] as LoadRun, "Mac mini")).toBe(
-      "Program ended on Mac mini · 2 processes left · 3 processors · 3.91 GB declared",
+      "Program ended on \u2068Mac mini\u2069 · 2 processes left · 3 processors · 3.91 GB declared",
     );
   });
 });

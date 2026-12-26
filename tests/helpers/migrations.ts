@@ -18,6 +18,8 @@ export const ALL_VERSIONS = Array.from({ length: DATABASE_VERSION }, (_, index) 
  * optional query indexes over its columns (INF-2061's statement check).
  */
 export const REVERSE_MIGRATION_102 =
+  // Your asks' index (docs/task-board.md) reads followed and taken_back_at, so it goes before either column.
+  "DROP INDEX IF EXISTS captain_asks_followed_newest; " +
   // Taking back a message (docs/task-capture.md) is newer than both historical schemas.
   "DROP INDEX IF EXISTS captain_asks_correction_of; ALTER TABLE captain_asks DROP COLUMN correction_of; ALTER TABLE captain_asks DROP COLUMN taken_back_at; " +
   // Neither historical schema has the later reply attribution columns.
@@ -159,9 +161,10 @@ export const REVERSE_CARD_DRAFTS =
 export const REVERSE_SCHEDULE_NOTES = `${REVERSE_CARD_DRAFTS}DROP TABLE IF EXISTS schedule_notes;\n`;
 /** INF-3108's record of the close controls it gave back, undone: its one table. */
 export const REVERSE_CLOSE_CONTROL_RESTORE = "DROP TABLE IF EXISTS card_close_control_restore;\n";
-/** How a card's row ended (docs/saved-data/card-row-endings.md), the newest card columns, undone first. */
-export const REVERSE_CARD_ROW_ENDINGS =
-  "ALTER TABLE cards DROP COLUMN resolved_by;\nALTER TABLE cards DROP COLUMN resolved_how;\n";
+/** The mark on Infinitary's own notes (docs/saved-data/card-app-note.md), the newest card column, undone first. */
+export const REVERSE_APP_NOTE = "ALTER TABLE cards DROP COLUMN app_note;\n";
+/** How a card's row ended (docs/saved-data/card-row-endings.md), with the newer card column undone. */
+export const REVERSE_CARD_ROW_ENDINGS = `${REVERSE_APP_NOTE}ALTER TABLE cards DROP COLUMN resolved_by;\nALTER TABLE cards DROP COLUMN resolved_how;\n`;
 /** Undo the revision fields before any earlier migration drops the revision table, after the newer card columns. */
 export const REVERSE_CARD_WRITER = `${REVERSE_CARD_ROW_ENDINGS}ALTER TABLE card_revisions DROP COLUMN model_effort;
 ALTER TABLE card_revisions DROP COLUMN model;

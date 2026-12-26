@@ -151,7 +151,9 @@ describe("RecognizerClient", () => {
   });
 
   it("never releases a recognizer with work pending, and answers each request by its id", async () => {
-    const client = new RecognizerClient(recognizers.start);
+    // A time limit past the wait below, so only the idle release is in play here.
+    const limit = 20 * RECOGNIZER_IDLE_MS;
+    const client = new RecognizerClient(recognizers.start, RECOGNIZER_IDLE_MS, limit);
     const audio = new Float32Array([0.1, 0.2]);
     const words = client.transcribe(audio);
     const recognizer = recognizers.started[0];
@@ -285,6 +287,17 @@ describe("createRecognizerHandler", () => {
       id: 2,
       type: "ready",
     });
+  });
+
+  // The goal asks for inference errors in the voice log; a warm-up answering ready keeps its own.
+  it("hands a failed warm-up pass that still answers ready to the voice log", async () => {
+    const log = vi.fn();
+    const handle = createRecognizerHandler(
+      async () => whisperHearing(() => Promise.reject(new Error("shader compile failed"))).asr,
+      log,
+    );
+    await handle({ id: 1, type: "init" });
+    expect(log.mock.calls).toEqual([["The warm-up pass failed: shader compile failed"]]);
   });
 
   it("decodes a recording in the language Whisper hears in it, not the library's English (INF-608)", async () => {

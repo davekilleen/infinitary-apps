@@ -112,6 +112,8 @@ export type MoveEnding = {
   by?: "captain" | "firstmate";
   /** A move the hours in a direction asked for (`ComputerMove.hours`). */
   hours?: true;
+  /** A move the app asked because a heavy run waited in its line (`ComputerMove.waited`). */
+  waited?: true;
   /** The card the move was asked from, when one was. */
   card?: string;
 };

@@ -154,7 +154,17 @@ The next-move check reads that awaited task as begun work through the task that 
 
 When the rule runs, it raises the card instead of waking the first mate: the same card, under its own id, with its body and actions, back on top of the stack and placing the captain gate again; the rule then finishes and leaves Automation.
 The card comes back with what the captain left on it, as Put aside keeps it (INF-13176's plan, part put-off-keeps-picks; #578 asked that a put-off card keep "the answers they had started").
-The put-off keeps it as `draft` (`keptCardDraftSchema`): a click's sent answers, without the field's words, which went to the author with the click, and without a skipped question's Default; a put-off by the captain's reply keeps the card's whole draft, its picks, field words and queued notes, read before the write that resolves the card deletes it (`CardDrafts.kept`).
+The put-off keeps it as `draft` (`keptCardDraftSchema`):
+a click's sent answers,
+without the field's words,
+which went to the author with the click,
+and without a skipped question's Default,
+and the model picked on its review button;
+a put-off by the captain's reply keeps the card's whole draft,
+its picks,
+field words,
+queued notes and that model pick,
+read before the write that resolves the card deletes it (`CardDrafts.kept`).
 Every raise, at its moment or on the captain's word, writes it as the new opening's draft (`CardDrafts.giveBack`), over any Recommend defaults pick the raise made, so every window and phone reads it with the card's new opening ("Unsent picks follow you").
 The put-off has no timer or sweep of its own: the moment is whatever Automation can wait for, the captain's ruling that Automation's events are the moments.
 A task's close is awaited whatever closed it, because a close is how a dependency between tasks is said everywhere else; a merge closes its task, and a dropped task brings the question back to the captain just the same.
@@ -182,26 +192,37 @@ The strip is at most two parts, each the card's full width: the status line, and
   The reference wraps under the states as a whole when they do not fit one line together, so no state is cut while the reference could move under it; only a state or a reference wider than the card is cut by an ellipsis, never widening the card.
   The strip names no model and no computer, because the card's top line shows both; the branch is deliberately not shown.
   The host reads the lines from git at the offered version: the head the last check reading saw, else the task's branch.
-  It counts from the recorded batch version the change builds on,
-  the nearest approved version of another task's change it is built on,
-  or the merge base with the branch work goes into,
-  the project's working branch when set (`ownChangeLines`,
+  It counts from the merge base with the branch work goes into, the project's working branch when set,
+  with the recorded batch version the change builds on and every approved version of another task's change under it merged in (`ownChangeLines`,
   `src/core/orchestrator/ownChangeLines.ts`,
-  INF-17151).
+  INF-17151;
+  `stackedBase`, `src/core/workspace/stackedBase.ts`, INF-17160).
+  So neither newer commits taken from that branch nor a rebase moves a line of theirs into the count,
+  and lines written to settle a clash with them stay in it.
+  Where that branch deleted a file the work underneath edited, or the other way round, and the change settled it by the deletion,
+  the deleted lines are not the change's.
   An approved version is one a merge approval covers in the same project,
   standing or spent by its merge,
   found among the commits under the offered version (`TaskGraph.approvedAmong`),
   whether or not the task's record names it as the version it started on;
   that recorded version counts even once its approval ended.
+  A rebase gives those commits new ids,
+  so the host also looks for the approved versions of the project's live tasks and of those closed since this one began (`TaskGraph.approvedBeside`),
+  at most 256.
+  It takes one as replayed when a commit under the change keeps its last commit's author, date and subject,
+  and merging the version there would change nothing beyond a clash the rebase settled.
+  An approved version whose merge the change already took in is left to the default branch,
+  also under another approved version built on it,
+  so work that branch later changed or removed never counts as the change's.
   A version pushed without an approval, or whose approval was withdrawn, stays in the count, since merging the change would carry it.
-  A change that took newer commits from the default branch after the approved version is counted from the merge base (`WorkspaceService.builtOnAt`).
   Git uses histogram alignment for repetitive text, detects renames, and counts no text lines for binary files.
   Files the offered version's `.gitattributes` marks `linguist-generated` are counted apart and named after the written lines (`+128 −42 · +9,310 −8 generated`, with `+9,310 added · −8 deleted in generated files` on rest), so a regenerated file neither swells the count nor hides; a change that touches no generated file shows the written lines alone.
   The task keeps the count with both versions.
   For work on another computer,
   the computer holding the Git history measures the count with its revision read,
-  and measures it again from the approved version when the home finds one among the commits that read names;
-  an older build may still use the old count.
+  and measures it again when the home names approved versions for it to leave out, each with the commit its merge made.
+  The home names versions a rebase may have replayed only to a computer whose build can look for them (`replayed-line-count`);
+  an older build still counts that work.
   The lines show only while that reading is of the version on offer and are read again when that version or its base moves; an unread change shows nothing, never a zero.
   A reading that finishes after the offered version or placement changes is discarded.
   An Override state names the holds the captain's recorded words pass, and says the merge goes without live proof when they pass it (`docs/delivery-rigor.md`, "The holds").
@@ -1211,11 +1232,23 @@ INF-924 made that box and the reply row one field, on the captain's Approve and 
 
 ### Unsent picks follow you
 
-The first mate's computer keeps each open card's unsent draft - the body's picks by question, the words in the card's own field and its queued notes - for every window that shows the card, the window on that computer included (INF-5446, the captain's ask: answers selected on a card show up on other devices too, like when the card is not finished).
+The first mate's computer keeps each open card's unsent draft - the body's picks by question,
+the words in the card's own field,
+its queued notes and the model picked on its review button's menu (`docs/delivery-rigor.md`,
+"Choosing the model that reviews") - for every window that shows the card,
+the window on that computer included (INF-5446,
+the captain's ask:
+answers selected on a card show up on other devices too,
+like when the card is not finished).
 A pick or the field's words in one window show in the others a moment later, and they are still there after either computer restarts.
 Nothing in a draft is sent to anyone until the captain presses a button or sends a reply; no agent, published view, card record or export reads it, except the voice on the captain's own call, which reads and changes the draft of the card in front as the captain's hand would (`docs/live-voice.md`, "Answering the card in front").
 
-- `CardDrafts` (`src/core/orchestrator/cardDrafts.ts`) is the one writer of `card_drafts`, one row per part: `answer:<name>`, `words` or `notes`, each with the draft revision that last changed it.
+- `CardDrafts` (`src/core/orchestrator/cardDrafts.ts`) is the one writer of `card_drafts`,
+  one row per part:
+  `answer:<name>`,
+  `words`,
+  `notes` or `review-model` (JSON null once a window takes the button back to Auto),
+  each with the draft revision that last changed it.
   The table's triggers delete a card's draft in the same write that resolves or removes the card, and a change for a card that is no longer open is refused (`closed`), so a draft never comes back after the card closes; a put-off card's draft is kept on its put-off instead and given back when it comes back ("Not until").
   A draft belongs to one opening of its card (`lifecycle`, the card's `lifecycleId`; none for a card written before openings were kept): a change that names another opening than the card's own is refused as closed, and a window takes no draft of another opening.
   A window drops the picks, words and notes it holds for a card whose opening changed, while it ran or since it last saved the card's draft, before the card's body draws, so the reopened card starts with none but what the first mate's computer gave the new opening, such as a put-off card's draft.
@@ -1241,6 +1274,9 @@ Nothing in a draft is sent to anyone until the captain presses a button or sends
   A preview that staged a setting with no `apply`, or whose `apply` refuses or fails on it, keeps what it shows and sends (`src/shared/plugins/frameFormScript.ts`).
   Another window's words wait the same way while this window's field holds focus in a focused window, and whatever waits goes when the card leaves the window.
 - A window whose home lacks the `card-drafts` change keeps its picks and words to itself, as before.
+- A window or phone whose hello does not list `review-model-menu` gets every draft without its model pick,
+  since it reads a draft strictly (`src/core/connection/reviewModelDraftCompatibility.ts`);
+  a window whose home does not read a pick neither sends nor takes one.
 - The phone follows the same rules, keeping what it changed out of reach in memory only (`docs/ios.md`, "Unsent picks on the phone").
 
 ## An answer task's card is its deliverable

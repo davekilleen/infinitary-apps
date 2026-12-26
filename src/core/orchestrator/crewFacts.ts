@@ -544,6 +544,19 @@ export class CrewFacts {
     inbox.ack(quiet.map((row) => row.id));
   }
 
+  /**
+   * Whether these rows ask for a crewmate by themselves: the task's brief, which is prose, words
+   * the captain or the first mate sent, or why a conversation started over. The host's own typed
+   * notices do not.
+   */
+  asksForCrewmate(taskId: string, rows: readonly Pick<InboxRow, "id" | "facts">[]): boolean {
+    return rows.some((row) => {
+      if (!row.facts || row.facts.kind === "conversation-restart") return true;
+      const sender = this.core.options.tasks.turns.steerSender(taskId, row.id);
+      return sender === "captain" || sender === "firstmate";
+    });
+  }
+
   /** Whether lane row `id` went to the timeline instead of a turn (`keepRestingQuiet`). */
   keptToTimeline(taskId: string, id: number): boolean {
     this.keepRestingQuiet(taskId);

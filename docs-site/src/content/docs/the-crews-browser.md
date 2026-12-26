@@ -95,7 +95,11 @@ While you have control:
 
 After you hand it back, the crewmate takes a fresh look at the page.
 It does not read what you typed into the page's fields: they show as filled, with their words hidden.
-It takes a picture of the page only with a reason it gives, which goes in the task's Activity, and never of a page that holds what you typed.
+It takes a picture of the page only with a reason it gives, which goes in the task's Activity, and never of a page that holds what you typed or shows a key, such as a new API key or recovery codes.
+
+If the page shows a new key or code, tick **Hide this page from the crewmate** in the line under the address before you press **Return control**.
+The crewmate then reads nothing of that page until it reloads it, even if it opens another page and comes back.
+The tick starts empty each time you take control.
 
 ## Point at a place on the page
 

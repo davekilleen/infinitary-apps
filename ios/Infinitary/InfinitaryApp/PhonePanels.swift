@@ -18,6 +18,10 @@ import SwiftUI
     private(set) var folded: Set<String>
     /// Whether the column is on the screen: a panel that is not runs on, out of sight, and is never stopped for it.
     var visible = false { didSet { if visible != oldValue { tellStates() } } }
+    /// Whether the app is active, and whether Home shows its card: a page that ends while its panel or card is out of
+    /// sight is drawn afresh once it shows (`PhonePanelStops`).
+    var active = false { didSet { if active != oldValue { tellStates() } } }
+    var homeVisible = false { didSet { if homeVisible != oldValue { tellStates() } } }
     /// INF-2820 piece 2: the phone's project focus, which every page hears in its view as a Mac window's panels do. A
     /// panel set to other projects leaves the column under it (`PhonePanelOrder.offForFocus`) and its page runs on out of
     /// sight, as a folded one's does, so All projects brings it back in its place with its fold.
@@ -74,6 +78,11 @@ import SwiftUI
             for host in pages { host.regrant() }
         }
         await read()
+        var turn = 0
+        while (try? await Task.sleep(for: .seconds(PhonePanelHold.turnSeconds))) != nil {
+            turn += 1
+            for host in pages { host.take(turn: turn) }
+        }
     }
 
     private func read() async {
@@ -89,18 +98,25 @@ import SwiftUI
     }
 
     /// One live push, or a replay's pushes in order, which each page hears in one call: those its reads, store or cards
-    /// hear (`PhonePanelRequest.pagePushes`), never the panel list's own, which only this model reads.
+    /// hear (`PhonePanelRequest.pagePushes`), never the panel list's own, which only this model reads. A page nobody sees
+    /// hears them later (`PhonePanelHold`).
     private func heard(_ pushes: [PhonePanelPush]) {
         for push in pushes { heardList(push.channel, push.payload) }
         let paged = pushes.filter { PhonePanelRequest.pagePushes.contains($0.channel) }
+        guard !paged.isEmpty else { return }
+        let hearing = pages.filter { $0.hears(paged) }
+        guard !hearing.isEmpty else { return }
         if paged.count == 1, let push = paged.first {
-            for host in pages { host.push(push.channel, push.payload) }
+            for host in hearing { host.push(push.channel, push.payload) }
             return
         }
         // Read into the page's form once for every page, rather than once a page.
-        let list = paged.compactMap { push in (try? push.payload.foundation).map { ["channel": push.channel, "payload": $0] as [String: Any] } }
-        guard !list.isEmpty else { return }
-        for host in pages { host.pushes(list) }
+        let list = Self.pageForm(paged)
+        for host in hearing { host.pushes(list) }
+    }
+
+    static func pageForm(_ pushes: [PhonePanelPush]) -> [[String: Any]] {
+        pushes.compactMap { push in (try? push.payload.foundation).map { ["channel": push.channel, "payload": $0] } }
     }
 
     private func heardList(_ channel: String, _ payload: PhoneJSON) {
@@ -173,9 +189,8 @@ import SwiftUI
         if let host = cardHosts[entryID] { return host }
         guard let entry = cards.entry(entryID), let panel = all.first(where: { $0.id == entry.panel && $0.frame != nil }) else { return nil }
         let host = makeHost(panel, card: entry)
-        // A card's page runs while it shows on Home; it never folds.
-        host.setState(collapsed: false, shown: true)
         cardHosts[entryID] = host
+        tellStates()
         return host
     }
 
@@ -315,7 +330,9 @@ import SwiftUI
     }
 
     private func tellStates() {
-        for (id, host) in hosts { host.setState(collapsed: folded.contains(id), shown: visible && !offForFocus(id)) }
+        for (id, host) in hosts { host.setState(collapsed: folded.contains(id), shown: visible && !offForFocus(id), active: active) }
+        // A card's page runs while it shows on Home; it never folds.
+        for host in cardHosts.values { host.setState(collapsed: false, shown: homeVisible, active: active) }
     }
 
     /// A button in a panel's status mark, sent once as the desktop's details send it: Retry lifts a stop, Update panel
@@ -339,10 +356,38 @@ import SwiftUI
     }
 }
 
+/// The top margin of the Panels column's scroller: the inset the top bar and the lines under it take while they show. The
+/// margin stays as the bar steps aside, and the scroller runs under the bar, so nothing in it changes as the bar moves and
+/// the words keep their place. Left to the safe area, iOS takes the bar's height out twice from a page a finger holds,
+/// which puts the page at its top and brings the bar straight back.
+struct PhonePanelsTop: Equatable {
+    private(set) var margin: CGFloat = 0
+    /// The column's height below the margin.
+    private(set) var room: CGFloat = 600
+    private var top: CGFloat = 0
+    private var width: CGFloat?
+
+    /// The column's size and top inset. While the bar shows, an inset that shrinks is a line under it leaving, and one that
+    /// grows may be the bar still on its way back, which is not yet the inset at rest. A new width is a new layout.
+    mutating func read(_ size: CGSize, top: CGFloat, barAside: Bool) {
+        if width != size.width || (!barAside && top < self.top) { margin = top }
+        else if !barAside { margin = max(margin, top) }
+        width = size.width; self.top = top
+        room = size.height + top - margin
+    }
+    /// A drag began with the bar in place, so the inset now is the one at rest: a line may have left while the bar was
+    /// aside. An animation's completion cannot say so, since the navigation bar's return is not one of SwiftUI's.
+    mutating func dragBegan() {
+        room += margin - top
+        margin = top
+    }
+}
+
 /// The Panels tab: every panel under its title, its status mark and an added one's owner word, one under another, at the column's width.
 struct PhonePanelsColumn: View {
     let model: PhonePanelsModel
-    @State private var room: CGFloat = 600
+    @State private var top = PhonePanelsTop()
+    @Environment(PhoneMessageContext.self) private var messageContext: PhoneMessageContext?
 
     var body: some View {
         ScrollView {
@@ -350,7 +395,7 @@ struct PhonePanelsColumn: View {
                 ForEach(model.drawn) { panel in
                     if let host = model.hosts[panel.id] {
                         PhonePanelSection(panel: panel, host: host, folded: model.folded.contains(panel.id),
-                                          pressing: { model.pressing.contains($0.key(panel.id)) }, fillHeight: max(240, room * 0.7),
+                                          pressing: { model.pressing.contains($0.key(panel.id)) }, fillHeight: max(240, top.room * 0.7),
                                           fold: { model.toggleFold(panel.id) }, statusPress: { model.statusPress($0, of: panel) },
                                           press: { model.press($0, of: panel) })
                     }
@@ -359,10 +404,22 @@ struct PhonePanelsColumn: View {
             .padding(.horizontal, PhoneTheme.space4).padding(.top, PhoneTheme.space2).padding(.bottom, PhoneTheme.space5)
             .frame(maxWidth: PhoneColumn.inside + 2 * PhoneTheme.space4).frame(maxWidth: .infinity)
         }
-        .background {
-            GeometryReader { geometry in Color.clear.onChange(of: geometry.size.height, initial: true) { _, height in room = height } }
-        }
+        .contentMargins(.top, top.margin, for: .automatic)
+        // The captain's full-screen reading: the column's scroll steps the top bar aside (`PhoneMessageContext.panelsScrolled`).
+        .onScrollGeometryChange(for: [Double].self) { geometry in
+            [geometry.fromTop, geometry.travel, geometry.contentInsets.top]
+        } action: { _, reading in messageContext?.panelsScrolled(offset: reading[0], travel: reading[1], inset: reading[2]) }
+        .onScrollPhaseChange { _, phase in if phase == .interacting, messageContext?.panelsBarHidden != true { top.dragBegan() } }
         .accessibilityIdentifier("panels-list")
+        .ignoresSafeArea(.container, edges: .top)
+        .background {
+            GeometryReader { geometry in
+                let reading = [geometry.size.width, geometry.size.height, geometry.safeAreaInsets.top]
+                Color.clear.onChange(of: reading, initial: true) { _, reading in
+                    top.read(CGSize(width: reading[0], height: reading[1]), top: reading[2], barAside: messageContext?.panelsBarHidden == true)
+                }
+            }
+        }
     }
 }
 

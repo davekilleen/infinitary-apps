@@ -13,14 +13,27 @@ import { scratchDir } from "../helpers/scratchDirs";
  * Asked what its speech library can do, it lists WebGPU, as the library's
  * builds for Apple silicon and Linux x64 do, so speech runs in the helper on
  * every computer the suite runs on. Returns the entry's path.
+ *
+ * With `stuckOnce`, a folder, each helper process writes its process id
+ * there as a line of `pids`, and the first recording any of them gets is
+ * never answered, as a pass that never ends (#1686); a `stuck` file there
+ * marks that it happened, so a later helper answers.
  */
-export function writeVoiceHelperStandIn(text: string): string {
+export function writeVoiceHelperStandIn(text: string, stuckOnce?: string): string {
   const entry = join(scratchDir("infinitary-voice-helper-"), "voiceHelperStandIn.mjs");
   writeFileSync(
     entry,
-    `const text = ${JSON.stringify(text)};
+    `import { appendFileSync, existsSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+const text = ${JSON.stringify(text)};
+const stuckOnce = ${JSON.stringify(stuckOnce ?? null)};
 const port = process.parentPort;
+if (stuckOnce) appendFileSync(join(stuckOnce, "pids"), process.pid + "\\n");
 port.on("message", ({ data }) => {
+  if (data.type === "transcribe" && stuckOnce && !existsSync(join(stuckOnce, "stuck"))) {
+    writeFileSync(join(stuckOnce, "stuck"), "");
+    return;
+  }
   if (data.type === "ability") {
     port.postMessage({ id: data.id, type: "ability", providers: ["cpu", "webgpu"] });
   } else if (data.type === "init") {

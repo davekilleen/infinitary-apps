@@ -1,7 +1,6 @@
 /**
- * GitHub's REST API for the intake shadow's steps with no model (docs/outside-intake.md, "On
- * GitHub, in shadow"). Every call is a read: the workflow's tokens hold no write, and this module
- * sends only GET.
+ * GitHub's REST API for the reads of GitHub's side of intake (docs/outside-intake.md, "On GitHub").
+ * This module sends only GET, whatever its token may write.
  */
 
 const API = "https://api.github.com";

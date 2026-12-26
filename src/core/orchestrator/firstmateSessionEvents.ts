@@ -32,6 +32,8 @@ export type FirstmateSessionEventsHost = {
   contextRecoveryAttempted(): boolean;
   servedSources(): ReadonlyMap<number, HeldRead>;
   appSteer(input: ServedInput, first?: boolean): void;
+  /** The session read this text; the running turn holds it, or none runs. */
+  steerRead(textSha256: string): void;
   /** Play an emote the first mate's words marked (`./emoteMarks`), as an action of the turn. */
   emote(emote: AgentEmote): void;
 };
@@ -71,6 +73,7 @@ export class FirstmateSessionEvents {
     if (event.type === "input_read") {
       if (this.host.context.delivery.read(event.textSha256))
         this.host.seat.summaryPoint.wholeContextRead();
+      this.host.steerRead(event.textSha256);
       const index = this.host.turn.pendingReads.findIndex(
         (input) => input.sha === event.textSha256,
       );
@@ -104,6 +107,7 @@ export class FirstmateSessionEvents {
     if (
       event.type === "background_work_changed" ||
       event.type === "request_started" ||
+      // The boundaries of the client's own turns are the agent's (`FirstmateOwnTurns`).
       event.type === "continuation_started" ||
       event.type === "continuation_ended" ||
       event.type === "model_served" ||

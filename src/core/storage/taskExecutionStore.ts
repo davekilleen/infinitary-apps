@@ -1,10 +1,10 @@
 import type { CommittedPlacement } from "@shared/placement";
 import type { MoveEnding, StayHold, StayState, StayTaker } from "@shared/workStay";
 import type { ConversationLane } from "../orchestrator/repairLane";
+import { conversationOf } from "../session/tokenFile";
 import type { AppDatabase } from "./db";
 import { KeptTaskRecords } from "./keptTaskRecords";
 import { prepared } from "./statements";
-import { conversationOf } from "./taskSessionStore";
 
 /**
  * A task's running work (INF-1296 piece 3, `docs/task-record.md` "A task's

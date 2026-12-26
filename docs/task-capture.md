@@ -52,7 +52,8 @@ An answer given while the first mate handles a crewmate's report saves that repo
      the host links the card's record to each with a `related` edge (`linkRelated` in `firstmateLine.ts`),
      so each task's record shows the answer,
      and refuses an unknown one.
-     A line written under a card with no body links the same way (`docs/card-threads.md`, "First mate card threads (phase 2)").
+     A line written under a card with no body links the same way (`docs/card-threads.md`, "First mate card threads (phase 2)"),
+     and so does a write on someone else's card ("Shared cards" there).
    - The operate tools that still file through `filingOperations` in `firstmateTools.ts` are `schedule_prompt`, `record_knowledge` (`docs/knowledge.md`), `flag_missed_escalation`, `flag_duplicate`, `personalize` and `install_plugin` (`setup_repo` and `unregister_repo` are retired); each files an `operation` task `done/settled` with the tool result as outcome, in the repo's project or Scratch.
 3. At turn end (`AskCapture.endTurn`) every open ask the backend read closes, apart from one whose words wait on the lane for a retry.
    One nothing attached goes to the hinted task, else becomes a standalone `question` task in Scratch titled by the ask's first sentence with the turn's closing text as outcome; either way `attached_via = host:fallback`.
@@ -282,8 +283,27 @@ A card speaks only for its own task: the close line or merge line is written onl
 
 Open-thread reads list every followed, unended message in one query (`TaskService.capture.openThreadAsks`), each message decoded once.
 Each call reads current storage, and only the turn's end keeps threads between two readings ("Answer delivery" above).
-The first mate's turn facts list the open messages (`open_asks`), one per row: each one's id, when it was sent, how it stands and the work that still runs for it, newest first and bounded like the task list, with a notice still up counted as unanswered; a later turn carries only the rows that changed and the ids that left, the note beside them (`open_asks_note`) says how they read, and `open_asks_unlisted` says how many older ones are not listed, so a count that moves sends that line alone; `open_work` lists every one, one per row, with its words.
-They never repeat the captain's words, which are in its conversation.
+The first mate's turn facts list the open messages (`open_asks`),
+one per row:
+each one's id,
+when it was sent,
+how it stands and the work that still runs for it,
+newest first and at most `OPEN_ASKS_LISTED` of them,
+with a notice still up counted as unanswered;
+a later turn carries only the rows that changed and the ids that left,
+the note beside them (`open_asks_note`) says how they read,
+and `open_asks_unlisted` says how many older ones are not listed,
+so a count that moves sends that line alone;
+`open_work` lists every one,
+one per row,
+with its words.
+These rows never repeat the captain's words, which are in its conversation.
+After a fold the facts list every open message until the next whole context,
+since the fold's summary may have lost the older ones' words:
+`open_ask_lines` gives each one's id,
+how its words begin and how it stands,
+and a message that changes comes as its row (`docs/orchestrator-contract.md`,
+"A fold serves a compact context").
 
 ## Taking back a message
 

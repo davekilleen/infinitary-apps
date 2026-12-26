@@ -86,6 +86,8 @@ export type StageContext = {
   destination: StageNode;
   nodes: StageNode[];
   closed: boolean;
+  /** Its clock, in seconds, which a test moves on. */
+  currentTime: number;
   /** Whether what it plays reaches the sound device yet; a new context's does not. */
   playing: boolean;
 };

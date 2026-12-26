@@ -117,6 +117,13 @@ class PhoneCard private constructor(val value: JsonObject) {
         }
     val minimized: Boolean get() = value["minimized"].flag
 
+    /**
+     * A merge card whose Merge the computer holds behind its change, as the Mac's `mergeHeldOn` (src/shared/cards.ts) and
+     * the iPhone's `mergeHeld`: it asks nothing until its crewmate shows the newer version, so its task never waits on the
+     * captain for it.
+     */
+    val mergeHeld: Boolean get() = value["body"].text?.contains(PhoneContract.mergeHeldMark) == true
+
     /** The panel card this row entry stands for, or null for one of the computer's cards. */
     val panelEntryId: String? get() = if (value["panelCard"] is JsonObject) id else null
 

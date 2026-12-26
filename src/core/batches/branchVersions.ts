@@ -1,4 +1,5 @@
 import type { BatchRebuild, BatchRecord, OpenBatch } from "@shared/batches";
+import { heldVersions } from "./repairSet";
 
 /** The changes, by task and approved version, the open batch's version carries. */
 export function carriedBy(open: OpenBatch): BatchRebuild["members"] {
@@ -8,7 +9,11 @@ export function carriedBy(open: OpenBatch): BatchRebuild["members"] {
 /** A version of the open batch's branch and the changes, by task and version, it carried. */
 export type BatchBranchVersion = NonNullable<OpenBatch["earlier"]>[number];
 
-/** The versions of the open batch's branch `record` names now: the batch's own and each early run's. */
+/**
+ * The versions of the open batch's branch `record` names now: the batch's own and each early
+ * run's. While the batch holds, its repair set lists what its version carries: the batch's own
+ * list loses a change sent back, and a record saved before `OpenBatch.earlier` keeps it nowhere else.
+ */
 function namedBatchVersions(record: Pick<BatchRecord, "open" | "repairSet">): BatchBranchVersion[] {
   const open = record.open;
   if (!open) return [];
@@ -22,7 +27,11 @@ function namedBatchVersions(record: Pick<BatchRecord, "open" | "repairSet">): Ba
         ]
       : [],
   );
-  return [{ head: open.head, members: carriedBy(open) }, ...runs];
+  const held = open.hold?.head === open.head ? record.repairSet?.members : undefined;
+  const members = held?.length
+    ? held.map(({ taskId, head }) => ({ taskId, head }))
+    : carriedBy(open);
+  return [{ head: open.head, members }, ...runs];
 }
 
 /**
@@ -50,10 +59,12 @@ export function openBatchVersions(
  * crewmate may build its change on any version the branch showed, and the
  * record is all that later says which one its approved head sat on and
  * whether that one carried the change itself (`builtOnVersions`, `./line`).
- * A batch on another branch is another batch and starts with none. The same
- * record when nothing is to be kept.
+ * A batch on another branch is another batch and starts with none; what a
+ * version that held carried stays with the record (`withHeldCarried`). The
+ * same record when nothing is to be kept.
  */
-export function keptBatchVersions(previous: BatchRecord, next: BatchRecord): BatchRecord {
+export function keptBatchVersions(previous: BatchRecord, saved: BatchRecord): BatchRecord {
+  const next = withHeldCarried(previous, saved);
   const open = next.open;
   if (!open || previous.open?.branch !== open.branch) return next;
   // The first entry for a version wins, so the changes it was first saved with stand.
@@ -115,20 +126,23 @@ function keptEndedVersions(previous: BatchRecord, next: BatchRecord, now: number
       .map(({ head, members }) => ({
         head,
         at: now,
-        // What merged at the version carried here is on the default branch, so it hides nothing.
-        tasks: members
-          .filter(
-            (member) =>
-              !next.receipts.some(
-                (entry) => entry.taskId === member.taskId && entry.head === member.head,
-              ),
-          )
-          .map((member) => member.taskId),
+        tasks: members.filter((member) => !mergedAt(next, member)).map((member) => member.taskId),
       })),
   ];
   if (JSON.stringify(endedVersions) === JSON.stringify(next.endedVersions ?? [])) return next;
   const { endedVersions: _stale, ...rest } = next;
   return endedVersions.length ? { ...rest, endedVersions } : rest;
+}
+
+/**
+ * Whether a change a batch version carried has merged at the version it had
+ * there: its files are then on the default branch, so that batch version
+ * hides none of them from a later version of the change built on it.
+ */
+function mergedAt(record: BatchRecord, carried: BatchRebuild["members"][number]): boolean {
+  return record.receipts.some(
+    (entry) => entry.taskId === carried.taskId && entry.head === carried.head,
+  );
 }
 
 /**
@@ -147,11 +161,19 @@ export function carriedVersions(record: BatchRecord, taskId: string): BatchBranc
   ];
 }
 
-/** The versions the record knows carried `taskId`'s own change, which are never that change's base. */
+/**
+ * The versions the record knows carried `taskId`'s own change at a version
+ * that has not merged (`mergedAt`), which are never that change's base.
+ */
 export function versionsCarryingOwn(record: BatchRecord, taskId: string): Set<string> {
+  const marked = [...record.line, ...(record.open?.members ?? [])].flatMap((entry) =>
+    entry.taskId === taskId && entry.onBatch ? [entry.onBatch] : [],
+  );
   return new Set([
-    ...carriedVersions(record, taskId)
-      .filter((version) => version.members.some((member) => member.taskId === taskId))
+    ...[...carriedVersions(record, taskId), ...marked, ...(record.heldCarried ?? [])]
+      .filter((version) =>
+        version.members.some((member) => member.taskId === taskId && !mergedAt(record, member)),
+      )
       .map((version) => version.head),
     ...(record.endedVersions ?? [])
       .filter((version) => version.tasks.includes(taskId))
@@ -170,4 +192,39 @@ export function endedBuiltOnVersions(record: BatchRecord, taskId: string): strin
   return (record.endedVersions ?? [])
     .map((version) => version.head)
     .filter((head) => !carryingIt.has(head));
+}
+
+/**
+ * Every batch version whose changes the record can name: those that held,
+ * for as long as it names them (`BatchRecord.heldCarried`), and those the
+ * open batch's branch carried (`openBatchVersions`).
+ */
+export function recordedVersions(record: BatchRecord): BatchBranchVersion[] {
+  const held = record.heldCarried ?? [];
+  const heads = new Set(held.map((version) => version.head));
+  return [...held, ...openBatchVersions(record).filter((version) => !heads.has(version.head))];
+}
+
+/**
+ * `next` with what each held version it names carried. A declared fix, its
+ * held versions and the base verified for it outlive the batch
+ * (`repairSet`), while `openBatchVersions` ends with it, and only these
+ * lists say whether a held version carried an earlier version of the fix's
+ * own change. A version neither record can name is left without an entry.
+ */
+function withHeldCarried(previous: BatchRecord, next: BatchRecord): BatchRecord {
+  const known = [...recordedVersions(previous), ...recordedVersions(next)];
+  const named = new Set([
+    ...heldVersions(next),
+    ...(next.repairSet?.fixes ?? []).flatMap((fix) => (fix.base ? [fix.base] : [])),
+    ...[...next.line, ...(next.open?.members ?? [])].flatMap((entry) =>
+      entry.heldBase ? [entry.heldBase] : [],
+    ),
+  ]);
+  const heldCarried = [...named].flatMap(
+    (head) => known.find((version) => version.head === head) ?? [],
+  );
+  if (JSON.stringify(heldCarried) === JSON.stringify(next.heldCarried ?? [])) return next;
+  const { heldCarried: _was, ...rest } = next;
+  return heldCarried.length ? { ...rest, heldCarried } : rest;
 }

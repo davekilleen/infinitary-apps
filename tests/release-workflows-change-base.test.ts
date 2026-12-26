@@ -898,37 +898,43 @@ describe("the change's base (ci.yml)", () => {
           stack.flatMap((name, depth) => states[name]?.run?.(shas[depth] ?? "") ?? []),
         ),
       });
-      const script = join(root, ".github/actions/change-base/other-branches.py");
-      const path = pathWithOwnPython(process.env.PATH);
-      const startOf = (shas: string[]) =>
-        new Promise<string>((done, failed) => {
-          const child = execFile(
-            "python3",
-            ["-I", script, "--size-passed"],
-            {
-              env: {
-                PATH: path,
-                GITHUB_API_URL: api.url,
-                GITHUB_REPOSITORY: repository,
-                OWN_BRANCH: "inf/this-change",
-                DEFAULT_BRANCH: "main",
-              },
-            },
-            (error, stdout) => (error ? failed(error) : done(stdout.split(" ")[0] ?? "")),
-          );
-          child.stdin?.end(`${shas.join("\n")}\n`);
-        });
-      const wrong: string[] = [];
-      const waiting = [...stacks];
-      const lane = async () => {
-        for (let next = waiting.shift(); next; next = waiting.shift()) {
-          const { stack, shas } = next;
-          const expected = shas[stack.findIndex((name) => states[name]?.counts)] ?? "";
-          const found = await startOf(shas);
-          if (found !== expected) wrong.push(`${stack.join(" over ")}: ${found || "none"}`);
-        }
-      };
-      await Promise.all(Array.from({ length: 4 }, lane));
+      // One Python process runs the script afresh for every stack, since a
+      // process each would spend this test's limit on interpreter starts on
+      // hosted Linux. The tests above start the script as the step does. A
+      // run the script refuses ends the process, and so fails this test.
+      const everyStack = [
+        "import contextlib, io, json, runpy, sys",
+        "script = sys.argv[1]",
+        "stacks = json.load(sys.stdin)",
+        'sys.argv = [script, "--size-passed"]',
+        "answers = []",
+        "for shas in stacks:",
+        '    sys.stdin = io.StringIO("".join(f"{sha}\\n" for sha in shas))',
+        "    with contextlib.redirect_stdout(io.StringIO()) as printed:",
+        '        runpy.run_path(script, run_name="__main__")',
+        "    answers.append(printed.getvalue())",
+        "print(json.dumps(answers))",
+      ].join("\n");
+      const running = promisify(execFile)(
+        "python3",
+        ["-I", "-c", everyStack, join(root, ".github/actions/change-base/other-branches.py")],
+        {
+          env: {
+            PATH: pathWithOwnPython(process.env.PATH),
+            GITHUB_API_URL: api.url,
+            GITHUB_REPOSITORY: repository,
+            OWN_BRANCH: "inf/this-change",
+            DEFAULT_BRANCH: "main",
+          },
+        },
+      );
+      running.child.stdin?.end(JSON.stringify(stacks.map(({ shas }) => shas)));
+      const answers = JSON.parse((await running).stdout) as string[];
+      const wrong = stacks.flatMap(({ stack, shas }, at) => {
+        const expected = shas[stack.findIndex((name) => states[name]?.counts)] ?? "";
+        const found = answers[at]?.split(" ")[0];
+        return found === expected ? [] : [`${stack.join(" over ")}: ${found || "none"}`];
+      });
       expect(stacks).toHaveLength(132);
       expect(wrong).toEqual([]);
     });

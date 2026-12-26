@@ -528,8 +528,7 @@ export class CrewSteer {
       record &&
       this.core.facts.inBacklog(taskId) &&
       this.core.facts.admitted(taskId) !== undefined &&
-      TaskService.isResumable(record) &&
-      record.sessionFile &&
+      TaskService.canOpen(record) &&
       !this.core.facts.laneHeld(taskId)
     ) {
       void this.core.sessions
@@ -594,7 +593,8 @@ export class CrewSteer {
       return undefined;
     if (!TaskService.isResumable(record))
       return `Task ${taskId} is ${describeStatus(record)} and no longer steerable. ${record.status === "dropped" ? `On the captain’s request, use ${seatTool("update_task")} start_again to create a replacement.` : "Spawn a follow-up crewmate instead."}`;
-    if (!record.sessionFile)
+    // The host's own notice opens no new conversation: only a person's words, a Start or a move does.
+    if (actor === "supervisor" ? !record.sessionFile : !TaskService.canOpen(record))
       return `Task ${taskId} has no session to resume. Spawn a follow-up instead.`;
     const retired = this.core.sessions.retiredProviderOf(taskId);
     if (retired) return retiredResumeText(taskId, retired);
@@ -1682,7 +1682,7 @@ export class CrewSteer {
     if (TaskService.isClosed(record)) {
       return { ok: false, text: "This task is closed, so its crewmate cannot be told anything." };
     }
-    if (!this.core.tasks.has(taskId) && !record.sessionFile) {
+    if (!this.core.tasks.has(taskId) && !record.sessionFile && !TaskService.opensUnsaved(record)) {
       return { ok: false, text: "This task's crewmate has not started yet." };
     }
     try {

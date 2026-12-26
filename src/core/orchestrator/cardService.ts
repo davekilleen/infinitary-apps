@@ -144,7 +144,7 @@ export class CardService {
   /** What the stage holds back on each open card (`CardStage`). */
   private readonly stage = new CardStage();
   /** A held merge card's recheck is queued for after the current record change. */
-  private recheckQueued = false;
+  private heldRecheck: ReturnType<typeof setImmediate> | undefined;
   private presentation = "";
   private readonly threadOffers = new Map<string, string | undefined>();
   private readonly evidence: CardEvidence;
@@ -199,7 +199,9 @@ export class CardService {
       cardStore: host.cardStore,
       // The same card, back on top: its answer was only put off, so what the
       // captain left on it comes back too, into the opening `put` just made.
-      raise: ({ minimized: _aside, awaiting: _held, ...card }, draft) => {
+      // The captain asked for its return, so Infinitary's own note comes back
+      // without its mark and notifies like any card (#656).
+      raise: ({ minimized: _aside, awaiting: _held, appNote: _own, ...card }, draft) => {
         this.put({ ...card, priority: this.topPriority(card.priority) });
         const back = this.cards.get(card.id);
         if (draft && back) host.giveBackDraft?.(card.id, back.lifecycleId, draft);
@@ -295,18 +297,21 @@ export class CardService {
 
   /**
    * A record change may end what holds a reworked merge card; its return
-   * writes the task, so it runs once the change seam has finished.
+   * writes the task, so it runs once the change seam has finished. A recheck
+   * can write, and each write asks for another, so it runs in the event
+   * loop's next turn, never in a microtask: Node drains every microtask
+   * before a timer or a socket gets a turn, and rechecks that kept asking for
+   * the next one held the whole app (#1784).
    */
   private recheckAfterChange(): void {
     if (
-      this.recheckQueued ||
+      this.heldRecheck ||
       (this.stage.forChecks().length === 0 && this.stage.forCritique().length === 0)
     )
       return;
-    this.recheckQueued = true;
-    queueMicrotask(() => {
-      this.recheckQueued = false;
-      this.recheckHeld();
+    this.heldRecheck = setImmediate(() => {
+      this.heldRecheck = undefined;
+      (this.host.step ?? unstepped)("held-recheck", () => this.recheckHeld());
     });
   }
 
@@ -317,6 +322,8 @@ export class CardService {
     this.broadcastTimer = undefined;
     if (this.presentationCheck) clearImmediate(this.presentationCheck);
     this.presentationCheck = undefined;
+    if (this.heldRecheck) clearImmediate(this.heldRecheck);
+    this.heldRecheck = undefined;
   }
 
   /**

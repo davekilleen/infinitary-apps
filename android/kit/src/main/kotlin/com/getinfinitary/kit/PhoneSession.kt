@@ -234,6 +234,7 @@ class PhoneSession(
     private var homeTakesSceneLevel = false
     private val usageWaiting = PhoneDiagnosticsQueue()
 
+    val inReach: Boolean get() = contact == PhoneReach.InReach
     val canChange: Boolean get() = contact == PhoneReach.InReach && _access.value == "full"
     /**
      * Whether what the session shows is the computer's now: in reach, every first read answered, and no catch-up being

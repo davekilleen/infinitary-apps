@@ -344,8 +344,7 @@ export function createTaskTools(delegate: TaskToolsDelegate) {
       ),
       side_effect: Type.Optional(
         Type.Boolean({
-          description:
-            "True when its only job is an outside action that waits on work, such as closing a work item.",
+          description: "True if its only job is an outside action waiting on work.",
         }),
       ),
       moment: Type.Optional(
@@ -358,8 +357,7 @@ export function createTaskTools(delegate: TaskToolsDelegate) {
         Type.Unsafe<Record<string, unknown>>({
           type: "object",
           additionalProperties: true,
-          description:
-            "A side_effect task's outside event instead of a moment: {integration, event, filter?, why}.",
+          description: "A side_effect task's outside event instead of a moment.",
         }),
       ),
       moment_tag: Type.Optional(
@@ -496,7 +494,7 @@ export function createTaskTools(delegate: TaskToolsDelegate) {
       captain_part: Type.Optional(
         stringEnum(CAPTAIN_GIVES, {
           description:
-            "On standing work you were woken about: what only the captain gives, recorded once a decision card asks them, as its wake says. The app counts the wakes before that card closes as answered and raises no card of its own while it is up.",
+            "On standing work you were woken about: what only the captain gives, recorded once a decision card asks them, as its wake says.",
         }),
       ),
       // What it records is said on start_policy, so it is served bare.
@@ -576,7 +574,7 @@ export function createTaskTools(delegate: TaskToolsDelegate) {
       unstick: Type.Optional(
         stringEnum(["restart", "move"], {
           description:
-            "Provider-stuck or crash-held tasks, move for one a spent allowance holds, or restart for one whose conversation is full: the way its wake names.",
+            "For a provider-stuck, crash-held, spent-allowance or full-conversation task: the way its wake names.",
         }),
       ),
       refusal: Type.Optional(
@@ -649,7 +647,7 @@ export function createTaskTools(delegate: TaskToolsDelegate) {
       correct_required_action: Type.Optional(
         Type.Boolean({
           description:
-            "Captain reports a mistaken confirmation: reopen its durable operation, keeping history. Cancel unneeded actions with drop and reason; never confirm them.",
+            "Captain reports a mistaken confirmation: reopen its operation. Cancel unneeded actions with drop and reason; never confirm them.",
         }),
       ),
       // The prompt's GUIDES line has the start-plan guide read before any start_plan, and the guide
@@ -1410,15 +1408,13 @@ const TASKS_QUERY_PARAMETERS = {
   key: Type.Optional(Type.String({ description: "One task by key or id" })),
   field: Type.Optional(
     Type.String({
-      description:
-        "By-key read: one field to page. A string is its text; other fields are JSON. Requires key.",
+      description: "By-key read: one field to page: a string as text, else JSON. Requires key.",
     }),
   ),
   offset: Type.Optional(
     Type.Integer({
       minimum: 1,
-      description:
-        "1-based character offset in that field, oldest first; requires field. nextOffset continues.",
+      description: "1-based character offset in field, oldest first; nextOffset continues.",
     }),
   ),
   text: Type.Optional(Type.String({ description: "Substring over title and goal" })),

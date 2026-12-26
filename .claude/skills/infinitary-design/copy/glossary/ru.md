@@ -210,6 +210,7 @@ The plural forms are "one", "few", "many" and "other": "one" for 1, 21, 31, "few
 | on pace / empty (allowance verdicts) | в норме / исчерпан | "исчерпан через 2 ч", "исчерпан сейчас". |
 | Only this time (secrets approval button) | Только в этот раз | Gives the secret to one run. |
 | out of reach | вне досягаемости | Replaces offline and unreachable. |
+| Override (a merge card's state where your words pass a hold) | Исключение | An exception your words make to a hold. |
 | packages (software an update installs) | зависимости | "Пакет" names a batch; Infinitary's Ubuntu package is "пакет Infinitary для Ubuntu". |
 | pair / paired (a device) | сопряжение / сопряжённый | "Сопряжённые устройства", "без повторного сопряжения". |
 | panel | панель | Feminine. |
@@ -343,5 +344,6 @@ The plural forms are "one", "few", "many" and "other": "one" for 1, 21, 31, "few
 | workspace (the personal one) | рабочее пространство | Kept apart from "рабочая копия". |
 | Wrapped (Usage's shareable picture) | Wrapped | A feature name kept in Latin letters: «Открыть Wrapped». |
 | yes (a person's yes at a computer before another device drives it) | согласие | «Дать согласие» for the verb; pairs with the Разрешить button; «Отозвать все согласия» for End every yes. |
+| Your asks (the task board view of your messages that started work) | Ваши просьбы | |
 | your plan's allowance | лимит вашего тарифа | "Лимит" replaces quota, rate limit and usage window. |
 | your project | ваш проект | |

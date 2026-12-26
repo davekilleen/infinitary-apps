@@ -262,7 +262,9 @@ Focus the captain's own click had put there goes back through the frame's window
 
 ### A frame's links
 
-A link in a frame opens only through the host: the bridge turns a click or Enter on an `a[href]` into the one-way `link` message, and a card frame's host opens it in the browser (`openFrameLink` in `src/renderer/src/plugins/frames/frameLink.ts`).
+A link in a frame opens only through the host:
+the bridge turns a click, a middle click (`auxclick`, button 1) or Enter on an `a[href]` into the one-way `link` message,
+and a card frame's host opens it in the browser (`openFrameLink` in `src/renderer/src/plugins/frames/frameLink.ts`).
 Every step that stops it leaves one quiet line on the console, `[infinitary] link <address>: <what happened>`.
 When the captain's own press on the shown card (or a past card or task record) hits an address the card gate (`isSafeCardHref`) or the main-process gate (`inf:app:open-external`) refuses, the card also shows a short notice in its attachment strip (`CardRefusedLink`) naming the refused address in mono with Copy and Dismiss, rather than failing silently to the console; an unadmitted or unfocused frame never raises that notice, and opening an allowed link or switching cards clears it.
 The window says it heard the frame (`FrameController.receive`), or why it dropped the message first: outside the envelope, from a document the frame no longer shows, or after the frame was gone.
@@ -532,7 +534,29 @@ A third root holds the panels of the runbooks that are on (`docs/runbooks.md`, "
 The same root holds the panels of a project's own `.infinitary/panels/` folder and of the project runbooks the captain added (`docs/project-files.md`, "Panels"), each served from its kept copy only the grants agreed on its add card (`FramedGrants` `{ within }`): a kept copy asking for more is refused, never widened.
 Their shown id joins the folder's name and a mark of their repository and path there, and their store slice is keyed by repository and folder, so neither clashes with another root's; the snapshot names their `project`, and `asksMore` when a newer version waits for the captain's Allow (`inf:plugins:allow`).
 
-**Install by talking** (item 3): `install_plugin` (the first mate's 25th tool) -> `PluginInstaller` (`src/core/plugins/`): fetch as plain files (npm `pack --ignore-scripts`, git with hooks off, or a folder; links refused; pinned) -> `checkInstallTree` (`src/core/plugins/installTree.ts`, which the listing check outside the app reads too: `docs/personal-panels.md`, "Listing for others"), whose `checkPluginTree` is the same check the scan runs (the manifest, no server code, the tidy-up's refusals, a compile for the frame realm) -> one host consent card (`card-plugin-<id>`, host ops `add-plugin` / `decline-plugin` only the captain's click on card chrome, or their spoken yes on a call, runs; only Don't add declines, while the minus keeps the staged offer pending) -> one feed line.
+**Install by talking** (item 3):
+`install_plugin` (the first mate's 25th tool) -> `PluginInstaller` (`src/core/plugins/`):
+fetch as plain files (npm `pack --ignore-scripts`,
+git with hooks off,
+a folder,
+or a public listing's id,
+which resolves to a git commit:
+`docs/personal-panels.md`,
+"Adding a listed one";
+links refused;
+pinned) -> `checkInstallTree` (`src/core/plugins/installTree.ts`,
+which the listing check outside the app reads too:
+`docs/personal-panels.md`,
+"Listing for others"),
+whose `checkPluginTree` is the same check the scan runs (the manifest,
+no server code,
+the tidy-up's refusals,
+a compile for the frame realm) -> one host consent card (`card-plugin-<id>`,
+host ops `add-plugin` / `decline-plugin` only the captain's click on card chrome,
+or their spoken yes on a call,
+runs;
+only Don't add declines,
+while the minus keeps the staged offer pending) -> one feed line.
 Under the `allowedInstallSources` policy key (`docs/managed-policy.md`, "Install sources") the installer judges the source before it fetches and again at the Add it click, and refuses a place no entry allows with words naming the key and its entries.
 An added panel whose saved source the policy no longer allows is not mounted (`InstalledRoot.blocked`), and Settings > General lists it under Your panels with Blocked by your organization and Remove, whether or not panels are on (`OffPanel.blocked`).
 The card's body is `panelConsentBody` (`src/core/plugins/consentWords.ts`): rows From, Reads, Uses, Moves and Changes in plain words, one quiet line saying it runs no code of its own and sends nothing off this computer, and a Full details holding the exact names, each integration's rule and reason, the moves and settings fine print and what it keeps; a runbook's add card shows its panels in the same rows.

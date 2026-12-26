@@ -41,23 +41,21 @@ export const LOCAL_RUN_MAX_PROCESSORS = 4;
 export const VITEST_RUN_MAX_PROCESSORS = 2;
 
 /**
- * What `pnpm test` (`scripts/vitest-run.ts`) measured on the 14-core Mac mini, as the line counts it (summed resident
- * memory of the run's processes, INF-15404, INF-16170 and INF-11954): 4.2 to 8.6 GiB for one file on one worker, most
- * runs 5.2 to 5.8 GiB and one in ten past 6.3, 6.5 and 7.5 GiB for 7 or 8 files on two, 7.2 to 9.3 GiB for 32 or 33
- * files on two and 7 to 12.6 GiB for 64 to 323 files on two, by which files ran. Browser files measured less on the
- * MacBook Pro: 4.2 GiB for one and 6.2 GiB for 16 on two. Vitest's own process and the esbuild service its projects'
- * Vite servers share hold most of it before any worker; the workers' figures below carry the runner's growth with the
- * files too, leaning to the heavier runs, since a run past its declaration lets the line admit other runs beside it.
- * One Vitest run is flatter than a `pnpm test:repeats` place (`unitRepeatsNeeds`), which holds the highest of several
- * rounds.
+ * What a local Vitest run measured on the 14-core Mac mini since each start runs `vitest.config.ts` once, as the line
+ * counts it (summed resident memory of the run's processes, INF-17803), of files that start no whole core: 2 to 4.3 GiB
+ * for one file on one worker, and 4.8 GiB for one whose worker alone holds 3.3; 3.9 to 6 GiB for 8 to 33 files on one;
+ * and on two, 2.3 to 6.1 GiB for 3 to 12 files, 3.9 to 5.7 for 32 to 41, 6.7 for 128 and 6 for 320 quick ones. A round
+ * of `pnpm test:repeats` is one such run, so the same figures size both. Vitest's own process and the esbuild service
+ * its projects' Vite servers share hold most of a small run. The figures lean to the heavier runs, since a run past its
+ * declaration lets the line admit other runs beside it.
  */
-const VITEST_RUNNER_MIB = 5632;
+const VITEST_RUNNER_MIB = 3072;
 /** A worker's share after one file, */
 const VITEST_WORKER_MIB = 1024;
 /** what each doubling of the files it runs adds, */
-const VITEST_WORKER_DOUBLING_MIB = 512;
-/** and the most it reaches, which keeps the widest run within what a 16 GiB computer gives one run. */
-const VITEST_WORKER_MOST_MIB = 3584;
+const VITEST_WORKER_DOUBLING_MIB = 256;
+/** and the most it reaches, after 64 files: the run of 320 measured no more than the one of 128. */
+const VITEST_WORKER_MOST_MIB = 2560;
 
 /**
  * What a worker holds while it runs a test file that starts the whole core: the core, and the esbuild service of the
@@ -101,17 +99,6 @@ function sourceOf(file: string): string {
   } catch {
     return "";
   }
-}
-
-/**
- * The memory of a run of `files` test files: `runner`, and for each worker `worker`, or a whole core's where that is
- * more and one of the `wholeCores` files can run in it. A run whose files are not known, `files` infinite, can hold any.
- */
-function runMemoryMib(files: number, workers: number, runner: number, worker: number, wholeCores: number): number {
-  const cores = Number.isFinite(files) ? Math.min(workers, wholeCores) : workers;
-  const held = runner + cores * Math.max(worker, WHOLE_CORE_WORKER_MIB) + (workers - cores) * worker;
-  // Whole 256 MiB steps, so the line's words name a round figure.
-  return Math.ceil(held / 256) * 256;
 }
 
 /**
@@ -182,47 +169,11 @@ export function vitestRunNeeds(
   const workers = Math.max(1, Math.min(Math.max(1, files), limit));
   const doublings = Math.log2(Math.max(1, files / workers));
   const worker = Math.min(VITEST_WORKER_MOST_MIB, VITEST_WORKER_MIB + VITEST_WORKER_DOUBLING_MIB * doublings);
-  const memoryMib = runMemoryMib(files, workers, VITEST_RUNNER_MIB, worker, wholeCores);
-  if (memoryMib <= mostMib) return { workers, needs: { processors: workers, memoryMib } };
-  return { workers, needs: { processors: workers, memoryMib: mostMib }, measuredMib: memoryMib };
-}
-
-/**
- * What `pnpm test:repeats` (`scripts/unit-repeats.ts --run`) measured on the 14-core Mac mini, as the line counts it
- * (summed resident memory of the run's processes, INF-15404): 4.2 to 7.1 GiB for a round of one file on one worker,
- * 7.5 to 9.8 GiB for 7 to 19 files on two and 9.6 to 15.1 GiB for 30 to 323 files on two, where one selection of 30
- * files measured 9.6 and 14 GiB on two runs. Vitest's own process and the esbuild service its projects' Vite servers
- * share hold 2.5 to 4 GiB before any worker and up to 6.3 GiB in a wide round. A worker holds 0.5 to 2.5 GiB after one
- * file and 2 to 4.5 GiB in a wide round, whose shared workers pass their 2 GiB share inside a file before Vitest
- * replaces them (`TEST_PROCESS_MEMORY_BYTES`). Integration files start programs of their own, a nested Vitest run of
- * 4.5 GiB among them. The workers' figures below carry the runner's growth too and lean to the high end of each spread,
- * since a run past its declaration lets the line admit other runs beside it.
- */
-const REPEATS_RUNNER_MIB = 4096;
-/** A worker's share after one file, */
-const REPEATS_WORKER_MIB = 1024;
-/** what each doubling of the files it runs adds, */
-const REPEATS_WORKER_DOUBLING_MIB = 1024;
-/** and the most it reaches. */
-const REPEATS_WORKER_MOST_MIB = 5632;
-
-/**
- * Worker count and load-line needs for a `pnpm test:repeats` round of `files` test files (`localRunNeeds` gives its one
- * place the most any round asks): its workers as `vitestRunNeeds` counts them, and memory close to what such a round
- * measured, by its files and how many of them start the whole core, but never more than `mostMib`, the most this
- * computer's line gives one run (`oneRunMostMib`), since the line refuses a run that asks more as one that could never
- * start. `measuredMib` names what such a round asks where it fits.
- */
-export function unitRepeatsNeeds(
-  files: number,
-  maxWorkers?: number,
-  mostMib = Number.POSITIVE_INFINITY,
-  wholeCores = 0,
-): { workers: number; needs: HeavyRunNeeds; measuredMib?: number } {
-  const { workers } = vitestRunNeeds(files, maxWorkers);
-  const doublings = Math.log2(Math.max(1, files / workers));
-  const worker = Math.min(REPEATS_WORKER_MOST_MIB, REPEATS_WORKER_MIB + REPEATS_WORKER_DOUBLING_MIB * doublings);
-  const memoryMib = runMemoryMib(files, workers, REPEATS_RUNNER_MIB, worker, wholeCores);
+  // A run whose files are not known, `files` infinite, can hold a whole core on every worker.
+  const cores = Number.isFinite(files) ? Math.min(workers, wholeCores) : workers;
+  const held = VITEST_RUNNER_MIB + cores * Math.max(worker, WHOLE_CORE_WORKER_MIB) + (workers - cores) * worker;
+  // Whole 256 MiB steps, so the line's words name a round figure.
+  const memoryMib = Math.ceil(held / 256) * 256;
   if (memoryMib <= mostMib) return { workers, needs: { processors: workers, memoryMib } };
   return { workers, needs: { processors: workers, memoryMib: mostMib }, measuredMib: memoryMib };
 }
@@ -346,7 +297,7 @@ export const HEAVY_RUN_NEEDS: Record<HeavyRunKind, HeavyRunNeeds> = {
   phone: phoneRunNeeds(1),
   journeys: journeyRunNeeds(LOCAL_JOURNEY_WORKERS),
   "check-changed": CHECK_CHANGED_TWO_LANES,
-  "unit-repeats": unitRepeatsNeeds(Number.POSITIVE_INFINITY).needs,
+  "unit-repeats": vitestRunNeeds(Number.POSITIVE_INFINITY).needs,
   vitest: vitestRunNeeds(VITEST_RUN_MAX_PROCESSORS).needs,
   typecheck: TYPECHECK_NEEDS,
   build: BUILD_NEEDS,

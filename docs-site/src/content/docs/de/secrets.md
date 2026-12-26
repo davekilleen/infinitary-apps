@@ -199,6 +199,19 @@ Wenn du **In Geheimnisse übernehmen** wählst, führt dieser Computer den Befeh
 **Datei lesen** schickt jeden Wert der Datei einmal, damit die Karte ihre Namen auflisten kann, und Geheimnisse behält trotzdem nur, was du anhakst.
 Wenn dieser Befehl einen Schlüssel braucht, den Geheimnisse aufbewahrt, bestätigst du das genauso, und Infinitary schickt den Schlüssel nur für diesen einen Lauf an diesen Computer.
 
+## Einen Schlüssel von einer Website übernehmen {#move-a-key-from-a-website}
+
+Wenn du auf einer Website im Browser einer Aufgabe einen neuen Schlüssel erstellst, sieht das Crewmitglied, dass die Seite einen Schlüssel zeigt, nie den Schlüssel selbst.
+Es kann eine Karte zeigen, die den Schlüssel in Geheimnisse übernimmt, sodass du nichts kopierst.
+
+1. Lies die Karte: Sie nennt die Website, die Seite, die Wörter neben dem Schlüssel, den Namen, unter dem er aufbewahrt wird, und den Grund.
+2. Wähl **In Geheimnisse übernehmen** oder **Nicht übernehmen**.
+
+Wenn du wählst, liest Infinitary den Schlüssel erneut von der Seite und behält nichts, wenn sich die Seite geändert hat.
+Das Crewmitglied bekommt den Namen des Schlüssels, nie den Schlüssel.
+Text, der in eine Seite getippt wurde, etwa eine Kartennummer, ein Code oder ein Passwort, wird nie so übernommen.
+Wenn eine Website ihren Schlüssel nur über ihre eigene Kopieren-Taste oder in einem Textfeld herausgibt, bittet dich das Crewmitglied auf einer Karte, ihn in Geheimnisse einzufügen.
+
 ## Schlüssel für deine Integrationen {#keys-for-your-integrations}
 
 Wenn du dich in Einstellungen → **Integrationen** bei Google, GitHub, GitLab, Bitbucket oder einem MCP-Server anmeldest oder einen MCP-Server mit Schlüsseln hinzufügst, bewahrt Infinitary diese Schlüssel in Geheimnisse auf.

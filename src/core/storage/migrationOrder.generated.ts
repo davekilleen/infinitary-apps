@@ -6,6 +6,8 @@ import { migration as usageEffortStep } from "./migration-steps/usage-effort";
 import { migration as taskMarkersStep } from "./migration-steps/task-markers";
 import { migration as projectBatchAsksStep } from "./migration-steps/project-batch-asks";
 import { migration as taskStayStateStep } from "./migration-steps/task-stay-state";
+import { migration as cardAppNoteStep } from "./migration-steps/card-app-note";
+import { migration as pluginListingStep } from "./migration-steps/plugin-listing";
 
 export const MIGRATION_STEPS: readonly Migration[] = [
   cardRowEndingsStep,
@@ -14,4 +16,6 @@ export const MIGRATION_STEPS: readonly Migration[] = [
   taskMarkersStep,
   projectBatchAsksStep,
   taskStayStateStep,
+  cardAppNoteStep,
+  pluginListingStep,
 ];

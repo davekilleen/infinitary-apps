@@ -1,7 +1,14 @@
-import { CALL_AUDIO_IN_RATE, CALL_AUDIO_OUT_RATE, type CallEnd } from "@shared/liveVoice";
+import {
+  CALL_AUDIO_IN_RATE,
+  CALL_AUDIO_OUT_RATE,
+  type CallEnd,
+  type CallLive,
+  type CallTurn,
+} from "@shared/liveVoice";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { lendCardStage } from "../app/cardStage";
 import { followDictationKey } from "../app/dictationKey";
+import { READING_MS } from "../app/lastTurnFade";
 import { callFirstMate } from "../app/shellCommands";
 import { shownEntry } from "../app/stack";
 import { useShellStore } from "../app/store";
@@ -15,6 +22,7 @@ import {
   startCall,
   toggleMute,
   useCallStore,
+  useEndedTurns,
 } from "./callController";
 import {
   clearCallStage,
@@ -27,6 +35,7 @@ import {
   stage,
   stubCallStage,
 } from "./callTestKit";
+import { turnLine, turnWords } from "./callTurns";
 
 // The approved look's rules for Mute and for a call that ends by itself
 // (docs/live-voice.md, "Mute" and "A call that ends by itself").
@@ -46,6 +55,7 @@ afterEach(async () => {
   await settled();
   unfollow();
   useCallStore.setState({ problem: null });
+  useEndedTurns.setState({ turns: [], leaving: false });
   useShellStore.setState(defaultShell, true);
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
@@ -529,4 +539,105 @@ it("passes a hand-off and a view switch on while the overlay names its card, and
   } finally {
     unfollowShared();
   }
+});
+
+/**
+ * Intent: INF-15922's approved plan, rule 6 ("the voice's words appear in
+ * step with playback and stop at the last word played when you cut in") and
+ * its edge cases "The call ends mid-turn" and an older home. Fixture: the
+ * plan's reply about the board, eight seconds of sound that all comes at once.
+ * Failure: words show before their sound, go on after a cut, or stay after
+ * the call.
+ */
+describe("the turns of a call", () => {
+  const REPLY = "Three tasks are running, two are done since breakfast, and one card waits on you.";
+  const EIGHT_SECONDS = Buffer.alloc(8 * CALL_AUDIO_OUT_RATE * 2, 1).toString("base64");
+  const turn = (over: Partial<CallTurn> = {}): CallTurn => ({
+    key: "call-1.1",
+    words: [{ id: "i1", text: "How is the board?", settled: true, sent: false }],
+    requests: [],
+    presses: [],
+    hearing: false,
+    working: false,
+    voice: { reply: "r1", text: REPLY },
+    ...over,
+  });
+  type Push = CallLive extends infer Live
+    ? Live extends CallLive
+      ? Omit<Live, "callId">
+      : never
+    : never;
+  const push = (live: Push) =>
+    stage.computer.push({ ...live, callId: useCallStore.getState().callId ?? "" } as CallLive);
+  const lines = () =>
+    useCallStore.getState().turns.map((one) => {
+      const line = turnLine(one);
+      return line && "text" in line ? line.text : (line?.kind ?? null);
+    });
+  const heardFor = (seconds: number) => {
+    const ctx = speakers();
+    if (ctx) ctx.currentTime = seconds;
+    vi.advanceTimersByTime(100);
+  };
+
+  it("shows the voice's words as they are heard, and stops at the last word heard when cut", async () => {
+    await onACall();
+    vi.useFakeTimers();
+    push({ kind: "turn", turn: turn() });
+    push({ kind: "audio", pcm: EIGHT_SECONDS, reply: "r1" });
+    expect(lines()).toEqual([null]);
+    // Four of eight seconds: 41 of its 82 letters, inside "since".
+    heardFor(4);
+    expect(lines()).toEqual(["Three tasks are running, two are done"]);
+    push({ kind: "turn", turn: turn({ voice: { reply: "r1", text: REPLY, ended: "cut" } }) });
+    push({ kind: "cut" });
+    heardFor(8);
+    expect(lines()).toEqual(["Three tasks are running, two are done"]);
+  });
+
+  it("settles the turns as the call ends and drops them after a round's reading time", async () => {
+    await onACall();
+    vi.useFakeTimers();
+    push({ kind: "turn", turn: turn({ voice: undefined, hearing: true }) });
+    endCall();
+    const [ended] = useEndedTurns.getState().turns;
+    expect(ended && turnWords(ended.turn)).toMatchObject({
+      text: "How is the board?",
+      arriving: false,
+    });
+    vi.advanceTimersByTime(READING_MS - 1);
+    expect(useEndedTurns.getState()).toMatchObject({ leaving: false, turns: [ended] });
+    vi.advanceTimersByTime(1);
+    expect(useEndedTurns.getState().leaving).toBe(true);
+    vi.runAllTimers();
+    expect(useEndedTurns.getState()).toEqual({ leaving: false, turns: [] });
+  });
+
+  it("reads the words alone until turns come, and gives them up to a recorded round and to turns", async () => {
+    await onACall();
+    const words = (who: "captain" | "first-mate", text: string) =>
+      push({ kind: "words", who, text });
+    const shown = () => useCallStore.getState().turns.map((one) => turnWords(one.turn).text);
+    words("captain", "Show me the board.");
+    expect(shown()).toEqual(["Show me the board."]);
+    // The request is recorded; its words written out late and its answer are its round's own.
+    push({ kind: "working", open: 1 });
+    useShellStore.setState({
+      lastTurn: { you: "Show me the board.", reply: null, spoken: true },
+      lastTurnSeq: 1,
+    });
+    words("captain", "Show me the board.");
+    words("first-mate", "It is up.");
+    expect(shown()).toEqual([]);
+    words("captain", "Thanks.");
+    expect(shown()).toEqual(["Thanks."]);
+    // A typed message takes the exchange's place, and what is said after it is a new one.
+    useShellStore.setState({ lastTurn: { you: "Also this", reply: null }, lastTurnSeq: 2 });
+    expect(shown()).toEqual([]);
+    words("captain", "And one more thing.");
+    expect(shown()).toEqual(["And one more thing."]);
+    push({ kind: "turn", turn: turn() });
+    words("captain", "How is the board?");
+    expect(shown()).toEqual(["How is the board?"]);
+  });
 });

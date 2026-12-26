@@ -54,7 +54,7 @@ import type { TaskRecord } from "../storage/taskRecords";
 import { standingDependencyWaits } from "../tasks/dependencyWaits";
 import { FIRSTMATE_TASK_CLOSE_WORDS, liveFirstmateTasks } from "../tasks/firstmateTasks";
 import { RESTART_RESUMED_WORDS } from "../tasks/recordActivity";
-import { blockerCleared, liveGate, liveGates } from "../tasks/taskHolds";
+import { askingDecision, blockerCleared, liveGate } from "../tasks/taskHolds";
 import { type TaskCardClick, TaskService } from "../tasks/taskService";
 import { waitedTaskWords } from "../tasks/taskWaits";
 import type { TurnOrigin } from "./askCapture";
@@ -1759,7 +1759,7 @@ function indexStatus(record: TaskRecord): string {
   if (record.status === "active") return record.activity ?? "active";
   if (record.status === "open") {
     if (record.kind === "decision") return "waiting on you";
-    if (liveGates(record).decision !== null) return "waiting on you";
+    if (askingDecision(record) !== null) return "waiting on you";
     return "open";
   }
   return record.closedReason ?? record.status;
@@ -1768,7 +1768,7 @@ function indexStatus(record: TaskRecord): string {
 /** Index order: needs-you first, then live before closed, then priority, then recency. */
 function indexRank(record: TaskRecord): number {
   const needsYou =
-    record.status === "open" && (record.kind === "decision" || liveGates(record).decision !== null);
+    record.status === "open" && (record.kind === "decision" || askingDecision(record) !== null);
   if (needsYou) return 0;
   if (record.status === "active") return 1;
   if (record.status === "open") return 2;

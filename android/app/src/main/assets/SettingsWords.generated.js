@@ -23596,6 +23596,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     m: string(),
     a: record(string(), union([leafFillSchema, saidPartSchema])).optional()
   });
+  array(union([string(), saidSchema])).min(1);
   array(strictObject({ text: string(), said: saidSchema }));
   const rigorSchema = _enum(["quick", "standard", "reviewed"]);
   _enum(["pass", "findings", "blocked"]);
@@ -25794,11 +25795,14 @@ ${events}` : prompt;
     /**
      * The open batch's version this change was rebuilt on while that batch
      * ran (docs/forge.md, "A change rebuilt on an open batch"), and the
-     * changes, by task and approved version, that version carries. It goes
-     * behind those changes, carried as its own difference from `head`,
-     * never whole; once any of them is neither ahead of it at that version nor
-     * merged at it, that difference still goes while it combines, and the
-     * change is left out for its crewmate to rebuild only when it clashes.
+     * changes, by task and approved version, that version carries in commit
+     * order. It goes behind the other changes among them, carried as its own
+     * difference from `head`, never whole; once any of those is neither ahead
+     * of it at that version nor merged at it, that difference still goes while
+     * it combines, and the change is left out for its crewmate to rebuild when
+     * it clashes. This change's own earlier version may be among them: it never
+     * waits for that one, whose files in `head` go with it (`ownWork`,
+     * `src/core/batches/ownEarlier.ts`).
      */
     onBatch: object({
       head: string(),
@@ -26231,6 +26235,19 @@ ${events}` : prompt;
      * batch while a declared fix is outstanding.
      */
     repairSet: batchRepairSetSchema.optional(),
+    /**
+     * What each held version the record still names carried, in commit order: one
+     * in `repairSet.held` or verified for a fix (`heldBase`, `fixes[].base`). A fix
+     * built on it takes its own earlier version's files from there, also once that
+     * batch ended (docs/forge.md, "A held batch"). `Batches.save` alone writes it;
+     * an older app drops it on its next save.
+     */
+    heldCarried: array(
+      object({
+        head: string(),
+        members: array(object({ taskId: string(), head: string() }))
+      })
+    ).optional(),
     /** Legacy read-only field mapped into `repairSet` on read. */
     fixes: array(string()).optional(),
     /** Every send-back of an open task's change, oldest first (`BatchSendBack`). */
@@ -27282,7 +27299,8 @@ ${events}` : prompt;
        * (`card-annotations`), a note's place (`card-note-places`), a button
        * that carries the field (`choice-attachments`), the Crewmate tab's
        * files (`crewmate-tab-files`), the exact update seen
-       * (`card-current-update-seen`) and shared card drafts (`card-drafts`).
+       * (`card-current-update-seen`), shared card drafts (`card-drafts`) and
+       * the model menu on a card's review buttons (`review-model-menu`).
        */
       cardAnnotations: literal(true).optional(),
       notePlaces: literal(true).optional(),
@@ -27290,6 +27308,7 @@ ${events}` : prompt;
       crewmateFiles: literal(true).optional(),
       seenUpdates: literal(true).optional(),
       cardDrafts: literal(true).optional(),
+      reviewModelMenu: literal(true).optional(),
       heardAt: number().int().nonnegative().nullable(),
       caughtUp: number().int().nonnegative(),
       /**
@@ -29792,11 +29811,12 @@ ${events}` : prompt;
     hours: object({
       direction: directionChangeTextSchema.optional(),
       workHours: literal(true).optional()
-    }).optional()
+    }).optional(),
+    waited: number().int().nonnegative().optional()
   });
   object({
     watched: literal(true).optional(),
-    /** The captain's Start now placed it: no computer's own hours keep it off its computer until it closes. */
+    /** The captain's Start now placed it: its computer's own hours never keep it off until it closes or the app moves it. */
     startNow: literal(true).optional(),
     moved: number().optional(),
     paused: object({
@@ -29810,6 +29830,12 @@ ${events}` : prompt;
     on: string().min(1).nullable(),
     from: string().min(1),
     at: number()
+  });
+  object({
+    asked: number().optional(),
+    demand: loadDemandSchema.optional(),
+    landed: number().optional(),
+    stays: string().min(1).nullable().optional()
   });
   object({
     from: string().min(1),
@@ -30978,6 +31004,15 @@ ${events}` : prompt;
       repoId: string()
     }),
     /**
+     * Your asks moved with no board push saying so (docs/task-board.md, "Your
+     * asks"): a release fact came in, or the home caught up after a burst of
+     * board moves. A board showing Your asks reads it again; no feed line.
+     */
+    object({
+      type: literal("task_asks"),
+      seq: number()
+    }),
+    /**
      * Which runbooks are on may have changed: a switch, a copy, an added or
      * removed runbook, or a built-in turned back on for an offer in use
      * (docs/runbooks.md, "Panels"). A window reads the runbooks again for the
@@ -31053,6 +31088,8 @@ ${events}` : prompt;
       deviceId: string().optional(),
       text: string(),
       tone: _enum(["info", "warn"]),
+      /** The line as a saved fact, worded in each reader's language (docs/i18n.md, "Saved facts"); `text` is its English. */
+      said: saidSchema.optional(),
       /** How far the copy of Firstmate has gone there, while it is set up or found again. */
       copy: remoteLoginCopySchema.optional(),
       /**

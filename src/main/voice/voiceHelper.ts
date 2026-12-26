@@ -1,6 +1,8 @@
+import type { DictationSettings } from "@shared/dictation";
 import {
   RecognizerClient,
   RecognizerError,
+  type RecognizerLogLine,
   type RecognizerPlace,
   type RecognizerResponse,
   recognizerPlaceFor,
@@ -11,14 +13,14 @@ import {
 import { utilityProcess } from "electron";
 import { hostEnv } from "../../core/hostEnv";
 import { stopsWithoutWaiting } from "../host/stopWithoutWaiting";
-import { hasGraphicsCard } from "./graphicsCard";
+import { graphicsCardReading } from "./graphicsCard";
 
 /** The slice of a forked utility process the voice helper uses. */
 export type VoiceHelperProcess = {
   postMessage: (message: unknown) => void;
   on: (
     event: "message",
-    listener: (message: RecognizerResponse | SpeechAbilityResponse) => void,
+    listener: (message: RecognizerResponse | SpeechAbilityResponse | RecognizerLogLine) => void,
   ) => void;
   once: (event: "exit", listener: (code: number) => void) => void;
   kill: () => boolean;
@@ -37,6 +39,8 @@ export type VoiceHelperOptions = {
    * ./graphicsCard.ts); asked once, when a card first cannot hold the model.
    */
   otherCard?: () => NodeJS.ProcessEnv | null;
+  /** Keeps a line in the app's voice log (`AppPaths.voiceLogPath`). */
+  log?: (line: string) => void;
 };
 
 const forkUtility = (
@@ -63,14 +67,19 @@ export function voiceHelperStarter(
   extraEnv: NodeJS.ProcessEnv = {},
 ): StartRecognizer {
   const fork = options.fork ?? forkUtility;
+  const log = options.log ?? (() => {});
   return (events) => {
     const child = fork(options.entryPath, [options.modelsDir], hostEnv(extraEnv));
     let exited = false;
+    let stopping = false;
     child.on("message", (message) => {
-      if (message.type !== "ability") events.message(message);
+      if (message.type === "log") log(message.line);
+      else if (message.type !== "ability") events.message(message);
     });
-    child.once("exit", () => {
+    child.once("exit", (code) => {
       exited = true;
+      // i18n-exempt: a voice log line, never shown to a person
+      if (!stopping) log(`The voice helper exited with code ${code}.`);
       events.failed(new Error("The voice helper stopped working."));
     });
     return {
@@ -79,6 +88,7 @@ export function voiceHelperStarter(
         child.postMessage(request);
       },
       stop: () => {
+        stopping = true;
         if (!exited) child.kill();
       },
     };
@@ -131,11 +141,50 @@ export class VoiceHelper {
       if (!env) throw error;
       // Moving once is the bound: the other card is the last there is.
       this.onOtherCard = true;
+      this.options.log?.(
+        // i18n-exempt: a voice log line, never shown to a person
+        `The graphics card could not hold the speech model, so the voice helper moves to another card: ${error instanceof Error ? error.message : String(error)}`,
+      );
       this.client = new RecognizerClient(voiceHelperStarter(this.options, env));
       client.release(new Error("The voice helper moved to another graphics card."));
       return this.run(call);
     }
   }
+}
+
+/**
+ * What the shell's broadcast of every dictation change does to the voice
+ * helper: Dictation off ends it, however it was turned off - this window,
+ * the first mate, a panel or another computer - so a pass still running
+ * stops using the graphics card or processor (#1686); the next press with
+ * Dictation on starts a fresh one.
+ */
+export function endsOnDictationOff(
+  helper: Pick<VoiceHelper, "release">,
+): (channel: string, payload: unknown) => void {
+  return (channel, payload) => {
+    if (channel === "inf:settings:dictation" && !(payload as DictationSettings).enabled)
+      helper.release();
+  };
+}
+
+/**
+ * The helper's requests with each failure kept in the voice log, where its
+ * error is still whole; the window only says it could not transcribe.
+ */
+export function withFailuresLogged(
+  helper: Pick<VoiceHelper, "warmUp" | "transcribe">,
+  log: (line: string) => void,
+): Pick<VoiceHelper, "warmUp" | "transcribe"> {
+  const logged = (request: string) => (error: unknown) => {
+    // i18n-exempt: a voice log line, never shown to a person
+    log(`The ${request} failed: ${error instanceof Error ? error.message : String(error)}`);
+    throw error;
+  };
+  return {
+    warmUp: () => helper.warmUp().catch(logged("warm-up")),
+    transcribe: (audio) => helper.transcribe(audio).catch(logged("transcription")),
+  };
 }
 
 export function createVoiceHelper(options: VoiceHelperOptions): VoiceHelper {
@@ -176,7 +225,8 @@ export function askSpeechAbility(
     }
     const question: SpeechAbilityRequest = { id: 0, type: "ability" };
     child.on("message", (message) => {
-      if (message.type === "ability" && message.id === question.id) settle(message.providers);
+      if (message.type === "log") options.log?.(message.line);
+      else if (message.type === "ability" && message.id === question.id) settle(message.providers);
     });
     child.once("exit", () => settle(null));
     child.postMessage(question);
@@ -188,15 +238,21 @@ export function askSpeechAbility(
  * speech runs"), from what it can do rather than which system it is
  * (`recognizerPlaceFor`): settled once per run, on the first ask. A computer
  * with no graphics card settles it without starting anything; otherwise the
- * voice helper says what its library lists.
+ * voice helper says what its library lists. The voice log keeps the answer
+ * and what it was read from.
  */
 export function speechPlace(options: VoiceHelperOptions): () => Promise<RecognizerPlace> {
   let place: Promise<RecognizerPlace> | null = null;
   return () => {
     place ??= (async () => {
-      const graphicsCard = hasGraphicsCard();
-      const providers = graphicsCard ? await askSpeechAbility(options) : null;
-      return recognizerPlaceFor({ providers, graphicsCard });
+      const graphicsCard = await graphicsCardReading();
+      const providers = graphicsCard.present ? await askSpeechAbility(options) : null;
+      const where = recognizerPlaceFor({ providers, graphicsCard: graphicsCard.present });
+      options.log?.(
+        // i18n-exempt: a voice log line, never shown to a person
+        `Speech runs in: ${where} (graphics card ${graphicsCard.present ? "present" : "absent"}: ${graphicsCard.seen}; speech library providers: ${graphicsCard.present ? (providers?.join(", ") ?? "none") : "not asked"}).`,
+      );
+      return where;
     })();
     return place;
   };

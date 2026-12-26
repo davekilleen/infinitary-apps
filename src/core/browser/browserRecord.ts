@@ -55,6 +55,14 @@ export type PageEntry = {
   /** The page's request for a file that its crewmate has not answered yet. */
   chooser?: HostFileChooser;
   captainChooser?: HostFileChooser;
+  /**
+   * The captain hid it from the crewmate at Return control
+   * (docs/task-browser.md, "Hiding the page"): nothing of it but its address
+   * is read out until the crewmate reloads it.
+   */
+  hidden?: true;
+  /** The crewmate's own reload is on its way. */
+  reloading?: true;
 };
 
 /**
@@ -108,6 +116,14 @@ export type Browser = {
   size: HostBrowserViewport;
   /** The page the crewmate's commands, the captain's input and the view go to. */
   current: PageEntry;
+  /**
+   * The addresses the captain hid at Return control, without their
+   * fragments. Coming back to one is still hidden: back can show the
+   * browser's saved copy, which the site is never asked for, so only the
+   * crewmate's own reload ends it. The browser's, not a page's: its pages
+   * are replaced when it moves to another profile.
+   */
+  hiddenAddresses: Set<string>;
   /** The one way its pages reach the internet; it closes with the browser. */
   guard: ConnectionGuardHandle;
   /** Origins on this Mac the crewmate opened: the local servers every page of it reaches. */
@@ -562,6 +578,11 @@ export function shown(browser: Browser, url: string, held = false): string {
   return held || signedIn(browser) ? hideKeys(bareAddress(url)) : url;
 }
 
+/** An address up to its fragment: a move that changes only the fragment stays on the page. */
+export function withoutFragment(url: string): string {
+  return url.split("#", 1)[0] ?? "";
+}
+
 /** Words the page shows, as the crewmate reads them: with a key, in a known format or shaped like one, hidden once signed in (`held`: see `shown`). */
 export function pageWords(browser: Browser, text: string, held = false): string {
   return held || signedIn(browser) ? hidePageKeys(text) : text;
@@ -571,9 +592,11 @@ export function pageWords(browser: Browser, text: string, held = false): string 
  * A page's title as the crewmate reads it (`pageWords`). A page with no
  * title of its own, such as the browser's refusal of an address, takes its
  * address as its title, so that title reads as the address does (`shown`):
- * once signed in, without the query that may carry a sign-in's code.
+ * once signed in, without the query that may carry a sign-in's code. A page
+ * the captain hid has none.
  */
 export function titleOf(browser: Browser, entry: PageEntry, held = false): string {
+  if (entry.hidden) return "";
   const title = entry.page.title().trim();
   const address = entry.page.url();
   const bare = address.replace(/^https?:\/\//i, "");
@@ -623,6 +646,32 @@ export async function loadOwn(
     return await load;
   } finally {
     entry.loading = false;
+  }
+}
+
+/** How long one step on a task's browser queue may take: a crewmate's command, or a host step's page load. */
+export const TASK_BROWSER_COMMAND_MS = 30_000;
+
+/**
+ * A page load a host step waits for while it holds the task's queue, such as
+ * the captain's Take control opening the kept profile. Neither engine bounds
+ * a load, and a crewmate's command has its own bound around it, so a page
+ * that never finishes would keep every later step waiting. Past the bound
+ * the page stays open and goes on loading, which reads as opened.
+ */
+export async function loadWithinBound(
+  timer: BrowsersCore["timer"],
+  entry: PageEntry,
+  load: Promise<HostLoadOutcome>,
+): Promise<HostLoadOutcome> {
+  let cancel: (() => void) | undefined;
+  const bound = new Promise<HostLoadOutcome>((resolve) => {
+    cancel = timer(TASK_BROWSER_COMMAND_MS, () => resolve({ ok: true }));
+  });
+  try {
+    return await Promise.race([loadOwn(entry, load), bound]);
+  } finally {
+    cancel?.();
   }
 }
 

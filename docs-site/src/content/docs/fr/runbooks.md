@@ -142,6 +142,9 @@ Pour revenir en arrière, désactivez votre copie et activez la procédure inté
 
 Demandez à votre second d’ajouter une procédure depuis une adresse web ou un dossier, par exemple « Ajoute la procédure à l’adresse web ou dans le dossier que quelqu’un a partagé. »
 
+Vous pouvez aussi en demander une de la liste publique des procédures que les gens partagent, par exemple « Trouve une procédure pour les notes de standup. »
+Votre second propose ce qu’il trouve, et la carte indique alors le compte GitHub de l’auteur et la version répertoriée.
+
 Rien n’est ajouté tant que vous n’avez pas répondu à sa carte, intitulée du nom de la procédure, comme « Ajouter Notes de version ? ».
 La carte indique d’où vient la procédure, qui l’a créée, ce à quoi elle accède et toute procédure intégrée qu’elle désactive.
 

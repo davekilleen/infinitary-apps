@@ -700,9 +700,10 @@ const SCENARIOS: { file: string; trigger: string; scenario: Scenario }[] = [
       github: { event_name: "issue_comment", event: { comment: { user: { login: "someone" } } } },
     },
   },
-  // The intake shadow (intake-shadow.yml, docs/public-ci.md "Intake"): a new
-  // issue, a new comment, its 30-minute timer and a run started by hand, each
-  // with one listed batch so the batch jobs are named too.
+  // GitHub's side of intake (intake-shadow.yml, docs/public-ci.md "Intake"): a
+  // new issue, a new comment, its 30-minute timer and a run started by hand,
+  // each with one listed batch, sending on and an issue handed over, so the
+  // batch, posting and hand-off jobs are named too.
   ...(
     [
       ["New issue", "issues"],
@@ -714,8 +715,11 @@ const SCENARIOS: { file: string; trigger: string; scenario: Scenario }[] = [
     file: "intake-shadow.yml",
     trigger,
     scenario: {
-      github: { event_name },
-      needs: { list: { ...pass, outputs: { batches: '[{"index":1,"items":"330,350"}]' } } },
+      github: { event_name, ref: "refs/heads/main" },
+      needs: {
+        list: { ...pass, outputs: { batches: '[{"index":1,"items":"330,350"}]', posts: "true" } },
+        post: { ...pass, outputs: { owed: "true" } },
+      },
     },
   })),
   // The registry (registry.yml and registry-upkeep.yml, docs/public-ci.md "The
@@ -760,6 +764,13 @@ const SCENARIOS: { file: string; trigger: string; scenario: Scenario }[] = [
       ["Manual request", { event_name: "workflow_dispatch" }],
     ] as const
   ).map(([trigger, github]) => ({ file: "registry-upkeep.yml", trigger, scenario: { github } })),
+  // The list of handed-over issues (intake-handoff.yml, docs/public-ci.md
+  // "Intake"): intake-shadow.yml starts it on main.
+  {
+    file: "intake-handoff.yml",
+    trigger: "Handed over",
+    scenario: { github: { event_name: "workflow_dispatch", ref: "refs/heads/main" } },
+  },
   // The waiting-on-author timer (waiting-on-author.yml, docs/public-ci.md
   // "Intake"): its daily run, and a run started by hand.
   {

@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { basename, isAbsolute, join } from "node:path";
+import { join } from "node:path";
 import { isCustomApiProvider } from "@shared/customApi";
 import { COMPUTER, HOME } from "@shared/deviceNames";
 import { isProgressTool } from "@shared/events";
@@ -43,8 +43,10 @@ import {
   type SessionFactory,
   type SessionSpec,
 } from "../session/session";
+import { isFileToken, tokenFileName } from "../session/tokenFile";
 import { INBOX_ATTEMPT_MAX, type InboxRow } from "../storage/inboxStore";
 import type { TaskRecord } from "../storage/taskRecords";
+import { TaskService } from "../tasks/taskService";
 import { provisionTaskTemp } from "../tasks/taskTemp";
 import { openInWords } from "./crewAppCommands";
 import type { CrewCore } from "./crewCore";
@@ -60,6 +62,8 @@ import {
   crewmateRenewedNote,
   crewmateResumeToken,
   crewmateSessionSpec,
+  isUnsavedConversation,
+  unsavedConversation,
 } from "./crewSession";
 import { CrewStops } from "./crewStops";
 import type { ResumeAccount } from "./crewSupervisorOptions";
@@ -94,7 +98,7 @@ const CODEX_WEB_SEARCH = contractChange("codex-web-search");
  * that names none is not shown to be another.
  */
 function distinctFrom(token: string | undefined, from: string): boolean {
-  return token !== undefined && token !== from && basename(token) !== basename(from);
+  return token !== undefined && token !== from && tokenFileName(token) !== tokenFileName(from);
 }
 
 /**
@@ -364,7 +368,7 @@ export class CrewSessions {
         : this.core.options.machines?.folders(machine, task.id);
     // A Claude or Antigravity token is not a path. Its durable copy belongs to the computer
     // running the session, not to this computer's copy of the transcript.
-    const file = isAbsolute(token)
+    const file = isFileToken(token)
       ? token
       : folders
         ? join(folders.sessions, `${recordNameOf(token)}.jsonl`)
@@ -647,10 +651,11 @@ export class CrewSessions {
    * on, when that is known: on this Mac only once the file is there.
    */
   savedConversation(taskId: string, machine: string, token: string): string | undefined {
+    if (isUnsavedConversation(token)) return undefined;
     // A Pi conversation's token is its file; a Claude or Antigravity one's
     // names the app's record in the task's sessions folder.
     const named = (dir: string) =>
-      isAbsolute(token) ? token : join(dir, `${recordNameOf(token)}.jsonl`);
+      isFileToken(token) ? token : join(dir, `${recordNameOf(token)}.jsonl`);
     if (machine === LOCAL_MACHINE_ID) {
       const path = named(crewmateSessionsDir(this.core.options.paths, taskId));
       return existsSync(path) ? path : undefined;
@@ -882,7 +887,7 @@ export class CrewSessions {
               : {}),
           }
         : undefined);
-    if (!record.sessionFile) {
+    if (!TaskService.canOpen(record) && !record.sessionFile) {
       throw new Error(`Task ${taskId} has no session to resume. Spawn a follow-up instead.`);
     }
     // A context or refusal restart is kept on its lane before anything can
@@ -925,11 +930,15 @@ export class CrewSessions {
       machine !== LOCAL_MACHINE_ID &&
       !refusedThere &&
       this.core.options.machines?.reattachOnly?.(machine) === true;
+    // The record names no conversation and none is asked for there, so this opens the task's own
+    // new one, never one a computer that runs work still holds.
+    const unsaved = !record.sessionFile && !fresh && !reattaching;
     // An older computer's open may reattach to a conversation open there,
     // or open it again on the model it had: a removed model waits instead.
     const attach =
       !known &&
       !reattaching &&
+      !unsaved &&
       !refusedThere &&
       machine !== LOCAL_MACHINE_ID &&
       !fresh &&
@@ -1088,8 +1097,10 @@ export class CrewSessions {
           taskId: record.id,
           machineId: machine,
           cwd,
-          ...(fresh || move?.fresh ? {} : { resumeToken: record.sessionFile }),
-          ...(restarting || move?.fresh ? { fresh: true } : {}),
+          ...(fresh || move?.fresh || !record.sessionFile
+            ? {}
+            : { resumeToken: record.sessionFile }),
+          ...(restarting || move?.fresh || unsaved ? { fresh: true } : {}),
           ...(reattaching ? { reattach: true } : {}),
           ...asked,
           ...this.core.toolHooks.crewmateHooks(task, livePersonal),
@@ -1218,6 +1229,18 @@ export class CrewSessions {
     }
     this.endIfLetGo(task);
     this.acceptOpened(session);
+    // One restart still waiting on the lane already says it.
+    const told = this.core.options.inbox
+      .allFor(record.id)
+      .some((row) => row.facts?.kind === "conversation-restart");
+    if (unsaved && !told)
+      this.carryRestart(
+        task,
+        machine,
+        session,
+        unsavedConversation(this.core.now()),
+        target?.providerName,
+      );
     this.core.moves.openedThere(record.id);
     // Every open reads the task's own effort: one that opened at an effort
     // change still waiting spends it, so the turn's end reopens nothing more.

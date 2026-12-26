@@ -136,6 +136,7 @@
   "panelRailFolded": "Panele zwinięte, żeby zrobić miejsce",
   "panelRailMore": "Jeszcze {count}",
   "panelReadsSettings": "twój wygląd, muzykę i kilka innych ustawień",
+  "panelReadsTaskAsks": "twoje wiadomości, które rozpoczęły pracę, i na jakim etapie jest ta praca",
   "panelRemoveBuilding": "Panel {title} jest właśnie budowany przez zadanie {task}. Usuń go, gdy tura tego zadania się skończy.",
   "panelRemoveBuildingCrew": "Panel {title} jest właśnie budowany przez członka załogi. Usuń go, gdy ta tura się skończy.",
   "panelRemoveCancel": "Anuluj",

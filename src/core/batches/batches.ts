@@ -102,6 +102,7 @@ import {
   placeOf,
   pruned,
   release,
+  remarked,
   reopened,
   reworded,
   type Standing,
@@ -1019,8 +1020,7 @@ export class Batches {
     record = pruned(record, this.options.live);
     if (record.open?.hold && record.repairSet?.awaits === "" && before.repairSet?.awaits)
       this.options.note(BATCH_WORDS.fixClosed(repo.name, this.label(repo, record.open)));
-    record = this.withCurrentApprovals(repo, record);
-    this.save(repoId, record);
+    record = this.save(repoId, remarked(this.withCurrentApprovals(repo, record)));
     lap("read");
     if (this.asked(repoId)) {
       await this.controls.carry(repoId);

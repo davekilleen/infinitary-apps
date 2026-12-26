@@ -103,6 +103,15 @@ enum PhonePagesRole: LayoutValueKey {
     enum Part { case panel, divider, stage, composer, pager }
 }
 
+extension VerticalAlignment {
+    private enum CapsuleFoot: AlignmentID {
+        /// A message box with no line under its capsule ends 8 points below it.
+        static func defaultValue(in context: ViewDimensions) -> CGFloat { context[.bottom] - PhoneTheme.space2 }
+    }
+    /// The foot of the message box's capsule, which the pager's pill stands level with when a line shows under it.
+    static let capsuleFoot = VerticalAlignment(CapsuleFoot.self)
+}
+
 /// INF-1208's direction C: places the panel, the stage and the message box for `PhoneLayout.Pages`. One layout for every
 /// pose keeps each part where it is in the view tree, so a turn or a fold moves the card, the draft and the panel without
 /// drawing them afresh.
@@ -123,6 +132,19 @@ struct PhonePagesLayout: Layout {
     var panelsFolded = false
     var openDuo = false
     var cardWidth: CGFloat?
+    /// The captain's full-screen cards: the pager's pill at the left of one bottom row and the message box, whose capsule
+    /// leaves the pill its room (`PhoneMessageContext.pillInset`), across it,
+    /// the card from under the top bar to the box's own 8-point gap above the row.
+    var besideRow = false
+    /// A call is on, so the box beside the pill keeps the wider least width its call row needs.
+    var call = false
+    /// Reading stepped the row aside: the stage runs `chromeSpan` further down, to 8 points above the screen's edge,
+    /// and the row stands that far down, less what it has ridden back in at the end of the words (`chromeRide`).
+    var chromeHidden = false
+    var chromeRide: CGFloat = 0
+    var chromeSpan: CGFloat = 0
+    /// Reduce Motion is off, so the row slides; with it on the row stays and fades.
+    var slides = true
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         proposal.replacingUnspecifiedDimensions()
@@ -173,6 +195,25 @@ struct PhonePagesLayout: Layout {
                 place(.stage, CGRect(x: stageX, y: top, width: stageWidth, height: height))
                 if pagerSize.height > 0 {
                     place(.pager, CGRect(x: frame.midX - pagerSize.width / 2, y: frame.maxY - pagerSize.height,
+                                         width: pagerSize.width, height: pagerSize.height))
+                }
+                return
+            }
+            // A pill that leaves the box less than its least width keeps the column's pager above a whole-width box.
+            if besideRow, PhoneLayout.besideRowFits(width: frame.width, pill: pagerSize.width, call: call) {
+                let pagerX = frame.minX + PhoneTheme.space4
+                let boxHeight = composerHeight(frame.minX, frame.width)
+                let capsuleFoot = composer?.dimensions(in: .init(width: offFold(frame.minX, frame.width).width,
+                                                                 height: boxHeight))[.capsuleFoot] ?? boxHeight - PhoneTheme.space2
+                let rowTop = frame.maxY - boxHeight
+                // Aside, the row stands past the screen's edge: the card's span and the 8 points it keeps there.
+                let drop = chromeHidden && slides ? (1 - chromeRide) * (chromeSpan + PhoneTheme.space2) : 0
+                // The box's own 8-point top gap keeps the card off the row.
+                let bottom = rowTop + (chromeHidden ? chromeSpan : 0)
+                place(.stage, CGRect(x: frame.minX, y: frame.minY, width: frame.width, height: max(0, bottom - frame.minY)))
+                place(.composer, CGRect(x: frame.minX, y: rowTop + drop, width: frame.width, height: boxHeight))
+                if pagerSize.height > 0 {
+                    place(.pager, CGRect(x: pagerX, y: rowTop + capsuleFoot - pagerSize.height + drop,
                                          width: pagerSize.width, height: pagerSize.height))
                 }
                 return

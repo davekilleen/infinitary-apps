@@ -6,13 +6,44 @@ const PATTERNS = JSON.stringify(
 );
 
 /**
+ * `onScreenDetails` as a page's own script, which cannot import it: the same details for every text, held to it by
+ * `privateDetails.test.ts`.
+ */
+export const FRAME_PRIVATE_FINDER = `
+  var PRIVATE_PATTERNS = ${PATTERNS}.map(function (each) { return { kind: each[0], pattern: new RegExp(each[1], each[2]) }; });
+  var PRIVATE_HINT = new RegExp(${JSON.stringify(ON_SCREEN_HINT.source)});
+  function privateDetails(text) {
+    if (!PRIVATE_HINT.test(text)) return [];
+    var all = [];
+    PRIVATE_PATTERNS.forEach(function (each) {
+      each.pattern.lastIndex = 0;
+      var match;
+      while ((match = each.pattern.exec(text))) {
+        if (!match[0]) { each.pattern.lastIndex++; continue; }
+        all.push({ kind: each.kind, start: match.index, end: match.index + match[0].length });
+      }
+    });
+    all.sort(function (a, b) { return a.start - b.start; });
+    var joined = [];
+    all.forEach(function (found) {
+      var last = joined[joined.length - 1];
+      var length = found.end - found.start;
+      if (!last || found.start >= last.end) { found.longest = length; joined.push(found); return; }
+      last.end = Math.max(last.end, found.end);
+      if (length > last.longest) { last.kind = found.kind; last.longest = length; }
+    });
+    return joined.map(function (found) { return { kind: found.kind, start: found.start, end: found.end, text: text.slice(found.start, found.end) }; });
+  }
+`;
+
+/**
  * Trusted bridge code that hides personal details in a card's page or a
  * panel (docs/private-details.md), as the window hides its own
  * (`privateOnScreen.ts`): every email, network address and key the page
  * draws sits under a bar, a CSS Custom Highlight over the words, so copying,
  * selecting and assistive technology keep them. It reads the same patterns
- * as the window (`ON_SCREEN_PATTERNS`), earlier ones winning where two
- * overlap, then the longer find.
+ * as the window (`ON_SCREEN_PATTERNS`) and finds the same details in them
+ * (`FRAME_PRIVATE_FINDER`).
  *
  * A desktop window's page is born hiding (`FRAME_PRIVATE_ATTRIBUTE`), from
  * its first words, before the host has said anything, and the host's `theme`
@@ -31,29 +62,10 @@ const PATTERNS = JSON.stringify(
  */
 export const FRAME_PRIVATE_SCRIPT = `
   var privacy = { on: document.documentElement.hasAttribute("${FRAME_PRIVATE_ATTRIBUTE}"), words: null, found: new Map(), revealed: new Set(), showing: false, elsewhere: false, hidden: null, figures: new Set(), label: null, pointing: null, queued: false, x: 0, y: 0 };
-  var PRIVATE_PATTERNS = ${PATTERNS}.map(function (each) { return { kind: each[0], pattern: new RegExp(each[1], each[2]) }; });
-  var PRIVATE_HINT = new RegExp(${JSON.stringify(ON_SCREEN_HINT.source)});
+${FRAME_PRIVATE_FINDER}
   // Never read: code, and parts a person types in; text fields draw dots (PRIVATE_FIELDS), a list box and an editable region draw neither (docs/private-details.md).
   var PRIVATE_SKIP = "script,style,noscript,template,textarea,input,select,[contenteditable]";
   var PRIVATE_FIELDS = "textarea,input:not([type]),input[type=text],input[type=email],input[type=search],input[type=url]";
-  function privateDetails(text) {
-    if (!PRIVATE_HINT.test(text)) return [];
-    var all = [];
-    PRIVATE_PATTERNS.forEach(function (each, rank) {
-      each.pattern.lastIndex = 0;
-      var match;
-      while ((match = each.pattern.exec(text))) {
-        if (!match[0]) { each.pattern.lastIndex++; continue; }
-        all.push({ kind: each.kind, start: match.index, end: match.index + match[0].length, text: match[0], rank: rank });
-      }
-    });
-    all.sort(function (a, b) { return a.rank - b.rank || (b.end - b.start) - (a.end - a.start); });
-    var kept = [];
-    all.forEach(function (found) {
-      if (!kept.some(function (other) { return found.start < other.end && other.start < found.end; })) kept.push(found);
-    });
-    return kept.sort(function (a, b) { return a.start - b.start; });
-  }
   function privateReadNode(node, checked) {
     var parent = node.parentElement;
     if (!parent || (!checked && parent.closest(PRIVATE_SKIP))) { privacy.found.delete(node); return; }

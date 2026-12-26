@@ -12,6 +12,7 @@ import type { ServedPool } from "../routing/computerPool";
 import type { PersonalVersion } from "../session/personalSet";
 import type { ModelSession, SessionFactories } from "../session/session";
 import type { LandingCheck } from "../workspace/landingRehearsal";
+import type { ApprovedVersion } from "../workspace/stackedBase";
 import type { DependencyInstall } from "../workspace/workspaceService";
 import type { PlacedCopy } from "./placedCopies";
 import type { MoveCheckInput } from "./placedRehearsal";
@@ -393,9 +394,16 @@ export type CrewMachines = {
     freshReading?: boolean,
     /** The version a reviewer conversation last read: the answer names the commits and paths since. */
     since?: string,
-    /** Approved versions among a last answer's `commitsUnder`, for the line count alone. */
-    countFrom?: readonly string[],
+    /** Approved versions the change may be built on, for the line count alone (`findsReplays`). */
+    countFrom?: readonly ApprovedVersion[],
   ): Promise<WorkOrderResponse<"inf:working-copy:revision">>;
+  /**
+   * Whether the computer finds approved versions a rebase replayed under a
+   * change (`replayed-line-count.md`), so `revision`'s `countFrom` may name
+   * versions beyond a last answer's `commitsUnder`; false while the home
+   * cannot tell.
+   */
+  findsReplays?(machine: string): boolean;
   /**
    * Whether the computer takes a task with no project (`speaksSeed`); absent
    * where the home cannot tell.

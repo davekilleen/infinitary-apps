@@ -51,14 +51,25 @@ export function phoneReads(ask: PhoneAsk): PhoneReads {
   /** The cards a board or a task is presented against, as the desktop's window presents them. */
   let cards: readonly Card[] = [];
   let cardsAsked = false;
+  /** Counts the stacks held, so an answer that left before a newer push landed is dropped. */
+  let stacks = 0;
   const presentations = new Set<() => void>();
+  function holdCards(value: unknown): void {
+    if (!Array.isArray(value)) return;
+    stacks += 1;
+    cards = value as Card[];
+    for (const tell of presentations) tell();
+  }
+  async function askCards(): Promise<void> {
+    const before = stacks;
+    const value = await ask("inf:cards:list", []).catch(() => undefined);
+    if (stacks === before) holdCards(value);
+  }
   function needCards(): void {
     if (cardsAsked) return;
     cardsAsked = true;
-    listen("inf:cards", (payload) => { cards = Array.isArray(payload) ? (payload as Card[]) : cards; for (const tell of presentations) tell(); });
-    void ask("inf:cards:list", []).then((value: unknown) => {
-      if (Array.isArray(value)) { cards = value as Card[]; for (const tell of presentations) tell(); }
-    }).catch(() => {});
+    listen("inf:cards", holdCards);
+    void askCards();
   }
 
   /** The board a project list's waiting counts are read against, kept as the desktop window keeps it (`firstmateReadApi`). */
@@ -120,7 +131,10 @@ export function phoneReads(ask: PhoneAsk): PhoneReads {
       for (const listener of [...(listeners.get(channel) ?? [])]) listener(payload);
     },
     resync() {
-      for (const listener of [...resyncs]) listener();
+      const rerun = () => { for (const listener of [...resyncs]) listener(); };
+      // The cards first: a repaint while a board is being read drops that answer (`ReadExecutor`), so it would be read twice.
+      if (cardsAsked) void askCards().then(rerun);
+      else rerun();
     },
     onResync,
   };

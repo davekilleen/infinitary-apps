@@ -2,7 +2,7 @@
 // "Folded under the goal, closed, with their count in the fold's name").
 // The filing, plan-skip and words cases moved here from the record's frame
 // tests with the parts they read.
-import { taskCostWords } from "@shared/costLimit";
+import type { TaskCostView } from "@shared/costLimit";
 import { DELIVERY_BASIS_WORDS, deliveryFactsLabel } from "@shared/deliveryFacts";
 import { inLanguage } from "@shared/i18n/current";
 import { said, saidLine } from "@shared/i18n/said";
@@ -316,11 +316,31 @@ describe("the head above the goal", () => {
     const cost = { usd: 12, unpriced: 1, limit: { usd: 50 }, source: "project" as const };
     const html = renderToStaticMarkup(<RecordCost cost={cost} />);
     const amount = find(html, "data-record-cost");
-    const words = taskCostWords(cost);
-    expect(textOf(amount)).toBe(words.amount);
-    expect(amount?.attribs?.["aria-label"]).toBe(`${words.amount} · ${words.detail}`);
+    expect(textOf(amount)).toBe("$12 of $50");
+    expect(amount?.attribs?.["aria-label"]).toBe(
+      "$12 of $50 · Estimated · Includes all parts · Project limit · 1 unpriced response",
+    );
     expect(amount?.attribs?.tabindex).toBe("0");
     expect(amount?.attribs?.role).toBe("img");
+  });
+
+  // Intent (INF-17525): "the values under a task record's Load and Cost labels
+  // read in the window's language from the catalog".
+  it("words the spend and its explanation in the window's language", () => {
+    const spoken = (cost: TaskCostView) =>
+      inLanguage(
+        "de",
+        () =>
+          find(renderToStaticMarkup(<RecordCost cost={cost} />), "data-record-cost")?.attribs?.[
+            "aria-label"
+          ],
+      );
+    expect(spoken({ usd: 12.5, unpriced: 3, limit: { usd: 50 }, source: "app" })).toBe(
+      "12,50\u00a0$ von 50\u00a0$ · Geschätzt · Alle Teile eingerechnet · Grenze der App · 3 Antworten ohne Preis",
+    );
+    expect(spoken({ usd: 0, unpriced: 0, limit: { none: true }, source: "task" })).toBe(
+      "0\u00a0$ · Keine Grenze · Geschätzt · Alle Teile eingerechnet · Grenze der Aufgabe",
+    );
   });
 
   it("names a parent, what it waits on and holds up, and its parts as rows", () => {

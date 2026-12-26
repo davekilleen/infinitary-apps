@@ -18,6 +18,7 @@ import com.getinfinitary.kit.PhonePanelCards
 import com.getinfinitary.kit.PhonePanelFailure
 import com.getinfinitary.kit.PhonePanelFiles
 import com.getinfinitary.kit.PhonePanelHeaderButton
+import com.getinfinitary.kit.PhonePanelHold
 import com.getinfinitary.kit.PhonePanelLayout
 import com.getinfinitary.kit.PhonePanelLibrary
 import com.getinfinitary.kit.PhonePanelList
@@ -84,6 +85,14 @@ class PanelsModel(private val session: PhoneSession, context: Context) {
         private set
     /** Whether the column is on the screen: a panel that is not runs on, out of sight, and is never stopped for it. */
     var visible = false
+        set(value) { if (value != field) { field = value; tellStates() } }
+    /**
+     * Whether the app is resumed, and whether Home shows its card: a page that ends while its panel or card is out of
+     * sight is drawn afresh once it shows (`PhonePanelStops`).
+     */
+    var active = false
+        set(value) { if (value != field) { field = value; tellStates() } }
+    var homeVisible = false
         set(value) { if (value != field) { field = value; tellStates() } }
     /** The phone's project focus, which every page hears in its view as a computer window's panels do. */
     var focus: String? = null
@@ -154,6 +163,12 @@ class PanelsModel(private val session: PhoneSession, context: Context) {
         session.onPanelGrant = { for (page in all()) page.regrant() }
         scope.launch { delay(SETTLE_MS); patient = false }
         read()
+        var turn = 0
+        while (true) {
+            delay(PhonePanelHold.TURN_MS)
+            turn += 1
+            for (page in all()) page.take(turn)
+        }
     }
 
     /** The model's pages go: the workspace left. */
@@ -254,8 +269,7 @@ class PanelsModel(private val session: PhoneSession, context: Context) {
         val entry = cards.entry(entryId) ?: return null
         val panel = everyPanel.firstOrNull { it.id == entry.panel && it.frameVersion != null } ?: return null
         val page = makePage(panel, entry)
-        // A card's page runs while it shows on Home; it never folds.
-        page.setState(collapsed = false, shown = true)
+        tellCard(page)
         cardPages[entryId] = page
         return page
     }
@@ -389,8 +403,12 @@ class PanelsModel(private val session: PhoneSession, context: Context) {
     }
 
     private fun tellStates() {
-        for ((id, page) in pages) page.setState(collapsed = id in folded, shown = visible)
+        for ((id, page) in pages) page.setState(collapsed = id in folded, shown = visible, active = active)
+        for (page in cardPages.values) tellCard(page)
     }
+
+    /** A card's page runs while it shows on Home; it never folds. */
+    private fun tellCard(page: PanelPage) = page.setState(collapsed = false, shown = homeVisible, active = active)
 
     /** A button in a panel's status mark, sent once as the desktop's details send it. */
     fun statusPress(press: PanelStatusPress, panel: PhonePanel) {

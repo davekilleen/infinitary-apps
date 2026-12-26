@@ -858,6 +858,27 @@ export class HostOps {
     };
   }
 
+  /** A started task with no crewmate and no saved conversation, which a Start opens a new one for. */
+  startsUnsaved(record: TaskRecord): boolean {
+    return TaskService.opensUnsaved(record) && !this.core.tasks.has(record.id);
+  }
+
+  /** Start on such a task (#1083): it opens a new conversation and reads what waits on its lane. */
+  async startUnsaved(record: TaskRecord, handle: string): Promise<string> {
+    // i18n-exempt: served to the first mate's start tools; the captain's Start reads nothing back
+    if (this.core.facts.laneHeld(record.id))
+      return `${handle} opens a new conversation once what holds its messages ends.`;
+    try {
+      const opened = await this.core.sessions.resumeTask(record.id, "lane-resume");
+      this.core.turns.carryOn(opened);
+    } catch (caught) {
+      // i18n-exempt: served to the first mate's start tools; the captain's Start reads nothing back
+      return `Could not start ${handle}: ${caught instanceof Error ? caught.message : String(caught)}`;
+    }
+    // i18n-exempt: served to the first mate's start tools; the captain's Start reads nothing back
+    return `Started ${handle}. Its crewmate carries on in a new conversation.`;
+  }
+
   /**
    * Start on a started task in the backlog (INF-2062): it leaves the
    * backlog, and its crewmate hears everything that waited on its lane,
@@ -893,12 +914,7 @@ export class HostOps {
       this.core.turns.deliverPendingToTask(task);
     } else {
       const now = this.core.options.tasks.get(record.id);
-      if (
-        now &&
-        TaskService.isResumable(now) &&
-        now.sessionFile &&
-        !this.core.facts.laneHeld(record.id)
-      )
+      if (now && TaskService.canOpen(now) && !this.core.facts.laneHeld(record.id))
         void this.core.sessions
           .resumeTask(record.id, "lane-resume")
           .then((resumed) => this.core.turns.deliverPendingToTask(resumed))
@@ -943,6 +959,7 @@ export class HostOps {
         ? m.taskStartWithFirstmate({ task: handle })
         : // i18n-exempt: served to the first mate's start tools, never shown to a person
           `${handle} is assigned to you and was handed to you already; no crewmate starts on it. ${seatWords(FIRSTMATE_TASK_CLOSE_WORDS)}`;
+    if (this.startsUnsaved(record)) return undefined;
     if (record.status !== "open" || record.kind !== "work") {
       return `Cannot start ${handle} now: it is ${describeStatus(record)}, not queued work.${record.status === "dropped" ? (audience === "tool" ? ` On the captain’s request, use ${seatTool("update_task")} start_again to create a replacement.` : " Use Start again on its record to create a replacement.") : ""}`;
     }

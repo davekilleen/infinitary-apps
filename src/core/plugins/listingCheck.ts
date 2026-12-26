@@ -82,6 +82,7 @@ function fetchOf(source: ListingSource) {
   return {
     source: "git" as const,
     spec: `${repository}#${commit}`,
+    asCommitted: true,
     ...(folder === undefined ? {} : { folder }),
   };
 }

@@ -73,9 +73,6 @@
     ],
     "panels/now/cards": [
       "src/panels/now/cards/board.tsx: nowPanelBoardPartsFinished closed: String(task.children.closed)",
-      "src/panels/now/cards/board.tsx: nowPanelBoardRange first: String(at.first)",
-      "src/panels/now/cards/board.tsx: nowPanelBoardRange last: String(at.last)",
-      "src/panels/now/cards/board.tsx: nowPanelBoardRange total: String(at.total)",
       "src/panels/now/cards/board.tsx: nowPanelBoardPartsFinished closed: String(task.children.closed)"
     ],
     "app": [
@@ -154,8 +151,7 @@
       "src/shared/appFollow.ts: devicesAppGetting percent: String(report.percent ?? 0)",
       "src/shared/composer.ts: pastedFileMeta kilobytes: String(Math.ceil(bytes / 1024))",
       "src/shared/handoverActions.ts: settingsSecretsRowOfferSays seconds: String(SECRET_COPY_SECONDS)",
-      "src/shared/homeAt.ts: devicesHomeUnreachable port: String(CONNECTION_PORT)",
-      "src/shared/remoteLogin.ts: devicesReachSignInPort port: String(reach.port)"
+      "src/shared/homeAt.ts: devicesHomeUnreachable port: String(CONNECTION_PORT)"
     ]
   },
   "screens": {
@@ -205,6 +201,7 @@
           "ar-XB home/card-find-answer-stays",
           "ar-XB home/card-head-narrow",
           "ar-XB home/card-key-late-scroll",
+          "ar-XB home/card-maximize-lone-switch",
           "ar-XB home/card-maximize-panel-slot",
           "ar-XB home/card-maximize-pointed",
           "ar-XB home/card-menu",
@@ -276,6 +273,7 @@
           "pl home/card-files-fold",
           "pl home/card-find-answer-stays",
           "pl home/card-key-late-scroll",
+          "pl home/card-maximize-lone-switch",
           "pl home/card-maximize-panel-slot",
           "pl home/card-maximize-pointed",
           "pl home/card-menu",
@@ -319,7 +317,9 @@
           "pl home/view-card-no-healthcheck",
           "pl home/waiting-pastes",
           "pl home/waiting-pictures",
-          "pl home/work-notice-folds"
+          "pl home/work-notice-folds",
+          "ar-XB home/call-turns-beside-cards",
+          "pl home/call-turns-beside-cards"
         ],
         "issues": [
           "data-card-envelope horizontal overflow",
@@ -344,6 +344,7 @@
           "ar-XB home/card-overlay-call-moves",
           "ar-XB home/card-overlay-call-refusals",
           "ar-XB home/card-overlay-call-shared",
+          "ar-XB home/card-overlay-call-turn-kept",
           "ar-XB home/card-overlay-message",
           "ar-XB home/card-overlay-message-hint",
           "ar-XB home/card-overlay-no-view-switch",
@@ -373,6 +374,7 @@
           "pl home/card-overlay-call-moves",
           "pl home/card-overlay-call-refusals",
           "pl home/card-overlay-call-shared",
+          "pl home/card-overlay-call-turn-kept",
           "pl home/card-overlay-message",
           "pl home/card-overlay-message-hint",
           "pl home/card-overlay-no-view-switch",
@@ -518,11 +520,13 @@
           "ar-XB home/card-changes-chrome",
           "ar-XB home/card-changes-legacy",
           "ar-XB home/card-changes-missing",
+          "ar-XB home/card-link-middle-click",
           "ar-XB home/card-thread-fold",
           "ar-XB home/thread-copy",
           "pl home/card-changes-chrome",
           "pl home/card-changes-legacy",
           "pl home/card-changes-missing",
+          "pl home/card-link-middle-click",
           "pl home/card-thread-fold",
           "pl home/thread-copy"
         ],
@@ -650,6 +654,7 @@
           "ar-XB home/crewmate-tab-pending-send",
           "ar-XB home/crewmate-tab-scroll-up",
           "ar-XB home/crewmate-tab-streaming",
+          "ar-XB home/task-browser-hide-page",
           "pl home/character-supernova",
           "pl home/character-warp",
           "pl home/conversation-long",
@@ -660,7 +665,8 @@
           "pl home/crewmate-tab-long",
           "pl home/crewmate-tab-pending-send",
           "pl home/crewmate-tab-scroll-up",
-          "pl home/crewmate-tab-streaming"
+          "pl home/crewmate-tab-streaming",
+          "pl home/task-browser-hide-page"
         ],
         "issues": [
           "data-character-frame horizontal overflow",
@@ -964,6 +970,7 @@
       },
       {
         "on": [
+          "en-XA home/call-turns-beside-cards",
           "en-XA home/card-action-feedback-pending",
           "en-XA home/card-action-refusal-in-view",
           "en-XA home/card-annotation-inline",
@@ -983,6 +990,7 @@
           "en-XA home/card-drafts-preview",
           "en-XA home/card-drafts-recommended",
           "en-XA home/card-find-answer-stays",
+          "en-XA home/card-maximize-lone-switch",
           "en-XA home/card-maximize-panel-slot",
           "en-XA home/card-menu",
           "en-XA home/card-overlay-call-presses",
@@ -1174,6 +1182,7 @@
           "en-XA home/card-overlay-call-moves",
           "en-XA home/card-overlay-call-refusals",
           "en-XA home/card-overlay-call-shared",
+          "en-XA home/card-overlay-call-turn-kept",
           "en-XA home/card-overlay-message",
           "en-XA home/card-overlay-message-hint",
           "en-XA home/card-overlay-no-view-switch",
@@ -1346,6 +1355,7 @@
       },
       {
         "on": [
+          "en-XA home/card-link-middle-click",
           "en-XA home/card-thread-fold",
           "en-XA home/thread-copy"
         ],
@@ -1396,7 +1406,8 @@
           "en-XA home/crewmate-tab-long",
           "en-XA home/crewmate-tab-pending-send",
           "en-XA home/crewmate-tab-scroll-up",
-          "en-XA home/crewmate-tab-streaming"
+          "en-XA home/crewmate-tab-streaming",
+          "en-XA home/task-browser-hide-page"
         ],
         "issues": [
           "data-character-frame horizontal overflow",
@@ -1921,13 +1932,11 @@
         "issues": [
           "data-record-attention-title text: Waiting for Start · wait recorded <local time>",
           "data-record-card horizontal overflow",
-          "data-record-cost text: $0 of $50",
           "data-record-title vertical overflow",
           "data-task-fact-label vertical overflow",
           "data-task-fact-label vertical overflow",
           "data-task-fact-label vertical overflow",
           "data-task-key-part text: SCR",
-          "data-task-resource-use text: Use unavailable",
           "data-task-tabs vertical overflow",
           "span text: Backlog"
         ]
@@ -2042,9 +2051,7 @@
           "en-XA settings/devices"
         ],
         "issues": [
-          "fm-devices-name text: Sam's Mac mini",
-          "fm-devices-name text: This computer",
-          "fm-topology-name text: This computer"
+          "fm-devices-name text: Sam's Mac mini"
         ]
       },
       {

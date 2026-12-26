@@ -130,6 +130,7 @@
   "panelRailFolded": "スペースが足りないためパネルを折りたたみました",
   "panelRailMore": "ほか{count}件",
   "panelReadsSettings": "外観、音楽、その他いくつかの設定",
+  "panelReadsTaskAsks": "作業を始めたあなたのメッセージと、その作業の進み具合",
   "panelRemoveBuilding": "{title} は {task} で作成中です。そのタスクのターンが終わってから削除してください。",
   "panelRemoveBuildingCrew": "{title} は乗組員が作成中です。そのターンが終わってから削除してください。",
   "panelRemoveCancel": "キャンセル",

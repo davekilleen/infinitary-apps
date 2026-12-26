@@ -9,6 +9,7 @@ import {
 import type { BrowserViewer } from "./browser/browserViews";
 import { contractChange, listsChange } from "./connection/contractChanges";
 import type { HostPanelShot, RecoveryNoPicker, RecoveryPaths } from "./host";
+import type { FreshAuthentication } from "./secrets/approvals";
 import type { SecretClipboard } from "./secrets/clipboard";
 
 /** The window photographs a panel for its first mate (`window-panel-capture.md`). */
@@ -17,6 +18,8 @@ const WINDOW_PANEL_CAPTURE = contractChange("window-panel-capture");
 const WINDOW_SECRET_RECOVERY = contractChange("window-secret-recovery");
 /** The window writes Copy value with its own clipboard writer (`window-secret-copy.md`). */
 const WINDOW_SECRET_COPY = contractChange("window-secret-copy");
+/** The window a Windows confirmation belongs to (`window-confirmation-owner.md`). */
+const WINDOW_CONFIRMATION_OWNER = contractChange("window-confirmation-owner");
 /** The window checks for updates and changes the channel for its first mate (`home-update-check.md`). */
 const WINDOW_UPDATE_CHECK = contractChange(HOME_UPDATE_CHECKS);
 
@@ -35,6 +38,13 @@ export const PANEL_CAPTURE_ANSWER_MS = 30_000;
  * the copy ends `unknown`, since its clipboard may have changed.
  */
 export const SECRET_COPY_ANSWER_MS = 15_000;
+
+/**
+ * How long a confirmation waits for the window it belongs to: a physical
+ * limit. The window answers within milliseconds; past this the prompt goes
+ * out on its own rather than not at all.
+ */
+export const CONFIRMATION_WINDOW_ANSWER_MS = 2_000;
 
 type Kind = OwnWindowAsk["kind"];
 type AnswerOf<K extends Kind> = Extract<OwnWindowAnswer, { kind: K }>;
@@ -230,6 +240,27 @@ export class OwnWindow {
         await own.clear();
       },
     };
+  }
+
+  /**
+   * The person's own confirmation for a first mate a command started
+   * (docs/secrets.md, "Trusted approvals"): this program has no window, so on
+   * a Windows PC its prompt belongs to the window opened beside it, which is
+   * asked anew for each prompt. With no window open, or one from before it
+   * could, the prompt stands on its own. The confirmation itself stays with
+   * this program: the window only lends its handle.
+   */
+  confirmation(own: FreshAuthentication): FreshAuthentication {
+    return (
+      own.over?.(async () => {
+        if (!listsChange(this.window?.changes, WINDOW_CONFIRMATION_OWNER)) return undefined;
+        const { window } = await this.ask(
+          { kind: "confirmation-window" },
+          { ms: CONFIRMATION_WINDOW_ANSWER_MS, words: OWN_WINDOW_WORDS.windowLeft },
+        );
+        return window ?? undefined;
+      }) ?? own
+    );
   }
 
   /**

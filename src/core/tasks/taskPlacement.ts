@@ -1,4 +1,5 @@
 import { englishOf, type Said, said, saidLine } from "@shared/i18n/said";
+import type { LoadDemand } from "@shared/load";
 import type { ReasoningChoice } from "@shared/modelSlots";
 import type { EffortSwitch, ModelSwitch } from "@shared/modelSwitch";
 import {
@@ -305,8 +306,14 @@ export class TaskPlacement {
       if (move || cancel) shape = withShapeKey(shape, "move_cancel", cancel);
       // Cancelling a move the app asked for the hours keeps the task where it
       // is, as the captain's keep does: the hours never move or pause it again.
-      if (cancelled && record.shape?.computer_move?.hours)
-        shape = withShapeKey(shape, "hours_watch", undefined);
+      const cancelledMove = cancelled ? record.shape?.computer_move : undefined;
+      if (cancelledMove?.hours) shape = withShapeKey(shape, "hours_watch", undefined);
+      // The same for a wait: no later wait moves it off the computer it was kept on.
+      if (cancelledMove?.hours || cancelledMove?.waited !== undefined)
+        shape = withShapeKey(shape, "wait_move", {
+          ...record.shape?.wait_move,
+          stays: record.deviceId ?? null,
+        });
       this.writer.patch(id, { shape, updatedAt: at });
       if (line)
         this.writer.addEvent({
@@ -557,11 +564,20 @@ export class TaskPlacement {
         ]);
       // What this Mac brought home was the computer it left: the next one's starts afresh.
       shape = withShapeKey(shape, "home_copy", undefined);
-      // A move the app asked for the hours keeps watching, unpaused there;
-      // one the captain asked names the computer, so the hours never move it.
+      // A move the app asked keeps watching the hours, unpaused there; one
+      // the captain asked names the computer, so neither the hours nor a wait
+      // moves it on.
+      const byApp = input.move.hours !== undefined || input.move.waited !== undefined;
       const watch = record.shape?.hours_watch;
-      const { paused: _left, ...unpaused } = watch ?? {};
-      shape = withShapeKey(shape, "hours_watch", input.move.hours && watch ? unpaused : undefined);
+      // Start now named no computer, so where the app moves the task its hours hold again.
+      const { paused: _left, startNow: _began, ...unpaused } = watch ?? {};
+      shape = withShapeKey(shape, "hours_watch", byApp && watch ? unpaused : undefined);
+      const { stays: _stays, ...waits } = record.shape?.wait_move ?? {};
+      shape = withShapeKey(shape, "wait_move", {
+        ...waits,
+        landed: at,
+        ...(byApp ? {} : { stays: input.deviceId }),
+      });
       this.writer.patch(id, {
         deviceId: input.deviceId,
         placement: null,
@@ -618,6 +634,26 @@ export class TaskPlacement {
           data: { news: true, said: line.said },
           feed: true,
         });
+    })();
+  }
+
+  /**
+   * The app asks a move for the task's waiting heavy run
+   * (`WorkShape.wait_move`): written before the ask, so a refused or lost ask
+   * still counts and it asks at most once in `WAIT_MOVE_GAP_MS`. Quiet: the
+   * ask itself writes the line.
+   */
+  waitMoveAsked(id: string, demand: LoadDemand): void {
+    const asked = this.writer.now();
+    this.writer.write(() => {
+      const record = this.writer.mustGet(id);
+      this.writer.patch(id, {
+        shape: withShapeKey(record.shape, "wait_move", {
+          ...record.shape?.wait_move,
+          asked,
+          demand,
+        }),
+      });
     })();
   }
 

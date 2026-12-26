@@ -55,7 +55,7 @@ A link joins only by being pasted there and confirmed: nothing on either Mac ans
 1. The window reads the pasted text as a link (`parsePairingLink`) and refuses text that is not one before anything is sent.
 2. It asks once, naming the address the link names: "Your first mate stays on the computer at 192.168.1.20.
    Control it from here?", and for a link for a Mac "It can also take work you give it, with sign-ins of its own."
-   (`JOIN_RUNS_WORK`), left out for a link that only controls (`can=control`).
+   (`joinRunsWorkWords`), left out for a link that only controls (`can=control`).
    A link that only takes work (`can=work`) asks instead "This link lets this computer take work for the first mate on the computer at 192.168.1.20.
    It cannot control it." with Take work for it, and a computer that would only control, beside a first mate of its own, refuses that link as one for another kind before anything is sent (`docs/devices.md`, "Choosing what it can do").
    It explains that this Mac shows the first mate while cards, tasks and conversation stay on that Mac.
@@ -519,7 +519,11 @@ The first mate also serves a phone the app's own panels it shows now, so the pho
   `inf:plugins:app-panels` (`src/shared/personal/appPanels.ts`) names every app panel whose gate is open and whose files this build made, in the order the rails know them, with what the panel list gives one of the captain's panels and a version that is a hash of this build's version and its files' pins, so a device that keeps the files by that version keeps the library they import with them (`appPanelsFor`, `src/core/personal/appPanelsServed.ts`).
   The gates are the window's: Knowledge while this build keeps knowledge and there is some, Automation while a rule is saved or a job is kept running past its task's close, and a built-in runbook's panel, such as Batches, while that runbook is on (`appPanelGates`); the first mate's own surfaces read the same rule.
   The first mate names every panel it shows; which of them the phone already draws as a screen of its own is the phone's call (`docs/ios.md`, "Panels").
-  Each panel's title is its manifest's English, which the phone words in its own language by the panel's id, as a window does (`docs/i18n.md`, "The app's own panels").
+  Each panel's title,
+  header buttons' labels and named cards' titles are its manifest's English,
+  which the phone words in its own language by the panel's id and the button's or card's,
+  as a window does (`docs/i18n.md`,
+  "The app's own panels").
 - **Its push.**
   The first mate reads the list again after each event that may move a gate and each change to the record of kept jobs, which a task's close writes after its own events, and pushes `inf:plugins:app-panels` when it changed (`watchAppPanels`).
 - **A panel's files.**
@@ -568,7 +572,16 @@ A first mate with its own window refuses that read quietly; one started by a com
 ### What the cards there read
 
 A card shown, seen or answered on a view asks the first mate there nothing to learn what it takes.
-This app reads it from each welcome into `ThisMac` (`homeCardReads`, `src/main/view/homeCardReads.ts`), since a first mate that comes back may be another version: notes on a card (`cardAnnotations`), a note's place (`notePlaces`), a button that carries the field (`choiceAttachments`), the Crewmate tab's files (`crewmateFiles`), the exact update seen (`seenUpdates`) and shared card drafts (`cardDrafts`).
+This app reads it from each welcome into `ThisMac` (`homeCardReads`,
+`src/main/view/homeCardReads.ts`),
+since a first mate that comes back may be another version:
+notes on a card (`cardAnnotations`),
+a note's place (`notePlaces`),
+a button that carries the field (`choiceAttachments`),
+the Crewmate tab's files (`crewmateFiles`),
+the exact update seen (`seenUpdates`),
+shared card drafts (`cardDrafts`) and a review button's model menu (`reviewModelMenu`,
+which a window without it leaves undrawn so the button presses as Auto).
 Each is absent before the first welcome and whenever the latest welcome does not list its change, except that notes on a card hold for a first mate on major 16 or later and the exact update seen on major 13 or later, which no longer list those names; so the window acts as against an older first mate until it hears otherwise.
 The window on the first mate's own computer still asks its own first mate's healthcheck for the update seen and card drafts, since a command an earlier version started may run it.
 
@@ -669,6 +682,9 @@ A view posts the other Mac's card-worthy moments to this Mac's Notification Cent
 - It follows the other Mac's own Notifications switch (Settings → General there), asked with `inf:settings:notifications:get`, a `views` read, before each one.
   That switch covers the notifications computers post, the first mate's own computer's and each view's; a phone follows only its own notification setting (`docs/phone-push.md`, "When the computer sends").
   A switch it could not ask about posts nothing.
+- A note Infinitary writes from its own copy, the startup note and the first crewmate's note, posts nothing when it arrives (`Card.appNote`, #656; `docs/release-notes.md`, "The startup note").
+  An answer to a reply under it posts as under any card.
+  A view whose first mate predates the mark never sees the startup note as news either: every device reloads after the first mate's computer restarts, and the note goes up during that start.
 - What the view finds when it reads everything again - at its start, or after a reload - is old news, as restored cards are at a restart: it seeds from `inf:cards:list` and posts only what changes after.
 - A replay is news: a card that became ready while a dropped connection was being mended posts when its push arrives.
 
@@ -699,6 +715,12 @@ On macOS it dials through macOS's own nc, as every device does (`docs/devices.md
   A push that skips a number was lost on the way: the link drops that connection and dials again at once from the push it held, so the other Mac replays the rest (`docs/connection.md`, "Catching up").
   `HomeLink` says each welcome to `onWelcoming` before its state turns in reach, with how many pushes it missed, and to `onReplayed` once the last push it sent again is handled; `ViewBackend` says `replaying` from the one to the other, and only when something was missed.
   A welcome that reloads - the other Mac restarted, or this one was away longer than its journal keeps - raises `caughtUp`, and the window reads everything again in place (`resync` in the shell store, and `resyncReads`, `src/renderer/src/plugins/reads/resync.ts`, which every read subscription follows).
+  It asks the home whether the first mate works now (`inf:conversation:state`),
+  as a phone does,
+  and keeps the look it had until the answer:
+  a turn still running goes on showing,
+  one that ended meanwhile stops,
+  and a home that cannot answer reads as rest.
   Nothing typed is lost to a reload: the window does not start over.
 - **Read only**: a welcome whose `access` is `read` (`docs/contract.md`) means the two copies of Infinitary are too far apart; the window says which one is newer and makes no changes but one.
   A first mate on major 16 or later, one whose welcome lists `messages-while-reading`, or one that speaks a newer major than this view, still hears plain words (`messagesWhileReading`): the input sends them as one string without the hints about what is on screen, a turn with pictures or files stays with "Only words can go until Infinitary is updated." under it, and the pill says the first mate still hears the captain and buttons come back once the older side is updated.

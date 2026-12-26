@@ -19,7 +19,12 @@ with no live voice model picked the line under the box says a model is picked in
 and on a Mac whose microphone macOS has not asked about,
 that the first call is made from the window.
 These two lines join those of `docs/live-voice.md`, "A call that ends by itself": the first keeps Open settings off, saying it opens the window, and the second has Dismiss alone.
-During a call the call's two lines take the round's place above the box, and a tap of the dictation key mutes, although the overlay has no dictation.
+During a call the call's newest turn,
+drawn as the window draws it (`docs/live-voice/the-words.md`),
+takes the round's place above the box until a message is newer,
+whatever cards were answered since,
+and a tap of the dictation key mutes,
+although the overlay has no dictation.
 During a call,
 held in the panel or in the window,
 a stack left with no cards keeps the panel open as the box alone until the person leaves it:

@@ -9,7 +9,7 @@ import {
 import { canonical, sha256 } from "./custody";
 import type { EndState as Ended, UseJournal } from "./journal";
 import type { ReadAccess } from "./readAccess";
-import type { PreparedUse } from "./requests";
+import type { PreparedUse, UseGone } from "./requests";
 import { type PreparedSecret, preparedSecret, type SecretVault, type VaultEntry } from "./vault";
 
 export type BrokerUseDescription = {
@@ -102,7 +102,7 @@ export class BrokeredUses {
     input: BrokeredUse,
     request: string,
     _expires: number,
-  ): Promise<PreparedUse | undefined> {
+  ): Promise<PreparedUse | UseGone | undefined> {
     if (this.host.stopped()) return undefined;
     const ready = this.ready;
     const adapter = this.brokers.get(input.broker);
@@ -120,7 +120,7 @@ export class BrokeredUses {
       // A registered app service may use hidden credentials; registration alone is not approval.
       if (!entry) {
         await prepared.dispose?.();
-        return undefined;
+        return { gone: true };
       }
       entries.push(entry);
     }

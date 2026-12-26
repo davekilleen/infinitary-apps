@@ -202,6 +202,7 @@ extension PhoneJourney {
         picture("card-form-picked")
         _ = try await home("capture-stop")
         _ = try await home("capture-page-start")
+        chromeBackOnPhone(in: app)
         tapOnPhone(app.buttons["next-card"])
         XCTAssertTrue(cardHeading(chart).waitForPresence(timeout: 10))
         tapOnPhone(app.buttons["previous-card"])

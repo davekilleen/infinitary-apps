@@ -77,6 +77,9 @@ public struct PhonePanel: Decodable, Sendable, Equatable, Identifiable {
     /// added it), from the captain's panel list and the app panel list alike. A computer that lists none leaves it empty.
     public let actions: [String]?
 
+    /// Its page can change what the phone shows while nobody sees it: it says whether it shows, or puts a card on Home.
+    public var actsOutOfSight: Bool { ownPresence || !(cardViews ?? []).isEmpty }
+
     /// One of the app's own panels, whose files come from `inf:plugins:app-panel-files`.
     public var isApp: Bool { source == PhoneAppPanelList.source }
     /// What `inf:plugins:files` names it by, or "app" for one of the app's own.
@@ -117,9 +120,14 @@ public struct PhonePanel: Decodable, Sendable, Equatable, Identifiable {
         on ? (actions ?? []).filter(PhonePanelRequest.sharedChanges.contains) : []
     }
     /// The header's buttons as the desktop's `PanelHeaderButtons` draws them: one that puts up a card in both header
-    /// states, one that asks the panel only while it shows its body.
+    /// states, one that asks the panel only while it shows its body. One of the app's own is named in the phone's
+    /// language, as the desktop words it (`PhonePanelWords.appHeaderLabel`), or by the computer's English for one this
+    /// phone has no words for; any other panel's as served.
     public func headerButtons(folded: Bool) -> [PhonePanelHeaderButton] {
-        (header ?? []).filter { !folded || $0.emits != nil }
+        (header ?? []).filter { !folded || $0.emits != nil }.map { button in
+            guard isApp, let label = PhonePanelWords.appHeaderLabel(panel: id, button: button.id) else { return button }
+            return PhonePanelHeaderButton(id: button.id, icon: button.icon, label: label, emits: button.emits, data: button.data)
+        }
     }
 }
 

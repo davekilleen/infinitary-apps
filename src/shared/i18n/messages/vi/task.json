@@ -46,6 +46,7 @@
     "other": "{count} thất bại"
   },
   "taskChecksIncomplete": "đọc chưa đầy đủ",
+  "taskChecksMergedOutside": "đã gộp bên ngoài ứng dụng",
   "taskChecksNeedsDecision": "cần quyết định",
   "taskChecksNeedsDecisionCount": {
     "plural": "count",
@@ -56,8 +57,10 @@
     "plural": "count",
     "other": "{count} trung lập"
   },
+  "taskChecksNoPullRequest": "chưa có pull request",
   "taskChecksNone": "không có kiểm tra nào",
   "taskChecksNoneReported": "chưa có báo cáo",
+  "taskChecksOtherVersion": "chưa đọc cho phiên bản này",
   "taskChecksOutOfDate": "đã cũ",
   "taskChecksOutOfDateCount": {
     "plural": "count",

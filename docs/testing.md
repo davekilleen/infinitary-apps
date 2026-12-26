@@ -998,24 +998,33 @@ Local repo checks ask for at most 4 processors (INF-9271 part 1, the captain's `
   The memory follows 430 checks the line measured on the Mac mini (`checkChangedNeeds`): a rebase's typecheck alone a median 3.5 GiB and at most 4 GiB, a full check in one lane a median 3 GiB and 3.7 GiB in 19 runs of 20, and one in two lanes a median 3.9 GiB and at most 4.6 GiB; the typecheck holds most of it, and 2 GiB for one lane once let other runs start beside a check of 3.5 GiB.
 - `pnpm typecheck` asks 2 processors and 4096 MiB (`TYPECHECK_NEEDS`), one `check:changed` lane's place, for the same warm incremental `tsrs -b`: 15 bare runs measured a median 2.5 GiB and at most 3.4 GiB on the Mac mini, where 2048 MiB let other runs start beside it, and the same typecheck after a rebase up to 4 GiB.
 - `pnpm test:repeats` (`scripts/unit-repeats.ts --run`) and local `vitest run` size to `min(files, configuredWorkers, 2)` workers, declaring N processors, and bound `--maxWorkers` / project `maxWorkers` to that place.
-  A local `vitest run` (`pnpm test`, or a direct `vitest run` through Vitest's global setup) declares memory sized to its files (`vitestRunNeeds`): 5.5 GiB for Vitest's own process and the esbuild service its Vite servers share, and for each worker 1 GiB for one file and 0.5 GiB more for each doubling of the files it runs, at most 3.5 GiB, in whole 256 MiB steps.
-  One file asks 6.5 GiB,
-  32 files on two workers 11.5 GiB,
-  and 64 files or more 12.5 GiB;
+  Each declares memory sized to its files (`vitestRunNeeds`):
+  3 GiB for Vitest's own process and the esbuild service its Vite servers share,
+  and for each worker 1 GiB for one file and 256 MiB more for each doubling of the files it runs,
+  at most 2.5 GiB,
+  in whole 256 MiB steps.
+  One file asks 4 GiB,
+  32 files on two workers 7 GiB,
+  and 128 files or more 8 GiB;
   a run that holds a file that starts the whole core,
   or whose filter names no file,
   asks more (`docs/testing/whole-core-tests.md`).
-  That follows what such runs measured on the Mac mini as the line counts it, leaning to the heavier runs: 4.2 to 8.6 GiB for one file on one worker, most runs 5.2 to 5.8 GiB and one in ten past 6.3, 6.5 and 7.5 GiB for 7 or 8 files on two, 7.2 to 9.3 GiB for 32 or 33 files on two and 7 to 12.6 GiB for 64 to 323 files on two, by which files ran, and browser files less; a fixed 3 GiB once let other runs start beside a run of 7.7 GiB.
-  On a computer whose line gives one run less, such as an 8 GiB one, it asks that most instead (`oneRunMostMib`, below), and `pnpm test` says so.
+  That follows what runs of files that start no whole core measured on the Mac mini as the line counts it,
+  leaning to the heavier runs:
+  2 to 4.3 GiB for one file on one worker,
+  one file 4.8 GiB,
+  2.3 to 6.1 GiB for 3 to 12 files on two,
+  3.9 to 5.7 GiB for 32 to 41 files,
+  6.7 GiB for 128 and 6 GiB for 320 quick ones;
+  a fixed 3 GiB once let other runs start beside a run past its declaration.
+  A direct `vitest run` asks through Vitest's global setup.
   `unit-repeats --run` asks once for all rounds,
   sized to the round that asks the most,
-  and passes its hold to each Vitest round (`unitRepeatsNeeds`):
-  4 GiB for Vitest's own process and the esbuild service its Vite servers share,
-  and for each worker 1 GiB for one file and 1 GiB more for each doubling of the files it runs,
-  at most 5.5 GiB,
-  in whole 256 MiB steps.
-  That follows what such runs measured on the Mac mini as the line counts it, leaning to the high end: 4.2 to 7.1 GiB for one file on one worker, 7.5 to 9.8 GiB for 7 to 19 files on two and 9.6 to 15.1 GiB for 30 to 323 files on two, one selection of 30 files 9.6 and 14 GiB on two runs; a fixed 3 GiB once let other runs start beside a run five times its declaration.
-  On a computer whose line gives one run less, such as a 16 GiB one, it asks that most instead and says so (`oneRunMostMib`): installed memory less the line's margin, and on Linux no more than the lowest `memory.max` on the control groups above it, where the crew's memory ceiling holds every task program; the line refuses a larger declaration as one that could never start.
+  and passes its hold to each Vitest round.
+  On a computer whose line gives one run less, such as an 8 GiB one, a run asks that most instead, and both commands say so (`oneRunMostMib`):
+  installed memory less the line's margin,
+  and on Linux no more than the lowest `memory.max` on the control groups above it, where the crew's memory ceiling holds every task program;
+  the line refuses a larger declaration as one that could never start.
 - In CI, with `BORROWED_PLACE`, or in a shell with no line, lane and worker counts are unchanged.
   The run prints the line's facts while it waits and says when it is admitted.
   A run that ends or dies gives its hold back.
@@ -1418,10 +1427,15 @@ is never a main push),
 `docs/ios.md` "App Store releases"),
 `Requested Play upload` or `Requested Play move` (the Android app's Play release,
 `docs/android.md` "Releases on Google Play"),
-`Every four hours` (the App Store watch) `Every 30 minutes` (the intake shadow's timer,
+`Every four hours` (the App Store watch),
+`Every 30 minutes` (the timer of GitHub's side of intake,
 `docs/public-ci.md` "Intake"),
 `Hourly` (the registry's start of what waits,
-`docs/public-ci.md` "The registry") and `Agreement check` (the same start once the contributor agreement check finishes).
+`docs/public-ci.md` "The registry"),
+`Agreement check` (the start of a listing that waited for the contributor agreement,
+once that check finishes) and `Handed over` (the list of issues that GitHub's side of intake hands the local rounds,
+which its own run starts,
+`docs/public-ci.md` "Intake").
 A called workflow takes its caller's trigger through its `trigger` input, so each level of GitHub's full name leads with it: `Main push · Desktop checks / Main push · Linux journeys / Main push · App journeys (Linux; serial group 3/4)`; a runner list that shows only the last level still says what started it.
 A workflow only a caller starts (`alpha-wait.yml`, `batch-checks.yml`, `linux-startup.yml`, `mac-installer.yml`, `mac-update.yml`) requires that input and keeps no fallback of its own, and a release says its trigger once, in its `resolve` job's `trigger` output, which every later job's name and every workflow it calls read (INF-2539).
 Workflow names and files, job ids, run titles, concurrency groups and artifact names keep their earlier names, so triggers, queues and the readers of `github.workflow` are unchanged.
