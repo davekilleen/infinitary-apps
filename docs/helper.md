@@ -2370,7 +2370,56 @@ A slice that stands names one of the seven reasons for a difference between comp
 - `tests/e2e/run-work-ssh.spec.ts`, "a computer whose home reaches it over the home's own SSH connection": the built app's run dials only the route on disk, out of reach until it is there.
 - `src/core/placed/placedPi.contract.test.ts` and `placedClaude.contract.test.ts`: the shared session suite's crewmate cases (`tests/helpers/sessionContract.ts`, the machine from its world) on real Pi and on the scripted Claude client held on a computer, driven by `PlacedSessions` over the real connection (`tests/helpers/placedContractWorld.ts`).
 - `src/core/placed/placedRestartRecovery.test.ts`: a report replayed from a model-message checkpoint after both computers restart still owns its terminal boundary, then the real crewmate receives a steer, an interrupt and a backlog restart without losing its inbox guidance; and, when the task's model left every level, a reopen that records its move only once the computer answers it open on the new model with the model and account it bound, words sent while a reopen routes held until a conversation opens, and an older computer asked no cleanup that would reopen the removed model; joined with the real routing and that computer's own sign-ins, the next words after its restart reach the model a level holds on an account there that serves it, a conversation adopted live on another model reopens nothing on it after that computer restarts, a reopen that did not open lets the next order wait for the conversation the next turn opens, a second order and a lane sweep while a move waits to commit reach no model until it commits, a conversation refused before this Mac restarts is never reattached to after it, nor one that opened before this Mac quit while its move waited to commit, and an order whose reopened conversation's check could not finish goes back with no attempt spent.
-- `src/core/placed/placedCallbacks.test.ts`, `placedReach.test.ts`, `placedJobs.test.ts`, `placedWorkingCopies.test.ts` and `placedSignIns.test.ts`, over `tests/helpers/placedWorld.ts`: the home's side with the real supervisor and record over a real database (`tests/helpers/placedHome.ts`) and real Pi there - a task started there with each callback done once and its record copied home, a drop held out of reach and caught up exactly, a computer that runs work for another first mate now never said to catch up, an idle task out of reach never nudged, a home restart following the turn with no second prompt and keeping the report it already gave, a begun change with its answer lost refused without repeating its effect, a begun-only report not replayed, a not-ready refusal leaving no begun mark, a computer restart failing the cut-off turn and running its words again, a crewmate waiting on a background job there told once, as its next turn, that the computer's restart stopped it, and a Claude crewmate on a scripted client waiting on its background work there told the same way, and told once, as its next turn, when the home's restart let go of its client there, a Claude conversation on a scripted client that the computer's update starts over on its reopen told its brief and where its earlier transcript is, and not told again after a home restart, a conversation going on from the new folder after that computer's one-time move brought its work there, after both computers update, with its current paths and record preserved, a closed record closed there now or at the next roster, a request about another computer's task refused, a task whose computer takes no work never started, a report a carried-on turn or a prompt's turn gave while the home was away delivered once after the home returns updated, and the conversation then started over for the new instructions with its move noted and its brief told (FIRS-6), a lost continuation end ended as interrupted when the computer is back, after twenty quiet minutes and after a stop, and a quiet turn that still runs there left running, its quiet alert raised only after the computer answers that it works or gives no answer, and raised when the answer ends nothing here; and, on a project with an origin, its working copy cloned there, `open_change` sending the branch up from here once it is home, an artifact written there, its kept work home before the working copy is deleted there, now or once that computer is back, and a discard that asks that computer first; and, on a project with no origin, its history sent there as only the commits that computer lacks into a repository kept by project, its branch merged here, its kept work landing in the project's folder here, and a computer from before that asked to update with nothing made there.
+- `src/core/placed/placedCallbacks.test.ts` and `placedCallbacks.keptAnswers.test.ts`,
+  `placedReach.test.ts`,
+  `placedJobs.test.ts`,
+  `placedWorkingCopies.test.ts` and `placedSignIns.test.ts`,
+  over `tests/helpers/placedWorld.ts`:
+  the home's side with the real supervisor and record over a real database (`tests/helpers/placedHome.ts`) and real Pi there - a task started there with each callback done once and its record copied home,
+  a drop held out of reach and caught up exactly,
+  a computer that runs work for another first mate now never said to catch up,
+  an idle task out of reach never nudged,
+  a home restart following the turn with no second prompt and keeping the report it already gave,
+  a begun change with its answer lost refused without repeating its effect,
+  a begun-only report not replayed,
+  a not-ready refusal leaving no begun mark,
+  a computer restart failing the cut-off turn and running its words again,
+  a crewmate waiting on a background job there told once,
+  as its next turn,
+  that the computer's restart stopped it,
+  and a Claude crewmate on a scripted client waiting on its background work there told the same way,
+  and told once,
+  as its next turn,
+  when the home's restart let go of its client there,
+  a Claude conversation on a scripted client that the computer's update starts over on its reopen told its brief and where its earlier transcript is,
+  and not told again after a home restart,
+  a conversation going on from the new folder after that computer's one-time move brought its work there,
+  after both computers update,
+  with its current paths and record preserved,
+  a closed record closed there now or at the next roster,
+  a request about another computer's task refused,
+  a task whose computer takes no work never started,
+  a report a carried-on turn or a prompt's turn gave while the home was away delivered once after the home returns updated,
+  and the conversation then started over for the new instructions with its move noted and its brief told (FIRS-6),
+  a lost continuation end ended as interrupted when the computer is back,
+  after twenty quiet minutes and after a stop,
+  and a quiet turn that still runs there left running,
+  its quiet alert raised only after the computer answers that it works or gives no answer,
+  and raised when the answer ends nothing here;
+  and,
+  on a project with an origin,
+  its working copy cloned there,
+  `open_change` sending the branch up from here once it is home,
+  an artifact written there,
+  its kept work home before the working copy is deleted there,
+  now or once that computer is back,
+  and a discard that asks that computer first;
+  and,
+  on a project with no origin,
+  its history sent there as only the commits that computer lacks into a repository kept by project,
+  its branch merged here,
+  its kept work landing in the project's folder here,
+  and a computer from before that asked to update with nothing made there.
 - `src/core/orchestrator/crewWatch.quiet.test.ts`, the INF-2332 cases: a crewmate on this Mac whose carried-on turn its own session no longer runs ended as interrupted after twenty quiet minutes and after a stop, and one whose session still runs left running.
 - `src/core/placed/placedOutside.test.ts`, "the integrations command on a computer that runs work": a Pi crewmate there runs `infinitary-integrations-axi` through that computer's own task channel, and the home's integrations answer its list, show and call, with the sign-in and the kept ask at the home (`docs/integrations.md`, "Tests").
 - `src/core/placed/placedOutside.test.ts`, "the files command between this Mac and a computer that runs work": a Pi crewmate there copies a file and a database in use from this Mac, and a task here copies a file from that computer (`docs/files.md`, "Tests").

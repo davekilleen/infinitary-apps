@@ -176,6 +176,7 @@ export const CONTRACT_DEPENDENCIES: ReadonlyArray<ContractDependency> = [
       "src/core/orchestrator/crewSteer.pictures.test.ts",
       "src/core/orchestrator/crewSteer.test.ts",
       "src/core/orchestrator/handedResult.test.ts",
+      "src/core/placed/placedCallbacks.keptAnswers.test.ts",
       "src/core/placed/placedCallbacks.test.ts",
       "src/core/placed/placedOutside.test.ts",
     ],
@@ -579,6 +580,7 @@ export const CONTRACT_DEPENDENCIES: ReadonlyArray<ContractDependency> = [
       "src/core/helper/signIns.test.ts",
       "src/core/helper/stoppingLink.test.ts",
       "src/core/placed/placedAccounts.test.ts",
+      "src/core/placed/placedCallbacks.keptAnswers.test.ts",
       "src/core/placed/placedCallbacks.test.ts",
       "src/core/placed/placedClaude.contract.test.ts",
       "src/core/placed/placedClaudeCost.integration.test.ts",
@@ -728,6 +730,7 @@ export const CONTRACT_DEPENDENCIES: ReadonlyArray<ContractDependency> = [
       "src/core/orchestrator/taskMoves.computerUnavailable.test.ts",
       "src/core/orchestrator/workPosture.test.ts",
       "src/core/placed/placedAccounts.test.ts",
+      "src/core/placed/placedCallbacks.keptAnswers.test.ts",
       "src/core/placed/placedCallbacks.test.ts",
       "src/core/placed/placedCutOff.test.ts",
       "src/core/placed/placedRunsOn.test.ts",
@@ -859,6 +862,7 @@ export const CONTRACT_DEPENDENCIES: ReadonlyArray<ContractDependency> = [
       "src/core/pi/codingSession.summaryFits.test.ts",
       "src/core/placed/moveLeavesLine.test.ts",
       "src/core/placed/placedAccounts.test.ts",
+      "src/core/placed/placedCallbacks.keptAnswers.test.ts",
       "src/core/placed/placedCallbacks.test.ts",
       "src/core/placed/placedClaudeCost.integration.test.ts",
       "src/core/placed/placedCutOff.test.ts",
@@ -917,10 +921,22 @@ export const CONTRACT_DEPENDENCIES: ReadonlyArray<ContractDependency> = [
     readers: ["src/core/orchestrator/crewPrograms.test.ts"],
   },
   // A placed computer's copies and sessions run under tests/helpers/placedHome.ts.
+  // These two files were one: by imports alone, only the first reaches placedSession.ts,
+  // appendLog.ts and awayFile.ts, and only the second placedWork.ts and taskService.ts.
   {
-    owns: (path) =>
-      path === "src/core/placed/placedCopies.ts" || path === "src/core/placed/placedSessions.ts",
-    readers: ["src/core/placed/placedCallbacks.test.ts"],
+    owns: (path, root) =>
+      path === "src/core/placed/placedCopies.ts" ||
+      path === "src/core/placed/placedSessions.ts" ||
+      path === "src/core/placed/placedWork.ts" ||
+      path === "src/core/storage/appendLog.ts" ||
+      path === "src/core/storage/awayFile.ts" ||
+      path === "src/core/tasks/taskService.ts" ||
+      path === PLACED_SESSION ||
+      moduleImports(root, PLACED_SESSION).has(path),
+    readers: [
+      "src/core/placed/placedCallbacks.keptAnswers.test.ts",
+      "src/core/placed/placedCallbacks.test.ts",
+    ],
   },
   {
     owns: (path) => path === "src/core/placed/placedCopies.ts",
@@ -1595,6 +1611,7 @@ export const CONTRACT_DEPENDENCIES: ReadonlyArray<ContractDependency> = [
 const MCP_BINDING = "src/core/integrations/providers/mcp/mcpIntegration.ts";
 const MCP_SIGN_INS = "src/core/integrations/providers/mcp/mcpSignIns.ts";
 const ACTION_CATALOG = "src/shared/actions.ts";
+const PLACED_SESSION = "src/core/placed/placedSession.ts";
 const CORE_INDEX = "src/core/index.ts";
 const moduleImportsCache = new Map<string, ReadonlySet<string>>();
 

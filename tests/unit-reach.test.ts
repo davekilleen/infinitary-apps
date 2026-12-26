@@ -1036,6 +1036,31 @@ describe("local direct unit reach", () => {
     expect(directUnitReach(["src/shared/voice.ts"], readers, root)).toEqual([]);
   });
 
+  // docs/testing.md, "The split tasks": the size warning's split of placedCallbacks.test.ts moved its
+  // kept answers' cases into a file of their own, and loses no test a change to the code both run
+  // ran in the one file.
+  it("keeps both files of the placed callbacks' tests selected for the code they run", () => {
+    const readers = [
+      "src/core/placed/placedCallbacks.keptAnswers.test.ts",
+      "src/core/placed/placedCallbacks.test.ts",
+    ];
+    for (const owner of [
+      "src/core/connection/connection.ts",
+      "src/core/orchestrator/crewSessions.ts",
+      "src/core/placed/placedCopies.ts",
+      "src/core/placed/placedSession.ts",
+      "src/core/placed/placedSessions.ts",
+      "src/core/placed/placedWork.ts",
+      "src/core/storage/appendLog.ts",
+      "src/core/tasks/taskService.ts",
+      "tests/helpers/placedWorld.ts",
+    ]) {
+      expect(directUnitReach([owner], readers, root)).toEqual(readers);
+      expect(selectLinuxReach([owner], root).run).toEqual(expect.arrayContaining(readers));
+    }
+    expect(directUnitReach(["src/shared/voice.ts"], readers, root)).toEqual([]);
+  });
+
   // docs/testing.md, "What a task branch requests": the owners the protected Secrets owner keeps
   // behind its own methods select the tests that drive them, which reach them only through that hub.
   it("keeps the protected Secrets owner's readers selected for the owners behind its methods", () => {
