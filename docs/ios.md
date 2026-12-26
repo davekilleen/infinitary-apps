@@ -289,6 +289,8 @@ It also checks that the card stands at the height its loaded body gives it.
 `PhoneFrameTests` checks that parts are joined off the main thread,
 that a pushed card's words are worked out once and none on the main thread,
 and that an unchanged card stays the one held;
+`PhoneBoardTests` checks that Tasks, on a record of 1,715 tasks, searches the body of each card put aside once,
+for its own task;
 `PhoneGlanceSavesTests` checks the widget's queue, a save the Keychain refuses included.
 No check fails on a time: a runner's speed says nothing about a phone's.
 

@@ -855,7 +855,7 @@ data class PhoneBoard(
         val authorWorking = task.status == "active" && (task.workPosture?.state == "active" ||
             (task.workPosture == null && task.activity == "running") ||
             cards.any { associated(it) && it.awaiting == "answer" })
-        task.copy(minimizedCardId = if (authorWorking) null else cards.firstOrNull { it.minimized && !it.mergeHeld && associated(it) }?.id)
+        task.copy(minimizedCardId = if (authorWorking) null else cards.firstOrNull { it.minimized && associated(it) && !it.mergeHeld }?.id)
     })
 
     /**

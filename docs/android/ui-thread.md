@@ -37,6 +37,9 @@ a task update,
 an activity line and a message on another card draw neither,
 a new card draws the workspace and not the page on screen,
 and a message on the card on screen or a change to it draws its page.
+`PhoneBoardTest` counts the bodies Tasks reads on a record of 1,715 tasks:
+each card put aside once,
+for its own task.
 `PhoneGlanceSavesTest` runs every order of up to four changes to the widget's record against the record the same changes made at once would leave.
 The timed run on request is the `cardArrives` and `choiceSent` journeys of `android/benchmark`,
 on a list of 46 open cards,

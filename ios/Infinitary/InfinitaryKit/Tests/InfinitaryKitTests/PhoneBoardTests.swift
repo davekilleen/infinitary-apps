@@ -73,6 +73,23 @@ struct PhoneBoardTests {
         #expect(raw.presenting([ready]).groups["t-jobs"] == .waiting)
     }
 
+    /// INF-18779, the captain's report: "consistently crash when i switch to the tasks tab". Tasks searched every card put
+    /// aside once for each task, long enough for iOS to end the app. The sizes are those of the record that froze.
+    @Test func aLargeRecordSearchesEachCardPutAsideOnce() throws {
+        let raw = try board((0..<1_715).map { task("t-\($0)", key: "INF-\($0)", title: "Chart sounding \($0)", status: "open") })
+        let line = "<p>The northern entrance was sounded at low water and the chart shows each depth beside its buoy.</p>"
+        let cards = try (0..<11).map { n in
+            try PhoneCard(.object([
+                "id": .string("c-\(n)"), "title": .string("Sounding \(n) is ready"), "author": .string("crewmate"),
+                "taskId": .string("t-\(n * 100)"), "minimized": .bool(true), "actions": .array([]),
+                "body": .string(String(repeating: line, count: 40_800 / line.count)),
+            ]))
+        }
+        let shown = raw.presenting(cards)
+        #expect(shown.tasks.filter { $0.minimizedCardId != nil }.count == 11)
+        #expect(cards.map(\.worded.heldSearches) == Array(repeating: 1, count: 11))
+    }
+
     /// INF-1293's mask: while the author still works, putting its card aside does not give the captain the turn.
     @Test func aWorkingAuthorKeepsItsTaskUnderWorking() throws {
         let raw = try board([task("t-chart", key: "INF-12", title: "Chart the northern entrance", status: "active", activity: "running")])

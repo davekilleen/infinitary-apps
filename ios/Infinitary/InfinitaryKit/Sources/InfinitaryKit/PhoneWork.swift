@@ -509,7 +509,7 @@ public struct PhoneBoard: Decodable, Sendable {
                 || (task.workPosture == nil && task.activity == "running")
                 || cards.contains { associated($0) && $0.awaiting == "answer" })
             var shown = task
-            shown.minimizedCardId = authorWorking ? nil : cards.first { $0.minimized && !$0.mergeHeld && associated($0) }?.id
+            shown.minimizedCardId = authorWorking ? nil : cards.first { $0.minimized && associated($0) && !$0.mergeHeld }?.id
             return shown
         }
         return board

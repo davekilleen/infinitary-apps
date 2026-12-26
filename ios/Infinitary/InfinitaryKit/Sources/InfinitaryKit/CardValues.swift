@@ -235,7 +235,11 @@ public struct PhoneCard: Decodable, Identifiable, Sendable, Equatable {
     public var minimized: Bool { value["minimized"] == .bool(true) }
     /// A merge card whose Merge the computer holds behind its change, as the Mac's `mergeHeldOn` (src/shared/cards.ts):
     /// it asks nothing until its crewmate shows the newer version, so its task never waits on the captain for it.
-    public var mergeHeld: Bool { value["body"].text?.contains(PhoneContract.mergeHeldMark) == true }
+    /// The search reads the whole body, so ask it last (INF-18779).
+    public var mergeHeld: Bool {
+        worded.searchingForHeld()
+        return value["body"].text?.contains(PhoneContract.mergeHeldMark) == true
+    }
     /// The evidence actor may be "frame"; name that frame's author, never the captain. The chosen button's label
     /// reads as the card's buttons do (`label(of:)`), in the phone's language when the card saved its fact.
     /// Keep the stored ending untouched and reuse the shared owner's words after this typed projection.

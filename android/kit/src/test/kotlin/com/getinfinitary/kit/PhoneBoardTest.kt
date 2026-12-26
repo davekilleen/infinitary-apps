@@ -1,5 +1,7 @@
 package com.getinfinitary.kit
 
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -80,6 +82,32 @@ class PhoneBoardTest {
         assertEquals(PhoneTaskGroup.working, raw.presenting(listOf(held)).groups["t-jobs"])
         val ready = card("c-jobs-merge", "Keep the harbour jobs", "t-jobs", true)
         assertEquals(PhoneTaskGroup.waiting, raw.presenting(listOf(ready)).groups["t-jobs"])
+    }
+
+    /**
+     * INF-18779, the captain's report: "consistently crash when i switch to the tasks tab". Tasks searched every card put
+     * aside once for each task, on the UI thread. The sizes are those of the record that froze the iPhone.
+     */
+    @Test fun aLargeRecordReadsTheBodyOfEachCardPutAsideOnce() {
+        val raw = board((0 until 1_715).map { task("t-$it", "INF-$it", "Chart sounding $it", "open") })
+        val line = "<p>The northern entrance was sounded at low water and the chart shows each depth beside its buoy.</p>"
+        val reads = IntArray(11)
+        val cards = List(11) { n ->
+            val sent = json(mapOf(
+                "id" to "c-$n", "title" to "Sounding $n is ready", "author" to "crewmate", "taskId" to "t-${n * 100}",
+                "minimized" to true, "actions" to emptyList<Any>(), "body" to line.repeat(40_800 / line.length),
+            )) as JsonObject
+            PhoneCard.read(JsonObject(object : Map<String, JsonElement> by sent {
+                override fun get(key: String): JsonElement? {
+                    if (key == "body") reads[n] += 1
+                    return sent[key]
+                }
+            }))
+        }
+        reads.fill(0)
+        val shown = raw.presenting(cards)
+        assertEquals(11, shown.tasks.count { it.minimizedCardId != null })
+        assertEquals(List(11) { 1 }, reads.toList())
     }
 
     /** INF-1293's mask: while the author still works, putting its card aside does not give the captain the turn. */
