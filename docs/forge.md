@@ -39,6 +39,8 @@ Save, Cancel or Escape gives the focus back to Change.
 Saving a name and email there sets both author and committer for new commits in fresh crewmate sessions on that connection, without writing repository or global Git settings.
 The session uses the host on its branch’s saved remote, even when the project folder’s origin changes.
 An unreadable explicit identity stops session startup instead of substituting another name; replace it or explicitly choose Git’s settings in the connection.
+Each Git read behind the session’s name has ten seconds of its own, counted from when that Git starts, so the time it waited behind other reads, as when many conversations open at once, is not held against it.
+A read its limit stopped runs again, three times in all, and after that the session does not start rather than commit under another name (`sessionCommitName`, `src/core/workspace/commitName.ts`).
 Signing out or switching accounts on the same host removes the saved identity; renewing or signing in again to the same verified account keeps it, but a new sign-in invalidates outstanding editor saves.
 The choice changes neither authentication nor existing commits, running shells, batch credit or merge commits made by the host.
 

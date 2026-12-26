@@ -366,17 +366,17 @@ export async function unmarkTaskBranch(repoDir: string, branch: string): Promise
  */
 export async function taskBranches(
   repoDir: string,
-  signal?: AbortSignal,
+  timeoutMs?: number,
 ): Promise<{ branch: string; taskId: string }[]> {
   let heads: string;
   try {
     heads = await git(
       repoDir,
       ["for-each-ref", "--format=%(refname)", "refs/heads"],
-      signal ? { signal } : {},
+      timeoutMs ? { timeoutMs } : {},
     );
   } catch (error) {
-    if (signal) throw error;
+    if (timeoutMs) throw error;
     return [];
   }
   const found = new Map<string, string>();
@@ -388,7 +388,7 @@ export async function taskBranches(
     if (branch.startsWith(TASK_BRANCH_PREFIX))
       found.set(branch, branch.slice(TASK_BRANCH_PREFIX.length));
   }
-  for (const [branch, taskId] of await marks(repoDir, signal))
+  for (const [branch, taskId] of await marks(repoDir, timeoutMs))
     if (existing.has(branch)) found.set(branch, taskId);
   return [...found].map(([branch, taskId]) => ({ branch, taskId }));
 }
@@ -406,19 +406,19 @@ export async function taskOfBranch(repoDir: string, branch: string): Promise<str
 export async function branchOfTask(
   repoDir: string,
   taskId: string,
-  signal?: AbortSignal,
+  timeoutMs?: number,
 ): Promise<string> {
-  const found = (await taskBranches(repoDir, signal)).find((entry) => entry.taskId === taskId);
+  const found = (await taskBranches(repoDir, timeoutMs)).find((entry) => entry.taskId === taskId);
   return found?.branch ?? defaultTaskBranch(taskId);
 }
 
-async function marks(repoDir: string, signal?: AbortSignal): Promise<Map<string, string>> {
+async function marks(repoDir: string, timeoutMs?: number): Promise<Map<string, string>> {
   const out = await git(
     repoDir,
     ["config", "--null", "--get-regexp", `^branch\\..*\\.${MARK.toLowerCase()}$`],
-    { trim: false, ...(signal ? { signal } : {}) },
+    { trim: false, ...(timeoutMs ? { timeoutMs } : {}) },
   ).catch((error: unknown) => {
-    if (signal && (error as { code?: number }).code !== 1) throw error;
+    if (timeoutMs && (error as { code?: number }).code !== 1) throw error;
     return "";
   });
   const found = new Map<string, string>();
