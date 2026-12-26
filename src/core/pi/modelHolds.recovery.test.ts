@@ -136,7 +136,6 @@ describe("a hold on one model, by that model's own readings", () => {
   });
 });
 
-// INA-120: a repeat report of the same Antigravity group must not rewrite the registry.
 it("saves a named group hold only when a repeat report learns a spent limit or reset", () => {
   const row: { modelHolds?: Record<string, ModelHold> } = {};
   const save = vi.fn();
