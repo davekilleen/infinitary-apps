@@ -2,6 +2,7 @@ import { existsSync, readlinkSync, writeFileSync } from "node:fs";
 import { createServer, type Socket } from "node:net";
 import { join } from "node:path";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { deferred } from "../../../tests/helpers/deferred";
 import { bundleGitHelper } from "../../../tests/helpers/gitHelperBundle";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import type { HostChildSpawner } from "../host";
@@ -155,7 +156,7 @@ describe("the git helper", () => {
     async () => {
       const host = await stalledHost();
       const spawner = gitHelperSpawner();
-      const unrecorded = Promise.withResolvers<number>();
+      const unrecorded = deferred<number>();
       let holdRegistration = false;
       const gated = new GitHelper({
         spawn: () => {
@@ -223,7 +224,7 @@ it.skipIf(process.platform !== "linux")(
   "reports a home-move git's process number synchronously even with a ready helper",
   async () => {
     const spawner = gitHelperSpawner();
-    const ready = Promise.withResolvers<void>();
+    const ready = deferred<void>();
     const release = adoptGitHelper({
       spawn: () => {
         const child = spawner.spawn();
@@ -260,7 +261,7 @@ describe.skipIf(process.platform !== "linux")("a Git launch waiting for registra
   it("preserves Git's execution timeout while registration waits", async () => {
     if (!gate) throw new Error("the Linux test gate did not build");
     const timeoutMs = 50;
-    const admitted = Promise.withResolvers<() => void>();
+    const admitted = deferred<() => void>();
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     try {
       const run = runGitDirectly("git", ["-C", repo, "rev-parse", "--git-dir"], {
@@ -286,7 +287,7 @@ describe.skipIf(process.platform !== "linux")("a Git launch waiting for registra
     const fixture = join(scratch, "gate");
     // Hold the process alive after its real pipe closes so the writer sees the close first.
     writeFileSync(fixture, '#!/bin/sh\nexec 3<&-\n: > "$2"\nread -r ignored\n', { mode: 0o700 });
-    const admitted = Promise.withResolvers<{ pid: number; permit: () => void }>();
+    const admitted = deferred<{ pid: number; permit: () => void }>();
     const run = runGitDirectly("git", [closedPipe], {
       ...limits(),
       gate: {

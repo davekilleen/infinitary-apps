@@ -9,11 +9,12 @@ permissions:
 
 jobs:
   deb:
+    name: Branch push · Verify fork package and rollback (Linux)
     defaults:
       run:
         shell: bash
     if: github.repository == 'davekilleen/infinitary-apps'
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 45
     env:
       BASE: 19dbacdc60bb5dcd58da667ab1507cc5fa50bc26
@@ -87,6 +88,11 @@ jobs:
           pnpm exec electron-builder --linux deb --x64 --config electron-builder.linux.yml --publish never \
             -c.extraMetadata.version="$VERSION" \
             -c.electronDownload.cache="$electron_config_cache" -c.electronDownload.isVerifyChecksum=false
+      - name: Keep electron-builder's tools
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/electron-builder-tools
+        with:
+          save: 'true'
       - name: Extract both debs and compare paths and policies without installing
         run: |
           filename="infinitary-$VERSION-linux-amd64.deb"
