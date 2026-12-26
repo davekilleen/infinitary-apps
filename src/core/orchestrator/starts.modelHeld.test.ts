@@ -100,6 +100,7 @@ describe("a start whose account holds the model it chose", () => {
     seedTask(tasks, { id: "builder", title: "Fix the footer", status: "running" });
     seedTask(tasks, {
       id: "review",
+      parentId: "builder",
       title: "Review the footer",
       prompt: "read it",
       status: "running",
