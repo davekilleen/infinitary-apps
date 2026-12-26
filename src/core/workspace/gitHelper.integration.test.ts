@@ -171,6 +171,43 @@ describe("the git helper", () => {
   });
 });
 
+it.skipIf(process.platform !== "linux")(
+  "reports a home-move git's process number synchronously even with a ready helper",
+  async () => {
+    const spawner = forkChildProcess(entry);
+    const ready = Promise.withResolvers<void>();
+    const release = adoptGitHelper({
+      spawn: () => {
+        const child = spawner.spawn();
+        return {
+          ...child,
+          onMessage: (listener) =>
+            child.onMessage((message) => {
+              listener(message);
+              if ((message as { type?: string }).type === "ready") ready.resolve();
+            }),
+        };
+      },
+    });
+    try {
+      await runGitProcess("git", ["--version"], limits());
+      await ready.promise;
+      let pid: number | undefined;
+      const copying = runGitProcess("git", ["-C", repo, "rev-parse", "--git-dir"], {
+        ...limits({ ownGroup: true }),
+        onStart: (started) => {
+          pid = started;
+        },
+      });
+      const recorded = pid;
+      expect(await copying).toBe(".git\n");
+      expect(recorded).toBeGreaterThan(0);
+    } finally {
+      release();
+    }
+  },
+);
+
 describe("a git with no helper ready", () => {
   const spawners: [string, HostChildSpawner][] = [
     [
