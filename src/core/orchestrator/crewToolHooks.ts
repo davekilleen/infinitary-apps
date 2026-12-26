@@ -10,6 +10,7 @@ import { formatDurationShort } from "@shared/quotaSignals";
 import type { ConversationWindowInput, ConversationWindowPage } from "@shared/reviewWindow";
 import { planOf } from "@shared/taskPlan";
 import { branchWorkGoesInto, goesIntoOwnBranch } from "@shared/workingBranch";
+import { ANTIGRAVITY_ACCOUNT_SWITCHED } from "../antigravity/antigravitySession";
 import {
   CARD_AXI_COMMAND,
   CHANGE_AXI_COMMAND,
@@ -690,7 +691,11 @@ export class CrewToolHooks {
             event.type === "continuation_started")
         )
           this.core.restarts.recordRestartOutcome(task.id, "resumed");
-        if (event.type === "turn_failed" && !task.turn.pause)
+        if (
+          event.type === "turn_failed" &&
+          !task.turn.pause &&
+          event.error !== ANTIGRAVITY_ACCOUNT_SWITCHED
+        )
           this.core.restarts.recordRestartOutcome(task.id, "stopped", event.error);
         // A steer is read once its session says so, or once a model request
         // begins after it was handed over (INF-2603).
@@ -753,6 +758,12 @@ export class CrewToolHooks {
         // carries it on (`turnComplete`), and the feed says no failure.
         if (event.type === "turn_failed" && task.turn.pause) {
           task.lastTurnError ??= event.error;
+          return;
+        }
+        // An Antigravity sign-in switch sentinel triggers clean restart recovery
+        // in CrewTurns, never a failed turn broadcast or emote.
+        if (event.type === "turn_failed" && event.error === ANTIGRAVITY_ACCOUNT_SWITCHED) {
+          task.lastTurnError = event.error;
           return;
         }
         if (!isBroadcastEvent(event)) return;

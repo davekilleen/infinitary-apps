@@ -1,3 +1,4 @@
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { ANTIGRAVITY_PROVIDER_ID } from "@shared/antigravity";
 import type { CutOff } from "@shared/authFailure";
@@ -6,7 +7,7 @@ import type { QuotaSnapshotView } from "@shared/quota";
 import type { AntigravityMoved } from "@shared/signIns";
 import type { ServedModels } from "../models/servedModels";
 import type { AccountVault } from "../pi/accountVault";
-import type { PushedQuotaStore } from "../quota/pushedQuota";
+import type { PushedQuotaStore, PushedWindow } from "../quota/pushedQuota";
 import type { QuotaService } from "../quota/quotaService";
 import type { SessionFactory } from "../session/session";
 import type { OfferedModel } from "./acpReading";
@@ -30,6 +31,26 @@ import { groupOf, namesEach, showsRoom, type UsageGroup, type UsageHold } from "
  * checks them no sooner (INF-8664's approved plan, part 1).
  */
 export const OFFERS_FRESH_MS = 10 * 60_000;
+
+/**
+ * Tolerance for server-side rounding on a weekly reset timestamp before a
+ * shift while the previous reset is still in the future counts as a sign-in
+ * change to a different Google account.
+ */
+const WEEKLY_RESET_DRIFT_MS = 5 * 60_000;
+
+/** Persisted per-account sign-in epoch metadata (timestamps only, never credentials). */
+const SIGN_IN_EPOCH_FILE = "antigravity-signin-epoch.json";
+
+type ActiveResetAnchor = { resetsAt: number; utilization: number };
+
+type SignInEpochState = {
+  epoch: number;
+  switchedAt?: number;
+  /** Fixed weekly reset anchors from active windows (`utilization > 0`), keyed by `windowId`. */
+  activeResets: Map<string, ActiveResetAnchor>;
+  loaded: boolean;
+};
 
 /**
  * This computer's Google AI plan through the installed Antigravity
@@ -82,6 +103,8 @@ export class AntigravityHome {
   private settling: Promise<AntigravitySettled | undefined> = Promise.resolve(undefined);
   /** What that move did, once it ended with something moved. */
   private movedNow: AntigravityMoved | undefined;
+  /** Sign-in generations per account, bumped when the signed-in Google account changes. */
+  private readonly signInEpochs = new Map<string, SignInEpochState>();
 
   /**
    * Stand-ins for the program a test plays: its conversations, its usage
@@ -112,8 +135,9 @@ export class AntigravityHome {
       // A check that failed before the sign-in says nothing about the new one,
       // so the next opening of Settings checks again unless the sign-in's own
       // read heard the offers (#808).
-      onSignedIn: (accountId) => {
+      onSignedIn: (accountId, freshLogin) => {
         this.checkedAt.delete(accountId);
+        if (freshLogin) this.noteAccountSwitch(accountId, true);
       },
     });
   }
@@ -163,6 +187,7 @@ export class AntigravityHome {
         if (limits.length > 0 && namesEach(limits, vault.cutOff(accountId)?.spent))
           vault.noteReading(accountId, Math.min(...limits.map((limit) => limit.leftPercent)));
         if (groups) this.endRoomyHolds(accountId, groups);
+        this.noteWeeklyResets(accountId, windows);
       },
       onWorkingRead: () => void quota.refresh("pushed"),
       onSignedOut: (accountId) => noteCutOff(accountId, { class: "signed_out" }),
@@ -206,7 +231,153 @@ export class AntigravityHome {
         return held;
       },
       onCutOff: (accountId, cutOff) => this.noteCutOff?.(accountId, cutOff),
+      signInEpoch: (accountId) => {
+        const state = this.epochState(accountId);
+        return {
+          epoch: state.epoch,
+          ...(state.switchedAt !== undefined ? { switchedAt: state.switchedAt } : {}),
+        };
+      },
     });
+  }
+
+  /**
+   * Detects when the Google account signed in to `agy` changed outside the app.
+   * Unused quota groups (`utilization === 0`) report a rolling `now + 7d` reset
+   * time, so only active windows (`utilization > 0`) establish a fixed weekly
+   * reset anchor. While an active anchor's reset is still in the future, a
+   * return to `utilization === 0`, a drop in utilization, or a reset shift
+   * larger than `WEEKLY_RESET_DRIFT_MS` means a different Google account
+   * answered the reading.
+   */
+  private noteWeeklyResets(accountId: string, windows: readonly PushedWindow[]): void {
+    const state = this.epochState(accountId);
+    const now = this.now();
+    let switched = false;
+    for (const window of windows) {
+      const prev = state.activeResets.get(window.windowId);
+      if (!prev || prev.resetsAt <= now) continue;
+      if (window.utilization !== undefined && window.utilization < prev.utilization - 1e-6) {
+        switched = true;
+        break;
+      }
+      if (
+        window.utilization !== undefined &&
+        window.utilization > 0 &&
+        window.resetsAt !== undefined &&
+        Math.abs(window.resetsAt - prev.resetsAt) > WEEKLY_RESET_DRIFT_MS
+      ) {
+        switched = true;
+        break;
+      }
+    }
+    if (switched) {
+      state.epoch += 1;
+      state.switchedAt = now;
+      state.activeResets.clear();
+      this.checkedAt.delete(accountId);
+      this.endAllHolds(accountId);
+    }
+    let changed = switched;
+    for (const window of windows) {
+      const prev = state.activeResets.get(window.windowId);
+      if (
+        window.utilization !== undefined &&
+        window.utilization > 0 &&
+        window.resetsAt !== undefined
+      ) {
+        if (prev?.resetsAt !== window.resetsAt || prev.utilization !== window.utilization) {
+          state.activeResets.set(window.windowId, {
+            resetsAt: window.resetsAt,
+            utilization: window.utilization,
+          });
+          changed = true;
+        }
+      } else if (prev && prev.resetsAt <= now) {
+        state.activeResets.delete(window.windowId);
+        changed = true;
+      }
+    }
+    if (changed) this.saveEpochState(accountId, state);
+  }
+
+  private noteAccountSwitch(accountId: string, clearResets: boolean): void {
+    const state = this.epochState(accountId);
+    state.epoch += 1;
+    state.switchedAt = this.now();
+    if (clearResets) state.activeResets.clear();
+    this.checkedAt.delete(accountId);
+    this.endAllHolds(accountId);
+    this.saveEpochState(accountId, state);
+  }
+
+  /** Ends any standing per-model holds left from the previous Google account. */
+  private endAllHolds(accountId: string): void {
+    const vault = this.vault;
+    if (!vault) return;
+    const held = vault.modelHolds.standing(accountId).map((hold) => hold.model);
+    if (held.length > 0) vault.modelHolds.end(accountId, held);
+  }
+
+  private epochState(accountId: string): SignInEpochState {
+    let state = this.signInEpochs.get(accountId);
+    if (!state) {
+      state = { epoch: 0, activeResets: new Map(), loaded: false };
+      this.signInEpochs.set(accountId, state);
+    }
+    if (!state.loaded && this.accountsDir) {
+      state.loaded = true;
+      try {
+        const raw = JSON.parse(
+          readFileSync(
+            join(this.accountsDir, ANTIGRAVITY_PROVIDER_ID, accountId, SIGN_IN_EPOCH_FILE),
+            "utf8",
+          ),
+        ) as { switchedAt?: unknown; activeResets?: unknown };
+        if (typeof raw.switchedAt === "number" && Number.isFinite(raw.switchedAt)) {
+          state.switchedAt = raw.switchedAt;
+        }
+        if (raw.activeResets && typeof raw.activeResets === "object") {
+          for (const [key, value] of Object.entries(raw.activeResets as Record<string, unknown>)) {
+            if (!value || typeof value !== "object") continue;
+            const anchor = value as { resetsAt?: unknown; utilization?: unknown };
+            if (
+              typeof anchor.resetsAt === "number" &&
+              Number.isFinite(anchor.resetsAt) &&
+              typeof anchor.utilization === "number" &&
+              Number.isFinite(anchor.utilization) &&
+              anchor.utilization > 0
+            ) {
+              state.activeResets.set(key, {
+                resetsAt: anchor.resetsAt,
+                utilization: anchor.utilization,
+              });
+            }
+          }
+        }
+      } catch {
+        // First run or unreadable file: start with no prior reset baseline.
+      }
+    }
+    return state;
+  }
+
+  private saveEpochState(accountId: string, state: SignInEpochState): void {
+    if (!this.accountsDir || !this.vault?.get(accountId)) return;
+    try {
+      const dir = join(this.accountsDir, ANTIGRAVITY_PROVIDER_ID, accountId);
+      mkdirSync(dir, { recursive: true, mode: 0o700 });
+      writeFileSync(
+        join(dir, SIGN_IN_EPOCH_FILE),
+        JSON.stringify({
+          ...(state.switchedAt !== undefined ? { switchedAt: state.switchedAt } : {}),
+          activeResets: Object.fromEntries(state.activeResets),
+        }),
+        { mode: 0o600 },
+      );
+    } catch {
+      // Best-effort persistence: in-memory epoch still moves live sessions.
+    }
   }
 
   /**

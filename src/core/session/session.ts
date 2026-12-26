@@ -634,6 +634,12 @@ export type ModelSession = {
    * cannot serve a changed one on resume (Claude); undefined otherwise.
    */
   takeRenewal(): SessionRenewal | undefined;
+  /**
+   * Whether this live session's underlying account sign-in changed since its
+   * conversation opened, so the next turn must reopen in a fresh conversation
+   * through the orchestrator's conversation-restart path (`AntigravitySession`).
+   */
+  needsAccountRestart?(): boolean;
   servedState(): ServedState | undefined;
   /** Cuts the running turn; with a failure, the turn reports `turn_failed` with it. */
   abort(failure?: string): Promise<void>;
