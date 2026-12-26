@@ -11,6 +11,7 @@ import {
   sessionCommitName,
   withCommitName,
 } from "./commitName";
+import * as gitProcess from "./gitProcess";
 
 // This file chains real git and is not about the utility-QoS clamp, so what
 // the product spawns runs at this run's own priority (tests/helpers/unclampedQos.ts).
@@ -281,6 +282,47 @@ describe("a crewmate session's commit name", () => {
           value: { name: "Lab Example", email: "lab@example.invalid" },
         })),
       );
+    });
+
+    // The per-read budget in docs/forge.md applies even inside branch lookup.
+    it("retries heads and task marks independently without rereading successful heads", async () => {
+      execFileSync("git", [
+        "-C",
+        repo,
+        "-c",
+        "commit.gpgsign=false",
+        "commit",
+        "--quiet",
+        "--allow-empty",
+        "-m",
+        "Start the work",
+      ]);
+      execFileSync("git", ["-C", repo, "config", "branch.main.infinitaryTask", "garden-planner"]);
+      const run = gitProcess.runGitProcess;
+      const attempts = { heads: 0, marks: 0 };
+      const stopped = vi.spyOn(gitProcess, "runGitProcess").mockImplementation(async (...args) => {
+        const [, command] = args;
+        const read = command.includes("for-each-ref")
+          ? "heads"
+          : command.includes("--get-regexp")
+            ? "marks"
+            : null;
+        if (read && ++attempts[read] <= 2) {
+          throw Object.assign(new Error("Git did not finish"), { killed: true });
+        }
+        return run(...args);
+      });
+      try {
+        await expect(
+          sessionCommitName(repo, { taskId: "garden-planner" }, (host) => ({
+            commitsAs: store.commitIdentity(host),
+            account: store.accountAddress(host),
+          })),
+        ).resolves.toEqual({ name: "Lab Example", email: "lab@example.invalid" });
+        expect(attempts).toEqual({ heads: 3, marks: 3 });
+      } finally {
+        stopped.mockRestore();
+      }
     });
 
     it("tries a git that never answers three times, then fails the open under no other name", async () => {

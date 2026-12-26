@@ -114,7 +114,9 @@ export async function sessionCommitName(
   const branch =
     "branch" in task
       ? task.branch
-      : await sessionRead(() => branchOfTask(cwd, task.taskId, RESOLVE_TIMEOUT_MS));
+      : await branchOfTask(cwd, task.taskId, (args, options) =>
+          sessionRead(() => git(cwd, args, { ...options, timeoutMs: RESOLVE_TIMEOUT_MS })),
+        );
   const values = (key: string) => sessionRead(() => configValues(cwd, [], key, RESOLVE_TIMEOUT_MS));
   const remote = branch && (await values(`branch.${branch}.remote`)).at(-1);
   const url = effectiveConfigValues(await values(`remote.${remote || "origin"}.url`))[0];

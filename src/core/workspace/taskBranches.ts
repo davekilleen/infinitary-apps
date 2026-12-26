@@ -356,26 +356,26 @@ export async function unmarkTaskBranch(repoDir: string, branch: string): Promise
   );
 }
 
+type BranchGitRead = (args: string[], options?: { trim?: boolean }) => Promise<string>;
+
 /**
  * Every task branch the repository holds, with the task it belongs to:
  * each marked branch, and each `fm/task-<id>` branch by its name. A mark
  * whose branch is gone is not one. Empty when the folder is no repository.
+ * A strict reader can retry each command and distinguish unreadable from empty.
  */
 export async function taskBranches(
   repoDir: string,
-  timeoutMs?: number,
+  strictRead?: BranchGitRead,
 ): Promise<{ branch: string; taskId: string }[]> {
-  let heads: string;
-  try {
-    heads = await git(
-      repoDir,
-      ["for-each-ref", "--format=%(refname)", "refs/heads"],
-      timeoutMs ? { timeoutMs } : {},
-    );
-  } catch (error) {
-    if (timeoutMs) throw error;
-    return [];
-  }
+  const read: BranchGitRead = strictRead ?? ((args, options) => git(repoDir, args, options));
+  const heads = await read(["for-each-ref", "--format=%(refname)", "refs/heads"]).catch(
+    (error: unknown) => {
+      if (strictRead) throw error;
+      return null;
+    },
+  );
+  if (heads === null) return [];
   const found = new Map<string, string>();
   const existing = new Set<string>();
   for (const ref of heads.split("\n")) {
@@ -385,7 +385,7 @@ export async function taskBranches(
     if (branch.startsWith(TASK_BRANCH_PREFIX))
       found.set(branch, branch.slice(TASK_BRANCH_PREFIX.length));
   }
-  for (const [branch, taskId] of await marks(repoDir, timeoutMs))
+  for (const [branch, taskId] of await marks(read, strictRead !== undefined))
     if (existing.has(branch)) found.set(branch, taskId);
   return [...found].map(([branch, taskId]) => ({ branch, taskId }));
 }
@@ -403,19 +403,18 @@ export async function taskOfBranch(repoDir: string, branch: string): Promise<str
 export async function branchOfTask(
   repoDir: string,
   taskId: string,
-  timeoutMs?: number,
+  strictRead?: BranchGitRead,
 ): Promise<string> {
-  const found = (await taskBranches(repoDir, timeoutMs)).find((entry) => entry.taskId === taskId);
+  const found = (await taskBranches(repoDir, strictRead)).find((entry) => entry.taskId === taskId);
   return found?.branch ?? defaultTaskBranch(taskId);
 }
 
-async function marks(repoDir: string, timeoutMs?: number): Promise<Map<string, string>> {
-  const out = await git(
-    repoDir,
+async function marks(read: BranchGitRead, strict: boolean): Promise<Map<string, string>> {
+  const out = await read(
     ["config", "--null", "--get-regexp", `^branch\\..*\\.${MARK.toLowerCase()}$`],
-    { trim: false, ...(timeoutMs ? { timeoutMs } : {}) },
+    { trim: false },
   ).catch((error: unknown) => {
-    if (timeoutMs && (error as { code?: number }).code !== 1) throw error;
+    if (strict && (error as { code?: number }).code !== 1) throw error;
     return "";
   });
   const found = new Map<string, string>();
