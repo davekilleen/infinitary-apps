@@ -1,5 +1,4 @@
 import { createHash } from "node:crypto";
-import { statSync } from "node:fs";
 import { join } from "node:path";
 import { ANTIGRAVITY_PROVIDER_ID } from "@shared/antigravity";
 import type { ShellAuditBody } from "@shared/auditEvents";
@@ -128,6 +127,15 @@ const ANTIGRAVITY_PROGRAM_LABEL = "Antigravity";
 
 /** The provider an Antigravity-served model is named under. */
 export const ANTIGRAVITY_MODEL_PROVIDER = "google-antigravity";
+
+/**
+ * Internal turn-failure sentinel intercepted by `CrewTurns` to reopen the task
+ * in a fresh conversation through `CrewRenewals.recoverAccountSwitch` when the
+ * computer's Antigravity sign-in changed since this conversation opened.
+ */
+// i18n-exempt: internal sentinel intercepted by CrewTurns, never shown directly
+export const ANTIGRAVITY_ACCOUNT_SWITCHED =
+  "Antigravity signed in to another Google account; reopening in a new conversation.";
 
 /**
  * Characters of streamed answer and thinking taken as one output token, to
@@ -276,8 +284,6 @@ type Running = {
   streamed: number;
   /** The program sent a failed step's message (`PROGRAM_ERROR_STEP`). */
   programError?: boolean;
-  /** Retried once in a fresh conversation after a sign-in change was discovered mid-turn. */
-  retriedAfterSwitch?: boolean;
 };
 type Turn = { kind: "idle" } | Running;
 
@@ -487,6 +493,10 @@ export class AntigravitySession implements ModelSession {
 
   takeRenewal(): undefined {
     return undefined;
+  }
+
+  needsAccountRestart(): boolean {
+    return this.accountSwitched();
   }
 
   servedState(): ServedState | undefined {
@@ -1136,29 +1146,12 @@ export class AntigravitySession implements ModelSession {
     return current !== undefined && current.epoch !== this.openedEpoch;
   }
 
-  /** Closes the old program and clears conversation state so the next attach opens fresh on the new sign-in. */
-  private async resetForAccountSwitch(): Promise<void> {
-    const old = this.live;
-    this.live = undefined;
-    this.id = undefined;
-    this.resumeId = undefined;
-    this.record = undefined;
-    this.instructionsHeld = false;
-    this.said = undefined;
-    this.openedEpoch = undefined;
-    await old?.acp.close(500);
-  }
-
   // ---- a turn -----------------------------------------------------------------
 
   private async run(turn: Running, text: string, images?: SessionImage[]): Promise<void> {
     if (this.accountSwitched()) {
-      await this.resetForAccountSwitch();
-      if (this.turn !== turn) return;
-      if (turn.cancel) {
-        this.finish(turn, { cancelled: true, cut: turn.cancel.cut });
-        return;
-      }
+      this.finish(turn, { error: ANTIGRAVITY_ACCOUNT_SWITCHED });
+      return;
     }
     let live: Live;
     try {
@@ -1209,8 +1202,9 @@ export class AntigravitySession implements ModelSession {
           this.finish(turn, { error: ANTIGRAVITY_WORDS.spent, cutOff });
           return false;
         }
-        if (!turn.retriedAfterSwitch && this.accountSwitched()) {
-          return this.retryOnNewAccount(turn);
+        if (this.accountSwitched()) {
+          this.finish(turn, { error: ANTIGRAVITY_ACCOUNT_SWITCHED });
+          return false;
         }
       }
       this.fail(turn, caught);
@@ -1226,54 +1220,13 @@ export class AntigravitySession implements ModelSession {
         this.finish(turn, { usage: turn.usage, error: ANTIGRAVITY_WORDS.spent, cutOff });
         return true;
       }
-      if (!turn.retriedAfterSwitch && this.accountSwitched()) {
-        return this.retryOnNewAccount(turn);
+      if (this.accountSwitched()) {
+        this.finish(turn, { usage: turn.usage, error: ANTIGRAVITY_ACCOUNT_SWITCHED });
+        return true;
       }
     }
     this.settle(turn, answer);
     return true;
-  }
-
-  /** Reopens the turn once in a fresh conversation when `spentUntil` discovered a sign-in change. */
-  private async retryOnNewAccount(turn: Running): Promise<boolean> {
-    turn.retriedAfterSwitch = true;
-    turn.programError = false;
-    turn.read = false;
-    turn.entry = undefined;
-    turn.requests = 1;
-    turn.afterTool = false;
-    turn.streamed = 0;
-    turn.started.clear();
-    turn.ended.clear();
-    await this.resetForAccountSwitch();
-    if (this.turn !== turn) return false;
-    if (turn.cancel) {
-      this.finish(turn, { cancelled: true, cut: turn.cancel.cut });
-      return false;
-    }
-    let fresh: Live;
-    try {
-      fresh = await this.attach();
-    } catch (caught) {
-      this.fail(turn, caught);
-      return false;
-    }
-    if (this.turn !== turn) return false;
-    if (turn.cancel) {
-      this.finish(turn, { cancelled: true, cut: turn.cancel.cut });
-      return false;
-    }
-    const blocks: Record<string, unknown>[] = [];
-    const lead = this.instructionsHeld ? undefined : this.instructionsText();
-    if (lead) blocks.push({ type: "text", text: lead });
-    blocks.push(...this.gate.words());
-    blocks.push(...promptBlocks(turn.text, turn.images));
-    this.emit({ type: "request_started" });
-    this.sayModel();
-    turn.live = fresh;
-    const sent = await this.send(turn, fresh, blocks);
-    if (sent && lead) this.instructionsHeld = true;
-    return sent;
   }
 
   /**
@@ -1472,9 +1425,6 @@ function signedOut(): AntigravityRefusal {
 }
 
 function recordPredates(path: string, switchedAt: number): boolean {
-  try {
-    return statSync(path).mtimeMs < switchedAt;
-  } catch {
-    return false;
-  }
+  const openedAt = AntigravityRecord.openedAt(path);
+  return openedAt !== undefined && openedAt < switchedAt;
 }

@@ -41,10 +41,13 @@ const WEEKLY_RESET_DRIFT_MS = 5 * 60_000;
 /** Persisted per-account sign-in epoch metadata (timestamps only, never credentials). */
 const SIGN_IN_EPOCH_FILE = "antigravity-signin-epoch.json";
 
+type ActiveResetAnchor = { resetsAt: number; utilization: number };
+
 type SignInEpochState = {
   epoch: number;
   switchedAt?: number;
-  weeklyResets: Map<string, number>;
+  /** Fixed weekly reset anchors from active windows (`utilization > 0`), keyed by `windowId`. */
+  activeResets: Map<string, ActiveResetAnchor>;
   loaded: boolean;
 };
 
@@ -244,35 +247,59 @@ export class AntigravityHome {
   }
 
   /**
-   * Detects when the Google account signed in to `agy` changed outside the app:
-   * a weekly quota window's `resetsAt` stays fixed until that week ends, so a
-   * shift larger than `WEEKLY_RESET_DRIFT_MS` while the previous reset is still
-   * in the future means a different Google account answered the reading.
+   * Detects when the Google account signed in to `agy` changed outside the app.
+   * Unused quota groups (`utilization === 0`) report a rolling `now + 7d` reset
+   * time, so only active windows (`utilization > 0`) establish a fixed weekly
+   * reset anchor. While an active anchor's reset is still in the future, a
+   * return to `utilization === 0`, a drop in utilization, or a reset shift
+   * larger than `WEEKLY_RESET_DRIFT_MS` means a different Google account
+   * answered the reading.
    */
   private noteWeeklyResets(accountId: string, windows: readonly PushedWindow[]): void {
     const state = this.epochState(accountId);
     const now = this.now();
     let switched = false;
     for (const window of windows) {
-      if (window.resetsAt === undefined) continue;
-      const prev = state.weeklyResets.get(window.windowId);
+      const prev = state.activeResets.get(window.windowId);
+      if (!prev || prev.resetsAt <= now) continue;
+      if (window.utilization !== undefined && window.utilization < prev.utilization - 1e-6) {
+        switched = true;
+        break;
+      }
       if (
-        prev !== undefined &&
-        prev > now &&
-        Math.abs(window.resetsAt - prev) > WEEKLY_RESET_DRIFT_MS
+        window.utilization !== undefined &&
+        window.utilization > 0 &&
+        window.resetsAt !== undefined &&
+        Math.abs(window.resetsAt - prev.resetsAt) > WEEKLY_RESET_DRIFT_MS
       ) {
         switched = true;
+        break;
       }
     }
     if (switched) {
       state.epoch += 1;
       state.switchedAt = now;
+      state.activeResets.clear();
+      this.checkedAt.delete(accountId);
+      this.endAllHolds(accountId);
     }
     let changed = switched;
     for (const window of windows) {
-      if (window.resetsAt === undefined) continue;
-      if (state.weeklyResets.get(window.windowId) !== window.resetsAt) {
-        state.weeklyResets.set(window.windowId, window.resetsAt);
+      const prev = state.activeResets.get(window.windowId);
+      if (
+        window.utilization !== undefined &&
+        window.utilization > 0 &&
+        window.resetsAt !== undefined
+      ) {
+        if (prev?.resetsAt !== window.resetsAt || prev.utilization !== window.utilization) {
+          state.activeResets.set(window.windowId, {
+            resetsAt: window.resetsAt,
+            utilization: window.utilization,
+          });
+          changed = true;
+        }
+      } else if (prev && prev.resetsAt <= now) {
+        state.activeResets.delete(window.windowId);
         changed = true;
       }
     }
@@ -283,14 +310,24 @@ export class AntigravityHome {
     const state = this.epochState(accountId);
     state.epoch += 1;
     state.switchedAt = this.now();
-    if (clearResets) state.weeklyResets.clear();
+    if (clearResets) state.activeResets.clear();
+    this.checkedAt.delete(accountId);
+    this.endAllHolds(accountId);
     this.saveEpochState(accountId, state);
+  }
+
+  /** Ends any standing per-model holds left from the previous Google account. */
+  private endAllHolds(accountId: string): void {
+    const vault = this.vault;
+    if (!vault) return;
+    const held = vault.modelHolds.standing(accountId).map((hold) => hold.model);
+    if (held.length > 0) vault.modelHolds.end(accountId, held);
   }
 
   private epochState(accountId: string): SignInEpochState {
     let state = this.signInEpochs.get(accountId);
     if (!state) {
-      state = { epoch: 0, weeklyResets: new Map(), loaded: false };
+      state = { epoch: 0, activeResets: new Map(), loaded: false };
       this.signInEpochs.set(accountId, state);
     }
     if (!state.loaded && this.accountsDir) {
@@ -301,14 +338,25 @@ export class AntigravityHome {
             join(this.accountsDir, ANTIGRAVITY_PROVIDER_ID, accountId, SIGN_IN_EPOCH_FILE),
             "utf8",
           ),
-        ) as { switchedAt?: unknown; weeklyResets?: unknown };
+        ) as { switchedAt?: unknown; activeResets?: unknown };
         if (typeof raw.switchedAt === "number" && Number.isFinite(raw.switchedAt)) {
           state.switchedAt = raw.switchedAt;
         }
-        if (raw.weeklyResets && typeof raw.weeklyResets === "object") {
-          for (const [key, value] of Object.entries(raw.weeklyResets as Record<string, unknown>)) {
-            if (typeof value === "number" && Number.isFinite(value)) {
-              state.weeklyResets.set(key, value);
+        if (raw.activeResets && typeof raw.activeResets === "object") {
+          for (const [key, value] of Object.entries(raw.activeResets as Record<string, unknown>)) {
+            if (!value || typeof value !== "object") continue;
+            const anchor = value as { resetsAt?: unknown; utilization?: unknown };
+            if (
+              typeof anchor.resetsAt === "number" &&
+              Number.isFinite(anchor.resetsAt) &&
+              typeof anchor.utilization === "number" &&
+              Number.isFinite(anchor.utilization) &&
+              anchor.utilization > 0
+            ) {
+              state.activeResets.set(key, {
+                resetsAt: anchor.resetsAt,
+                utilization: anchor.utilization,
+              });
             }
           }
         }
@@ -320,7 +368,7 @@ export class AntigravityHome {
   }
 
   private saveEpochState(accountId: string, state: SignInEpochState): void {
-    if (!this.accountsDir) return;
+    if (!this.accountsDir || !this.vault?.get(accountId)) return;
     try {
       const dir = join(this.accountsDir, ANTIGRAVITY_PROVIDER_ID, accountId);
       mkdirSync(dir, { recursive: true, mode: 0o700 });
@@ -328,7 +376,7 @@ export class AntigravityHome {
         join(dir, SIGN_IN_EPOCH_FILE),
         JSON.stringify({
           ...(state.switchedAt !== undefined ? { switchedAt: state.switchedAt } : {}),
-          weeklyResets: Object.fromEntries(state.weeklyResets),
+          activeResets: Object.fromEntries(state.activeResets),
         }),
         { mode: 0o600 },
       );

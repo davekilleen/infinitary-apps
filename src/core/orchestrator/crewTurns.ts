@@ -15,6 +15,7 @@ import {
 } from "@shared/plainProblem";
 import { isPlanCritique } from "@shared/planCritique";
 import type { HandoverFile } from "@shared/work";
+import { ANTIGRAVITY_ACCOUNT_SWITCHED } from "../antigravity/antigravitySession";
 import { seatTool } from "../axi/appToolWords";
 import { computerBehind } from "../connection/contractChanges";
 import { OrderTooLongError } from "../connection/orderFrame";
@@ -226,6 +227,11 @@ export class CrewTurns {
     if (boundLeftOut(this.core, task.id, task.accountId) || approvalLeftOut(this.core, task)) {
       this.core.options.inbox.reparkUndelivered(inboxIds);
       return releaseLeftOut(this.core, task);
+    }
+    if (task.session?.needsAccountRestart?.()) {
+      this.core.options.inbox.reparkUndelivered(inboxIds);
+      void this.renewals.recoverAccountSwitch(task);
+      return;
     }
     // A new conversation hears why first, on this turn, even when the row
     // was queued after the message it rides.
@@ -850,6 +856,11 @@ export class CrewTurns {
     task.lastTurnServerReason = undefined;
     task.lastTurnBypassWithheld = undefined;
     const recoverContext = overflowed && !task.contextRecovered;
+    const recoverAccount =
+      !cutOff &&
+      (task.session?.needsAccountRestart?.() === true ||
+        providerError === ANTIGRAVITY_ACCOUNT_SWITCHED);
+    const recover = recoverContext || recoverAccount;
     if (!providerError && !paused && !cut) task.contextRecovered = undefined;
     if (overflowed && !recoverContext) task.contextSpent = true;
     // A cut-off is a fact about the account, not only this turn: it stands
@@ -987,10 +998,10 @@ export class CrewTurns {
     // conversation, each of which has its own way back.
     let released: { failures: number; refusals: number } | undefined;
     // Only the honest retry below keeps a row held; every other end lets it go.
-    if (recoverContext || overflowed || !providerError || signInFailure || tooLong)
+    if (recover || overflowed || !providerError || signInFailure || tooLong)
       this.held.release(task.id, inFlight);
     if (inFlight.length > 0) {
-      if (recoverContext) {
+      if (recover) {
         // Its words never reached a conversation that goes on: they go
         // again, due now, as the fresh conversation's first turn - all but
         // the brief, which the restart's own words already serve whole.
@@ -1081,7 +1092,7 @@ export class CrewTurns {
     // Only a lane the host retries joins the computer's outage: its back
     // wake sends every failed crewmate's guidance again.
     const computerOutage =
-      retrying && !cutOff && !recoverContext && isConnectionFailure(providerError)
+      retrying && !cutOff && !recover && isConnectionFailure(providerError)
         ? outages.failed(machine, task.id)
         : undefined;
     const computer = this.core.moves.computerName(machine);
@@ -1323,6 +1334,8 @@ export class CrewTurns {
           text: `Task ${task.title} reached its conversation limit and continues with its brief in a new conversation.`,
           taskId: task.id,
         });
+      } else if (recoverAccount) {
+        // The fresh conversation on the new Antigravity sign-in carries the task on.
       } else if (stuck && !accountTells && !stuckToldElsewhere) {
         // Stuck at its provider: the first mate is told once, with the ways
         // that can work, instead of the outage's own wakes.
@@ -1385,7 +1398,7 @@ export class CrewTurns {
     }
     if (!turnError && !options.interrupted && !paused && !quiet)
       this.askForCheckBack(task, declared);
-    this.afterTurn(task, recoverContext);
+    this.afterTurn(task, recoverContext ? "context" : recoverAccount ? "account" : undefined);
   }
 
   /**
@@ -1400,15 +1413,17 @@ export class CrewTurns {
   }
 
   /** Every idle boundary hands off its deferred work through this one exit. */
-  private afterTurn(task: TaskRuntime, recoverContext = false): void {
+  private afterTurn(task: TaskRuntime, recover?: "context" | "account"): void {
     // A captured settle owns this idle boundary: the one waiting goes on now,
     // and no other queued guidance turn starts before its close/CI gates run.
     const settleWaited = this.core.settling.locks.turnEnded(task.id);
     const deliver = () => this.deliverPendingToTask(task, { announce: true });
     if (settleWaited || this.core.options.tasks.get(task.id)?.pendingSettle) {
       // The settle's own outcome speaks for this boundary.
-    } else if (recoverContext) {
+    } else if (recover === "context") {
       void this.renewals.recoverContext(task);
+    } else if (recover === "account") {
+      void this.renewals.recoverAccountSwitch(task);
     } else if (this.core.options.tasks.get(task.id)?.shape?.model_switch) {
       // A switch to another model asked for mid-turn waits on the record and
       // runs at this boundary, ahead of a move to another computer, and

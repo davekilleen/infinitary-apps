@@ -139,8 +139,10 @@ export function promptOrderArgs(
 const ENDED_TEXT = `This conversation was let go on ${HERE.this}.`;
 
 export class PlacedSession implements ModelSession {
-  readonly sessionId: string;
   private state: PlacedState;
+  get sessionId(): string {
+    return this.state.sessionId;
+  }
   private renewal: SessionRenewal | undefined;
   private readonly listeners = new Set<(event: SessionEvent) => void>();
   /** What it said before anyone listened, said to the first listener. */
@@ -179,7 +181,6 @@ export class PlacedSession implements ModelSession {
     opened: PlacedState,
   ) {
     this.state = opened;
-    this.sessionId = opened.sessionId;
     this.renewal = opened.renewal;
     this.retired = new Promise((resolve) => {
       this.retire = resolve;

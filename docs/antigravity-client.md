@@ -154,11 +154,29 @@ Every session of a task shares its folder, and a renewal starts the next program
 Removing the account sends the program nothing and leaves its sign-in as it is.
 Pausing and resuming the account makes it active again (`pinOneActiveOnPause`), since there is no other to choose.
 Switching the program to another Google account waits until no Antigravity work runs: a running program refreshes its sign-in about hourly and can write the earlier account back (agy #1692), and the docs site says to stop that work first.
-When the Google account signed in to Antigravity on a computer changes—whether through Infinitary's sign-in (`agy acp --login`) or outside Infinitary, detected when an allowance reading reports a weekly reset shifted by more than five minutes while the previous weekly reset is still in the future—`AntigravityHome` advances that account's sign-in epoch and records `switchedAt` in `antigravity-signin-epoch.json` (timestamps only, never credentials).
-No running turn is cut: on the next turn, any live session opened under an earlier epoch closes its old `agy acp` process and opens a fresh conversation (`session/new`) on the new sign-in with the task's instructions; if the change is first discovered by a turn's `spentUntil` read after a failed step or `-32603` error, that turn reopens once in a fresh conversation on the new sign-in.
-Reopening a recorded conversation whose transcript file predates `switchedAt` skips `session/resume` and opens a fresh conversation directly.
-Because `agy` binds a conversation to the Google account that opened it, prior model turns from the old account are not carried into the new conversation (the old transcript file remains on disk), while the task keeps its key, branch, working copy, cards and unsent messages.
-An unchanged account—same weekly reset within five minutes, a normal rollover after the reset passes, or a sign-in check that confirmed the existing sign-in—never advances the epoch and keeps its existing conversation.
+When the Google account signed in to Antigravity on a computer changes, `AntigravityHome` advances that account's sign-in epoch.
+It records `switchedAt` and active weekly reset anchors in `antigravity-signin-epoch.json` (timestamps and utilization only, never credentials), clears `checkedAt` and ends standing per-model holds.
+A change is detected either when `agy acp --login` completes (`freshLogin`),
+or when an allowance reading shows a previously active weekly window (`utilization > 0`) whose reset is still in the future dropping in utilization (including back to `0`) or shifting its reset by more than five minutes.
+Unused groups (`utilization === 0`) report a rolling `now + 7d` reset time and never anchor or trigger a switch.
+No running turn is cut:
+on the next turn,
+`CrewTurns` and `CrewRenewals.recoverAccountSwitch` release any live session behind the current epoch and reopen a fresh conversation (`session/new`) through `CrewSessions.resumeTask` with the task's brief,
+earlier transcript path,
+standing directions and reparked messages.
+If a sign-in change is first discovered by `spentUntil` after a failed step or `-32603` error,
+the session ends that turn with `ANTIGRAVITY_ACCOUNT_SWITCHED` so `CrewTurns` recovers it through the same restart path.
+Reopening a recorded conversation whose `AntigravityRecord` session header `timestamp` (falling back to `mtimeMs` only if unreadable) predates `switchedAt` skips `session/resume` and opens `session/new` directly.
+Because `agy` binds a conversation to the Google account that opened it,
+prior model turns from the old account are not carried into the new conversation (the old transcript stays on disk),
+while the task keeps its key,
+branch,
+working copy,
+cards and unsent messages.
+An unchanged account—same active weekly reset within five minutes,
+rolling unused groups,
+normal rollover after the reset passes,
+or a sign-in check that confirmed the existing sign-in—never advances the epoch and keeps its existing conversation.
 On a Mac the system keyring is the login keychain, which several programs sharing one sign-in can race on (agy #1959, #2380); that risk is known and not handled here.
 
 A saved setup from a version with several accounts or folder sign-ins moves once, at start, before any allowance read or offer check (`settleAntigravityAccounts`, `src/core/antigravity/oneAccount.ts`, begun in `AntigravityHome.connect`).
@@ -276,7 +294,11 @@ Only the report decides, never the turn's words: when a limit of the turn's mode
 A spent limit of another group never holds the turn's model.
 The host holds that model and every other offered model of its group until the reset (`docs/quota.md`, "A hold on one model"), so their crewmates wait paused while the account's other group keeps serving, and nothing is saved as a task's result.
 A model no group names is held on the whole account against every group's limits, as any spent allowance.
-A reading that shows room, or that cannot be taken, leaves the turn as the program ended it: a finished turn with the message as its closing words, or an ordinary failure.
+A reading that shows room,
+or that cannot be taken,
+leaves the turn as the program ended it—a finished turn with the message as its closing words,
+or an ordinary failure—unless that reading also discovered a Google account switch on the computer,
+in which case the session ends the turn with `ANTIGRAVITY_ACCOUNT_SWITCHED` so `CrewTurns` reopens a fresh conversation on the new sign-in.
 A model's own words, even ones shaped like the program's message, start no read.
 A later reading ends a group's holds before their reset once every limit of that group, the unshown five-hour one included, has room again (`AntigravityHome.endRoomyHolds`), and ends an account-wide hold once every limit has room (`AccountVault.noteReading`).
 The protocol's `refusal` stop, if a program ever sends it, is still read as a spent plan and held against the latest reading's limiting window.
