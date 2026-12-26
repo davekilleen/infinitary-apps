@@ -1,0 +1,14 @@
+{
+  "entries": [
+    {
+      "id": "open-together-source-check-once",
+      "kind": "fix",
+      "area": "crewmates",
+      "title": "Many tasks reopen their conversations sooner when they reopen at once",
+      "body": "When many tasks reopen their conversations together, as when a Claude account runs out of allowance and Infinitary moves its tasks to another, each conversation first checked every file of the app's own source by itself. With dozens of tasks, the first conversation began to reopen tens of seconds late, and the app was slow meanwhile. Conversations that open at the same moment now share one check.",
+      "noPicture": "Nothing on screen changes: conversations reopen sooner.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}
