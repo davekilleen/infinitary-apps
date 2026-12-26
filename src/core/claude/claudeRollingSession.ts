@@ -171,6 +171,7 @@ type Starting = {
 };
 type Running = {
   kind: "running";
+  startedAt: number;
   pushed: Pushed[];
   ran: boolean;
   failed: boolean;
@@ -391,6 +392,7 @@ export class ClaudeRollingSession extends ClaudeQueryCore<SessionEvent> implemen
     }
     const running: Running = {
       kind: "running",
+      startedAt: this.config.clock.now(),
       by: "prompt",
       completion: mine.completion,
       pushed: [],
@@ -1393,7 +1395,12 @@ export class ClaudeRollingSession extends ClaudeQueryCore<SessionEvent> implemen
   }
 
   protected resultClean(result: ClaudeNormalizeResult): void {
-    this.deps.onServed?.(this.config.accountId);
+    this.deps.onServed?.(
+      this.config.accountId,
+      this.turn.kind === "running"
+        ? { model: this.modelRef()?.id, startedAt: this.turn.startedAt }
+        : undefined,
+    );
     this.closeTurn(result, result.finalText?.trim() || undefined);
   }
 
@@ -1580,7 +1587,14 @@ export class ClaudeRollingSession extends ClaudeQueryCore<SessionEvent> implemen
     const connection = this.connection;
     if (this.turn.kind !== "idle" || this.life !== "open" || !connection || connection.closing)
       return;
-    this.turn = { kind: "running", by: "continuation", pushed: [], ran: false, failed: false };
+    this.turn = {
+      kind: "running",
+      startedAt: this.config.clock.now(),
+      by: "continuation",
+      pushed: [],
+      ran: false,
+      failed: false,
+    };
     this.emit({ type: "continuation_started" });
   }
 
