@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "crew-row-times-not-ages",
+      "reason": "Changes only two crew-row lines served to the first mate's model — a commit held from a computer out of reach and a Careful task whose review start was refused — to name the time each began instead of its elapsed length, so neither field is resent as the clock moves. Nothing a person reads changes."
+    }
+  ]
+}

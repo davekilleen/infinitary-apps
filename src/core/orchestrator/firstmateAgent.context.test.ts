@@ -13,6 +13,7 @@ import {
   projectRows,
   readDirections,
 } from "../../../tests/helpers/contextReader";
+import { workComputer } from "../../../tests/helpers/crewHarness";
 import {
   crewCard,
   decodeContext,
@@ -33,7 +34,7 @@ import {
   sequencesSha,
 } from "../personal/sequencesSkill";
 import { RESTART_RESUMED_WORDS } from "../tasks/recordActivity";
-import type { TaskSeed } from "../tasks/seedTask";
+import { seedTask, type TaskSeed } from "../tasks/seedTask";
 import { DELIVERY_CHANGES, DELIVERY_COMPACT, DELIVERY_COMPLETE } from "./contextDelivery";
 import type { FirstmateAgent } from "./firstmateAgent";
 import { FOLD_RECOVERY, OPEN_ASKS_LISTED } from "./firstmateContext";
@@ -1629,5 +1630,81 @@ describe("a wake's changes carry what moved, never what only the clock moved (IN
     vi.setSystemTime(Date.now() + 7 * 60_000);
     const later = await turn("still parked?");
     expect(rowOf(later, "parked")).toBeUndefined();
+  });
+
+  // docs/orchestrator-contract.md, "What a context carries", and issue #1208: a crew row's
+  // held-commit line for a computer out of reach and its status line for a refused review start
+  // carry the time each began rather than an elapsed age that resends the field as the clock moves.
+  it("keeps a crew row whose held away-computer commit or refused review start only aged, and sends the field when it changes", async () => {
+    const startedAt = Date.UTC(2030, 0, 7, 9, 0);
+    vi.setSystemTime(startedAt);
+    const head = "9c2e4b1a7d3f5e6c8b0a1d2e3f4a5b6c7d8e9f01";
+    let inReach = false;
+    const fixture = setup({
+      machines: workComputer("shop-spare", "Shop spare", { ready: () => inReach }),
+      seedTasks: [
+        {
+          id: "away",
+          title: "Set the print shop type",
+          status: "idle",
+          deviceId: "shop-spare",
+          branch: "inf/print-shop-type",
+          sessionFile: "/tmp/print-shop-type.jsonl",
+          shape: { home_copy: { sha: head, at: startedAt } },
+        },
+        { id: "owed", title: "Paint the print shop sign", status: "idle" },
+      ],
+    });
+    const { agent, session, tasks } = fixture;
+    tasks.updateFields("owed", { policies: { rigor: "reviewed" } }, "captain");
+    seedDelivery(tasks, "owed", {
+      validationHead: head,
+      liveValidation: internalUploadAsked(head, startedAt),
+    });
+    seedTask(tasks, {
+      id: "review-of-owed",
+      parentId: "owed",
+      title: "Review: Paint the print shop sign",
+      status: "queued",
+      shape: { kind: "review", kind_source: "host:review" },
+    });
+    tasks.starts.returnStart("review-of-owed", {
+      kind: "failed",
+      reason: "The spare account's allowance is spent; it resets at 2pm.",
+    });
+    const ask = async (words: string) => {
+      await agent.converse(words);
+      const context = decodeContext(session.prompts.at(-1) as string) as unknown as Changes;
+      session.emitTurnEnd("Noted.");
+      session.resolveNextPrompt();
+      await tick();
+      return context;
+    };
+
+    vi.setSystemTime(startedAt + 5 * 60_000);
+    const first = await ask("what is waiting?");
+    expect(rowOf(first, "away")?.away).toContain("brought here at 2030-01-07T09:00:00.000Z.");
+    expect(rowOf(first, "owed")?.review).toContain(
+      "has waited since 2030-01-07T09:00:00.000Z, when its start was first refused",
+    );
+
+    for (const minutes of [6, 7, 65, 26 * 60, 50 * 60]) {
+      vi.setSystemTime(startedAt + minutes * 60_000);
+      expect(await ask("anything new?")).not.toHaveProperty("crew");
+    }
+
+    inReach = true;
+    const returned = await ask("is the spare back?");
+    expect(returned.crew).toEqual({ changed: [{ task_id: "away", away: "" }] });
+
+    seedDelivery(tasks, "owed", {
+      reviewVerdict: "pass",
+      reviewSha: head,
+      reviewedAt: Date.now(),
+    });
+    const reviewed = await ask("did the review pass?");
+    expect(reviewed.crew).toEqual({
+      changed: [{ task_id: "owed", review: `review passed at ${head.slice(0, 7)}` }],
+    });
   });
 });

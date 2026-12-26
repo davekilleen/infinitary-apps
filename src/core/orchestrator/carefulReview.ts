@@ -86,9 +86,10 @@ export function carefulReviewOwed(input: {
  * failed outcome: a start notice and back on request), such as one refused
  * because its account's allowance was spent. Nothing retries it, so it
  * reads nothing and counts as no open review; only the first mate's start
- * of that same review clears it. `waitedMs` runs from its first refusal.
+ * of that same review clears it. `since` is its first refusal, and
+ * `waitedMs` runs from it.
  */
-export type UnstartedReview = { key: string; reason: string; waitedMs: number };
+export type UnstartedReview = { key: string; reason: string; since: number; waitedMs: number };
 
 /** The refusal reason of a review child whose start failed, when it is one. */
 export function refusedReviewStart(
@@ -128,7 +129,7 @@ export function carefulReviewStatus(
     return `not ready for its Careful review yet: ${lead}, ${unstarted ? `${refused}its review ${unstarted.key} could not start (${unstarted.reason})` : none}, but its newest report named a check-back or closed a turn while its work still ran, so its builder is not done with that version; start no review now: its next report without a check-back wakes you to start it${unstarted ? `, and then start ${unstarted.key}, whose start was refused, rather than filing another review` : ""}`;
   // i18n-exempt: crew status served to the first mate, stays English
   return unstarted
-    ? `waiting for its Careful review: ${lead}, ${refused}${unstartedReviewWords(unstarted)}`
+    ? `waiting for its Careful review: ${lead}, ${refused}${unstartedReviewLine(unstarted, `has waited since ${new Date(unstarted.since).toISOString()}, when its start was first refused`)}`
     : `waiting for its Careful review: ${lead}, ${none}`;
 }
 
@@ -161,8 +162,16 @@ export function effectList(effects: readonly string[]): string {
   return `${effects.length === 1 ? "exact effect" : "exact effects"} ${effects.join(", ")}`;
 }
 
-/** What the first mate is told of a refused review, in a wake or its crew line. */
+/** What a wake tells the first mate of a refused review: its wait as an age, since a wake is read once. */
 export function unstartedReviewWords(review: UnstartedReview): string {
+  return unstartedReviewLine(
+    review,
+    // i18n-exempt: served to the first mate, stays English
+    `has waited ${formatDurationShort(review.waitedMs)} since its start was first refused`,
+  );
+}
+
+function unstartedReviewLine(review: UnstartedReview, wait: string): string {
   // i18n-exempt: served to the first mate, stays English
-  return `its review ${review.key} could not start (${review.reason}) and has waited ${formatDurationShort(review.waitedMs)} since its start was first refused; nothing retries it, so start ${review.key} when it can rather than filing another review`;
+  return `its review ${review.key} could not start (${review.reason}) and ${wait}; nothing retries it, so start ${review.key} when it can rather than filing another review`;
 }
