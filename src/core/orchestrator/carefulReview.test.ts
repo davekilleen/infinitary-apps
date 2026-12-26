@@ -187,6 +187,21 @@ describe("Careful work committed with no review open", () => {
     expect(b.review()).toContain(`its review ${key} could not start (${SPENT})`);
   });
 
+  // docs/orchestrator-contract.md, "What a context carries": a crew row names the time a
+  // fact runs from, so the row is not sent again as the review waits.
+  it("names in crew status when a review's start was refused, in words the clock never changes", async () => {
+    const b = await builder();
+    b.commit();
+    const refusedAt = new Date(Date.now()).toISOString();
+    b.refusedReview();
+    await b.report();
+    vi.advanceTimersByTime(5 * 60_000);
+    const early = b.review();
+    expect(early).toContain(`has waited since ${refusedAt}, when its start was first refused`);
+    vi.advanceTimersByTime(32 * HOUR);
+    expect(b.review()).toBe(early);
+  });
+
   it("wakes the first mate once its builder idles after its review's start was refused", async () => {
     const b = await builder();
     b.commit();
