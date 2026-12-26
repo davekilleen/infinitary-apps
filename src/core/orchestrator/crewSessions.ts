@@ -340,8 +340,12 @@ export class CrewSessions {
         error.modelHeld
       ) {
         // The worker may know more than the report the router just used.
-        await this.core.options.machines?.served(crewmate.machineId, true, task.id).catch(() => {});
-        throw noAccountServes(crewmate.machineId, spec.model);
+        const pool = await this.core.options.machines
+          ?.served(crewmate.machineId, true, task.id)
+          .catch(() => undefined);
+        const model = spec.model;
+        const eligible = pool?.servesNow(pool.modelAccounts?.get(offeringKey(model)), model);
+        throw noAccountServes(crewmate.machineId, model, eligible);
       }
       throw error;
     });

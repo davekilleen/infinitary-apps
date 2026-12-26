@@ -221,7 +221,7 @@ export class TaskPlacement {
     prompt: string,
     shape: WorkShape,
     machine: string | null,
-    route: Pick<RouteOptions, "avoidProvider" | "avoidAlso" | "images"> = {},
+    route: Pick<RouteOptions, "avoidProvider" | "avoidAlso" | "images" | "only"> = {},
     publish?: (routed: RouteResult | undefined) => void,
   ): Promise<RouteResult | undefined> {
     const router = this.options.router;

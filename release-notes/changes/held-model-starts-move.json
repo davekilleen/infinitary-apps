@@ -4,7 +4,7 @@
       "id": "held-model-starts-move",
       "kind": "fix",
       "title": "New work no longer starts on a model that ran out",
-      "body": "When one model on an account has used up its limit, new tasks start on another model that still has allowance, on every computer. The computer checks the account it is about to use, and retries keep the task’s working copy and branch. A five-hour reading stops limiting new work when that cycle resets. Antigravity's five-hour limits now show beside the weekly ones in Settings → Intelligence.",
+      "body": "When one model on an account has used up its limit, new tasks start on another model that still has allowance, on every computer. The computer checks the account it is about to use. If the selected worker cannot check, the task waits for an update. A five-hour reading stops limiting new work when that cycle resets. Antigravity's five-hour limits now show beside the weekly ones in Settings → Intelligence.",
       "area": "subscriptions",
       "picture": {
         "dark": "held-model-starts-move-dark.webp",

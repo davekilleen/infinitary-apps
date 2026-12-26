@@ -40,6 +40,8 @@ import {
   type HeldSpec,
   hooksNow,
   hooksRefusal,
+  MODEL_HOLD_AT_OPEN,
+  modelHoldUpdate,
   type OpenTakes,
   openWithBrowserPolicy,
   PERSONAL_HOOKS,
@@ -131,6 +133,8 @@ export class PlacedOpens {
       throw new Error(
         `Update Infinitary on ${this.reach.nameOf(deviceId)} before it can receive this task's runbook skills.`,
       );
+    if (spec.checkModelHold && !this.reach.listsChange(deviceId, MODEL_HOLD_AT_OPEN))
+      throw modelHoldUpdate(deviceId, this.reach.nameOf(deviceId));
     const resume = crewmateResumeToken(spec.shape.record.resume);
     const supportsSpeed = takesSpeed(this.options.devices.version(deviceId)?.contract);
     // A computer from before crew speed, or before the model's provider's

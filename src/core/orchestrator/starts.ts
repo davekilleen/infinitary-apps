@@ -24,10 +24,11 @@ import { computerBehind } from "../connection/contractChanges";
 import { capWithOverflow, type MessageFile } from "../overflow";
 import { crewmateReaderDir } from "../paths";
 import { type PlacedCopy, PreparationUnknown } from "../placed/placedCopies";
+import { MODEL_HOLD_AT_OPEN, modelHoldUpdate } from "../placed/placedSpecs";
 import { localYesRefusalOf } from "../policy/localYes";
 import { KIND_SOURCE, kindEstablished } from "../routing/kindClassifier";
 import { legacyShapeFromDifficulty, tierFor } from "../routing/policy";
-import { type RouteResult, requiresReasoningWait } from "../routing/router";
+import { type RouteOptions, type RouteResult, requiresReasoningWait } from "../routing/router";
 import { isDowngrade } from "../routing/routingEngine";
 import { OpenReads } from "../session/openReads";
 import { LOCAL_MACHINE_ID } from "../session/session";
@@ -55,7 +56,7 @@ import {
 } from "./intentBrief";
 import { unnamedBackgroundWork } from "./jobWakes";
 import { lostComputer, lostStartLine, lostTwiceReason, type StartStep } from "./lostStarts";
-import { ModelHeld, noAccountServes, stopHeldModel } from "./modelHeld";
+import { ModelHeld, noAccountServes, retryOfferingKey, stopHeldModel } from "./modelHeld";
 import { namedModelDiffers, namedModelServed } from "./namedModel";
 import { heldForPremium, PremiumUnasked, stopUnaskedPremium } from "./premiumHold";
 import { heldForGo, keepAskedGo } from "./readyGo";
@@ -174,8 +175,8 @@ export type DispatchOptions = {
     backlog?: boolean;
   };
   message?: { attachments: readonly AttachmentRef[]; files: readonly MessageFile[] };
-  /** The models this dispatch already stopped on (`ModelHeld.offering`): it chooses again once for each. */
-  stopped?: ReadonlySet<string>;
+  /** Each refused offering and whether an immediate worker read confirms it can serve now. */
+  stopped?: ReadonlyMap<string, boolean>;
 };
 
 /**
@@ -449,8 +450,8 @@ export class CrewStarts {
     /** A start the captain asked for: its brief makes a mark the host set theirs (`captainStarts`). */
     captainStart?: boolean;
     /** The models this start already stopped on (`DispatchOptions.stopped`). */
-    stopped?: ReadonlySet<string>;
-  }): Promise<{ taskId: string; crewmate: string; stopped?: string }> {
+    stopped?: ReadonlyMap<string, boolean>;
+  }): Promise<{ taskId: string; crewmate: string; stopped?: ModelHeld }> {
     const { taskId, title, brief } = spec;
     if (spec.repoId) await this.core.hostOps.projectChange?.inspect(spec.repoId);
     const repoDir = spec.repoId ? this.core.options.repos.get(spec.repoId)?.path : undefined;
@@ -561,6 +562,8 @@ export class CrewStarts {
           throw new DeviceOutOfReachError("The computer this task runs on is out of reach.", {
             deviceId: machine,
           });
+        if (machines.listsChange?.(machine, MODEL_HOLD_AT_OPEN) === false)
+          throw modelHoldUpdate(machine, machines.nameOf(machine));
         if (
           record &&
           opensPullRequest(this.core.facts.taskDelivery(taskId)) &&
@@ -1038,7 +1041,7 @@ export class CrewStarts {
           kind: "retry",
           ...saidLine(heldModel.said),
         });
-        return { taskId, crewmate: "queued", stopped: heldModel.offering };
+        return { taskId, crewmate: "queued", stopped: heldModel };
       }
       if (held) {
         // Nothing began: it goes back in line, its reservation let go above, and waits.
@@ -1131,7 +1134,7 @@ export class CrewStarts {
     try {
       await this.dispatchQueuedTask(taskId, {
         message: { attachments, files },
-        stopped: new Set([start.stopped]),
+        stopped: new Map([[start.stopped.offering, start.stopped.retryEligible]]),
       });
     } catch (caught) {
       if (assessment) {
@@ -1423,6 +1426,14 @@ export class CrewStarts {
       // A review that went back in line still prefers another provider than its builder's.
       const builder = shape.kind === "review" ? shape.basis : undefined;
       const avoidProvider = builder ? this.core.options.router?.servedProvider(builder) : undefined;
+      // A refusal from the worker is newer than either routing pool may be.
+      // It leaves the same model on another computer eligible.
+      const stopped = options.stopped;
+      const onlyOn = stopped?.size
+        ? (computer: string | null): NonNullable<RouteOptions["only"]> =>
+            (model) =>
+              stopped.get(retryOfferingKey(computer ?? LOCAL_MACHINE_ID, model)) !== false
+        : undefined;
       const choice =
         automatic && repo
           ? await this.core.options.automaticPlacement?.choose(
@@ -1430,7 +1441,12 @@ export class CrewStarts {
               repo,
               this.queuedBrief(record, shape),
               shape,
-              { ignoreAsk, images, captainStart: this.captainStarts.has(taskId) },
+              {
+                ignoreAsk,
+                images,
+                captainStart: this.captainStarts.has(taskId),
+                ...(onlyOn ? { onlyOn } : {}),
+              },
             )
           : undefined;
       const selected = choice && "computerId" in choice ? choice : undefined;
@@ -1536,6 +1552,7 @@ export class CrewStarts {
         (ready
           ? await this.core.placement.routeTask(taskId, record.prompt, shape, target, {
               ...(avoidProvider ? { avoidProvider } : {}),
+              ...(onlyOn ? { only: onlyOn(target) } : {}),
               images,
             })
           : undefined);
@@ -1642,7 +1659,10 @@ export class CrewStarts {
       if (start.stopped)
         return this.dispatchOnce(taskId, {
           ...options,
-          stopped: new Set([...(options.stopped ?? []), start.stopped]),
+          stopped: new Map([
+            ...(options.stopped ?? []),
+            [start.stopped.offering, start.stopped.retryEligible],
+          ]),
         });
       if (start.crewmate === "queued") {
         // Its next start carries this one's routing authorization.

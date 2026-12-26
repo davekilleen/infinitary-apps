@@ -55,7 +55,16 @@ export const PERSISTENT_REASONING = contractChange("persistent-reasoning");
 const WEB_SEARCH_LIST = contractChange("web-search-list");
 
 const BROWSER_POLICY = contractChange("task-browser-policy");
-const MODEL_HOLD_AT_OPEN = contractChange("model-hold-at-open");
+export const MODEL_HOLD_AT_OPEN = contractChange("model-hold-at-open");
+
+export function modelHoldUpdate(computerId: string, computer: string): ComputerBehindError {
+  return new ComputerBehindError(
+    // i18n-exempt: served to the first mate, which words it for the captain.
+    `${computer} must be updated before it can check its account's allowance when a new task starts.`,
+    computerId,
+    MODEL_HOLD_AT_OPEN,
+  );
+}
 /** A computer that builds an unsafe data reader's fence (`fenced-reader.md`). */
 export const FENCED_READER = contractChange("fenced-reader");
 /** A computer that opens a crewmate under the crew's approval mode (`crew-approval.md`). */
