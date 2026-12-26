@@ -371,6 +371,22 @@ The fact lives on the account's registry row (`cutOff`, additive: a row an older
   so the hold stands until its reset.
   An account held whole on such a report keeps its spent limits too, and a report that leaves one out is no reading of that hold.
   The hold keeps the extra usage left the reading showed, and ends at its reset, when a later reading shows more extra usage left (so Recheck allowance ends it once extra usage has room again), when the store names another login, or on the captain's "Try <provider> again".
+  It also ends when that model's own allowance shows more room than at the refusal (`ModelHoldBook.noteModelRoom`,
+  from every reading `ownAllowance` takes on any computer),
+  as after a reset Claude gives back early.
+  The hold keeps the lowest percent left of the model's own windows (`modelLeftIn`,
+  `ModelHold.modelLeft`),
+  first the sensor's latest reading at the refusal,
+  so a reading that trails the refusal lowers it and never ends it.
+  A hold that kept no such reading, as one an older build saved, takes a reading within ten minutes of the refusal as that lowest, and after that ends on any room.
+  If a hold released on a model-room rise is refused again before its old reset,
+  it needs a larger rise (10 percentage points,
+  rising by 10 up to 25) before the next early release,
+  so small creeping readings do not flap while a real early reset still ends it.
+  A turn served on the model ends it too (`ModelHoldBook.noteServed`,
+  from the Claude session's `onServed`),
+  only when the turn began after the latest refusal:
+  a request already in flight at the refusal can still answer.
   The first mate's seat pauses while its own model is held (`Flagship.pause`), and its card offers to move it to another model of the same provider (`docs/architecture.md` §16.8).
 - **Clearing, only when a fact changes** (owner Q1 a: never an automatic attempt).
   Each fact carries the stamp it was seen under (`CredentialStamp`): which login the store holds (a digest of the account and organisation the client's config names), when the credential was last written (the plain-file store's modification time, else the Keychain item's), and the client's version, projected from the shared store result by `claudeCredentialStamp` and never carrying a token.

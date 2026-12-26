@@ -1,0 +1,15 @@
+{
+  "entries": [
+    {
+      "id": "held-model-back-with-its-allowance",
+      "kind": "fix",
+      "area": "subscriptions",
+      "title": "Tasks on a paused Claude model go on as soon as that model has allowance again",
+      "body": "When Claude refused one model, such as Fable, Infinitary kept that model paused until the reset time Claude named, even if Claude gave its allowance back earlier. Idle tasks on it missed messages and news such as finished checks. Now the pause ends as soon as a reading shows more of that model's allowance left than when it was refused, or a new turn on it is answered. This works on every computer that runs your tasks.",
+      "noPicture": "The change is in when a pause ends; no screen looks different.",
+      "noDocsSite": "The Subscriptions and quota page describes the account-wide pause, which still reads true; it does not describe a pause on one model.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

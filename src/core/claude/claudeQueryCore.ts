@@ -1,6 +1,7 @@
 import type { Options, Query, SDKUserMessage } from "@anthropic-ai/claude-agent-sdk";
 import type { FmEvent } from "@shared/events";
 import { servedTextBlocks } from "@shared/servedFrame";
+import type { ServedTurn } from "../pi/accountRecord";
 import type { SessionClock } from "../session/bounds";
 import type { ControlProfile, SessionImage } from "../session/session";
 import { bareToolName } from "../storage/sessionReader";
@@ -116,8 +117,8 @@ export type ClaudeSessionDeps = {
    * auto mode on this account (`ClaudeRollingSession.notePermissionMode`).
    */
   onBypassWithheld?: (accountId: string) => void;
-  /** A turn succeeded on this account: the provider accepted its login. */
-  onServed?: (accountId: string) => void;
+  /** A turn succeeded on this account: the provider accepted its login and served its model. */
+  onServed?: (accountId: string, turn?: ServedTurn) => void;
   /** The client's own stderr, and the session's notes about the client. */
   log?: (line: string) => void;
   /** The environment the client is found in and run from; production reads the host's. */
