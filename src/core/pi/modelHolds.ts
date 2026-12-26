@@ -39,7 +39,7 @@ const READING_SETTLES_MS = 10 * 60_000;
 const FALSE_RELEASE_RISE_STEP = 10;
 const FALSE_RELEASE_RISE_CAP = 25;
 
-type EarlyRelease = { since: number; resetsAt: number; falseReleases: number };
+type EarlyRelease = { refusedAt: number; resetsAt: number; falseReleases: number };
 
 type Row = { modelHolds?: Record<string, ModelHold> };
 
@@ -76,8 +76,8 @@ function holdModel(
   row.modelHolds = {
     ...row.modelHolds,
     [model]: {
-      since: resumed ? resumed.since : now,
-      ...(resumed ? { refusedAt: now, falseReleases: resumed.falseReleases + 1 } : {}),
+      since: now,
+      ...(resumed ? { falseReleases: resumed.falseReleases + 1 } : {}),
       resetsAt: hold.resetsAt,
       ...(hold.creditsLeft !== undefined ? { creditsLeft: hold.creditsLeft } : {}),
       ...(hold.modelLeft !== undefined ? { modelLeft: hold.modelLeft } : {}),
@@ -153,7 +153,7 @@ function modelRoomRose(
     const minRise = hold.falseReleases
       ? Math.min(FALSE_RELEASE_RISE_CAP, hold.falseReleases * FALSE_RELEASE_RISE_STEP)
       : 0;
-    if (minRise > 0 ? left >= against + minRise : left > against) {
+    if (left > against && (minRise === 0 || left >= Math.min(100, against + minRise))) {
       ended.push(model);
     } else if (hold.modelLeft === undefined || left < hold.modelLeft) {
       row.modelHolds = { ...row.modelHolds, [model]: { ...hold, modelLeft: left } };
@@ -279,7 +279,7 @@ export class ModelHoldBook {
     this.end(accountId, rose.ended);
     for (const [model, h] of released) {
       this.earlyReleases.set(this.releaseKey(accountId, model), {
-        since: h.since,
+        refusedAt: h.refusedAt ?? h.since,
         resetsAt: h.resetsAt,
         falseReleases: h.falseReleases ?? 0,
       });
@@ -288,7 +288,9 @@ export class ModelHoldBook {
 
   /** A turn begun at `startedAt` was served on `model` (`servedSince`). */
   noteServed(accountId: string, model: string, startedAt: number): void {
-    this.earlyReleases.delete(this.releaseKey(accountId, model));
+    const key = this.releaseKey(accountId, model);
+    const prior = this.earlyReleases.get(key);
+    if (prior && startedAt > prior.refusedAt) this.earlyReleases.delete(key);
     const row = this.rows.row(accountId);
     if (row && servedSince(row, model, startedAt)) this.end(accountId, [model]);
   }

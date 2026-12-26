@@ -356,7 +356,7 @@ The fact lives on the account's registry row (`cutOff`, additive: a row an older
   It also ends when that model's own allowance shows more room than at the refusal (`ModelHoldBook.noteModelRoom`, from every reading `ownAllowance` takes on any computer), as after a reset Claude gives back early.
   The hold keeps the lowest percent left of the model's own windows (`modelLeftIn`, `ModelHold.modelLeft`), first the sensor's latest reading at the refusal, so a reading that trails the refusal lowers it and never ends it.
   A hold that kept no such reading, as one an older build saved, takes a reading within ten minutes of the refusal as that lowest, and after that ends on any room.
-  If a hold released on a model-room rise is refused again before its old reset, it keeps the original `since` and needs a larger rise (10 percentage points, rising by 10 up to 25) before the next early release, so small creeping readings do not flap while a real early reset still ends it.
+  If a hold released on a model-room rise is refused again before its old reset, it needs a larger rise (10 percentage points, rising by 10 up to 25) before the next early release, so small creeping readings do not flap while a real early reset still ends it.
   A turn served on the model ends it too (`ModelHoldBook.noteServed`, from the Claude session's `onServed`), only when the turn began after the latest refusal: a request already in flight at the refusal can still answer.
   The first mate's seat pauses while its own model is held (`Flagship.pause`), and its card offers to move it to another model of the same provider (`docs/architecture.md` §16.8).
 - **Clearing, only when a fact changes** (owner Q1 a: never an automatic attempt).

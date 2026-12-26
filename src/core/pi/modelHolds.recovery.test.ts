@@ -86,15 +86,17 @@ describe("a hold on one model, by that model's own readings", () => {
     expect(at.held()).toBe(false);
   });
 
-  it("keeps the same outage and resists repeated small rises after a false early release, while a real reset or served turn still ends it", () => {
+  it("resists repeated small rises after a false early release, while a real reset or served turn still ends it", () => {
     const at = book();
     at.refuse(0);
-    // First small rise releases early; provider still refuses before the old reset.
+    // First small rise releases early; an in-flight turn from before the refusal
+    // finishing right after it must not clear the false-release guard.
     at.read(5, 1);
     expect(at.held()).toBe(false);
+    at.serve(-1);
     at.at(6);
     at.refuse(1);
-    expect(at.hold()?.since).toBe(REFUSED);
+    expect(at.hold()?.since).toBe(REFUSED + 6 * MINUTE);
 
     // Further small rises keep the hold instead of flapping every 5 minutes.
     for (const [minutes, percent] of [
@@ -111,13 +113,24 @@ describe("a hold on one model, by that model's own readings", () => {
     at.read(31, 79);
     expect(at.held()).toBe(false);
 
+    // A full reset to 100% still clears even when held near 100% after a false release.
+    const nearFull = book();
+    nearFull.refuse(94);
+    nearFull.read(5, 95);
+    expect(nearFull.held()).toBe(false);
+    nearFull.at(6);
+    nearFull.refuse(95);
+    nearFull.read(11, 99);
+    expect(nearFull.held()).toBe(true);
+    nearFull.read(16, 100);
+    expect(nearFull.held()).toBe(false);
+
     // A served turn begun after a false-release refusal still ends it immediately.
     const second = book();
     second.refuse(0);
     second.read(5, 1);
     second.at(6);
     second.refuse(1);
-    expect(second.hold()?.since).toBe(REFUSED);
     second.serve(7);
     expect(second.held()).toBe(false);
   });
