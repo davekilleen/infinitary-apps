@@ -21,18 +21,27 @@ export class ModelHeld extends Error {
     machine: string,
     model: PiModelRef,
     readonly said: Said,
+    readonly retryEligible = false,
   ) {
     // i18n-exempt: a start's failure, served to the first mate's model and kept as the reason
     super(
       "No eligible account can serve the selected model now. Check your accounts and their allowance in Settings → Intelligence.",
     );
-    this.offering = `${machine}/${offeringKey(model)}`;
+    this.offering = retryOfferingKey(machine, model);
   }
 }
 
+export function retryOfferingKey(machine: string, model: PiModelRef): string {
+  return `${machine}/${offeringKey(model)}`;
+}
+
 /** No account serves the model a start chose any more, as the pick of its account found. */
-export function noAccountServes(machine: string, model: PiModelRef): ModelHeld {
-  return new ModelHeld(machine, model, said("recordModelMenuMissUnserved"));
+export function noAccountServes(
+  machine: string,
+  model: PiModelRef,
+  retryEligible = false,
+): ModelHeld {
+  return new ModelHeld(machine, model, said("recordModelMenuMissUnserved"), retryEligible);
 }
 
 /**

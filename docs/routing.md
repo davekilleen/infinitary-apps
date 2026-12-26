@@ -154,7 +154,9 @@ A provider spent by its spending budget carries that budget (`SpentAllowance.bud
 On a computer that runs work, a sign-in held as spent there until its reset counts as spent the same way, even while that computer's own reading of it still shows room (`heldReadings`, docs/helper.md, "A task's model").
 On this Mac and on a computer that runs work, a hold on one model counts that model as spent and no other (docs/quota.md, "A hold on one model").
 When a start retries because its model is held, it keeps the working copy and branch already prepared.
-An updated computer checks the actual bound account before opening a new start and tells the home to choose again if it holds the model (`model-hold-at-open.md`).
+Before opening a new start, the worker checks the actual bound account and tells the home to choose again if it holds the model (`model-hold-at-open.md`).
+Automatic prefers an eligible computer that can make this check; a start assigned to a worker that cannot check waits for its update without opening a conversation.
+During that retry, the home skips the refused offering on that computer unless a fresh sign-in report confirms an eligible account there; the same model on another computer remains eligible.
 Any other cause keeps its words: a computer holding no sign-in that can take the work is still told to sign one in.
 A premium ask or an escalation still waits on its level's reset instead, with the first mate's `reasoning-wait` wake; an ordinary start never begins to wait silently.
 

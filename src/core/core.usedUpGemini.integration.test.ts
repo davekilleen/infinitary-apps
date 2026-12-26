@@ -75,7 +75,7 @@ let claudeUsage: Server;
 let agy: ReturnType<typeof standInAgy>;
 let resetsAt: number;
 
-const play = (fiveHourLeft: number): AgyCommandScenario => {
+const play = (fiveHourLeft: number, turns = [SPENT, SPENT]): AgyCommandScenario => {
   const stdout = usageReport({ left: fiveHourLeft, resetsAt });
   return {
     acp: {
@@ -83,7 +83,7 @@ const play = (fiveHourLeft: number): AgyCommandScenario => {
       models: MODELS,
       currentModel: "gemini-4-carbon",
       thoughtLevels: ["high", "medium", "low"],
-      turns: [SPENT, SPENT],
+      turns,
     },
     print: { stdout, exit: 0 },
     usage: { stdout, exit: 0 },
@@ -94,9 +94,9 @@ const play = (fiveHourLeft: number): AgyCommandScenario => {
 const geminiTurns = () => agy.log().filter((entry) => entry.method === "session/prompt").length;
 
 /** Boots with Gemini's five-hour limit read as 30% left, then spent for every later turn and report. */
-async function bootUsedUp(): Promise<void> {
+async function bootUsedUp(initial = 0.3, resetAfter = 2 * HOUR): Promise<void> {
   runAntigravityMultiAccount(false);
-  resetsAt = ahead(2 * HOUR);
+  resetsAt = ahead(resetAfter);
   const home = scratchDir("infinitary-used-up-gemini-");
   seedAccountRoot(home);
   seedAccountStore(home, ANTIGRAVITY_PROVIDER_ID, GEMINI_ACCOUNT);
@@ -123,7 +123,7 @@ async function bootUsedUp(): Promise<void> {
     ],
     { [ANTIGRAVITY_PROVIDER_ID]: GEMINI_ACCOUNT },
   );
-  agy = standInAgy(play(0.3));
+  agy = standInAgy(play(initial));
   agyHome(agy)(home);
   claudeOwnFolderHome(home)(home);
   const listing = join(home, "claude-models.json");
@@ -312,6 +312,39 @@ describe("new work after a turn found Gemini's five-hour limit spent", () => {
     },
     90_000,
   );
+
+  // INA-123: a cached zero from the previous Antigravity cycle cannot block a named start.
+  it("starts the named model after the clock alone reaches its five-hour reset", async () => {
+    await bootUsedUp(0, 4 * 60_000);
+    const named = `${ANTIGRAVITY_PROVIDER_ID}/gemini-4-neon`;
+    const { taskId, started } = await commission("Read the release note", named);
+    await started;
+    expect(core.services.tasks.get(taskId)).toMatchObject({
+      status: "open",
+      shape: { placement_wait: { kind: "model" } },
+    });
+    expect(geminiTurns()).toBe(0);
+    const observed = () =>
+      core.services.quota.latest()?.providers.find((row) => row.accountId === GEMINI_ACCOUNT);
+    const before = observed();
+    expect(before?.windows).toContainEqual(
+      expect.objectContaining({
+        id: "model:gemini:5h",
+        percentRemaining: 0,
+        resetsAtMs: resetsAt,
+      }),
+    );
+    writeFileSync(agy.scenarioPath, JSON.stringify(play(0, [[{ say: "Read the note." }]])));
+    const clock = vi.spyOn(Date, "now").mockReturnValue(resetsAt);
+    try {
+      await core.services.supervisor.starts.dispatchQueuedTask(taskId);
+      await vi.waitFor(() => expect(geminiTurns()).toBe(1), WAIT);
+      expect(modelOf(taskId)).toBe(named);
+      expect(observed()).toEqual(before);
+    } finally {
+      clock.mockRestore();
+    }
+  }, 90_000);
 
   // The captain's own pick of a model outranks the move (docs/routing.md, "the captain's ask").
   it("waits for a named Gemini model instead of moving to another", async () => {

@@ -211,6 +211,31 @@ describe("pushedProviderViews", () => {
     }
   });
 
+  // INA-123: a custom reader's matching window id does not adopt Antigravity's reset rules.
+  it("keeps a custom model's matching five-hour quota bound", () => {
+    const [row] = pushedProviderViews(
+      [
+        {
+          accountId: "acct_gateway",
+          accountLabel: "Team",
+          quotaId: "fm-custom-4892be8419e536ff",
+          providerLabel: "Team gateway",
+        },
+      ],
+      () => [
+        { windowId: "model:gemini:5h", utilization: 1, at: NOW - 60_000, resetsAt: NOW },
+        {
+          windowId: "model:gemini:7d",
+          utilization: 0.25,
+          at: NOW - 60_000,
+          resetsAt: NOW + 86_400_000,
+        },
+      ],
+      NOW - 60_000,
+    );
+    expect(effectiveFromProvider(row, NOW + 1, "gemini-4-neon").effectivePercentRemaining).toBe(0);
+  });
+
   it("names a window it has never seen before rather than dropping it", () => {
     const [row] = pushedProviderViews(
       accounts,
