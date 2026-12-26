@@ -65,6 +65,7 @@ const SET: { [K in keyof SessionSpec]?: Partial<HeldSpec> } = {
   shape: {
     shape: { turns: "rolling", record: { dir: "/sessions", reattach: true, fresh: true } },
   } as Partial<HeldSpec>,
+  checkModelHold: { checkModelHold: true },
   bounds: { bounds: { request: { retries: 3 } } },
   compaction: { compaction: { maxContextTokens: 200_000 } },
   approval: { approval: () => ({ mode: "ask" }) },
