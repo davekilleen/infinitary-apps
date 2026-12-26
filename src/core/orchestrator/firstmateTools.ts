@@ -906,8 +906,8 @@ export function buildFirstmateTools(
         )
       : []),
     // What is still open, read from the app (INF-1712).
-    createOpenWorkTool((input) => {
-      const answer = readOpenWork(openWorkHost(host.options.tasks, supervisor), input);
+    createOpenWorkTool(async (input) => {
+      const answer = await readOpenWork(openWorkHost(host.options.tasks, supervisor), input);
       host.asks.noteWordsRead(answer.wordsRead ?? []);
       return answer;
     }),
