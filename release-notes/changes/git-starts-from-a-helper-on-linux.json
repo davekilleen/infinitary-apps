@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "git-starts-from-a-helper-on-linux",
+      "reason": "A small helper process starts ordinary Git commands on Linux, reducing main-thread launch time without changing Git output, limits, stops or failures. The change adds no controls or workflows."
+    }
+  ]
+}

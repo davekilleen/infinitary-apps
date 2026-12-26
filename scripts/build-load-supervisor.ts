@@ -20,6 +20,14 @@ export function compileLoadSupervisor(out: string, universal = false): void {
   compileNative("scripts/load-supervisor.c", out, universal, []);
 }
 
+export function compileGitStartGate(out: string): void {
+  compileNative("scripts/git-start-gate.c", out, false, []);
+}
+
+export function buildGitStartGate(): void {
+  if (process.platform === "linux") buildNative("scripts/git-start-gate.c", "infinitary-git-start-gate", false);
+}
+
 function compileNative(source: string, out: string, universal: boolean, frameworks: string[]): void {
   mkdirSync(dirname(out), { recursive: true });
   const minimum = /^\s+minimumSystemVersion:\s*"([\d.]+)"/m.exec(

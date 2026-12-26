@@ -1,5 +1,42 @@
-import { spawn } from "node:child_process";
+import { type StdioPipe, spawn } from "node:child_process";
+import { Readable, Writable } from "node:stream";
+import { getSystemErrorName } from "node:util";
+import type { HostChildSpawner } from "../host";
 import { hostPlatform } from "../platform";
+import { abortError, commandLine, GitHelper, type GitRun } from "./gitHelper";
+
+let helper: GitHelper | undefined;
+
+/**
+ * Takes the process that starts this app's gits (`GitHelper`), on Linux alone.
+ * Each composition that stays up names it before anything runs git; with none,
+ * as in a test, every git is started directly. A second composition in the
+ * same process keeps the helper the first took, since ending it would stop the
+ * gits it runs. The answer lets it go again.
+ */
+export function adoptGitHelper(spawner: HostChildSpawner | undefined): () => void {
+  if (!helper && spawner && hostPlatform() === "linux") helper = new GitHelper(spawner);
+  const adopted = helper;
+  return () => {
+    adopted?.dispose();
+    if (helper === adopted) helper = undefined;
+  };
+}
+
+/** Runs one git (`runGitDirectly`), through the git helper while one is ready. */
+export function runGitProcess(
+  file: string,
+  args: readonly string[],
+  options: GitRun & { signal?: AbortSignal; onStart?: (pid: number) => void },
+): Promise<string> {
+  // Copying a project records its git synchronously so a destination crash
+  // cannot leave an unrecorded git writing into the folder an undo removes.
+  if (options.onStart) return runGitDirectly(file, args, options);
+  const { signal, ...run } = options;
+  // An aborted run starts nothing, wherever it would have run.
+  const helped = signal?.aborted ? undefined : helper?.run(file, args, run, signal);
+  return helped ?? runGitDirectly(file, args, options);
+}
 
 /**
  * One git process the host runs (`git.ts`), and its output: the whole of
@@ -25,21 +62,17 @@ import { hostPlatform } from "../platform";
  * before the app does anything else, for a caller that has to end it after
  * a restart; when it throws, git is stopped and the run fails with that.
  */
-export function runGitProcess(
+export function runGitDirectly(
   file: string,
   args: readonly string[],
-  options: {
-    env: NodeJS.ProcessEnv;
-    maxBuffer: number;
-    timeoutMs?: number;
-    input?: string;
+  options: GitRun & {
     signal?: AbortSignal;
-    ownGroup?: boolean;
-    onStart?: (pid: number) => void;
+    onStart?: (pid: number, ownGroup: boolean) => void;
+    gate?: { file: string; register: (pid: number, ownGroup: boolean, permit: () => void) => void };
   },
 ): Promise<string> {
-  const { maxBuffer, timeoutMs, signal } = options;
-  const cmd = [file, ...args].join(" ");
+  const { gate, maxBuffer, timeoutMs, signal } = options;
+  const cmd = commandLine(file, args);
   const ownGroup =
     (options.ownGroup || Boolean(timeoutMs) || signal !== undefined) && hostPlatform() !== "win32";
   return new Promise((resolve, reject) => {
@@ -47,7 +80,14 @@ export function runGitProcess(
       reject(Object.assign(abortError(signal), { cmd, stdout: "", stderr: "" }));
       return;
     }
-    const child = spawn(file, args, { env: options.env, detached: ownGroup });
+    const stdio: StdioPipe[] = gate
+      ? ["pipe", "pipe", "pipe", "pipe", "pipe"]
+      : ["pipe", "pipe", "pipe"];
+    const child = spawn(gate?.file ?? file, gate ? [file, ...args] : args, {
+      env: options.env,
+      detached: ownGroup,
+      stdio,
+    });
     if (options.input !== undefined) {
       // A git that ended before it read all of it breaks the pipe; its exit says why.
       child.stdin.on("error", () => {});
@@ -56,6 +96,7 @@ export function runGitProcess(
     const output = { stdout: [] as Buffer[], stderr: [] as Buffer[] };
     const bytes = { stdout: 0, stderr: 0 };
     let failure: Error | undefined;
+    let permitFailure: Error | undefined;
     let killed = false;
     let settled = false;
     const stop = (why?: Error): void => {
@@ -72,7 +113,11 @@ export function runGitProcess(
         child.kill("SIGTERM");
       }
     };
-    const timer = timeoutMs ? setTimeout(() => stop(), timeoutMs) : undefined;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const startExecutionTimer = () => {
+      if (timeoutMs && timer === undefined) timer = setTimeout(() => stop(), timeoutMs);
+    };
+    if (!gate) startExecutionTimer();
     const onAbort = () => stop(signal ? abortError(signal) : undefined);
     signal?.addEventListener("abort", onAbort, { once: true });
     const settle = (code: number | null, ended: NodeJS.Signals | null): void => {
@@ -91,6 +136,7 @@ export function runGitProcess(
       }
       const error =
         failure ??
+        (code === null && ended === null ? permitFailure : undefined) ??
         Object.assign(new Error(`Command failed: ${cmd}\n${stderr}`), {
           code,
           killed,
@@ -117,18 +163,39 @@ export function runGitProcess(
       settle(null, null);
     });
     child.once("close", settle);
+    const permit = child.stdio[3];
+    const execError = child.stdio[4];
+    if (execError instanceof Readable) {
+      execError.once("data", (err: Buffer) => {
+        const errno = -err.readUInt8(0);
+        const code = getSystemErrorName(errno);
+        // i18n-exempt: matches Node's machine-readable syscall field on direct spawn errors.
+        const syscall = `spawn ${file}`;
+        failure ??= Object.assign(new Error(`${syscall} ${code}`), {
+          errno,
+          code,
+          syscall,
+          path: file,
+          spawnargs: args,
+        });
+      });
+    }
     if (child.pid === undefined) return;
     try {
-      options.onStart?.(child.pid);
+      if (gate && permit instanceof Writable) {
+        // A late acknowledgement can write into a pipe that a dying gate has closed.
+        // Its real exit, signal or exec error is more useful than that write error.
+        permit.on("error", (error) => {
+          permitFailure = error;
+        });
+        gate.register(child.pid, ownGroup, () => {
+          if (killed || settled) return;
+          startExecutionTimer();
+          permit.end("1");
+        });
+      } else options.onStart?.(child.pid, ownGroup);
     } catch (caught) {
       stop(caught instanceof Error ? caught : new Error(String(caught)));
     }
-  });
-}
-
-function abortError(signal: AbortSignal): Error {
-  return Object.assign(new Error("The operation was aborted", { cause: signal.reason }), {
-    name: "AbortError",
-    code: "ABORT_ERR",
   });
 }
