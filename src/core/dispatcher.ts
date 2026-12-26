@@ -1006,12 +1006,12 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
       // to it has stopped; a stable build has none and leaves its folder
       // alone (docs/knowledge.md). Pending reply checks and their cases go
       // too, with the captain's words they hold (docs/decision-models.md).
-      // The Claude client's own copies stay. A task folder or a long text's
-      // file that refused removal fails the purge only after every other part
-      // has gone.
+      // The Claude client's own copies stay. A task folder, a folder of the
+      // first mate's or a long text's file that refused removal fails the
+      // purge only after every other part has gone.
       const { purged: purgedTasks, refusal } = await services.supervisor.purgeAllTasks();
       services.corrections?.cases.purge();
-      await services.firstmate.reset();
+      const [firstmateRefusal] = await services.firstmate.reset();
       // Right after the reset, which drops every message sent until then: one
       // sent from here on is kept, and so is the file its long text went to.
       const [textRefusal] = await removeOverflowFiles();
@@ -1022,7 +1022,7 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
       await services.keptFiles.removeAll();
       // The links of the cards the purge removed end; the fingerprint stays (docs/card-links.md).
       await services.cardLinks.endWhereCardGone();
-      const refused = refusal ?? textRefusal;
+      const refused = refusal ?? firstmateRefusal ?? textRefusal;
       if (refused !== undefined) throw refused;
       return { purgedTasks };
     },

@@ -302,9 +302,10 @@ export class FirstmateSeat {
    * every backend's pointer and the digest, and remove the transcripts.
    * `cleared` empties what else the purge deletes, before an attach that waited
    * for the purge goes on. An attach already in flight as it began stops, and
-   * whoever asked for it asks again once the purge is done.
+   * whoever asked for it asks again once the purge is done. A folder that
+   * refuses removal leaves the rest to go; the answer is the refusals.
    */
-  async forget(cleared: () => void): Promise<void> {
+  async forget(cleared: () => void): Promise<unknown[]> {
     let done = () => {};
     const purge = new Promise<void>((resolve) => {
       done = resolve;
@@ -314,15 +315,16 @@ export class FirstmateSeat {
     // the folders being removed, and the removal would fail.
     this.purging = purge;
     try {
-      await this.removeConversation();
+      const refusals = await this.removeConversation();
       cleared();
+      return refusals;
     } finally {
       if (this.purging === purge) this.purging = undefined;
       done();
     }
   }
 
-  private async removeConversation(): Promise<void> {
+  private async removeConversation(): Promise<unknown[]> {
     const session = this.session;
     this.detach();
     this.runawayStreak = 0;
@@ -340,12 +342,13 @@ export class FirstmateSeat {
     // The client's own copies under ~/.claude/projects stay. An attach in flight
     // writes there too, until it has stopped and what it opened has closed.
     await Promise.all([session?.closed().catch(() => {}), this.creating?.catch(() => {})]);
-    await Promise.all([
+    const removals = await Promise.allSettled([
       rm(this.options.paths.firstmateSessionsDir, { recursive: true, force: true }),
       rm(this.options.paths.firstmateClaudeDir, { recursive: true, force: true }),
       rm(this.options.paths.firstmateAntigravityDir, { recursive: true, force: true }),
       rm(this.options.paths.supervisionSessionsDir, { recursive: true, force: true }),
     ]);
+    return removals.flatMap((removal) => (removal.status === "rejected" ? [removal.reason] : []));
   }
 
   /** Peek for Observe: the model this rolling session is on. */

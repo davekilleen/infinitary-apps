@@ -168,8 +168,14 @@ The purge holds each task whose session it let go of in the settings table (`pur
 So what a session still closing when the app quits wrote after the removal goes at the next start: each start removes the folder of every held task that has no record, lets go of a held task that still has one, and keeps holding a folder that refuses for the start after.
 A start removes no folder the purge did not hold, whatever record it lacks.
 A folder that refuses removal leaves every other task, every row and the rest of the purge to finish, and the purge then answers that refusal.
-`src/core/orchestrator/purgedFolders.bounded.test.ts` runs every way two sessions can close against that wait, never included, and each against every moment the app can quit at before a start; `src/core/dispatcher.purge.test.ts` runs a purge past a folder that refuses removal, and `src/core/core.boot.test.ts` a start after a quit left a held folder.
-The same purge removes the first mate's own transcripts: `firstmate/sessions/`, `firstmate/claude/` (the Claude seat's copies and sidecars) and a retired `supervision/sessions/` directory if one remains.
+`src/core/orchestrator/purgedFolders.bounded.test.ts` runs every way two sessions can close against that wait, never included, and each against every moment the app can quit at before a start;
+`src/core/dispatcher.purge.test.ts` runs a purge past every set of folders that can refuse removal, the first mate's own among them,
+and `src/core/core.boot.test.ts` a start after a quit left a held folder.
+The same purge removes the first mate's own transcripts:
+`firstmate/sessions/`,
+`firstmate/claude/` (the Claude seat's copies and sidecars),
+`firstmate/antigravity/` and a retired `supervision/sessions/` directory if one remains.
+One of these that refuses removal is answered as a task's folder is, once everything else has gone (`FirstmateSeat.forget`).
 It deletes every message sent until those are gone, with its record, wherever the message was on its way to the first mate, so none reaches the conversation that starts next (`FirstmateAgent.reset`).
 Nothing else of the old conversation reaches the next one either:
 a command it left running answers no one, now or at the next start (`CommandWaits.forgetAll`),

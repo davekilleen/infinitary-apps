@@ -964,9 +964,9 @@ export class FirstmateAgent {
    * conversation still had coming goes too: its commands' answers, and the
    * line about a turn its time limit cut.
    */
-  async reset(): Promise<void> {
+  async reset(): Promise<unknown[]> {
     this.lane.clearCoalesceTimer();
-    await this.seat.forget(() => {
+    return this.seat.forget(() => {
       this.options.inbox.deleteFor(FIRSTMATE_RECIPIENT);
       this.options.tasks.archive.purgeOpenAsks();
       this.commandWaits.forgetAll();
