@@ -51,6 +51,10 @@ export const PLACED_SESSION_MEMBERS = {
   // Its own order (`background-commands.md`); an older computer is never asked.
   backgroundCommands: "serves",
   letGoIdle: "serves",
+  needsAccountRestart: {
+    stays: "owns",
+    why: "the computer running Antigravity owns the live sign-in check; a stale conversation sends ANTIGRAVITY_ACCOUNT_SWITCHED in its turn failure so the home reopens it there without asking for a copy of the sign-in state",
+  },
   cutSummary: {
     stays: "one-record",
     why: "only the watched time bounds' watcher calls it (`BoundsWatcher`), and only the first mate's seat, which the home alone holds, opens with watched bounds; a crewmate's conversation there carries none (`bounds` carries only `retries`)",

@@ -13,6 +13,7 @@ import type { FmEvent } from "@shared/events";
 import { MANAGED_POLICY_KEYS, type ManagedPolicy, POLICY_KEY_RULES } from "@shared/managedPolicy";
 import { cutText } from "@shared/textCut";
 import type { UsageReporting, UsageReportingRefusalReason, UsageWorkKind } from "@shared/usage";
+import { ANTIGRAVITY_ACCOUNT_SWITCHED } from "../antigravity/antigravitySession";
 import { REFUSAL_LASTS_MS, truthy } from "../claude/claudeReporting";
 import type { ProcessGone } from "../host";
 import { redactObserveText } from "../observe/redact";
@@ -363,7 +364,7 @@ export class OrgTelemetry {
     harness: string,
   ): void {
     const unsubscribe = session.subscribe((event) => {
-      if (event.type !== "turn_failed") return;
+      if (event.type !== "turn_failed" || event.error === ANTIGRAVITY_ACCOUNT_SWITCHED) return;
       const model = session.modelRef() ?? asked;
       this.addError({
         source: "turn",

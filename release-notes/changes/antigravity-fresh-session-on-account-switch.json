@@ -1,0 +1,15 @@
+{
+  "entries": [
+    {
+      "id": "antigravity-fresh-session-on-account-switch",
+      "kind": "fix",
+      "area": "subscriptions",
+      "title": "Antigravity crewmates switch to the new Google account on their next turn",
+      "body": "When you switch the Google account signed in to Antigravity on a computer, existing crewmate tasks now start a fresh conversation on the new account on their next turn instead of staying bound to the previous account and failing with its quota error. Running turns are not interrupted, tasks keep their branch, working copy, cards and waiting messages, and unchanged accounts keep their existing conversations.",
+      "noPicture": "No screen changes: Antigravity crewmate sessions switch to the new sign-in automatically behind the scenes.",
+      "noDocsSite": "No docs site page describes how Antigravity crewmate sessions reopen after a sign-in change; the developer page on the Antigravity client documents the behavior.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

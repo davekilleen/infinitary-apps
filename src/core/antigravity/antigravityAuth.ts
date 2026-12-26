@@ -172,8 +172,8 @@ export type AntigravityAuthBackendOptions = {
     models: readonly OfferedModel[],
     levels: ReadonlyMap<string, ReasoningCapabilities>,
   ) => void;
-  /** Hears each sign-in that ended signed in, once it has read what the program offers. */
-  onSignedIn?: (accountId: string) => void;
+  /** Hears each sign-in that ended signed in, once it has read what the program offers; `freshLogin` is true when `agy acp --login` ran. */
+  onSignedIn?: (accountId: string, freshLogin?: boolean) => void;
 };
 
 /** Where a sign-in asks the program whether it opens a session (`checkSignIn`). */
@@ -237,10 +237,11 @@ export class AntigravityAuthBackend implements AccountBackend {
     if (!program) throw new Error(antigravityMissingText());
     this.signingIn += 1;
     try {
-      if (keepsOneAccount(ANTIGRAVITY_PROVIDER_ID)) await this.loginOnAgy(request, env, program);
-      else await this.loginInFolder(request, env, program);
+      const freshLogin = keepsOneAccount(ANTIGRAVITY_PROVIDER_ID)
+        ? await this.loginOnAgy(request, env, program)
+        : await this.loginInFolder(request, env, program);
       // Inside the sign-in, so a background check that the sign-in skipped is forgotten too.
-      this.options.onSignedIn?.(request.accountId);
+      this.options.onSignedIn?.(request.accountId, freshLogin);
     } finally {
       this.signingIn -= 1;
     }
@@ -258,7 +259,7 @@ export class AntigravityAuthBackend implements AccountBackend {
     request: AccountLoginRequest,
     env: NodeJS.ProcessEnv,
     program: { command: string; args: string[] },
-  ): Promise<void> {
+  ): Promise<boolean> {
     const geminiDir = ensureAntigravityFolder(request.dir);
     const where: SignInFolder = {
       folder: geminiDir,
@@ -272,7 +273,7 @@ export class AntigravityAuthBackend implements AccountBackend {
       hasAntigravityTokenFile(geminiDir) &&
       (await this.signedInAlready(request, env, program, where))
     ) {
-      return;
+      return false;
     }
     // A program older than sessions serve may have no `acp --login` and
     // answer it with usage text whose address is no sign-in page (#691).
@@ -295,6 +296,7 @@ export class AntigravityAuthBackend implements AccountBackend {
     }
     writeAntigravityFolder(request.dir);
     await this.readOffers(request, env, program, where);
+    return true;
   }
 
   /**
@@ -312,10 +314,10 @@ export class AntigravityAuthBackend implements AccountBackend {
     request: AccountLoginRequest,
     env: NodeJS.ProcessEnv,
     program: { command: string; args: string[] },
-  ): Promise<void> {
+  ): Promise<boolean> {
     const scratch = join(request.dir, SIGN_IN_CHECK_FOLDER);
     const where: SignInFolder = { folder: scratch, agyOwnSignIn: true };
-    if (await this.signedInAlready(request, env, program, where)) return;
+    if (await this.signedInAlready(request, env, program, where)) return false;
     ensureScratch(scratch);
     try {
       const served = {
@@ -333,6 +335,7 @@ export class AntigravityAuthBackend implements AccountBackend {
       env,
     });
     await this.readOffers(request, env, program, where);
+    return true;
   }
 
   /**
