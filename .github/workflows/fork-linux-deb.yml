@@ -38,7 +38,7 @@ jobs:
         run: |
           git merge-base --is-ancestor "$BASE" HEAD
           mapfile -t actual < <(git log --first-parent --merges --format='%P' "$BASE..HEAD" | awk '{print $2}' | tac)
-          expected=(c1268809c6 968695de6d 008fa1e1d1 5d672d81c5 5301c960ee 6c22a8eb7c)
+          expected=(c1268809c6 968695de6d 008fa1e1d1 5d672d81c5 5301c960ee 6c22a8eb7c b3e3fe983e4e34f9fd3fde0eead9134f332f212e)
           test "${#actual[@]}" -eq "${#expected[@]}"
           for i in "${!expected[@]}"; do
             test "${actual[i]}" = "$(git rev-parse "${expected[i]}")"
@@ -50,7 +50,7 @@ jobs:
         id: combined
         run: |
           mapfile -t files < <(git diff --name-only --diff-filter=AM "$BASE" HEAD -- 'src/*.test.ts')
-          test "${#files[@]}" -eq 23
+          test "${#files[@]}" -eq 26
           printf '%s\n' "${files[@]}"
           for round in 1 2 3; do
             echo "Combined test round $round"
@@ -102,6 +102,8 @@ jobs:
             test -x "$RUNNER_TEMP/$root/opt/infinitary/infinitary"
             grep -Fx deb "$RUNNER_TEMP/$root/opt/infinitary/resources/package-type"
           done
+          test -x "$RUNNER_TEMP/fork/opt/infinitary/resources/load-bin/infinitary-git-start-gate"
+          file "$RUNNER_TEMP/fork/opt/infinitary/resources/load-bin/infinitary-git-start-gate" | grep -F 'ELF 64-bit LSB'
           for path in DEBIAN/postinst DEBIAN/postrm usr/share/applications/infinitary.desktop \
             usr/share/polkit-1/actions/app.infinitary.secrets.approve.policy \
             opt/infinitary/resources/apparmor-profile opt/infinitary/resources/launcher/infinitary \
