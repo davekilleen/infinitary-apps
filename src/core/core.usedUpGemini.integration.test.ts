@@ -332,7 +332,7 @@ describe("new work after a turn found Gemini's five-hour limit spent", () => {
     "reuses the held home copy when $scenario",
     async ({ changePreference, failsAfterOpen }) => {
       await bootUsedUp(0.3, 4 * 60_000);
-      const { recordDatabase, repos, workspace, supervisor, tasks } = core.services;
+      const { recordDatabase, repos, workspace, supervisor, tasks, vault } = core.services;
       const project = changePreference
         ? seedProject(recordDatabase, {
             id: "release-notes",
@@ -351,12 +351,14 @@ describe("new work after a turn found Gemini's five-hour limit spent", () => {
       const paused = new Promise<void>((resolve) => {
         resume = resolve;
       });
-      vi.spyOn(workspace, "createTaskWorktree").mockImplementationOnce(async (...args) => {
-        const copy = await make(...args);
-        made(copy);
-        await paused;
-        return copy;
-      });
+      const createCopy = vi
+        .spyOn(workspace, "createTaskWorktree")
+        .mockImplementationOnce(async (...args) => {
+          const copy = await make(...args);
+          made(copy);
+          await paused;
+          return copy;
+        });
       const named = `${ANTIGRAVITY_PROVIDER_ID}/gemini-4-neon`;
       const { taskId, started } = await commission("Read the prepared note", named, project?.id);
       const { cwd, branch, repoDir } = await prepared;
@@ -382,19 +384,28 @@ describe("new work after a turn found Gemini's five-hour limit spent", () => {
         ? "The brief could not be saved."
         : "The model client could not launch.";
       const reopen = vi.spyOn(supervisor.sessions, "openCrewmate");
+      const commitBrief = tasks.capture.commitBrief.bind(tasks.capture);
       const commit = vi.spyOn(tasks.capture, "commitBrief");
       if (failsAfterOpen) {
         writeFileSync(agy.scenarioPath, JSON.stringify(play(0, [[{ say: "Read the note." }]])));
-        commit.mockImplementationOnce(() => {
-          throw new Error(failure);
-        });
+        commit.mockImplementationOnce((id, captainStart, enqueue) =>
+          commitBrief(id, captainStart, (crewAnswer) => {
+            enqueue(crewAnswer);
+            throw new Error(failure);
+          }),
+        );
       } else {
         reopen.mockRejectedValueOnce(new Error(failure));
       }
       const clock = vi.spyOn(Date, "now").mockReturnValue(resetsAt);
       try {
+        if (failsAfterOpen) vault.tryPastSpent(GEMINI_ACCOUNT);
         await supervisor.starts.dispatchQueuedTask(taskId);
         expect(reopen.mock.calls[0]?.[1].cwd).toBe(cwd);
+        if (failsAfterOpen) {
+          await expect(reopen.mock.results[0]?.value).resolves.toBeDefined();
+          expect(commit).toHaveBeenCalledOnce();
+        }
         expect(tasks.get(taskId)).toMatchObject({
           status: "open",
           workspaceState: "present",
@@ -403,7 +414,16 @@ describe("new work after a turn found Gemini's five-hour limit spent", () => {
           startNotice: expect.stringContaining(failure),
           shape: { held_start_copy: { fromSource: false } },
         });
-        if (failsAfterOpen) expect(commit).toHaveBeenCalledOnce();
+        if (failsAfterOpen) {
+          await supervisor.starts.dispatchQueuedTask(taskId, { requested: { by: "captain" } });
+          expect(reopen.mock.calls[1]?.[1].cwd).toBe(cwd);
+          await vi.waitFor(() => {
+            const saved = tasks.get(taskId);
+            expect(saved).toMatchObject({ status: "active", branch, worktreeDir: cwd });
+            expect(saved?.shape?.held_start_copy).toBeUndefined();
+          }, WAIT);
+          expect(createCopy.mock.calls.filter(([id]) => id === taskId)).toHaveLength(1);
+        }
         expect(readFileSync(file, "utf8")).toBe(unpublished);
         expect(await git(repoDir, ["rev-parse", `refs/heads/${branch}`])).toBe(head);
       } finally {

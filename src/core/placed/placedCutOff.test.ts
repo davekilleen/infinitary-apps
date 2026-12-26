@@ -1117,6 +1117,39 @@ describe("a start on another Mac whose account holds its models as used up", () 
     }
   }, 90_000);
 
+  // Older workers keep the official 0.8.22 behavior when the home has not heard of a hold.
+  it("documents the older worker limit: a hold not yet reported can reach a turn", async () => {
+    const at = await world({
+      workerChanges: [...CONTRACT_CHANGES.names].filter((name) => name !== "model-hold-at-open"),
+    });
+    let first = "";
+    const prepare = PlacedSessions.prototype.prepare;
+    const preparing = vi
+      .spyOn(PlacedSessions.prototype, "prepare")
+      .mockImplementationOnce(async function (this: PlacedSessions, ...args) {
+        const prepared = await prepare.apply(this, args);
+        first = at.home.routedTo("t1").at(-1) ?? "";
+        expect(first).not.toBe("");
+        at.computerVault.modelHolds.hold(at.computerAccount, first, {
+          resetsAt: at.clock.now() + 160 * MINUTE,
+          limit: "Models",
+        });
+        return prepared;
+      });
+    const release = at.reportsLate();
+    try {
+      await at.dispatch("t1", "website footer", "Fix the footer.");
+      await expect.poll(() => at.claude.turns.length).toBe(1);
+      expect(at.home.heldThere(at.deviceId)).not.toContain(first);
+      expect(at.computerVault.modelHolds.held(at.computerAccount, first)).toBeDefined();
+      expect(at.home.routedTo("t1")).toEqual([first]);
+      expect(at.home.tasks.get("t1")?.model).toBe(`${CLAUDE_PROVIDER_ID}/${first}`);
+    } finally {
+      release();
+      preparing.mockRestore();
+    }
+  }, 90_000);
+
   // INA-123: an updated worker can tell the home it held the model even when
   // its sign-in report has not arrived and a refresh cannot bring it back.
   it("reroutes after the worker alone refuses with a stale home report", async () => {
