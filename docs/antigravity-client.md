@@ -164,8 +164,9 @@ on the next turn,
 `CrewTurns` and `CrewRenewals.recoverAccountSwitch` release any live session behind the current epoch and reopen a fresh conversation (`session/new`) through `CrewSessions.resumeTask` with the task's brief,
 earlier transcript path,
 standing directions and reparked messages.
-If a sign-in change is first discovered by `spentUntil` after a failed step or `-32603` error,
-the session ends that turn with `ANTIGRAVITY_ACCOUNT_SWITCHED` so `CrewTurns` recovers it through the same restart path.
+If a sign-in change is first discovered by `spentUntil` after a failed step or `-32603` error—or before `session/prompt` on a paired work computer (`PlacedSession`)—the session ends that turn with `ANTIGRAVITY_ACCOUNT_SWITCHED`,
+which `CrewToolHooks`,
+`CrewTurns` and `OrgTelemetry` intercept to reopen through the same restart path without broadcasting or recording a failed turn.
 Reopening a recorded conversation whose `AntigravityRecord` session header `timestamp` (falling back to `mtimeMs` only if unreadable) predates `switchedAt` skips `session/resume` and opens `session/new` directly.
 Because `agy` binds a conversation to the Google account that opened it,
 prior model turns from the old account are not carried into the new conversation (the old transcript stays on disk),

@@ -447,7 +447,9 @@ export class CrewRenewals {
    */
   async recoverAccountSwitch(task: TaskRuntime): Promise<void> {
     if (this.core.tasks.get(task.id) !== task) return;
-    const from = this.core.options.tasks.get(task.id)?.sessionFile;
+    const record = this.core.options.tasks.get(task.id);
+    if (!record || TaskService.isClosed(record)) return;
+    const from = record.sessionFile;
     this.core.sessions.releaseSession(task);
     this.core.tasks.delete(task.id);
     try {
@@ -468,6 +470,21 @@ export class CrewRenewals {
         task.id,
         said("recordNoteCrewNewConversationFailed", { message }),
         { news: true },
+      );
+      this.core.routeCrewEvent(
+        task.id,
+        {
+          facts: {
+            kind: "turn-failed",
+            task: { id: task.id, title: task.title },
+            crewmate: task.crewmate,
+            error: capWithOverflow(
+              `the Antigravity sign-in changed, and a new conversation could not open: ${message}`,
+              "turn-error",
+            ),
+          },
+        },
+        "agent",
       );
     }
   }

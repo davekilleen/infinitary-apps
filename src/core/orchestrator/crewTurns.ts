@@ -229,7 +229,13 @@ export class CrewTurns {
       return releaseLeftOut(this.core, task);
     }
     if (task.session?.needsAccountRestart?.()) {
-      this.core.options.inbox.reparkUndelivered(inboxIds);
+      const brief = this.renewals.servedBrief(task.id);
+      const told = inboxIds.filter((id) => {
+        const row = this.core.options.inbox.get(id);
+        return brief !== undefined && row?.facts === undefined && row?.text === brief;
+      });
+      if (told.length > 0) this.core.options.inbox.ack(told);
+      this.core.options.inbox.reparkUndelivered(inboxIds.filter((id) => !told.includes(id)));
       void this.renewals.recoverAccountSwitch(task);
       return;
     }
@@ -857,6 +863,7 @@ export class CrewTurns {
     task.lastTurnBypassWithheld = undefined;
     const recoverContext = overflowed && !task.contextRecovered;
     const recoverAccount =
+      providerError !== undefined &&
       !cutOff &&
       (task.session?.needsAccountRestart?.() === true ||
         providerError === ANTIGRAVITY_ACCOUNT_SWITCHED);
@@ -1145,7 +1152,7 @@ export class CrewTurns {
     // The record carries the report (task-system P0): crew_status reads the
     // outcome column after a restart, when no runtime remembers it.
     const recordEnd = (): number | undefined => {
-      if (turnError) {
+      if (turnError && !recoverAccount) {
         // A typed backend's provider failure keeps its class for the record,
         // so the feed line reads the class, never the words.
         let typed: TypedFailure | undefined;
@@ -1212,7 +1219,9 @@ export class CrewTurns {
         inbox.ack(consumed);
       }
       tasks.turns.setActivity(task.id, "idle");
-      tasks.turns.markIdle(task.id, { providerFailed: providerError !== undefined });
+      tasks.turns.markIdle(task.id, {
+        providerFailed: providerError !== undefined && !recoverAccount,
+      });
       // A backend that mints its conversation id when the first turn starts
       // only becomes resumable here. Re-reading the token every turn
       // is a no-op for backends whose token was known at creation - and a

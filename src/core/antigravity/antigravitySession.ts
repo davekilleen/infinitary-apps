@@ -231,7 +231,7 @@ export type AntigravitySessionDeps = {
    * The computer's current Antigravity sign-in generation (`epoch`) and when
    * the sign-in last changed (`switchedAt`), if known (`AntigravityHome`).
    * A live session whose `epoch` is behind opens a fresh conversation on its
-   * next turn; a recorded conversation last written before `switchedAt` skips
+   * next turn; a recorded conversation opened before `switchedAt` skips
    * `session/resume` and starts fresh.
    */
   signInEpoch?: (accountId: string) => { epoch: number; switchedAt?: number };

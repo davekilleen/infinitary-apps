@@ -285,6 +285,11 @@ class WatchedSession implements ModelSession {
     return inner.cutSummary ? (failure) => inner.cutSummary?.(failure) ?? false : undefined;
   }
 
+  get needsAccountRestart(): (() => boolean) | undefined {
+    const inner = this.inner;
+    return inner.needsAccountRestart ? () => inner.needsAccountRestart?.() ?? false : undefined;
+  }
+
   detach(): Promise<void> {
     return this.inner.detach();
   }
