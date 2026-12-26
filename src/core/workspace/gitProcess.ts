@@ -81,6 +81,7 @@ export class GitTookTooLong extends SaidError {
  *
  * `gate` holds git back until `register`'s `permit` is called, so the app
  * can record the process before git runs at all (scripts/git-start-gate.c).
+ * The time limit is git's own, so it starts with the permission.
  */
 export async function runGitDirectly(
   file: string,
@@ -125,13 +126,19 @@ export async function runGitDirectly(
     why = reason;
     run.stop();
   };
-  const timer = timeoutMs ? setTimeout(() => stop(), timeoutMs) : undefined;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const startTimeLimit = () => {
+    if (timeoutMs) timer = setTimeout(() => stop(), timeoutMs);
+  };
+  if (!gate) startTimeLimit();
   const onAbort = () => stop(signal && abortError(signal));
   signal?.addEventListener("abort", onAbort, { once: true });
   try {
     if (here?.pid !== undefined) {
       if (gate)
-        gate.register(here.pid, ownGroup, () => here.permit());
+        gate.register(here.pid, ownGroup, () => {
+          if (here.permit()) startTimeLimit();
+        });
       else onStart?.(here.pid, ownGroup);
     }
   } catch (caught) {
