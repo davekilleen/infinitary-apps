@@ -1055,9 +1055,6 @@ export class TaskStarts {
         closedAt: null,
         gate: null,
         ...workspaceFacts(input.workspace),
-        ...(record.shape?.held_start_copy
-          ? { shape: { ...record.shape, held_start_copy: undefined } }
-          : {}),
         accountId: input.accountId,
         assignee: input.assignee,
         model,

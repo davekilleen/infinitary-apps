@@ -23,6 +23,7 @@ import { scratchDir } from "../../tests/helpers/scratchDirs";
 import { type Core, startCore } from "./index";
 import { catalogRefreshesSettled } from "./pi/modelRuntime";
 import { git } from "./workspace/git";
+import { seedProject } from "./workspace/seedProject";
 
 vi.mock("./utilityQos", async (importOriginal) =>
   (await import("../../tests/helpers/unclampedQos")).unclampedQos(importOriginal),
@@ -167,10 +168,11 @@ async function bootUsedUp(initial = 0.3, resetAfter = 2 * HOUR): Promise<void> {
   writeFileSync(agy.scenarioPath, JSON.stringify(play(0)));
 }
 
-function commission(title: string, named?: string) {
+function commission(title: string, named?: string, repoId?: string) {
   return core.services.supervisor.intake.commission({
     title,
     intent: { goal: `${title}.`, userWords: title },
+    ...(repoId ? { repoId } : {}),
     shape: {
       kind: "research",
       intelligence: "medium",
@@ -306,6 +308,10 @@ describe("new work after a turn found Gemini's five-hour limit spent", () => {
       await started;
       await vi.waitFor(() => expect(modelOf(taskId)).toMatch(/^anthropic-claude\//), WAIT);
       expect(await git(repoDir, ["rev-parse", `refs/heads/${branch}`])).toBe(head);
+      await vi.waitFor(
+        () => expect(core.services.tasks.get(taskId)?.shape?.held_start_copy).toBeUndefined(),
+        WAIT,
+      );
       expect(readFileSync(join(cwd, "notes.txt"), "utf8")).toBe(
         "Review the release checklist.\nConfirm the package version.\n",
       );
@@ -313,65 +319,101 @@ describe("new work after a turn found Gemini's five-hour limit spent", () => {
     90_000,
   );
 
-  // INA-123: after an allowance wait, an unrelated open failure cannot erase the task's unpublished work.
-  it("reuses a held copy after its wait and preserves ownership when open fails", async () => {
-    await bootUsedUp(0.3, 4 * 60_000);
-    const { workspace, supervisor, tasks } = core.services;
-    const make = workspace.createTaskWorktree.bind(workspace);
-    let made!: (copy: Awaited<ReturnType<typeof make>>) => void;
-    const prepared = new Promise<Awaited<ReturnType<typeof make>>>((resolve) => {
-      made = resolve;
-    });
-    let resume!: () => void;
-    const paused = new Promise<void>((resolve) => {
-      resume = resolve;
-    });
-    vi.spyOn(workspace, "createTaskWorktree").mockImplementationOnce(async (...args) => {
-      const copy = await make(...args);
-      made(copy);
-      await paused;
-      return copy;
-    });
-    const named = `${ANTIGRAVITY_PROVIDER_ID}/gemini-4-neon`;
-    const { taskId, started } = await commission("Read the prepared note", named);
-    const { cwd, branch, repoDir } = await prepared;
-    const file = join(cwd, "release-checklist.txt");
-    const unpublished = "Confirm the package version before publishing.\n";
-    const head = await git(cwd, ["rev-parse", "HEAD"]);
-    try {
-      writeFileSync(file, unpublished);
-      await refuseOnGemini();
-    } finally {
-      resume();
-    }
-    await started;
-    expect(tasks.get(taskId)).toMatchObject({
-      status: "open",
-      workspaceState: "present",
-      branch,
-      worktreeDir: cwd,
-    });
-    const reopen = vi
-      .spyOn(supervisor.sessions, "openCrewmate")
-      .mockRejectedValueOnce(new Error("The model client could not launch."));
-    const clock = vi.spyOn(Date, "now").mockReturnValue(resetsAt);
-    try {
-      await supervisor.starts.dispatchQueuedTask(taskId);
-      expect(reopen.mock.calls[0]?.[1].cwd).toBe(cwd);
+  // INA-123: failures on either side of session open and a new Runs on preference do not give up a held copy.
+  it.each([
+    { scenario: "open fails", changePreference: false, failsAfterOpen: false },
+    { scenario: "the brief fails after open", changePreference: false, failsAfterOpen: true },
+    {
+      scenario: "the project changes where new work runs",
+      changePreference: true,
+      failsAfterOpen: false,
+    },
+  ])(
+    "reuses the held home copy when $scenario",
+    async ({ changePreference, failsAfterOpen }) => {
+      await bootUsedUp(0.3, 4 * 60_000);
+      const { recordDatabase, repos, workspace, supervisor, tasks } = core.services;
+      const project = changePreference
+        ? seedProject(recordDatabase, {
+            id: "release-notes",
+            name: "Release notes",
+            path: await workspace.ensureDefaultRepo(),
+            setupKind: "init",
+            runsOn: null,
+          })
+        : undefined;
+      const make = workspace.createTaskWorktree.bind(workspace);
+      let made!: (copy: Awaited<ReturnType<typeof make>>) => void;
+      const prepared = new Promise<Awaited<ReturnType<typeof make>>>((resolve) => {
+        made = resolve;
+      });
+      let resume!: () => void;
+      const paused = new Promise<void>((resolve) => {
+        resume = resolve;
+      });
+      vi.spyOn(workspace, "createTaskWorktree").mockImplementationOnce(async (...args) => {
+        const copy = await make(...args);
+        made(copy);
+        await paused;
+        return copy;
+      });
+      const named = `${ANTIGRAVITY_PROVIDER_ID}/gemini-4-neon`;
+      const { taskId, started } = await commission("Read the prepared note", named, project?.id);
+      const { cwd, branch, repoDir } = await prepared;
+      const file = join(cwd, "release-checklist.txt");
+      const unpublished = "Confirm the package version before publishing.\n";
+      const head = await git(cwd, ["rev-parse", "HEAD"]);
+      try {
+        writeFileSync(file, unpublished);
+        await refuseOnGemini();
+      } finally {
+        resume();
+      }
+      await started;
       expect(tasks.get(taskId)).toMatchObject({
         status: "open",
+        deviceId: null,
         workspaceState: "present",
         branch,
         worktreeDir: cwd,
-        startNotice: expect.stringContaining("The model client could not launch."),
       });
-      expect(readFileSync(file, "utf8")).toBe(unpublished);
-      expect(await git(repoDir, ["rev-parse", `refs/heads/${branch}`])).toBe(head);
-    } finally {
-      clock.mockRestore();
-      reopen.mockRestore();
-    }
-  }, 90_000);
+      if (project) expect(repos.setRunsOn(project.id, "build-worker").runsOn).toBe("build-worker");
+      const failure = failsAfterOpen
+        ? "The brief could not be saved."
+        : "The model client could not launch.";
+      const reopen = vi.spyOn(supervisor.sessions, "openCrewmate");
+      const commit = vi.spyOn(tasks.capture, "commitBrief");
+      if (failsAfterOpen) {
+        writeFileSync(agy.scenarioPath, JSON.stringify(play(0, [[{ say: "Read the note." }]])));
+        commit.mockImplementationOnce(() => {
+          throw new Error(failure);
+        });
+      } else {
+        reopen.mockRejectedValueOnce(new Error(failure));
+      }
+      const clock = vi.spyOn(Date, "now").mockReturnValue(resetsAt);
+      try {
+        await supervisor.starts.dispatchQueuedTask(taskId);
+        expect(reopen.mock.calls[0]?.[1].cwd).toBe(cwd);
+        expect(tasks.get(taskId)).toMatchObject({
+          status: "open",
+          workspaceState: "present",
+          branch,
+          worktreeDir: cwd,
+          startNotice: expect.stringContaining(failure),
+          shape: { held_start_copy: { fromSource: false } },
+        });
+        if (failsAfterOpen) expect(commit).toHaveBeenCalledOnce();
+        expect(readFileSync(file, "utf8")).toBe(unpublished);
+        expect(await git(repoDir, ["rev-parse", `refs/heads/${branch}`])).toBe(head);
+      } finally {
+        clock.mockRestore();
+        commit.mockRestore();
+        reopen.mockRestore();
+      }
+    },
+    90_000,
+  );
 
   // INA-123: a cached zero from the previous Antigravity cycle cannot block a named start.
   it("starts the named model after the clock alone reaches its five-hour reset", async () => {
