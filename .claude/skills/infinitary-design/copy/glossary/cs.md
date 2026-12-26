@@ -289,6 +289,7 @@ A count, a price or a version a person types keeps the form the app reads, such 
 | Runbooks | Postupy | Plain word for a settings section a non-developer reads. |
 | runner (a CI's machine that runs checks) | runner | Masculine, plural "runnery", as Czech developers say it. |
 | Runs on | Běží na | |
+| sample (a voice's, under Hear it) | ukázka | "Poslechnout" is Hear it. |
 | Save secret / Don't save (an ask for a secret) | Uložit tajný údaj / Neukládat | The ask card's buttons. |
 | saved reset (a provider's, refills the allowance) | uložený reset | ChatGPT's saved resets for Codex; one is "uplatněn", by Infinitary only when the person chooses it, through Codex. |
 | Secrets | Tajné údaje | One of them is "tajný údaj", masculine. |

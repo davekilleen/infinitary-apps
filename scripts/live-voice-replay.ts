@@ -16,7 +16,7 @@
  * quiet stretch before its first request.
  */
 
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import type { IncomingMessage } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -26,6 +26,7 @@ import type { Calls } from "../src/core/call/calls.ts";
 import type { LiveVoiceKeys, liveVoiceKeys } from "../src/core/call/liveVoiceKeys.ts";
 import type { LiveVoiceModels, LiveVoiceModelsOptions } from "../src/core/call/liveVoiceModels.ts";
 import type { VoiceCardHost } from "../src/core/call/voiceCardActs.ts";
+import type { VoiceSamples } from "../src/core/call/voiceSamples.ts";
 import type { Socket, VoicePressArgs } from "../src/core/call/voiceSession.ts";
 import type { BedrockVoicePlace, ConnectNova, NovaEvent } from "../src/core/pi/bedrockVoice.ts";
 import type { OpenAiVoice } from "../src/core/pi/openAiVoiceSocket.ts";
@@ -74,6 +75,8 @@ const TURN_MS = 2_500;
 const REQUEST_MS = 25_000;
 /** How long after a result the voice may take to say it. */
 const RESULT_MS = 10_000;
+/** The longest a heard sample's session stays open for its tokens (`SampleTimes`). */
+const SAMPLE_CLOSE_MS = 9_000;
 
 // Plain node cannot load the app's own modules, which import without file
 // extensions, so every value from them comes through the module runner.
@@ -153,16 +156,18 @@ delete process.env.GEMINI_API_KEY;
 /** Every key and sign-in token the run holds, so none is written out. */
 const secrets = new Set(Object.values(keys).filter((key): key is string => Boolean(key)));
 const claudeModel = text("judge-claude");
+/** A run that holds no call, so nothing it does needs a judge. */
+const noCalls = flag("test-call") || flag("accounts") || flag("hear");
 const claudeJudge =
-  flag("test-call") || flag("accounts") || !claudeModel
+  noCalls || !claudeModel
     ? undefined
     : await claudeAsk(runner, claudeModel);
-const judge: Judge | undefined = flag("test-call") || flag("accounts")
+const judge: Judge | undefined = noCalls
   ? undefined
   : claudeJudge
     ? modelJudge(claudeJudge.ask)
     : chatJudge(keys, text("judge-model"));
-if (!flag("test-call") && !flag("accounts") && !judge) {
+if (!noCalls && !judge) {
   console.error(
     "Name --judge-claude <model> for the computer's own Claude sign-in, or --judge-model with OPENROUTER_API_KEY or OPENAI_API_KEY set, for the words judge",
   );
@@ -206,6 +211,9 @@ if (flag("accounts")) {
 const { LiveVoiceModels: Models } = await runner.import<{
   LiveVoiceModels: typeof LiveVoiceModels;
 }>("/src/core/call/liveVoiceModels.ts");
+const { VoiceSamples: Samples } = await runner.import<{ VoiceSamples: typeof VoiceSamples }>(
+  "/src/core/call/voiceSamples.ts",
+);
 const { Calls: CallService } = await runner.import<{ Calls: typeof Calls }>(
   "/src/core/call/calls.ts",
 );
@@ -1079,6 +1087,107 @@ async function holdCall(
   return records;
 }
 
+/** 24 kHz 16-bit mono speech as a WAV file. */
+function wav(pcm: Buffer): Buffer {
+  const head = Buffer.alloc(44);
+  head.write("RIFF", 0);
+  head.writeUInt32LE(36 + pcm.length, 4);
+  head.write("WAVEfmt ", 8);
+  head.writeUInt32LE(16, 16);
+  head.writeUInt16LE(1, 20);
+  head.writeUInt16LE(1, 22);
+  head.writeUInt32LE(24_000, 24);
+  head.writeUInt32LE(48_000, 28);
+  head.writeUInt16LE(2, 32);
+  head.writeUInt16LE(16, 34);
+  head.write("data", 36);
+  head.writeUInt32LE(pcm.length, 40);
+  return Buffer.concat([head, pcm]);
+}
+
+/** Presses Hear it twice on one voice, as the window does (docs/live-voice/replay-hear-it.md). */
+async function hear(name: string): Promise<void> {
+  const voice = VOICES[name] as Voice;
+  const log = new ProtocolLog();
+  const usage: unknown[] = [];
+  const problems: string[] = [];
+  const models = modelsFor(voice, log, usage, problems);
+  const dir = mkdtempSync(join(tmpdir(), "live-voice-replay-samples-"));
+  let sessions = 0;
+  let said = "";
+  const samples = new Samples({
+    voices: {
+      sampleStyle: (pick) => models.sampleStyle(pick),
+      refresh: () => models.refresh(),
+      openSample: (pick, style, setup, events) => {
+        sessions += 1;
+        return models.openSample(pick, style, setup, {
+          ...events,
+          said: (words, ...rest) => {
+            said += words;
+            events.said(words, ...rest);
+          },
+        });
+      },
+    },
+    dir,
+    recordUsage: (used) => usage.push(used),
+  });
+  const press = async () => {
+    const before = sessions;
+    const pressedAt = Date.now();
+    const sample = await samples.hear(voice.pick);
+    return { sample, ms: Date.now() - pressedAt, sessions: sessions - before };
+  };
+  try {
+    // Approves the voice's source, as its approval screen does.
+    const view = await models.set({ pick: voice.pick, approve: 1 });
+    if (view.check?.outcome !== "passed")
+      problems.push(`its test call came to ${JSON.stringify(view.check)}`);
+    const first = await press();
+    const second = await press();
+    const audio = first.sample.outcome === "heard" ? first.sample.audio : undefined;
+    const pcm = audio === undefined ? undefined : Buffer.from(audio, "base64");
+    if (!pcm) problems.push(`the first press came to ${JSON.stringify(first.sample)}`);
+    else {
+      writeFileSync(join(out, `${name}.sample.wav`), wav(pcm));
+      if (first.sessions === 0) problems.push("the first press opened no session");
+      if (second.sessions > 0) problems.push("the second press opened a session");
+      if (second.sample.outcome !== "heard" || second.sample.audio !== audio)
+        problems.push("the second press played something else");
+    }
+    // A sample answers before its session closes, and its tokens come as it does.
+    await wait(SAMPLE_CLOSE_MS);
+    const did = ({ ms, sessions: opened, sample }: typeof first) => ({
+      outcome: sample.outcome,
+      ms,
+      sessions: opened,
+    });
+    const score = {
+      voice: name,
+      style: styleName,
+      speaker: speaker ?? null,
+      seconds: pcm ? pcm.length / 48_000 : 0,
+      said,
+      first: did(first),
+      second: did(second),
+      usage,
+      problems,
+    };
+    writeFileSync(
+      join(out, `${name}.sample.json`),
+      withoutKeys(`${JSON.stringify(score, null, 2)}\n`),
+    );
+  } finally {
+    writeFileSync(join(out, `${name}.protocol.log`), withoutKeys(`${log.lines.join("\n")}\n`));
+    rmSync(dir, { recursive: true, force: true });
+  }
+  console.log(
+    `${name}: ${problems.length === 0 ? "passes" : withoutKeys(`does not pass: ${problems.join("; ")}`)}`,
+  );
+  if (problems.length > 0) process.exitCode = 1;
+}
+
 async function replay(name: string): Promise<void> {
   const voice = VOICES[name] as Voice;
   const log = new ProtocolLog();
@@ -1131,7 +1240,7 @@ async function replay(name: string): Promise<void> {
 }
 
 mkdirSync(out, { recursive: true });
-for (const call of calls)
+for (const call of flag("hear") ? [] : calls)
   for (const request of call.requests)
     for (const words of [request.say, request.rest]) if (words) speech(words, speechFolder);
 try {
@@ -1145,7 +1254,7 @@ try {
     if (!score.meetsFloor) process.exitCode = 1;
   }
   if (!process.exitCode) {
-    const ran = await Promise.allSettled(names.map(replay));
+    const ran = await Promise.allSettled(names.map(flag("hear") ? hear : replay));
     for (const [index, result] of ran.entries())
       if (result.status === "rejected") {
         console.error(`${names[index]}: ${withoutKeys(String(result.reason))}`);

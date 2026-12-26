@@ -290,6 +290,12 @@ export const liveVoiceStyleViewSchema = z.strictObject({
       pace: z.enum(["field", "words"]),
       wait: z.boolean(),
       refused: z.array(z.enum(LIVE_VOICE_STYLE_SETTINGS)).optional(),
+      /**
+       * The first mate's computer answers Hear it. A home from before it sends
+       * none, and a view then shows no Hear it
+       * (`src/shared/contract-changes/live-voice-sample.md`).
+       */
+      sample: z.literal(true).optional(),
     })
     .optional(),
 });

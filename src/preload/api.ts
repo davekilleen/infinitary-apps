@@ -792,6 +792,7 @@ export function createApi(ipc: BridgeIpc, files: BridgeFiles): FirstmateApi {
       liveVoice: () => invoke("inf:settings:live-voice"),
       setLiveVoice: (sent) => invoke("inf:settings:live-voice:set", sent),
       setLiveVoiceStyle: (sent) => invoke("inf:settings:live-voice:style", sent),
+      hearLiveVoice: (pick) => invoke("inf:live-voice:sample", pick),
       setLiveVoiceKey: (key) => invoke("inf:live-voice:key:set", key),
       removeLiveVoiceKey: () => invoke("inf:live-voice:key:remove"),
     },

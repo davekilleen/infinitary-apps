@@ -119,6 +119,9 @@ Sous la voix choisie, **Le son de la voix** règle le son des appels :
 - **Débit** : Plus lent, Standard ou Plus rapide.
 - **Attente avant de répondre** : Standard, ou Plus longue si vous marquez des pauses au milieu d’une idée.
 
+**Écouter**, à côté de **Voix**, fait entendre quelques secondes de cette voix au débit choisi.
+La première fois, chaque voix et chaque débit utilisent quelques secondes d’appel ; l’extrait est gardé sur l’ordinateur où vit votre second, donc le réécouter ne coûte rien.
+
 En Standard, les appels sonnent comme avant.
 Une voix qui n’a pas de réglage pour sa vitesse reçoit dans ses instructions la consigne de garder le débit, et une voix sans réglage pour son temps d’attente l’indique sous sa ligne.
 Un changement atteint un appel déjà en cours à sa prochaine pause, et vous pouvez aussi le demander à votre second, par exemple « parle un peu plus lentement pendant les appels à partir de maintenant ».

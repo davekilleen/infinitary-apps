@@ -94210,6 +94210,10 @@
                         "wait"
                       ]
                     }
+                  },
+                  "sample": {
+                    "type": "boolean",
+                    "const": true
                   }
                 },
                 "required": [
@@ -94773,6 +94777,10 @@
                         "wait"
                       ]
                     }
+                  },
+                  "sample": {
+                    "type": "boolean",
+                    "const": true
                   }
                 },
                 "required": [
@@ -95349,6 +95357,10 @@
                         "wait"
                       ]
                     }
+                  },
+                  "sample": {
+                    "type": "boolean",
+                    "const": true
                   }
                 },
                 "required": [
@@ -95375,6 +95387,127 @@
           "geminiKey",
           "approvals",
           "approvalVersion"
+        ]
+      }
+    },
+    "inf:live-voice:sample": {
+      "effect": "change",
+      "reach": "views",
+      "request": {
+        "type": "array",
+        "prefixItems": [
+          {
+            "type": "object",
+            "properties": {
+              "source": {
+                "type": "string",
+                "enum": [
+                  "xai",
+                  "gemini",
+                  "openai",
+                  "bedrock",
+                  "openrouter"
+                ]
+              },
+              "model": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 160
+              }
+            },
+            "required": [
+              "source",
+              "model"
+            ],
+            "additionalProperties": false
+          }
+        ],
+        "items": false,
+        "minItems": 1,
+        "maxItems": 1
+      },
+      "response": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "outcome": {
+                "type": "string",
+                "const": "heard"
+              },
+              "audio": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 384000,
+                "format": "base64",
+                "contentEncoding": "base64",
+                "pattern": "^$|^(?:[0-9a-zA-Z+/]{4})*(?:(?:[0-9a-zA-Z+/]{2}==)|(?:[0-9a-zA-Z+/]{3}=))?$"
+              }
+            },
+            "required": [
+              "outcome",
+              "audio"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "outcome": {
+                "type": "string",
+                "const": "approve"
+              }
+            },
+            "required": [
+              "outcome"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "outcome": {
+                "type": "string",
+                "const": "busy"
+              }
+            },
+            "required": [
+              "outcome"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "outcome": {
+                "type": "string",
+                "const": "refused"
+              }
+            },
+            "required": [
+              "outcome"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "outcome": {
+                "type": "string",
+                "const": "unreachable"
+              },
+              "reason": {
+                "type": "string",
+                "enum": [
+                  "timeout",
+                  "sign-in",
+                  "limited",
+                  "network",
+                  "no-account"
+                ]
+              }
+            },
+            "required": [
+              "outcome",
+              "reason"
+            ]
+          }
         ]
       }
     },
@@ -95871,6 +96004,10 @@
                         "wait"
                       ]
                     }
+                  },
+                  "sample": {
+                    "type": "boolean",
+                    "const": true
                   }
                 },
                 "required": [
@@ -96385,6 +96522,10 @@
                         "wait"
                       ]
                     }
+                  },
+                  "sample": {
+                    "type": "boolean",
+                    "const": true
                   }
                 },
                 "required": [

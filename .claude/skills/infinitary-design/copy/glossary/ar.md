@@ -260,6 +260,7 @@ Numbers reach the messages as digits from the runtime, a unit follows the number
 | Run over SSH | تشغيل عبر SSH | Names the connection in the button that opens the review, unlike Run in Terminal. |
 | Runbooks | أدلة التشغيل | |
 | runner (a CI's machine that runs checks) | مشغّل | Plural "مشغّلات". |
+| sample (a voice's, under Hear it) | عيّنة | "استمع إليه" is Hear it. |
 | save point (never said) | إيداع | |
 | Save secret / Don't save (an ask for a secret) | حفظ السر / عدم الحفظ | The ask card's buttons; never the word for keep. |
 | saved reset (a provider's, refills the allowance) | إعادة تعيين محفوظة | ChatGPT's saved resets for Codex; plural "إعادات تعيين محفوظة"; Infinitary uses one only when the person chooses Use a saved reset, through Codex. |

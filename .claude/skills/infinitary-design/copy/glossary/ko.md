@@ -251,6 +251,7 @@ Particles after a filled value are avoided by word order, or written in the pair
 | Runbooks | 런북 | |
 | runner (a CI's machine that runs checks) | 실행기 | GitHub's Korean docs. |
 | Runs on | 실행 위치 | |
+| sample (a voice's, under Hear it) | 샘플 | "들어 보기" is Hear it. |
 | Save secret / Don't save (an ask for a secret) | 비밀 정보 저장 / 저장 안 함 | The ask card's buttons; never the word for keep. |
 | saved reset (a provider's, refills the allowance) | 저장된 재설정 | ChatGPT's saved resets for Codex, counted with 개; Infinitary uses one only when the person chooses Use a saved reset, through Codex. |
 | Secrets | 비밀 정보 | |

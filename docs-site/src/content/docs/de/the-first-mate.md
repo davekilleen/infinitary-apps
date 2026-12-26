@@ -119,6 +119,9 @@ Unter der gewählten Stimme legt **So klingt es** fest, wie Anrufe klingen:
 - **Tempo**: Langsamer, Standard oder Schneller.
 - **Warten vor der Antwort**: Standard, oder Länger, wenn du mitten im Gedanken innehältst.
 
+**Anhören** neben **Stimme** spielt ein paar Sekunden dieser Stimme im gewählten Tempo ab.
+Beim ersten Mal verbraucht jede Stimme und jedes Tempo ein paar Sekunden eines Anrufs; die Hörprobe bleibt auf dem Computer, auf dem dein erster Offizier lebt, erneutes Anhören kostet also nichts.
+
 Bei Standard klingen Anrufe wie bisher.
 Eine Stimme ohne Einstellung für ihr Tempo wird in ihren Anweisungen gebeten, das Tempo zu halten, und eine Stimme ohne Einstellung dafür, wie lange sie wartet, sagt das unter ihrer Zeile.
 Eine Änderung erreicht einen laufenden Anruf bei seiner nächsten Pause, und du kannst auch deinen ersten Offizier darum bitten, zum Beispiel „sprich bei Anrufen ab jetzt etwas langsamer“.

@@ -7712,6 +7712,18 @@ public enum PhoneMessages {
     public static func `settingsLiveVoiceGeminiNone`() -> String { PhoneWords.format("settingsLiveVoiceGeminiNone", []) }
     public static func `settingsLiveVoiceGeminiVoices`() -> String { PhoneWords.format("settingsLiveVoiceGeminiVoices", []) }
     public static func `settingsLiveVoiceHeading`() -> String { PhoneWords.format("settingsLiveVoiceHeading", []) }
+    public static func `settingsLiveVoiceHear`() -> String { PhoneWords.format("settingsLiveVoiceHear", []) }
+    public static func `settingsLiveVoiceHearAsking`(`provider`: String) -> String { PhoneWords.format("settingsLiveVoiceHearAsking", [`provider`]) }
+    public static func `settingsLiveVoiceHearBusy`() -> String { PhoneWords.format("settingsLiveVoiceHearBusy", []) }
+    public static func `settingsLiveVoiceHearLimited`(`model`: String) -> String { PhoneWords.format("settingsLiveVoiceHearLimited", [`model`]) }
+    public static func `settingsLiveVoiceHearNetwork`(`model`: String) -> String { PhoneWords.format("settingsLiveVoiceHearNetwork", [`model`]) }
+    public static func `settingsLiveVoiceHearNoAccount`(`model`: String) -> String { PhoneWords.format("settingsLiveVoiceHearNoAccount", [`model`]) }
+    public static func `settingsLiveVoiceHearNote`() -> String { PhoneWords.format("settingsLiveVoiceHearNote", []) }
+    public static func `settingsLiveVoiceHearRefused`(`model`: String) -> String { PhoneWords.format("settingsLiveVoiceHearRefused", [`model`]) }
+    public static func `settingsLiveVoiceHearSignIn`(`model`: String) -> String { PhoneWords.format("settingsLiveVoiceHearSignIn", [`model`]) }
+    public static func `settingsLiveVoiceHearSpeakers`() -> String { PhoneWords.format("settingsLiveVoiceHearSpeakers", []) }
+    public static func `settingsLiveVoiceHearStop`() -> String { PhoneWords.format("settingsLiveVoiceHearStop", []) }
+    public static func `settingsLiveVoiceHearTimeout`(`model`: String) -> String { PhoneWords.format("settingsLiveVoiceHearTimeout", [`model`]) }
     public static func `settingsLiveVoiceKeyActions`() -> String { PhoneWords.format("settingsLiveVoiceKeyActions", []) }
     public static func `settingsLiveVoiceKeyLabel`() -> String { PhoneWords.format("settingsLiveVoiceKeyLabel", []) }
     public static func `settingsLiveVoiceKeyNotKept`() -> String { PhoneWords.format("settingsLiveVoiceKeyNotKept", []) }
@@ -17960,6 +17972,18 @@ extension PhoneWords {
         "settingsLiveVoiceGeminiNone": [],
         "settingsLiveVoiceGeminiVoices": [],
         "settingsLiveVoiceHeading": [],
+        "settingsLiveVoiceHear": [],
+        "settingsLiveVoiceHearAsking": ["provider"],
+        "settingsLiveVoiceHearBusy": [],
+        "settingsLiveVoiceHearLimited": ["model"],
+        "settingsLiveVoiceHearNetwork": ["model"],
+        "settingsLiveVoiceHearNoAccount": ["model"],
+        "settingsLiveVoiceHearNote": [],
+        "settingsLiveVoiceHearRefused": ["model"],
+        "settingsLiveVoiceHearSignIn": ["model"],
+        "settingsLiveVoiceHearSpeakers": [],
+        "settingsLiveVoiceHearStop": [],
+        "settingsLiveVoiceHearTimeout": ["model"],
         "settingsLiveVoiceKeyActions": [],
         "settingsLiveVoiceKeyLabel": [],
         "settingsLiveVoiceKeyNotKept": [],

@@ -207,7 +207,12 @@ The project and the program's parent of each task come from the `tasks_lineage` 
 The summary reads the task contract and routing fields it needs for work kind without assembling the full saved task shape.
 
 - **Work.**
-  A call's live voice tokens are booked with the task id `live-voice-call`, and a pick's test call's with `live-voice-check`, as the provider reports them for each response, so both count as other work (`docs/live-voice.md`, "The record and usage").
+  A call's live voice tokens are booked with the task id `live-voice-call`,
+  a pick's test call's with `live-voice-check`,
+  and a sample's with `live-voice-sample` (`docs/live-voice/hear-it.md`),
+  as the provider reports them for each response,
+  so all three count as other work (`docs/live-voice.md`,
+  "The record and usage").
   `firstmate` is the first mate's own task id; `task` is any record whose task is on the record, its supporting model calls (classifiers, decisions made for it) included; `other` is everything else, a call made for no task or for a task the record no longer has.
   Usage is never dropped for want of a task.
 - **Days.**

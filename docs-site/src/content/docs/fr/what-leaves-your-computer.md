@@ -153,6 +153,7 @@ Un appel est le seul moment où votre voix quitte votre ordinateur.
 Pendant un appel que vous avez lancé, ce que vous dites, le titre, le texte et les choix de la carte devant vous, le titre, le titre de tâche et la clé de tâche de chacune de vos cartes ouvertes, ainsi que les réponses parlées de votre second, vont au modèle de voix en direct que vous avez choisi, avec votre propre connexion ou clé : à xAI pour Grok Voice, à Google pour Gemini, à OpenAI pour GPT-Live et GPT-Realtime, à Amazon pour Nova Sonic, ou à OpenRouter, qui les transmet à xAI.
 GPT-Live, qui ne fait que parler, ne reçoit pas la liste de vos cartes ouvertes.
 Choisir un modèle passe aussi un court appel de test, qui envoie des mots fixes, pas votre voix.
+**Écouter**, dans les réglages de la voix, envoie aussi des mots fixes, pas votre voix, et seulement la première fois pour chaque voix et chaque débit.
 Rien ne part tant que vous n’avez pas accepté l’écran d’approbation de ce fournisseur dans Réglages → **Intelligence** → **Voix en direct**.
 Un appel depuis votre téléphone ou votre tablette envoie votre voix à votre ordinateur par la même connexion que le reste de son travail ([Vos autres ordinateurs et votre téléphone](#your-other-computers-and-your-phone)), et votre ordinateur la transmet ensuite.
 Infinitary garde sur votre ordinateur, sous forme de texte, les mots entendus et dits, et ne garde jamais le son.

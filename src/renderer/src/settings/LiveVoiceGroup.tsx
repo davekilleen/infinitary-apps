@@ -19,6 +19,7 @@ import {
   NOVA_VOICE_REGIONS,
   OPENAI_VOICE_ADDRESS,
 } from "@shared/liveVoice";
+import type { LiveVoiceSample } from "@shared/liveVoiceSample";
 import { BEDROCK_PROVIDER_ID, GROK_PROVIDER_ID } from "@shared/providers";
 import { Fragment, useCallback, useEffect, useState } from "react";
 import { CustomApiDialog, CustomApiForm } from "../accounts/CustomApiForm";
@@ -52,7 +53,11 @@ const SIGN_IN_PROVIDER: Record<"xai" | "bedrock" | "openrouter", string> = {
   openrouter: OPENROUTER_PROVIDER_ID,
 };
 
-type Dialog = { kind: "approve"; model: LiveVoiceModel } | { kind: "key" } | { kind: "openai" };
+type Dialog =
+  /** `answer` hears whether the person agreed, for Hear it, which asks for its sample then. */
+  | { kind: "approve"; model: LiveVoiceModel; answer?: (agreed: boolean) => void }
+  | { kind: "key" }
+  | { kind: "openai" };
 
 /** Read at each use: a window drawn without the app's bridge, as a test draws it, reads nothing. */
 function modelsApi() {
@@ -313,7 +318,29 @@ export function LiveVoiceGroup({
       });
   };
 
+  /** Hear it on the pick; a source with no current approval shows its approval screen first. */
+  const hear = async (model: LiveVoiceModel): Promise<LiveVoiceSample | null> => {
+    const pick = { source: model.source, model: model.model };
+    const ask = async () => {
+      const sample = await modelsApi().hearLiveVoice(pick);
+      // A provider that refused the style is named beside the settings from now on.
+      if (sample.outcome !== "approve") read();
+      return sample;
+    };
+    if (approved(model.source)) {
+      const sample = await ask();
+      if (sample.outcome !== "approve") return sample;
+    }
+    const agreed = await new Promise<boolean>((answer) =>
+      setDialog({ kind: "approve", model, answer }),
+    );
+    if (!agreed) return null;
+    setView(await modelsApi().setLiveVoice({ pick, approve: LIVE_VOICE_APPROVAL_VERSION }));
+    return ask();
+  };
+
   const closeDialog = () => {
+    if (dialog?.kind === "approve") dialog.answer?.(false);
     setKeyDraft("");
     setKeyProblem(null);
     setDialog(null);
@@ -429,7 +456,9 @@ export function LiveVoiceGroup({
                       name: voice.name,
                     };
                     const styled =
-                      pickKey === key && view.state === "ready" && view.style?.pick
+                      pickKey === key &&
+                      (view.state === "ready" || !approved(entry.source)) &&
+                      view.style?.pick
                         ? { ...view.style, pick: view.style.pick }
                         : undefined;
                     return (
@@ -465,6 +494,7 @@ export function LiveVoiceGroup({
                               void answer.then(setView, () => {});
                               return answer;
                             }}
+                            onHear={() => hear(model)}
                           />
                         )}
                       </Fragment>
@@ -521,7 +551,8 @@ export function LiveVoiceGroup({
           act={m.settingsLiveVoiceTurnOn()}
           onClose={closeDialog}
           onAct={() => {
-            choose(dialog.model, true);
+            if (dialog.answer) dialog.answer(true);
+            else choose(dialog.model, true);
             closeDialog();
           }}
         />

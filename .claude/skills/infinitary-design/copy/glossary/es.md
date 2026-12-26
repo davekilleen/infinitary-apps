@@ -246,6 +246,7 @@ A count in a message without a plural form sits after a colon ("nuevos: 3", "eli
 | Run over SSH | Ejecutar por SSH | Names the connection in the button that opens the review, unlike Run in Terminal. |
 | Runbooks | Manuales | A Settings tab and the folder of guidance it opens. |
 | runner (a CI's machine that runs checks) | ejecutor | GitHub's Spanish docs say "ejecutor". |
+| sample (a voice's, under Hear it) | muestra | "Escuchar" is Hear it. |
 | Save secret / Don't save (an ask for a secret) | Guardar secreto / No guardar | The ask card's buttons; never the word for keep. |
 | saved reset (a provider's, refills the allowance) | restablecimiento guardado | ChatGPT's saved resets for Codex; Infinitary uses one only when the person chooses Use a saved reset, through Codex. |
 | Secrets | Secretos | |

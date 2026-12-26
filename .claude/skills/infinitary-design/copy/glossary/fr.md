@@ -249,6 +249,7 @@ A no-break space sits between a number and its unit or the percent sign ("1,6 Go
 | Run over SSH | Exécuter via SSH | Names the connection in the button that opens the review, unlike Run in Terminal. |
 | runbooks | procédures | The Settings section "Procédures". |
 | runner (a CI's machine that runs checks) | exécuteur | GitHub's French docs say "exécuteur". |
+| sample (a voice's, under Hear it) | extrait | "Écouter" is Hear it. |
 | Save secret / Don't save (an ask for a secret) | Enregistrer le secret / Ne pas enregistrer | The ask card's buttons; never the word for keep. |
 | saved reset (a provider's, refills the allowance) | réinitialisation enregistrée | ChatGPT's saved resets for Codex; Infinitary uses one only when the person chooses Use a saved reset, through Codex. |
 | Secrets approvals (the phone's Settings row) | Approbations des secrets | Under This phone. |

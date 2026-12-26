@@ -119,6 +119,9 @@ Abaixo da voz que você escolheu, **Como soa** define como as ligações soam:
 - **Ritmo**: Mais lento, Padrão ou Mais rápido.
 - **Espera antes de responder**: Padrão, ou Mais longa se você faz pausas no meio de um pensamento.
 
+**Ouvir**, ao lado de **Voz**, toca alguns segundos dessa voz no ritmo que você escolheu.
+A primeira vez de cada voz e ritmo usa alguns segundos de uma ligação; a amostra fica guardada no computador onde o seu imediato vive, então ouvir de novo não custa nada.
+
 No Padrão, as ligações soam como sempre soaram.
 Uma voz que não tem um ajuste para a sua velocidade recebe nas instruções o pedido de manter o ritmo, e uma voz sem ajuste para quanto tempo espera avisa isso abaixo da sua linha.
 Uma mudança chega a uma ligação já em andamento na próxima pausa, e você também pode pedir ao seu imediato, por exemplo “fale um pouco mais devagar nas ligações daqui para a frente”.

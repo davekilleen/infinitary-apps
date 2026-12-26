@@ -249,6 +249,7 @@ A number placeholder sits directly against its counter with no space (「{count}
 | Runbooks | ランブック | Settings section name. |
 | runner (a CI's machine that runs checks) | ランナー | GitHub Japanese docs. |
 | Runs on | 実行先 | Record label. |
+| sample (a voice's, under Hear it) | サンプル | "聞いてみる" is Hear it. |
 | Save secret / Don't save (an ask for a secret) | シークレットを保存 / 保存しない | The ask card's buttons; never the word for keep. |
 | saved reset (a provider's, refills the allowance) | 保存済みのリセット | ChatGPT's saved resets for Codex, counted with 回分; Infinitary uses one only when the person chooses Use a saved reset, through Codex. |
 | Secrets (settings section) | シークレット | The section's own name. |

@@ -119,6 +119,9 @@ Under the voice you picked, **How it sounds** sets how calls sound:
 - **Pace**: Slower, Standard or Faster.
 - **Wait before answering**: Standard, or Longer if you pause mid-thought.
 
+**Hear it**, beside **Voice**, plays a few seconds of that voice at the pace you chose.
+The first time for each voice and pace uses a few seconds of a call; the sample is kept on the computer where your first mate lives, so hearing it again costs nothing.
+
 At Standard, calls sound as they always did.
 A voice that has no setting for its speed is asked to keep the pace in its instructions, and a voice with no setting for how long it waits says so under its row.
 A change reaches a call already under way at its next pause, and you can also ask your first mate, for example "talk a bit slower on calls from now on".

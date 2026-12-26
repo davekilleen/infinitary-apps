@@ -7706,6 +7706,18 @@ settingsLiveVoiceDecisionsKeyApart
 settingsLiveVoiceGeminiNone		
 settingsLiveVoiceGeminiVoices		
 settingsLiveVoiceHeading		
+settingsLiveVoiceHear		
+settingsLiveVoiceHearAsking	provider	
+settingsLiveVoiceHearBusy		
+settingsLiveVoiceHearLimited	model	
+settingsLiveVoiceHearNetwork	model	
+settingsLiveVoiceHearNoAccount	model	
+settingsLiveVoiceHearNote		
+settingsLiveVoiceHearRefused	model	
+settingsLiveVoiceHearSignIn	model	
+settingsLiveVoiceHearSpeakers		
+settingsLiveVoiceHearStop		
+settingsLiveVoiceHearTimeout	model	
 settingsLiveVoiceKeyActions		
 settingsLiveVoiceKeyLabel		
 settingsLiveVoiceKeyNotKept		

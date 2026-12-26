@@ -119,6 +119,9 @@ Debajo de la voz que elegiste, **Cómo suena** define cómo suenan las llamadas:
 - **Ritmo**: Más lento, Estándar o Más rápido.
 - **Espera antes de responder**: Estándar, o Más larga si haces pausas a mitad de una idea.
 
+**Escuchar**, junto a **Voz**, reproduce unos segundos de esa voz al ritmo que elegiste.
+La primera vez con cada voz y ritmo usa unos segundos de una llamada; la muestra se guarda en la computadora donde vive tu primer oficial, así que volver a oírla no cuesta nada.
+
 En Estándar, las llamadas suenan como siempre.
 A una voz que no tiene ajuste para su velocidad se le pide en sus instrucciones que mantenga el ritmo, y una voz sin ajuste para cuánto espera lo indica debajo de su fila.
 Un cambio llega a una llamada en curso en su siguiente pausa, y también puedes pedírselo a tu primer oficial, por ejemplo «a partir de ahora, habla un poco más despacio en las llamadas».

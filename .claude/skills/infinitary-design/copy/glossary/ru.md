@@ -276,6 +276,7 @@ The plural forms are "one", "few", "many" and "other": "one" for 1, 21, 31, "few
 | Runbooks | Руководства | A plain word for a settings section a non-developer reads. |
 | runner (a CI's machine that runs checks) | раннер | Masculine, plural "раннеры". |
 | Runs on | Работает на | |
+| sample (a voice's, under Hear it) | образец | "Прослушать" is Hear it. |
 | sandbox | песочница | Claude Code's and Codex's own; the key `sandbox` stays as written. |
 | Save secret / Don't save (an ask for a secret) | Сохранить секрет / Не сохранять | The ask card's buttons; never the word for keep. |
 | saved reset (a provider's, refills the allowance) | сохранённый сброс | ChatGPT's saved resets for Codex; one is «использован» only when the person chooses it, through Codex. |

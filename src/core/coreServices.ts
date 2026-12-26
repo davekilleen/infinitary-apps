@@ -30,6 +30,7 @@ import type { AxiChannel } from "./axi/channel";
 import type { Batches } from "./batches/batches";
 import type { Calls } from "./call/calls";
 import type { LiveVoiceModels } from "./call/liveVoiceModels";
+import type { VoiceSamples } from "./call/voiceSamples";
 import type { CardLinkInput } from "./cardLinks/cardLinkInput";
 import type { CardLinks } from "./cardLinks/cardLinks";
 import type { ComputerPort } from "./computers/computers";
@@ -439,6 +440,7 @@ export type CoreServices = {
   webSearchKeys: SearchKeys;
   /** Live voice models in Settings, and the one call with the first mate (docs/live-voice.md). */
   liveVoice: LiveVoiceModels;
+  voiceSamples: VoiceSamples;
   calls: Calls;
   /** The crew's pictures from a Codex plan and the Image generation list (docs/image-generation.md). */
   images: HomeImages;

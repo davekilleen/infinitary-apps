@@ -98,6 +98,12 @@ export type AppPaths = {
   /** The call traces on the first mate's computer (`callTrace.ts`), kept a week; never sent. */
   callTracesDir: string;
   /**
+   * What Hear it played (docs/live-voice/hear-it.md): one file of a voice
+   * reading the app's own line for each voice and pace, written only by
+   * `VoiceSamples`, so hearing one again costs nothing.
+   */
+  voiceSamplesDir: string;
+  /**
    * The task channel's keys (docs/axi-commands.md, "The channel"): 0700,
    * one 0600 file per task granted a command, emptied each time the app
    * opens and closes the channel, written only by `AxiChannel`.
@@ -238,6 +244,7 @@ export function appPathsFor(userData: string): AppPaths {
     claudeRenewalRecordPath: join(userData, "logs", "claude-renewals.jsonl"),
     updateFailureRecordPath: join(userData, "logs", "update-failures.jsonl"),
     callTracesDir: join(userData, "logs", "call-traces"),
+    voiceSamplesDir: join(userData, "voice-samples"),
     taskChannelDir: join(userData, "task-channel"),
     gitEndpointDir: join(userData, "git-endpoint"),
     phoneDoorDir: join(userData, PHONE_DOOR_FOLDER),

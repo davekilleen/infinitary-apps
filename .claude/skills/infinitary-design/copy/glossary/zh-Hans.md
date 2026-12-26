@@ -252,6 +252,7 @@ Counts take a measure word after the number (3 个部分, 2 条消息, 1 张卡�
 | Runbooks | 操作手册 | |
 | runner (a CI's machine that runs checks) | 运行器 | GitHub's Simplified Chinese docs. |
 | Runs on | 运行于 | |
+| sample (a voice's, under Hear it) | 试听 | "试听" is Hear it. |
 | Save secret / Don't save (an ask for a secret) | 保存机密 / 不保存 | The ask card's buttons; never the word for keep. |
 | saved reset (a provider's, refills the allowance) | 已保存的重置 | ChatGPT's saved resets for Codex, counted with 次; Infinitary uses one only when the person chooses Use a saved reset, through Codex. |
 | Secrets (the Settings section) | 机密 | |

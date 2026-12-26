@@ -131,7 +131,15 @@ import type { MainCommandId, PanelCommand, PanelCommandId, ShellCommandId } from
 import type { KeymapSnapshot, SavedKeymap } from "./keymap";
 import type { LastTurn } from "./lastTurn";
 import type { ListingsView } from "./listings";
-import type { CallLive, CallMoved, CallStarted, LiveVoiceSet, LiveVoiceView } from "./liveVoice";
+import type {
+  CallLive,
+  CallMoved,
+  CallStarted,
+  LiveVoicePick,
+  LiveVoiceSet,
+  LiveVoiceView,
+} from "./liveVoice";
+import type { LiveVoiceSample } from "./liveVoiceSample";
 import type { LiveVoiceStyleSet } from "./liveVoiceStyle";
 import type { SchedulerAnswer } from "./loadScheduler";
 import type { LocalOrchestratorSetting, LocalOrchestratorView } from "./localOrchestrator";
@@ -1260,6 +1268,8 @@ export type FirstmateApi = {
     liveVoice: () => Promise<LiveVoiceView>;
     setLiveVoice: (sent: LiveVoiceSet) => Promise<LiveVoiceView>;
     setLiveVoiceStyle: (sent: LiveVoiceStyleSet) => Promise<LiveVoiceView>;
+    /** Hear it (docs/live-voice/hear-it.md): the kept sample, or a new one the voice reads now. */
+    hearLiveVoice: (pick: LiveVoicePick) => Promise<LiveVoiceSample>;
     setLiveVoiceKey: (key: string) => Promise<LiveVoiceView>;
     removeLiveVoiceKey: () => Promise<LiveVoiceView>;
   };

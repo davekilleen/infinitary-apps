@@ -254,6 +254,7 @@ Words the person meets on GitHub follow what Taiwan's developers and Microsoft's
 | Run over SSH | 透過 SSH 執行 | Names the connection in the button that opens the review, unlike Run in Terminal. |
 | Runbooks | 作業手冊 | Plain word for the guidance folder. |
 | runner (a CI's machine that runs checks) | 執行器 | GitHub's Traditional Chinese docs. |
+| sample (a voice's, under Hear it) | 試聽 | "試聽" is Hear it. |
 | save point (never said) | 提交 | Never 存檔點. |
 | Save secret / Don't save (an ask for a secret) | 儲存機密 / 不儲存 | The ask card's buttons; never the word for keep. |
 | saved reset (a provider's, refills the allowance) | 已儲存的重設 | ChatGPT's saved resets for Codex, counted with 次; Infinitary uses one only when the person chooses Use a saved reset, through Codex. |

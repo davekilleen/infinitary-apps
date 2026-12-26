@@ -249498,37 +249498,37 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   function settingsLiveVoiceChoice() {
     switch (currentLanguage()) {
       case "ar":
-        return `اختر نموذجًا آخر أو أوقف المكالمات في أي وقت. لا يُرسل شيء حتى تبدأ مكالمة، باستثناء مكالمة تجريبية قصيرة واحدة الآن.`;
+        return `اختر نموذجًا آخر أو أوقف المكالمات في أي وقت. لا يُرسل شيء حتى تبدأ مكالمة أو تضغط «استمع إليه»، باستثناء مكالمة تجريبية قصيرة واحدة الآن.`;
       case "cs":
-        return `Kdykoli můžete vybrat jiný model nebo hovory vypnout. Dokud nezahájíte hovor, nic se neodesílá, kromě jednoho krátkého zkušebního hovoru teď.`;
+        return `Kdykoli můžete vybrat jiný model nebo hovory vypnout. Dokud nezahájíte hovor nebo nestisknete „Poslechnout“, nic se neodesílá, kromě jednoho krátkého zkušebního hovoru teď.`;
       case "de":
-        return `Du kannst jederzeit ein anderes Modell wählen oder Anrufe ausschalten. Bis du einen Anruf startest, wird nichts gesendet – abgesehen von einem kurzen Testanruf jetzt.`;
+        return `Du kannst jederzeit ein anderes Modell wählen oder Anrufe ausschalten. Bis du einen Anruf startest oder „Anhören“ drückst, wird nichts gesendet – abgesehen von einem kurzen Testanruf jetzt.`;
       case "es":
-        return `Elige otro modelo o desactiva las llamadas cuando quieras. No se envía nada hasta que inicies una llamada, salvo una breve llamada de prueba ahora.`;
+        return `Elige otro modelo o desactiva las llamadas cuando quieras. No se envía nada hasta que inicies una llamada o pulses «Escuchar», salvo una breve llamada de prueba ahora.`;
       case "fr":
-        return `Choisissez un autre modèle ou désactivez les appels à tout moment. Rien n’est envoyé avant que vous lanciez un appel, hormis un court appel de test maintenant.`;
+        return `Choisissez un autre modèle ou désactivez les appels à tout moment. Rien n’est envoyé avant que vous lanciez un appel ou appuyiez sur « Écouter », hormis un court appel de test maintenant.`;
       case "ja":
-        return `いつでも別のモデルを選ぶか、通話をオフにできます。今の短いテスト通話1回を除き、通話を始めるまで何も送信されません。`;
+        return `いつでも別のモデルを選ぶか、通話をオフにできます。今の短いテスト通話1回を除き、通話を始めるか「聞いてみる」を押すまで何も送信されません。`;
       case "ko":
-        return `언제든지 다른 모델을 고르거나 통화를 끌 수 있어요. 지금 하는 짧은 테스트 통화 한 번 외에는 통화를 시작할 때까지 아무것도 보내지 않아요.`;
+        return `언제든지 다른 모델을 고르거나 통화를 끌 수 있어요. 지금 하는 짧은 테스트 통화 한 번 외에는 통화를 시작하거나 ‘들어 보기’를 누를 때까지 아무것도 보내지 않아요.`;
       case "pl":
-        return `W każdej chwili możesz wybrać inny model albo wyłączyć połączenia. Nic nie jest wysyłane, dopóki nie rozpoczniesz połączenia, poza jednym krótkim połączeniem testowym teraz.`;
+        return `W każdej chwili możesz wybrać inny model albo wyłączyć połączenia. Nic nie jest wysyłane, dopóki nie rozpoczniesz połączenia lub nie naciśniesz „Posłuchaj”, poza jednym krótkim połączeniem testowym teraz.`;
       case "pt-BR":
-        return `Escolha outro modelo ou desative as ligações quando quiser. Nada é enviado até você iniciar uma ligação, além de uma breve ligação de teste agora.`;
+        return `Escolha outro modelo ou desative as ligações quando quiser. Nada é enviado até você iniciar uma ligação ou pressionar “Ouvir”, além de uma breve ligação de teste agora.`;
       case "ru":
-        return `Выберите другую модель или выключите звонки в любой момент. До начала звонка ничего не отправляется, кроме одного короткого тестового звонка сейчас.`;
+        return `Выберите другую модель или выключите звонки в любой момент. Пока вы не начнёте звонок или не нажмёте «Прослушать», ничего не отправляется, кроме одного короткого тестового звонка сейчас.`;
       case "vi":
-        return `Bạn có thể chọn mô hình khác hoặc tắt cuộc gọi bất cứ lúc nào. Không có gì được gửi cho đến khi bạn bắt đầu cuộc gọi, ngoài một cuộc gọi thử ngắn ngay bây giờ.`;
+        return `Bạn có thể chọn mô hình khác hoặc tắt cuộc gọi bất cứ lúc nào. Không có gì được gửi cho đến khi bạn bắt đầu cuộc gọi hoặc nhấn “Nghe thử”, ngoài một cuộc gọi thử ngắn ngay bây giờ.`;
       case "zh-Hans":
-        return `你可以随时选择其他模型或关闭通话。除了现在一次简短的测试通话，在你开始通话之前不会发送任何内容。`;
+        return `你可以随时选择其他模型或关闭通话。除了现在一次简短的测试通话，在你开始通话或按下“试听”之前不会发送任何内容。`;
       case "zh-Hant":
-        return `你可以隨時選擇其他模型或關閉通話。除了現在一次簡短的測試通話，在你開始通話之前不會傳送任何內容。`;
+        return `你可以隨時選擇其他模型或關閉通話。除了現在一次簡短的測試通話，在你開始通話或按下「試聽」之前不會傳送任何內容。`;
       case "en-XA":
-        return `[Þîçķ áñöţĥéŕ ɱöðéļ öŕ ţûŕñ çáļļš öƒƒ áţ áñý ţîɱé. Ñöţĥîñĝ îš šéñţ ûñţîļ ýöû šţáŕţ á çáļļ, áþáŕţ ƒŕöɱ öñé šĥöŕţ ţéšţ çáļļ ñöŵ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+        return `[Þîçķ áñöţĥéŕ ɱöðéļ öŕ ţûŕñ çáļļš öƒƒ áţ áñý ţîɱé. Ñöţĥîñĝ îš šéñţ ûñţîļ ýöû šţáŕţ á çáļļ öŕ þŕéšš Ĥéáŕ îţ, áþáŕţ ƒŕöɱ öñé šĥöŕţ ţéšţ çáļļ ñöŵ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `‮Pick another model or turn calls off at any time. Nothing is sent until you start a call, apart from one short test call now.‬`;
+        return `‮Pick another model or turn calls off at any time. Nothing is sent until you start a call or press Hear it, apart from one short test call now.‬`;
     }
-    return `Pick another model or turn calls off at any time. Nothing is sent until you start a call, apart from one short test call now.`;
+    return `Pick another model or turn calls off at any time. Nothing is sent until you start a call or press Hear it, apart from one short test call now.`;
   }
   function settingsLiveVoiceCostBedrock() {
     switch (currentLanguage()) {
@@ -249844,6 +249844,433 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Live voice‬`;
     }
     return `Live voice`;
+  }
+  function settingsLiveVoiceHear() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `استمع إليه`;
+      case "cs":
+        return `Poslechnout`;
+      case "de":
+        return `Anhören`;
+      case "es":
+        return `Escuchar`;
+      case "fr":
+        return `Écouter`;
+      case "ja":
+        return `聞いてみる`;
+      case "ko":
+        return `들어 보기`;
+      case "pl":
+        return `Posłuchaj`;
+      case "pt-BR":
+        return `Ouvir`;
+      case "ru":
+        return `Прослушать`;
+      case "vi":
+        return `Nghe thử`;
+      case "zh-Hans":
+        return `试听`;
+      case "zh-Hant":
+        return `試聽`;
+      case "en-XA":
+        return `[Ĥéáŕ îţ ~~~]`;
+      case "ar-XB":
+        return `‮Hear it‬`;
+    }
+    return `Hear it`;
+  }
+  function settingsLiveVoiceHearAsking(input2) {
+    const provider = input2.provider;
+    switch (currentLanguage()) {
+      case "ar":
+        return `جارٍ طلب عيّنة قصيرة من ${provider}`;
+      case "cs":
+        return `Žádá se ${provider} o krátkou ukázku`;
+      case "de":
+        return `${provider} wird um eine kurze Hörprobe gebeten`;
+      case "es":
+        return `Pidiendo una muestra breve a ${provider}`;
+      case "fr":
+        return `Demande d’un court extrait à ${provider}`;
+      case "ja":
+        return `${provider} に短いサンプルを依頼しています`;
+      case "ko":
+        return `${provider}에 짧은 샘플을 요청하고 있어요`;
+      case "pl":
+        return `Prośba do ${provider} o krótką próbkę`;
+      case "pt-BR":
+        return `Pedindo uma amostra curta: ${provider}`;
+      case "ru":
+        return `Запрашиваем короткий образец у ${provider}`;
+      case "vi":
+        return `Đang yêu cầu ${provider} đọc một mẫu ngắn`;
+      case "zh-Hans":
+        return `正在向 ${provider} 请求一段简短试听`;
+      case "zh-Hant":
+        return `正在向 ${provider} 要求一段簡短試聽`;
+      case "en-XA":
+        return `[Åšķîñĝ ${provider} ƒöŕ á šĥöŕţ šáɱþļé ~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Asking ‬${provider}‮ for a short sample‬`;
+    }
+    return `Asking ${provider} for a short sample`;
+  }
+  function settingsLiveVoiceHearBusy() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `ما زالت عيّنة أخرى تُقرأ. حاول مرة أخرى بعد لحظة.`;
+      case "cs":
+        return `Ještě se čte jiná ukázka. Zkuste to za chvíli znovu.`;
+      case "de":
+        return `Eine andere Hörprobe wird noch gelesen. Versuch es gleich noch einmal.`;
+      case "es":
+        return `Todavía se está leyendo otra muestra. Inténtalo de nuevo en un momento.`;
+      case "fr":
+        return `Un autre extrait est encore en cours de lecture. Réessayez dans un instant.`;
+      case "ja":
+        return `別のサンプルを読み上げ中です。少し待ってからもう一度お試しください。`;
+      case "ko":
+        return `다른 샘플을 아직 읽고 있어요. 잠시 후 다시 시도하세요.`;
+      case "pl":
+        return `Inna próbka jest jeszcze czytana. Spróbuj ponownie za chwilę.`;
+      case "pt-BR":
+        return `Outra amostra ainda está sendo lida. Tente de novo daqui a pouco.`;
+      case "ru":
+        return `Другой образец ещё читается. Попробуйте ещё раз чуть позже.`;
+      case "vi":
+        return `Một mẫu khác vẫn đang được đọc. Hãy thử lại sau giây lát.`;
+      case "zh-Hans":
+        return `另一段试听仍在朗读。请稍后重试。`;
+      case "zh-Hant":
+        return `另一段試聽仍在朗讀。請稍後再試一次。`;
+      case "en-XA":
+        return `[Åñöţĥéŕ šáɱþļé îš šţîļļ ƀéîñĝ ŕéáð. Ţŕý áĝáîñ îñ á ɱöɱéñţ. ~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Another sample is still being read. Try again in a moment.‬`;
+    }
+    return `Another sample is still being read. Try again in a moment.`;
+  }
+  function settingsLiveVoiceHearLimited(input2) {
+    const model = input2.model;
+    switch (currentLanguage()) {
+      case "ar":
+        return `${model} محدود الآن. حاول مرة أخرى لاحقًا.`;
+      case "cs":
+        return `Model ${model} je teď omezený. Zkuste to později.`;
+      case "de":
+        return `${model} ist gerade begrenzt. Versuch es später noch einmal.`;
+      case "es":
+        return `${model} está limitado ahora. Inténtalo de nuevo más tarde.`;
+      case "fr":
+        return `${model} est limité en ce moment. Réessayez plus tard.`;
+      case "ja":
+        return `${model} は現在制限されています。後でもう一度お試しください。`;
+      case "ko":
+        return `${model}은(는) 지금 제한되어 있어요. 나중에 다시 시도하세요.`;
+      case "pl":
+        return `Model ${model} jest teraz ograniczony. Spróbuj ponownie później.`;
+      case "pt-BR":
+        return `${model} está limitado agora. Tente de novo mais tarde.`;
+      case "ru":
+        return `Модель ${model} сейчас ограничена. Попробуйте позже.`;
+      case "vi":
+        return `${model} hiện đang bị giới hạn. Hãy thử lại sau.`;
+      case "zh-Hans":
+        return `${model} 目前受到限制。请稍后重试。`;
+      case "zh-Hant":
+        return `${model} 目前受到限制。請稍後再試一次。`;
+      case "en-XA":
+        return `[${model} îš ļîɱîţéð ŕîĝĥţ ñöŵ. Ţŕý áĝáîñ ļáţéŕ. ~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${model}‮ is limited right now. Try again later.‬`;
+    }
+    return `${model} is limited right now. Try again later.`;
+  }
+  function settingsLiveVoiceHearNetwork(input2) {
+    const model = input2.model;
+    switch (currentLanguage()) {
+      case "ar":
+        return `تعذّر الوصول إلى ${model}. حاول مرة أخرى.`;
+      case "cs":
+        return `S modelem ${model} se nepodařilo spojit. Zkuste to znovu.`;
+      case "de":
+        return `${model} war nicht erreichbar. Versuch es noch einmal.`;
+      case "es":
+        return `No se pudo contactar con ${model}. Inténtalo de nuevo.`;
+      case "fr":
+        return `${model} est injoignable. Réessayez.`;
+      case "ja":
+        return `${model} に接続できませんでした。もう一度お試しください。`;
+      case "ko":
+        return `${model}에 연결할 수 없었어요. 다시 시도하세요.`;
+      case "pl":
+        return `Nie udało się połączyć z modelem ${model}. Spróbuj ponownie.`;
+      case "pt-BR":
+        return `Não foi possível acessar ${model}. Tente de novo.`;
+      case "ru":
+        return `Не удалось связаться с моделью ${model}. Попробуйте ещё раз.`;
+      case "vi":
+        return `Không thể liên lạc với ${model}. Hãy thử lại.`;
+      case "zh-Hans":
+        return `无法连接 ${model}。请重试。`;
+      case "zh-Hant":
+        return `無法連線 ${model}。請再試一次。`;
+      case "en-XA":
+        return `[${model} çöûļð ñöţ ƀé ŕéáçĥéð. Ţŕý áĝáîñ. ~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${model}‮ could not be reached. Try again.‬`;
+    }
+    return `${model} could not be reached. Try again.`;
+  }
+  function settingsLiveVoiceHearNoAccount(input2) {
+    const model = input2.model;
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا يوجد تسجيل دخول يصل إلى ${model} الآن.`;
+      case "cs":
+        return `K modelu ${model} teď nevede žádné přihlášení.`;
+      case "de":
+        return `Gerade erreicht keine Anmeldung ${model}.`;
+      case "es":
+        return `Ningún inicio de sesión llega a ${model} ahora.`;
+      case "fr":
+        return `Aucune connexion n’atteint ${model} pour l’instant.`;
+      case "ja":
+        return `現在 ${model} に届くサインインがありません。`;
+      case "ko":
+        return `지금 ${model}에 닿는 로그인이 없어요.`;
+      case "pl":
+        return `Żadne logowanie nie daje teraz dostępu do modelu ${model}.`;
+      case "pt-BR":
+        return `Nenhum login alcança ${model} agora.`;
+      case "ru":
+        return `Сейчас ни один вход не даёт доступа к модели ${model}.`;
+      case "vi":
+        return `Hiện không có đăng nhập nào dùng được ${model}.`;
+      case "zh-Hans":
+        return `目前没有可连接 ${model} 的登录。`;
+      case "zh-Hant":
+        return `目前沒有可連到 ${model} 的登入。`;
+      case "en-XA":
+        return `[Ñö šîĝñ-îñ ŕéáçĥéš ${model} ñöŵ. ~~~~~~~~]`;
+      case "ar-XB":
+        return `‮No sign-in reaches ‬${model}‮ now.‬`;
+    }
+    return `No sign-in reaches ${model} now.`;
+  }
+  function settingsLiveVoiceHearNote() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `يستهلك «استمع إليه» بضع ثوانٍ من مكالمة في المرة الأولى لكل صوت وسرعة. تُحفظ العيّنة، فلا يكلّف سماعها مرة أخرى شيئًا.`;
+      case "cs":
+        return `„Poslechnout“ poprvé pro každý hlas a tempo spotřebuje několik sekund hovoru. Ukázka se uchová, takže další poslech nic nestojí.`;
+      case "de":
+        return `„Anhören“ verbraucht beim ersten Mal für jede Stimme und jedes Tempo ein paar Sekunden eines Anrufs. Die Hörprobe wird aufbewahrt, erneutes Anhören kostet also nichts.`;
+      case "es":
+        return `«Escuchar» usa unos segundos de una llamada la primera vez con cada voz y ritmo. La muestra se guarda, así que volver a oírla no cuesta nada.`;
+      case "fr":
+        return `« Écouter » utilise quelques secondes d’appel la première fois pour chaque voix et chaque débit. L’extrait est gardé : le réécouter ne coûte rien.`;
+      case "ja":
+        return `「聞いてみる」は、声と話す速さの組み合わせごとに、初回だけ通話数秒分を使います。サンプルは保存されるので、もう一度聞いても費用はかかりません。`;
+      case "ko":
+        return `‘들어 보기’는 목소리와 말하는 속도마다 처음 한 번만 통화 몇 초 분량을 써요. 샘플은 보관되므로 다시 들어도 비용이 들지 않아요.`;
+      case "pl":
+        return `„Posłuchaj” za pierwszym razem dla każdego głosu i tempa zużywa kilka sekund połączenia. Próbka zostaje zachowana, więc ponowne odsłuchanie nic nie kosztuje.`;
+      case "pt-BR":
+        return `“Ouvir” usa alguns segundos de uma ligação na primeira vez de cada voz e ritmo. A amostra fica guardada, então ouvir de novo não custa nada.`;
+      case "ru":
+        return `«Прослушать» в первый раз для каждого голоса и темпа расходует несколько секунд звонка. Образец сохраняется, поэтому слушать его снова можно бесплатно.`;
+      case "vi":
+        return `“Nghe thử” dùng vài giây của một cuộc gọi trong lần đầu cho mỗi giọng và tốc độ. Mẫu được giữ lại nên nghe lại không tốn gì.`;
+      case "zh-Hans":
+        return `每种声音和语速第一次“试听”会用掉几秒钟的通话。试听会保存下来，再听一遍不花费任何费用。`;
+      case "zh-Hant":
+        return `每種聲音和語速第一次「試聽」會用掉幾秒鐘的通話。試聽會保存下來，再聽一次不需任何費用。`;
+      case "en-XA":
+        return `[Ĥéáŕ îţ ûšéš á ƒéŵ šéçöñðš öƒ á çáļļ ţĥé ƒîŕšţ ţîɱé ƒöŕ éáçĥ ṽöîçé áñð þáçé. Ţĥé šáɱþļé îš ķéþţ, šö ĥéáŕîñĝ îţ áĝáîñ çöšţš ñöţĥîñĝ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Hear it uses a few seconds of a call the first time for each voice and pace. The sample is kept, so hearing it again costs nothing.‬`;
+    }
+    return `Hear it uses a few seconds of a call the first time for each voice and pace. The sample is kept, so hearing it again costs nothing.`;
+  }
+  function settingsLiveVoiceHearRefused(input2) {
+    const model = input2.model;
+    switch (currentLanguage()) {
+      case "ar":
+        return `رفض ${model} قراءة العيّنة.`;
+      case "cs":
+        return `Model ${model} odmítl ukázku přečíst.`;
+      case "de":
+        return `${model} hat es abgelehnt, die Hörprobe zu lesen.`;
+      case "es":
+        return `${model} se negó a leer la muestra.`;
+      case "fr":
+        return `${model} a refusé de lire l’extrait.`;
+      case "ja":
+        return `${model} がサンプルの読み上げを拒否しました。`;
+      case "ko":
+        return `${model}이(가) 샘플 읽기를 거부했어요.`;
+      case "pl":
+        return `Model ${model} odmówił przeczytania próbki.`;
+      case "pt-BR":
+        return `${model} se recusou a ler a amostra.`;
+      case "ru":
+        return `Модель ${model} отказалась читать образец.`;
+      case "vi":
+        return `${model} đã từ chối đọc mẫu.`;
+      case "zh-Hans":
+        return `${model} 拒绝朗读试听。`;
+      case "zh-Hant":
+        return `${model} 拒絕朗讀試聽。`;
+      case "en-XA":
+        return `[${model} ŕéƒûšéð ţö ŕéáð ţĥé šáɱþļé. ~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${model}‮ refused to read the sample.‬`;
+    }
+    return `${model} refused to read the sample.`;
+  }
+  function settingsLiveVoiceHearSignIn(input2) {
+    const model = input2.model;
+    switch (currentLanguage()) {
+      case "ar":
+        return `رفض ${model} تسجيل الدخول.`;
+      case "cs":
+        return `Model ${model} odmítl přihlášení.`;
+      case "de":
+        return `${model} hat die Anmeldung abgelehnt.`;
+      case "es":
+        return `${model} rechazó el inicio de sesión.`;
+      case "fr":
+        return `${model} a refusé la connexion.`;
+      case "ja":
+        return `${model} がサインインを拒否しました。`;
+      case "ko":
+        return `${model}이(가) 로그인을 거부했어요.`;
+      case "pl":
+        return `Model ${model} odrzucił logowanie.`;
+      case "pt-BR":
+        return `${model} recusou o login.`;
+      case "ru":
+        return `Модель ${model} отклонила вход.`;
+      case "vi":
+        return `${model} đã từ chối đăng nhập.`;
+      case "zh-Hans":
+        return `${model} 拒绝了登录。`;
+      case "zh-Hant":
+        return `${model} 拒絕了登入。`;
+      case "en-XA":
+        return `[${model} ŕéƒûšéð ţĥé šîĝñ-îñ. ~~~~~~~]`;
+      case "ar-XB":
+        return `${model}‮ refused the sign-in.‬`;
+    }
+    return `${model} refused the sign-in.`;
+  }
+  function settingsLiveVoiceHearSpeakers() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لم تصل العيّنة إلى مكبرات الصوت. حاول مرة أخرى.`;
+      case "cs":
+        return `Ukázka se nedostala do reproduktorů. Zkuste to znovu.`;
+      case "de":
+        return `Die Hörprobe hat deine Lautsprecher nicht erreicht. Versuch es noch einmal.`;
+      case "es":
+        return `La muestra no llegó a tus altavoces. Inténtalo de nuevo.`;
+      case "fr":
+        return `L’extrait n’a pas atteint vos haut-parleurs. Réessayez.`;
+      case "ja":
+        return `サンプルがスピーカーに届きませんでした。もう一度お試しください。`;
+      case "ko":
+        return `샘플이 스피커에 닿지 않았어요. 다시 시도하세요.`;
+      case "pl":
+        return `Próbka nie dotarła do głośników. Spróbuj ponownie.`;
+      case "pt-BR":
+        return `A amostra não chegou aos seus alto-falantes. Tente de novo.`;
+      case "ru":
+        return `Образец не дошёл до динамиков. Попробуйте ещё раз.`;
+      case "vi":
+        return `Mẫu không tới được loa của bạn. Hãy thử lại.`;
+      case "zh-Hans":
+        return `试听没有传到你的扬声器。请重试。`;
+      case "zh-Hant":
+        return `試聽沒有傳到你的喇叭。請再試一次。`;
+      case "en-XA":
+        return `[Ţĥé šáɱþļé ðîð ñöţ ŕéáçĥ ýöûŕ šþéáķéŕš. Ţŕý áĝáîñ. ~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮The sample did not reach your speakers. Try again.‬`;
+    }
+    return `The sample did not reach your speakers. Try again.`;
+  }
+  function settingsLiveVoiceHearStop() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `إيقاف`;
+      case "cs":
+        return `Zastavit`;
+      case "de":
+        return `Stoppen`;
+      case "es":
+        return `Detener`;
+      case "fr":
+        return `Arrêter`;
+      case "ja":
+        return `停止`;
+      case "ko":
+        return `정지`;
+      case "pl":
+        return `Zatrzymaj`;
+      case "pt-BR":
+        return `Parar`;
+      case "ru":
+        return `Остановить`;
+      case "vi":
+        return `Dừng`;
+      case "zh-Hans":
+        return `停止`;
+      case "zh-Hant":
+        return `停止`;
+      case "en-XA":
+        return `[Šţöþ ~~]`;
+      case "ar-XB":
+        return `‮Stop‬`;
+    }
+    return `Stop`;
+  }
+  function settingsLiveVoiceHearTimeout(input2) {
+    const model = input2.model;
+    switch (currentLanguage()) {
+      case "ar":
+        return `لم يقرأ ${model} العيّنة في الوقت المحدد. حاول مرة أخرى.`;
+      case "cs":
+        return `Model ${model} ukázku nepřečetl včas. Zkuste to znovu.`;
+      case "de":
+        return `${model} hat die Hörprobe nicht rechtzeitig gelesen. Versuch es noch einmal.`;
+      case "es":
+        return `${model} no leyó la muestra a tiempo. Inténtalo de nuevo.`;
+      case "fr":
+        return `${model} n’a pas lu l’extrait à temps. Réessayez.`;
+      case "ja":
+        return `${model} が時間内にサンプルを読み上げませんでした。もう一度お試しください。`;
+      case "ko":
+        return `${model}이(가) 샘플을 제시간에 읽지 않았어요. 다시 시도하세요.`;
+      case "pl":
+        return `Model ${model} nie przeczytał próbki na czas. Spróbuj ponownie.`;
+      case "pt-BR":
+        return `${model} não leu a amostra a tempo. Tente de novo.`;
+      case "ru":
+        return `Модель ${model} не прочитала образец вовремя. Попробуйте ещё раз.`;
+      case "vi":
+        return `${model} không đọc mẫu kịp thời gian. Hãy thử lại.`;
+      case "zh-Hans":
+        return `${model} 未及时朗读试听。请重试。`;
+      case "zh-Hant":
+        return `${model} 未及時朗讀試聽。請再試一次。`;
+      case "en-XA":
+        return `[${model} ðîð ñöţ ŕéáð ţĥé šáɱþļé îñ ţîɱé. Ţŕý áĝáîñ. ~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${model}‮ did not read the sample in time. Try again.‬`;
+    }
+    return `${model} did not read the sample in time. Try again.`;
   }
   function settingsLiveVoiceKeyActions() {
     switch (currentLanguage()) {
@@ -250978,73 +251405,73 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     const provider = input2.provider;
     switch (currentLanguage()) {
       case "ar":
-        return `أثناء المكالمة، يذهب ما تقوله، وعنوان البطاقة التي أمامك ونصها وخياراتها، وعنوان كل بطاقة مفتوحة لديك وعنوان مهمتها ورمزها، وردود نائب القبطان المنطوقة إلى ${model} من ${provider}. لا يُحفظ الصوت أبدًا على هذا الحاسوب.`;
+        return `أثناء المكالمة، يذهب ما تقوله، وعنوان البطاقة التي أمامك ونصها وخياراتها، وعنوان كل بطاقة مفتوحة لديك وعنوان مهمتها ورمزها، وردود نائب القبطان المنطوقة إلى ${model} من ${provider}. لا يُحفظ صوت المكالمة أبدًا على هذا الحاسوب.`;
       case "cs":
-        return `Během hovoru se modelu ${model} od poskytovatele ${provider} posílá to, co říkáte, nadpis, text a volby karty, kterou máte před sebou, nadpis, název úkolu a klíč úkolu každé vaší otevřené karty, a mluvené odpovědi vašeho prvního důstojníka. Zvuk se na tomto počítači nikdy neuchovává.`;
+        return `Během hovoru se modelu ${model} od poskytovatele ${provider} posílá to, co říkáte, nadpis, text a volby karty, kterou máte před sebou, nadpis, název úkolu a klíč úkolu každé vaší otevřené karty, a mluvené odpovědi vašeho prvního důstojníka. Zvuk hovoru se na tomto počítači nikdy neuchovává.`;
       case "de":
-        return `Während eines Anrufs gehen das, was du sagst, Titel, Text und Auswahlmöglichkeiten der Karte vor dir, Titel, Aufgabentitel und Aufgabenkürzel jeder deiner offenen Karten sowie die gesprochenen Antworten deines ersten Offiziers an ${model} von ${provider}. Audio wird nie auf diesem Computer aufbewahrt.`;
+        return `Während eines Anrufs gehen das, was du sagst, Titel, Text und Auswahlmöglichkeiten der Karte vor dir, Titel, Aufgabentitel und Aufgabenkürzel jeder deiner offenen Karten sowie die gesprochenen Antworten deines ersten Offiziers an ${model} von ${provider}. Das Audio eines Anrufs wird nie auf diesem Computer aufbewahrt.`;
       case "es":
-        return `Durante una llamada, lo que dices, el título, el texto y las opciones de la tarjeta que tienes delante, el título, el título de la tarea y la clave de la tarea de cada una de tus tarjetas abiertas, y las respuestas habladas de tu primer oficial van a ${model} de ${provider}. El audio nunca se guarda en esta computadora.`;
+        return `Durante una llamada, lo que dices, el título, el texto y las opciones de la tarjeta que tienes delante, el título, el título de la tarea y la clave de la tarea de cada una de tus tarjetas abiertas, y las respuestas habladas de tu primer oficial van a ${model} de ${provider}. El audio de una llamada nunca se guarda en esta computadora.`;
       case "fr":
-        return `Pendant un appel, ce que vous dites, le titre, le texte et les choix de la carte devant vous, le titre, le titre de tâche et la clé de tâche de chacune de vos cartes ouvertes, ainsi que les réponses parlées de votre second, vont à ${model} de ${provider}. L’audio n’est jamais gardé sur cet ordinateur.`;
+        return `Pendant un appel, ce que vous dites, le titre, le texte et les choix de la carte devant vous, le titre, le titre de tâche et la clé de tâche de chacune de vos cartes ouvertes, ainsi que les réponses parlées de votre second, vont à ${model} de ${provider}. L’audio d’un appel n’est jamais gardé sur cet ordinateur.`;
       case "ja":
-        return `通話中は、あなたが話す内容、目の前のカードのタイトル・文面・選択肢、開いているすべてのカードのタイトル・タスク名・タスクのキー、一等航海士の音声での返答が ${provider} の ${model} に送られます。音声がこのコンピューターに保存されることはありません。`;
+        return `通話中は、あなたが話す内容、目の前のカードのタイトル・文面・選択肢、開いているすべてのカードのタイトル・タスク名・タスクのキー、一等航海士の音声での返答が ${provider} の ${model} に送られます。通話の音声がこのコンピューターに保存されることはありません。`;
       case "ko":
-        return `통화 중에는 선장님이 하는 말, 앞에 있는 카드의 제목·내용·선택지, 열려 있는 모든 카드의 제목·작업 제목·작업 키, 일등항해사가 말로 한 답이 ${provider}의 ${model}에 전달돼요. 음성은 이 컴퓨터에 절대 보관하지 않아요.`;
+        return `통화 중에는 선장님이 하는 말, 앞에 있는 카드의 제목·내용·선택지, 열려 있는 모든 카드의 제목·작업 제목·작업 키, 일등항해사가 말로 한 답이 ${provider}의 ${model}에 전달돼요. 통화 음성은 이 컴퓨터에 절대 보관하지 않아요.`;
       case "pl":
-        return `Podczas połączenia to, co mówisz, tytuł, treść i opcje karty, którą masz przed sobą, tytuł, tytuł zadania i klucz zadania każdej twojej otwartej karty, oraz mówione odpowiedzi twojego pierwszego oficera trafiają do modelu ${model} od ${provider}. Dźwięk nigdy nie jest przechowywany na tym komputerze.`;
+        return `Podczas połączenia to, co mówisz, tytuł, treść i opcje karty, którą masz przed sobą, tytuł, tytuł zadania i klucz zadania każdej twojej otwartej karty, oraz mówione odpowiedzi twojego pierwszego oficera trafiają do modelu ${model} od ${provider}. Dźwięk połączenia nigdy nie jest przechowywany na tym komputerze.`;
       case "pt-BR":
-        return `Durante uma ligação, o que você diz, o título, o texto e as opções do cartão à sua frente, o título, o título da tarefa e a chave da tarefa de cada cartão aberto e as respostas faladas do seu imediato vão para o ${model} do ${provider}. O áudio nunca fica guardado neste computador.`;
+        return `Durante uma ligação, o que você diz, o título, o texto e as opções do cartão à sua frente, o título, o título da tarefa e a chave da tarefa de cada cartão aberto e as respostas faladas do seu imediato vão para o ${model} do ${provider}. O áudio de uma ligação nunca fica guardado neste computador.`;
       case "ru":
-        return `Во время звонка то, что вы говорите, заголовок, текст и варианты карточки перед вами, заголовок, название задачи и номер задачи каждой вашей открытой карточки, а также устные ответы вашего старпома уходят в модель ${model} провайдера ${provider}. Звук никогда не хранится на этом компьютере.`;
+        return `Во время звонка то, что вы говорите, заголовок, текст и варианты карточки перед вами, заголовок, название задачи и номер задачи каждой вашей открытой карточки, а также устные ответы вашего старпома уходят в модель ${model} провайдера ${provider}. Звук звонка никогда не хранится на этом компьютере.`;
       case "vi":
-        return `Trong lúc gọi, những gì bạn nói, tiêu đề, nội dung và các lựa chọn của thẻ trước mặt bạn, tiêu đề, tên tác vụ và mã khóa tác vụ của từng thẻ đang mở, cùng các câu trả lời bằng lời của thuyền phó sẽ được gửi đến ${model} của ${provider}. Âm thanh không bao giờ được giữ trên máy tính này.`;
+        return `Trong lúc gọi, những gì bạn nói, tiêu đề, nội dung và các lựa chọn của thẻ trước mặt bạn, tiêu đề, tên tác vụ và mã khóa tác vụ của từng thẻ đang mở, cùng các câu trả lời bằng lời của thuyền phó sẽ được gửi đến ${model} của ${provider}. Âm thanh cuộc gọi không bao giờ được giữ trên máy tính này.`;
       case "zh-Hans":
-        return `通话期间，你说的话、你面前卡片的标题、文字和选项，你每张打开的卡片的标题、任务标题和任务编号，以及你的大副的语音回复，都会发送给 ${provider} 的 ${model}。音频绝不会保存在这台电脑上。`;
+        return `通话期间，你说的话、你面前卡片的标题、文字和选项，你每张打开的卡片的标题、任务标题和任务编号，以及你的大副的语音回复，都会发送给 ${provider} 的 ${model}。通话音频绝不会保存在这台电脑上。`;
       case "zh-Hant":
-        return `通話期間，你說的話、你面前卡片的標題、文字和選項，你每張開啟中卡片的標題、任務標題和任務編號，以及你的大副的語音回覆，都會傳送給 ${provider} 的 ${model}。音訊絕不會保存在這台電腦上。`;
+        return `通話期間，你說的話、你面前卡片的標題、文字和選項，你每張開啟中卡片的標題、任務標題和任務編號，以及你的大副的語音回覆，都會傳送給 ${provider} 的 ${model}。通話音訊絕不會保存在這台電腦上。`;
       case "en-XA":
-        return `[Ŵĥîļé á çáļļ îš öñ, ŵĥáţ ýöû šáý, ţĥé ţîţļé, ŵöŕðš áñð çĥöîçéš öƒ ţĥé çáŕð îñ ƒŕöñţ öƒ ýöû, ţĥé ţîţļé, ţášķ ţîţļé áñð ţášķ ķéý öƒ éáçĥ öƒ ýöûŕ öþéñ çáŕðš, áñð ýöûŕ ƒîŕšţ ɱáţé'š šþöķéñ ŕéþļîéš ĝö ţö ${provider}'š ${model}. Åûðîö îš ñéṽéŕ ķéþţ öñ ţĥîš çöɱþûţéŕ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+        return `[Ŵĥîļé á çáļļ îš öñ, ŵĥáţ ýöû šáý, ţĥé ţîţļé, ŵöŕðš áñð çĥöîçéš öƒ ţĥé çáŕð îñ ƒŕöñţ öƒ ýöû, ţĥé ţîţļé, ţášķ ţîţļé áñð ţášķ ķéý öƒ éáçĥ öƒ ýöûŕ öþéñ çáŕðš, áñð ýöûŕ ƒîŕšţ ɱáţé'š šþöķéñ ŕéþļîéš ĝö ţö ${provider}'š ${model}. Å çáļļ'š áûðîö îš ñéṽéŕ ķéþţ öñ ţĥîš çöɱþûţéŕ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `‮While a call is on, what you say, the title, words and choices of the card in front of you, the title, task title and task key of each of your open cards, and your first mate's spoken replies go to ‬${provider}‮'s ‬${model}‮. Audio is never kept on this computer.‬`;
+        return `‮While a call is on, what you say, the title, words and choices of the card in front of you, the title, task title and task key of each of your open cards, and your first mate's spoken replies go to ‬${provider}‮'s ‬${model}‮. A call's audio is never kept on this computer.‬`;
     }
-    return `While a call is on, what you say, the title, words and choices of the card in front of you, the title, task title and task key of each of your open cards, and your first mate's spoken replies go to ${provider}'s ${model}. Audio is never kept on this computer.`;
+    return `While a call is on, what you say, the title, words and choices of the card in front of you, the title, task title and task key of each of your open cards, and your first mate's spoken replies go to ${provider}'s ${model}. A call's audio is never kept on this computer.`;
   }
   function settingsLiveVoiceSharedOpenrouter(input2) {
     const model = input2.model;
     switch (currentLanguage()) {
       case "ar":
-        return `أثناء المكالمة، يذهب ما تقوله، وعنوان البطاقة التي أمامك ونصها وخياراتها، وعنوان كل بطاقة مفتوحة لديك وعنوان مهمتها ورمزها، وردود نائب القبطان المنطوقة إلى OpenRouter، الذي يمررها إلى ${model} من xAI. لا يُحفظ الصوت أبدًا على هذا الحاسوب.`;
+        return `أثناء المكالمة، يذهب ما تقوله، وعنوان البطاقة التي أمامك ونصها وخياراتها، وعنوان كل بطاقة مفتوحة لديك وعنوان مهمتها ورمزها، وردود نائب القبطان المنطوقة إلى OpenRouter، الذي يمررها إلى ${model} من xAI. لا يُحفظ صوت المكالمة أبدًا على هذا الحاسوب.`;
       case "cs":
-        return `Během hovoru se službě OpenRouter posílá to, co říkáte, nadpis, text a volby karty, kterou máte před sebou, nadpis, název úkolu a klíč úkolu každé vaší otevřené karty, a mluvené odpovědi vašeho prvního důstojníka; OpenRouter je předá modelu ${model} od společnosti xAI. Zvuk se na tomto počítači nikdy neuchovává.`;
+        return `Během hovoru se službě OpenRouter posílá to, co říkáte, nadpis, text a volby karty, kterou máte před sebou, nadpis, název úkolu a klíč úkolu každé vaší otevřené karty, a mluvené odpovědi vašeho prvního důstojníka; OpenRouter je předá modelu ${model} od společnosti xAI. Zvuk hovoru se na tomto počítači nikdy neuchovává.`;
       case "de":
-        return `Während eines Anrufs gehen das, was du sagst, Titel, Text und Auswahlmöglichkeiten der Karte vor dir, Titel, Aufgabentitel und Aufgabenkürzel jeder deiner offenen Karten sowie die gesprochenen Antworten deines ersten Offiziers an OpenRouter, das sie an ${model} von xAI weitergibt. Audio wird nie auf diesem Computer aufbewahrt.`;
+        return `Während eines Anrufs gehen das, was du sagst, Titel, Text und Auswahlmöglichkeiten der Karte vor dir, Titel, Aufgabentitel und Aufgabenkürzel jeder deiner offenen Karten sowie die gesprochenen Antworten deines ersten Offiziers an OpenRouter, das sie an ${model} von xAI weitergibt. Das Audio eines Anrufs wird nie auf diesem Computer aufbewahrt.`;
       case "es":
-        return `Durante una llamada, lo que dices, el título, el texto y las opciones de la tarjeta que tienes delante, el título, el título de la tarea y la clave de la tarea de cada una de tus tarjetas abiertas, y las respuestas habladas de tu primer oficial van a OpenRouter, que los pasa a ${model} de xAI. El audio nunca se guarda en esta computadora.`;
+        return `Durante una llamada, lo que dices, el título, el texto y las opciones de la tarjeta que tienes delante, el título, el título de la tarea y la clave de la tarea de cada una de tus tarjetas abiertas, y las respuestas habladas de tu primer oficial van a OpenRouter, que los pasa a ${model} de xAI. El audio de una llamada nunca se guarda en esta computadora.`;
       case "fr":
-        return `Pendant un appel, ce que vous dites, le titre, le texte et les choix de la carte devant vous, le titre, le titre de tâche et la clé de tâche de chacune de vos cartes ouvertes, ainsi que les réponses parlées de votre second, vont à OpenRouter, qui les transmet à ${model} de xAI. L’audio n’est jamais gardé sur cet ordinateur.`;
+        return `Pendant un appel, ce que vous dites, le titre, le texte et les choix de la carte devant vous, le titre, le titre de tâche et la clé de tâche de chacune de vos cartes ouvertes, ainsi que les réponses parlées de votre second, vont à OpenRouter, qui les transmet à ${model} de xAI. L’audio d’un appel n’est jamais gardé sur cet ordinateur.`;
       case "ja":
-        return `通話中は、あなたが話す内容、目の前のカードのタイトル・文面・選択肢、開いているすべてのカードのタイトル・タスク名・タスクのキー、一等航海士の音声での返答が OpenRouter に送られ、OpenRouter から xAI の ${model} に渡されます。音声がこのコンピューターに保存されることはありません。`;
+        return `通話中は、あなたが話す内容、目の前のカードのタイトル・文面・選択肢、開いているすべてのカードのタイトル・タスク名・タスクのキー、一等航海士の音声での返答が OpenRouter に送られ、OpenRouter から xAI の ${model} に渡されます。通話の音声がこのコンピューターに保存されることはありません。`;
       case "ko":
-        return `통화 중에는 선장님이 하는 말, 앞에 있는 카드의 제목·내용·선택지, 열려 있는 모든 카드의 제목·작업 제목·작업 키, 일등항해사가 말로 한 답이 OpenRouter에 전달되고, OpenRouter가 xAI의 ${model}에 넘겨요. 음성은 이 컴퓨터에 절대 보관하지 않아요.`;
+        return `통화 중에는 선장님이 하는 말, 앞에 있는 카드의 제목·내용·선택지, 열려 있는 모든 카드의 제목·작업 제목·작업 키, 일등항해사가 말로 한 답이 OpenRouter에 전달되고, OpenRouter가 xAI의 ${model}에 넘겨요. 통화 음성은 이 컴퓨터에 절대 보관하지 않아요.`;
       case "pl":
-        return `Podczas połączenia to, co mówisz, tytuł, treść i opcje karty, którą masz przed sobą, tytuł, tytuł zadania i klucz zadania każdej twojej otwartej karty, oraz mówione odpowiedzi twojego pierwszego oficera trafiają do OpenRouter, który przekazuje je do modelu ${model} od xAI. Dźwięk nigdy nie jest przechowywany na tym komputerze.`;
+        return `Podczas połączenia to, co mówisz, tytuł, treść i opcje karty, którą masz przed sobą, tytuł, tytuł zadania i klucz zadania każdej twojej otwartej karty, oraz mówione odpowiedzi twojego pierwszego oficera trafiają do OpenRouter, który przekazuje je do modelu ${model} od xAI. Dźwięk połączenia nigdy nie jest przechowywany na tym komputerze.`;
       case "pt-BR":
-        return `Durante uma ligação, o que você diz, o título, o texto e as opções do cartão à sua frente, o título, o título da tarefa e a chave da tarefa de cada cartão aberto e as respostas faladas do seu imediato vão para o OpenRouter, que os repassa ao ${model} da xAI. O áudio nunca fica guardado neste computador.`;
+        return `Durante uma ligação, o que você diz, o título, o texto e as opções do cartão à sua frente, o título, o título da tarefa e a chave da tarefa de cada cartão aberto e as respostas faladas do seu imediato vão para o OpenRouter, que os repassa ao ${model} da xAI. O áudio de uma ligação nunca fica guardado neste computador.`;
       case "ru":
-        return `Во время звонка то, что вы говорите, заголовок, текст и варианты карточки перед вами, заголовок, название задачи и номер задачи каждой вашей открытой карточки, а также устные ответы вашего старпома уходят в OpenRouter, который передаёт их модели ${model} от xAI. Звук никогда не хранится на этом компьютере.`;
+        return `Во время звонка то, что вы говорите, заголовок, текст и варианты карточки перед вами, заголовок, название задачи и номер задачи каждой вашей открытой карточки, а также устные ответы вашего старпома уходят в OpenRouter, который передаёт их модели ${model} от xAI. Звук звонка никогда не хранится на этом компьютере.`;
       case "vi":
-        return `Trong lúc gọi, những gì bạn nói, tiêu đề, nội dung và các lựa chọn của thẻ trước mặt bạn, tiêu đề, tên tác vụ và mã khóa tác vụ của từng thẻ đang mở, cùng các câu trả lời bằng lời của thuyền phó sẽ được gửi đến OpenRouter, rồi OpenRouter chuyển tiếp đến ${model} của xAI. Âm thanh không bao giờ được giữ trên máy tính này.`;
+        return `Trong lúc gọi, những gì bạn nói, tiêu đề, nội dung và các lựa chọn của thẻ trước mặt bạn, tiêu đề, tên tác vụ và mã khóa tác vụ của từng thẻ đang mở, cùng các câu trả lời bằng lời của thuyền phó sẽ được gửi đến OpenRouter, rồi OpenRouter chuyển tiếp đến ${model} của xAI. Âm thanh cuộc gọi không bao giờ được giữ trên máy tính này.`;
       case "zh-Hans":
-        return `通话期间，你说的话、你面前卡片的标题、文字和选项，你每张打开的卡片的标题、任务标题和任务编号，以及你的大副的语音回复，都会发送给 OpenRouter，再由它转交给 xAI 的 ${model}。音频绝不会保存在这台电脑上。`;
+        return `通话期间，你说的话、你面前卡片的标题、文字和选项，你每张打开的卡片的标题、任务标题和任务编号，以及你的大副的语音回复，都会发送给 OpenRouter，再由它转交给 xAI 的 ${model}。通话音频绝不会保存在这台电脑上。`;
       case "zh-Hant":
-        return `通話期間，你說的話、你面前卡片的標題、文字和選項，你每張開啟中卡片的標題、任務標題和任務編號，以及你的大副的語音回覆，都會傳送給 OpenRouter，再由它轉交給 xAI 的 ${model}。音訊絕不會保存在這台電腦上。`;
+        return `通話期間，你說的話、你面前卡片的標題、文字和選項，你每張開啟中卡片的標題、任務標題和任務編號，以及你的大副的語音回覆，都會傳送給 OpenRouter，再由它轉交給 xAI 的 ${model}。通話音訊絕不會保存在這台電腦上。`;
       case "en-XA":
-        return `[Ŵĥîļé á çáļļ îš öñ, ŵĥáţ ýöû šáý, ţĥé ţîţļé, ŵöŕðš áñð çĥöîçéš öƒ ţĥé çáŕð îñ ƒŕöñţ öƒ ýöû, ţĥé ţîţļé, ţášķ ţîţļé áñð ţášķ ķéý öƒ éáçĥ öƒ ýöûŕ öþéñ çáŕðš, áñð ýöûŕ ƒîŕšţ ɱáţé'š šþöķéñ ŕéþļîéš ĝö ţö ÖþéñŔöûţéŕ, ŵĥîçĥ þáššéš ţĥéɱ öñ ţö ẋÅÎ'š ${model}. Åûðîö îš ñéṽéŕ ķéþţ öñ ţĥîš çöɱþûţéŕ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+        return `[Ŵĥîļé á çáļļ îš öñ, ŵĥáţ ýöû šáý, ţĥé ţîţļé, ŵöŕðš áñð çĥöîçéš öƒ ţĥé çáŕð îñ ƒŕöñţ öƒ ýöû, ţĥé ţîţļé, ţášķ ţîţļé áñð ţášķ ķéý öƒ éáçĥ öƒ ýöûŕ öþéñ çáŕðš, áñð ýöûŕ ƒîŕšţ ɱáţé'š šþöķéñ ŕéþļîéš ĝö ţö ÖþéñŔöûţéŕ, ŵĥîçĥ þáššéš ţĥéɱ öñ ţö ẋÅÎ'š ${model}. Å çáļļ'š áûðîö îš ñéṽéŕ ķéþţ öñ ţĥîš çöɱþûţéŕ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `‮While a call is on, what you say, the title, words and choices of the card in front of you, the title, task title and task key of each of your open cards, and your first mate's spoken replies go to OpenRouter, which passes them on to xAI's ‬${model}‮. Audio is never kept on this computer.‬`;
+        return `‮While a call is on, what you say, the title, words and choices of the card in front of you, the title, task title and task key of each of your open cards, and your first mate's spoken replies go to OpenRouter, which passes them on to xAI's ‬${model}‮. A call's audio is never kept on this computer.‬`;
     }
-    return `While a call is on, what you say, the title, words and choices of the card in front of you, the title, task title and task key of each of your open cards, and your first mate's spoken replies go to OpenRouter, which passes them on to xAI's ${model}. Audio is never kept on this computer.`;
+    return `While a call is on, what you say, the title, words and choices of the card in front of you, the title, task title and task key of each of your open cards, and your first mate's spoken replies go to OpenRouter, which passes them on to xAI's ${model}. A call's audio is never kept on this computer.`;
   }
   function settingsLiveVoiceSpeakerAbout(input2) {
     const about = input2.about;
@@ -353466,6 +353893,18 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsLiveVoiceGeminiNone,
     settingsLiveVoiceGeminiVoices,
     settingsLiveVoiceHeading,
+    settingsLiveVoiceHear,
+    settingsLiveVoiceHearAsking,
+    settingsLiveVoiceHearBusy,
+    settingsLiveVoiceHearLimited,
+    settingsLiveVoiceHearNetwork,
+    settingsLiveVoiceHearNoAccount,
+    settingsLiveVoiceHearNote,
+    settingsLiveVoiceHearRefused,
+    settingsLiveVoiceHearSignIn,
+    settingsLiveVoiceHearSpeakers,
+    settingsLiveVoiceHearStop,
+    settingsLiveVoiceHearTimeout,
     settingsLiveVoiceKeyActions,
     settingsLiveVoiceKeyLabel,
     settingsLiveVoiceKeyNotKept,
@@ -362299,6 +362738,18 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsLiveVoiceGeminiNone": [],
     "settingsLiveVoiceGeminiVoices": [],
     "settingsLiveVoiceHeading": [],
+    "settingsLiveVoiceHear": [],
+    "settingsLiveVoiceHearAsking": ["provider"],
+    "settingsLiveVoiceHearBusy": [],
+    "settingsLiveVoiceHearLimited": ["model"],
+    "settingsLiveVoiceHearNetwork": ["model"],
+    "settingsLiveVoiceHearNoAccount": ["model"],
+    "settingsLiveVoiceHearNote": [],
+    "settingsLiveVoiceHearRefused": ["model"],
+    "settingsLiveVoiceHearSignIn": ["model"],
+    "settingsLiveVoiceHearSpeakers": [],
+    "settingsLiveVoiceHearStop": [],
+    "settingsLiveVoiceHearTimeout": ["model"],
     "settingsLiveVoiceKeyActions": [],
     "settingsLiveVoiceKeyLabel": [],
     "settingsLiveVoiceKeyNotKept": [],

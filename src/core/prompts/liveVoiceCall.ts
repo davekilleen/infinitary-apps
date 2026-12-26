@@ -453,6 +453,23 @@ export const TEST_CALL_WORDS = "Please show me the board.";
 /** The result the test call's work request is answered with. */
 export const TEST_CALL_RESULT = "The board is on screen.";
 
+/** The one line a voice reads when a person presses Hear it: about four seconds, naming nothing of theirs. */
+export const SAMPLE_LINE = "Hi, I'm your first mate. Two tasks are done, and one needs you.";
+
+/** What a sample's session is asked, which carries nothing of the person's. */
+export const SAMPLE_WORDS = `Read this line aloud, word for word: "${SAMPLE_LINE}"`;
+
+const SAMPLE_INSTRUCTIONS =
+  "You read one line aloud so a person can hear your voice. Say exactly the line you are given, once, in English, in a warm and natural voice. Say nothing before it or after it, and do not answer it.";
+
+/** A sample's session (docs/live-voice/hear-it.md): it reads, so it is offered no tool. */
+export const SAMPLE_SETUP: VoiceSetup = {
+  instructions: SAMPLE_INSTRUCTIONS,
+  tools: [],
+  marking: SAMPLE_INSTRUCTIONS,
+  typed: SAMPLE_WORDS,
+};
+
 /** What the voice is told when the first mate's turn failed. */
 export const WORK_FAILED_RESULT =
   "That did not finish: something went wrong on my side. Say so briefly and offer to try again.";

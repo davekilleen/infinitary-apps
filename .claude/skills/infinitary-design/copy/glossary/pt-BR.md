@@ -244,6 +244,7 @@ The plural forms are "one", "many" and "other"; "many" repeats the "other" wordi
 | Runbooks | Manuais | |
 | runner (a CI's machine that runs checks) | executor | GitHub's Portuguese docs say "executor". |
 | Runs on | Roda em | |
+| sample (a voice's, under Hear it) | amostra | "Ouvir" is Hear it. |
 | Save secret / Don't save (an ask for a secret) | Salvar segredo / Não salvar | The ask card's buttons; never the word for keep. |
 | saved reset (a provider's, refills the allowance) | redefinição salva | ChatGPT's saved resets for Codex; Infinitary uses one only when the person chooses Use a saved reset, through Codex. |
 | Secrets | Segredos | The Settings section's name. |

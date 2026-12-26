@@ -1,6 +1,7 @@
 import type { AddressInfo } from "node:net";
 import { type WebSocket, WebSocketServer } from "ws";
-import { FINISHES_LAST } from "../prompts/liveVoiceCall";
+import { FINISHES_LAST, SAMPLE_LINE, SAMPLE_WORDS } from "../prompts/liveVoiceCall";
+import { sampleSpeech } from "./voiceStandIn";
 
 /**
  * A stand-in for Gemini Live's address (docs/live-voice.md, "Stand-ins"),
@@ -52,6 +53,10 @@ export class GeminiVoiceStandIn {
   readonly sessions: GeminiStandInSession[] = [];
   sessionMs = GEMINI_SESSION_MS;
   closes: GeminiStandInClose | undefined;
+  /** How long after a sample's speech its turn ends with its tokens, as Google sends them once it would have played. */
+  turnEndsMs = 50;
+  /** Breaks each sample off after this much speech, as Google does with `interrupted`. */
+  cutsSamplesAtMs: number | undefined;
   private server: WebSocketServer | undefined;
   private socket: WebSocket | undefined;
   private calls = 0;
@@ -84,6 +89,29 @@ export class GeminiVoiceStandIn {
     );
   }
 
+  private readSample(socket: WebSocket): void {
+    const send = (message: unknown) => socket.send(JSON.stringify(message));
+    for (const data of sampleSpeech(this.cutsSamplesAtMs ?? 4_000))
+      send({
+        serverContent: {
+          modelTurn: { parts: [{ inlineData: { mimeType: "audio/pcm;rate=24000", data } }] },
+        },
+      });
+    if (this.cutsSamplesAtMs) send({ serverContent: { interrupted: true } });
+    else {
+      send({ serverContent: { outputTranscription: { text: SAMPLE_LINE } } });
+      send({ serverContent: { generationComplete: true } });
+    }
+    setTimeout(
+      () =>
+        send({
+          serverContent: { turnComplete: true },
+          usageMetadata: { promptTokenCount: 40, responseTokenCount: 12 },
+        }),
+      this.turnEndsMs,
+    );
+  }
+
   private open(socket: WebSocket): void {
     let session: GeminiStandInSession | undefined;
     let ends: NodeJS.Timeout | undefined;
@@ -99,7 +127,10 @@ export class GeminiVoiceStandIn {
       if (session) {
         session.heard += 1;
         for (const turn of message.clientContent?.turns ?? [])
-          for (const part of turn.parts ?? []) if (part.text) session.notes.push(part.text);
+          for (const part of turn.parts ?? []) {
+            if (part.text) session.notes.push(part.text);
+            if (part.text === SAMPLE_WORDS) this.readSample(socket);
+          }
         if (this.closes?.at === "message" && session.heard === 1) {
           if (this.closes.spoke)
             socket.send(

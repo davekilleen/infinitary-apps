@@ -629,6 +629,10 @@ export const ACTION_EXCEPTIONS: Partial<Record<CoreInvokeChannel, ActionExceptio
     "consent",
     "Picks the model a call's speech goes to; only the person's own approval screen and test call keep a pick",
   ],
+  "inf:live-voice:sample": [
+    "window",
+    "Plays a voice reading the app's own line through this window's speakers, which only the person at it asks for",
+  ],
   "inf:live-voice:key:set": ["credential", "Keeps the person's Gemini key in Secrets for calls"],
   "inf:live-voice:key:remove": ["credential", "Forgets the Gemini key kept for calls"],
 };

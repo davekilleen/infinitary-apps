@@ -265,6 +265,7 @@ Vietnamese does not inflect nouns for plural, so every plural message gives only
 | runbooks | quy trình | The Settings section "Quy trình". |
 | runner (a CI's machine that runs checks) | runner | Stays in English, as "workflow" does. |
 | Runs on | Chạy trên | |
+| sample (a voice's, under Hear it) | mẫu | "Nghe thử" is Hear it. |
 | Save secret / Don't save (an ask for a secret) | Lưu bí mật / Không lưu | The ask card's buttons. |
 | saved reset (a provider's, refills the allowance) | lượt đặt lại đã lưu | ChatGPT's saved resets for Codex. |
 | Secrets | Bí mật | The Settings section's name. |

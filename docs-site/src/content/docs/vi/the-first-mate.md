@@ -119,6 +119,9 @@ Bên dưới giọng bạn đã chọn, **Âm sắc giọng nói** đặt cách 
 - **Tốc độ nói**: Chậm hơn, Chuẩn hoặc Nhanh hơn.
 - **Chờ trước khi trả lời**: Chuẩn, hoặc Lâu hơn nếu bạn hay ngừng giữa chừng khi đang nghĩ.
 
+**Nghe thử**, bên cạnh **Giọng**, phát vài giây của giọng đó ở tốc độ bạn đã chọn.
+Lần đầu cho mỗi giọng và tốc độ dùng vài giây của một cuộc gọi; mẫu được giữ trên máy tính nơi thuyền phó hoạt động, nên nghe lại không tốn gì.
+
 Ở mức Chuẩn, cuộc gọi nghe như trước giờ vẫn vậy.
 Một giọng không có thiết lập cho tốc độ của nó sẽ được yêu cầu giữ tốc độ trong phần hướng dẫn của nó, còn một giọng không có thiết lập cho thời gian chờ sẽ cho biết điều đó bên dưới hàng của nó.
 Một thay đổi sẽ đến với cuộc gọi đang diễn ra ở lần ngừng tiếp theo, và bạn cũng có thể nhờ thuyền phó của bạn, ví dụ “từ giờ hãy nói chậm hơn một chút trong các cuộc gọi”.

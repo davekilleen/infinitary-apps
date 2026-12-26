@@ -250,6 +250,7 @@ The plural forms are "one" and "other"; menu items that open a dialog end in a s
 | Runbooks | Leitfäden | Plain word for a settings section a non-developer reads. |
 | runner (a CI's machine that runs checks) | Runner | Masculine, plural "Runner", as GitHub's German docs keep it. |
 | Runs on | Läuft auf | |
+| sample (a voice's, under Hear it) | Hörprobe | "Anhören" is Hear it. |
 | Save secret / Don't save (an ask for a secret) | Geheimnis speichern / Nicht speichern | The ask card's buttons; never the word for keep. |
 | saved reset (a provider's, refills the allowance) | gespeicherter Reset | ChatGPT's saved resets for Codex; one is „eingelöst“ (einlösen), by Infinitary only when the person chooses it, through Codex. |
 | Secrets | Geheimnisse | As GitHub's German docs name secrets. |

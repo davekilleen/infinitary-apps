@@ -214,6 +214,9 @@ export type OpenedVoice = {
   namesTurns?: true;
 };
 
+/** A session and how it sounds: Standard where the provider refused the style asked for. */
+export type StyledVoice = OpenedVoice & { style: LiveVoiceSessionStyle };
+
 /** Why no session opened; `cause` keeps the provider's own answer for the call's trace (`failureOf`). */
 export class NoVoice extends Error {
   constructor(
@@ -468,6 +471,7 @@ export class LiveVoiceModels {
         speaker: style.speaker ?? null,
         pace: abilities.pace,
         wait: abilities.wait,
+        sample: true,
         ...(turnedDown.length ? { refused: turnedDown } : {}),
       },
     };
@@ -602,6 +606,38 @@ export class LiveVoiceModels {
     return { ...first, session: this.restyled(session) };
   }
 
+  /**
+   * How a sample of the pick would sound if it opened now, or why none may
+   * open: its source's approval screen comes first, and a voice no sign-in
+   * reaches is not asked.
+   */
+  sampleStyle(pick: LiveVoicePick): LiveVoiceSessionStyle | "approve" | "unavailable" {
+    if (!liveVoiceApproved(this.options.settings.getLiveVoice(), pick.source)) return "approve";
+    return this.reachable(pick) ? this.askedStyle(pick) : "unavailable";
+  }
+
+  /**
+   * Opens one session that reads a sample (`VoiceSamples`), in the style its
+   * press asked for: the settings may have changed since.
+   */
+  async openSample(
+    pick: LiveVoicePick,
+    style: LiveVoiceSessionStyle,
+    setup: VoiceSetup,
+    events: VoiceEvents,
+  ): Promise<StyledVoice> {
+    if (typeof this.sampleStyle(pick) === "string") throw new NoVoice("unavailable");
+    return this.openOn(pick, setup, events, undefined, style);
+  }
+
+  /** The style saved for the pick, or Standard while its provider's refusal of that style stands. */
+  private askedStyle(pick: LiveVoicePick): LiveVoiceSessionStyle {
+    const saved = this.options.settings.getLiveVoiceStyle();
+    const style = liveVoiceSessionStyle(saved, pick, liveVoiceStyleAbilities(pick));
+    const refused = saved.refused?.[liveVoiceKey(pick)];
+    return refused && sameSessionStyle(refused, style) ? STANDARD_SESSION_STYLE : style;
+  }
+
   /** The call's session, told of a change in how it sounds until it closes. */
   private restyled(session: VoiceSession): VoiceSession {
     this.restylable.add(session);
@@ -615,8 +651,8 @@ export class LiveVoiceModels {
   }
 
   /**
-   * Opens one session on the pick, in the style saved for it now, so each
-   * session of a quiet call takes the newest. A provider that refuses a setup
+   * Opens one session on the pick, in the style saved for it now unless one
+   * is named, so each session of a quiet call takes the newest. A provider that refuses a setup
    * with a setting away from Standard gets one more at Standard, and the
    * style it refused is kept, so its calls open at Standard until the person
    * changes it. A test call opens at Standard, since it checks the model.
@@ -626,14 +662,8 @@ export class LiveVoiceModels {
     setup: VoiceSetup,
     events: VoiceEvents,
     carry?: Carry,
-    styled = true,
-  ): Promise<OpenedVoice> {
-    const saved = this.options.settings.getLiveVoiceStyle();
-    const style = styled
-      ? liveVoiceSessionStyle(saved, pick, liveVoiceStyleAbilities(pick))
-      : STANDARD_SESSION_STYLE;
-    const refused = saved.refused?.[liveVoiceKey(pick)];
-    const asked = refused && sameSessionStyle(refused, style) ? STANDARD_SESSION_STYLE : style;
+    asked = this.askedStyle(pick),
+  ): Promise<StyledVoice> {
     try {
       return await this.openStyled(pick, setup, events, carry, asked);
     } catch (error) {
@@ -650,13 +680,13 @@ export class LiveVoiceModels {
   }
 
   /** One session in one style: each setting in the field its provider takes, else in words. */
-  private openStyled(
+  private async openStyled(
     pick: LiveVoicePick,
     plain: VoiceSetup,
     events: VoiceEvents,
     carry: Carry | undefined,
     style: LiveVoiceSessionStyle,
-  ): Promise<OpenedVoice> {
+  ): Promise<StyledVoice> {
     const abilities = liveVoiceStyleAbilities(pick);
     const setup = abilities.pace === "words" ? pacedSetup(plain, style.pace) : plain;
     const fields: SessionFields = {
@@ -666,6 +696,16 @@ export class LiveVoiceModels {
         : {}),
       ...(style.wait === "longer" ? { longerWait: true } : {}),
     };
+    return { ...(await this.openAt(pick, setup, events, carry, fields)), style };
+  }
+
+  private openAt(
+    pick: LiveVoicePick,
+    setup: VoiceSetup,
+    events: VoiceEvents,
+    carry: Carry | undefined,
+    fields: SessionFields,
+  ): Promise<OpenedVoice> {
     switch (pick.source) {
       case "xai":
         return this.openGrok(pick.model, setup, events, carry, fields);
@@ -955,7 +995,7 @@ export class LiveVoiceModels {
         { ...CALL_SETUP, typed: TEST_CALL_WORDS },
         events,
         undefined,
-        false,
+        STANDARD_SESSION_STYLE,
       );
     } catch (error) {
       return error instanceof NoVoice && typeof error.why !== "string"

@@ -140,6 +140,12 @@ export function providerError(value: unknown): ProviderError {
   return kept;
 }
 
+/** How a realtime reply says it ended: completed, or cancelled, failed or incomplete. */
+function replyStatus(response: unknown): { status?: string } {
+  const status = (response as { status?: unknown } | null | undefined)?.status;
+  return typeof status === "string" ? { status } : {};
+}
+
 /** One side's words on the call, as a new session is told them. */
 export type Said = { role: "USER" | "ASSISTANT"; text: string };
 
@@ -299,7 +305,7 @@ export function toolCalled(
 /** What a session opens with: the instructions and tools, or `marking` alone. */
 export type VoiceSetup = {
   instructions: string;
-  /** Work first; a call whose window runs no move offers work alone. */
+  /** Work first; a call whose window runs no move offers work alone, and a sample offers none. */
   tools: readonly VoiceTool[];
   /** The instructions for a voice that calls no tool and marks when it needs work instead, as GPT-Live does. */
   marking: string;
@@ -648,6 +654,7 @@ export async function openRealtimeVoice(input: {
           ? { audioEndMs: count(message.audio_end_ms) }
           : {}),
         ...(message.type === "error" ? { error: providerError(message.error) } : {}),
+        ...(message.type === "response.done" ? replyStatus(message.response) : {}),
       });
     switch (message.type) {
       case "response.created":
@@ -922,16 +929,20 @@ export async function openGeminiVoice(input: {
                 }
               : {}),
             systemInstruction: { parts: [{ text: instructions }] },
-            tools: [
-              {
-                functionDeclarations: input.setup.tools.map((tool) => ({
-                  name: tool.name,
-                  description: tool.geminiDescription ?? tool.description,
-                  parameters: toolParameters(tool, true),
-                  behavior: "NON_BLOCKING",
-                })),
-              },
-            ],
+            ...(input.setup.tools.length
+              ? {
+                  tools: [
+                    {
+                      functionDeclarations: input.setup.tools.map((tool) => ({
+                        name: tool.name,
+                        description: tool.geminiDescription ?? tool.description,
+                        parameters: toolParameters(tool, true),
+                        behavior: "NON_BLOCKING",
+                      })),
+                    },
+                  ],
+                }
+              : {}),
             inputAudioTranscription: {},
             outputAudioTranscription: {},
             // Google ends an audio session without compression at 15 minutes;
