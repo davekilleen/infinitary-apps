@@ -156,8 +156,8 @@ On this Mac and on a computer that runs work, a hold on one model counts that mo
 When a start retries because its model is held, the task keeps ownership of the working copy and branch already prepared.
 The next start uses that copy on its computer, even after a wait or a failed open.
 Automatic can choose another computer only if the task has no prepared copy.
-Before opening a new start, the worker checks the actual bound account and tells the home to choose again if it holds the model (`model-hold-at-open.md`).
-Automatic prefers an eligible computer that can make this check; a start assigned to a worker that cannot check waits for its update without opening a conversation.
+Before opening a new start, the home checks its latest allowance information for the bound account.
+A worker that supports `model-hold-at-open` also checks its own account and tells the home to choose again if it holds the model; an older worker can still take work but cannot catch a hold it has not reported.
 During that retry, the home skips the refused offering on that computer unless a fresh sign-in report confirms an eligible account there; the same model on another computer remains eligible.
 Any other cause keeps its words: a computer holding no sign-in that can take the work is still told to sign one in.
 A premium ask or an escalation still waits on its level's reset instead, with the first mate's `reasoning-wait` wake; an ordinary start never begins to wait silently.
