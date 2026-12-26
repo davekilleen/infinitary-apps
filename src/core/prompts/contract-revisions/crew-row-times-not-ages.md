@@ -1,9 +1,10 @@
-# A crew row names times, never ages
+# Away-computer and refused-review crew lines name times, never ages
 
-From issue #1208, a report that wakes resend rows whose only change is their age text.
-A crew row in the context block goes again whole when any of its words change, and three of its facts said how long ago something happened.
-The largest was the gate of a started task in the backlog ("in the backlog 19h 30m"), so every such task's row went again each time that age changed, every minute for its first day there and every hour after, with nothing new in it.
-On a made-up fleet of 90 tasks with 40 of them in the backlog, those rows were most of what each quiet wake carried.
-The gate now says "in the backlog since" and the time, the `away` line names when the commit was brought here, and the `review` line names when a review's start was first refused.
-Wakes keep their lengths of time, since a wake is said once.
+From issue #1208, a report that wakes resend data whose only change is its age text.
+After `field-level-changes.md` dated started tasks in the backlog and switched change blocks to changed fields, two crew-row fields still said how long ago something happened, so each sent its field again whenever that displayed age changed:
+
+- `away` on a started task running on a computer out of reach with a commit brought home (`ComputerMoves.awayFact`), which moved every minute in its first hour, every hour up to two days, and daily after. It now says `brought here at` and the ISO timestamp.
+- `review` on Careful work waiting on a review whose start was refused (`carefulReviewStatus`), which moved every minute in its first day and every hour after. It now says `has waited since` the ISO timestamp, `when its start was first refused`.
+
+One-time wakes (`unstartedReviewWords`) keep their elapsed wait, and the person-facing move confirmation (`leftBehindSaid`) keeps its relative age.
 The first mate's served prompt and tools are unchanged, so the fixed context does not grow.
