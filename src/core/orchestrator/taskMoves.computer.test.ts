@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { HERE } from "@shared/deviceNames";
+import { HERE, PLACE_SAID } from "@shared/deviceNames";
 import * as m from "@shared/i18n/messages.generated";
 import { computerMoveLine } from "@shared/recordBar";
 import { RUNS_ON_THIS_MAC } from "@shared/repos";
@@ -416,6 +416,15 @@ describe("a started task moves to another computer (INF-1713, real git)", {
     expect(h.tasks.timeline(h.taskId).map((event) => event.text)).toContain(
       `its move to Kun's Mac mini did not finish: the Mac mini's disk is full. It stays on ${HERE.this}`,
     );
+    // INF-17558: words that came from outside the app stay as they were, inside a worded line.
+    expect(h.tasks.timeline(h.taskId).map((event) => event.data?.said)).toContainEqual({
+      m: "crewmateMoveNotFinished",
+      a: {
+        to: { m: "recordMoveNamedComputer", a: { computer: "Kun's Mac mini" } },
+        reason: "the Mac mini's disk is full",
+        from: PLACE_SAID.this,
+      },
+    });
     // INF-15034: the crewmate hears once, in its next turn, that the move did not finish.
     await vi.waitFor(
       () =>

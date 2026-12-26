@@ -4,7 +4,7 @@ import script from "../../src/renderer/src/plugins/builtin/record/record.frame.j
 import { frameStylesheet } from "../../src/renderer/src/plugins/frames/frameStylesheet";
 import { inLanguage } from "../../src/shared/i18n/current";
 import { textDirection } from "../../src/shared/i18n/languages";
-import { wordedActivity } from "../../src/shared/i18n/wordedActivity";
+import { wordedActivity, wordedRunsOn } from "../../src/shared/i18n/wordedActivity";
 import type { TaskDetail } from "../../src/shared/tasks";
 import { presentTask } from "../../src/shared/taskWaiting";
 
@@ -50,7 +50,7 @@ export async function drawRecord(
   const program = doc.createElement("script");
   program.textContent = script;
   doc.body.append(program);
-  publish(inLanguage(tag, () => presentTask(wordedActivity(detail), [])));
+  publish(inLanguage(tag, () => presentTask(wordedRunsOn(wordedActivity(detail)), [])));
   await painted(view);
   await doc.fonts.ready;
   await painted(view);

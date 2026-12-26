@@ -943,6 +943,7 @@
   "recordReviewPassedNewer": "اجتازت في نسخة أحدث",
   "recordReviewSameFilesCovers": "وتشمل أيضًا {head}، النسخة المعروضة: الملفات نفسها.",
   "recordReviewSameFilesHere": "الملفات نفسها في هذه النسخة",
+  "recordRunsOnThisComputer": "هذا الحاسوب",
   "recordShowCard": "عرض البطاقة",
   "recordShowEarlier": {
     "plural": "count",

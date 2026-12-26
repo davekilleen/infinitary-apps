@@ -877,6 +877,7 @@
   "recordReviewPassedNewer": "prošlo v novější verzi",
   "recordReviewSameFilesCovers": "Platí i pro nabízenou verzi {head}: soubory jsou stejné.",
   "recordReviewSameFilesHere": "stejné soubory jako tato verze",
+  "recordRunsOnThisComputer": "Tento počítač",
   "recordShowCard": "Zobrazit kartu",
   "recordShowEarlier": {
     "plural": "count",

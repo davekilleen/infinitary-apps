@@ -1814,38 +1814,85 @@ public enum PhoneMessages {
     public static func `crewmateModelSwitchedProviderCaptain`(`from`: String, `provider`: String, `to`: String) -> String { PhoneWords.format("crewmateModelSwitchedProviderCaptain", [`from`, `provider`, `to`]) }
     public static func `crewmateModelSwitchedProviderFirstmate`(`from`: String, `provider`: String, `to`: String) -> String { PhoneWords.format("crewmateModelSwitchedProviderFirstmate", [`from`, `provider`, `to`]) }
     public static func `crewmateMoreLines`(`count`: Int) -> String { PhoneWords.format("crewmateMoreLines", [`count`]) }
+    public static func `crewmateMoveAccountGone`(`model`: String) -> String { PhoneWords.format("crewmateMoveAccountGone", [`model`]) }
+    public static func `crewmateMoveAlreadyThere`(`computer`: String, `task`: String) -> String { PhoneWords.format("crewmateMoveAlreadyThere", [`computer`, `task`]) }
     public static func `crewmateMoveCancelAsked`(`from`: String, `to`: String) -> String { PhoneWords.format("crewmateMoveCancelAsked", [`from`, `to`]) }
     public static func `crewmateMoveCancelConfirmed`(`computer`: String) -> String { PhoneWords.format("crewmateMoveCancelConfirmed", [`computer`]) }
     public static func `crewmateMoveCancelled`(`from`: String, `to`: String) -> String { PhoneWords.format("crewmateMoveCancelled", [`from`, `to`]) }
+    public static func `crewmateMoveCannot`(`reason`: String, `task`: String) -> String { PhoneWords.format("crewmateMoveCannot", [`reason`, `task`]) }
     public static func `crewmateMoveCommandsFinish`() -> String { PhoneWords.format("crewmateMoveCommandsFinish", []) }
+    public static func `crewmateMoveCommitChanged`() -> String { PhoneWords.format("crewmateMoveCommitChanged", []) }
     public static func `crewmateMoveComputerInReach`(`computer`: String) -> String { PhoneWords.format("crewmateMoveComputerInReach", [`computer`]) }
+    public static func `crewmateMoveForkNeedsUpdate`(`computer`: String) -> String { PhoneWords.format("crewmateMoveForkNeedsUpdate", [`computer`]) }
+    public static func `crewmateMoveHoldsNone`() -> String { PhoneWords.format("crewmateMoveHoldsNone", []) }
+    public static func `crewmateMoveInterrupted`() -> String { PhoneWords.format("crewmateMoveInterrupted", []) }
+    public static func `crewmateMoveLeavesWork`(`from`: String, `left`: String, `task`: String, `to`: String) -> String { PhoneWords.format("crewmateMoveLeavesWork", [`from`, `left`, `task`, `to`]) }
+    public static func `crewmateMoveLeftCopyFirst`(`computer`: String, `error`: String) -> String { PhoneWords.format("crewmateMoveLeftCopyFirst", [`computer`, `error`]) }
+    public static func `crewmateMoveLeftCopyStays`(`computer`: String, `error`: String) -> String { PhoneWords.format("crewmateMoveLeftCopyStays", [`computer`, `error`]) }
+    public static func `crewmateMoveLeftCopyStaysHere`(`error`: String) -> String { PhoneWords.format("crewmateMoveLeftCopyStaysHere", [`error`]) }
     public static func `crewmateMoveMergeSettles`() -> String { PhoneWords.format("crewmateMoveMergeSettles", []) }
+    public static func `crewmateMoveMissingPrograms`(`computer`: String, `programs`: String) -> String { PhoneWords.format("crewmateMoveMissingPrograms", [`computer`, `programs`]) }
+    public static func `crewmateMoveMissingProgramsHere`(`programs`: String) -> String { PhoneWords.format("crewmateMoveMissingProgramsHere", [`programs`]) }
     public static func `crewmateMoveModelSwitchEnds`() -> String { PhoneWords.format("crewmateMoveModelSwitchEnds", []) }
+    public static func `crewmateMoveNeedsArm`(`computer`: String) -> String { PhoneWords.format("crewmateMoveNeedsArm", [`computer`]) }
+    public static func `crewmateMoveNeedsArmHere`() -> String { PhoneWords.format("crewmateMoveNeedsArmHere", []) }
+    public static func `crewmateMoveNeedsIntelAmd`(`computer`: String) -> String { PhoneWords.format("crewmateMoveNeedsIntelAmd", [`computer`]) }
+    public static func `crewmateMoveNeedsIntelAmdHere`() -> String { PhoneWords.format("crewmateMoveNeedsIntelAmdHere", []) }
+    public static func `crewmateMoveNeedsUpdate`(`computer`: String) -> String { PhoneWords.format("crewmateMoveNeedsUpdate", [`computer`]) }
+    public static func `crewmateMoveNoAccountThere`(`computer`: String, `model`: String) -> String { PhoneWords.format("crewmateMoveNoAccountThere", [`computer`, `model`]) }
     public static func `crewmateMoveNoAnswer`(`computer`: String, `error`: String) -> String { PhoneWords.format("crewmateMoveNoAnswer", [`computer`, `error`]) }
+    public static func `crewmateMoveNoAnswerHere`(`error`: String) -> String { PhoneWords.format("crewmateMoveNoAnswerHere", [`error`]) }
     public static func `crewmateMoveNoAnswerWaiting`(`computer`: String, `error`: String) -> String { PhoneWords.format("crewmateMoveNoAnswerWaiting", [`computer`, `error`]) }
+    public static func `crewmateMoveNoAnswerWaitingHere`(`error`: String) -> String { PhoneWords.format("crewmateMoveNoAnswerWaitingHere", [`error`]) }
+    public static func `crewmateMoveNoCommits`(`computer`: String, `task`: String) -> String { PhoneWords.format("crewmateMoveNoCommits", [`computer`, `task`]) }
+    public static func `crewmateMoveNoReadingWaiting`(`computer`: String) -> String { PhoneWords.format("crewmateMoveNoReadingWaiting", [`computer`]) }
+    public static func `crewmateMoveNoReadingWaitingHere`() -> String { PhoneWords.format("crewmateMoveNoReadingWaitingHere", []) }
+    public static func `crewmateMoveNoSuchComputer`() -> String { PhoneWords.format("crewmateMoveNoSuchComputer", []) }
+    public static func `crewmateMoveNone`(`task`: String) -> String { PhoneWords.format("crewmateMoveNone", [`task`]) }
+    public static func `crewmateMoveNotFinished`(`from`: String, `reason`: String, `to`: String) -> String { PhoneWords.format("crewmateMoveNotFinished", [`from`, `reason`, `to`]) }
+    public static func `crewmateMoveNotPacked`(`error`: String) -> String { PhoneWords.format("crewmateMoveNotPacked", [`error`]) }
+    public static func `crewmateMoveNotSignedIn`(`computer`: String, `host`: String, `project`: String) -> String { PhoneWords.format("crewmateMoveNotSignedIn", [`computer`, `host`, `project`]) }
+    public static func `crewmateMoveNotSignedInHere`(`host`: String, `project`: String) -> String { PhoneWords.format("crewmateMoveNotSignedInHere", [`host`, `project`]) }
     public static func `crewmateMoveNotStarted`(`from`: String, `reason`: String, `to`: String) -> String { PhoneWords.format("crewmateMoveNotStarted", [`from`, `reason`, `to`]) }
+    public static func `crewmateMoveNotUnderWay`(`task`: String) -> String { PhoneWords.format("crewmateMoveNotUnderWay", [`task`]) }
+    public static func `crewmateMoveOtherChip`(`chip`: String, `computer`: String, `needs`: String) -> String { PhoneWords.format("crewmateMoveOtherChip", [`chip`, `computer`, `needs`]) }
+    public static func `crewmateMoveOtherChipHere`(`chip`: String, `needs`: String) -> String { PhoneWords.format("crewmateMoveOtherChipHere", [`chip`, `needs`]) }
+    public static func `crewmateMoveOtherSystem`(`computer`: String, `needs`: String, `system`: String) -> String { PhoneWords.format("crewmateMoveOtherSystem", [`computer`, `needs`, `system`]) }
+    public static func `crewmateMoveOtherSystemHere`(`needs`: String, `system`: String) -> String { PhoneWords.format("crewmateMoveOtherSystemHere", [`needs`, `system`]) }
+    public static func `crewmateMoveOtherSystems`(`computer`: String, `needs`: String, `other`: String, `system`: String) -> String { PhoneWords.format("crewmateMoveOtherSystems", [`computer`, `needs`, `other`, `system`]) }
+    public static func `crewmateMoveOtherSystemsHere`(`needs`: String, `other`: String, `system`: String) -> String { PhoneWords.format("crewmateMoveOtherSystemsHere", [`needs`, `other`, `system`]) }
     public static func `crewmateMovePageCloses`() -> String { PhoneWords.format("crewmateMovePageCloses", []) }
     public static func `crewmateMoveRefusedBranchCheckedOut`(`branch`: String) -> String { PhoneWords.format("crewmateMoveRefusedBranchCheckedOut", [`branch`]) }
     public static func `crewmateMoveRefusedBranchHoldsMore`(`branch`: String) -> String { PhoneWords.format("crewmateMoveRefusedBranchHoldsMore", [`branch`]) }
     public static func `crewmateMoveRefusedBranchOtherTask`(`branch`: String) -> String { PhoneWords.format("crewmateMoveRefusedBranchOtherTask", [`branch`]) }
-    public static func `crewmateMoveRefusedBranchTaken`(`branch`: String, `computer`: String) -> String { PhoneWords.format("crewmateMoveRefusedBranchTaken", [`branch`, `computer`]) }
+    public static func `crewmateMoveRefusedBranchTaken`(`branch`: String) -> String { PhoneWords.format("crewmateMoveRefusedBranchTaken", [`branch`]) }
     public static func `crewmateMoveRefusedClosed`() -> String { PhoneWords.format("crewmateMoveRefusedClosed", []) }
     public static func `crewmateMoveRefusedFolder`() -> String { PhoneWords.format("crewmateMoveRefusedFolder", []) }
     public static func `crewmateMoveRefusedKept`(`computer`: String) -> String { PhoneWords.format("crewmateMoveRefusedKept", [`computer`]) }
-    public static func `crewmateMoveRefusedNoAccount`(`computer`: String, `model`: String) -> String { PhoneWords.format("crewmateMoveRefusedNoAccount", [`computer`, `model`]) }
+    public static func `crewmateMoveRefusedKeptHere`() -> String { PhoneWords.format("crewmateMoveRefusedKeptHere", []) }
+    public static func `crewmateMoveRefusedNoAccount`(`model`: String) -> String { PhoneWords.format("crewmateMoveRefusedNoAccount", [`model`]) }
     public static func `crewmateMoveRefusedNoLonger`(`computer`: String) -> String { PhoneWords.format("crewmateMoveRefusedNoLonger", [`computer`]) }
-    public static func `crewmateMoveRefusedNoRepository`(`computer`: String) -> String { PhoneWords.format("crewmateMoveRefusedNoRepository", [`computer`]) }
+    public static func `crewmateMoveRefusedNoLongerHere`() -> String { PhoneWords.format("crewmateMoveRefusedNoLongerHere", []) }
+    public static func `crewmateMoveRefusedNoRepository`() -> String { PhoneWords.format("crewmateMoveRefusedNoRepository", []) }
     public static func `crewmateMoveRefusedOtherOrigin`() -> String { PhoneWords.format("crewmateMoveRefusedOtherOrigin", []) }
     public static func `crewmateMoveRefusedSpace`(`free`: String, `need`: String) -> String { PhoneWords.format("crewmateMoveRefusedSpace", [`free`, `need`]) }
     public static func `crewmateMoveRefusedUnreachable`() -> String { PhoneWords.format("crewmateMoveRefusedUnreachable", []) }
     public static func `crewmateMoveReviewAsksFirstmate`() -> String { PhoneWords.format("crewmateMoveReviewAsksFirstmate", []) }
     public static func `crewmateMoveReviewFinishes`() -> String { PhoneWords.format("crewmateMoveReviewFinishes", []) }
     public static func `crewmateMoveReviewReadsValidation`() -> String { PhoneWords.format("crewmateMoveReviewReadsValidation", []) }
+    public static func `crewmateMoveSignInUnread`(`computer`: String, `host`: String) -> String { PhoneWords.format("crewmateMoveSignInUnread", [`computer`, `host`]) }
+    public static func `crewmateMoveSignInUnreadHere`(`host`: String) -> String { PhoneWords.format("crewmateMoveSignInUnreadHere", [`host`]) }
     public static func `crewmateMoveSourceConfirms`(`computer`: String) -> String { PhoneWords.format("crewmateMoveSourceConfirms", [`computer`]) }
     public static func `crewmateMoveSourceSilent`(`computer`: String) -> String { PhoneWords.format("crewmateMoveSourceSilent", [`computer`]) }
     public static func `crewmateMoveSpentThere`(`computer`: String, `model`: String, `time`: String) -> String { PhoneWords.format("crewmateMoveSpentThere", [`computer`, `model`, `time`]) }
     public static func `crewmateMoveSpentThereUnread`(`computer`: String, `model`: String) -> String { PhoneWords.format("crewmateMoveSpentThereUnread", [`computer`, `model`]) }
+    public static func `crewmateMoveStillFinishing`(`task`: String) -> String { PhoneWords.format("crewmateMoveStillFinishing", [`task`]) }
+    public static func `crewmateMoveTakesNoNewWork`(`computer`: String) -> String { PhoneWords.format("crewmateMoveTakesNoNewWork", [`computer`]) }
+    public static func `crewmateMoveTooLateToCancel`(`task`: String, `to`: String) -> String { PhoneWords.format("crewmateMoveTooLateToCancel", [`task`, `to`]) }
     public static func `crewmateMoveTurnEnds`() -> String { PhoneWords.format("crewmateMoveTurnEnds", []) }
+    public static func `crewmateMoveUnderWay`(`task`: String, `to`: String) -> String { PhoneWords.format("crewmateMoveUnderWay", [`task`, `to`]) }
+    public static func `crewmateMoveUnread`(`computer`: String) -> String { PhoneWords.format("crewmateMoveUnread", [`computer`]) }
+    public static func `crewmateMoveUnreadHere`() -> String { PhoneWords.format("crewmateMoveUnreadHere", []) }
     public static func `crewmateNoOutput`() -> String { PhoneWords.format("crewmateNoOutput", []) }
     public static func `crewmateNoResult`() -> String { PhoneWords.format("crewmateNoResult", []) }
     public static func `crewmateOpen`() -> String { PhoneWords.format("crewmateOpen", []) }
@@ -5578,6 +5625,7 @@ public enum PhoneMessages {
     public static func `recordReviewPassedNewer`() -> String { PhoneWords.format("recordReviewPassedNewer", []) }
     public static func `recordReviewSameFilesCovers`(`head`: String) -> String { PhoneWords.format("recordReviewSameFilesCovers", [`head`]) }
     public static func `recordReviewSameFilesHere`() -> String { PhoneWords.format("recordReviewSameFilesHere", []) }
+    public static func `recordRunsOnThisComputer`() -> String { PhoneWords.format("recordRunsOnThisComputer", []) }
     public static func `recordShowCard`() -> String { PhoneWords.format("recordShowCard", []) }
     public static func `recordShowEarlier`(`count`: Int) -> String { PhoneWords.format("recordShowEarlier", [`count`]) }
     public static func `recordSourceGone`() -> String { PhoneWords.format("recordSourceGone", []) }
@@ -12082,38 +12130,85 @@ extension PhoneWords {
         "crewmateModelSwitchedProviderCaptain": ["from", "provider", "to"],
         "crewmateModelSwitchedProviderFirstmate": ["from", "provider", "to"],
         "crewmateMoreLines": ["count"],
+        "crewmateMoveAccountGone": ["model"],
+        "crewmateMoveAlreadyThere": ["computer", "task"],
         "crewmateMoveCancelAsked": ["from", "to"],
         "crewmateMoveCancelConfirmed": ["computer"],
         "crewmateMoveCancelled": ["from", "to"],
+        "crewmateMoveCannot": ["reason", "task"],
         "crewmateMoveCommandsFinish": [],
+        "crewmateMoveCommitChanged": [],
         "crewmateMoveComputerInReach": ["computer"],
+        "crewmateMoveForkNeedsUpdate": ["computer"],
+        "crewmateMoveHoldsNone": [],
+        "crewmateMoveInterrupted": [],
+        "crewmateMoveLeavesWork": ["from", "left", "task", "to"],
+        "crewmateMoveLeftCopyFirst": ["computer", "error"],
+        "crewmateMoveLeftCopyStays": ["computer", "error"],
+        "crewmateMoveLeftCopyStaysHere": ["error"],
         "crewmateMoveMergeSettles": [],
+        "crewmateMoveMissingPrograms": ["computer", "programs"],
+        "crewmateMoveMissingProgramsHere": ["programs"],
         "crewmateMoveModelSwitchEnds": [],
+        "crewmateMoveNeedsArm": ["computer"],
+        "crewmateMoveNeedsArmHere": [],
+        "crewmateMoveNeedsIntelAmd": ["computer"],
+        "crewmateMoveNeedsIntelAmdHere": [],
+        "crewmateMoveNeedsUpdate": ["computer"],
+        "crewmateMoveNoAccountThere": ["computer", "model"],
         "crewmateMoveNoAnswer": ["computer", "error"],
+        "crewmateMoveNoAnswerHere": ["error"],
         "crewmateMoveNoAnswerWaiting": ["computer", "error"],
+        "crewmateMoveNoAnswerWaitingHere": ["error"],
+        "crewmateMoveNoCommits": ["computer", "task"],
+        "crewmateMoveNoReadingWaiting": ["computer"],
+        "crewmateMoveNoReadingWaitingHere": [],
+        "crewmateMoveNoSuchComputer": [],
+        "crewmateMoveNone": ["task"],
+        "crewmateMoveNotFinished": ["from", "reason", "to"],
+        "crewmateMoveNotPacked": ["error"],
+        "crewmateMoveNotSignedIn": ["computer", "host", "project"],
+        "crewmateMoveNotSignedInHere": ["host", "project"],
         "crewmateMoveNotStarted": ["from", "reason", "to"],
+        "crewmateMoveNotUnderWay": ["task"],
+        "crewmateMoveOtherChip": ["chip", "computer", "needs"],
+        "crewmateMoveOtherChipHere": ["chip", "needs"],
+        "crewmateMoveOtherSystem": ["computer", "needs", "system"],
+        "crewmateMoveOtherSystemHere": ["needs", "system"],
+        "crewmateMoveOtherSystems": ["computer", "needs", "other", "system"],
+        "crewmateMoveOtherSystemsHere": ["needs", "other", "system"],
         "crewmateMovePageCloses": [],
         "crewmateMoveRefusedBranchCheckedOut": ["branch"],
         "crewmateMoveRefusedBranchHoldsMore": ["branch"],
         "crewmateMoveRefusedBranchOtherTask": ["branch"],
-        "crewmateMoveRefusedBranchTaken": ["branch", "computer"],
+        "crewmateMoveRefusedBranchTaken": ["branch"],
         "crewmateMoveRefusedClosed": [],
         "crewmateMoveRefusedFolder": [],
         "crewmateMoveRefusedKept": ["computer"],
-        "crewmateMoveRefusedNoAccount": ["computer", "model"],
+        "crewmateMoveRefusedKeptHere": [],
+        "crewmateMoveRefusedNoAccount": ["model"],
         "crewmateMoveRefusedNoLonger": ["computer"],
-        "crewmateMoveRefusedNoRepository": ["computer"],
+        "crewmateMoveRefusedNoLongerHere": [],
+        "crewmateMoveRefusedNoRepository": [],
         "crewmateMoveRefusedOtherOrigin": [],
         "crewmateMoveRefusedSpace": ["free", "need"],
         "crewmateMoveRefusedUnreachable": [],
         "crewmateMoveReviewAsksFirstmate": [],
         "crewmateMoveReviewFinishes": [],
         "crewmateMoveReviewReadsValidation": [],
+        "crewmateMoveSignInUnread": ["computer", "host"],
+        "crewmateMoveSignInUnreadHere": ["host"],
         "crewmateMoveSourceConfirms": ["computer"],
         "crewmateMoveSourceSilent": ["computer"],
         "crewmateMoveSpentThere": ["computer", "model", "time"],
         "crewmateMoveSpentThereUnread": ["computer", "model"],
+        "crewmateMoveStillFinishing": ["task"],
+        "crewmateMoveTakesNoNewWork": ["computer"],
+        "crewmateMoveTooLateToCancel": ["task", "to"],
         "crewmateMoveTurnEnds": [],
+        "crewmateMoveUnderWay": ["task", "to"],
+        "crewmateMoveUnread": ["computer"],
+        "crewmateMoveUnreadHere": [],
         "crewmateNoOutput": [],
         "crewmateNoResult": [],
         "crewmateOpen": [],
@@ -15846,6 +15941,7 @@ extension PhoneWords {
         "recordReviewPassedNewer": [],
         "recordReviewSameFilesCovers": ["head"],
         "recordReviewSameFilesHere": [],
+        "recordRunsOnThisComputer": [],
         "recordShowCard": [],
         "recordShowEarlier": ["count"],
         "recordSourceGone": [],

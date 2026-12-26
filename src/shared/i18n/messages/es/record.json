@@ -844,6 +844,7 @@
   "recordReviewPassedNewer": "superada en una versión más reciente",
   "recordReviewSameFilesCovers": "También cubre {head}, la versión propuesta: los archivos son los mismos.",
   "recordReviewSameFilesHere": "mismos archivos que esta versión",
+  "recordRunsOnThisComputer": "Esta computadora",
   "recordShowCard": "Mostrar la tarjeta",
   "recordShowEarlier": {
     "plural": "count",

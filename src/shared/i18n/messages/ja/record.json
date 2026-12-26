@@ -778,6 +778,7 @@
   "recordReviewPassedNewer": "新しいバージョンで合格",
   "recordReviewSameFilesCovers": "提示中のバージョン {head} にも適用されます。ファイルが同じです。",
   "recordReviewSameFilesHere": "このバージョンと同じファイル",
+  "recordRunsOnThisComputer": "このコンピューター",
   "recordShowCard": "カードを表示",
   "recordShowEarlier": {
     "plural": "count",

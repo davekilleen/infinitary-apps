@@ -30289,6 +30289,7 @@ ${events}` : prompt;
     keep: array(string().min(1).max(4096)).max(256).optional(),
     away: object({ head: string().min(1), at: number().optional() }).optional(),
     problem: string().optional(),
+    problemSaid: saidSchema.optional(),
     unconfirmed: literal(true).optional(),
     listed: literal(true).optional(),
     card: string().min(1).optional(),

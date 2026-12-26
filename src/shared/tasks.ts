@@ -408,6 +408,8 @@ export const computerMoveViewSchema = z.object({
   /** `waitingFor`'s facts in the same order, for a window to word in its own language. */
   waitingForSaid: z.array(saidSchema).optional(),
   problem: z.string().optional(),
+  /** The fact `problem` was worded from; absent for one saved before it kept its fact. */
+  problemSaid: saidSchema.optional(),
   /**
    * A waiting move whose computer went out of reach: what stays behind if
    * it moves without that computer now, in one line, and the destination
@@ -439,10 +441,17 @@ export const moveDestinationSchema = z.object({
   name: z.string(),
   /** Absent when it can take the task now. */
   unavailable: z.string().optional(),
-  /** The fact `unavailable` was worded from; absent for a reason that is English alone. */
+  /** The fact `unavailable` was worded from; absent from a home before it sent one for each reason. */
   unavailableSaid: saidSchema.optional(),
 });
 export type MoveDestination = z.infer<typeof moveDestinationSchema>;
+
+/** A move refused, in the words an agent reads, and the fact a window words in its own language. */
+const moveRefusedSchema = z.object({
+  ok: z.literal(false),
+  text: z.string().min(1),
+  said: saidSchema.optional(),
+});
 
 /** Where a started task could move: where it runs now, and every other computer. */
 export const moveOptionsSchema = z.discriminatedUnion("ok", [
@@ -458,9 +467,16 @@ export const moveOptionsSchema = z.discriminatedUnion("ok", [
     leftBehind: z.string().optional(),
     leftBehindSaid: saidSchema.optional(),
   }),
-  z.object({ ok: z.literal(false), text: z.string().min(1) }),
+  moveRefusedSchema,
 ]);
 export type MoveOptions = z.infer<typeof moveOptionsSchema>;
+
+/** What a task's move, or its cancel, answers. */
+export const moveAnswerSchema = z.discriminatedUnion("ok", [
+  z.object({ ok: z.literal(true), text: z.string() }),
+  moveRefusedSchema,
+]);
+export type MoveAnswer = z.infer<typeof moveAnswerSchema>;
 
 /**
  * A stop the crew declared (INF-10347's plan, part crew-stop): the task's

@@ -8,9 +8,10 @@ import { HERE } from "@shared/deviceNames";
 import { computerForgeName } from "@shared/deviceSetup";
 import type { FmEvent } from "@shared/events";
 import { forgeOf, withoutSignIn } from "@shared/forge";
-import * as m from "@shared/i18n/messages.generated";
-import { said, saidLine } from "@shared/i18n/said";
+import { said, saidLine, saidPart } from "@shared/i18n/said";
+import { SaidError } from "@shared/i18n/saidError";
 import type { AwayCopy } from "@shared/placement";
+import { moveOutOfReachSaid } from "@shared/recordBar";
 import {
   CHECKED_FILES_MAX_PER_ORDER,
   SOURCE_REF_FROM,
@@ -1165,7 +1166,7 @@ export class PlacedCopies {
   removeAwayCopy(deviceId: string, taskId: string, folder?: string): Promise<void> {
     return this.serial(taskId, async () => {
       if (!this.options.devices.inReach(deviceId))
-        throw new Error(`${this.options.deviceName(deviceId)} is out of reach.`);
+        throw new SaidError(moveOutOfReachSaid(this.options.deviceName(deviceId)));
       await this.dropAwayCopy(deviceId, taskId, folder);
     });
   }
@@ -1230,8 +1231,8 @@ export class PlacedCopies {
           )
         : undefined);
     if (prepared?.pushOrigin && !this.options.devices.takesCurrentWork(deviceId))
-      throw new PreparationFailed(
-        `${this.options.deviceName(deviceId)} must be updated before it can push contributions through your fork.`,
+      throw new SaidError(
+        saidPart("crewmateMoveForkNeedsUpdate", { computer: this.options.deviceName(deviceId) }),
       );
     return { prepared, origin };
   }

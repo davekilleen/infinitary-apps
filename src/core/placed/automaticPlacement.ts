@@ -1,10 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { tmpdir } from "node:os";
 import { speaksSince } from "@shared/contractFeatures";
-import { chipWords, HERE, SYSTEM_WORDS } from "@shared/deviceNames";
+import { HERE } from "@shared/deviceNames";
 import { type ComputerReach, type DeviceView, deviceLabel, deviceTakesWork } from "@shared/devices";
 import { forgeOf, forgePlace, type KnownForgeHost, withoutSignIn } from "@shared/forge";
-import type { Said } from "@shared/i18n/said";
+import type { SaidPart } from "@shared/i18n/said";
 import type { ComputerLoadReading } from "@shared/load";
 import { namesOffering, offeringKey } from "@shared/modelSlots";
 import {
@@ -56,6 +56,14 @@ import {
   quarterHourOf,
 } from "./computerChoice";
 import type { ComputerResourceFeed } from "./computerResourceFeed";
+import {
+  missingPrograms,
+  notSignedIn,
+  otherChip,
+  otherSystem,
+  platformUnread,
+  signInUnread,
+} from "./moveReasons";
 import { readPlacementFacts } from "./placementFacts";
 import { resourceCapacity } from "./resourceCapacity";
 import type { WorkDevices } from "./workDevices";
@@ -76,10 +84,10 @@ const DECIDING_SAMPLE_MS = 1_000;
 
 /**
  * Why a started task cannot move to a computer: the words, the fact they were
- * worded from where one is kept, and whether that computer did not answer
+ * worded from, absent only for words that came from outside the app, and whether that computer did not answer
  * while it was asked, which says nothing of the task.
  */
-export type MoveRefusal = { text: string; said?: Said; unanswered?: true };
+export type MoveRefusal = { text: string; said?: SaidPart; unanswered?: true };
 
 export type AutomaticChoice = {
   computerId: string | null;
@@ -1093,8 +1101,8 @@ export class AutomaticPlacement {
   }
 
   /**
-   * Why a started task cannot run on `computerId` (null is this Mac) once
-   * moved there, read from the facts a start reads (docs/helper.md, "Moving
+   * Why a started task cannot run on `computerId` (null is this Mac), called
+   * `name`, once moved there, read from the facts a start reads (docs/helper.md, "Moving
    * a started task"): the system and chip the project and task allow, the
    * programs they require, and, for a project that lives on a forge, that
    * computer's own sign-in there. A fact that cannot be read refuses too.
@@ -1114,6 +1122,7 @@ export class AutomaticPlacement {
       home: this.options.home?.() ?? thisDeviceSystem(),
       workingCopy: true,
     });
+    const there = computerId === null ? null : name;
     const origin = repo?.origin ? withoutSignIn(repo.origin) : undefined;
     const read = await this.facts(computerId, repo?.path ?? tmpdir(), requirements.tools, origin);
     if (!read) {
@@ -1122,23 +1131,15 @@ export class AutomaticPlacement {
       const version = computerId === null ? undefined : this.options.work.version(computerId);
       const silent =
         computerId !== null && (!version || speaksSince(version.contract, PLACEMENT_FACTS_SINCE));
-      return {
-        text: `Infinitary could not read what ${name} runs.`,
-        ...(silent ? { unanswered: true as const } : {}),
-      };
+      return platformUnread(there, silent);
     }
     const { system, chip, tools } = read.facts;
     if (!system || !requirements.systems.includes(system))
-      return {
-        text: `${name} runs ${system ? SYSTEM_WORDS[system] : "a system Infinitary cannot read"}, and this task runs on ${requirements.systems.map((each) => SYSTEM_WORDS[each]).join(" or ")}.`,
-      };
+      return otherSystem(there, system, requirements.systems);
     if (!chip || !requirements.chips.includes(chip))
-      return {
-        text: `${name} has ${chip ? chipWords(chip, system) : "a chip Infinitary cannot read"}, and this task runs on ${requirements.chips.map((each) => chipWords(each, system)).join(" or ")}.`,
-      };
+      return otherChip(there, chip, system, requirements.chips);
     const missing = requirements.tools.filter((tool) => tools[tool] !== "available");
-    if (missing.length)
-      return { text: `${name} does not have ${missing.join(", ")}, which this task needs.` };
+    if (missing.length) return missingPrograms(there, missing);
     // Only a forge's sign-in refuses (INF-1772 R8, the captain: "except for when the project
     // is on a forge that isn't signed in on the destination machine"), read from that
     // computer's own sign-ins, never from whether the project answered; a project in a
@@ -1152,12 +1153,9 @@ export class AutomaticPlacement {
     const signIns =
       computerId === null ? this.options.forgeSignIns?.() : read.signIns?.forges?.signIns;
     const signIn = signIns?.find((each) => each.host === host);
-    if (!signIns || signIn?.state === "unknown")
-      return { text: `Infinitary could not read whether ${name} is signed in to ${host}.` };
-    if (!signIn || signIn.state === "needs_reauth")
-      return {
-        text: `${name} is not signed in to ${host}, where ${repo?.name ?? "its project"} lives.`,
-      };
+    if (!signIns || signIn?.state === "unknown") return signInUnread(there, host);
+    if (repo && (!signIn || signIn.state === "needs_reauth"))
+      return notSignedIn(there, host, repo.name);
     return undefined;
   }
 

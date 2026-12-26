@@ -29,7 +29,7 @@ import {
   repoViewSchema,
 } from "../repos";
 import { takeBackRequestSchema, takeBackResultSchema } from "../takeBack";
-import { moveOptionsSchema } from "../tasks";
+import { moveAnswerSchema, moveOptionsSchema } from "../tasks";
 import { commitSchema } from "../workIdentity";
 import { type ChannelDeclaration, okSchema } from "./common";
 
@@ -279,10 +279,7 @@ export const talkChannels = {
       z.string().min(1).max(128).nullable(),
       z.object({ leaveBehind: z.literal(true).optional() }).optional(),
     ]),
-    response: z.discriminatedUnion("ok", [
-      z.object({ ok: z.literal(true), text: z.string() }),
-      z.object({ ok: z.literal(false), text: z.string().min(1) }),
-    ]),
+    response: moveAnswerSchema,
   },
   // What the task record's model menu lists (docs/task-record.md, "The
   // model menu"): each Difficulty level with the app's pick there and the

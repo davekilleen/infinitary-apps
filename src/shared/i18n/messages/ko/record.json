@@ -778,6 +778,7 @@
   "recordReviewPassedNewer": "더 새로운 버전에서 통과",
   "recordReviewSameFilesCovers": "제안된 버전 {head}에도 적용됩니다. 파일이 같습니다.",
   "recordReviewSameFilesHere": "이 버전과 파일이 같음",
+  "recordRunsOnThisComputer": "이 컴퓨터",
   "recordShowCard": "카드 보기",
   "recordShowEarlier": {
     "plural": "count",

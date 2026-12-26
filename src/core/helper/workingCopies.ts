@@ -11,7 +11,7 @@ import {
 import { mkdir, readdir, readFile, realpath, rename, rm, writeFile } from "node:fs/promises";
 import { basename, dirname, isAbsolute, join, relative } from "node:path";
 import { forgeOf, forgePlace, type KnownForgeHost } from "@shared/forge";
-import { englishOf, said } from "@shared/i18n/said";
+import { type SaidPart, saidLine, saidPart } from "@shared/i18n/said";
 import { cutText } from "@shared/textCut";
 import {
   PLACED_COPY_CHUNK_BYTES,
@@ -45,7 +45,7 @@ import {
   renamedFrom,
   unpushedPast,
 } from "../workspace/git";
-import { diskFreeBytes, spaceWords } from "../workspace/landingRehearsal";
+import { diskFreeBytes, spaceSaid } from "../workspace/landingRehearsal";
 import { clearOtherFormat, initRepository } from "../workspace/objectFormat";
 import type { ApprovedVersion } from "../workspace/stackedBase";
 import { branchOfTask, defaultTaskBranch, taskBranches } from "../workspace/taskBranches";
@@ -68,12 +68,12 @@ function cloneKey(origin: string): string {
   return createHash("sha256").update(origin).digest("hex").slice(0, 16);
 }
 
-/** A rehearsal's refusal, in words cut to what its answer carries. */
+/** A rehearsal's refusal: its fact with that fact's English, or a raw error's words, cut to what its answer carries. */
 function refusedThere(
   kind: (typeof LANDING_REFUSED_THERE)[number],
-  text: string,
+  { text, said }: { text: string; said?: SaidPart | undefined },
 ): WorkOrderResponse<"inf:working-copy:move-check"> {
-  return { outcome: "refused", kind, text: cutText(text, 2000) };
+  return { outcome: "refused", kind, text: cutText(text, 2000), ...(said ? { said } : {}) };
 }
 
 function errorWords(caught: unknown): string {
@@ -1188,11 +1188,11 @@ export class WorkingCopies {
       try {
         checkPushOrigin(remote);
       } catch (caught) {
-        return refusedThere("repository", errorWords(caught));
+        return refusedThere("repository", { text: errorWords(caught) });
       }
       const space = existingParent(this.worktreesDir);
       const free = this.freeBytes(space);
-      if (free < needBytes) return refusedThere("space", spaceWords(free, needBytes));
+      if (free < needBytes) return refusedThere("space", saidLine(spaceSaid(free, needBytes)));
       let repoDir: string | undefined;
       if (!project) {
         repoDir = existsSync(join(this.defaultWorkspaceDir, ".git"))
@@ -1205,13 +1205,13 @@ export class WorkingCopies {
             () => "",
           );
           if (url !== project.origin)
-            return refusedThere("repository", englishOf(said("crewmateMoveRefusedOtherOrigin")));
+            return refusedThere("repository", saidLine(saidPart("crewmateMoveRefusedOtherOrigin")));
           repoDir = clone;
         } else {
           try {
             await originAnswers(project.origin, space, this.fetchTimeoutMs);
           } catch {
-            return refusedThere("repository", englishOf(said("crewmateMoveRefusedUnreachable")));
+            return refusedThere("repository", saidLine(saidPart("crewmateMoveRefusedUnreachable")));
           }
         }
       } else {
@@ -1226,7 +1226,7 @@ export class WorkingCopies {
         const at = await git(this.dir(task), ["rev-parse", "HEAD"]).catch(() => undefined);
         return at && (!head || at === head)
           ? { outcome: "takes" as const }
-          : refusedThere("path", englishOf(said("crewmateMoveRefusedFolder")));
+          : refusedThere("path", saidLine(saidPart("crewmateMoveRefusedFolder")));
       }
       const read = await this.workspace.rehearseMovingWorktree(
         checked(task),
@@ -1234,7 +1234,7 @@ export class WorkingCopies {
         head,
         branch,
       );
-      if (read.refused) return refusedThere(read.refused.kind, read.refused.text);
+      if (read.refused) return refusedThere(read.refused.kind, read.refused);
       if (read.unread) return { outcome: "unread" as const, ...read.unread };
       return { outcome: "takes" as const };
     });

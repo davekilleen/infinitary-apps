@@ -778,6 +778,7 @@
   "recordReviewPassedNewer": "đã qua ở phiên bản mới hơn",
   "recordReviewSameFilesCovers": "Lượt rà soát cũng áp dụng cho {head}, phiên bản đang đề xuất: các tệp giống hệt nhau.",
   "recordReviewSameFilesHere": "cùng tệp với phiên bản này",
+  "recordRunsOnThisComputer": "Máy tính này",
   "recordShowCard": "Hiện thẻ",
   "recordShowEarlier": {
     "plural": "count",

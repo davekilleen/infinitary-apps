@@ -245,6 +245,7 @@ import type {
   TaskBrowserSize,
 } from "./taskBrowser";
 import type {
+  MoveAnswer,
   MoveOptions,
   ProjectView,
   TaskBoard,
@@ -442,7 +443,7 @@ export type FirstmateApi = {
       taskId: string,
       to: string | null,
       options?: { leaveBehind: true },
-    ) => Promise<{ ok: true; text: string } | { ok: false; text: string }>;
+    ) => Promise<MoveAnswer>;
     /** A line the captain typed in the Crewmate tab: his steer on the crewmate's lane. */
     steer: (
       taskId: string,

@@ -12,7 +12,13 @@ import {
 import { CLOSE_DONE_LABEL, closeDoneConfirm } from "@shared/recordCloseDone";
 import { dropQuestionOf, dropRefusalOf } from "@shared/recordDrop";
 import type { TaskStatusReading } from "@shared/taskPresentation";
-import type { ComputerMoveView, DropEffects, MoveDestination, MoveOptions } from "@shared/tasks";
+import type {
+  ComputerMoveView,
+  DropEffects,
+  MoveAnswer,
+  MoveDestination,
+  MoveOptions,
+} from "@shared/tasks";
 import type React from "react";
 import { useEffect, useRef, useState } from "react";
 import { useCommandKeys } from "../app/keyHints";
@@ -265,7 +271,7 @@ export type RecordMove = {
   movable?: true;
   computerMove?: ComputerMoveView;
   options: () => Promise<MoveOptions>;
-  move: (to: string | null, leaveBehind?: boolean) => Promise<{ ok: boolean; text: string }>;
+  move: (to: string | null, leaveBehind?: boolean) => Promise<MoveAnswer>;
 };
 
 /**
@@ -427,7 +433,7 @@ export function RecordPaneFooter({
       .options()
       .then((options) => {
         setMoving(null);
-        if (!options.ok) setError(options.text);
+        if (!options.ok) setError(sentence(options));
         else {
           setPicking(options.destinations);
           setLeftBehind(
@@ -449,7 +455,7 @@ export function RecordPaneFooter({
       .move(to, leaveBehind)
       .then((done) => {
         setMoving(null);
-        if (!done.ok) setError(done.text);
+        if (!done.ok) setError(sentence(done));
         else {
           setPicking(null);
           setChosen(null);
@@ -771,10 +777,15 @@ export function RecordPaneFooter({
 /** A sentence of a move as the first mate's computer sends it: its English, and the fact it was worded from. */
 type MoveSentence = { text: string; said?: Said | undefined };
 
-/** Words a move's sentence for this window; one without a fact, or with one this build cannot word, stays as sent. */
+/**
+ * Words a move's sentence for this window; one without a fact, or with one
+ * this build cannot word, stays as sent. A reason that says this computer in
+ * its own words, rather than in a blank, is named once it is worded.
+ */
 function useMoveSentence(): (line: MoveSentence) => string {
   const saidAs = useSaidAs();
-  return ({ text, said }) => (said && saidAs(said)) || text;
+  const hereAs = useHereAs();
+  return ({ text, said }) => (said && hereAs(saidAs(said))) || text;
 }
 
 /**

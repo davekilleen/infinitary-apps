@@ -1808,38 +1808,85 @@ crewmateModelSwitchedFirstmate	from,to
 crewmateModelSwitchedProviderCaptain	from,provider,to	
 crewmateModelSwitchedProviderFirstmate	from,provider,to	
 crewmateMoreLines	count	count
+crewmateMoveAccountGone	model	
+crewmateMoveAlreadyThere	computer,task	
 crewmateMoveCancelAsked	from,to	
 crewmateMoveCancelConfirmed	computer	
 crewmateMoveCancelled	from,to	
+crewmateMoveCannot	reason,task	
 crewmateMoveCommandsFinish		
+crewmateMoveCommitChanged		
 crewmateMoveComputerInReach	computer	
+crewmateMoveForkNeedsUpdate	computer	
+crewmateMoveHoldsNone		
+crewmateMoveInterrupted		
+crewmateMoveLeavesWork	from,left,task,to	
+crewmateMoveLeftCopyFirst	computer,error	
+crewmateMoveLeftCopyStays	computer,error	
+crewmateMoveLeftCopyStaysHere	error	
 crewmateMoveMergeSettles		
+crewmateMoveMissingPrograms	computer,programs	
+crewmateMoveMissingProgramsHere	programs	
 crewmateMoveModelSwitchEnds		
+crewmateMoveNeedsArm	computer	
+crewmateMoveNeedsArmHere		
+crewmateMoveNeedsIntelAmd	computer	
+crewmateMoveNeedsIntelAmdHere		
+crewmateMoveNeedsUpdate	computer	
+crewmateMoveNoAccountThere	computer,model	
 crewmateMoveNoAnswer	computer,error	
+crewmateMoveNoAnswerHere	error	
 crewmateMoveNoAnswerWaiting	computer,error	
+crewmateMoveNoAnswerWaitingHere	error	
+crewmateMoveNoCommits	computer,task	
+crewmateMoveNoReadingWaiting	computer	
+crewmateMoveNoReadingWaitingHere		
+crewmateMoveNoSuchComputer		
+crewmateMoveNone	task	
+crewmateMoveNotFinished	from,reason,to	
+crewmateMoveNotPacked	error	
+crewmateMoveNotSignedIn	computer,host,project	
+crewmateMoveNotSignedInHere	host,project	
 crewmateMoveNotStarted	from,reason,to	
+crewmateMoveNotUnderWay	task	
+crewmateMoveOtherChip	chip,computer,needs	
+crewmateMoveOtherChipHere	chip,needs	
+crewmateMoveOtherSystem	computer,needs,system	
+crewmateMoveOtherSystemHere	needs,system	
+crewmateMoveOtherSystems	computer,needs,other,system	
+crewmateMoveOtherSystemsHere	needs,other,system	
 crewmateMovePageCloses		
 crewmateMoveRefusedBranchCheckedOut	branch	
 crewmateMoveRefusedBranchHoldsMore	branch	
 crewmateMoveRefusedBranchOtherTask	branch	
-crewmateMoveRefusedBranchTaken	branch,computer	
+crewmateMoveRefusedBranchTaken	branch	
 crewmateMoveRefusedClosed		
 crewmateMoveRefusedFolder		
 crewmateMoveRefusedKept	computer	
-crewmateMoveRefusedNoAccount	computer,model	
+crewmateMoveRefusedKeptHere		
+crewmateMoveRefusedNoAccount	model	
 crewmateMoveRefusedNoLonger	computer	
-crewmateMoveRefusedNoRepository	computer	
+crewmateMoveRefusedNoLongerHere		
+crewmateMoveRefusedNoRepository		
 crewmateMoveRefusedOtherOrigin		
 crewmateMoveRefusedSpace	free,need	
 crewmateMoveRefusedUnreachable		
 crewmateMoveReviewAsksFirstmate		
 crewmateMoveReviewFinishes		
 crewmateMoveReviewReadsValidation		
+crewmateMoveSignInUnread	computer,host	
+crewmateMoveSignInUnreadHere	host	
 crewmateMoveSourceConfirms	computer	
 crewmateMoveSourceSilent	computer	
 crewmateMoveSpentThere	computer,model,time	
 crewmateMoveSpentThereUnread	computer,model	
+crewmateMoveStillFinishing	task	
+crewmateMoveTakesNoNewWork	computer	
+crewmateMoveTooLateToCancel	task,to	
 crewmateMoveTurnEnds		
+crewmateMoveUnderWay	task,to	
+crewmateMoveUnread	computer	
+crewmateMoveUnreadHere		
 crewmateNoOutput		
 crewmateNoResult		
 crewmateOpen		
@@ -5572,6 +5619,7 @@ recordReviewPassedIn	key
 recordReviewPassedNewer		
 recordReviewSameFilesCovers	head	
 recordReviewSameFilesHere		
+recordRunsOnThisComputer		
 recordShowCard		
 recordShowEarlier	count	count
 recordSourceGone		

@@ -9,7 +9,7 @@ import type { FolderRefreshRefusal } from "@shared/folderRefresh";
 import type { KnownForgeHost } from "@shared/forge";
 import { forgeOf } from "@shared/forge";
 import * as m from "@shared/i18n/messages.generated";
-import { englishOf, said } from "@shared/i18n/said";
+import { type SaidPart, saidLine, saidPart } from "@shared/i18n/said";
 import type { ProjectFileChange, ProjectSettingChange } from "@shared/projectFiles";
 import { cutText } from "@shared/textCut";
 import { COMMITS_UNDER_READ, type SinceRead } from "@shared/work";
@@ -887,7 +887,7 @@ export class WorkspaceService {
     const pathTaken: WorktreeRehearsal = {
       refused: {
         kind: "path",
-        text: englishOf(said("crewmateMoveRefusedFolder")),
+        ...saidLine(saidPart("crewmateMoveRefusedFolder")),
       },
     };
     if (!repoDir || !existsSync(repoDir)) return existsSync(cwd) ? pathTaken : {};
@@ -915,7 +915,7 @@ export class WorkspaceService {
     if ("refused" in place) return pathTaken;
     if (!(await branchExists(repoDir, named))) return {};
     const reading = await leftoverBranchReading(repoDir, taskId, named, head);
-    if ("refused" in reading) return { refused: { kind: "branch", text: reading.refused } };
+    if ("refused" in reading) return { refused: { kind: "branch", ...saidLine(reading.refused) } };
     return "unread" in reading ? { unread: { branch: named, tip: reading.unread } } : {};
   }
 
@@ -1688,7 +1688,10 @@ async function deleteTree(dir: string): Promise<void> {
 
 /** What `rehearseMovingWorktree` reads: a refusal, a branch tip to read where `head` is, or nothing that refuses. */
 export type WorktreeRehearsal =
-  | { refused: { kind: "path" | "branch"; text: string }; unread?: undefined }
+  | {
+      refused: { kind: "path" | "branch"; text: string; said?: SaidPart | undefined };
+      unread?: undefined;
+    }
   | { unread: { branch: string; tip: string }; refused?: undefined }
   | { refused?: undefined; unread?: undefined };
 

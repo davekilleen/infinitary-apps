@@ -177,8 +177,8 @@ export const MOVE_LABELS = {
 };
 
 /** Why a computer out of reach cannot take or give up a task now. */
-export function moveOutOfReachSaid(computer: string): Said {
-  return said("recordMoveOutOfReach", { computer });
+export function moveOutOfReachSaid(computer: string): SaidPart {
+  return saidPart("recordMoveOutOfReach", { computer });
 }
 
 /** `moveOutOfReachSaid` in English, for the words the first mate reads. */
@@ -259,9 +259,8 @@ export function computerMoveLine(move: ComputerMoveView): string {
       : move.messages === "reach" && move.state === "waiting" && move.waitingFor.length
         ? m.recordMoveKeepsWorking()
         : undefined;
-  return [line, messages, move.problem && m.recordMoveLastTry({ problem: move.problem })]
-    .filter(Boolean)
-    .join(" ");
+  const problem = move.problem && wordedLine({ text: move.problem, said: move.problemSaid });
+  return [line, messages, problem && m.recordMoveLastTry({ problem })].filter(Boolean).join(" ");
 }
 
 /** What the move waits for, each by its fact; a home from before the facts sends English alone. */

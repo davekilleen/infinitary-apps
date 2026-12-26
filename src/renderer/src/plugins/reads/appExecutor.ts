@@ -2,7 +2,7 @@ import { computerPresenceOf } from "@shared/devices";
 import type { FeedLine } from "@shared/feed";
 import { currentLanguage } from "@shared/i18n/current";
 import { wordedLine } from "@shared/i18n/said";
-import { wordedActivity, wordedCardEndings } from "@shared/i18n/wordedActivity";
+import { wordedActivity, wordedCardEndings, wordedRunsOn } from "@shared/i18n/wordedActivity";
 import type { CorePushChannel } from "@shared/ipc";
 import type { PanelFeedLine } from "@shared/personal/contracts";
 import { panelQuotaSnapshot, type QuotaSnapshotView } from "@shared/quota";
@@ -281,7 +281,10 @@ export function firstmateReadApi(): ReadApi {
         return lines;
       }
       if (name === "tasks.detail")
-        return presentTask(wordedCardEndings(wordedActivity(value as TaskDetail)), cards);
+        return presentTask(
+          wordedRunsOn(wordedCardEndings(wordedActivity(value as TaskDetail))),
+          cards,
+        );
       if (name === "tasks.search") rememberFound(value as TaskView[]);
       if (name === "projects.list" && board) {
         return presentProjects(value as ProjectView[], projectBoard(board).tasks);

@@ -9,7 +9,15 @@ import {
   servedAwayWord,
 } from "./devices";
 import { directionChangeTextSchema } from "./directionText";
-import { englishOf, type Said, type SaidPart, said, saidPart, saidPartSchema } from "./i18n/said";
+import {
+  englishOf,
+  type Said,
+  type SaidPart,
+  said,
+  saidPart,
+  saidPartSchema,
+  saidSchema,
+} from "./i18n/said";
 import { loadDemandSchema } from "./load";
 import { computerResourceReadingSchema, RESOURCE_READ_TIMEOUT_MS } from "./resources";
 import { computerSignInsSchema } from "./signIns";
@@ -813,6 +821,8 @@ export function placementCandidateLines(snapshot: PlacementSnapshot): string[] {
  * arrived on, which handed its work over (docs/devices.md, "The work
  * already there"): the working copy stayed where it was, so nothing is
  * installed again or removed on `from`, which is gone.
+ * `problem`: why the last try did not finish, in English, and `problemSaid`
+ * its fact; a record saved before the fact has the English alone.
  * `hours`: the app asked it itself, because the hours `from` takes work the
  * app places ended (`workHours`; docs/devices.md, "Work hours"); `by` is
  * then `firstmate`, which an older app reads without this field. Its
@@ -834,6 +844,7 @@ export const computerMoveSchema = z.object({
   keep: z.array(z.string().min(1).max(4096)).max(256).optional(),
   away: z.object({ head: z.string().min(1), at: z.number().optional() }).optional(),
   problem: z.string().optional(),
+  problemSaid: saidSchema.optional(),
   unconfirmed: z.literal(true).optional(),
   listed: z.literal(true).optional(),
   card: z.string().min(1).optional(),

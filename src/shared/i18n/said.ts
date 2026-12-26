@@ -231,7 +231,7 @@ export function retainedLine(text: string, fact: Said | undefined): ReaderLine {
   return fact ? { text: englishOf(fact) || text, said: fact } : verbatim(text);
 }
 
-export function saidLine(fact: Said): SaidLine {
+export function saidLine<F extends Said>(fact: F): { text: string; said: F } {
   return { text: englishOf(fact), said: fact };
 }
 

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { changeFileStatSchema } from "./changeFileStat";
+import { saidPartSchema } from "./i18n/said";
 import {
   PROJECT_FILE_CHANGES_KEPT,
   PROJECT_FILE_SETTING_KEYS,
@@ -604,6 +605,8 @@ export const workingCopyOrders = {
         outcome: z.literal("refused"),
         kind: z.enum(LANDING_REFUSED_THERE),
         text: z.string().min(1).max(2000),
+        /** The fact `text` was worded from, for the home's windows; absent for a raw error's words. */
+        said: saidPartSchema.optional(),
       }),
       z.object({ outcome: z.literal("unread"), branch: taskBranchSchema, tip: commitSchema }),
     ]),

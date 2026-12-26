@@ -70474,6 +70474,79 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `+${count} lines`;
     }
   }
+  function crewmateMoveAccountGone(input2) {
+    const model = input2.model;
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا يوجد على هذا الحاسوب حساب مسجّل الدخول يقدّم ${model}`;
+      case "cs":
+        return `tento počítač nemá žádný přihlášený účet, který by poskytoval model ${model}`;
+      case "de":
+        return `dieser Computer hat kein angemeldetes Konto, das ${model} bereitstellt`;
+      case "es":
+        return `esta computadora no tiene ninguna cuenta con sesión iniciada que ofrezca ${model}`;
+      case "fr":
+        return `cet ordinateur n’a aucun compte connecté qui fournit ${model}`;
+      case "ja":
+        return `このコンピューターには、${model} を提供するサインイン済みのアカウントがありません`;
+      case "ko":
+        return `이 컴퓨터에는 ${model}을(를) 제공하는 로그인된 계정이 없어요`;
+      case "pl":
+        return `ten komputer nie ma zalogowanego konta, które udostępnia model ${model}`;
+      case "pt-BR":
+        return `este computador não tem nenhuma conta conectada que ofereça ${model}`;
+      case "ru":
+        return `на этом компьютере нет аккаунта с выполненным входом, который даёт ${model}`;
+      case "vi":
+        return `máy tính này không có tài khoản đã đăng nhập nào cung cấp ${model}`;
+      case "zh-Hans":
+        return `这台电脑上没有已登录且提供 ${model} 的账户`;
+      case "zh-Hant":
+        return `這台電腦上沒有已登入且提供 ${model} 的帳號`;
+      case "en-XA":
+        return `[ţĥîš çöɱþûţéŕ ĥáš ñö šîĝñéð-îñ áççöûñţ ţĥáţ šéŕṽéš ${model} ~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮this computer has no signed-in account that serves ‬${model}`;
+    }
+    return `this computer has no signed-in account that serves ${model}`;
+  }
+  function crewmateMoveAlreadyThere(input2) {
+    const computer = input2.computer;
+    const task = input2.task;
+    switch (currentLanguage()) {
+      case "ar":
+        return `${task} تعمل بالفعل على ${computer}.`;
+      case "cs":
+        return `Úkol ${task} už provádí ${computer}.`;
+      case "de":
+        return `${task} läuft bereits auf ${computer}.`;
+      case "es":
+        return `${task} ya se ejecuta en ${computer}.`;
+      case "fr":
+        return `${task} s’exécute déjà sur ${computer}.`;
+      case "ja":
+        return `${task} はすでに ${computer} で実行されています。`;
+      case "ko":
+        return `${task} 작업은 이미 ${computer}에서 실행되고 있어요.`;
+      case "pl":
+        return `Zadanie ${task} wykonuje już ${computer}.`;
+      case "pt-BR":
+        return `${task} já está com ${computer}.`;
+      case "ru":
+        return `Задачу ${task} уже выполняет ${computer}.`;
+      case "vi":
+        return `${task} đã chạy trên ${computer} rồi.`;
+      case "zh-Hans":
+        return `${task} 已经在 ${computer} 上运行。`;
+      case "zh-Hant":
+        return `${task} 已經在 ${computer} 上執行。`;
+      case "en-XA":
+        return `[${task} áļŕéáðý ŕûñš öñ ${computer}. ~~~~~~]`;
+      case "ar-XB":
+        return `${task}‮ already runs on ‬${computer}‮.‬`;
+    }
+    return `${task} already runs on ${computer}.`;
+  }
   function crewmateMoveCancelAsked(input2) {
     const from = input2.from;
     const to = input2.to;
@@ -70584,6 +70657,43 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Its move to ${to} was cancelled; it stays on ${from}`;
   }
+  function crewmateMoveCannot(input2) {
+    const reason = input2.reason;
+    const task = input2.task;
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا يمكن نقل ${task}: ${reason}`;
+      case "cs":
+        return `Úkol ${task} nelze přesunout: ${reason}`;
+      case "de":
+        return `${task} kann nicht umziehen: ${reason}`;
+      case "es":
+        return `${task} no se puede mudar: ${reason}`;
+      case "fr":
+        return `${task} ne peut pas être déplacée : ${reason}`;
+      case "ja":
+        return `${task} は移動できません: ${reason}`;
+      case "ko":
+        return `${task} 작업을 옮길 수 없어요: ${reason}`;
+      case "pl":
+        return `Nie można przenieść zadania ${task}: ${reason}`;
+      case "pt-BR":
+        return `${task} não pode mudar: ${reason}`;
+      case "ru":
+        return `Задачу ${task} нельзя перенести: ${reason}`;
+      case "vi":
+        return `Không thể chuyển ${task}: ${reason}`;
+      case "zh-Hans":
+        return `无法移动 ${task}：${reason}`;
+      case "zh-Hant":
+        return `無法移動 ${task}：${reason}`;
+      case "en-XA":
+        return `[${task} çáññöţ ɱöṽé: ${reason} ~~~~~]`;
+      case "ar-XB":
+        return `${task}‮ cannot move: ‬${reason}`;
+    }
+    return `${task} cannot move: ${reason}`;
+  }
   function crewmateMoveCommandsFinish() {
     switch (currentLanguage()) {
       case "ar":
@@ -70618,6 +70728,41 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮the commands it started finish‬`;
     }
     return `the commands it started finish`;
+  }
+  function crewmateMoveCommitChanged() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تغيّر الإيداع الذي يحتفظ به هذا الحاسوب منذ طلب النقل؛ اطلب مرة أخرى`;
+      case "cs":
+        return `commit, který má tento počítač, se od žádosti o přesun změnil; požádejte znovu`;
+      case "de":
+        return `der Commit, den dieser Computer hat, hat sich seit der Anfrage des Umzugs geändert; frag erneut`;
+      case "es":
+        return `la confirmación que tiene esta computadora cambió desde que se pidió la mudanza; vuelve a pedirla`;
+      case "fr":
+        return `le commit que détient cet ordinateur a changé depuis la demande de déplacement ; redemandez`;
+      case "ja":
+        return `移動を依頼したあとに、このコンピューターにあるコミットが変わりました。もう一度依頼してください`;
+      case "ko":
+        return `이동을 요청한 뒤 이 컴퓨터에 있는 커밋이 바뀌었어요. 다시 요청하세요`;
+      case "pl":
+        return `commit, który ma ten komputer, zmienił się od prośby o przeniesienie; poproś ponownie`;
+      case "pt-BR":
+        return `o commit que este computador tem mudou desde que a mudança foi pedida; peça de novo`;
+      case "ru":
+        return `коммит, который хранит этот компьютер, изменился после запроса на перенос; попросите снова`;
+      case "vi":
+        return `commit mà máy tính này giữ đã thay đổi từ khi yêu cầu chuyển; hãy yêu cầu lại`;
+      case "zh-Hans":
+        return `请求移动之后，这台电脑持有的提交发生了变化；请再请求一次`;
+      case "zh-Hant":
+        return `請求移動之後，這台電腦持有的提交有了變化；請再請求一次`;
+      case "en-XA":
+        return `[ţĥé çöɱɱîţ ţĥîš çöɱþûţéŕ ĥöļðš çĥáñĝéð šîñçé ţĥé ɱöṽé ŵáš ášķéð; ášķ áĝáîñ ~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮the commit this computer holds changed since the move was asked; ask again‬`;
+    }
+    return `the commit this computer holds changed since the move was asked; ask again`;
   }
   function crewmateMoveComputerInReach(input2) {
     const computer = input2.computer;
@@ -70655,6 +70800,261 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `${computer} is in reach`;
   }
+  function crewmateMoveForkNeedsUpdate(input2) {
+    const computer = input2.computer;
+    switch (currentLanguage()) {
+      case "ar":
+        return `يجب تحديث ${computer} قبل أن يستطيع دفع المساهمات عبر نسختك المتفرعة.`;
+      case "cs":
+        return `Počítač ${computer} je potřeba aktualizovat, než bude moci odesílat příspěvky přes váš fork.`;
+      case "de":
+        return `${computer} muss aktualisiert werden, bevor es Beiträge über deinen Fork pushen kann.`;
+      case "es":
+        return `${computer} necesita una actualización antes de poder enviar contribuciones a través de tu bifurcación.`;
+      case "fr":
+        return `${computer} doit être mis à jour avant de pouvoir envoyer des contributions par votre fork.`;
+      case "ja":
+        return `${computer} があなたのフォーク経由でコントリビューションをプッシュするには、先に更新が必要です。`;
+      case "ko":
+        return `${computer}에서 포크를 통해 기여를 푸시하려면 먼저 업데이트해야 해요.`;
+      case "pl":
+        return `Komputer ${computer} trzeba zaktualizować, zanim będzie mógł wypychać zmiany przez twój fork.`;
+      case "pt-BR":
+        return `${computer} precisa ser atualizado antes de poder enviar contribuições pelo seu fork.`;
+      case "ru":
+        return `Компьютер ${computer} нужно обновить, прежде чем он сможет отправлять изменения через ваш форк.`;
+      case "vi":
+        return `${computer} cần được cập nhật trước khi có thể đẩy đóng góp qua bản fork của bạn.`;
+      case "zh-Hans":
+        return `${computer} 需要先更新，才能通过你的复刻推送贡献。`;
+      case "zh-Hant":
+        return `${computer} 需要先更新，才能透過你的分叉推送貢獻。`;
+      case "en-XA":
+        return `[${computer} ɱûšţ ƀé ûþðáţéð ƀéƒöŕé îţ çáñ þûšĥ çöñţŕîƀûţîöñš ţĥŕöûĝĥ ýöûŕ ƒöŕķ. ~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${computer}‮ must be updated before it can push contributions through your fork.‬`;
+    }
+    return `${computer} must be updated before it can push contributions through your fork.`;
+  }
+  function crewmateMoveHoldsNone() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا يحتفظ هذا الحاسوب بأي من إيداعاتها`;
+      case "cs":
+        return `tento počítač nemá žádný z jeho commitů`;
+      case "de":
+        return `dieser Computer hat keinen ihrer Commits`;
+      case "es":
+        return `esta computadora no tiene ninguna de sus confirmaciones`;
+      case "fr":
+        return `cet ordinateur ne détient aucun de ses commits`;
+      case "ja":
+        return `このコンピューターにはこのタスクのコミットが 1 つもありません`;
+      case "ko":
+        return `이 컴퓨터에는 이 작업의 커밋이 하나도 없어요`;
+      case "pl":
+        return `ten komputer nie ma żadnego z jego commitów`;
+      case "pt-BR":
+        return `este computador não tem nenhum dos commits dela`;
+      case "ru":
+        return `на этом компьютере нет ни одного её коммита`;
+      case "vi":
+        return `máy tính này không giữ commit nào của nó`;
+      case "zh-Hans":
+        return `这台电脑没有它的任何提交`;
+      case "zh-Hant":
+        return `這台電腦沒有它的任何提交`;
+      case "en-XA":
+        return `[ţĥîš çöɱþûţéŕ ĥöļðš ñöñé öƒ îţš çöɱɱîţš ~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮this computer holds none of its commits‬`;
+    }
+    return `this computer holds none of its commits`;
+  }
+  function crewmateMoveInterrupted() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `توقف Infinitary أثناء نقل عملها`;
+      case "cs":
+        return `aplikace Infinitary se zastavila, zatímco se jeho práce přesouvala`;
+      case "de":
+        return `Infinitary wurde beendet, während ihre Arbeit umzog`;
+      case "es":
+        return `Infinitary se detuvo mientras se mudaba su trabajo`;
+      case "fr":
+        return `Infinitary s’est arrêté pendant le déplacement de son travail`;
+      case "ja":
+        return `作業の移動中に Infinitary が停止しました`;
+      case "ko":
+        return `작업 내용을 옮기는 동안 Infinitary가 멈췄어요`;
+      case "pl":
+        return `aplikacja Infinitary zatrzymała się podczas przenoszenia jego pracy`;
+      case "pt-BR":
+        return `o Infinitary parou enquanto o trabalho dela mudava`;
+      case "ru":
+        return `Infinitary остановился во время переноса её работы`;
+      case "vi":
+        return `Infinitary đã dừng trong khi công việc của nó đang chuyển`;
+      case "zh-Hans":
+        return `移动它的工作时 Infinitary 停止了`;
+      case "zh-Hant":
+        return `移動它的工作時 Infinitary 停止了`;
+      case "en-XA":
+        return `[Îñƒîñîţáŕý šţöþþéð ŵĥîļé îţš ŵöŕķ ɱöṽéð ~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Infinitary stopped while its work moved‬`;
+    }
+    return `Infinitary stopped while its work moved`;
+  }
+  function crewmateMoveLeavesWork(input2) {
+    const from = input2.from;
+    const left = input2.left;
+    const task = input2.task;
+    const to = input2.to;
+    switch (currentLanguage()) {
+      case "ar":
+        return `لم تنتقل ${task}: ${from} خارج المتناول. ${left} لا تنقلها إلى ${to} تاركًا ذلك وراءها إلا بموافقة القبطان، أو انتظر عودة ${from} لتنتقل ومعها كل شيء.`;
+      case "cs":
+        return `Úkol ${task} se nepřesunul: počítač ${from} je mimo dosah. ${left} Přesuňte ho na ${to} a nechte to tam jen se souhlasem kapitána, nebo počkejte, až bude ${from} zpět, a přesune se se vším.`;
+      case "de":
+        return `${task} ist nicht umgezogen: ${from} ist außer Reichweite. ${left} Verschiebe sie nur mit dem Ja des Kapitäns zu ${to} und lass das zurück, oder warte, bis ${from} wieder da ist; dann zieht sie mit allem um.`;
+      case "es":
+        return `${task} no se mudó: ${from} está fuera de alcance. ${left} Múdala a ${to} dejando eso atrás solo con el sí del capitán, o espera a que ${from} vuelva y se mudará con todo.`;
+      case "fr":
+        return `${task} n’a pas été déplacée : ${from} est hors de portée. ${left} Déplacez-la vers ${to} en laissant cela derrière elle seulement avec le oui du capitaine, ou attendez le retour de ${from} et elle se déplacera avec tout.`;
+      case "ja":
+        return `${task} は移動しませんでした: ${from} と連絡がつきません。${left} それを残して ${to} へ移すのは船長が承認した場合だけです。または ${from} が戻るのを待てば、すべてと一緒に移動します。`;
+      case "ko":
+        return `${task} 작업을 옮기지 않았어요. ${from}에 연락이 닿지 않아요. ${left} 선장이 허락할 때만 그것을 남겨 두고 ${to}(으)로 옮기거나, ${from}이(가) 돌아오기를 기다리면 모두 함께 옮겨 가요.`;
+      case "pl":
+        return `Zadanie ${task} nie zostało przeniesione: komputer ${from} jest poza zasięgiem. ${left} Przenieś je na ${to}, zostawiając to, tylko za zgodą kapitana albo poczekaj, aż ${from} wróci, a przeniesie się ze wszystkim.`;
+      case "pt-BR":
+        return `${task} não mudou: ${from} está fora de alcance. ${left} Mova-a para ${to} deixando isso para trás só com o sim do capitão, ou espere ${from} voltar e ela vai com tudo.`;
+      case "ru":
+        return `Задача ${task} не перенесена: компьютер ${from} вне досягаемости. ${left} Переносите её на ${to}, оставив это, только с согласия капитана или подождите, пока ${from} вернётся, и она перенесётся со всем.`;
+      case "vi":
+        return `${task} chưa chuyển: ${from} đang ngoài tầm với. ${left} Chỉ chuyển sang ${to} và để lại những thứ đó khi thuyền trưởng đồng ý, hoặc chờ ${from} trở lại để tác vụ chuyển cùng mọi thứ.`;
+      case "zh-Hans":
+        return `${task} 没有移动：${from} 无法联系。${left} 只有在船长同意后，才把它移到 ${to} 并留下这些内容；或者等 ${from} 恢复联系，它会带着全部内容移动。`;
+      case "zh-Hant":
+        return `${task} 沒有移動：${from} 連絡不上。${left} 只有在船長同意後，才把它移到 ${to} 並留下這些內容；或者等 ${from} 恢復連絡，它會帶著全部內容移動。`;
+      case "en-XA":
+        return `[${task} ðîð ñöţ ɱöṽé: ${from} îš öûţ öƒ ŕéáçĥ. ${left} Ṁöṽé îţ ţö ${to} ļéáṽîñĝ ţĥáţ ƀéĥîñð öñļý öñ ţĥé çáþţáîñ'š ýéš, öŕ ŵáîţ ƒöŕ ${from} ţö ƀé ƀáçķ áñð îţ ɱöṽéš ŵîţĥ éṽéŕýţĥîñĝ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${task}‮ did not move: ‬${from}‮ is out of reach. ‬${left}‮ Move it to ‬${to}‮ leaving that behind only on the captain's yes, or wait for ‬${from}‮ to be back and it moves with everything.‬`;
+    }
+    return `${task} did not move: ${from} is out of reach. ${left} Move it to ${to} leaving that behind only on the captain's yes, or wait for ${from} to be back and it moves with everything.`;
+  }
+  function crewmateMoveLeftCopyFirst(input2) {
+    const computer = input2.computer;
+    const error2 = input2.error;
+    switch (currentLanguage()) {
+      case "ar":
+        return `تعذّرت أولًا إزالة نسخة العمل التي تركتها على ${computer}: ${error2}`;
+      case "cs":
+        return `pracovní kopii, kterou nechal na počítači ${computer}, se nepodařilo nejdřív odstranit: ${error2}`;
+      case "de":
+        return `die Arbeitskopie, die sie auf ${computer} zurückließ, ließ sich nicht vorher entfernen: ${error2}`;
+      case "es":
+        return `no se pudo quitar antes la copia de trabajo que dejó en ${computer}: ${error2}`;
+      case "fr":
+        return `la copie de travail laissée sur ${computer} n’a pas pu être supprimée d’abord : ${error2}`;
+      case "ja":
+        return `${computer} に残った作業コピーを先に削除できませんでした: ${error2}`;
+      case "ko":
+        return `${computer}에 남은 작업 사본을 먼저 제거하지 못했어요: ${error2}`;
+      case "pl":
+        return `nie udało się najpierw usunąć kopii roboczej pozostawionej na komputerze ${computer}: ${error2}`;
+      case "pt-BR":
+        return `não foi possível remover antes a cópia de trabalho que ela deixou em ${computer}: ${error2}`;
+      case "ru":
+        return `не удалось сначала удалить рабочую копию, оставшуюся на компьютере ${computer}: ${error2}`;
+      case "vi":
+        return `không gỡ trước được bản sao làm việc nó để lại trên ${computer}: ${error2}`;
+      case "zh-Hans":
+        return `无法先移除它留在 ${computer} 上的工作副本：${error2}`;
+      case "zh-Hant":
+        return `無法先移除它留在 ${computer} 上的工作副本：${error2}`;
+      case "en-XA":
+        return `[ţĥé ŵöŕķîñĝ çöþý îţ ļéƒţ öñ ${computer} çöûļð ñöţ ƀé ŕéɱöṽéð ƒîŕšţ: ${error2} ~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮the working copy it left on ‬${computer}‮ could not be removed first: ‬${error2}`;
+    }
+    return `the working copy it left on ${computer} could not be removed first: ${error2}`;
+  }
+  function crewmateMoveLeftCopyStays(input2) {
+    const computer = input2.computer;
+    const error2 = input2.error;
+    switch (currentLanguage()) {
+      case "ar":
+        return `لم تُزَل بعد نسخة العمل التي تركتها على ${computer}: ${error2}`;
+      case "cs":
+        return `pracovní kopie, kterou nechal na počítači ${computer}, ještě není odstraněná: ${error2}`;
+      case "de":
+        return `die Arbeitskopie, die sie auf ${computer} zurückließ, ist noch nicht entfernt: ${error2}`;
+      case "es":
+        return `la copia de trabajo que dejó en ${computer} aún no se ha quitado: ${error2}`;
+      case "fr":
+        return `la copie de travail laissée sur ${computer} n’est pas encore supprimée : ${error2}`;
+      case "ja":
+        return `${computer} に残った作業コピーはまだ削除されていません: ${error2}`;
+      case "ko":
+        return `${computer}에 남은 작업 사본이 아직 제거되지 않았어요: ${error2}`;
+      case "pl":
+        return `kopia robocza pozostawiona na komputerze ${computer} nie jest jeszcze usunięta: ${error2}`;
+      case "pt-BR":
+        return `a cópia de trabalho que ela deixou em ${computer} ainda não foi removida: ${error2}`;
+      case "ru":
+        return `рабочая копия, оставшаяся на компьютере ${computer}, ещё не удалена: ${error2}`;
+      case "vi":
+        return `bản sao làm việc nó để lại trên ${computer} chưa được gỡ: ${error2}`;
+      case "zh-Hans":
+        return `它留在 ${computer} 上的工作副本还没有移除：${error2}`;
+      case "zh-Hant":
+        return `它留在 ${computer} 上的工作副本還沒有移除：${error2}`;
+      case "en-XA":
+        return `[ţĥé ŵöŕķîñĝ çöþý îţ ļéƒţ öñ ${computer} îš ñöţ ŕéɱöṽéð ýéţ: ${error2} ~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮the working copy it left on ‬${computer}‮ is not removed yet: ‬${error2}`;
+    }
+    return `the working copy it left on ${computer} is not removed yet: ${error2}`;
+  }
+  function crewmateMoveLeftCopyStaysHere(input2) {
+    const error2 = input2.error;
+    switch (currentLanguage()) {
+      case "ar":
+        return `لم تُزَل بعد نسخة العمل التي تركتها على هذا الحاسوب: ${error2}`;
+      case "cs":
+        return `pracovní kopie, kterou nechal na tomto počítači, ještě není odstraněná: ${error2}`;
+      case "de":
+        return `die Arbeitskopie, die sie auf diesem Computer zurückließ, ist noch nicht entfernt: ${error2}`;
+      case "es":
+        return `la copia de trabajo que dejó en esta computadora aún no se ha quitado: ${error2}`;
+      case "fr":
+        return `la copie de travail laissée sur cet ordinateur n’est pas encore supprimée : ${error2}`;
+      case "ja":
+        return `このコンピューターに残った作業コピーはまだ削除されていません: ${error2}`;
+      case "ko":
+        return `이 컴퓨터에 남은 작업 사본이 아직 제거되지 않았어요: ${error2}`;
+      case "pl":
+        return `kopia robocza pozostawiona na tym komputerze nie jest jeszcze usunięta: ${error2}`;
+      case "pt-BR":
+        return `a cópia de trabalho que ela deixou neste computador ainda não foi removida: ${error2}`;
+      case "ru":
+        return `рабочая копия, оставшаяся на этом компьютере, ещё не удалена: ${error2}`;
+      case "vi":
+        return `bản sao làm việc nó để lại trên máy tính này chưa được gỡ: ${error2}`;
+      case "zh-Hans":
+        return `它留在这台电脑上的工作副本还没有移除：${error2}`;
+      case "zh-Hant":
+        return `它留在這台電腦上的工作副本還沒有移除：${error2}`;
+      case "en-XA":
+        return `[ţĥé ŵöŕķîñĝ çöþý îţ ļéƒţ öñ ţĥîš çöɱþûţéŕ îš ñöţ ŕéɱöṽéð ýéţ: ${error2} ~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮the working copy it left on this computer is not removed yet: ‬${error2}`;
+    }
+    return `the working copy it left on this computer is not removed yet: ${error2}`;
+  }
   function crewmateMoveMergeSettles() {
     switch (currentLanguage()) {
       case "ar":
@@ -70690,6 +71090,79 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `its merge is settled`;
   }
+  function crewmateMoveMissingPrograms(input2) {
+    const computer = input2.computer;
+    const programs = input2.programs;
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا توجد على ${computer} برامج تحتاج إليها هذه المهمة: ${programs}.`;
+      case "cs":
+        return `Na počítači ${computer} chybí programy, které tento úkol potřebuje: ${programs}.`;
+      case "de":
+        return `Auf ${computer} fehlt, was diese Aufgabe braucht: ${programs}.`;
+      case "es":
+        return `En ${computer} falta lo que necesita esta tarea: ${programs}.`;
+      case "fr":
+        return `Il manque sur ${computer} ce dont cette tâche a besoin : ${programs}.`;
+      case "ja":
+        return `${computer} には、このタスクに必要な ${programs} がありません。`;
+      case "ko":
+        return `${computer}에는 이 작업에 필요한 프로그램이 없어요: ${programs}.`;
+      case "pl":
+        return `Na komputerze ${computer} brakuje programów, których potrzebuje to zadanie: ${programs}.`;
+      case "pt-BR":
+        return `Falta em ${computer} o que esta tarefa precisa: ${programs}.`;
+      case "ru":
+        return `На компьютере ${computer} нет программ, которые нужны этой задаче: ${programs}.`;
+      case "vi":
+        return `${computer} không có những chương trình tác vụ này cần: ${programs}.`;
+      case "zh-Hans":
+        return `${computer} 上没有这个任务需要的程序：${programs}。`;
+      case "zh-Hant":
+        return `${computer} 上沒有這個任務需要的程式：${programs}。`;
+      case "en-XA":
+        return `[${computer} ðöéš ñöţ ĥáṽé ${programs}, ŵĥîçĥ ţĥîš ţášķ ñééðš. ~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${computer}‮ does not have ‬${programs}‮, which this task needs.‬`;
+    }
+    return `${computer} does not have ${programs}, which this task needs.`;
+  }
+  function crewmateMoveMissingProgramsHere(input2) {
+    const programs = input2.programs;
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا توجد على هذا الحاسوب برامج تحتاج إليها هذه المهمة: ${programs}.`;
+      case "cs":
+        return `Na tomto počítači chybí programy, které tento úkol potřebuje: ${programs}.`;
+      case "de":
+        return `Auf diesem Computer fehlt, was diese Aufgabe braucht: ${programs}.`;
+      case "es":
+        return `En esta computadora falta lo que necesita esta tarea: ${programs}.`;
+      case "fr":
+        return `Il manque sur cet ordinateur ce dont cette tâche a besoin : ${programs}.`;
+      case "ja":
+        return `このコンピューターには、このタスクに必要な ${programs} がありません。`;
+      case "ko":
+        return `이 컴퓨터에는 이 작업에 필요한 프로그램이 없어요: ${programs}.`;
+      case "pl":
+        return `Na tym komputerze brakuje programów, których potrzebuje to zadanie: ${programs}.`;
+      case "pt-BR":
+        return `Falta neste computador o que esta tarefa precisa: ${programs}.`;
+      case "ru":
+        return `На этом компьютере нет программ, которые нужны этой задаче: ${programs}.`;
+      case "vi":
+        return `Máy tính này không có những chương trình tác vụ này cần: ${programs}.`;
+      case "zh-Hans":
+        return `这台电脑上没有这个任务需要的程序：${programs}。`;
+      case "zh-Hant":
+        return `這台電腦上沒有這個任務需要的程式：${programs}。`;
+      case "en-XA":
+        return `[ţĥîš çöɱþûţéŕ ðöéš ñöţ ĥáṽé ${programs}, ŵĥîçĥ ţĥîš ţášķ ñééðš. ~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮this computer does not have ‬${programs}‮, which this task needs.‬`;
+    }
+    return `this computer does not have ${programs}, which this task needs.`;
+  }
   function crewmateMoveModelSwitchEnds() {
     switch (currentLanguage()) {
       case "ar":
@@ -70724,6 +71197,221 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮its switch to another model ends‬`;
     }
     return `its switch to another model ends`;
+  }
+  function crewmateMoveNeedsArm(input2) {
+    const computer = input2.computer;
+    switch (currentLanguage()) {
+      case "ar":
+        return `يعمل ${computer} بشريحة Intel أو AMD، بينما تعمل هذه المهمة على Arm.`;
+      case "cs":
+        return `Počítač ${computer} má čip Intel nebo AMD, ale tento úkol běží na čipu Arm.`;
+      case "de":
+        return `${computer} hat einen Chip von Intel oder AMD, diese Aufgabe läuft aber auf Arm.`;
+      case "es":
+        return `${computer} tiene un chip Intel o AMD, y esta tarea se ejecuta en Arm.`;
+      case "fr":
+        return `${computer} a une puce Intel ou AMD, et cette tâche s’exécute sur Arm.`;
+      case "ja":
+        return `${computer} のチップは Intel または AMD ですが、このタスクは Arm で実行します。`;
+      case "ko":
+        return `${computer}의 칩은 Intel 또는 AMD인데, 이 작업은 Arm에서 실행돼요.`;
+      case "pl":
+        return `Komputer ${computer} ma procesor Intel lub AMD, a to zadanie działa na procesorze Arm.`;
+      case "pt-BR":
+        return `${computer} tem um chip Intel ou AMD, e esta tarefa roda em Arm.`;
+      case "ru":
+        return `На компьютере ${computer} процессор Intel или AMD, а эта задача выполняется на Arm.`;
+      case "vi":
+        return `${computer} dùng chip Intel hoặc AMD, còn tác vụ này chạy trên Arm.`;
+      case "zh-Hans":
+        return `${computer} 的芯片是 Intel 或 AMD，而这个任务要在 Arm 上运行。`;
+      case "zh-Hant":
+        return `${computer} 的晶片是 Intel 或 AMD，而這個任務要在 Arm 上執行。`;
+      case "en-XA":
+        return `[${computer} ĥáš Îñţéļ öŕ ÅṀÐ, áñð ţĥîš ţášķ ŕûñš öñ Åŕɱ. ~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${computer}‮ has Intel or AMD, and this task runs on Arm.‬`;
+    }
+    return `${computer} has Intel or AMD, and this task runs on Arm.`;
+  }
+  function crewmateMoveNeedsArmHere() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `يعمل هذا الحاسوب بشريحة Intel أو AMD، بينما تعمل هذه المهمة على Arm.`;
+      case "cs":
+        return `Tento počítač má čip Intel nebo AMD, ale tento úkol běží na čipu Arm.`;
+      case "de":
+        return `Dieser Computer hat einen Chip von Intel oder AMD, diese Aufgabe läuft aber auf Arm.`;
+      case "es":
+        return `Esta computadora tiene un chip Intel o AMD, y esta tarea se ejecuta en Arm.`;
+      case "fr":
+        return `Cet ordinateur a une puce Intel ou AMD, et cette tâche s’exécute sur Arm.`;
+      case "ja":
+        return `このコンピューターのチップは Intel または AMD ですが、このタスクは Arm で実行します。`;
+      case "ko":
+        return `이 컴퓨터의 칩은 Intel 또는 AMD인데, 이 작업은 Arm에서 실행돼요.`;
+      case "pl":
+        return `Ten komputer ma procesor Intel lub AMD, a to zadanie działa na procesorze Arm.`;
+      case "pt-BR":
+        return `Este computador tem um chip Intel ou AMD, e esta tarefa roda em Arm.`;
+      case "ru":
+        return `На этом компьютере процессор Intel или AMD, а эта задача выполняется на Arm.`;
+      case "vi":
+        return `Máy tính này dùng chip Intel hoặc AMD, còn tác vụ này chạy trên Arm.`;
+      case "zh-Hans":
+        return `这台电脑的芯片是 Intel 或 AMD，而这个任务要在 Arm 上运行。`;
+      case "zh-Hant":
+        return `這台電腦的晶片是 Intel 或 AMD，而這個任務要在 Arm 上執行。`;
+      case "en-XA":
+        return `[ţĥîš çöɱþûţéŕ ĥáš Îñţéļ öŕ ÅṀÐ, áñð ţĥîš ţášķ ŕûñš öñ Åŕɱ. ~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮this computer has Intel or AMD, and this task runs on Arm.‬`;
+    }
+    return `this computer has Intel or AMD, and this task runs on Arm.`;
+  }
+  function crewmateMoveNeedsIntelAmd(input2) {
+    const computer = input2.computer;
+    switch (currentLanguage()) {
+      case "ar":
+        return `يعمل ${computer} بشريحة Arm، بينما تعمل هذه المهمة على Intel أو AMD.`;
+      case "cs":
+        return `Počítač ${computer} má čip Arm, ale tento úkol běží na čipu Intel nebo AMD.`;
+      case "de":
+        return `${computer} hat einen Arm-Chip, diese Aufgabe läuft aber auf Intel oder AMD.`;
+      case "es":
+        return `${computer} tiene un chip Arm, y esta tarea se ejecuta en Intel o AMD.`;
+      case "fr":
+        return `${computer} a une puce Arm, et cette tâche s’exécute sur Intel ou AMD.`;
+      case "ja":
+        return `${computer} のチップは Arm ですが、このタスクは Intel または AMD で実行します。`;
+      case "ko":
+        return `${computer}의 칩은 Arm인데, 이 작업은 Intel 또는 AMD에서 실행돼요.`;
+      case "pl":
+        return `Komputer ${computer} ma procesor Arm, a to zadanie działa na procesorze Intel lub AMD.`;
+      case "pt-BR":
+        return `${computer} tem um chip Arm, e esta tarefa roda em Intel ou AMD.`;
+      case "ru":
+        return `На компьютере ${computer} процессор Arm, а эта задача выполняется на Intel или AMD.`;
+      case "vi":
+        return `${computer} dùng chip Arm, còn tác vụ này chạy trên Intel hoặc AMD.`;
+      case "zh-Hans":
+        return `${computer} 的芯片是 Arm，而这个任务要在 Intel 或 AMD 上运行。`;
+      case "zh-Hant":
+        return `${computer} 的晶片是 Arm，而這個任務要在 Intel 或 AMD 上執行。`;
+      case "en-XA":
+        return `[${computer} ĥáš Åŕɱ, áñð ţĥîš ţášķ ŕûñš öñ Îñţéļ öŕ ÅṀÐ. ~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${computer}‮ has Arm, and this task runs on Intel or AMD.‬`;
+    }
+    return `${computer} has Arm, and this task runs on Intel or AMD.`;
+  }
+  function crewmateMoveNeedsIntelAmdHere() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `يعمل هذا الحاسوب بشريحة Arm، بينما تعمل هذه المهمة على Intel أو AMD.`;
+      case "cs":
+        return `Tento počítač má čip Arm, ale tento úkol běží na čipu Intel nebo AMD.`;
+      case "de":
+        return `Dieser Computer hat einen Arm-Chip, diese Aufgabe läuft aber auf Intel oder AMD.`;
+      case "es":
+        return `Esta computadora tiene un chip Arm, y esta tarea se ejecuta en Intel o AMD.`;
+      case "fr":
+        return `Cet ordinateur a une puce Arm, et cette tâche s’exécute sur Intel ou AMD.`;
+      case "ja":
+        return `このコンピューターのチップは Arm ですが、このタスクは Intel または AMD で実行します。`;
+      case "ko":
+        return `이 컴퓨터의 칩은 Arm인데, 이 작업은 Intel 또는 AMD에서 실행돼요.`;
+      case "pl":
+        return `Ten komputer ma procesor Arm, a to zadanie działa na procesorze Intel lub AMD.`;
+      case "pt-BR":
+        return `Este computador tem um chip Arm, e esta tarefa roda em Intel ou AMD.`;
+      case "ru":
+        return `На этом компьютере процессор Arm, а эта задача выполняется на Intel или AMD.`;
+      case "vi":
+        return `Máy tính này dùng chip Arm, còn tác vụ này chạy trên Intel hoặc AMD.`;
+      case "zh-Hans":
+        return `这台电脑的芯片是 Arm，而这个任务要在 Intel 或 AMD 上运行。`;
+      case "zh-Hant":
+        return `這台電腦的晶片是 Arm，而這個任務要在 Intel 或 AMD 上執行。`;
+      case "en-XA":
+        return `[ţĥîš çöɱþûţéŕ ĥáš Åŕɱ, áñð ţĥîš ţášķ ŕûñš öñ Îñţéļ öŕ ÅṀÐ. ~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮this computer has Arm, and this task runs on Intel or AMD.‬`;
+    }
+    return `this computer has Arm, and this task runs on Intel or AMD.`;
+  }
+  function crewmateMoveNeedsUpdate(input2) {
+    const computer = input2.computer;
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا يستطيع Infinitary على ${computer} حتى الآن استلام مهمة بدأت. حدّثه أولًا.`;
+      case "cs":
+        return `Infinitary na počítači ${computer} zatím nemůže převzít zahájený úkol. Nejdřív tam aplikaci aktualizujte.`;
+      case "de":
+        return `Infinitary auf ${computer} kann noch keine begonnene Aufgabe übernehmen. Aktualisiere es zuerst.`;
+      case "es":
+        return `Infinitary en ${computer} todavía no puede recibir una tarea empezada. Actualízalo primero.`;
+      case "fr":
+        return `Infinitary sur ${computer} ne peut pas encore prendre une tâche commencée. Mettez-le d’abord à jour.`;
+      case "ja":
+        return `${computer} の Infinitary は、開始済みのタスクをまだ受け取れません。先に更新してください。`;
+      case "ko":
+        return `${computer}의 Infinitary는 시작된 작업을 아직 받을 수 없어요. 먼저 업데이트하세요.`;
+      case "pl":
+        return `Infinitary na komputerze ${computer} nie może jeszcze przyjąć rozpoczętego zadania. Najpierw zaktualizuj tam aplikację.`;
+      case "pt-BR":
+        return `O Infinitary em ${computer} ainda não pode receber uma tarefa iniciada. Atualize-o primeiro.`;
+      case "ru":
+        return `Infinitary на компьютере ${computer} пока не может принять начатую задачу. Сначала обновите его.`;
+      case "vi":
+        return `Infinitary trên ${computer} chưa nhận được tác vụ đã bắt đầu. Hãy cập nhật nó trước.`;
+      case "zh-Hans":
+        return `${computer} 上的 Infinitary 还不能接收已开始的任务。请先更新它。`;
+      case "zh-Hant":
+        return `${computer} 上的 Infinitary 還不能接收已開始的任務。請先更新它。`;
+      case "en-XA":
+        return `[Îñƒîñîţáŕý öñ ${computer} çáññöţ ţáķé á šţáŕţéð ţášķ ýéţ. Ûþðáţé îţ ƒîŕšţ. ~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Infinitary on ‬${computer}‮ cannot take a started task yet. Update it first.‬`;
+    }
+    return `Infinitary on ${computer} cannot take a started task yet. Update it first.`;
+  }
+  function crewmateMoveNoAccountThere(input2) {
+    const computer = input2.computer;
+    const model = input2.model;
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا يوجد على ${computer} حساب مسجّل الدخول يقدّم ${model}.`;
+      case "cs":
+        return `Počítač ${computer} nemá žádný přihlášený účet, který by poskytoval model ${model}.`;
+      case "de":
+        return `${computer} hat kein angemeldetes Konto, das ${model} bereitstellt.`;
+      case "es":
+        return `${computer} no tiene ninguna cuenta con sesión iniciada que ofrezca ${model}.`;
+      case "fr":
+        return `${computer} n’a aucun compte connecté qui fournit ${model}.`;
+      case "ja":
+        return `${computer} には、${model} を提供するサインイン済みのアカウントがありません。`;
+      case "ko":
+        return `${computer}에는 ${model}을(를) 제공하는 로그인된 계정이 없어요.`;
+      case "pl":
+        return `Komputer ${computer} nie ma zalogowanego konta, które udostępnia model ${model}.`;
+      case "pt-BR":
+        return `${computer} não tem nenhuma conta conectada que ofereça ${model}.`;
+      case "ru":
+        return `На компьютере ${computer} нет аккаунта с выполненным входом, который даёт ${model}.`;
+      case "vi":
+        return `${computer} không có tài khoản đã đăng nhập nào cung cấp ${model}.`;
+      case "zh-Hans":
+        return `${computer} 上没有已登录且提供 ${model} 的账户。`;
+      case "zh-Hant":
+        return `${computer} 上沒有已登入且提供 ${model} 的帳號。`;
+      case "en-XA":
+        return `[${computer} ĥáš ñö šîĝñéð-îñ áççöûñţ ţĥáţ šéŕṽéš ${model}. ~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${computer}‮ has no signed-in account that serves ‬${model}‮.‬`;
+    }
+    return `${computer} has no signed-in account that serves ${model}.`;
   }
   function crewmateMoveNoAnswer(input2) {
     const computer = input2.computer;
@@ -70762,6 +71450,42 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `${computer} did not answer whether it can take the task (${error2}). Ask again once it answers.`;
   }
+  function crewmateMoveNoAnswerHere(input2) {
+    const error2 = input2.error;
+    switch (currentLanguage()) {
+      case "ar":
+        return `لم يُجب هذا الحاسوب عمّا إذا كان يستطيع استلام المهمة (${error2}). اطلب مرة أخرى عندما يُجيب.`;
+      case "cs":
+        return `Tento počítač neodpověděl, zda může úkol převzít (${error2}). Zeptejte se znovu, jakmile odpoví.`;
+      case "de":
+        return `Dieser Computer hat nicht beantwortet, ob er die Aufgabe übernehmen kann (${error2}). Frag erneut, sobald er antwortet.`;
+      case "es":
+        return `Esta computadora no respondió si puede recibir la tarea (${error2}). Vuelve a pedirlo cuando responda.`;
+      case "fr":
+        return `Cet ordinateur n’a pas répondu s’il peut prendre la tâche (${error2}). Redemandez quand il répond.`;
+      case "ja":
+        return `このコンピューターはタスクを受け取れるかどうか応答しませんでした（${error2}）。応答したらもう一度依頼してください。`;
+      case "ko":
+        return `이 컴퓨터가 작업을 받을 수 있는지 응답하지 않았어요(${error2}). 응답하면 다시 요청하세요.`;
+      case "pl":
+        return `Ten komputer nie odpowiedział, czy może przyjąć zadanie (${error2}). Poproś ponownie, gdy odpowie.`;
+      case "pt-BR":
+        return `Este computador não respondeu se pode receber a tarefa (${error2}). Peça de novo quando responder.`;
+      case "ru":
+        return `Этот компьютер не ответил, может ли он принять задачу (${error2}). Попросите снова, когда он ответит.`;
+      case "vi":
+        return `Máy tính này chưa trả lời liệu có nhận được tác vụ không (${error2}). Hãy yêu cầu lại khi máy trả lời.`;
+      case "zh-Hans":
+        return `这台电脑没有回答能否接收这个任务（${error2}）。等它回答后再请求一次。`;
+      case "zh-Hant":
+        return `這台電腦沒有回答能否接收這個任務（${error2}）。等它回答後再請求一次。`;
+      case "en-XA":
+        return `[ţĥîš çöɱþûţéŕ ðîð ñöţ áñšŵéŕ ŵĥéţĥéŕ îţ çáñ ţáķé ţĥé ţášķ (${error2}). Åšķ áĝáîñ öñçé îţ áñšŵéŕš. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮this computer did not answer whether it can take the task (‬${error2}‮). Ask again once it answers.‬`;
+    }
+    return `this computer did not answer whether it can take the task (${error2}). Ask again once it answers.`;
+  }
   function crewmateMoveNoAnswerWaiting(input2) {
     const computer = input2.computer;
     const error2 = input2.error;
@@ -70799,6 +71523,370 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `${computer} did not answer whether it can take the task (${error2}). The move waits and asks again.`;
   }
+  function crewmateMoveNoAnswerWaitingHere(input2) {
+    const error2 = input2.error;
+    switch (currentLanguage()) {
+      case "ar":
+        return `لم يُجب هذا الحاسوب عمّا إذا كان يستطيع استلام المهمة (${error2}). ينتظر النقل ويسأل مرة أخرى.`;
+      case "cs":
+        return `Tento počítač neodpověděl, zda může úkol převzít (${error2}). Přesun čeká a zeptá se znovu.`;
+      case "de":
+        return `Dieser Computer hat nicht beantwortet, ob er die Aufgabe übernehmen kann (${error2}). Der Umzug wartet und fragt erneut.`;
+      case "es":
+        return `Esta computadora no respondió si puede recibir la tarea (${error2}). La mudanza espera y vuelve a preguntar.`;
+      case "fr":
+        return `Cet ordinateur n’a pas répondu s’il peut prendre la tâche (${error2}). Le déplacement attend et redemande.`;
+      case "ja":
+        return `このコンピューターはタスクを受け取れるかどうか応答しませんでした（${error2}）。移動は待機して、もう一度確認します。`;
+      case "ko":
+        return `이 컴퓨터가 작업을 받을 수 있는지 응답하지 않았어요(${error2}). 이동은 기다렸다가 다시 확인해요.`;
+      case "pl":
+        return `Ten komputer nie odpowiedział, czy może przyjąć zadanie (${error2}). Przeniesienie czeka i zapyta ponownie.`;
+      case "pt-BR":
+        return `Este computador não respondeu se pode receber a tarefa (${error2}). A mudança espera e pergunta de novo.`;
+      case "ru":
+        return `Этот компьютер не ответил, может ли он принять задачу (${error2}). Перенос ждёт и спросит снова.`;
+      case "vi":
+        return `Máy tính này chưa trả lời liệu có nhận được tác vụ không (${error2}). Việc chuyển sẽ chờ và hỏi lại.`;
+      case "zh-Hans":
+        return `这台电脑没有回答能否接收这个任务（${error2}）。移动会等待并再次询问。`;
+      case "zh-Hant":
+        return `這台電腦沒有回答能否接收這個任務（${error2}）。移動會等待並再次詢問。`;
+      case "en-XA":
+        return `[ţĥîš çöɱþûţéŕ ðîð ñöţ áñšŵéŕ ŵĥéţĥéŕ îţ çáñ ţáķé ţĥé ţášķ (${error2}). Ţĥé ɱöṽé ŵáîţš áñð ášķš áĝáîñ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮this computer did not answer whether it can take the task (‬${error2}‮). The move waits and asks again.‬`;
+    }
+    return `this computer did not answer whether it can take the task (${error2}). The move waits and asks again.`;
+  }
+  function crewmateMoveNoCommits(input2) {
+    const computer = input2.computer;
+    const task = input2.task;
+    switch (currentLanguage()) {
+      case "ar":
+        return `تبقى ${task} على ${computer}: ${computer} خارج المتناول. لا يحتفظ هذا الحاسوب بأي من إيداعاتها، لذلك لا يمكن أن تكمل في مكان آخر. انتظر عودة ${computer} أو أسقط المهمة.`;
+      case "cs":
+        return `Úkol ${task} zůstává na počítači ${computer}, který je mimo dosah. Tento počítač nemá žádný z jeho commitů, takže jinde není v čem pokračovat. Počkejte, až bude ${computer} zpět, nebo úkol vzdejte.`;
+      case "de":
+        return `${task} bleibt auf ${computer}: ${computer} ist außer Reichweite. Dieser Computer hat keinen ihrer Commits, deshalb könnte sie nirgendwo sonst weitermachen. Warte, bis ${computer} wieder da ist, oder gib die Aufgabe auf.`;
+      case "es":
+        return `${task} se queda en ${computer}: ${computer} está fuera de alcance. Esta computadora no tiene ninguna de sus confirmaciones, así que nada podría continuar en otro lugar. Espera a que ${computer} vuelva o abandona la tarea.`;
+      case "fr":
+        return `${task} reste sur ${computer} : ${computer} est hors de portée. Cet ordinateur ne détient aucun de ses commits, donc rien ne pourrait continuer ailleurs. Attendez le retour de ${computer} ou écartez la tâche.`;
+      case "ja":
+        return `${task} は ${computer} に残ります: ${computer} と連絡がつきません。このコンピューターにはこのタスクのコミットが 1 つもないため、ほかの場所では続けられません。${computer} が戻るのを待つか、タスクを取りやめてください。`;
+      case "ko":
+        return `${task} 작업은 ${computer}에 남아요. ${computer}에 연락이 닿지 않아요. 이 컴퓨터에는 이 작업의 커밋이 하나도 없어서 다른 곳에서 이어갈 수 없어요. ${computer}이(가) 돌아올 때까지 기다리거나 작업을 중단하세요.`;
+      case "pl":
+        return `Zadanie ${task} zostaje na komputerze ${computer}: jest on poza zasięgiem. Ten komputer nie ma żadnego z jego commitów, więc nic nie mogłoby być kontynuowane gdzie indziej. Poczekaj, aż ${computer} wróci, albo porzuć zadanie.`;
+      case "pt-BR":
+        return `${task} fica em ${computer}: ${computer} está fora de alcance. Este computador não tem nenhum dos commits dela, então nada poderia continuar em outro lugar. Espere ${computer} voltar ou abandone a tarefa.`;
+      case "ru":
+        return `Задача ${task} остаётся на компьютере ${computer}: он вне досягаемости. На этом компьютере нет ни одного её коммита, поэтому продолжить в другом месте нечего. Подождите, пока ${computer} вернётся, или снимите задачу.`;
+      case "vi":
+        return `${task} ở lại trên ${computer}: ${computer} đang ngoài tầm với. Máy tính này không giữ commit nào của tác vụ, nên không thể tiếp tục ở nơi khác. Hãy chờ ${computer} trở lại, hoặc bỏ qua tác vụ.`;
+      case "zh-Hans":
+        return `${task} 留在 ${computer}：${computer} 无法联系。这台电脑没有它的任何提交，所以无法在别处继续。请等 ${computer} 恢复联系，或放弃这个任务。`;
+      case "zh-Hant":
+        return `${task} 留在 ${computer}：${computer} 連絡不上。這台電腦沒有它的任何提交，所以無法在別處繼續。請等 ${computer} 恢復連絡，或放棄這個任務。`;
+      case "en-XA":
+        return `[${task} šţáýš öñ ${computer}: ${computer} îš öûţ öƒ ŕéáçĥ. Ţĥîš çöɱþûţéŕ ĥöļðš ñöñé öƒ îţš çöɱɱîţš, šö ñöţĥîñĝ çöûļð çöñţîñûé éļšéŵĥéŕé. Ŵáîţ ƒöŕ ${computer} ţö ƀé ƀáçķ, öŕ ðŕöþ ţĥé ţášķ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${task}‮ stays on ‬${computer}‮: ‬${computer}‮ is out of reach. This computer holds none of its commits, so nothing could continue elsewhere. Wait for ‬${computer}‮ to be back, or drop the task.‬`;
+    }
+    return `${task} stays on ${computer}: ${computer} is out of reach. This computer holds none of its commits, so nothing could continue elsewhere. Wait for ${computer} to be back, or drop the task.`;
+  }
+  function crewmateMoveNoReadingWaiting(input2) {
+    const computer = input2.computer;
+    switch (currentLanguage()) {
+      case "ar":
+        return `لم يُجب ${computer} عمّا إذا كان يستطيع استلام المهمة: تعذّرت قراءة طابوره ومتّسعه الحاليين. ينتظر النقل ويسأل مرة أخرى.`;
+      case "cs":
+        return `Počítač ${computer} neodpověděl, zda může úkol převzít: jeho aktuální frontu a volnou kapacitu se nepodařilo zjistit. Přesun čeká a zeptá se znovu.`;
+      case "de":
+        return `${computer} hat nicht beantwortet, ob es die Aufgabe übernehmen kann: Seine aktuelle Warteschlange und sein freier Platz waren nicht lesbar. Der Umzug wartet und fragt erneut.`;
+      case "es":
+        return `${computer} no respondió si puede recibir la tarea: no se pudieron leer su cola ni su espacio actuales. La mudanza espera y vuelve a preguntar.`;
+      case "fr":
+        return `${computer} n’a pas répondu s’il peut prendre la tâche : sa file et sa place actuelles n’ont pas pu être lues. Le déplacement attend et redemande.`;
+      case "ja":
+        return `${computer} はタスクを受け取れるかどうか応答しませんでした。現在の順番待ちと余裕を読み取れませんでした。移動は待機して、もう一度確認します。`;
+      case "ko":
+        return `${computer}이(가) 작업을 받을 수 있는지 응답하지 않았어요. 현재 대기열과 여유를 읽지 못했어요. 이동은 기다렸다가 다시 확인해요.`;
+      case "pl":
+        return `Komputer ${computer} nie odpowiedział, czy może przyjąć zadanie: nie udało się odczytać jego obecnej kolejki i wolnego miejsca. Przeniesienie czeka i zapyta ponownie.`;
+      case "pt-BR":
+        return `${computer} não respondeu se pode receber a tarefa: não foi possível ler a fila e o espaço atuais dele. A mudança espera e pergunta de novo.`;
+      case "ru":
+        return `Компьютер ${computer} не ответил, может ли он принять задачу: не удалось узнать его текущую очередь и свободные ресурсы. Перенос ждёт и спросит снова.`;
+      case "vi":
+        return `${computer} chưa trả lời liệu có nhận được tác vụ không: không đọc được hàng chờ và chỗ trống hiện tại của máy. Việc chuyển sẽ chờ và hỏi lại.`;
+      case "zh-Hans":
+        return `${computer} 没有回答能否接收这个任务：读不到它当前的队列和余量。移动会等待并再次询问。`;
+      case "zh-Hant":
+        return `${computer} 沒有回答能否接收這個任務：讀不到它目前的佇列和餘裕。移動會等待並再次詢問。`;
+      case "en-XA":
+        return `[${computer} ðîð ñöţ áñšŵéŕ ŵĥéţĥéŕ îţ çáñ ţáķé ţĥé ţášķ (ñö çûŕŕéñţ ŕéáðîñĝ öƒ îţš ļîñé áñð ŕööɱ). Ţĥé ɱöṽé ŵáîţš áñð ášķš áĝáîñ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${computer}‮ did not answer whether it can take the task (no current reading of its line and room). The move waits and asks again.‬`;
+    }
+    return `${computer} did not answer whether it can take the task (no current reading of its line and room). The move waits and asks again.`;
+  }
+  function crewmateMoveNoReadingWaitingHere() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لم يُجب هذا الحاسوب عمّا إذا كان يستطيع استلام المهمة: تعذّرت قراءة طابوره ومتّسعه الحاليين. ينتظر النقل ويسأل مرة أخرى.`;
+      case "cs":
+        return `Tento počítač neodpověděl, zda může úkol převzít: jeho aktuální frontu a volnou kapacitu se nepodařilo zjistit. Přesun čeká a zeptá se znovu.`;
+      case "de":
+        return `Dieser Computer hat nicht beantwortet, ob er die Aufgabe übernehmen kann: Seine aktuelle Warteschlange und sein freier Platz waren nicht lesbar. Der Umzug wartet und fragt erneut.`;
+      case "es":
+        return `Esta computadora no respondió si puede recibir la tarea: no se pudieron leer su cola ni su espacio actuales. La mudanza espera y vuelve a preguntar.`;
+      case "fr":
+        return `Cet ordinateur n’a pas répondu s’il peut prendre la tâche : sa file et sa place actuelles n’ont pas pu être lues. Le déplacement attend et redemande.`;
+      case "ja":
+        return `このコンピューターはタスクを受け取れるかどうか応答しませんでした。現在の順番待ちと余裕を読み取れませんでした。移動は待機して、もう一度確認します。`;
+      case "ko":
+        return `이 컴퓨터가 작업을 받을 수 있는지 응답하지 않았어요. 현재 대기열과 여유를 읽지 못했어요. 이동은 기다렸다가 다시 확인해요.`;
+      case "pl":
+        return `Ten komputer nie odpowiedział, czy może przyjąć zadanie: nie udało się odczytać jego obecnej kolejki i wolnego miejsca. Przeniesienie czeka i zapyta ponownie.`;
+      case "pt-BR":
+        return `Este computador não respondeu se pode receber a tarefa: não foi possível ler a fila e o espaço atuais dele. A mudança espera e pergunta de novo.`;
+      case "ru":
+        return `Этот компьютер не ответил, может ли он принять задачу: не удалось узнать его текущую очередь и свободные ресурсы. Перенос ждёт и спросит снова.`;
+      case "vi":
+        return `Máy tính này chưa trả lời liệu có nhận được tác vụ không: không đọc được hàng chờ và chỗ trống hiện tại của máy. Việc chuyển sẽ chờ và hỏi lại.`;
+      case "zh-Hans":
+        return `这台电脑没有回答能否接收这个任务：读不到它当前的队列和余量。移动会等待并再次询问。`;
+      case "zh-Hant":
+        return `這台電腦沒有回答能否接收這個任務：讀不到它目前的佇列和餘裕。移動會等待並再次詢問。`;
+      case "en-XA":
+        return `[ţĥîš çöɱþûţéŕ ðîð ñöţ áñšŵéŕ ŵĥéţĥéŕ îţ çáñ ţáķé ţĥé ţášķ (ñö çûŕŕéñţ ŕéáðîñĝ öƒ îţš ļîñé áñð ŕööɱ). Ţĥé ɱöṽé ŵáîţš áñð ášķš áĝáîñ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮this computer did not answer whether it can take the task (no current reading of its line and room). The move waits and asks again.‬`;
+    }
+    return `this computer did not answer whether it can take the task (no current reading of its line and room). The move waits and asks again.`;
+  }
+  function crewmateMoveNoSuchComputer() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لم يعد ذلك الحاسوب يشغّل عملًا لك.`;
+      case "cs":
+        return `Ten počítač už pro vás práci nevykonává.`;
+      case "de":
+        return `Dieser andere Computer führt keine Arbeit mehr für dich aus.`;
+      case "es":
+        return `Esa computadora ya no ejecuta trabajo para ti.`;
+      case "fr":
+        return `Cet autre ordinateur n’exécute plus de travail pour vous.`;
+      case "ja":
+        return `そのコンピューターは、もう作業を実行していません。`;
+      case "ko":
+        return `그 컴퓨터는 더 이상 작업을 실행하지 않아요.`;
+      case "pl":
+        return `Tamten komputer nie wykonuje już dla ciebie pracy.`;
+      case "pt-BR":
+        return `Aquele computador não executa mais trabalho para você.`;
+      case "ru":
+        return `Тот компьютер больше не выполняет работу для вас.`;
+      case "vi":
+        return `Máy tính đó không còn chạy công việc cho bạn nữa.`;
+      case "zh-Hans":
+        return `那台电脑不再为你运行工作。`;
+      case "zh-Hant":
+        return `那台電腦不再為你執行工作。`;
+      case "en-XA":
+        return `[Ţĥáţ çöɱþûţéŕ ñö ļöñĝéŕ ŕûñš ŵöŕķ ƒöŕ ýöû. ~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮That computer no longer runs work for you.‬`;
+    }
+    return `That computer no longer runs work for you.`;
+  }
+  function crewmateMoveNone(input2) {
+    const task = input2.task;
+    switch (currentLanguage()) {
+      case "ar":
+        return `${task} لا تنتقل إلى حاسوب آخر.`;
+      case "cs":
+        return `Úkol ${task} se nepřesouvá na jiný počítač.`;
+      case "de":
+        return `${task} zieht gerade nicht auf einen anderen Computer um.`;
+      case "es":
+        return `${task} no se está mudando a otra computadora.`;
+      case "fr":
+        return `${task} n’est pas en cours de déplacement vers un autre ordinateur.`;
+      case "ja":
+        return `${task} は別のコンピューターへ移動していません。`;
+      case "ko":
+        return `${task} 작업은 다른 컴퓨터로 옮겨 가는 중이 아니에요.`;
+      case "pl":
+        return `Zadanie ${task} nie przenosi się na inny komputer.`;
+      case "pt-BR":
+        return `${task} não está indo para outro computador.`;
+      case "ru":
+        return `Задача ${task} не переносится на другой компьютер.`;
+      case "vi":
+        return `${task} không đang chuyển sang máy tính khác.`;
+      case "zh-Hans":
+        return `${task} 没有在移到另一台电脑。`;
+      case "zh-Hant":
+        return `${task} 沒有在移到另一台電腦。`;
+      case "en-XA":
+        return `[${task} îš ñöţ ɱöṽîñĝ ţö áñöţĥéŕ çöɱþûţéŕ. ~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${task}‮ is not moving to another computer.‬`;
+    }
+    return `${task} is not moving to another computer.`;
+  }
+  function crewmateMoveNotFinished(input2) {
+    const from = input2.from;
+    const reason = input2.reason;
+    const to = input2.to;
+    switch (currentLanguage()) {
+      case "ar":
+        return `لم يكتمل نقلها إلى ${to}: ${reason}. وتبقى على ${from}`;
+      case "cs":
+        return `jeho přesun na ${to} se nedokončil: ${reason}. Nadále ho provádí ${from}`;
+      case "de":
+        return `ihr Umzug zu ${to} wurde nicht fertig: ${reason}. Sie bleibt auf ${from}`;
+      case "es":
+        return `su mudanza a ${to} no terminó: ${reason}. Se queda en ${from}`;
+      case "fr":
+        return `son déplacement vers ${to} ne s’est pas terminé : ${reason}. Elle reste sur ${from}`;
+      case "ja":
+        return `${to} への移動は完了しませんでした: ${reason}。${from} に残ります`;
+      case "ko":
+        return `${to}(으)로의 이동이 끝나지 않았어요: ${reason}. ${from}에 남아요`;
+      case "pl":
+        return `jego przeniesienie na ${to} nie zostało ukończone: ${reason}. Nadal wykonuje je ${from}`;
+      case "pt-BR":
+        return `a mudança para ${to} não terminou: ${reason}. Ela continua com ${from}`;
+      case "ru":
+        return `перенос задачи на ${to} не завершился: ${reason}. Её по-прежнему выполняет ${from}`;
+      case "vi":
+        return `việc chuyển sang ${to} chưa hoàn tất: ${reason}. Tác vụ ở lại trên ${from}`;
+      case "zh-Hans":
+        return `它到 ${to} 的移动没有完成：${reason}。它留在 ${from}`;
+      case "zh-Hant":
+        return `它到 ${to} 的移動沒有完成：${reason}。它留在 ${from}`;
+      case "en-XA":
+        return `[îţš ɱöṽé ţö ${to} ðîð ñöţ ƒîñîšĥ: ${reason}. Îţ šţáýš öñ ${from} ~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮its move to ‬${to}‮ did not finish: ‬${reason}‮. It stays on ‬${from}`;
+    }
+    return `its move to ${to} did not finish: ${reason}. It stays on ${from}`;
+  }
+  function crewmateMoveNotPacked(input2) {
+    const error2 = input2.error;
+    switch (currentLanguage()) {
+      case "ar":
+        return `تعذّر حزم عملها: ${error2}`;
+      case "cs":
+        return `jeho práci se nepodařilo zabalit: ${error2}`;
+      case "de":
+        return `ihre Arbeit ließ sich nicht packen: ${error2}`;
+      case "es":
+        return `no se pudo empaquetar su trabajo: ${error2}`;
+      case "fr":
+        return `son travail n’a pas pu être empaqueté : ${error2}`;
+      case "ja":
+        return `作業をまとめられませんでした: ${error2}`;
+      case "ko":
+        return `작업 내용을 묶지 못했어요: ${error2}`;
+      case "pl":
+        return `nie udało się spakować jego pracy: ${error2}`;
+      case "pt-BR":
+        return `não foi possível empacotar o trabalho dela: ${error2}`;
+      case "ru":
+        return `не удалось упаковать её работу: ${error2}`;
+      case "vi":
+        return `không đóng gói được công việc của nó: ${error2}`;
+      case "zh-Hans":
+        return `无法打包它的工作：${error2}`;
+      case "zh-Hant":
+        return `無法打包它的工作：${error2}`;
+      case "en-XA":
+        return `[îţš ŵöŕķ çöûļð ñöţ ƀé þáçķéð: ${error2} ~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮its work could not be packed: ‬${error2}`;
+    }
+    return `its work could not be packed: ${error2}`;
+  }
+  function crewmateMoveNotSignedIn(input2) {
+    const computer = input2.computer;
+    const host = input2.host;
+    const project = input2.project;
+    switch (currentLanguage()) {
+      case "ar":
+        return `${computer} غير مسجّل الدخول إلى ${host}، حيث يُستضاف ${project}.`;
+      case "cs":
+        return `Počítač ${computer} není přihlášený ke službě ${host}, kde sídlí projekt ${project}.`;
+      case "de":
+        return `${computer} ist nicht bei ${host} angemeldet, wo ${project} liegt.`;
+      case "es":
+        return `${computer} no tiene la sesión iniciada en ${host}, donde se aloja ${project}.`;
+      case "fr":
+        return `${computer} n’est pas connecté à ${host}, où se trouve ${project}.`;
+      case "ja":
+        return `${computer} は、${project} がある ${host} にサインインしていません。`;
+      case "ko":
+        return `${computer}은(는) ${project}이(가) 있는 ${host}에 로그인하지 않았어요.`;
+      case "pl":
+        return `Komputer ${computer} nie jest zalogowany w serwisie ${host}, w którym znajduje się projekt ${project}.`;
+      case "pt-BR":
+        return `${computer} não tem login em ${host}, onde fica ${project}.`;
+      case "ru":
+        return `На компьютере ${computer} не выполнен вход в ${host}, где размещён проект ${project}.`;
+      case "vi":
+        return `${computer} chưa đăng nhập vào ${host}, nơi lưu trữ ${project}.`;
+      case "zh-Hans":
+        return `${computer} 没有登录 ${project} 所在的 ${host}。`;
+      case "zh-Hant":
+        return `${computer} 沒有登入 ${project} 所在的 ${host}。`;
+      case "en-XA":
+        return `[${computer} îš ñöţ šîĝñéð îñ ţö ${host}, ŵĥéŕé ${project} ļîṽéš. ~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${computer}‮ is not signed in to ‬${host}‮, where ‬${project}‮ lives.‬`;
+    }
+    return `${computer} is not signed in to ${host}, where ${project} lives.`;
+  }
+  function crewmateMoveNotSignedInHere(input2) {
+    const host = input2.host;
+    const project = input2.project;
+    switch (currentLanguage()) {
+      case "ar":
+        return `هذا الحاسوب غير مسجّل الدخول إلى ${host}، حيث يُستضاف ${project}.`;
+      case "cs":
+        return `Tento počítač není přihlášený ke službě ${host}, kde sídlí projekt ${project}.`;
+      case "de":
+        return `Dieser Computer ist nicht bei ${host} angemeldet, wo ${project} liegt.`;
+      case "es":
+        return `Esta computadora no tiene la sesión iniciada en ${host}, donde se aloja ${project}.`;
+      case "fr":
+        return `Cet ordinateur n’est pas connecté à ${host}, où se trouve ${project}.`;
+      case "ja":
+        return `このコンピューターは、${project} がある ${host} にサインインしていません。`;
+      case "ko":
+        return `이 컴퓨터는 ${project}이(가) 있는 ${host}에 로그인하지 않았어요.`;
+      case "pl":
+        return `Ten komputer nie jest zalogowany w serwisie ${host}, w którym znajduje się projekt ${project}.`;
+      case "pt-BR":
+        return `Este computador não tem login em ${host}, onde fica ${project}.`;
+      case "ru":
+        return `На этом компьютере не выполнен вход в ${host}, где размещён проект ${project}.`;
+      case "vi":
+        return `Máy tính này chưa đăng nhập vào ${host}, nơi lưu trữ ${project}.`;
+      case "zh-Hans":
+        return `这台电脑没有登录 ${project} 所在的 ${host}。`;
+      case "zh-Hant":
+        return `這台電腦沒有登入 ${project} 所在的 ${host}。`;
+      case "en-XA":
+        return `[ţĥîš çöɱþûţéŕ îš ñöţ šîĝñéð îñ ţö ${host}, ŵĥéŕé ${project} ļîṽéš. ~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮this computer is not signed in to ‬${host}‮, where ‬${project}‮ lives.‬`;
+    }
+    return `this computer is not signed in to ${host}, where ${project} lives.`;
+  }
   function crewmateMoveNotStarted(input2) {
     const from = input2.from;
     const reason = input2.reason;
@@ -70807,9 +71895,9 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ar":
         return `لم يبدأ نقلها إلى ${to}: ${reason} وتبقى على ${from}.`;
       case "cs":
-        return `Jeho přesun na počítač ${to} se nespustil: ${reason} Zůstává na počítači ${from}.`;
+        return `Jeho přesun na ${to} se nespustil: ${reason} Nadále ho provádí ${from}.`;
       case "de":
-        return `Ihr Umzug auf ${to} hat nicht begonnen: ${reason} Sie bleibt auf ${from}.`;
+        return `Ihr Umzug zu ${to} hat nicht begonnen: ${reason} Sie bleibt auf ${from}.`;
       case "es":
         return `Su mudanza a ${to} no empezó: ${reason} Se queda en ${from}.`;
       case "fr":
@@ -70819,11 +71907,11 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `${to}(으)로의 이동이 시작되지 않았어요: ${reason} ${from}에 남아요.`;
       case "pl":
-        return `Jego przeniesienie na komputer ${to} się nie zaczęło: ${reason} Zostaje na komputerze ${from}.`;
+        return `Jego przeniesienie na ${to} się nie zaczęło: ${reason} Nadal wykonuje je ${from}.`;
       case "pt-BR":
-        return `A mudança para ${to} não começou: ${reason} Ela fica em ${from}.`;
+        return `A mudança para ${to} não começou: ${reason} Ela continua com ${from}.`;
       case "ru":
-        return `Перенос задачи на компьютер ${to} не начался: ${reason} Она остаётся на компьютере ${from}.`;
+        return `Перенос задачи на ${to} не начался: ${reason} Её по-прежнему выполняет ${from}.`;
       case "vi":
         return `Việc chuyển sang ${to} chưa bắt đầu: ${reason} Tác vụ ở lại trên ${from}.`;
       case "zh-Hans":
@@ -70836,6 +71924,269 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Its move to ‬${to}‮ did not start: ‬${reason}‮ It stays on ‬${from}‮.‬`;
     }
     return `Its move to ${to} did not start: ${reason} It stays on ${from}.`;
+  }
+  function crewmateMoveNotUnderWay(input2) {
+    const task = input2.task;
+    switch (currentLanguage()) {
+      case "ar":
+        return `${task} ليست قيد التنفيذ؛ لا ينتقل إلى حاسوب آخر إلا العمل الذي بدأ.`;
+      case "cs":
+        return `Úkol ${task} neprobíhá; na jiný počítač se přesouvá jen zahájená práce.`;
+      case "de":
+        return `${task} ist nicht in Arbeit; nur begonnene Arbeit zieht auf einen anderen Computer um.`;
+      case "es":
+        return `${task} no está en curso; solo el trabajo empezado se muda a otra computadora.`;
+      case "fr":
+        return `${task} n’est pas en cours ; seul un travail commencé se déplace vers un autre ordinateur.`;
+      case "ja":
+        return `${task} は進行中ではありません。別のコンピューターへ移動できるのは、開始済みの作業だけです。`;
+      case "ko":
+        return `${task} 작업은 진행 중이 아니에요. 시작된 작업만 다른 컴퓨터로 옮길 수 있어요.`;
+      case "pl":
+        return `Zadanie ${task} nie jest w toku; na inny komputer przenosi się tylko rozpoczęta praca.`;
+      case "pt-BR":
+        return `${task} não está em andamento; só trabalho iniciado muda para outro computador.`;
+      case "ru":
+        return `Задача ${task} не выполняется; на другой компьютер переносится только начатая работа.`;
+      case "vi":
+        return `${task} hiện không được thực hiện; chỉ công việc đã bắt đầu mới chuyển sang máy tính khác.`;
+      case "zh-Hans":
+        return `${task} 不在进行中；只有已开始的工作才能移到另一台电脑。`;
+      case "zh-Hant":
+        return `${task} 不在進行中；只有已開始的工作才能移到另一台電腦。`;
+      case "en-XA":
+        return `[${task} îš ñöţ ûñðéŕ ŵáý; öñļý šţáŕţéð ŵöŕķ ɱöṽéš ţö áñöţĥéŕ çöɱþûţéŕ. ~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${task}‮ is not under way; only started work moves to another computer.‬`;
+    }
+    return `${task} is not under way; only started work moves to another computer.`;
+  }
+  function crewmateMoveOtherChip(input2) {
+    const chip = input2.chip;
+    const computer = input2.computer;
+    const needs = input2.needs;
+    switch (currentLanguage()) {
+      case "ar":
+        return `يعمل ${computer} بشريحة ${chip}، بينما تعمل هذه المهمة على ${needs}.`;
+      case "cs":
+        return `Počítač ${computer} má čip ${chip}, ale tento úkol běží na čipu ${needs}.`;
+      case "de":
+        return `${computer} hat einen Chip vom Typ ${chip}, diese Aufgabe läuft aber auf ${needs}.`;
+      case "es":
+        return `${computer} tiene un chip ${chip}, y esta tarea se ejecuta en ${needs}.`;
+      case "fr":
+        return `${computer} a une puce ${chip}, et cette tâche s’exécute sur ${needs}.`;
+      case "ja":
+        return `${computer} のチップは ${chip} ですが、このタスクは ${needs} で実行します。`;
+      case "ko":
+        return `${computer}의 칩은 ${chip}인데, 이 작업은 ${needs}에서 실행돼요.`;
+      case "pl":
+        return `Komputer ${computer} ma procesor ${chip}, a to zadanie działa na procesorze ${needs}.`;
+      case "pt-BR":
+        return `${computer} tem um chip ${chip}, e esta tarefa roda em ${needs}.`;
+      case "ru":
+        return `На компьютере ${computer} процессор ${chip}, а эта задача выполняется на ${needs}.`;
+      case "vi":
+        return `${computer} dùng chip ${chip}, còn tác vụ này chạy trên ${needs}.`;
+      case "zh-Hans":
+        return `${computer} 的芯片是 ${chip}，而这个任务要在 ${needs} 上运行。`;
+      case "zh-Hant":
+        return `${computer} 的晶片是 ${chip}，而這個任務要在 ${needs} 上執行。`;
+      case "en-XA":
+        return `[${computer} ĥáš ${chip}, áñð ţĥîš ţášķ ŕûñš öñ ${needs}. ~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${computer}‮ has ‬${chip}‮, and this task runs on ‬${needs}‮.‬`;
+    }
+    return `${computer} has ${chip}, and this task runs on ${needs}.`;
+  }
+  function crewmateMoveOtherChipHere(input2) {
+    const chip = input2.chip;
+    const needs = input2.needs;
+    switch (currentLanguage()) {
+      case "ar":
+        return `يعمل هذا الحاسوب بشريحة ${chip}، بينما تعمل هذه المهمة على ${needs}.`;
+      case "cs":
+        return `Tento počítač má čip ${chip}, ale tento úkol běží na čipu ${needs}.`;
+      case "de":
+        return `Dieser Computer hat einen Chip vom Typ ${chip}, diese Aufgabe läuft aber auf ${needs}.`;
+      case "es":
+        return `Esta computadora tiene un chip ${chip}, y esta tarea se ejecuta en ${needs}.`;
+      case "fr":
+        return `Cet ordinateur a une puce ${chip}, et cette tâche s’exécute sur ${needs}.`;
+      case "ja":
+        return `このコンピューターのチップは ${chip} ですが、このタスクは ${needs} で実行します。`;
+      case "ko":
+        return `이 컴퓨터의 칩은 ${chip}인데, 이 작업은 ${needs}에서 실행돼요.`;
+      case "pl":
+        return `Ten komputer ma procesor ${chip}, a to zadanie działa na procesorze ${needs}.`;
+      case "pt-BR":
+        return `Este computador tem um chip ${chip}, e esta tarefa roda em ${needs}.`;
+      case "ru":
+        return `На этом компьютере процессор ${chip}, а эта задача выполняется на ${needs}.`;
+      case "vi":
+        return `Máy tính này dùng chip ${chip}, còn tác vụ này chạy trên ${needs}.`;
+      case "zh-Hans":
+        return `这台电脑的芯片是 ${chip}，而这个任务要在 ${needs} 上运行。`;
+      case "zh-Hant":
+        return `這台電腦的晶片是 ${chip}，而這個任務要在 ${needs} 上執行。`;
+      case "en-XA":
+        return `[ţĥîš çöɱþûţéŕ ĥáš ${chip}, áñð ţĥîš ţášķ ŕûñš öñ ${needs}. ~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮this computer has ‬${chip}‮, and this task runs on ‬${needs}‮.‬`;
+    }
+    return `this computer has ${chip}, and this task runs on ${needs}.`;
+  }
+  function crewmateMoveOtherSystem(input2) {
+    const computer = input2.computer;
+    const needs = input2.needs;
+    const system = input2.system;
+    switch (currentLanguage()) {
+      case "ar":
+        return `يعمل ${computer} بنظام ${system}، بينما تعمل هذه المهمة على ${needs}.`;
+      case "cs":
+        return `Počítač ${computer} má systém ${system}, ale tento úkol běží v systému ${needs}.`;
+      case "de":
+        return `Auf ${computer} läuft ${system}, diese Aufgabe läuft aber auf ${needs}.`;
+      case "es":
+        return `${computer} usa ${system}, y esta tarea se ejecuta en ${needs}.`;
+      case "fr":
+        return `${computer} utilise ${system}, et cette tâche s’exécute sur ${needs}.`;
+      case "ja":
+        return `${computer} のシステムは ${system} ですが、このタスクは ${needs} で実行します。`;
+      case "ko":
+        return `${computer}의 시스템은 ${system}인데, 이 작업은 ${needs}에서 실행돼요.`;
+      case "pl":
+        return `Komputer ${computer} ma system ${system}, a to zadanie działa w systemie ${needs}.`;
+      case "pt-BR":
+        return `${computer} usa ${system}, e esta tarefa roda em ${needs}.`;
+      case "ru":
+        return `На компьютере ${computer} работает ${system}, а эта задача выполняется на ${needs}.`;
+      case "vi":
+        return `${computer} chạy ${system}, còn tác vụ này chạy trên ${needs}.`;
+      case "zh-Hans":
+        return `${computer} 运行的是 ${system}，而这个任务要在 ${needs} 上运行。`;
+      case "zh-Hant":
+        return `${computer} 執行的是 ${system}，而這個任務要在 ${needs} 上執行。`;
+      case "en-XA":
+        return `[${computer} ŕûñš ${system}, áñð ţĥîš ţášķ ŕûñš öñ ${needs}. ~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${computer}‮ runs ‬${system}‮, and this task runs on ‬${needs}‮.‬`;
+    }
+    return `${computer} runs ${system}, and this task runs on ${needs}.`;
+  }
+  function crewmateMoveOtherSystemHere(input2) {
+    const needs = input2.needs;
+    const system = input2.system;
+    switch (currentLanguage()) {
+      case "ar":
+        return `يعمل هذا الحاسوب بنظام ${system}، بينما تعمل هذه المهمة على ${needs}.`;
+      case "cs":
+        return `Tento počítač má systém ${system}, ale tento úkol běží v systému ${needs}.`;
+      case "de":
+        return `Auf diesem Computer läuft ${system}, diese Aufgabe läuft aber auf ${needs}.`;
+      case "es":
+        return `Esta computadora usa ${system}, y esta tarea se ejecuta en ${needs}.`;
+      case "fr":
+        return `Cet ordinateur utilise ${system}, et cette tâche s’exécute sur ${needs}.`;
+      case "ja":
+        return `このコンピューターのシステムは ${system} ですが、このタスクは ${needs} で実行します。`;
+      case "ko":
+        return `이 컴퓨터의 시스템은 ${system}인데, 이 작업은 ${needs}에서 실행돼요.`;
+      case "pl":
+        return `Ten komputer ma system ${system}, a to zadanie działa w systemie ${needs}.`;
+      case "pt-BR":
+        return `Este computador usa ${system}, e esta tarefa roda em ${needs}.`;
+      case "ru":
+        return `На этом компьютере работает ${system}, а эта задача выполняется на ${needs}.`;
+      case "vi":
+        return `Máy tính này chạy ${system}, còn tác vụ này chạy trên ${needs}.`;
+      case "zh-Hans":
+        return `这台电脑运行的是 ${system}，而这个任务要在 ${needs} 上运行。`;
+      case "zh-Hant":
+        return `這台電腦執行的是 ${system}，而這個任務要在 ${needs} 上執行。`;
+      case "en-XA":
+        return `[ţĥîš çöɱþûţéŕ ŕûñš ${system}, áñð ţĥîš ţášķ ŕûñš öñ ${needs}. ~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮this computer runs ‬${system}‮, and this task runs on ‬${needs}‮.‬`;
+    }
+    return `this computer runs ${system}, and this task runs on ${needs}.`;
+  }
+  function crewmateMoveOtherSystems(input2) {
+    const computer = input2.computer;
+    const needs = input2.needs;
+    const other = input2.other;
+    const system = input2.system;
+    switch (currentLanguage()) {
+      case "ar":
+        return `يعمل ${computer} بنظام ${system}، بينما تعمل هذه المهمة على ${needs} أو ${other}.`;
+      case "cs":
+        return `Počítač ${computer} má systém ${system}, ale tento úkol běží v systému ${needs} nebo ${other}.`;
+      case "de":
+        return `Auf ${computer} läuft ${system}, diese Aufgabe läuft aber auf ${needs} oder ${other}.`;
+      case "es":
+        return `${computer} usa ${system}, y esta tarea se ejecuta en ${needs} o ${other}.`;
+      case "fr":
+        return `${computer} utilise ${system}, et cette tâche s’exécute sur ${needs} ou ${other}.`;
+      case "ja":
+        return `${computer} のシステムは ${system} ですが、このタスクは ${needs} または ${other} で実行します。`;
+      case "ko":
+        return `${computer}의 시스템은 ${system}인데, 이 작업은 ${needs} 또는 ${other}에서 실행돼요.`;
+      case "pl":
+        return `Komputer ${computer} ma system ${system}, a to zadanie działa w systemie ${needs} lub ${other}.`;
+      case "pt-BR":
+        return `${computer} usa ${system}, e esta tarefa roda em ${needs} ou ${other}.`;
+      case "ru":
+        return `На компьютере ${computer} работает ${system}, а эта задача выполняется на ${needs} или ${other}.`;
+      case "vi":
+        return `${computer} chạy ${system}, còn tác vụ này chạy trên ${needs} hoặc ${other}.`;
+      case "zh-Hans":
+        return `${computer} 运行的是 ${system}，而这个任务要在 ${needs} 或 ${other} 上运行。`;
+      case "zh-Hant":
+        return `${computer} 執行的是 ${system}，而這個任務要在 ${needs} 或 ${other} 上執行。`;
+      case "en-XA":
+        return `[${computer} ŕûñš ${system}, áñð ţĥîš ţášķ ŕûñš öñ ${needs} öŕ ${other}. ~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${computer}‮ runs ‬${system}‮, and this task runs on ‬${needs}‮ or ‬${other}‮.‬`;
+    }
+    return `${computer} runs ${system}, and this task runs on ${needs} or ${other}.`;
+  }
+  function crewmateMoveOtherSystemsHere(input2) {
+    const needs = input2.needs;
+    const other = input2.other;
+    const system = input2.system;
+    switch (currentLanguage()) {
+      case "ar":
+        return `يعمل هذا الحاسوب بنظام ${system}، بينما تعمل هذه المهمة على ${needs} أو ${other}.`;
+      case "cs":
+        return `Tento počítač má systém ${system}, ale tento úkol běží v systému ${needs} nebo ${other}.`;
+      case "de":
+        return `Auf diesem Computer läuft ${system}, diese Aufgabe läuft aber auf ${needs} oder ${other}.`;
+      case "es":
+        return `Esta computadora usa ${system}, y esta tarea se ejecuta en ${needs} o ${other}.`;
+      case "fr":
+        return `Cet ordinateur utilise ${system}, et cette tâche s’exécute sur ${needs} ou ${other}.`;
+      case "ja":
+        return `このコンピューターのシステムは ${system} ですが、このタスクは ${needs} または ${other} で実行します。`;
+      case "ko":
+        return `이 컴퓨터의 시스템은 ${system}인데, 이 작업은 ${needs} 또는 ${other}에서 실행돼요.`;
+      case "pl":
+        return `Ten komputer ma system ${system}, a to zadanie działa w systemie ${needs} lub ${other}.`;
+      case "pt-BR":
+        return `Este computador usa ${system}, e esta tarefa roda em ${needs} ou ${other}.`;
+      case "ru":
+        return `На этом компьютере работает ${system}, а эта задача выполняется на ${needs} или ${other}.`;
+      case "vi":
+        return `Máy tính này chạy ${system}, còn tác vụ này chạy trên ${needs} hoặc ${other}.`;
+      case "zh-Hans":
+        return `这台电脑运行的是 ${system}，而这个任务要在 ${needs} 或 ${other} 上运行。`;
+      case "zh-Hant":
+        return `這台電腦執行的是 ${system}，而這個任務要在 ${needs} 或 ${other} 上執行。`;
+      case "en-XA":
+        return `[ţĥîš çöɱþûţéŕ ŕûñš ${system}, áñð ţĥîš ţášķ ŕûñš öñ ${needs} öŕ ${other}. ~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮this computer runs ‬${system}‮, and this task runs on ‬${needs}‮ or ‬${other}‮.‬`;
+    }
+    return `this computer runs ${system}, and this task runs on ${needs} or ${other}.`;
   }
   function crewmateMovePageCloses() {
     switch (currentLanguage()) {
@@ -70982,40 +72333,39 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   }
   function crewmateMoveRefusedBranchTaken(input2) {
     const branch = input2.branch;
-    const computer = input2.computer;
     switch (currentLanguage()) {
       case "ar":
-        return `الفرع ${branch} مستخدم في هذا المشروع على ${computer}، لذلك تركه النقل كما كان. تنتقل المهمة إلى هناك حين يزول هذا الفرع أو يصبح لهذه المهمة.`;
+        return `الفرع ${branch} مستخدم في هذا المشروع على هذا الحاسوب، لذلك تركه النقل كما كان. تنتقل المهمة إلى هناك حين يزول هذا الفرع أو يصبح لهذه المهمة.`;
       case "cs":
-        return `Větev ${branch} je v tomto projektu na počítači ${computer} už obsazená, a přesun ji proto nechal beze změny. Úkol se tam přesune, jakmile ta větev zmizí nebo bude patřit tomuto úkolu.`;
+        return `Větev ${branch} je v tomto projektu na tomto počítači už obsazená, a přesun ji proto nechal beze změny. Úkol se tam přesune, jakmile ta větev zmizí nebo bude patřit tomuto úkolu.`;
       case "de":
-        return `Der Branch ${branch} ist in diesem Projekt auf ${computer} vergeben, deshalb hat der Umzug ihn so gelassen, wie er war. Die Aufgabe zieht dorthin um, sobald dieser Branch weg ist oder dieser Aufgabe gehört.`;
+        return `Der Branch ${branch} ist in diesem Projekt auf diesem Computer vergeben, deshalb hat der Umzug ihn so gelassen, wie er war. Die Aufgabe zieht dorthin um, sobald dieser Branch weg ist oder dieser Aufgabe gehört.`;
       case "es":
-        return `La rama ${branch} está ocupada en este proyecto en ${computer}, así que la mudanza la dejó como estaba. La tarea se muda allí cuando esa rama ya no exista o sea de esta tarea.`;
+        return `La rama ${branch} está ocupada en este proyecto en esta computadora, así que la mudanza la dejó como estaba. La tarea se muda allí cuando esa rama ya no exista o sea de esta tarea.`;
       case "fr":
-        return `La branche ${branch} est prise dans ce projet sur ${computer}, donc le déplacement l’a laissée telle quelle. La tâche s’y déplace dès que cette branche a disparu ou appartient à cette tâche.`;
+        return `La branche ${branch} est prise dans ce projet sur cet ordinateur, donc le déplacement l’a laissée telle quelle. La tâche s’y déplace dès que cette branche a disparu ou appartient à cette tâche.`;
       case "ja":
-        return `ブランチ ${branch} は ${computer} のこのプロジェクトで使われているため、移動はそのままにしました。そのブランチがなくなるか、このタスクのものになったら、タスクはそこへ移動します。`;
+        return `ブランチ ${branch} はこのコンピューターのこのプロジェクトで使われているため、移動はそのままにしました。そのブランチがなくなるか、このタスクのものになったら、タスクはそこへ移動します。`;
       case "ko":
-        return `${branch} 분기는 ${computer}의 이 프로젝트에서 이미 쓰이고 있어서 이동은 그대로 두었어요. 그 분기가 없어지거나 이 작업의 것이 되면 작업이 그곳으로 옮겨 가요.`;
+        return `${branch} 분기는 이 컴퓨터의 이 프로젝트에서 이미 쓰이고 있어서 이동은 그대로 두었어요. 그 분기가 없어지거나 이 작업의 것이 되면 작업이 그곳으로 옮겨 가요.`;
       case "pl":
-        return `Gałąź ${branch} jest zajęta w tym projekcie na komputerze ${computer}, więc przeniesienie zostawiło ją bez zmian. Zadanie przeniesie się tam, gdy tej gałęzi nie będzie lub będzie należeć do tego zadania.`;
+        return `Gałąź ${branch} jest zajęta w tym projekcie na tym komputerze, więc przeniesienie zostawiło ją bez zmian. Zadanie przeniesie się tam, gdy tej gałęzi nie będzie lub będzie należeć do tego zadania.`;
       case "pt-BR":
-        return `O branch ${branch} está em uso neste projeto em ${computer}, então a mudança o deixou como estava. A tarefa vai para lá quando esse branch sumir ou for desta tarefa.`;
+        return `O branch ${branch} está em uso neste projeto neste computador, então a mudança o deixou como estava. A tarefa vai para lá quando esse branch sumir ou for desta tarefa.`;
       case "ru":
-        return `Ветка ${branch} занята в этом проекте на компьютере ${computer}, поэтому перенос оставил её как есть. Задача перенесётся туда, когда этой ветки не будет или она станет веткой этой задачи.`;
+        return `Ветка ${branch} занята в этом проекте на этом компьютере, поэтому перенос оставил её как есть. Задача перенесётся туда, когда этой ветки не будет или она станет веткой этой задачи.`;
       case "vi":
-        return `Nhánh ${branch} đã được dùng trong dự án này trên ${computer}, nên việc chuyển để nguyên nhánh đó. Tác vụ chuyển đến đó khi nhánh đó không còn hoặc thuộc về tác vụ này.`;
+        return `Nhánh ${branch} đã được dùng trong dự án này trên máy tính này, nên việc chuyển để nguyên nhánh đó. Tác vụ chuyển đến đó khi nhánh đó không còn hoặc thuộc về tác vụ này.`;
       case "zh-Hans":
-        return `分支 ${branch} 在 ${computer} 上的这个项目里已被占用，所以移动保持原样。等这个分支不在了或属于这个任务后，任务就会移过去。`;
+        return `分支 ${branch} 在这台电脑上的这个项目里已被占用，所以移动保持原样。等这个分支不在了或属于这个任务后，任务就会移过去。`;
       case "zh-Hant":
-        return `分支 ${branch} 在 ${computer} 上的這個專案裡已被占用，所以移動保持原樣。等這個分支不在了或屬於這個任務後，任務就會移過去。`;
+        return `分支 ${branch} 在這台電腦上的這個專案裡已被占用，所以移動保持原樣。等這個分支不在了或屬於這個任務後，任務就會移過去。`;
       case "en-XA":
-        return `[Ţĥé ƀŕáñçĥ ${branch} îš ţáķéñ îñ ţĥîš þŕöĵéçţ öñ ${computer}, šö ţĥé ɱöṽé ļéƒţ îţ áš îţ ŵáš. Ţĥé ţášķ ɱöṽéš ţĥéŕé öñçé ţĥáţ ƀŕáñçĥ îš ĝöñé öŕ îš ţĥîš ţášķ'š. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+        return `[Ţĥé ƀŕáñçĥ ${branch} îš ţáķéñ îñ ţĥîš þŕöĵéçţ öñ ţĥîš çöɱþûţéŕ, šö ţĥé ɱöṽé ļéƒţ îţ áš îţ ŵáš. Ţĥé ţášķ ɱöṽéš ţĥéŕé öñçé ţĥáţ ƀŕáñçĥ îš ĝöñé öŕ îš ţĥîš ţášķ'š. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `‮The branch ‬${branch}‮ is taken in this project on ‬${computer}‮, so the move left it as it was. The task moves there once that branch is gone or is this task's.‬`;
+        return `‮The branch ‬${branch}‮ is taken in this project on this computer, so the move left it as it was. The task moves there once that branch is gone or is this task's.‬`;
     }
-    return `The branch ${branch} is taken in this project on ${computer}, so the move left it as it was. The task moves there once that branch is gone or is this task's.`;
+    return `The branch ${branch} is taken in this project on this computer, so the move left it as it was. The task moves there once that branch is gone or is this task's.`;
   }
   function crewmateMoveRefusedClosed() {
     switch (currentLanguage()) {
@@ -71123,42 +72473,76 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `The task was kept on ${computer} before it moved.`;
   }
+  function crewmateMoveRefusedKeptHere() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `أُبقيت المهمة على هذا الحاسوب قبل أن تنتقل.`;
+      case "cs":
+        return `Úkol byl před přesunem ponechán na tomto počítači.`;
+      case "de":
+        return `Die Aufgabe wurde vor dem Umzug auf diesem Computer behalten.`;
+      case "es":
+        return `La tarea se dejó en esta computadora antes de pasar.`;
+      case "fr":
+        return `La tâche a été gardée sur cet ordinateur avant de se déplacer.`;
+      case "ja":
+        return `移動する前に、タスクはこのコンピューターにとどめられました。`;
+      case "ko":
+        return `옮기기 전에 작업을 이 컴퓨터에 두기로 했어요.`;
+      case "pl":
+        return `Zadanie zostało zatrzymane na tym komputerze, zanim się przeniosło.`;
+      case "pt-BR":
+        return `A tarefa foi mantida neste computador antes de passar.`;
+      case "ru":
+        return `Задачу оставили на этом компьютере до переноса.`;
+      case "vi":
+        return `Tác vụ đã được giữ lại trên máy tính này trước khi chuyển.`;
+      case "zh-Hans":
+        return `任务在移动前已被留在这台电脑上。`;
+      case "zh-Hant":
+        return `任務在移動前已被留在這台電腦上。`;
+      case "en-XA":
+        return `[Ţĥé ţášķ ŵáš ķéþţ öñ ţĥîš çöɱþûţéŕ ƀéƒöŕé îţ ɱöṽéð. ~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮The task was kept on this computer before it moved.‬`;
+    }
+    return `The task was kept on this computer before it moved.`;
+  }
   function crewmateMoveRefusedNoAccount(input2) {
-    const computer = input2.computer;
     const model = input2.model;
     switch (currentLanguage()) {
       case "ar":
-        return `لا يوجد على ${computer} حساب مسجّل الدخول يقدّم ${model} وبقيت له حصة. تنتقل المهمة إلى هناك حين يتوفر حساب كهذا.`;
+        return `لا يوجد على هذا الحاسوب حساب مسجّل الدخول يقدّم ${model} وبقيت له حصة. تنتقل المهمة إلى هناك حين يتوفر حساب كهذا.`;
       case "cs":
-        return `Počítač ${computer} nemá žádný přihlášený účet, který by poskytoval model ${model} se zbývajícím limitem. Úkol se tam přesune, jakmile takový účet bude mít.`;
+        return `Tento počítač nemá žádný přihlášený účet, který by poskytoval model ${model} se zbývajícím limitem. Úkol se tam přesune, jakmile takový účet bude mít.`;
       case "de":
-        return `${computer} hat kein angemeldetes Konto, das ${model} mit verbleibendem Kontingent bereitstellt. Die Aufgabe zieht dorthin um, sobald eines das tut.`;
+        return `Dieser Computer hat kein angemeldetes Konto, das ${model} mit verbleibendem Kontingent bereitstellt. Die Aufgabe zieht dorthin um, sobald eines das tut.`;
       case "es":
-        return `${computer} no tiene ninguna cuenta con sesión iniciada que ofrezca ${model} con asignación disponible. La tarea se muda allí cuando alguna la tenga.`;
+        return `Esta computadora no tiene ninguna cuenta con sesión iniciada que ofrezca ${model} con asignación disponible. La tarea se muda allí cuando alguna la tenga.`;
       case "fr":
-        return `${computer} n’a aucun compte connecté qui fournit ${model} avec de l’allocation restante. La tâche s’y déplace dès qu’un compte le fait.`;
+        return `Cet ordinateur n’a aucun compte connecté qui fournit ${model} avec de l’allocation restante. La tâche s’y déplace dès qu’un compte le fait.`;
       case "ja":
-        return `${computer} には、利用枠が残っていて ${model} を提供するサインイン済みのアカウントがありません。そのようなアカウントができたら、タスクはそこへ移動します。`;
+        return `このコンピューターには、利用枠が残っていて ${model} を提供するサインイン済みのアカウントがありません。そのようなアカウントができたら、タスクはそこへ移動します。`;
       case "ko":
-        return `${computer}에는 사용 한도가 남아 있고 ${model}을(를) 제공하는 로그인된 계정이 없어요. 그런 계정이 생기면 작업이 그곳으로 옮겨 가요.`;
+        return `이 컴퓨터에는 사용 한도가 남아 있고 ${model}을(를) 제공하는 로그인된 계정이 없어요. 그런 계정이 생기면 작업이 그곳으로 옮겨 가요.`;
       case "pl":
-        return `Komputer ${computer} nie ma zalogowanego konta, które udostępnia model ${model} z pozostałym limitem. Zadanie przeniesie się tam, gdy jakieś konto to zapewni.`;
+        return `Ten komputer nie ma zalogowanego konta, które udostępnia model ${model} z pozostałym limitem. Zadanie przeniesie się tam, gdy jakieś konto to zapewni.`;
       case "pt-BR":
-        return `${computer} não tem nenhuma conta conectada que ofereça ${model} com franquia restante. A tarefa vai para lá quando alguma tiver.`;
+        return `Este computador não tem nenhuma conta conectada que ofereça ${model} com franquia restante. A tarefa vai para lá quando alguma tiver.`;
       case "ru":
-        return `На компьютере ${computer} нет вошедшей учётной записи, которая даёт ${model} и у которой остался лимит. Задача перенесётся туда, когда такая появится.`;
+        return `На этом компьютере нет аккаунта с выполненным входом, который даёт ${model} и у которого остался лимит. Задача перенесётся туда, когда такой появится.`;
       case "vi":
-        return `${computer} không có tài khoản đã đăng nhập nào cung cấp ${model} mà còn hạn mức. Tác vụ chuyển đến đó khi có một tài khoản như vậy.`;
+        return `Máy tính này không có tài khoản đã đăng nhập nào cung cấp ${model} mà còn hạn mức. Tác vụ chuyển đến đó khi có một tài khoản như vậy.`;
       case "zh-Hans":
-        return `${computer} 上没有已登录、提供 ${model} 且还有额度的账户。等有这样的账户后，任务就会移过去。`;
+        return `这台电脑上没有已登录、提供 ${model} 且还有额度的账户。等有这样的账户后，任务就会移过去。`;
       case "zh-Hant":
-        return `${computer} 上沒有已登入、提供 ${model} 且還有額度的帳號。等有這樣的帳號後，任務就會移過去。`;
+        return `這台電腦上沒有已登入、提供 ${model} 且還有額度的帳號。等有這樣的帳號後，任務就會移過去。`;
       case "en-XA":
-        return `[${computer} ĥáš ñö šîĝñéð-îñ áççöûñţ ţĥáţ šéŕṽéš ${model} ŵîţĥ áļļöŵáñçé ļéƒţ. Ţĥé ţášķ ɱöṽéš ţĥéŕé öñçé öñé ðöéš. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+        return `[Ţĥîš çöɱþûţéŕ ĥáš ñö šîĝñéð-îñ áççöûñţ ţĥáţ šéŕṽéš ${model} ŵîţĥ áļļöŵáñçé ļéƒţ. Ţĥé ţášķ ɱöṽéš ţĥéŕé öñçé öñé ðöéš. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `${computer}‮ has no signed-in account that serves ‬${model}‮ with allowance left. The task moves there once one does.‬`;
+        return `‮This computer has no signed-in account that serves ‬${model}‮ with allowance left. The task moves there once one does.‬`;
     }
-    return `${computer} has no signed-in account that serves ${model} with allowance left. The task moves there once one does.`;
+    return `This computer has no signed-in account that serves ${model} with allowance left. The task moves there once one does.`;
   }
   function crewmateMoveRefusedNoLonger(input2) {
     const computer = input2.computer;
@@ -71196,41 +72580,75 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `By the end of its turn, ${computer} could no longer take it: it was outside its hours, already busy or short of room.`;
   }
-  function crewmateMoveRefusedNoRepository(input2) {
-    const computer = input2.computer;
+  function crewmateMoveRefusedNoLongerHere() {
     switch (currentLanguage()) {
       case "ar":
-        return `لا يوجد على ${computer} مستودع لعمل هذه المهمة، لذلك تعذّر نقلها.`;
+        return `عند نهاية دورها لم يعد بإمكان هذا الحاسوب أخذها: كان خارج ساعاته أو مشغولًا أو لا متسع فيه.`;
       case "cs":
-        return `Počítač ${computer} nemá žádný repozitář pro práci tohoto úkolu, takže se úkol nemohl přesunout.`;
+        return `Na konci jeho kola ho už tento počítač nemohl převzít: byl mimo své hodiny, zaneprázdněný nebo bez volné kapacity.`;
       case "de":
-        return `${computer} hat kein Repository für die Arbeit dieser Aufgabe, deshalb konnte sie nicht umziehen.`;
+        return `Am Ende ihres Zugs konnte dieser Computer sie nicht mehr übernehmen: Er war außerhalb seiner Zeiten, schon beschäftigt oder ohne genug Platz.`;
       case "es":
-        return `${computer} no tiene ningún repositorio para el trabajo de esta tarea, así que no pudo mudarse.`;
+        return `Al final de su turno, esta computadora ya no podía recibirla: estaba fuera de su horario, ocupada o sin espacio.`;
       case "fr":
-        return `${computer} n’a aucun dépôt pour le travail de cette tâche, donc elle n’a pas pu se déplacer.`;
+        return `À la fin de son tour, cet ordinateur ne pouvait plus la prendre : il était hors de ses heures, déjà occupé ou sans assez de place.`;
       case "ja":
-        return `${computer} にはこのタスクの作業用のリポジトリがないため、移動できませんでした。`;
+        return `ターンの終わりには、このコンピューターはもう引き受けられませんでした。時間帯の外か、使用中か、余裕がありませんでした。`;
       case "ko":
-        return `${computer}에는 이 작업을 위한 저장소가 없어서 옮길 수 없었어요.`;
+        return `턴이 끝났을 때 이 컴퓨터는 더 이상 맡을 수 없었어요. 정해진 시간이 아니거나, 이미 바쁘거나, 여유가 없었어요.`;
       case "pl":
-        return `Komputer ${computer} nie ma repozytorium dla pracy tego zadania, więc nie mogło się przenieść.`;
+        return `Pod koniec tury ten komputer nie mógł już go przyjąć: był poza swoimi godzinami, zajęty albo bez wolnego miejsca.`;
       case "pt-BR":
-        return `${computer} não tem repositório para o trabalho desta tarefa, então ela não pôde mudar.`;
+        return `No fim do turno, este computador já não podia recebê-la: estava fora do horário, ocupado ou sem espaço.`;
       case "ru":
-        return `На компьютере ${computer} нет репозитория для работы этой задачи, поэтому её не удалось перенести.`;
+        return `К концу её хода этот компьютер уже не мог её взять: он был вне своих часов, занят или без свободных ресурсов.`;
       case "vi":
-        return `${computer} không có kho lưu trữ cho công việc của tác vụ này, nên không thể chuyển.`;
+        return `Khi hết lượt, máy tính này không còn nhận được tác vụ: máy ở ngoài giờ, đang bận hoặc hết chỗ.`;
       case "zh-Hans":
-        return `${computer} 上没有这个任务工作所用的仓库，所以无法移动。`;
+        return `本轮结束时，这台电脑已无法接手：它不在时段内、正忙或余量不足。`;
       case "zh-Hant":
-        return `${computer} 上沒有這個任務工作所用的存放庫，所以無法移動。`;
+        return `本輪結束時，這台電腦已無法接手：它不在時段內、正忙或餘裕不足。`;
       case "en-XA":
-        return `[${computer} ĥáš ñö ŕéþöšîţöŕý ƒöŕ ţĥîš ţášķ'š ŵöŕķ, šö îţ çöûļð ñöţ ɱöṽé. ~~~~~~~~~~~~~~~~~~~~~]`;
+        return `[Ɓý ţĥé éñð öƒ îţš ţûŕñ, ţĥîš çöɱþûţéŕ çöûļð ñö ļöñĝéŕ ţáķé îţ: îţ ŵáš öûţšîðé îţš ĥöûŕš, áļŕéáðý ƀûšý öŕ šĥöŕţ öƒ ŕööɱ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `${computer}‮ has no repository for this task's work, so it could not move.‬`;
+        return `‮By the end of its turn, this computer could no longer take it: it was outside its hours, already busy or short of room.‬`;
     }
-    return `${computer} has no repository for this task's work, so it could not move.`;
+    return `By the end of its turn, this computer could no longer take it: it was outside its hours, already busy or short of room.`;
+  }
+  function crewmateMoveRefusedNoRepository() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا يوجد على هذا الحاسوب مستودع لعمل هذه المهمة، لذلك تعذّر نقلها.`;
+      case "cs":
+        return `Tento počítač nemá žádný repozitář pro práci tohoto úkolu, takže se úkol nemohl přesunout.`;
+      case "de":
+        return `Dieser Computer hat kein Repository für die Arbeit dieser Aufgabe, deshalb konnte sie nicht umziehen.`;
+      case "es":
+        return `Esta computadora no tiene ningún repositorio para el trabajo de esta tarea, así que no pudo mudarse.`;
+      case "fr":
+        return `Cet ordinateur n’a aucun dépôt pour le travail de cette tâche, donc elle n’a pas pu se déplacer.`;
+      case "ja":
+        return `このコンピューターにはこのタスクの作業用のリポジトリがないため、移動できませんでした。`;
+      case "ko":
+        return `이 컴퓨터에는 이 작업을 위한 저장소가 없어서 옮길 수 없었어요.`;
+      case "pl":
+        return `Ten komputer nie ma repozytorium dla pracy tego zadania, więc nie mogło się przenieść.`;
+      case "pt-BR":
+        return `Este computador não tem repositório para o trabalho desta tarefa, então ela não pôde mudar.`;
+      case "ru":
+        return `На этом компьютере нет репозитория для работы этой задачи, поэтому её не удалось перенести.`;
+      case "vi":
+        return `Máy tính này không có kho lưu trữ cho công việc của tác vụ này, nên không thể chuyển.`;
+      case "zh-Hans":
+        return `这台电脑上没有这个任务工作所用的仓库，所以无法移动。`;
+      case "zh-Hant":
+        return `這台電腦上沒有這個任務工作所用的存放庫，所以無法移動。`;
+      case "en-XA":
+        return `[Ţĥîš çöɱþûţéŕ ĥáš ñö ŕéþöšîţöŕý ƒöŕ ţĥîš ţášķ'š ŵöŕķ, šö îţ çöûļð ñöţ ɱöṽé. ~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This computer has no repository for this task's work, so it could not move.‬`;
+    }
+    return `This computer has no repository for this task's work, so it could not move.`;
   }
   function crewmateMoveRefusedOtherOrigin() {
     switch (currentLanguage()) {
@@ -71444,6 +72862,79 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `its independent review reads its live validation`;
   }
+  function crewmateMoveSignInUnread(input2) {
+    const computer = input2.computer;
+    const host = input2.host;
+    switch (currentLanguage()) {
+      case "ar":
+        return `تعذّر على Infinitary معرفة ما إذا كان ${computer} مسجّل الدخول إلى ${host}.`;
+      case "cs":
+        return `Nepodařilo se přečíst, zda je počítač ${computer} přihlášený ke službě ${host}.`;
+      case "de":
+        return `Infinitary konnte nicht lesen, ob ${computer} bei ${host} angemeldet ist.`;
+      case "es":
+        return `Infinitary no pudo leer si ${computer} tiene la sesión iniciada en ${host}.`;
+      case "fr":
+        return `Infinitary n’a pas pu lire si ${computer} est connecté à ${host}.`;
+      case "ja":
+        return `${computer} が ${host} にサインインしているかどうかを読み取れませんでした。`;
+      case "ko":
+        return `Infinitary가 ${computer}의 ${host} 로그인 여부를 읽지 못했어요.`;
+      case "pl":
+        return `Nie udało się odczytać, czy komputer ${computer} jest zalogowany w serwisie ${host}.`;
+      case "pt-BR":
+        return `O Infinitary não conseguiu ler se ${computer} tem login em ${host}.`;
+      case "ru":
+        return `Infinitary не удалось прочитать, выполнен ли вход в ${host} на компьютере ${computer}.`;
+      case "vi":
+        return `Infinitary không đọc được ${computer} đã đăng nhập vào ${host} hay chưa.`;
+      case "zh-Hans":
+        return `Infinitary 无法读取 ${computer} 是否已登录 ${host}。`;
+      case "zh-Hant":
+        return `Infinitary 無法讀取 ${computer} 是否已登入 ${host}。`;
+      case "en-XA":
+        return `[Îñƒîñîţáŕý çöûļð ñöţ ŕéáð ŵĥéţĥéŕ ${computer} îš šîĝñéð îñ ţö ${host}. ~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Infinitary could not read whether ‬${computer}‮ is signed in to ‬${host}‮.‬`;
+    }
+    return `Infinitary could not read whether ${computer} is signed in to ${host}.`;
+  }
+  function crewmateMoveSignInUnreadHere(input2) {
+    const host = input2.host;
+    switch (currentLanguage()) {
+      case "ar":
+        return `تعذّر على Infinitary معرفة ما إذا كان هذا الحاسوب مسجّل الدخول إلى ${host}.`;
+      case "cs":
+        return `Nepodařilo se přečíst, zda je tento počítač přihlášený ke službě ${host}.`;
+      case "de":
+        return `Infinitary konnte nicht lesen, ob dieser Computer bei ${host} angemeldet ist.`;
+      case "es":
+        return `Infinitary no pudo leer si esta computadora tiene la sesión iniciada en ${host}.`;
+      case "fr":
+        return `Infinitary n’a pas pu lire si cet ordinateur est connecté à ${host}.`;
+      case "ja":
+        return `このコンピューターが ${host} にサインインしているかどうかを読み取れませんでした。`;
+      case "ko":
+        return `Infinitary가 이 컴퓨터의 ${host} 로그인 여부를 읽지 못했어요.`;
+      case "pl":
+        return `Nie udało się odczytać, czy ten komputer jest zalogowany w serwisie ${host}.`;
+      case "pt-BR":
+        return `O Infinitary não conseguiu ler se este computador tem login em ${host}.`;
+      case "ru":
+        return `Infinitary не удалось прочитать, выполнен ли вход в ${host} на этом компьютере.`;
+      case "vi":
+        return `Infinitary không đọc được máy tính này đã đăng nhập vào ${host} hay chưa.`;
+      case "zh-Hans":
+        return `Infinitary 无法读取这台电脑是否已登录 ${host}。`;
+      case "zh-Hant":
+        return `Infinitary 無法讀取這台電腦是否已登入 ${host}。`;
+      case "en-XA":
+        return `[Îñƒîñîţáŕý çöûļð ñöţ ŕéáð ŵĥéţĥéŕ ţĥîš çöɱþûţéŕ îš šîĝñéð îñ ţö ${host}. ~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Infinitary could not read whether this computer is signed in to ‬${host}‮.‬`;
+    }
+    return `Infinitary could not read whether this computer is signed in to ${host}.`;
+  }
   function crewmateMoveSourceConfirms(input2) {
     const computer = input2.computer;
     switch (currentLanguage()) {
@@ -71591,6 +73082,115 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `The allowance for ${model} on ${computer} is used up, and no reading says when it resets.`;
   }
+  function crewmateMoveStillFinishing(input2) {
+    const task = input2.task;
+    switch (currentLanguage()) {
+      case "ar":
+        return `ما زالت ${task} تنهي نقلها الأخير؛ حاول مرة أخرى حين ينتهي.`;
+      case "cs":
+        return `Úkol ${task} ještě dokončuje poslední přesun; zkuste to znovu, až skončí.`;
+      case "de":
+        return `${task} schließt noch den letzten Umzug ab; versuch es danach erneut.`;
+      case "es":
+        return `${task} todavía está terminando su última mudanza; vuelve a intentarlo cuando termine.`;
+      case "fr":
+        return `${task} termine encore son dernier déplacement ; réessayez quand il sera fini.`;
+      case "ja":
+        return `${task} は前回の移動の仕上げがまだ終わっていません。終わってからもう一度お試しください。`;
+      case "ko":
+        return `${task} 작업은 아직 지난 이동을 마무리하고 있어요. 끝나면 다시 시도하세요.`;
+      case "pl":
+        return `Zadanie ${task} wciąż kończy poprzednie przeniesienie; spróbuj ponownie, gdy się zakończy.`;
+      case "pt-BR":
+        return `${task} ainda está terminando a última mudança; tente de novo quando terminar.`;
+      case "ru":
+        return `Задача ${task} ещё завершает прошлый перенос; попробуйте снова, когда он закончится.`;
+      case "vi":
+        return `${task} vẫn đang hoàn tất lần chuyển trước; hãy thử lại khi việc đó xong.`;
+      case "zh-Hans":
+        return `${task} 还在完成上一次移动；等它完成后再试。`;
+      case "zh-Hant":
+        return `${task} 還在完成上一次移動；等它完成後再試。`;
+      case "en-XA":
+        return `[${task} îš šţîļļ ƒîñîšĥîñĝ îţš ļášţ ɱöṽé; ţŕý áĝáîñ öñçé îţ ĥáš. ~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${task}‮ is still finishing its last move; try again once it has.‬`;
+    }
+    return `${task} is still finishing its last move; try again once it has.`;
+  }
+  function crewmateMoveTakesNoNewWork(input2) {
+    const computer = input2.computer;
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا يأخذ ${computer} عملًا جديدًا: «يمكنه أخذ العمل» متوقف له في الإعدادات ← الأجهزة. لا يشغّله هناك إلا القبطان.`;
+      case "cs":
+        return `Počítač ${computer} nepřijímá novou práci: volba „Může přijímat práci“ je u něj v Nastavení → Zařízení vypnutá. Zapíná ji tam jen kapitán.`;
+      case "de":
+        return `${computer} übernimmt keine neue Arbeit: „Kann Arbeit übernehmen“ ist dafür unter Einstellungen → Geräte ausgeschaltet. Nur der Kapitän schaltet es dort ein.`;
+      case "es":
+        return `${computer} no acepta trabajo nuevo: «Puede aceptar trabajo» está desactivado para él en Configuración → Dispositivos. Solo el capitán lo activa allí.`;
+      case "fr":
+        return `${computer} ne prend pas de nouveau travail : « Peut prendre du travail » est désactivé pour lui dans Réglages → Appareils. Seul le capitaine l’active à cet endroit.`;
+      case "ja":
+        return `${computer} は新しい作業を引き受けません。「設定 → デバイス」で「作業を引き受けられる」がオフになっています。そこでオンにするのは船長だけです。`;
+      case "ko":
+        return `${computer} 컴퓨터는 새 작업을 맡지 않아요. 설정 → 기기에서 ‘작업을 맡을 수 있음’이 꺼져 있어요. 그곳에서는 선장만 켤 수 있어요.`;
+      case "pl":
+        return `Komputer ${computer} nie przyjmuje nowej pracy: opcja „Może przyjmować pracę” jest dla niego wyłączona w sekcji Ustawienia → Urządzenia. Włącza ją tam tylko kapitan.`;
+      case "pt-BR":
+        return `${computer} não aceita trabalho novo: “Pode aceitar trabalho” está desligado para ele em Ajustes → Dispositivos. Só o capitão liga isso lá.`;
+      case "ru":
+        return `Компьютер ${computer} не берёт новые задачи: для него выключено «Может брать задачи» в разделе Настройки → Устройства. Включает это там только капитан.`;
+      case "vi":
+        return `${computer} không nhận công việc mới: “Có thể nhận công việc” đang tắt cho máy này trong Cài đặt → Thiết bị. Chỉ thuyền trưởng mới bật mục này ở đó.`;
+      case "zh-Hans":
+        return `${computer} 不接新工作：在设置 → 设备中，它的“可以接工作”已关闭。只有船长能在那里打开。`;
+      case "zh-Hant":
+        return `${computer} 不接新工作：在設定 → 裝置中，它的「可以接工作」已關閉。只有船長能在那裡開啟。`;
+      case "en-XA":
+        return `[${computer} ţáķéš ñö ñéŵ ŵöŕķ: îţš Çáñ ţáķé ŵöŕķ îš öƒƒ îñ Šéţţîñĝš → Ðéṽîçéš. Öñļý ţĥé çáþţáîñ ţûŕñš îţ öñ ţĥéŕé. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${computer}‮ takes no new work: its Can take work is off in Settings → Devices. Only the captain turns it on there.‬`;
+    }
+    return `${computer} takes no new work: its Can take work is off in Settings → Devices. Only the captain turns it on there.`;
+  }
+  function crewmateMoveTooLateToCancel(input2) {
+    const task = input2.task;
+    const to = input2.to;
+    switch (currentLanguage()) {
+      case "ar":
+        return `${task} تنتقل بالفعل إلى ${to}، لذلك لم يعد إلغاء النقل ممكنًا.`;
+      case "cs":
+        return `Úkol ${task} se už přesouvá na ${to}, takže přesun už nelze zrušit.`;
+      case "de":
+        return `${task} zieht bereits zu ${to} um, deshalb lässt sich der Umzug nicht mehr abbrechen.`;
+      case "es":
+        return `${task} ya se está mudando a ${to}, así que la mudanza ya no se puede cancelar.`;
+      case "fr":
+        return `${task} se déplace déjà vers ${to}, donc le déplacement ne peut plus être annulé.`;
+      case "ja":
+        return `${task} はすでに ${to} へ移動しているため、移動はもう取り消せません。`;
+      case "ko":
+        return `${task} 작업은 이미 ${to}(으)로 옮겨 가는 중이라 이동을 더는 취소할 수 없어요.`;
+      case "pl":
+        return `Zadanie ${task} już przenosi się na ${to}, więc nie można już anulować przeniesienia.`;
+      case "pt-BR":
+        return `${task} já está indo para ${to}, então a mudança não pode mais ser cancelada.`;
+      case "ru":
+        return `Задача ${task} уже переносится на ${to}, поэтому отменить перенос больше нельзя.`;
+      case "vi":
+        return `${task} đang chuyển sang ${to} rồi, nên không thể hủy việc chuyển nữa.`;
+      case "zh-Hans":
+        return `${task} 已经在移到 ${to}，所以无法再取消移动。`;
+      case "zh-Hant":
+        return `${task} 已經在移到 ${to}，所以無法再取消移動。`;
+      case "en-XA":
+        return `[${task} îš áļŕéáðý ɱöṽîñĝ ţö ${to}, šö ţĥé ɱöṽé çáñ ñö ļöñĝéŕ ƀé çáñçéļļéð. ~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${task}‮ is already moving to ‬${to}‮, so the move can no longer be cancelled.‬`;
+    }
+    return `${task} is already moving to ${to}, so the move can no longer be cancelled.`;
+  }
   function crewmateMoveTurnEnds() {
     switch (currentLanguage()) {
       case "ar":
@@ -71625,6 +73225,114 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮its crewmate's current turn ends‬`;
     }
     return `its crewmate's current turn ends`;
+  }
+  function crewmateMoveUnderWay(input2) {
+    const task = input2.task;
+    const to = input2.to;
+    switch (currentLanguage()) {
+      case "ar":
+        return `${task} تنتقل بالفعل إلى ${to}.`;
+      case "cs":
+        return `Úkol ${task} se už přesouvá na ${to}.`;
+      case "de":
+        return `${task} zieht bereits zu ${to} um.`;
+      case "es":
+        return `${task} ya se está mudando a ${to}.`;
+      case "fr":
+        return `${task} se déplace déjà vers ${to}.`;
+      case "ja":
+        return `${task} はすでに ${to} へ移動しています。`;
+      case "ko":
+        return `${task} 작업은 이미 ${to}(으)로 옮겨 가는 중이에요.`;
+      case "pl":
+        return `Zadanie ${task} już przenosi się na ${to}.`;
+      case "pt-BR":
+        return `${task} já está indo para ${to}.`;
+      case "ru":
+        return `Задача ${task} уже переносится на ${to}.`;
+      case "vi":
+        return `${task} đang chuyển sang ${to} rồi.`;
+      case "zh-Hans":
+        return `${task} 已经在移到 ${to}。`;
+      case "zh-Hant":
+        return `${task} 已經在移到 ${to}。`;
+      case "en-XA":
+        return `[${task} îš áļŕéáðý ɱöṽîñĝ ţö ${to}. ~~~~~~~~]`;
+      case "ar-XB":
+        return `${task}‮ is already moving to ‬${to}‮.‬`;
+    }
+    return `${task} is already moving to ${to}.`;
+  }
+  function crewmateMoveUnread(input2) {
+    const computer = input2.computer;
+    switch (currentLanguage()) {
+      case "ar":
+        return `تعذّر على Infinitary قراءة نظام ${computer} وبرامجه.`;
+      case "cs":
+        return `Nepodařilo se přečíst systém a programy počítače ${computer}.`;
+      case "de":
+        return `Infinitary konnte nicht lesen, was auf ${computer} läuft.`;
+      case "es":
+        return `Infinitary no pudo leer el sistema ni los programas de ${computer}.`;
+      case "fr":
+        return `Infinitary n’a pas pu lire le système ni les programmes de ${computer}.`;
+      case "ja":
+        return `${computer} のシステムとプログラムを読み取れませんでした。`;
+      case "ko":
+        return `Infinitary가 ${computer}의 시스템과 프로그램을 읽지 못했어요.`;
+      case "pl":
+        return `Nie udało się odczytać systemu ani programów komputera ${computer}.`;
+      case "pt-BR":
+        return `O Infinitary não conseguiu ler o sistema nem os programas de ${computer}.`;
+      case "ru":
+        return `Infinitary не удалось прочитать систему и программы компьютера ${computer}.`;
+      case "vi":
+        return `Infinitary không đọc được hệ thống và các chương trình của ${computer}.`;
+      case "zh-Hans":
+        return `Infinitary 无法读取 ${computer} 的系统和程序。`;
+      case "zh-Hant":
+        return `Infinitary 無法讀取 ${computer} 的系統和程式。`;
+      case "en-XA":
+        return `[Îñƒîñîţáŕý çöûļð ñöţ ŕéáð ŵĥáţ ${computer} ŕûñš. ~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Infinitary could not read what ‬${computer}‮ runs.‬`;
+    }
+    return `Infinitary could not read what ${computer} runs.`;
+  }
+  function crewmateMoveUnreadHere() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تعذّر على Infinitary قراءة نظام هذا الحاسوب وبرامجه.`;
+      case "cs":
+        return `Nepodařilo se přečíst systém a programy tohoto počítače.`;
+      case "de":
+        return `Infinitary konnte nicht lesen, was auf diesem Computer läuft.`;
+      case "es":
+        return `Infinitary no pudo leer el sistema ni los programas de esta computadora.`;
+      case "fr":
+        return `Infinitary n’a pas pu lire le système ni les programmes de cet ordinateur.`;
+      case "ja":
+        return `このコンピューターのシステムとプログラムを読み取れませんでした。`;
+      case "ko":
+        return `Infinitary가 이 컴퓨터의 시스템과 프로그램을 읽지 못했어요.`;
+      case "pl":
+        return `Nie udało się odczytać systemu ani programów tego komputera.`;
+      case "pt-BR":
+        return `O Infinitary não conseguiu ler o sistema nem os programas deste computador.`;
+      case "ru":
+        return `Infinitary не удалось прочитать систему и программы этого компьютера.`;
+      case "vi":
+        return `Infinitary không đọc được hệ thống và các chương trình của máy tính này.`;
+      case "zh-Hans":
+        return `Infinitary 无法读取这台电脑的系统和程序。`;
+      case "zh-Hant":
+        return `Infinitary 無法讀取這台電腦的系統和程式。`;
+      case "en-XA":
+        return `[Îñƒîñîţáŕý çöûļð ñöţ ŕéáð ŵĥáţ ţĥîš çöɱþûţéŕ ŕûñš. ~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Infinitary could not read what this computer runs.‬`;
+    }
+    return `Infinitary could not read what this computer runs.`;
   }
   function crewmateNoOutput() {
     switch (currentLanguage()) {
@@ -168547,6 +170255,41 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮same files as this version‬`;
     }
     return `same files as this version`;
+  }
+  function recordRunsOnThisComputer() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `هذا الحاسوب`;
+      case "cs":
+        return `Tento počítač`;
+      case "de":
+        return `Dieser Computer`;
+      case "es":
+        return `Esta computadora`;
+      case "fr":
+        return `Cet ordinateur`;
+      case "ja":
+        return `このコンピューター`;
+      case "ko":
+        return `이 컴퓨터`;
+      case "pl":
+        return `Ten komputer`;
+      case "pt-BR":
+        return `Este computador`;
+      case "ru":
+        return `Этот компьютер`;
+      case "vi":
+        return `Máy tính này`;
+      case "zh-Hans":
+        return `这台电脑`;
+      case "zh-Hant":
+        return `這台電腦`;
+      case "en-XA":
+        return `[Ţĥîš çöɱþûţéŕ ~~~~~]`;
+      case "ar-XB":
+        return `‮This computer‬`;
+    }
+    return `This computer`;
   }
   function recordShowCard() {
     switch (currentLanguage()) {
@@ -349243,16 +350986,53 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     crewmateModelSwitchedProviderCaptain,
     crewmateModelSwitchedProviderFirstmate,
     crewmateMoreLines,
+    crewmateMoveAccountGone,
+    crewmateMoveAlreadyThere,
     crewmateMoveCancelAsked,
     crewmateMoveCancelConfirmed,
     crewmateMoveCancelled,
+    crewmateMoveCannot,
     crewmateMoveCommandsFinish,
+    crewmateMoveCommitChanged,
     crewmateMoveComputerInReach,
+    crewmateMoveForkNeedsUpdate,
+    crewmateMoveHoldsNone,
+    crewmateMoveInterrupted,
+    crewmateMoveLeavesWork,
+    crewmateMoveLeftCopyFirst,
+    crewmateMoveLeftCopyStays,
+    crewmateMoveLeftCopyStaysHere,
     crewmateMoveMergeSettles,
+    crewmateMoveMissingPrograms,
+    crewmateMoveMissingProgramsHere,
     crewmateMoveModelSwitchEnds,
+    crewmateMoveNeedsArm,
+    crewmateMoveNeedsArmHere,
+    crewmateMoveNeedsIntelAmd,
+    crewmateMoveNeedsIntelAmdHere,
+    crewmateMoveNeedsUpdate,
+    crewmateMoveNoAccountThere,
     crewmateMoveNoAnswer,
+    crewmateMoveNoAnswerHere,
     crewmateMoveNoAnswerWaiting,
+    crewmateMoveNoAnswerWaitingHere,
+    crewmateMoveNoCommits,
+    crewmateMoveNoReadingWaiting,
+    crewmateMoveNoReadingWaitingHere,
+    crewmateMoveNoSuchComputer,
+    crewmateMoveNone,
+    crewmateMoveNotFinished,
+    crewmateMoveNotPacked,
+    crewmateMoveNotSignedIn,
+    crewmateMoveNotSignedInHere,
     crewmateMoveNotStarted,
+    crewmateMoveNotUnderWay,
+    crewmateMoveOtherChip,
+    crewmateMoveOtherChipHere,
+    crewmateMoveOtherSystem,
+    crewmateMoveOtherSystemHere,
+    crewmateMoveOtherSystems,
+    crewmateMoveOtherSystemsHere,
     crewmateMovePageCloses,
     crewmateMoveRefusedBranchCheckedOut,
     crewmateMoveRefusedBranchHoldsMore,
@@ -349261,8 +351041,10 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     crewmateMoveRefusedClosed,
     crewmateMoveRefusedFolder,
     crewmateMoveRefusedKept,
+    crewmateMoveRefusedKeptHere,
     crewmateMoveRefusedNoAccount,
     crewmateMoveRefusedNoLonger,
+    crewmateMoveRefusedNoLongerHere,
     crewmateMoveRefusedNoRepository,
     crewmateMoveRefusedOtherOrigin,
     crewmateMoveRefusedSpace,
@@ -349270,11 +351052,19 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     crewmateMoveReviewAsksFirstmate,
     crewmateMoveReviewFinishes,
     crewmateMoveReviewReadsValidation,
+    crewmateMoveSignInUnread,
+    crewmateMoveSignInUnreadHere,
     crewmateMoveSourceConfirms,
     crewmateMoveSourceSilent,
     crewmateMoveSpentThere,
     crewmateMoveSpentThereUnread,
+    crewmateMoveStillFinishing,
+    crewmateMoveTakesNoNewWork,
+    crewmateMoveTooLateToCancel,
     crewmateMoveTurnEnds,
+    crewmateMoveUnderWay,
+    crewmateMoveUnread,
+    crewmateMoveUnreadHere,
     crewmateNoOutput,
     crewmateNoResult,
     crewmateOpen,
@@ -351775,6 +353565,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     recordReviewPassedNewer,
     recordReviewSameFilesCovers,
     recordReviewSameFilesHere,
+    recordRunsOnThisComputer,
     recordShowCard,
     recordShowEarlier,
     recordSourceGone,
@@ -358096,38 +359887,85 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "crewmateModelSwitchedProviderCaptain": ["from", "provider", "to"],
     "crewmateModelSwitchedProviderFirstmate": ["from", "provider", "to"],
     "crewmateMoreLines": ["count"],
+    "crewmateMoveAccountGone": ["model"],
+    "crewmateMoveAlreadyThere": ["computer", "task"],
     "crewmateMoveCancelAsked": ["from", "to"],
     "crewmateMoveCancelConfirmed": ["computer"],
     "crewmateMoveCancelled": ["from", "to"],
+    "crewmateMoveCannot": ["reason", "task"],
     "crewmateMoveCommandsFinish": [],
+    "crewmateMoveCommitChanged": [],
     "crewmateMoveComputerInReach": ["computer"],
+    "crewmateMoveForkNeedsUpdate": ["computer"],
+    "crewmateMoveHoldsNone": [],
+    "crewmateMoveInterrupted": [],
+    "crewmateMoveLeavesWork": ["from", "left", "task", "to"],
+    "crewmateMoveLeftCopyFirst": ["computer", "error"],
+    "crewmateMoveLeftCopyStays": ["computer", "error"],
+    "crewmateMoveLeftCopyStaysHere": ["error"],
     "crewmateMoveMergeSettles": [],
+    "crewmateMoveMissingPrograms": ["computer", "programs"],
+    "crewmateMoveMissingProgramsHere": ["programs"],
     "crewmateMoveModelSwitchEnds": [],
+    "crewmateMoveNeedsArm": ["computer"],
+    "crewmateMoveNeedsArmHere": [],
+    "crewmateMoveNeedsIntelAmd": ["computer"],
+    "crewmateMoveNeedsIntelAmdHere": [],
+    "crewmateMoveNeedsUpdate": ["computer"],
+    "crewmateMoveNoAccountThere": ["computer", "model"],
     "crewmateMoveNoAnswer": ["computer", "error"],
+    "crewmateMoveNoAnswerHere": ["error"],
     "crewmateMoveNoAnswerWaiting": ["computer", "error"],
+    "crewmateMoveNoAnswerWaitingHere": ["error"],
+    "crewmateMoveNoCommits": ["computer", "task"],
+    "crewmateMoveNoReadingWaiting": ["computer"],
+    "crewmateMoveNoReadingWaitingHere": [],
+    "crewmateMoveNoSuchComputer": [],
+    "crewmateMoveNone": ["task"],
+    "crewmateMoveNotFinished": ["from", "reason", "to"],
+    "crewmateMoveNotPacked": ["error"],
+    "crewmateMoveNotSignedIn": ["computer", "host", "project"],
+    "crewmateMoveNotSignedInHere": ["host", "project"],
     "crewmateMoveNotStarted": ["from", "reason", "to"],
+    "crewmateMoveNotUnderWay": ["task"],
+    "crewmateMoveOtherChip": ["chip", "computer", "needs"],
+    "crewmateMoveOtherChipHere": ["chip", "needs"],
+    "crewmateMoveOtherSystem": ["computer", "needs", "system"],
+    "crewmateMoveOtherSystemHere": ["needs", "system"],
+    "crewmateMoveOtherSystems": ["computer", "needs", "other", "system"],
+    "crewmateMoveOtherSystemsHere": ["needs", "other", "system"],
     "crewmateMovePageCloses": [],
     "crewmateMoveRefusedBranchCheckedOut": ["branch"],
     "crewmateMoveRefusedBranchHoldsMore": ["branch"],
     "crewmateMoveRefusedBranchOtherTask": ["branch"],
-    "crewmateMoveRefusedBranchTaken": ["branch", "computer"],
+    "crewmateMoveRefusedBranchTaken": ["branch"],
     "crewmateMoveRefusedClosed": [],
     "crewmateMoveRefusedFolder": [],
     "crewmateMoveRefusedKept": ["computer"],
-    "crewmateMoveRefusedNoAccount": ["computer", "model"],
+    "crewmateMoveRefusedKeptHere": [],
+    "crewmateMoveRefusedNoAccount": ["model"],
     "crewmateMoveRefusedNoLonger": ["computer"],
-    "crewmateMoveRefusedNoRepository": ["computer"],
+    "crewmateMoveRefusedNoLongerHere": [],
+    "crewmateMoveRefusedNoRepository": [],
     "crewmateMoveRefusedOtherOrigin": [],
     "crewmateMoveRefusedSpace": ["free", "need"],
     "crewmateMoveRefusedUnreachable": [],
     "crewmateMoveReviewAsksFirstmate": [],
     "crewmateMoveReviewFinishes": [],
     "crewmateMoveReviewReadsValidation": [],
+    "crewmateMoveSignInUnread": ["computer", "host"],
+    "crewmateMoveSignInUnreadHere": ["host"],
     "crewmateMoveSourceConfirms": ["computer"],
     "crewmateMoveSourceSilent": ["computer"],
     "crewmateMoveSpentThere": ["computer", "model", "time"],
     "crewmateMoveSpentThereUnread": ["computer", "model"],
+    "crewmateMoveStillFinishing": ["task"],
+    "crewmateMoveTakesNoNewWork": ["computer"],
+    "crewmateMoveTooLateToCancel": ["task", "to"],
     "crewmateMoveTurnEnds": [],
+    "crewmateMoveUnderWay": ["task", "to"],
+    "crewmateMoveUnread": ["computer"],
+    "crewmateMoveUnreadHere": [],
     "crewmateNoOutput": [],
     "crewmateNoResult": [],
     "crewmateOpen": [],
@@ -360628,6 +362466,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "recordReviewPassedNewer": [],
     "recordReviewSameFilesCovers": ["head"],
     "recordReviewSameFilesHere": [],
+    "recordRunsOnThisComputer": [],
     "recordShowCard": [],
     "recordShowEarlier": ["count"],
     "recordSourceGone": [],
@@ -386439,6 +388278,7 @@ ${startersHtml()}`;
     keep: array(string().min(1).max(4096)).max(256).optional(),
     away: object({ head: string().min(1), at: number().optional() }).optional(),
     problem: string().optional(),
+    problemSaid: saidSchema.optional(),
     unconfirmed: literal(true).optional(),
     listed: literal(true).optional(),
     card: string().min(1).optional(),
@@ -391337,6 +393177,8 @@ ${startersHtml()}`;
     /** `waitingFor`'s facts in the same order, for a window to word in its own language. */
     waitingForSaid: array(saidSchema).optional(),
     problem: string().optional(),
+    /** The fact `problem` was worded from; absent for one saved before it kept its fact. */
+    problemSaid: saidSchema.optional(),
     /**
      * A waiting move whose computer went out of reach: what stays behind if
      * it moves without that computer now, in one line, and the destination
@@ -391365,8 +393207,13 @@ ${startersHtml()}`;
     name: string(),
     /** Absent when it can take the task now. */
     unavailable: string().optional(),
-    /** The fact `unavailable` was worded from; absent for a reason that is English alone. */
+    /** The fact `unavailable` was worded from; absent from a home before it sent one for each reason. */
     unavailableSaid: saidSchema.optional()
+  });
+  const moveRefusedSchema = object({
+    ok: literal(false),
+    text: string().min(1),
+    said: saidSchema.optional()
   });
   discriminatedUnion("ok", [
     object({
@@ -391381,7 +393228,11 @@ ${startersHtml()}`;
       leftBehind: string().optional(),
       leftBehindSaid: saidSchema.optional()
     }),
-    object({ ok: literal(false), text: string().min(1) })
+    moveRefusedSchema
+  ]);
+  discriminatedUnion("ok", [
+    object({ ok: literal(true), text: string() }),
+    moveRefusedSchema
   ]);
   const crewStopViewSchema = strictObject({
     by: _enum(["crewmate", "review"]),

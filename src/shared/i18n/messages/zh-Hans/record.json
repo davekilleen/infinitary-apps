@@ -778,6 +778,7 @@
   "recordReviewPassedNewer": "已在更新的版本中通过",
   "recordReviewSameFilesCovers": "它也涵盖待合并的版本 {head}：文件相同。",
   "recordReviewSameFilesHere": "与此版本文件相同",
+  "recordRunsOnThisComputer": "这台电脑",
   "recordShowCard": "显示卡片",
   "recordShowEarlier": {
     "plural": "count",
