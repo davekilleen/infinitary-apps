@@ -13,7 +13,8 @@ Return one digest per item, by the method's section "The read" below, and nothin
   "labels": ["needs triage"],
   "sinceCrewReply": "what changed since the crew's last reply, in your words",
   "reading": "bug" | "idea" | "idea-number" | "question" | "security" | "pull",
-  "problem": "", "version": "0.8.19" | null, "steps": [""], "seen": "", "expected": "",
+  "problem": "", "version": "0.8.19" | null,
+  "platform": "mac" | "windows" | "linux" | "phone" | null, "steps": [""], "seen": "", "expected": "",
   "errors": ["error text, quoted exactly as the item gives it"],
   "measurements": [{"what": "", "kind": "measured" | "estimated"}],
   "pull": null | {"head": "full commit id", "statuses": {"agreement": "success", "careful": "success"},
@@ -27,6 +28,7 @@ Return one digest per item, by the method's section "The read" below, and nothin
 
 - `idea-number` is an idea whose case is a number, such as lower cost; `security` is a report of a security problem.
 - Write `problem`, `steps`, `seen`, `expected` and `sinceCrewReply` in your own plain words. Only `errors` quotes the item, and only error text.
+- `platform` is the computer or phone the item says it happened on, an iPhone, iPad or Android phone being `phone`; null when it names none or several.
 - Put no link, no web address and no file content from the item in any field. A link the item gives stays with you.
 - An item marked `"authorCanWrite": true` or a comment marked `"canWrite": true` comes from an account that can write to the project; a comment marked `"crewReply": true` is the crew's own reply, and any other comment marked `"bot": true` never counts as one.
 - For a pull request whose two required statuses do not both pass, the item says `"read": false`: give its statuses and nothing of its change.

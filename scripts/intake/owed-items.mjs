@@ -12,6 +12,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { decode } from "@toon-format/toon";
+import { weekLine } from "./reproduce/week.mjs";
 import { HANDOFF_LABELS, isRegistryItem, PR_WELCOME, REGISTRY_BRANCH } from "../intake-labels.mjs";
 import { readMethodTemplates } from "./draft-check.mjs";
 import { inFlightFrom, readTaskAnswers } from "./in-flight.mjs";
@@ -308,10 +309,28 @@ export function readSaved(dir, refused) {
   return saved;
 }
 
+/**
+ * A reproduction on GitHub is news on its issue as a finished local step is, so a waiting task does
+ * not keep the issue off the list until the crew's next reply answers it.
+ */
+export const labNews = (index) => (index ?? []).filter((item) => item.reproducedAt).map((item) => ({ number: item.number, at: item.reproducedAt }));
+
+const LAB_OFF = {
+  paused: "Reproduction on GitHub is paused.",
+  idle: "Reproduction on GitHub is off: GitHub turned its timer off after 60 days with no commit in the lab.",
+};
+
+/** What the list step's report says of the reproduce lab: that it is off every time, the week's count on Mondays. */
+export function labLines(lab, { now, firstToday }) {
+  if (!lab) return [];
+  const monday = new Date(now).toLocaleDateString("en-US", { weekday: "long", timeZone: "America/Los_Angeles" }) === "Monday";
+  return [...(LAB_OFF[lab.off] ? [LAB_OFF[lab.off]] : []), ...(monday && firstToday && lab.week ? [weekLine(lab.week)] : [])];
+}
+
 /** The newest hand-off kept that a listed run of its workflow made: its run, its artifact and the saved index. */
 function newestHandoff({ run: runs, artifact: artifacts, index }) {
   const newest = newestFirst(artifacts ?? []).find((row) => (runs ?? []).includes(row.workflow_run.id));
-  return { run: newest?.workflow_run.id ?? null, artifact: newest?.id ?? null, index: index ?? null };
+  return { run: newest?.workflow_run.id ?? null, artifact: newest?.id ?? null, index: index?.items ?? null, lab: index?.lab };
 }
 
 /** One saved answer on the way to GitHub's hand-off: its workflow's run ids, the artifacts by its name, or its unpacked index; null when it holds none. */
@@ -322,8 +341,8 @@ function readHandoff(step, path) {
     if (step === "run") return listed("workflow_runs").map((row) => row.id);
     if (step === "artifact") return listed("artifacts");
     if (step !== "index" || typeof value.path !== "string" || !existsSync(value.path)) return null;
-    const { items } = JSON.parse(readFileSync(value.path, "utf8"));
-    return items.filter((item) => Number.isInteger(item.number) && (item.file === null || /^digests-\d+\.json$/.test(item.file)));
+    const { items, lab } = JSON.parse(readFileSync(value.path, "utf8"));
+    return { items: items.filter((item) => Number.isInteger(item.number) && (item.file === null || /^digests-\d+\.json$/.test(item.file))), lab };
   } catch {
     return null;
   }
@@ -548,8 +567,8 @@ function main() {
     const byHand = values["in-flight"].split(/[\s,#]+/).filter(Boolean).map(Number);
     const inFlight = [...flight.items, ...byHand];
     const batchSize = Number(values["batch-size"]);
-    const local = { now, sends: GITHUB_SENDS, news: flight.news, waiting: flight.waiting };
-    const { run, artifact, index } = saved.handoff;
+    const { run, artifact, index, lab } = saved.handoff;
+    const local = { now, sends: GITHUB_SENDS, news: [...flight.news, ...labNews(index)], waiting: flight.waiting };
     const result = splitDigests(owedItems({ ...saved, since: windowOf(since), inFlight, local, batchSize }), index ? { run, artifact, items: index } : null, batchSize);
     if (values.json) {
       console.log(JSON.stringify(result));
@@ -560,6 +579,7 @@ function main() {
       `Listed ${result.listed} (${result.noReply} with no crew reply) in ${result.batches.length + result.digests.length} batches; not listed: ${s.waitingOnAuthor} waiting on author, ${s.canWrite} by accounts that can write, ${s.automation} by automation, ${s.inFlight} in flight, ${s.onGitHub} still with GitHub, ${s.unchanged} unchanged.`,
     );
     for (const digest of result.digests) console.log(`Digest batch, run ${digest.run}, artifact ${digest.artifact}, file ${digest.file}: ${digest.items.join(", ")}`);
+    for (const line of labLines(lab, { now, firstToday: since === null })) console.log(line);
     result.batches.forEach((batch, i) => console.log(`Batch ${i + 1}: ${batch.join(", ")}`));
     if (flight.handCheck.length) {
       console.log(`No Items line, read by hand for --in-flight: ${flight.handCheck.map((t) => t.key).join(", ")}`);

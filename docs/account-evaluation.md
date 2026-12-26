@@ -354,7 +354,7 @@ A write whose body is not JSON text gets the gateway's own refusal, `body must b
   `intakeReplaySend1.ts`,
   `intakeReplaySend2.ts`,
   `intakeReplaySend3.ts` and `intakeReplayThankYou.ts`:
-  the 38-case replay set,
+  the 39-case replay set,
   one case per replayable incident in INF-9411's incident table,
   incident 31,
   a plan card that lost its outside request (INF-9665),
@@ -368,10 +368,12 @@ A write whose body is not JSON text gets the gateway's own refusal, `body must b
   a high claim whose reproduce step did not bear it out,
   new facts beside a waiting report,
   the send check,
-  and the reproduce step's priority (first mate wake 8,
+  and the reproduce step's priority,
+  and one on two bugs GitHub's machines reproduced while their local steps wait (`docs/outside-intake.md`,
+  "After the reproduce step") (first mate wake 8,
   list 3,
   fenced reader 1,
-  proposer 12,
+  proposer 13,
   picks 3,
   send task 10,
   thank-you send task 1).

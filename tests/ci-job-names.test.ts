@@ -779,6 +779,18 @@ const SCENARIOS: { file: string; trigger: string; scenario: Scenario }[] = [
     trigger: "Handed over",
     scenario: { github: { event_name: "workflow_dispatch", ref: "refs/heads/main" } },
   },
+  // The reproduce lab's reader (intake-lab.yml, docs/public-ci.md "Intake"):
+  // its 30-minute timer, and a run started by hand.
+  ...(
+    [
+      ["Every 30 minutes", "schedule"],
+      ["Manual request", "workflow_dispatch"],
+    ] as const
+  ).map(([trigger, event_name]) => ({
+    file: "intake-lab.yml",
+    trigger,
+    scenario: { github: { event_name, ref: "refs/heads/main" } },
+  })),
   // The waiting-on-author timer (waiting-on-author.yml, docs/public-ci.md
   // "Intake"): its daily run, and a run started by hand.
   {

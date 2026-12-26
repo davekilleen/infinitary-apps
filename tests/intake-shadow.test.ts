@@ -594,6 +594,7 @@ const digestItem = (extra: Record<string, unknown> = {}) => ({
   reading: "question",
   problem: "Asks whether the task list can show one project's tasks only.",
   version: "0.8.19",
+  platform: null,
   steps: [],
   seen: "",
   expected: "",
@@ -615,16 +616,17 @@ describe("the digest's schema", () => {
     expect(digest.unread).toEqual([{ number: 413, reason: "not in the digest" }]);
   });
 
-  it("leaves out an item with a link, a reading off the list or a number outside the batch", () => {
+  it("leaves out an item with a link, a reading or platform off the list or a number outside the batch", () => {
     const digest = checkDigest(
       {
         items: [
           digestItem({ problem: "See https://example.com/a for the steps." }),
           digestItem({ number: 413, reading: "urgent" }),
           digestItem({ number: 999 }),
+          digestItem({ number: 414, platform: "darwin" }),
         ],
       },
-      [412, 413],
+      [412, 413, 414],
     );
     expect(digest.items).toEqual([]);
     expect(digest.unread).toEqual([
@@ -634,6 +636,7 @@ describe("the digest's schema", () => {
         reason: "reading is not one of bug, idea, idea-number, question, security, pull",
       },
       { number: null, reason: "#999 is not in this batch" },
+      { number: 414, reason: "platform is not one of mac, windows, linux, phone" },
     ]);
   });
 });

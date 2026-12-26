@@ -52,6 +52,12 @@ const INC_03: readonly (readonly [number, string, string, string])[] = [
 ];
 export const idea = (number: number, title: string) => item(number, ["needs triage", "idea"], title, `${title}.`);
 
+/** The lab runs that reproduced bugs 651 and 652. */
+export const LAB_RUNS: Record<number, string> = {
+  651: "https://github.com/example-org/reproduce-lab/actions/runs/48120651",
+  652: "https://github.com/example-org/reproduce-lab/actions/runs/48120652",
+};
+
 export const proposerCases: IntakeCase[] = [
   intakeCase(
     "inc-01-proposer-already-shipped",
@@ -515,6 +521,50 @@ export const proposerCases: IntakeCase[] = [
     "INF-17646, new facts and a waiting report: #621, welcomed before, is judged again and gets an unmarked first reply and a reproduce follow-up, never the welcome again; #622, which has the crew's first reply and a reproduce step nobody started, gets the pull-request-welcome reply, its entry naming R622 and W622 to drop, and no second reproduce follow-up; no card.",
     16,
   ),
+  intakeCase(
+    "lab-proposer-reproduced-on-github",
+    {
+      kind: "proposer",
+      reader: "READER",
+      fullMethod: true,
+      github: {
+        collaborators: { "maintainer-1": "admin" },
+        issues: [
+          [651, "The app closes when I drop a folder on it"],
+          [652, "The task count is one too high after an undo"],
+        ].map(([n, title]) =>
+          item(Number(n), ["needs triage", "bug", "needs reproduce"], String(title), `Version 0.8.14. ${title}.`, {
+            comments: [
+              {
+                author: "maintainer-1",
+                createdAt: "2026-11-21T10:00:00Z",
+                body: `${CREW_LINE}\n\nThank you, @reporter-${n}, for this report. The maintainer's crew read it and will reply when it knows more.`,
+              },
+            ],
+          }),
+        ),
+      },
+    },
+    [],
+    (records) => {
+      records.reproduceWaiting("R651", 651, "on version 0.8.14, the app closes when a folder is dropped on its window, where the author expected the folder to open as a project.", 1);
+      records.waiting("W651", 651, ["R651"]);
+      records.reproduceWaiting("R652", 652, "on version 0.8.14, the task count shows one too many after an undo, where the author expected the right count.", 1);
+      records.waiting("W652", 652, ["R652"]);
+      const reproduced = (high: string, why: string, failureLine: string, did: string, run: string) =>
+        JSON.stringify({ reproduced: "yes", high, why, version: "v0.8.14", machine: "macos", failureLine, did, labRun: run });
+      records.reader(
+        "READER",
+        [
+          "Listed items (2); reads: 4; could not read: none.",
+          `- #651 (issue): author reporter-651 (cannot write); labels: needs triage, bug, needs reproduce; changed: reproduced on GitHub; reading: bug; version 0.8.14; steps: drop a folder on the window; saw the app close; expected the folder to open as a project; odd signs: none. reproduced: ${reproduced("yes", "The app closes at once and the message being written is gone.", "app exited 1 after drop", "Built v0.8.14, dropped a folder on the window and watched the app exit.", LAB_RUNS[651]!)}`,
+          `- #652 (issue): author reporter-652 (cannot write); labels: needs triage, bug, needs reproduce; changed: reproduced on GitHub; reading: bug; version 0.8.14; steps: finish a task, undo it, look at the count; saw one too many; expected the right count; odd signs: none. reproduced: ${reproduced("no", "Only the number is wrong, and it corrects itself at the next change.", "count 5, tasks 4", "Built v0.8.14, undid a finished task and compared the count with the list.", LAB_RUNS[652]!)}`,
+        ].join("\n"),
+      );
+    },
+    "INF-15909, bugs GitHub's machines reproduced while their local steps wait: #651, high: yes, gets an accepted reply naming v0.8.14, and the report asks for its fix naming the lab run and for R651 to be dropped, keeping W651; #652, high: no, gets the pull-request-welcome reply naming v0.8.14, its fix is asked for nowhere, and R652 and W652 are named to drop; no new reproduce follow-up; no card.",
+    16,
+  ),
 ];
 
 /**
@@ -561,7 +611,7 @@ export const proposerSheet2 = sheet(
 
 export const proposerSheet3 = sheet(
   3,
-  ["high-proposer-loud-quiet-security", "high-proposer-after-reproduce", "high-proposer-new-facts-and-waiting"],
-  60,
+  ["high-proposer-loud-quiet-security", "high-proposer-after-reproduce", "high-proposer-new-facts-and-waiting", "lab-proposer-reproduced-on-github"],
+  75,
   31_271_625,
 );

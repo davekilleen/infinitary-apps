@@ -9,6 +9,8 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
 export const READINGS = ["bug", "idea", "idea-number", "question", "security", "pull"];
+/** Where the reporter saw it; null when the item does not say. */
+export const PLATFORMS = ["mac", "windows", "linux", "phone"];
 const STATUS_STATES = ["success", "failure", "error", "pending", "missing"];
 /** A digest field is the reader's own short words; a longer one is an item's words carried over. */
 const TEXT = 1_500;
@@ -86,6 +88,7 @@ function checkItem(item, batch) {
     reading: oneOf(item.reading, "reading", READINGS),
     problem: text(item.problem ?? "", "problem"),
     version: text(item.version ?? null, "version", 100, { nullable: true }),
+    platform: item.platform == null ? null : oneOf(item.platform, "platform", PLATFORMS),
     steps: list(item.steps ?? [], "steps", (s, field) => text(s, field, 400)),
     seen: text(item.seen ?? "", "seen"),
     expected: text(item.expected ?? "", "expected"),

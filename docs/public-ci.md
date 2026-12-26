@@ -214,8 +214,20 @@ GitHub sorts each new outside issue and pull request with no model, and a mainta
   which it leaves alone;
   another job then starts `intake-handoff.yml`,
   which lists the labeled issues in one artifact.
-  The posting job alone holds an issue write and the job that starts the hand-off alone an Actions write; neither holds the plan's token, and every other job's token only reads.
+  The posting job alone holds an issue write and only the two jobs that start the hand-off an Actions write; none of them holds the plan's token, and every other job's token only reads.
   Every job runs on GitHub's hosted Ubuntu with no cache, and a run starts at most 25 batches of 20, and a day 60 (`tests/intake-shadow-workflow.test.ts`).
+- **Bugs reproduced on GitHub.**
+  A public repository of its own,
+  `infinitary-labs/reproduce-lab`,
+  runs the bugs labeled `needs reproduce` with an agent that has a shell,
+  so it holds nothing of this repository:
+  its token cannot write here,
+  and only its environments hold a secret (`docs/outside-intake.md`,
+  "Reproduced on GitHub").
+  Its two workflow files are copies of `scripts/intake/reproduce/lab` (`tests/intake-reproduce-workflow.test.ts`).
+  `intake-lab.yml` reads what it found every 30 minutes,
+  from `main` alone,
+  and starts `intake-handoff.yml` when that is news.
 - **The pull request limit.**
   The project's interaction limits allow each account without write access at most 3 open pull requests, drafts not counted; GitHub offers this setting in Settings, Moderation options, Interaction limits, and only the repository's admins can read it through the API (`GET /repos/{owner}/{repo}/interaction-limits/pulls/creation-cap`).
 
@@ -390,6 +402,8 @@ Place credentials in the environment of their consumers, not in repository- or o
 | `ios-release` | App Store Connect values used for TestFlight readiness, upload, availability and external testing |
 | `docs-site` | Docs site publishing credentials |
 | `intake-agents` | The Claude plan token, `CLAUDE_CODE_OAUTH_TOKEN`, of GitHub's side of intake (`docs/outside-intake.md`, "On GitHub") and the registry's review ("The registry") |
+| `reproduce`, in `infinitary-labs/reproduce-lab` | The same Claude plan's token, `CLAUDE_CODE_OAUTH_TOKEN`, for the agent that reproduces bugs; only `main` there reaches it |
+| `planted`, in `infinitary-labs/reproduce-lab` | A made-up `CLAUDE_CODE_OAUTH_TOKEN`, `PLANTED_TOKEN` in `scripts/intake/reproduce/agent.mjs`, which no account has |
 | `release-announcement` | The Discord webhook and the X OAuth client ID and secret, rotating refresh token and repository-scoped Environments write token (`docs/alpha.md`, "Announcing a stable") |
 
 The signed installer workflow (`mac-installer.yml`) declares no credentials, and `release.yml` and `verify.yml` call it with `secrets: inherit`: a called workflow reads its job environment's credentials only when its caller hands its secrets on.

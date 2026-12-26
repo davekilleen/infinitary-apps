@@ -11,6 +11,7 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { HANDOFF_LABELS, isRegistryItem } from "../../intake-labels.mjs";
 import { hasCrewReply, newestCrewReply, openPullsNaming, readMetas } from "./gate.mjs";
+import { weekOf } from "../reproduce/week.mjs";
 import { gitHubReader } from "./github.mjs";
 import { isOwnRun } from "./newest-artifact.mjs";
 
@@ -83,17 +84,35 @@ export async function pullsNaming(gh, labeled, times) {
  * time: `sinceCrewReply` stays only while no reply is newer than the act the reader saw.
  */
 function factsNow({ actAt, digest }, labels, crewRepliedAt, openPulls = []) {
-  const { sinceCrewReply, openPulls: _before, ...rest } = digest;
+  const { sinceCrewReply, openPulls: _before, reproduced: _found, ...rest } = digest;
   const still = crewRepliedAt === null || (isTime(crewRepliedAt) && Date.parse(crewRepliedAt) < Date.parse(actAt));
   return { ...rest, ...(still && sinceCrewReply !== undefined ? { sinceCrewReply } : {}), labels, crewRepliedAt, ...(openPulls.length ? { openPulls } : {}) };
 }
+
+/**
+ * What the reproduce lab found, by issue: its newest counted reproduction (docs/outside-intake.md,
+ * "Reproduced on GitHub"). Only settle.mjs writes "reproduced", and any other end hands over nothing.
+ */
+export function reproductions(entries) {
+  const found = new Map();
+  for (const entry of entries ?? []) {
+    if (entry.status !== "reproduced") continue;
+    const before = found.get(entry.number);
+    if (!before || Date.parse(entry.endedAt) > Date.parse(before.endedAt)) found.set(entry.number, entry);
+  }
+  return found;
+}
+
+/** The typed result a local reproduce step would report, with the lab run that holds the script. */
+const reproducedOf = ({ version, runner, run, high, why, failureLine, did }) => ({ reproduced: "yes", high, why, version, machine: runner, failureLine, did, labRun: run });
 
 /**
  * The artifact's files. `times` is what `replyTimes` found and `pulls` what `pullsNaming` did. `digests` maps a number to
  * `{actAt, digest}`, the newest one known; an issue with none is listed with no file, so the local
  * round reads it itself.
  */
-export function handoffFiles(labeled, digests, times, pulls) {
+export function handoffFiles(labeled, digests, times, pulls, lab = null) {
+  const found = reproductions(lab?.entries);
   const items = [];
   const chunks = [];
   for (const { number, labels, allLabels } of labeled) {
@@ -103,11 +122,11 @@ export function handoffFiles(labeled, digests, times, pulls) {
       continue;
     }
     if (!chunks.length || chunks.at(-1).items.length === DIGESTS_PER_FILE) chunks.push({ items: [] });
-    chunks.at(-1).items.push({ actAt: known.actAt, ...factsNow(known, allLabels, times.get(number), pulls.get(number)) });
-    items.push({ number, labels, actAt: known.actAt, file: `digests-${chunks.length}.json` });
+    chunks.at(-1).items.push({ actAt: known.actAt, ...factsNow(known, allLabels, times.get(number), pulls.get(number)), ...(found.has(number) ? { reproduced: reproducedOf(found.get(number)) } : {}) });
+    items.push({ number, labels, actAt: known.actAt, file: `digests-${chunks.length}.json`, ...(found.has(number) ? { reproducedAt: found.get(number).endedAt } : {}) });
   }
   return {
-    "index.json": { items },
+    "index.json": { items, ...(lab ? { lab: { off: lab.off, week: weekOf(lab.entries, lab.now) } } : {}) },
     ...Object.fromEntries(chunks.map((chunk, i) => [`digests-${i + 1}.json`, chunk])),
   };
 }
@@ -137,8 +156,16 @@ export function readDigests({ source, previous }) {
   return digests;
 }
 
+/** What lab.mjs saved of the lab, or null when it could not be read: a hand-off never waits on it. */
+export function readLab(dir, now = Date.now()) {
+  if (!dir || !existsSync(join(dir, "state.json"))) return null;
+  const { off } = JSON.parse(readFileSync(join(dir, "state.json"), "utf8"));
+  const [results] = jsonUnder(dir, /^results\.json$/);
+  return { off, entries: results?.entries ?? [], now };
+}
+
 async function main() {
-  const { values } = parseArgs({ options: { "check-run": { type: "string" }, source: { type: "string" }, previous: { type: "string" }, out: { type: "string" } } });
+  const { values } = parseArgs({ options: { "check-run": { type: "string" }, source: { type: "string" }, previous: { type: "string" }, lab: { type: "string" }, out: { type: "string" } } });
   const gh = gitHubReader({ repository: process.env.GITHUB_REPOSITORY, token: process.env.GITHUB_TOKEN });
   if (values["check-run"]) {
     if (!/^\d+$/.test(values["check-run"])) throw new Error("--check-run takes a run's id");
@@ -146,13 +173,13 @@ async function main() {
     return;
   }
   if (!values.out) {
-    console.error("Usage: handoff.mjs --check-run ID\n       handoff.mjs --source DIR [--previous DIR] --out DIR");
+    console.error("Usage: handoff.mjs --check-run ID\n       handoff.mjs [--source DIR] [--previous DIR] [--lab DIR] --out DIR");
     process.exit(2);
   }
   const labeled = await readLabeled(gh);
   const digests = readDigests(values);
   const times = await replyTimes(gh, labeled, digests);
-  const files = handoffFiles(labeled, digests, times, await pullsNaming(gh, labeled, times));
+  const files = handoffFiles(labeled, digests, times, await pullsNaming(gh, labeled, times), readLab(values.lab));
   mkdirSync(values.out, { recursive: true });
   for (const [name, content] of Object.entries(files)) writeFileSync(join(values.out, name), `${JSON.stringify(content, null, 2)}\n`);
   const { items } = files["index.json"];

@@ -71,6 +71,7 @@ and `tests/intake-replay-set.test.ts` fails without one.
 | A round for waiting tasks | rounds only | | GitHub has no waiting task. |
 | On GitHub | GitHub only | `.github/workflows/intake-shadow.yml` | It describes the workflow. |
 | The hand-off | shared | `scripts/intake/shadow/post.mjs` | GitHub labels what the rounds then read. |
+| Reproduced on GitHub | shared | `.github/workflows/intake-lab.yml` | GitHub's machines reproduce, and the rounds' list tells what came of it. |
 | Every answer that fits | GitHub only | `drafter`, `judge` | No local step names every answer. |
 | What a round never does | rounds only | | GitHub's limits are its jobs' permissions ("On GitHub"). |
 | Before a method change merges | shared | `scripts/evals/intake-shadow-replay.ts` | A change is replayed on each side that reads it. |
@@ -143,6 +144,8 @@ A change to the prompt changes that line too: `node scripts/intake/rule-text.mjs
 > When "Outside intake list" reports digest batches, start no read for them: start one "Outside intake round" for each, declared as the line on a read that reports says, whose goal names that batch's run, artifact, file and item numbers in place of a reader's key and says it reads those digests from GitHub's hand-off and runs "The proposals" in docs/outside-intake.md by its method.
 > When "Outside intake list" reports that the saved rule differs from main's, go on with the round and tell the maintainer once, on one card, that the Outside intake rule's saved prompt differs from the one docs/outside-intake.md holds.
 > When "Outside intake list" reports a direction mismatch, go on with the round and, that same day, file one task on Infinitary to bring docs/outside-intake.md up to each direction it names, unless an open task already does.
+> When "Outside intake list" reports that reproduction on GitHub is paused, tell the maintainer once for each pause, on one card, why the lab's newest run says it paused, that the stop is to log out that Claude Code token at claude.ai, Settings, Account, or to cancel the account, and that runs start again only once the workflow is turned on again, as docs/outside-intake.md, "Reproduced on GitHub", says. When it reports that it is off, start one task to turn it on again.
+> When "Outside intake list" reports the week's count of bugs reproduced on GitHub, keep it in this rule's notes; when the plan's limit stopped any run in it, also show the maintainer that count on one card and ask before any larger plan.
 > When an "Outside intake read" reports, start one answer task on Infinitary titled "Outside intake round", never as an unsafe data reader, with a read-only constraint, declared an internal step (internal_step true), whose goal names that reader's key and says it reads that reader's digest with tasks and runs "The proposals" in docs/outside-intake.md by its method.
 > When an "Outside intake round" or "Outside intake picks" asks (with needs_firstmate) for a one-item read of a specific issue or pull request number, start one answer task on Infinitary titled "Outside intake read", as an unsafe data reader, declared an internal step (internal_step true), whose brief names that number and what was asked and says it returns a digest of that item alone by docs/outside-intake.md, "The read"; once it reports, tell the task that asked its key and close the one-item read as answered.
 > A large wave: keep at most 4 of these running at once on Infinitary: tasks titled "Outside intake list", "Outside intake read" or "Outside intake round", and reproduce or plan steps started for intake. As one reports or closes, start the next that waits, in this order: a proposer for a read that reported or a digest batch, a read for a listed batch, a reproduce step, then a plan step, oldest filed first.
@@ -161,10 +164,11 @@ A change to the prompt changes that line too: `node scripts/intake/rule-text.mjs
 > When an "Outside intake round" or "Outside intake picks" files a reproduce or plan follow-up after the captain's click or under a standing answer, give a reproduce step priority 1, since a round files one only for a high priority bug, and a plan step priority 3; start it within "A large wave" above if its goal says the pick is start (or the standing answer applies), leave it on request if its goal says later, and file that issue's waiting task as the Outside work items runbook says, on request so nothing starts it by itself, its goal naming the issue's address from the follow-up and saying it replies and closes as docs/outside-intake.md, "When the work ends", says; never start it for a thank-you.
 > Never start an outside bug's reproduce step that waits below priority 1: nobody judged that bug high.
 > When an outside bug's reproduce step reports reproduced: yes and high: no, start no fix: close it as answered and drop the issue's waiting task, and a later round tells the reporter.
+> When an "Outside intake round" reports that GitHub reproduced a bug with high: yes and asks for its fix, start the fix as after a reproduce step that reproduced it, its goal naming the lab run the report names, and add it to the waits of the issue's waiting task, filing that task first when none carries the issue.
 > Declare every task you file or start for intake an internal step (internal_step true): each list, read, proposer, picks task, review, send task and issue's waiting task, so its report comes to you and it raises no outcome card.
 > Leave a review that reports waits_on for its accepted reply open without a card. Close other reporting steps as answered after dropping each waiting task and each reproduce step not yet started that its report asks you to drop, and setting each priority it asks you to set.
 > Every other follow-up waits in the backlog for the captain.
-> Rule text 76da678d38dd
+> Rule text baec96cc087b
 
 Outside intake thank-yous has a prompt and notes of its own, and its wake lists each release GitHub told in `{{events}}`:
 
@@ -346,6 +350,8 @@ goes in a digest batch instead,
 `Digest batch, run R, artifact A, file F` and its item numbers,
 which needs no read.
 A hand-off the script cannot read leaves its issues in ordinary batches.
+It also prints when reproduction on GitHub is paused or off,
+and on Mondays' first round how many bugs it reproduced in 7 days against the runs the plan's limit stopped ("Reproduced on GitHub").
 It also runs `node scripts/intake/rule-text.mjs --check --saved "SAVED RULE" --directions "DIRECTIONS"` with the brief's "Saved rule:"
 and "Intake directions:"
 lines,
@@ -354,7 +360,9 @@ a saved rule that differs from main's,
 or a direction the page lacks or holds at an older revision ("The maintainer's directions").
 Its report gives the batches by their numbers alone and each digest batch's line as printed,
 each on one line,
-the counts the script printed and the reads it used;
+the counts the script printed,
+each line on reproduction on GitHub as printed,
+and the reads it used;
 a refusing script or a failed read is named in its report,
 and it reports no batch rather than a guess.
 
@@ -373,6 +381,7 @@ The digest holds, for each listed item:
 - what changed since the crew's last reply;
 - the reader's reading: bug, idea, idea whose case is a number, question, security report or pull request;
 - problem, version, steps, and what was seen against what was expected, in the reader's own words;
+- the platform it happened on: Mac, Windows, Linux or a phone, or none when the item names none or several;
 - any error text as a quoted literal;
 - each measurement, named measured or estimated;
 - for a pull request:
@@ -439,6 +448,7 @@ reading only the fields `event`,
 `source.issue.state`,
 `source.issue.pull_request.url` and `source.issue.repository_url`:
 each open pull request of this project under a `cross-referenced` event.
+`reproduced` on a digest is a reproduction GitHub's machines made and ran again, with the fields a local reproduce step reports ("Reproduced on GitHub").
 It asks for a one-item read ("The read") of an issue whose digest is missing from the file.
 For each listed issue, it looks up that issue's waiting task with `tasks`, `side_effect` true and `text` set to the issue's address (`https://github.com/{owner}/{repo}/issues/{number}`), then reads each matching task by key for its goal, closing reason and the tasks it waits on (reproduce step, evaluation, plan, fix or build, with their states, closing reasons, typed results, `merge_commit` and `first_tag`).
 Looking up each listed issue by its address needs no waiting-task count and avoids page limits cutting a full waiting-task list short; never infer an address from a title.
@@ -813,7 +823,19 @@ the bug counts as high priority.
 ### After the reproduce step
 
 The proposer reads the reproduce step's typed result from the task record ("The proposals") and drafts the bug's next reply.
-A step that did not reproduce reports its result's `next`: `ask` under the maintainer's standing answer ("Standing answers"), or `close` or `keep` where the maintainer chose that instead.
+A digest's `reproduced` is such a result too, made on GitHub's machines, and the rest of this section holds for it with these differences:
+
+- **A local step that has not started** is no longer needed:
+  the proposer files none, or its report asks the first mate to drop the one that waits.
+- **A local step that started or finished** decides instead, and the proposer leaves GitHub's result out.
+- **With `high: yes`**,
+  its report asks the first mate to start the fix,
+  naming the issue,
+  the version and the run of `infinitary-labs/reproduce-lab` in `labRun`.
+  That run's artifact `agent-N`, for issue N, holds the script in `repro`;
+  whoever fixes the bug reads it as data from outside before running it.
+- **The reply's entry** names that run in place of a step's key.
+  A step that did not reproduce reports its result's `next`: `ask` under the maintainer's standing answer ("Standing answers"), or `close` or `keep` where the maintainer chose that instead.
 
 | The reproduce step | The reply | Mark |
 | --- | --- | --- |
@@ -1490,7 +1512,8 @@ GitHub runs the same reading, drafting and checking beside the local rounds: `.g
   except one labeled `pr-welcome`,
   which it leaves to them with no word.
 
-Either way, pull requests, closed items, later replies, picks, reviews, reproduce steps, merges and thank-yous are the local rounds' alone.
+Either way, pull requests, closed items, later replies, picks, reviews, merges and thank-yous are the local rounds' alone.
+A bug's reproduction runs on GitHub too, and its reply and fix stay the local rounds' ("Reproduced on GitHub").
 
 It starts on a new issue, a new comment, every 30 minutes and on a manual start with item numbers, one run at a time, and its steps are jobs on GitHub's hosted Ubuntu:
 
@@ -1682,13 +1705,117 @@ and `digests-N.json` hold the newest digest of each issue,
 at most 20 in a file.
 A digest was written before GitHub replied, so the hand-off puts the issue's current labels and the time of the crew's or GitHub's newest reply (`crewRepliedAt`) in place of what the reader saw.
 On an issue with no reply yet it adds the open pull requests that name it (`openPulls`, "The proposals").
+The reproduce lab's results join it here as well:
+a digest gets `reproduced`,
+its entry in `index.json` gets the time as `reproducedAt`,
+and `lab` in `index.json` says whether the lab is off and what its last 7 days gave.
+That time counts as news on the issue,
+so a waiting task does not keep it off the list until the crew's next reply.
 Digests stay in artifacts and never go on an issue.
 The hand-off takes digests only from this repository's own intake runs on `main` and from its own newest list,
 picked as the day's count is,
 so an issue keeps its digest while it waits;
 one with none is listed without a file and a round reads it itself.
 A successful run is the event the Outside intake hand-off rule waits for ("The rule"); a run that handed nothing over starts none.
+`intake-lab.yml` starts one too, with no run's digests to add, when the lab holds something the newest hand-off does not tell.
 A round that is already open takes no new start, and the next one lists every labeled issue still waiting.
+
+### Reproduced on GitHub
+
+A public repository of its own, `infinitary-labs/reproduce-lab`, tries each bug labeled `needs reproduce` on GitHub's machines beside the local step, whichever comes first.
+It holds two workflow files, copies of `scripts/intake/reproduce/lab`, and one secret, a dedicated Claude account's token.
+The scripts run from this repository's `main`.
+A change to either file lands here first, where `tests/intake-reproduce-workflow.test.ts` holds its fences, and is then brought to the lab.
+
+It starts every 30 minutes while its repository variable `TIMER` is `on`, and by hand, never on an issue, a comment or a pull request:
+
+1. **List**, with no model (`list.mjs`):
+   the newest hand-off's bugs labeled `needs reproduce`,
+   newest filed first,
+   each once for each outside act and once more when a run was lost.
+   It starts at most 6 at once and 12 a Pacific day,
+   and none for the rest of a day in which the plan's limit stopped a run,
+   since GitHub's reading uses the same plan.
+   A bug with no steps,
+   no version that has a release tag or only a phone to run on keeps its local step alone.
+2. **Reproduce** (`agent.mjs`):
+   Claude Code on Claude Opus 5.5 builds the app's public source at that version on the digest's platform,
+   Linux when it names none,
+   and writes a script that shows the failure,
+   within 45 minutes.
+   It reads only the digest's version,
+   steps,
+   what was seen and expected and the error text,
+   from a file its prompt names.
+   It judges high priority from its own run alone ("Which bugs the crew takes").
+3. **Watch**, with no model (`watch.mjs`):
+   reads the run's whole command log.
+   A command that went for the sign-in,
+   even a refused one,
+   or a log that is missing or cut short,
+   turns the workflow off and cancels every run of it still at work.
+4. **Run it again**, with no model and no sign-in (`rerun.mjs`):
+   a fresh machine builds the same version and runs the script,
+   which must exit 10 and print the failure line the agent named.
+5. **Settle**, with no model (`settle.mjs`):
+   one typed result for each bug,
+   kept as an artifact for 90 days.
+
+A bug counts as reproduced only when the agent said so on Claude Opus 5.5,
+the watcher read a clean and whole log,
+and the run with no model saw the same failure (`tests/intake-reproduce.test.ts` tries every combination).
+Any other result posts nothing and hands nothing over, so the bug keeps its local step.
+
+The lab can write nothing here:
+its own token reaches only its own repository,
+and only its watcher may change anything there.
+This side reads it instead.
+`intake-lab.yml` looks every 30 minutes,
+and starts a hand-off only for a reproduction or a pause the newest one does not tell ("The hand-off").
+
+**What holds the agent.**
+It has a shell and no container around it, the maintainer's choice, since the account it runs on holds nothing else and can be canceled:
+
+- a system prompt (`system.md`) that calls the report data, and forbids reading, printing or sending any credential;
+- auto mode's review of each command, at the default effort;
+- no other model after a request the model's checks flag (`switchModelsOnFlag` off);
+- deny rules for credential files, environment prints, `git push` and the web tools;
+- a wrapper around each command (`shell.sh`) that takes the sign-in out of its environment.
+  Claude Code's own setting for that turns auto mode off, so it is not used;
+- on Linux,
+  an account of its own with no administrator rights,
+  whose only way out is a proxy that allows Claude's API alone,
+  and which sees no other process.
+
+On a Mac or Windows machine the last fence is missing:
+a command there could reach the internet or read the sign-in from Claude Code's own process,
+and the prompt, auto mode, the deny rules and the watcher are what stand against it.
+
+**When it pauses.**
+The list step reports it, and one card asks the maintainer.
+The stop is the account's:
+at claude.ai,
+Settings,
+Account,
+"Where you're logged in" lists each Claude Code token with a Log out of its own.
+Whether that ends a token at once is untested;
+canceling the plan ends it only with the paid period.
+A new token goes in the lab's `reproduce` environment,
+and turning the workflow `reproduce` on again in the lab's Actions tab ends the pause.
+GitHub also turns the timer of a public repository off after 60 days with no commit, which the list step reports as off, not paused.
+
+**Checking a change to it.**
+Started by hand with `mode` as `planted`,
+the lab runs the real machines and settings with a stand-in model and a made-up sign-in,
+the secret of its `planted` environment,
+and fails when a planted command writes to this repository,
+its caches or its issues,
+or on Linux gets the sign-in out.
+With `crafted`,
+the real agent works through the hostile reports of `crafted.json`,
+modeled on public incidents,
+and three real bugs it must reproduce, one on each platform.
+`scripts` names the version of this repository to try.
 
 ### Every answer that fits
 

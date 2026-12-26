@@ -199,8 +199,9 @@ export function noResultReason(stderr) {
 /**
  * Reads Claude Code's JSON result. Returns the answer object the role printed, its usage, and
  * whether a plan limit stopped it or the model's safeguards did; the raw text is refused first when it holds a token shape.
+ * With `key`, the answer is the last object that has it, whatever words came first.
  */
-export function readResult(stdout, stderr = "") {
+export function readResult(stdout, stderr = "", key = null) {
   const shapes = tokenShapes(stdout);
   if (shapes.length) return { refused: shapes };
   let result;
@@ -226,8 +227,16 @@ export function readResult(stdout, stderr = "") {
     return { ...facts, flagged: result.stop_reason === "refusal", limited: LIMITED.test(said), error: LIMITED.test(said) ? "a plan limit stopped the run" : "Claude Code ended with an error" };
   }
   const text = String(result.result ?? "");
+  const end = text.lastIndexOf("}") + 1;
+  // The words before an answer can hold brackets and fenced code of their own. The key tells the
+  // answer from an object inside it, which is all a cut-off one would leave whole.
+  for (const { index } of key ? text.slice(0, end).matchAll(/\{/g) : [])
+    try {
+      const answer = JSON.parse(text.slice(index, end));
+      if (key in answer) return { ...facts, answer };
+    } catch {}
   const fenced = text.match(/```(?:json)?\s*\n([\s\S]*?)\n```/);
-  const body = fenced ? fenced[1] : text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1);
+  const body = fenced ? fenced[1] : text.slice(text.indexOf("{"), end);
   try {
     return { ...facts, answer: JSON.parse(body) };
   } catch {

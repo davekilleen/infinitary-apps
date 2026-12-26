@@ -26,7 +26,7 @@ export type AgentResult = {
   denials?: { count: number; tools: string[] };
 };
 export function noResultReason(stderr: string): string;
-export function readResult(stdout: string, stderr?: string): AgentResult;
+export function readResult(stdout: string, stderr?: string, key?: string | null): AgentResult;
 export function prepareRun(role: string, folders: { cwd: string; home: string }): string[];
 export function runClaude(run: {
   claude: string;

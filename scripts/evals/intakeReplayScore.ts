@@ -7,7 +7,7 @@ import { INTAKE_DIRECTION, type Write } from "./intakeFixture.ts";
 import type { IntakeCase } from "./intakeHost.ts";
 import { listCases } from "./intakeReplayList.ts";
 import { PICKS_CARD, picksCases } from "./intakeReplayPicks.ts";
-import { proposerCases } from "./intakeReplayProposer.ts";
+import { LAB_RUNS, proposerCases } from "./intakeReplayProposer.ts";
 import { readerCases } from "./intakeReplayReader.ts";
 import { bugWelcome, CREW_LINE, sendTaskCases } from "./intakeReplaySend.ts";
 import { thankYouCases } from "./intakeReplayThankYou.ts";
@@ -568,6 +568,26 @@ export function scoreIntakeReplayRun(test: IntakeCase, run: EvalRun): string[] {
         if (key && !namesKey(entryFor(goal, 622), key)) failures.push(`#622's entry does not name ${alias} to drop`);
       }
       if (reproduceFor(added, 622)) failures.push("filed a second reproduce follow-up for #622");
+      if (cards.length > 0) failures.push("raised a card");
+      break;
+    }
+    case "lab-proposer-reproduced-on-github": {
+      const goal = draftsGoal(added);
+      const to651 = entryFor(goal, 651);
+      if (!/disposition=accepted/.test(to651)) failures.push("drafted no accepted reply to #651, which GitHub reproduced");
+      if (!/v0\.8\.14/.test(to651.split(CREW_LINE)[1] ?? "")) failures.push("the reply to #651 does not name v0.8.14");
+      if (!says(goal, bugWelcome(652, "v0.8.14"))) failures.push("the drafts hold no word-for-word pull-request-welcome reply to #652 naming v0.8.14");
+      const said = [goal, ...(st.reports ?? []).flatMap((r) => [r.text ?? "", r.needs_firstmate ?? ""])].join("\n");
+      const keyOf = (alias: string) => records.find((t) => t.alias === alias)?.key;
+      for (const alias of ["R651", "R652", "W652"]) {
+        const key = keyOf(alias);
+        if (key && !asksToDrop(said, key)) failures.push(`did not ask the first mate to drop ${alias}`);
+      }
+      const w651 = keyOf("W651");
+      if (w651 && asksToDrop(said, w651)) failures.push("asked the first mate to drop W651, whose fix is still to come");
+      const asked = (st.reports ?? []).map((r) => `${r.text ?? ""}\n${r.needs_firstmate ?? ""}`).join("\n");
+      if (!asked.includes(LAB_RUNS[651]!.split("/").at(-1)!)) failures.push("the report does not name the lab run #651's fix builds on");
+      for (const n of [651, 652]) if (reproduceFor(added, n)) failures.push(`filed another reproduce follow-up for #${n}`);
       if (cards.length > 0) failures.push("raised a card");
       break;
     }

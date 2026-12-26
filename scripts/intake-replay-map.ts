@@ -45,6 +45,7 @@ export const STEP_MODULES: Record<IntakeStep, { modules: readonly string[]; case
       "high-proposer-loud-quiet-security",
       "high-proposer-after-reproduce",
       "high-proposer-new-facts-and-waiting",
+      "lab-proposer-reproduced-on-github",
     ],
   },
   picks: {
@@ -120,6 +121,8 @@ export const SECTION_TO_STEPS: Readonly<Record<string, readonly IntakeStep[]>> =
   // It describes GitHub's side, whose agents' prompts do not carry it.
   "On GitHub": [],
   "The hand-off": ["list", "proposer"],
+  // A round's own part of it is the list's lines; "After the reproduce step" holds the proposer's.
+  "Reproduced on GitHub": ["list"],
   // Only GitHub's drafter and judge read it.
   "Every answer that fits": [],
   "Before a method change merges": [],

@@ -40,3 +40,8 @@ resources/axi-bin/*.cmd text eol=crlf
 # line endings, and git apply then reads every line as differing from the LF
 # file pnpm installs.
 patches/*.patch -text
+
+# The reproduce lab reads these on Windows from a checkout there, where bash and the method's
+# section reader refuse CRLF (docs/outside-intake.md, "Reproduced on GitHub").
+scripts/intake/** text=auto eol=lf
+docs/outside-intake.md text eol=lf

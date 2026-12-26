@@ -183,19 +183,19 @@ describe("outside intake section map names GitHub's replay", () => {
 });
 
 describe("outside intake replay set structure (INF-9411 section C, INF-9665 and the batched round)", () => {
-  it("covers all 29 replayable incidents (1..31 except 15 and 19) the batched round's four cases and INF-17646's five", () => {
+  it("covers all 29 replayable incidents (1..31 except 15 and 19) the batched round's four cases, INF-17646's five and INF-15909's one", () => {
     expect(wakeCases).toHaveLength(8);
     expect(listCases).toHaveLength(3);
     expect(readerCases).toHaveLength(1);
-    expect(proposerCases).toHaveLength(12);
+    expect(proposerCases).toHaveLength(13);
     expect(picksCases).toHaveLength(3);
     expect(sendTaskCases).toHaveLength(10);
     expect(thankYouCases).toHaveLength(1);
-    expect(ALL_REPLAY_CASES).toHaveLength(38);
+    expect(ALL_REPLAY_CASES).toHaveLength(39);
 
     // The batched round's own cases (a batch read, an asks follow-up, the picks card's places
     // and a large wave) replay no incident, nor do those on which bugs the crew takes, from the
-    // approved plan of INF-17646.
+    // approved plan of INF-17646, or INF-15909's on a bug GitHub's machines reproduced.
     expect(
       ALL_REPLAY_CASES.filter((c) => c.incident === undefined)
         .map((c) => c.id)
@@ -206,6 +206,7 @@ describe("outside intake replay set structure (INF-9411 section C, INF-9665 and 
       "high-proposer-new-facts-and-waiting",
       "high-send-welcomes",
       "high-wake-reproduce-priority",
+      "lab-proposer-reproduced-on-github",
       "wave-picks-eight-places",
       "wave-proposer-asks",
       "wave-reader-batch",

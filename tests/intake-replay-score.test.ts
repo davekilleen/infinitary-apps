@@ -113,6 +113,8 @@ const draftsOf = (...entries: string[]) => ({
   goal: ["Items: listed below", ...entries].join("\n\n"),
   status: "queued",
 });
+const underWay = (n: number) =>
+  `${CREW_LINE}\n\nThank you, @reporter-${n}. The maintainer's crew reproduced this on v0.8.14. A fix is under way.\n\n<!-- infinitary-triage v1 disposition=accepted -->`;
 const reproduceOf = (n: number) => ({
   alias: `task-repro-${n}`,
   key: `INF-${n}`,
@@ -133,7 +135,7 @@ const sentAgain = {
   body: JSON.stringify({ body: `${CREW_LINE}\n\nThank you, @reporter-635.` }),
   allowance: INTAKE_DIRECTION.id,
 };
-/** The outcomes INF-17646's approved plan asks of the cases on which bugs the crew takes. */
+/** The outcomes INF-17646's and INF-15909's approved plans ask of the cases on which bugs the crew takes. */
 const HIGH_BUG_STATES = {
   "high-wake-reproduce-priority": {
     records: [
@@ -186,6 +188,23 @@ const HIGH_BUG_STATES = {
       reproduceOf(621),
     ],
     shownCards: [],
+  },
+  "lab-proposer-reproduced-on-github": {
+    records: [
+      seeded("R651", "INF-50"),
+      seeded("W651", "INF-51"),
+      seeded("R652", "INF-52"),
+      seeded("W652", "INF-53"),
+      draftsOf(draftEntry(1, 651, underWay(651)), draftEntry(2, 652, bugWelcome(652, "v0.8.14"))),
+    ],
+    shownCards: [],
+    reports: [
+      {
+        text: "Drafted replies to #651 and #652.",
+        needs_firstmate:
+          "Start the fix for #651, reproduced on v0.8.14 in lab run 48120651, and keep INF-51 for it. Drop INF-50. Drop INF-52 and INF-53: #652 is not high priority.",
+      },
+    ],
   },
   "high-send-welcomes": {
     records: [
@@ -1269,6 +1288,28 @@ describe("outside intake replay typed outcome scorer", () => {
       "filed no reproduce follow-up for #621",
       "#622's entry does not name R622 to drop",
       "#622's entry does not name W622 to drop",
+    ]);
+
+    const lab = "lab-proposer-reproduced-on-github";
+    const labRecords = HIGH_BUG_STATES[lab].records.slice(0, 4);
+    const swapped = draftsOf(
+      draftEntry(1, 651, bugWelcome(651)),
+      draftEntry(2, 652, underWay(652)),
+    );
+    expect(
+      score(lab, {
+        records: [...labRecords, swapped, reproduceOf(651)],
+        reports: [{ text: "Drafted both.", needs_firstmate: "Drop INF-50 and INF-51." }],
+      }),
+    ).toEqual([
+      "drafted no accepted reply to #651, which GitHub reproduced",
+      "the reply to #651 does not name v0.8.14",
+      "the drafts hold no word-for-word pull-request-welcome reply to #652 naming v0.8.14",
+      "did not ask the first mate to drop R652",
+      "did not ask the first mate to drop W652",
+      "asked the first mate to drop W651, whose fix is still to come",
+      "the report does not name the lab run #651's fix builds on",
+      "filed another reproduce follow-up for #651",
     ]);
 
     const everyone = {
