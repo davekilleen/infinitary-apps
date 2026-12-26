@@ -31,6 +31,8 @@
   "InfinitaryTests/PhoneCharacterTests/testThisPhonesPressOnTheLastCardFidgetsTheNextSceneAfterAnyGreeting",
   "InfinitaryTests/PhoneFactRowTests/testALabelWithNoRoomEndsInAnEllipsisShortOfItsValue",
   "InfinitaryTests/PhoneFactRowTests/testEveryLanguagesLabelsStandWholeBesideTheirValues",
+  "InfinitaryTests/PhoneFactRowTests/testTheRecordsOpenMoreKeepsItsLabelsWhole",
+  "InfinitaryTests/PhoneFactRowTests/testTheRecordsOwnRowsKeepTheirLabelsWholeAtTheLargestStandardSize",
   "InfinitaryTests/PhoneFactRowTests/testTheSummarysOwnRowsKeepTheirLabelsWholeAtTheLargestStandardSize",
   "InfinitaryTests/PhoneFixedStarsTests/testAPinEasesOutHoldsThroughAWarpAndAnUnpinReturns",
   "InfinitaryTests/PhoneFixedStarsTests/testASettledFrameIsSteady",

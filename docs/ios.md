@@ -1307,6 +1307,11 @@ While a start is in flight the record says Starting with no wait line under it, 
 Its tabs are the Mac's: Info, Timeline, Cards and Files with their counts, Activity and Crewmate, each shown only when the Mac shows it; a task with only Info shows none.
 Info follows the Mac's order: what needs attention, where a failed or interrupted task's newest problem names the computer where it says this computer, as a window on another computer does (`docs/i18n.md`, "On the phone"), a charted filing's Why, how a closed task closed, then Part of, Waits on, Holds up and Parts, each key opening that task's record in the same sheet, or in the panel's place on a foldable's pages.
 The goal follows with the captain's words folded under it, then Project, Tags, Now and Progress, the row of facts (Model, Reasoning, the pull request with its checks, Review, Delivery and Runs on) and a closed More with the crewmate, the branch and the task's policies.
+The labels beside those rows share one column, as the crew summary's do (`PhoneFactRow`, above).
+The open More's rows share one of their own, which may take half of its row,
+since several languages need nearly that for the longest label (`PhoneRecordMoreFacts`).
+There a policy's source sits beside its value, or under it where the two do not fit on one line.
+At the accessibility text sizes the age beside Now and beside a finished plan item goes under its words, which the wider labels leave no room for beside it.
 Cards lists every card the task showed, newest first: an open card shows on Home, one put aside comes back first, and a closed one shows as a past card.
 A closed card's row says how it ended in the phone's language, worded from the fact the Mac saved beside its English (`endingSaid`, read as `PhoneTask.CardRow` decodes it), or in that English from an older Mac.
 Timeline draws the detail read's `time` as the Mac's Timeline tab does (`docs/task-card-tabs.md`, "The Timeline tab"): the whole's length, the clock's two ends, then one row per lane in the Mac's order on one shared track with its total in mono, and the line saying lanes can overlap.

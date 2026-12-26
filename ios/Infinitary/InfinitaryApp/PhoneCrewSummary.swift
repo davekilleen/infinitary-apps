@@ -391,10 +391,12 @@ struct PhoneFactAge: View {
 struct PhoneFactRow<Value: View>: View {
     let label: String
     let among: [String]
+    /// The most of the row its labels may take.
+    var share: CGFloat = 1 / 3
     @ViewBuilder let value: Value
 
     var body: some View {
-        PhoneFactColumns {
+        PhoneFactColumns(share: share) {
             ZStack(alignment: .leading) {
                 ForEach(among.indices, id: \.self) { PhoneFactLabel(text: among[$0]).hidden().accessibilityHidden(true) }
                 PhoneFactLabel(text: label)
@@ -405,8 +407,9 @@ struct PhoneFactRow<Value: View>: View {
 }
 
 /// A fact's label and its value on one first baseline. The label's column keeps the desktop's 66 points where its labels
-/// are shorter, and gives them no more than a third of the row, where a longer one ends in an ellipsis.
+/// are shorter, and gives them no more than their share of the row, where a longer one ends in an ellipsis.
 private struct PhoneFactColumns: Layout {
+    let share: CGFloat
     private static let narrowest: CGFloat = 66, gap: CGFloat = 10
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
@@ -426,7 +429,7 @@ private struct PhoneFactColumns: Layout {
 
     private func columns(_ width: CGFloat?, _ subviews: Subviews) -> (label: ViewDimensions, value: ViewDimensions, column: CGFloat) {
         let widest = subviews[0].sizeThatFits(.unspecified).width
-        let column = max(Self.narrowest, min(widest, (width ?? .infinity) / 3))
+        let column = max(Self.narrowest, min(widest, (width ?? .infinity) * share))
         return (subviews[0].dimensions(in: ProposedViewSize(width: column, height: nil)),
                 subviews[1].dimensions(in: ProposedViewSize(width: width.map { max(0, $0 - column - Self.gap) }, height: nil)), column)
     }
