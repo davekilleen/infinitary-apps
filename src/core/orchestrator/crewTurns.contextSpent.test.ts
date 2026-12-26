@@ -10,6 +10,7 @@
  */
 import { describe, expect, it, vi } from "vitest";
 import {
+  endTurn,
   type FakeCrewmate,
   fakeCrewmate,
   fakeCrewTimersEachTest,
@@ -21,6 +22,7 @@ import {
   settle,
   wakesThroughInbox,
 } from "../../../tests/helpers/idleLadderHarness";
+import { ANTIGRAVITY_ACCOUNT_SWITCHED } from "../antigravity/antigravitySession";
 import { SUPERVISOR_STEER } from "./crewRuntime";
 
 fakeCrewTimersEachTest();
@@ -180,5 +182,153 @@ describe("a crewmate whose fresh conversation overflows too", () => {
     const answer = await h.supervisor.turns.unstick(h.taskId, "restart");
     expect(answer.ok).toBe(true);
     await openedThird(h, before);
+  });
+});
+
+describe("a crewmate whose Antigravity account changed on its computer", () => {
+  const { clockedSetup } = idleLadderHarness();
+
+  it("reopens proactively through CrewSessions before sending the next turn, carrying the brief and reparked message", async () => {
+    let switched = false;
+    const first = fakeCrewmate({
+      sessionId: "agy-old",
+      resume: { backend: "antigravity", sessionId: "agy-old" },
+    });
+    first.needsAccountRestart = () => switched;
+    const fresh = fakeCrewmate({
+      sessionId: "agy-new",
+      resume: { backend: "antigravity", sessionId: "agy-new" },
+    });
+    const h = wakesThroughInbox(clockedSetup(first, { crewmates: [fresh] }));
+    const { taskId } = await h.supervisor.intake.commission({
+      title: "Fix stale Antigravity session",
+      intent: intentOf("verify the task brief carries across account switch"),
+    });
+    await vi.waitFor(() => expect(first.promptCalls).toHaveLength(1));
+    await endTurn(first, taskId, "Turn 1 on old account.");
+
+    switched = true;
+    await h.supervisor.steer.steerCrewmate(taskId, "Continue on the new Google account.");
+    await vi.waitFor(() => expect(fresh.promptCalls).toHaveLength(1));
+
+    // Old session was disposed without receiving the second turn.
+    expect(first.promptCalls).toHaveLength(1);
+    expect(first.dispose).toHaveBeenCalled();
+    // Fresh session opened without resuming the old account's conversation.
+    const reopened = h.sessionSpecs[1]?.shape;
+    expect(reopened?.turns === "rolling" && reopened.record.resume).toBeUndefined();
+    expect(reopened?.turns === "rolling" && reopened.record.fresh).toBe(true);
+    // The new conversation received the restart wake, task brief, and full reparked steer.
+    const prompt = fresh.promptCalls[0] ?? "";
+    expect(prompt).toContain("Your conversation has restarted");
+    expect(prompt).toContain("verify the task brief carries across account switch");
+    expect(prompt).toContain("Continue on the new Google account.");
+  });
+
+  it("recovers reactively through CrewSessions when a turn ends with ANTIGRAVITY_ACCOUNT_SWITCHED", async () => {
+    const first = fakeCrewmate({
+      sessionId: "agy-old-2",
+      resume: { backend: "antigravity", sessionId: "agy-old-2" },
+    });
+    const fresh = fakeCrewmate({
+      sessionId: "agy-new-2",
+      resume: { backend: "antigravity", sessionId: "agy-new-2" },
+    });
+    const h = wakesThroughInbox(clockedSetup(first, { crewmates: [fresh] }));
+    const { taskId } = await h.supervisor.intake.commission({
+      title: "Reactive Antigravity switch",
+      intent: intentOf("carry on cleanly when spentUntil discovers a sign-in change"),
+    });
+    await vi.waitFor(() => expect(first.promptCalls).toHaveLength(1));
+    await endTurn(first, taskId, "Turn 1 on old account.");
+
+    await h.supervisor.steer.steerCrewmate(taskId, "Run the verification step.");
+    await vi.waitFor(() => expect(first.promptCalls).toHaveLength(2));
+    first.emit({ type: "turn_failed", taskId, error: ANTIGRAVITY_ACCOUNT_SWITCHED });
+    first.emit({ type: "turn_end", taskId });
+    first.finishPrompt();
+    await settle();
+    await vi.advanceTimersByTimeAsync(80);
+
+    await vi.waitFor(() => expect(fresh.promptCalls).toHaveLength(1));
+    expect(first.dispose).toHaveBeenCalled();
+    expect(h.inbox.stuck(taskId)).toBeUndefined();
+    // Clean recovery: no turn_failed broadcast and no failed timeline event.
+    expect(h.events.filter((event) => event.type === "turn_failed")).toEqual([]);
+    expect(h.tasks.timeline(taskId).filter((event) => event.kind === "failed")).toEqual([]);
+    const prompt = fresh.promptCalls[0] ?? "";
+    expect(prompt).toContain("Your conversation has restarted");
+    expect(prompt).toContain("carry on cleanly when spentUntil discovers a sign-in change");
+    expect(prompt).toContain("Run the verification step.");
+  });
+
+  it("lets a running turn finish cleanly after a mid-turn switch without reparking rows or starting an extra turn while idle", async () => {
+    let switched = false;
+    const first = fakeCrewmate({
+      sessionId: "agy-midturn-1",
+      resume: { backend: "antigravity", sessionId: "agy-midturn-1" },
+    });
+    first.needsAccountRestart = () => switched;
+    const fresh = fakeCrewmate({
+      sessionId: "agy-midturn-2",
+      resume: { backend: "antigravity", sessionId: "agy-midturn-2" },
+    });
+    const h = wakesThroughInbox(clockedSetup(first, { crewmates: [fresh] }));
+    const { taskId } = await h.supervisor.intake.commission({
+      title: "Mid-turn Antigravity switch",
+      intent: intentOf("finish the running turn cleanly and reopen only on the next turn"),
+    });
+    await vi.waitFor(() => expect(first.promptCalls).toHaveLength(1));
+
+    // Account changes while turn 1 is still running.
+    switched = true;
+    await endTurn(first, taskId, "Finished turn 1 cleanly.");
+
+    // Consumed rows were acknowledged and no unsolicited extra turn started while idle.
+    expect(h.inbox.pending(taskId)).toEqual([]);
+    expect(first.dispose).not.toHaveBeenCalled();
+    expect(fresh.promptCalls).toHaveLength(0);
+
+    // Only when a subsequent turn arrives does it reopen in a fresh conversation.
+    await h.supervisor.steer.steerCrewmate(taskId, "Next turn after idle.");
+    await vi.waitFor(() => expect(fresh.promptCalls).toHaveLength(1));
+    expect(first.dispose).toHaveBeenCalled();
+    expect(first.promptCalls).toHaveLength(1);
+    const prompt = fresh.promptCalls[0] ?? "";
+    expect(prompt).toContain("Your conversation has restarted");
+    expect(prompt).toContain("Next turn after idle.");
+  });
+
+  it("wakes the first mate with turn-failed when recoverAccountSwitch cannot open a new conversation", async () => {
+    const first = fakeCrewmate({
+      sessionId: "agy-fail-open",
+      resume: { backend: "antigravity", sessionId: "agy-fail-open" },
+    });
+    const h = wakesThroughInbox(clockedSetup(first));
+    const { taskId } = await h.supervisor.intake.commission({
+      title: "Failing Antigravity reopen",
+      intent: intentOf("wake the first mate if reopening on the new account fails"),
+    });
+    await vi.waitFor(() => expect(first.promptCalls).toHaveLength(1));
+    await endTurn(first, taskId, "Turn 1.");
+
+    vi.spyOn(h.supervisor.sessions, "resumeTask").mockRejectedValueOnce(
+      new Error("Antigravity is signed out"),
+    );
+    await h.supervisor.steer.steerCrewmate(taskId, "Trigger switch.");
+    await vi.waitFor(() => expect(first.promptCalls).toHaveLength(2));
+    first.emit({ type: "turn_failed", taskId, error: ANTIGRAVITY_ACCOUNT_SWITCHED });
+    first.emit({ type: "turn_end", taskId });
+    first.finishPrompt();
+    await settle();
+    await vi.advanceTimersByTimeAsync(80);
+
+    await vi.waitFor(() =>
+      expect(
+        h.ops.some((line) =>
+          line.includes("the Antigravity sign-in changed, and a new conversation could not open"),
+        ),
+      ).toBe(true),
+    );
   });
 });

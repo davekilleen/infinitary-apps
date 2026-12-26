@@ -1,5 +1,14 @@
 import { randomBytes } from "node:crypto";
-import { appendFileSync, existsSync, mkdirSync, readFileSync, statSync } from "node:fs";
+import {
+  appendFileSync,
+  closeSync,
+  existsSync,
+  mkdirSync,
+  openSync,
+  readFileSync,
+  readSync,
+  statSync,
+} from "node:fs";
 import { dirname, join } from "node:path";
 import type { ContractStamp, SessionImage } from "../session/session";
 
@@ -67,6 +76,39 @@ export class AntigravityRecord {
       );
     }
     return join(dir, `${sessionId}.jsonl`);
+  }
+
+  /**
+   * When the conversation in `path` opened, read from its `session` header's
+   * `timestamp` (falling back to `mtimeMs` only if the header cannot be read).
+   * Using the header keeps a turn that finished after a sign-in switch, or a
+   * later transcript rewrite, from hiding that the conversation opened before it.
+   */
+  static openedAt(path: string): number | undefined {
+    try {
+      const fd = openSync(path, "r");
+      try {
+        const buf = Buffer.alloc(1024);
+        const read = readSync(fd, buf, 0, buf.length, 0);
+        const firstLine = buf.subarray(0, read).toString("utf8").split("\n", 1)[0];
+        if (firstLine) {
+          const header = JSON.parse(firstLine) as { type?: unknown; timestamp?: unknown };
+          if (header.type === "session" && typeof header.timestamp === "string") {
+            const parsed = Date.parse(header.timestamp);
+            if (!Number.isNaN(parsed)) return parsed;
+          }
+        }
+      } finally {
+        closeSync(fd);
+      }
+    } catch {
+      // Fall back to mtimeMs below.
+    }
+    try {
+      return statSync(path).mtimeMs;
+    } catch {
+      return undefined;
+    }
   }
 
   /** The contract that serves the turns after it, once per change. */

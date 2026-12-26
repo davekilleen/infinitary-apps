@@ -438,4 +438,54 @@ export class CrewRenewals {
       );
     }
   }
+
+  /**
+   * The Antigravity account signed in on the task's computer changed: release
+   * the stale conversation and reopen a fresh one through the conversation-restart
+   * path so the new conversation receives the brief, earlier transcript path,
+   * standing directions and reparked messages.
+   */
+  async recoverAccountSwitch(task: TaskRuntime): Promise<void> {
+    if (this.core.tasks.get(task.id) !== task) return;
+    const record = this.core.options.tasks.get(task.id);
+    if (!record || TaskService.isClosed(record)) return;
+    const from = record.sessionFile;
+    this.core.sessions.releaseSession(task);
+    this.core.tasks.delete(task.id);
+    try {
+      if (!from) throw new Error("its earlier conversation is not on its record");
+      const resumed = await this.core.sessions.resumeTask(task.id, "renewal", undefined, {
+        from,
+        changed: "unopenable",
+      });
+      this.core.turns.carryOn(resumed);
+    } catch (caught) {
+      if (
+        caught instanceof ModelWaitError ||
+        (caught instanceof NotAcceptedError && !(caught instanceof OpenedNothingError))
+      )
+        return;
+      const message = caught instanceof Error ? caught.message : String(caught);
+      this.core.options.tasks.note(
+        task.id,
+        said("recordNoteCrewNewConversationFailed", { message }),
+        { news: true },
+      );
+      this.core.routeCrewEvent(
+        task.id,
+        {
+          facts: {
+            kind: "turn-failed",
+            task: { id: task.id, title: task.title },
+            crewmate: task.crewmate,
+            error: capWithOverflow(
+              `the Antigravity sign-in changed, and a new conversation could not open: ${message}`,
+              "turn-error",
+            ),
+          },
+        },
+        "agent",
+      );
+    }
+  }
 }
