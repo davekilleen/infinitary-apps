@@ -39,13 +39,13 @@ jobs:
         run: |
           git merge-base --is-ancestor "$BASE" HEAD
           mapfile -t actual < <(git log --first-parent --merges --format='%P' "$BASE..HEAD" | awk '{print $2}' | tac)
-          expected=(a998b6a3f24c9c8a04ca4703ba35c015db8fb5dc 968695de6d9ccd030a6aa89e06a32af7df7ca313 008fa1e1d1e01d2473c407b678d69465f9f66f94 5d672d81c5def552ff21fd6a2a184dc3c09dd8eb ee8cd609e751f20c5e8201b78844057ae897d122 6c22a8eb7cf1433ded6a261fb5bf9c6b30c958f8 b3e3fe983e4e34f9fd3fde0eead9134f332f212e)
+          expected=(8be2b4b0503ca02b54d68e2a6ec1cd3c83caf666 968695de6d9ccd030a6aa89e06a32af7df7ca313 008fa1e1d1e01d2473c407b678d69465f9f66f94 5d672d81c5def552ff21fd6a2a184dc3c09dd8eb ee8cd609e751f20c5e8201b78844057ae897d122 6c22a8eb7cf1433ded6a261fb5bf9c6b30c958f8 b3e3fe983e4e34f9fd3fde0eead9134f332f212e)
           test "${#actual[@]}" -eq "${#expected[@]}"
           for i in "${!expected[@]}"; do
             test "${actual[i]}" = "$(git rev-parse "${expected[i]}")"
             printf '%s\n' "${actual[i]}"
           done
-          correction=c5fdb5d454552887e4c1b3c5e69b609afc626c6c
+          correction=a321b98ea89a5297c0f9a4bdea76e85990b886fa
           git merge-base --is-ancestor "$correction" HEAD
           test "$(git show --format= "$correction" | git patch-id --stable | cut -d' ' -f1)" = 696c39607e8a9a8e8a7c371727ea93b3617186d7
           git diff --exit-code "$OFFICIAL" HEAD -- src/core/storage/migrations.ts src/core/storage/savedDataCompatibility.ts src/shared/protocolVersion.ts
@@ -54,7 +54,7 @@ jobs:
         id: combined
         run: |
           mapfile -t files < <(git diff --name-only --diff-filter=AM "$BASE" HEAD -- 'src/*.test.ts')
-          test "${#files[@]}" -eq 30
+          test "${#files[@]}" -eq 31
           printf '%s\n' "${files[@]}"
           for round in 1 2 3; do
             echo "Combined test round $round"
