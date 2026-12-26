@@ -218,14 +218,28 @@ The saved one wins; a missing one is derived again, so losing either the key or 
 ### The allowance
 
 Free sharing allows 10 open links of up to 30 days; in the first week after the first link, 3 links of up to 7 days (`CARD_LINK_ALLOWANCE`, `CARD_LINK_FIRST_WEEK`).
-The service holds the limits and offers no read of a sharer's allowance, so the app keeps a copy: it shows it, and Create link refuses on the app's own count of open links before asking the service, which refuses past its own limits too.
+The service holds the limits and offers no read of a sharer's allowance,
+so the app keeps a copy:
+it shows it,
+and Create link refuses at 10 open links on the app's own count before asking the service,
+which refuses past its own limits too.
+The first week's 3 links are the service's alone to refuse:
+past them Create link sends the sealed copy,
+and the service refuses a free first mate's without keeping it,
+so the panel says every free link is in use.
 
 The service may count no open links for one sharer, and only its answer to a new link says so: `openLinks`, the open links that sharer may have, or null for no count.
 The app keeps the newest answer's word beside its share fingerprint (`CardLinkStore.countLifted`).
-While that word is null and the first week is over, Create link holds no count, and the Share panel and the phones' Share sheets say the links in use without a limit (`CardLinkAllowance.unlimited`).
+While that word is null,
+Create link holds no count and no first week,
+so a link may last up to 30 days from the start,
+and the Share panel and the phones' Share sheets say the links in use without a limit (`CardLinkAllowance.unlimited`).
 A number, an answer without the field or a refusal for too many open links puts the app's own 10 back; any other refusal, or a service that cannot be reached, says nothing about the count and changes nothing.
-The days a link may last and the first week stay the same either way.
-Because only a new link's answer lifts the count, a first mate already at 10 open links ends one before it learns that it has none.
+Because only a new link's answer lifts the count,
+a first mate the service has not told yet sees the free allowance,
+its first week included,
+until its next link;
+one already at 10 open links ends one first.
 
 ### Update, decide and end
 
