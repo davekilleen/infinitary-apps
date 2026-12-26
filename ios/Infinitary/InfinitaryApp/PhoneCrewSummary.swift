@@ -599,20 +599,53 @@ struct PhonePlanDots: View {
                         }.stroke(nodes[index - 1].state == "done" ? PhoneTheme.muted : PhoneTheme.lineStrong, lineWidth: 1)
                     }
                     PhonePlanMark(state: node.state).position(x: center, y: markY + 6)
-                    let above = stagger && index % 2 == 0
-                    let room = stagger ? column * 2 - 6 : column - 4
-                    let align: Alignment = stagger && index == 0 ? .leading : stagger && index == nodes.count - 1 ? .trailing : .center
-                    Text(node.short).font(PhoneFont.label).lineLimit(1).truncationMode(.tail)
-                        .foregroundStyle(node.state == "current" ? PhoneTheme.text : node.state == "done" ? PhoneTheme.secondary : PhoneTheme.muted)
-                        .fontWeight(node.state == "current" ? .medium : .regular)
-                        .frame(width: room, height: labelRow, alignment: align)
-                        .position(x: align == .leading ? center - column / 2 + room / 2 : align == .trailing ? center + column / 2 - room / 2 : center,
-                                  y: above ? labelRow / 2 : markY + 12 + labelRow / 2)
+                }
+                PhonePlanLabels(stagger: stagger, row: labelRow) {
+                    ForEach(Array(nodes.enumerated()), id: \.offset) { _, node in
+                        Text(node.short).font(PhoneFont.label).lineLimit(1).truncationMode(.tail)
+                            .foregroundStyle(node.state == "current" ? PhoneTheme.text : node.state == "done" ? PhoneTheme.secondary : PhoneTheme.muted)
+                            .fontWeight(node.state == "current" ? .medium : .regular)
+                    }
                 }
             }
         }
         .frame(height: markY + 12 + labelRow)
         .accessibilityElement(children: .ignore).accessibilityIdentifier("crew-summary-plan-dots")
+    }
+}
+
+/// The plan's short labels, each under its dot in its column. Past eight dots every other one stands in a row over the
+/// dots and each has two columns of room. The first and last then begin and end with the line, half a column off their
+/// dots, so each ends its room where the words beside it in its row begin (INF-17316).
+private struct PhonePlanLabels: Layout {
+    let stagger: Bool
+    /// The height of one row of labels.
+    let row: CGFloat
+    /// The least room between two labels of a staggered row.
+    private static let apart: CGFloat = 6
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        proposal.replacingUnspecifiedDimensions()
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let last = subviews.count - 1
+        let column = bounds.width / CGFloat(max(1, subviews.count))
+        let widest = stagger ? column * 2 - Self.apart : column - 4
+        for index in subviews.indices {
+            let above = stagger && index % 2 == 0
+            let y = bounds.minY + (above ? row / 2 : (stagger ? row : 0) + 12 + row / 2)
+            func place(_ x: CGFloat, _ anchor: UnitPoint, room: CGFloat) {
+                subviews[index].place(at: CGPoint(x: bounds.minX + x, y: y), anchor: anchor, proposal: ProposedViewSize(width: room, height: row))
+            }
+            func room(beside: Int) -> CGFloat {
+                let words = subviews[beside].sizeThatFits(ProposedViewSize(width: widest, height: row)).width
+                return min(widest, column * 2.5 - words / 2 - Self.apart)
+            }
+            if stagger && index == 0 { place(0, .leading, room: room(beside: 2)) }
+            else if stagger && index == last { place(bounds.width, .trailing, room: room(beside: last - 2)) }
+            else { place(column * (CGFloat(index) + 0.5), .center, room: widest) }
+        }
     }
 }
 

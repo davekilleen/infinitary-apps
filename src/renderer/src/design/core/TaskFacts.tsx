@@ -262,11 +262,15 @@ type PlanNode = Pick<TaskPlanItem, "label" | "short" | "state"> & {
   fold?: "done" | "later";
 };
 
-/** The short label under a progress dot. A fuller name, or a cut short label, stays on hover. */
-function PlanShort({ node }: { node: PlanNode }) {
+/**
+ * The short label under a progress dot. A fuller name, or a cut short label,
+ * stays on hover. A staggered line's first or last label keeps clear of the
+ * words of the one `beside` it, which taskFacts.css measures (`.end`).
+ */
+function PlanShort({ node, beside }: { node: PlanNode; beside?: PlanNode }) {
   const same = node.label === node.short;
   const fit = useOverflowTitle(same ? node.short : undefined);
-  return (
+  const short = (
     <span
       className="short"
       dir="auto"
@@ -274,6 +278,16 @@ function PlanShort({ node }: { node: PlanNode }) {
       title={same ? fit.title : node.label}
     >
       {node.short}
+    </span>
+  );
+  if (!beside) return short;
+  return (
+    <span
+      className="end"
+      data-beside={beside.short}
+      data-beside-current={beside.state === "current" ? "" : undefined}
+    >
+      {short}
     </span>
   );
 }
@@ -314,11 +328,21 @@ function PlanDots({ plan }: { plan: TaskPlan }) {
       ]
     : unclipped;
   const { done, total } = planCounts(plan.items);
+  const stagger = nodes.length > PLAN_FOLD_PAST;
+  /** The labels beside the first and the last one in their rows: a staggered row holds every other label. */
+  const besideEnds = new Map(
+    stagger
+      ? [
+          [0, nodes[2]],
+          [nodes.length - 1, nodes[nodes.length - 3]],
+        ]
+      : [],
+  );
   return (
     <div
       className="plan-dots"
       data-task-plan-dots={nodes.length}
-      data-stagger={nodes.length > PLAN_FOLD_PAST ? "" : undefined}
+      data-stagger={stagger ? "" : undefined}
       role="img"
       aria-label={m.uiTaskFactsPlanDotsName({
         done: formatNumber(done),
@@ -336,7 +360,7 @@ function PlanDots({ plan }: { plan: TaskPlan }) {
           <span className="mark">
             <PlanMark state={node.state} dot />
           </span>
-          <PlanShort node={node} />
+          <PlanShort node={node} beside={besideEnds.get(index)} />
         </div>
       ))}
     </div>
