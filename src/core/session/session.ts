@@ -467,6 +467,8 @@ export type SessionEvent =
        * turn now would earn it another fold (`CrewSessions.hearFold`).
        */
       retry?: true;
+      /** Tests for an intact tool result in the recent context, not words copied into its summary. */
+      retainsToolResult?: (toolName: string, text: string) => boolean;
     }
   | {
       type: "background_work_changed";

@@ -779,7 +779,7 @@ describe("what each Pi request was", () => {
     calls.push({
       seq: 0,
       lifetimeMs: "off",
-      resultsUnread: true,
+      summary: true,
       endedAt: START + 10 * MINUTE,
       message: {
         role: "assistant",
@@ -794,7 +794,7 @@ describe("what each Pi request was", () => {
     calls.push({
       seq: 1,
       lifetimeMs: "off",
-      resultsUnread: true,
+      summary: true,
       endedAt: START + 21 * MINUTE,
       message: { role: "assistant", stopReason: "error", usage: pi({ input: 0, output: 0 }) },
     });

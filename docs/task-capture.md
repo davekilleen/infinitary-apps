@@ -229,6 +229,7 @@ One module owns the walk (`src/core/tasks/askThreads.ts`, `AskThreads`): the thr
   A command run for the message that outlived its turn is such a wait too (`AskEndingHost.commandOpen`):
   the message reads as working while the command runs or its answer waits unread,
   and the turn that reads the `command-answered` wake reads the message.
+  If the original captain input is still parked, either wake delivers its result without taking ownership of the message; the turn that serves the original words still owns its answer.
   Several messages asked of one long task each wait on their own requests and end on their own answers; the messages one steer names share its one request, and the turn that reads its answer reads every one of them.
   A crewmate that answers with `reply`'s `response` writes its answer as a line in an open card's thread, where the captain reads it: the message is then accepted on that card (`AskEnding` reads `InboxStore.answeredLine`), and the `requested-response` wake names the line and tells the first mate not to write it again; a closed card's dated clarification does neither for that response, so the message keeps its relay sentence and the one retry.
   The first mate's own clarification ends nothing unless it names the captain's newest message on that card: that line is the message's reply (`noteTyped` records `kind: reply`), so the retry the wake asks for can land.

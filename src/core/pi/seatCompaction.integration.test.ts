@@ -508,6 +508,33 @@ it("INF-1746 R43: the retry after an overflow fold takes the recovery, ahead of 
   expect(next.some((request) => request.raw.includes("CAPTAIN-1"))).toBe(true);
 });
 
+it("reports an intact recent tool result, not summary prose, after Pi retries an overflow", async () => {
+  let phase: "priming" | "tool" | "overflow" | "retried" = "priming";
+  const { opened, seen, folds, events } = await foldSeat((request, res) => {
+    if (phase === "tool") {
+      phase = "overflow";
+      beginAnthropicStream(res, tokensOf(request), request.n);
+      writeAnthropicToolUse(res, 0, { id: "toolu_invoice_review", name: "note", args: {} });
+      finishAnthropicStream(res, "tool_use", 16);
+    } else if (phase === "overflow") {
+      phase = "retried";
+      writeAnthropicError(res, 400, {
+        type: "invalid_request_error",
+        message: "prompt is too long: 213462 tokens > 200000 maximum",
+      });
+    } else reply(res, request, tokensOf(request), "Aye.");
+  });
+  phase = "tool";
+  await opened.prompt("Note that the invoices preview is ready.");
+  const fold = events.findLast((event) => event.type === "context_compacted" && event.retry);
+  if (fold?.type !== "context_compacted") throw new Error("Expected an overflow retry");
+  expect(fold.retainsToolResult?.("note", "Noted.")).toBe(true);
+  expect(
+    fold.retainsToolResult?.("note", "The captain pasted logs. Continue from the saved records."),
+  ).toBe(false);
+  expect(afterFold(seen, folds.at(-1))[0]?.raw).toContain("Noted.");
+});
+
 it("INF-1746 R43: a fold after the turn's last reply, with words still unread, takes the recovery into the run that delivers them", async () => {
   // Pi continues once after a fold that leaves steers queued; its first
   // request takes the queue's head without polling again

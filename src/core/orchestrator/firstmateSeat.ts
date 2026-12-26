@@ -493,7 +493,7 @@ export class FirstmateSeat {
           if (writer !== undefined && writer === this.session) this.toolHeard(event);
         })
       : undefined;
-    let pendingReads: (() => void)[] = [];
+    let pendingReads: { name: string; text: string; read: () => void }[] = [];
     let readEpoch = 0;
     // Inner tools can only assemble results. Witness the outer result on the
     // responding model request, so sibling commands or calls cannot use it.
@@ -510,7 +510,7 @@ export class FirstmateSeat {
             epoch === readEpoch &&
             !signal?.aborted
           )
-            pendingReads.push(output.onRead);
+            pendingReads.push({ name: tool.name, text: output.text, read: output.onRead });
           return output;
         },
       }));
@@ -564,11 +564,14 @@ export class FirstmateSeat {
     this.unsubscribe = session.subscribe((event) => {
       if (event.type === "turn_failed" || event.type === "context_compacted") {
         readEpoch++;
-        pendingReads = [];
+        pendingReads =
+          event.type === "context_compacted"
+            ? pendingReads.filter(({ name, text }) => event.retainsToolResult?.(name, text))
+            : [];
       } else if (event.type === "request_started" && !event.resultsUnread) {
         const read = pendingReads;
         pendingReads = [];
-        for (const witness of read) witness();
+        for (const witness of read) witness.read();
       }
       this.host.onSessionEvent(event);
     });

@@ -6,7 +6,7 @@ In one recorded stretch `ask_id` refused seven starts naming such a message with
 
 What the first mate is now told, each in its one home:
 
-- The refusal of `spawn_crewmate`, `create_task`, `steer_crewmate` and `update_task` for a waiting message it has not read names the `open_work` read that lets the call pass.
+- The refusal of `spawn_crewmate`, `create_task`, `steer_crewmate` and a start-only `update_task start_now` for a waiting message it has not read names the `open_work` read that lets the call pass.
   Once the words were read, whole by `ask`, uncut in a list row, or by a step that failed, the call goes through.
 - The refusal of every other tool for a waiting message says its own step answers it, and that before that step only work may name it.
 - `message_work`, a context fact of one input: for a parked message this input serves that an earlier step already acted on, where its answer stands and the work begun for it, with a note to do only what is still left.

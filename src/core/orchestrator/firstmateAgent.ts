@@ -1392,20 +1392,9 @@ export class FirstmateAgent {
       if (
         localTurn &&
         !this.turn.failed &&
-        this.options.tasks.capture
-          .listOpenAsks()
-          .some(
-            (ask) =>
-              this.turn.read.has(ask.id) &&
-              !ask.deliveryFacts.entries.some(
-                (entry) =>
-                  entry.outcome === "action" &&
-                  (entry.kind === "work" ||
-                    (entry.kind === "record" && entry.tool === "create_task")),
-              ),
-          ) &&
         !this.turn.delivered &&
-        !(this.turn.aboutCardId && String(this.turn.closingText ?? "").trim())
+        !(this.turn.aboutCardId && String(this.turn.closingText ?? "").trim()) &&
+        this.localTurnOwesAnswer()
       ) {
         throw new Error(
           "The local model finished without showing an answer or taking an action. Try again or choose a different model.",
@@ -1419,6 +1408,15 @@ export class FirstmateAgent {
     } finally {
       this.endTurn(session, threw, inboxRows);
     }
+  }
+
+  private localTurnOwesAnswer(): boolean {
+    const ending = this.options.supervisor.askEnding;
+    return ending.threadsForIds([...this.turn.read]).some((thread) => {
+      if (thread.ask.turnState !== "open") return false;
+      const { kind } = ending.state(thread);
+      return kind === "missing" || kind === "unanswered";
+    });
   }
 
   /** What every turn starts afresh, whoever started it. */

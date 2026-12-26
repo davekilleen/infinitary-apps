@@ -370,22 +370,125 @@ describe("work on a message read before its own step", () => {
     await finish(f);
   });
 
+  it.each(["crew response", "command answer"] as const)(
+    "reads a %s without adopting the message whose own input is backed off",
+    async (source) => {
+      const f = await reportStep();
+      const inbox = new InboxStore(f.db);
+      const [parked] = inbox.allOfKind("captain-turn");
+      if (!parked) throw new Error("Expected the parked invoices message");
+      inbox.markDelivered([parked.id]);
+      inbox.releaseAfterProviderFailure([parked.id]);
+      await readOpenWork(f, { ask: "waiting" });
+      const words = "The invoice export falls through without starting a download.";
+      if (source === "crew response") {
+        const target = await run(f, "create_task", { ...fixExport, start_policy: "on-request" });
+        expect(target).toContain(fixExport.title);
+        const task = f.tasks.list().find((row) => row.title === fixExport.title);
+        if (!task) throw new Error("Expected the filed export task");
+        const { request } = inbox.requestResponse(task.id, "What did the export button do?");
+        f.tasks.capture.tieRequest("waiting", task.id, request.id);
+        inbox.submitResponse(
+          { requestId: request.id, responseId: "invoice-result", status: "answered" },
+          { task: task.id, session: null },
+          words,
+        );
+      } else {
+        inbox.enqueue(
+          FIRSTMATE_RECIPIENT,
+          {
+            facts: {
+              kind: "command-answered",
+              key: "invoice-export",
+              command: "infinitary-task-axi tasks",
+              given: '{"text":"invoice export"}',
+              asks: ["waiting"],
+              outcome: "answered",
+              answer: words,
+            },
+          },
+          "command-answered",
+          "agent",
+        );
+      }
+      f.session.emitTurnFailed("Temporary provider failure while reading the release notes");
+      f.session.resolveNextPrompt();
+      await tick();
+      await drained(f.session, 2);
+      expect(f.session.prompts[1]).toContain(words);
+      expect(f.session.prompts[1]).not.toContain(WORDS);
+      const card = {
+        ...note("invoice-export-answer", "Invoice export findings"),
+        ask_id: "waiting",
+      };
+      await expect(run(f, "emit_card", card)).rejects.toThrow(/its own step/);
+      await finish(f);
+      expect(f.tasks.capture.getAsk("waiting")).toMatchObject({
+        turnState: "open",
+        answeredAt: null,
+      });
+      const cards = new CardStore(f.db);
+      expect(cards.get(`card-fm-${card.id}`)).toBeUndefined();
+      await drained(f.session, 3);
+      expect(f.session.prompts[2]).toContain(WORDS);
+      await run(f, "emit_card", card);
+      await finish(f);
+      expect(cards.get(`card-fm-${card.id}`)?.title).toBe(card.title);
+      expect(f.tasks.capture.getAsk("waiting")).toMatchObject({
+        turnState: "closed",
+        delivery: "covered",
+      });
+    },
+  );
+
   it.each([true, false])(
-    "local turn distinguishes earlier work from no action (work: %s)",
-    async (acted) => {
+    "uses only a complete result retained through Pi overflow recovery (retained: %s)",
+    async (retained) => {
+      const f = await reportStep();
+      const result = await run(f, "open_work", { ask: "waiting" });
+      expect(result).toContain(WORDS);
+      f.session.emit({ type: "request_started", resultsUnread: true });
+      f.session.emit({
+        type: "context_compacted",
+        turn: "goes-on",
+        retry: true,
+        retainsToolResult: (tool, text) => retained && tool === "open_work" && text === result,
+      });
+      await expect(run(f, "create_task", fixExport)).rejects.toThrow(/its own step/);
+      f.session.emit({ type: "request_started" });
+      if (!retained) {
+        await expect(run(f, "create_task", fixExport)).rejects.toThrow(/its own step/);
+        await readOpenWork(f, { ask: "waiting" });
+      }
+      await run(f, "create_task", fixExport);
+      expect(workOf(f, "waiting")).toEqual([fixExport.title]);
+      await finish(f);
+    },
+  );
+
+  it.each(["working", "dropped", "none"] as const)(
+    "local turn distinguishes current coverage from no answer (earlier work: %s)",
+    async (earlier) => {
       const f = await reportStep({}, true);
       await readOpenWork(f, { ask: "waiting" });
-      if (acted) await run(f, "create_task", fixExport);
+      if (earlier !== "none") {
+        await run(f, "create_task", { ...fixExport, start_policy: "on-request" });
+        if (earlier === "dropped") {
+          const task = f.tasks.list().find((row) => row.title === fixExport.title);
+          if (!task) throw new Error("Expected the filed export task");
+          f.tasks.close(task.id, { status: "dropped", reason: "discarded", actor: "host" });
+        }
+      }
       await finish(f);
       await drained(f.session, 2);
       expect(f.session.prompts[1]).toContain(`[user]\n${WORDS}`);
       await finish(f, "");
       await vi.waitFor(() => expect(f.turns).toHaveLength(2));
       const failure = new CardStore(f.db).get("card-fm-turn-failure");
-      if (acted) expect(failure).toBeUndefined();
+      if (earlier === "working") expect(failure).toBeUndefined();
       else
         expect(failure?.body).toContain("finished without showing an answer or taking an action");
-      if (acted) {
+      if (earlier === "working") {
         expect(f.tasks.capture.getAsk("waiting")).toMatchObject({
           turnState: "closed",
           delivery: "covered",

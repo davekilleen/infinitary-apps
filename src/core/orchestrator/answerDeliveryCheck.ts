@@ -168,8 +168,18 @@ export class AnswerDeliveryCheck {
         : facts?.kind === "command-answered"
           ? facts.asks.flatMap((id) => capture.getAsk(id) ?? [])
           : [];
+    if (asks.length === 0) return [];
+    // An early steer or command can report before the original input is due.
+    // Its result still arrives, but cannot take over the captain's pending turn.
+    const parked = new Set(
+      this.host.inbox
+        .allOfKind("captain-turn")
+        .filter((row) => row.recipient === FIRSTMATE_RECIPIENT)
+        .map((row) => row.facts.askId),
+    );
     return asks.filter(
       (ask) =>
+        !parked.has(ask.id) &&
         ask.followed &&
         ask.answeredAt === null &&
         (ask.delivery === "covered" || JUDGEABLE_DELIVERY.includes(ask.delivery)),

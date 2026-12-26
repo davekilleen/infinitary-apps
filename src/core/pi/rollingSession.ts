@@ -14,6 +14,7 @@ import {
 } from "@earendil-works/pi-coding-agent";
 import type { ShellAuditBody } from "@shared/auditEvents";
 import { isCustomApiProvider } from "@shared/customApi";
+import { FIRSTMATE_SESSION_ID } from "@shared/observe";
 import { isMessageTooBig } from "@shared/plainProblem";
 import type { Reasoning } from "@shared/reasoning";
 import { SEAT_COMMAND_TOOL_NAME } from "../axi/seatCommands";
@@ -270,6 +271,21 @@ export class PiRollingSession implements ModelSession {
     return this.writer;
   }
 
+  private retainedResults(): (toolName: string, text: string) => boolean {
+    // Pi rebuilt its context before compaction_end. Only real results in the
+    // kept suffix can be delivered on the next request, not its summary.
+    const messages = this.session.messages;
+    return (toolName, text) =>
+      messages.some(
+        (message) =>
+          message.role === "toolResult" &&
+          !message.isError &&
+          message.toolName === toolName &&
+          message.content[0]?.type === "text" &&
+          message.content[0].text === text,
+      );
+  }
+
   subscribe(listener: (event: SessionEvent) => void): () => void {
     const translate = piSessionEvents(
       this.options.owner,
@@ -278,7 +294,11 @@ export class PiRollingSession implements ModelSession {
     );
     const deliver = holdingRecoverableAttempt((event) => {
       const rewritten = rewriteTimedOutTurn(event, this.failure !== undefined, this.failure ?? "");
-      for (const sessionEvent of translate(rewritten)) {
+      for (const translated of translate(rewritten)) {
+        const sessionEvent =
+          translated.type === "context_compacted" && this.options.owner === FIRSTMATE_SESSION_ID
+            ? { ...translated, retainsToolResult: this.retainedResults() }
+            : translated;
         listener(
           withReportFacts(
             sessionEvent,
