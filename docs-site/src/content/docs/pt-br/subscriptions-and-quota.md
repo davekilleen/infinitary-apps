@@ -95,7 +95,8 @@ Os modelos Orchestrator do Antigravity ficam de fora, porque as próprias config
 Os modelos do Claude que o seu plano oferece começam em **Sem uso** em **Modelos**, então sua tripulação só gasta a franquia do Claude do seu plano depois que você mesmo posiciona um deles em um nível.
 No quadro **Modelos**, o menu de raciocínio de cada modelo do Antigravity lista os níveis que o Antigravity oferece para esse modelo, incluindo **Muito alto** e **Máximo**, e um modelo que não oferece nenhum mostra **Padrão do modelo**.
 A cota é lida a cada cinco minutos enquanto sua tripulação trabalha nela, e quando você abre **Inteligência** ou toca em **Atualizar**.
-O Google dá a cada grupo de modelos uma franquia semanal própria, então a linha mostra um medidor para os modelos Gemini e outro para os modelos Claude e GPT.
+O Google dá a cada grupo de modelos uma franquia semanal própria e, em alguns planos, outra de cinco horas.
+A linha mostra um medidor para cada franquia, com os modelos Gemini separados dos modelos Claude e GPT.
 Quando um grupo se esgota, só os tripulantes nos modelos desse grupo pausam até a renovação, e o outro grupo continua trabalhando.
 
 ## Ver a franquia do seu plano {#read-your-plans-allowance}

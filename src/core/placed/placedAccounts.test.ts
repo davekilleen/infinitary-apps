@@ -676,6 +676,8 @@ describe("a task on another computer, on that computer's own sign-in", () => {
             pinnedAccount: () => MAC_MINI,
             list: () => [{ id: MAC_MINI, providerId: "fm-placed", enabled: true }],
             runtimeFor: async () => runtime,
+            heldSpent: () => false,
+            modelHolds: { held: () => undefined },
             noteCutOff: () => {},
             views: async () => [
               {

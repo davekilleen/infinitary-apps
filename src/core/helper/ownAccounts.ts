@@ -9,6 +9,7 @@ export type OwnAccounts = {
   noteCutOff(accountId: string, cutOff: CutOff): void;
   /** Whether that account's Use on here allows `project`, null for work tied to none. */
   allows?(accountId: string, project: string | null): Promise<boolean>;
+  holdsModel?(accountId: string, model: string): Promise<boolean>;
 };
 
 /** What a turn here says when `heldAccountLeavesOut` stops it (`PlacedEvent` turn_ended `leftOut`). */

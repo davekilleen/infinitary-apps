@@ -45,7 +45,7 @@ import {
   signInHold,
   unservedSystems,
 } from "../routing/placementEngine";
-import type { RouteResult, Router } from "../routing/router";
+import type { RouteOptions, RouteResult, Router } from "../routing/router";
 import type { TaskRecord } from "../storage/taskRecords";
 import type { TaskService } from "../tasks/taskService";
 import {
@@ -282,6 +282,7 @@ export class AutomaticPlacement {
     options: {
       ignoreAsk?: boolean;
       images?: boolean;
+      onlyOn?: (computer: string | null) => NonNullable<RouteOptions["only"]>;
       /**
        * The captain started it with Start now: it starts as it did before
        * directions could keep a task off every computer, never held for
@@ -290,7 +291,10 @@ export class AutomaticPlacement {
       captainStart?: boolean;
     } = {},
   ): Promise<AutomaticChoice | AutomaticWait | undefined> {
-    const needs = options.images ? { images: true } : {};
+    const needs = (computer: string | null): RouteOptions => ({
+      ...(options.images ? { images: true } : {}),
+      ...(options.onlyOn ? { only: options.onlyOn(computer) } : {}),
+    });
     const existing = this.options.tasks.get(record.id)?.placement;
     if (existing && existing.reservation !== "ended") {
       // Reconcile the SAME preparation. Saved readings are never scheduling inputs.
@@ -315,7 +319,7 @@ export class AutomaticPlacement {
       if (!this.stillCurrent(record, repo)) return undefined;
       return this.options.router.inOrder(async () => {
         const prepared = await this.options.router.prepare({
-          ...needs,
+          ...needs(id),
           ...(facts.pool ? { pool: facts.pool } : {}),
         });
         if (
@@ -472,8 +476,11 @@ export class AutomaticPlacement {
     let ask: ComputerChoiceComputer[] | undefined;
     const result = await this.options.router.inOrder(async () => {
       const routingOptions = await Promise.all(
-        facts.map((read) =>
-          this.options.router.prepare({ ...needs, ...(read?.pool ? { pool: read.pool } : {}) }),
+        facts.map((read, index) =>
+          this.options.router.prepare({
+            ...needs(computers[index]?.computerId ?? null),
+            ...(read?.pool ? { pool: read.pool } : {}),
+          }),
         ),
       );
       if (!this.stillCurrent(record, repo)) return undefined;

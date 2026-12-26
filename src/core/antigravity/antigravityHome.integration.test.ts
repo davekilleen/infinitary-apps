@@ -2,6 +2,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { ANTIGRAVITY_PROVIDER_ID } from "@shared/antigravity";
 import type { CutOff } from "@shared/authFailure";
+import type { QuotaSnapshotView } from "@shared/quota";
 import type { WorkShape } from "@shared/routingPolicy";
 import { describe, expect, it } from "vitest";
 import type { AgyScenario } from "../../../tests/helpers/agyStandIn";
@@ -11,6 +12,7 @@ import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { type AccountBackend, statusFromHealth } from "../accounts/accountBackend";
 import { appPathsFor } from "../paths";
 import { AccountVault } from "../pi/accountVault";
+import { pushedProviderViews } from "../quota/pushedQuota";
 import type { QuotaService } from "../quota/quotaService";
 import { recordCutOff } from "../quota/spentAllowance";
 import { AccountSelector } from "../routing/accountRouter";
@@ -307,8 +309,8 @@ describe("a new Antigravity account on this computer", () => {
  * then `end_turn`, or a -32603 prompt error. The usage report is the
  * program's real capture (`tests/fixtures/antigravity/usage-report.json`)
  * with its resets moved ahead of today and, for a paid plan, the five-hour
- * limit Google's /usage page documents; its window name is not published,
- * so the bucket carries a stand-in name the meter does not show.
+ * limit Google's /usage page documents, named as the program's report
+ * names it (`5h`).
  */
 describe("an Antigravity account that reaches a plan limit", () => {
   const HOUR = 3_600_000;
@@ -343,9 +345,9 @@ describe("an Antigravity account that reaches a plan limit", () => {
     weekly.reset_time = printed(resets.weekly);
     if (left.fiveHour !== undefined) {
       group.buckets.push({
-        id: `${id}-five-hour`,
+        id: `${id}-5h`,
         name: "Five Hour Limit Remaining",
-        window: "five-hour-as-yet-unseen",
+        window: "5h",
         remaining_fraction: left.fiveHour,
         reset_time: printed(resets.fiveHour ?? 0),
       });
@@ -378,6 +380,7 @@ describe("an Antigravity account that reaches a plan limit", () => {
     scenario: AgyScenario,
     first: string,
     opens?: { id: string; name: string },
+    latest?: QuotaSnapshotView,
   ) {
     const vault = accountVault();
     await vault.status(SAVED_ID);
@@ -409,9 +412,9 @@ describe("an Antigravity account that reaches a plan limit", () => {
       recordCutOff(
         {
           providerOf: (accountId) => vault.get(accountId)?.providerId,
-          latest: () => undefined,
-          // The sensor reads the weekly window alone, as the meter shows it.
-          sensedLeft: () => 97.8,
+          latest: () => latest,
+          // Antigravity's plan windows arrive through the pushed quota snapshot, not a sensor.
+          sensedLeft: () => undefined,
           hold: (accountId, held, seen) => vault.noteCutOff(accountId, held, seen),
           holding: (accountId) => vault.cutOff(accountId)?.class === "no_headroom",
           refuse: () => {},
@@ -483,6 +486,7 @@ describe("an Antigravity account that reaches a plan limit", () => {
       cutOff: {
         class: "no_headroom",
         resetsAt: resets.fiveHour,
+        spent: ["gemini-5h"],
         model: "gemini-4-hydrogen",
         limit: GEMINI,
       },
@@ -510,6 +514,74 @@ describe("an Antigravity account that reaches a plan limit", () => {
     expect(world.held(GEMINI_NEON.id)).toBeUndefined();
   });
 
+  // Intent: a hold ends early only when a report names the spent limit and
+  // shows room in it (docs/quota.md).
+  it("keeps the hold through a report that names only the weekly limit, for a group's models and for the account", async () => {
+    const resets = { weekly: ahead(100 * HOUR), fiveHour: ahead(2 * HOUR) };
+    const spent = usageReport({ weekly: 0.978, fiveHour: 0 }, resets);
+    const turns: AgyScenario["turns"] = [[{ errorStep: "5-hour usage limit reached" }]];
+    const group = await limitWorld({ turns }, spent);
+    await group.prompt("Tidy the notes.");
+    const account = await limitWorld({ turns }, spent, { id: "kimi-k3", name: "Kimi K3" });
+    await account.prompt("Tidy the notes.");
+
+    for (const world of [group, account]) {
+      world.prints(usageReport({ weekly: 0.978 }, resets));
+      await world.home.press();
+    }
+
+    expect(group.held("gemini-4-hydrogen")).toMatchObject({ resetsAt: resets.fiveHour });
+    expect(group.held(GEMINI_NEON.id)).toMatchObject({ resetsAt: resets.fiveHour });
+    expect(account.vault.cutOff(SAVED_ID)).toMatchObject({ resetsAt: resets.fiveHour });
+
+    for (const world of [group, account]) {
+      world.prints(usageReport({ weekly: 0.978, fiveHour: 1 }, resets));
+      await world.home.press();
+    }
+    expect(group.held("gemini-4-hydrogen")).toBeUndefined();
+    expect(account.vault.cutOff(SAVED_ID)).toBeUndefined();
+  });
+
+  // INA-104: a protocol refusal with no named limits still recovers on a higher allowance reading.
+  it("releases an inferred account hold on recheck only once allowance rises", async () => {
+    const now = Date.now();
+    const resets = { weekly: ahead(100 * HOUR) };
+    const first = usageReport({ weekly: 0.8 }, resets, { left: { weekly: 1 }, resets });
+    const reading = readOf(first);
+    if (reading.status !== "ok") throw new Error("The usage report has no plan windows");
+    const latest: QuotaSnapshotView = {
+      generatedAt: new Date(now).toISOString(),
+      fetchedAt: now,
+      providers: pushedProviderViews(
+        [
+          {
+            accountId: SAVED_ID,
+            accountLabel: "Personal",
+            quotaId: "antigravity",
+            providerLabel: "Antigravity",
+          },
+        ],
+        () => reading.windows,
+        now,
+      ),
+    };
+    const world = await limitWorld({ turns: [[{ stop: "refusal" }]] }, first, undefined, latest);
+    await world.prompt("Tidy the notes.");
+    expect(world.vault.cutOff(SAVED_ID)).toMatchObject({
+      class: "no_headroom",
+      leftPercent: 80,
+      resetsAt: resets.weekly,
+    });
+    expect(world.vault.cutOff(SAVED_ID)?.spent).toBeUndefined();
+
+    await world.home.press();
+    expect(world.serves()).toBe(false);
+
+    world.prints(usageReport({ weekly: 1 }, resets, { left: { weekly: 1 }, resets }));
+    await world.home.press();
+    expect(world.serves()).toBe(true);
+  });
+
   it("holds the Gemini models until the weekly reset when the program answers the prompt with its error", async () => {
     const weekly = ahead(100 * HOUR);
     const world = await limitWorld(
@@ -521,7 +593,13 @@ describe("an Antigravity account that reaches a plan limit", () => {
     expect(world.events).toContainEqual(
       expect.objectContaining({
         type: "turn_failed",
-        cutOff: { class: "no_headroom", resetsAt: weekly, model: world.model, limit: GEMINI },
+        cutOff: {
+          class: "no_headroom",
+          resetsAt: weekly,
+          spent: ["gemini-weekly"],
+          model: world.model,
+          limit: GEMINI,
+        },
       }),
     );
     expect(world.held(world.model)).toMatchObject({ resetsAt: weekly, limit: GEMINI });
@@ -545,7 +623,13 @@ describe("an Antigravity account that reaches a plan limit", () => {
     expect(world.events).toContainEqual(
       expect.objectContaining({
         type: "turn_failed",
-        cutOff: { class: "no_headroom", resetsAt: weekly, model: CLAUDE_SONNET.id, limit: CLAUDE },
+        cutOff: {
+          class: "no_headroom",
+          resetsAt: weekly,
+          spent: ["3p-weekly"],
+          model: CLAUDE_SONNET.id,
+          limit: CLAUDE,
+        },
       }),
     );
     expect(world.held(CLAUDE_SONNET.id)).toMatchObject({ resetsAt: weekly, limit: CLAUDE });
@@ -589,7 +673,7 @@ describe("an Antigravity account that reaches a plan limit", () => {
     expect(world.events).toContainEqual(
       expect.objectContaining({
         type: "turn_failed",
-        cutOff: { class: "no_headroom", resetsAt: weekly },
+        cutOff: { class: "no_headroom", resetsAt: weekly, spent: ["3p-weekly"] },
       }),
     );
     expect(world.vault.cutOff(SAVED_ID)).toMatchObject({ class: "no_headroom", resetsAt: weekly });

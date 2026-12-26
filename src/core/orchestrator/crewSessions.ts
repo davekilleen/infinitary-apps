@@ -69,6 +69,7 @@ import { CrewStops } from "./crewStops";
 import type { ResumeAccount } from "./crewSupervisorOptions";
 import { CrewTurn } from "./crewTurn";
 import { customConnectionGone } from "./customConnection";
+import { noAccountServes } from "./modelHeld";
 import { notePersonalRead } from "./personalRead";
 import { premiumWaitAt } from "./premiumHold";
 import { keptOn, reopenedOn } from "./reopenedOn";
@@ -117,6 +118,11 @@ export const IDLE_CLIENT_MS = 60 * 1000;
  * rest clock's steps (`REST_STEP_MS`), which wakes the process anyway.
  */
 export const IDLE_CLIENT_LOOK_MS = 15 * 1000;
+
+type OpenCheck = {
+  beforeOpen(model: SessionSpec["model"], accountId: string | undefined): void;
+  checkModelHold?: true;
+};
 
 export class CrewSessions {
   /** Each task's conversation opening here now (`resumeTask`), which a plain resume joins. */
@@ -167,8 +173,11 @@ export class CrewSessions {
     accountId: string | undefined,
     servedModel?: string,
     movedTo?: string,
-    /** The start's last say, with the model the factory is about to receive; it throws to open nothing. */
-    beforeOpen?: (model: SessionSpec["model"]) => void,
+    /**
+     * The start's last say, with the model the factory is about to receive and
+     * the account that serves it there; it throws to open nothing.
+     */
+    check?: OpenCheck,
   ): Promise<ModelSession> {
     const binding =
       crewmate.machineId === LOCAL_MACHINE_ID
@@ -192,7 +201,7 @@ export class CrewSessions {
     }
     noteOpenedAt(task, crewmate, accountId);
     return openInWords(this.core.options, task, binding.backend, crewmate, (served) =>
-      this.openBound(task, served, binding, factory, movedTo, beforeOpen),
+      this.openBound(task, served, binding, factory, movedTo, check),
     );
   }
 
@@ -202,7 +211,7 @@ export class CrewSessions {
     binding: SessionBinding,
     factory: SessionFactory,
     movedTo: string | undefined,
-    beforeOpen: ((model: SessionSpec["model"]) => void) | undefined,
+    check: OpenCheck | undefined,
   ): Promise<ModelSession> {
     // Provision before the prompt is served, so a new folder is the app's.
     // A temp directory that already holds files is left on the old policy.
@@ -317,8 +326,21 @@ export class CrewSessions {
     if (crewmate.machineId === LOCAL_MACHINE_ID && !spec.fenced)
       spec.shell = await this.core.toolHooks.homeShell(task.id, spec, commitName);
     if (this.core.disposed()) throw new Error("This computer is stopping.");
-    beforeOpen?.(spec.model);
-    const session = await factory.open(spec);
+    check?.beforeOpen(spec.model, binding.accountId);
+    if (check?.checkModelHold) spec.checkModelHold = true;
+    const opening = factory.open(spec);
+    const session = spec.checkModelHold
+      ? await opening.catch(async (error: unknown) => {
+          if (!(spec.model && error instanceof NothingOpenedThere && error.modelHeld)) throw error;
+          // The worker may know more than the report the router just used.
+          const pool = await this.core.options.machines
+            ?.served(crewmate.machineId, true, task.id)
+            .catch(() => undefined);
+          const model = spec.model;
+          const eligible = pool?.servesNow(pool.modelAccounts?.get(offeringKey(model)), model);
+          throw noAccountServes(crewmate.machineId, model, eligible);
+        })
+      : await opening;
     if (spec.personalResources)
       await notePersonalRead(this.core, task.id, crewmate.machineId, !spec.noClaudePluginSkills);
     // Unopenable: the backend could not take the recorded conversation, or
@@ -716,7 +738,7 @@ export class CrewSessions {
     return this.withStandingNow(taskId, leading);
   }
 
-  async cleanupFailedSpawn(task: TaskRuntime): Promise<void> {
+  async cleanupFailedSpawn(task: TaskRuntime, { keepWorkspace = false } = {}): Promise<void> {
     await task.unsubscribe?.();
     task.session?.dispose();
     this.core.tasks.delete(task.id);
@@ -724,7 +746,7 @@ export class CrewSessions {
     if (this.core.options.tasks.get(task.id)) {
       this.core.options.tasks.archive.discardFailedSpawn(task.id);
     }
-    if (task.workspace) {
+    if (task.workspace && !keepWorkspace) {
       await this.core.options.workspace.removeTaskWorktree(task.workspace).catch(() => {});
     }
     this.core.cards.scheduleBroadcast();
@@ -1109,9 +1131,11 @@ export class CrewSessions {
         // one on a part's named model now at premium without the ask waits
         // on its lane instead. Only a reattach to what is held there opens.
         creation
-          ? (model) => {
-              const wait = premiumWaitAt(this.core.options, record.id, model);
-              if (wait) throw new ModelWaitError(wait.words, wait.said);
+          ? {
+              beforeOpen: (model) => {
+                const wait = premiumWaitAt(this.core.options, record.id, model);
+                if (wait) throw new ModelWaitError(wait.words, wait.said);
+              },
             }
           : undefined,
       );

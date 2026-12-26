@@ -4,24 +4,24 @@ import type { PushedWindow } from "../quota/pushedQuota";
  * Reads the Antigravity program's print-mode usage report
  * (`agy -p /usage --output-format json`): one JSON document whose
  * `command.data.groups` each name a group of models and hold its limits
- * (`buckets`), each with a `window` ("weekly"), the `remaining_fraction`
- * of it and its `reset_time`. Within a group the models share its limits,
- * and each group's limits are its own (Google's "Gemini Models" and
- * "Claude and GPT models"), so each group's weekly limit becomes a window
- * scoped to that group's models (`groupWindowId`), never one window for
- * the whole account (docs/quota.md, "A hold on one model"). A limit of
- * another length is left out of the windows, and a report with no weekly
- * limit, or one whose groups or limits are not lists, reads as nothing,
- * never as an empty allowance, so the last reading stays.
+ * (`buckets`), each with an `id`, a `window` ("weekly", and "5h" on paid
+ * Google AI plans), the `remaining_fraction` of it and its `reset_time`.
+ * Within a group the models share its limits, and each group's limits are
+ * its own (Google's "Gemini Models" and "Claude and GPT models"), so each of
+ * a group's limits becomes a window scoped to that group's models
+ * (`groupWindowId`), never one window for the whole account (docs/quota.md,
+ * "A hold on one model"). A limit of another length is left out of the
+ * windows, and a report with no limit of a known length, or one whose groups
+ * or limits are not lists, reads as nothing, never as an empty allowance, so
+ * the last reading stays.
  */
 
 /**
- * One limit the report names, whatever its window: how much of it is left,
- * as a percent, and when it resets. Paid Google AI plans add a five-hour
- * limit beside the weekly one, under a window name no report this app has
- * seen yet, so a limit is kept here by its numbers alone.
+ * One limit the report names, whatever its window: the name it goes by in
+ * every report (`limitName`), how much of it is left, as a percent, and when
+ * it resets.
  */
-export type UsageLimit = { leftPercent: number; resetsAt?: number };
+export type UsageLimit = { name: string; leftPercent: number; resetsAt?: number };
 
 /**
  * One group of the report: its name as the report gives it, the model
@@ -44,7 +44,7 @@ export function parseUsageGroups(stdout: string): UsageGroup[] | undefined {
     if (families.length === 0) continue;
     const limits: UsageLimit[] = [];
     for (const value of Array.isArray(group.buckets) ? group.buckets : []) {
-      const limit = readLimit(value);
+      const limit = readLimit(value, group.name);
       if (limit) limits.push(limit);
     }
     out.push({ name: group.name, families, limits });
@@ -53,10 +53,10 @@ export function parseUsageGroups(stdout: string): UsageGroup[] | undefined {
 }
 
 /**
- * Each group's weekly limit as a window scoped to the group's models, so
- * the Antigravity row shows one meter per group, named by the families it
- * bounds (`pushedProviderViews`), and routing reads a model by its own
- * group's room.
+ * Each group's weekly and five-hour limits as windows scoped to the group's
+ * models, so the Antigravity row shows a meter for each, named by the
+ * families it bounds (`pushedProviderViews`), and routing reads a model by
+ * its own group's room.
  */
 export function parseUsageReport(stdout: string, now: number): PushedWindow[] | undefined {
   const report = parse(stdout);
@@ -68,7 +68,7 @@ export function parseUsageReport(stdout: string, now: number): PushedWindow[] | 
     const families = familiesOf(group.name, group.description);
     if (families.length === 0) continue;
     for (const bucket of Array.isArray(group.buckets) ? group.buckets : []) {
-      const window = readBucket(bucket, groupWindowId(families), now);
+      const window = readBucket(bucket, families, now);
       if (window && !windows.has(window.windowId)) windows.set(window.windowId, window);
     }
   }
@@ -76,12 +76,13 @@ export function parseUsageReport(stdout: string, now: number): PushedWindow[] | 
 }
 
 /**
- * The window id a group's weekly limit is kept under: a model scope naming
- * the group's families, `model:claude+gpt:7d`, which the quota scopes read
- * as bounding only models of those families (`scopeAppliesToModel`).
+ * The window id a group's limit is kept under: a model scope naming the
+ * group's families and the limit's length, `model:claude+gpt:7d`, which the
+ * quota scopes read as bounding only models of those families
+ * (`scopeAppliesToModel`).
  */
-export function groupWindowId(families: readonly string[]): string {
-  return `model:${[...families].sort().join("+")}:7d`;
+export function groupWindowId(families: readonly string[], length: "7d" | "5h"): string {
+  return `model:${[...families].sort().join("+")}:${length}`;
 }
 
 /**
@@ -105,20 +106,60 @@ export function groupOf(
 }
 
 /**
- * When a spent allowance comes back, by the report: the latest reset among
- * the limits with nothing left whose reset is still ahead, since work runs
+ * A spent allowance, by the report: the limits with nothing left whose reset
+ * is still ahead, by name, and the latest of their resets, since work runs
  * again only once each spent limit has reset. Undefined while every limit
  * has room, or a spent one names no reset ahead, so there is nothing to end
  * a hold.
  */
-export function spentUntil(limits: readonly UsageLimit[], now: number): number | undefined {
+function spentOf(
+  limits: readonly UsageLimit[],
+  now: number,
+): { resetsAt: number; spent: string[] } | undefined {
   let until: number | undefined;
+  const spent: string[] = [];
   for (const limit of limits) {
     if (limit.leftPercent > 0 || limit.resetsAt === undefined || limit.resetsAt <= now) continue;
     until = Math.max(until ?? 0, limit.resetsAt);
+    spent.push(limit.name);
   }
-  return until;
+  return until === undefined ? undefined : { resetsAt: until, spent };
 }
+
+/**
+ * Whether a later report shows a held allowance has room again: every limit
+ * it names has some, and it names each one whose spending the hold is for
+ * (`spent`). One it leaves out it says nothing of, so a weekly limit with
+ * room never ends a hold for a spent five-hour one, and a hold that kept no
+ * names waits for its reset.
+ */
+export function showsRoom(
+  limits: readonly UsageLimit[],
+  spent: readonly string[] | undefined,
+): boolean {
+  return (
+    limits.length > 0 && limits.every((limit) => limit.leftPercent > 0) && namesEach(limits, spent)
+  );
+}
+
+/**
+ * Whether the report names each limit a hold is for, so it can say anything of
+ * that hold. A hold with no saved limit names cannot be verified against a
+ * report, so it returns false.
+ */
+export function namesEach(
+  limits: readonly UsageLimit[],
+  spent: readonly string[] | undefined,
+): boolean {
+  return (
+    spent !== undefined &&
+    spent.length > 0 &&
+    spent.every((name) => limits.some((limit) => limit.name === name))
+  );
+}
+
+/** What a reading holds: until when, for which spent limits by name, and the group they bound. */
+export type UsageHold = { resetsAt: number; spent: string[]; limit?: string };
 
 /**
  * What a turn that ended the way the program ends a failed one holds, by
@@ -132,17 +173,16 @@ export function spentHold(
   groups: readonly UsageGroup[],
   model: { id: string } | undefined,
   now: number,
-): { resetsAt: number; limit?: string } | undefined {
+): UsageHold | undefined {
   const group = model ? groupOf(model, groups) : undefined;
   if (group) {
-    const resetsAt = spentUntil(group.limits, now);
-    return resetsAt === undefined ? undefined : { resetsAt, limit: group.name };
+    const held = spentOf(group.limits, now);
+    return held && { ...held, limit: group.name };
   }
-  const resetsAt = spentUntil(
+  return spentOf(
     groups.flatMap((each) => each.limits),
     now,
   );
-  return resetsAt === undefined ? undefined : { resetsAt };
 }
 
 /** Words of a group's name and its listing line that name no family. */
@@ -174,7 +214,12 @@ function words(text: string): string[] {
 
 type Group = { name?: unknown; description?: unknown; buckets?: unknown };
 
-type Bucket = { window?: unknown; remaining_fraction?: unknown; reset_time?: unknown };
+type Bucket = {
+  id?: unknown;
+  window?: unknown;
+  remaining_fraction?: unknown;
+  reset_time?: unknown;
+};
 
 type UsageReport = {
   command?: {
@@ -192,7 +237,16 @@ function parse(stdout: string): UsageReport | undefined {
   }
 }
 
-function readLimit(value: unknown): UsageLimit | undefined {
+/**
+ * What a limit is called in every report: its own id ("gemini-5h"), or its
+ * window within its group, since two groups' windows share a name.
+ */
+function limitName(bucket: Bucket, group: string): string {
+  if (typeof bucket.id === "string" && bucket.id) return bucket.id;
+  return `${group}: ${typeof bucket.window === "string" ? bucket.window : ""}`;
+}
+
+function readLimit(value: unknown, group: string): UsageLimit | undefined {
   if (typeof value !== "object" || value === null) return undefined;
   const bucket = value as Bucket;
   const remaining = bucket.remaining_fraction;
@@ -200,29 +254,38 @@ function readLimit(value: unknown): UsageLimit | undefined {
   const resetsAt =
     typeof bucket.reset_time === "string" ? Date.parse(bucket.reset_time) : Number.NaN;
   return {
+    name: limitName(bucket, group),
     leftPercent: 100 * Math.min(1, Math.max(0, remaining)),
     ...(Number.isNaN(resetsAt) ? {} : { resetsAt }),
   };
 }
 
 /**
- * The program's window names the meters show. A Set, so a name such as
- * "constructor" finds nothing rather than an object's own inherited member.
+ * The program's window names the meters show, by the length each one is. A
+ * Map, so a name such as "constructor" finds nothing rather than an object's
+ * own inherited member.
  */
-const WINDOWS: ReadonlySet<string> = new Set(["weekly"]);
+const WINDOWS: ReadonlyMap<string, "7d" | "5h"> = new Map([
+  ["weekly", "7d"],
+  ["5h", "5h"],
+]);
 
-function readBucket(value: unknown, windowId: string, now: number): PushedWindow | undefined {
+function readBucket(
+  value: unknown,
+  families: readonly string[],
+  now: number,
+): PushedWindow | undefined {
   if (typeof value !== "object" || value === null) return undefined;
   const bucket = value as Bucket;
   if (typeof bucket.window !== "string") return undefined;
+  const length = WINDOWS.get(bucket.window);
   const remaining = bucket.remaining_fraction;
-  if (!WINDOWS.has(bucket.window) || typeof remaining !== "number" || !Number.isFinite(remaining))
-    return undefined;
+  if (!length || typeof remaining !== "number" || !Number.isFinite(remaining)) return undefined;
   const utilization = Math.min(1, Math.max(0, 1 - remaining));
   const resetsAt =
     typeof bucket.reset_time === "string" ? Date.parse(bucket.reset_time) : Number.NaN;
   return {
-    windowId,
+    windowId: groupWindowId(families, length),
     status: utilization >= 1 ? "rejected" : "allowed",
     utilization,
     ...(Number.isNaN(resetsAt) ? {} : { resetsAt }),

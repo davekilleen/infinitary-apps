@@ -541,20 +541,35 @@ export function setup(crewmate: FakeCrewmate, extras: SetupExtras = {}) {
   /** Every cards broadcast, oldest first: what the Mac notifier and phone pushes observe. */
   const cardBroadcasts: Card[][] = [];
   const threads: CardThread[] = [];
+  const copies = new Map<string, import("@core/workspace/workspaceService").TaskWorkspace>();
   const workspace = {
-    createTaskWorktree: vi.fn(async (taskId: string) => ({
-      taskId,
-      cwd: join(paths.worktreesDir, taskId),
-      branch: `fm/task-${taskId}`,
-      repoDir: paths.defaultWorkspaceDir,
-    })),
+    createTaskWorktree: vi.fn(
+      async (
+        taskId: string,
+        _repoDir?: string,
+        _base?: import("@core/workspace/workspaceService").DispatchBase | { headSha: string },
+      ) => {
+        const copy = copies.get(taskId) ?? {
+          taskId,
+          cwd: join(paths.worktreesDir, taskId),
+          branch: `fm/task-${taskId}`,
+          repoDir: paths.defaultWorkspaceDir,
+        };
+        copies.set(taskId, copy);
+        return copy;
+      },
+    ),
     // A move's rehearsal here refuses nothing, as the stand-in above makes every working copy it is asked for.
     rehearseMovingWorktree: vi.fn(
       async () => ({}) as import("@core/workspace/workspaceService").WorktreeRehearsal,
     ),
     // The branch a computer that runs work is sent, as the stand-in above names it.
     taskBranchName: vi.fn(async (taskId: string) => `fm/task-${taskId}`),
-    removeTaskWorktree: vi.fn(async () => {}),
+    removeTaskWorktree: vi.fn(
+      async (copy: import("@core/workspace/workspaceService").TaskWorkspace) => {
+        copies.delete(copy.taskId);
+      },
+    ),
     // The real save-then-remove: nothing to save by default, then the
     // removal the assertions below watch.
     retireTaskWorktree: vi.fn(
@@ -564,7 +579,7 @@ export function setup(crewmate: FakeCrewmate, extras: SetupExtras = {}) {
       },
     ),
     listWorktreeDirs: vi.fn(() => [] as string[]),
-    workspaceAt: vi.fn(async () => null),
+    workspaceAt: vi.fn(async (taskId: string) => copies.get(taskId) ?? null),
     removeEmptyWorktreeDir: vi.fn(async () => false),
     landTaskWork: vi.fn(async () => ({ mode: "fast-forward" as const, into: "main" })),
     taskWorkStatus: vi.fn(async () => ({ dirty: false, unlandedCommits: 0 })),

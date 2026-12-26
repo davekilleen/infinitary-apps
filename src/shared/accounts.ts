@@ -207,6 +207,18 @@ export function standingCutOff(
 }
 
 /**
+ * The holds an account row says stand on single models at `now`, each until
+ * its reset (docs/quota.md, "A hold on one model"): the one reading of them
+ * that routing, an account's pick and a waiting lane share.
+ */
+export function standingModelHolds(
+  account: Pick<AccountView, "modelHolds">,
+  now: number,
+): NonNullable<AccountView["modelHolds"]> {
+  return account.modelHolds?.filter((hold) => hold.resetsAt > now) ?? [];
+}
+
+/**
  * What signing out of an account did to the login its vendor's own client
  * keeps for the whole macOS user, for an account that stands on one
  * (Claude's, docs/helper.md "Its own sign-ins"):

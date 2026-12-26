@@ -626,6 +626,10 @@ export class PlacedSessions implements PlacedWork, CrewMachines {
     return this.copies.prepare(machine, taskId, repoId, base, branch);
   }
 
+  retainedCopy(machine: string, taskId: string, branch: string): Promise<PlacedCopy | undefined> {
+    return this.copies.retainedCopy(machine, taskId, branch);
+  }
+
   sourceFile(
     machine: string,
     taskId: string,

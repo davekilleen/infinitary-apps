@@ -89,7 +89,11 @@ export class NeedsNewConversation extends Error {
 export class NothingOpenedThere extends Error {
   /** Use on left the task's project no account there (`UseOnLeftOut`). */
   readonly leftOut: boolean;
-  constructor(why: string, leftOut?: true) {
+  constructor(
+    why: string,
+    leftOut?: true,
+    readonly modelHeld?: true,
+  ) {
     super(why);
     this.name = "NothingOpenedThere";
     this.leftOut = leftOut === true;
@@ -349,6 +353,7 @@ export type CrewMachines = {
     base?: WorkingCopyBase,
     branch?: string,
   ): Promise<PlacedCopy>;
+  retainedCopy?(machine: string, taskId: string, branch: string): Promise<PlacedCopy | undefined>;
   /**
    * Copy a source file to the task folder, returning its verified path
    * there; `handover` keeps it in the task's hand-over folder instead.

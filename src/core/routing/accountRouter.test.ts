@@ -87,6 +87,22 @@ describe("AccountSelector", () => {
     expect(selector.servingState()).not.toBe(spent);
   });
 
+  // Intent: a start that waits for room tries again once a hold on one model ends.
+  it("reads a hold on one model starting and ending as a change", () => {
+    let held: string[] = [];
+    const selector = new AccountSelector({
+      pool: { ...pool([{ id: "acct_a" }]), heldModels: () => held },
+      quota: { latest: () => snapshot([{ accountId: "acct_a", percent: 80 }]) },
+      flagshipAccountId: () => null,
+      decisions: new DecisionStore(openInMemoryDatabase()),
+    });
+    const free = selector.servingState();
+    held = ["gpt-6.1-terra"];
+    expect(selector.servingState()).not.toBe(free);
+    held = [];
+    expect(selector.servingState()).toBe(free);
+  });
+
   // INF-5438 round 8 finding 9: an account whose allowance is spent does not
   // serve a model now, as a pick reads it, and serves it again once it recovers.
   it("reads an account with spent allowance as serving nothing now", () => {

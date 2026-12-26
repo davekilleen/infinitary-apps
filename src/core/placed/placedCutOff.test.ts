@@ -33,6 +33,7 @@ import { resetStoreLeasesForTest } from "../claude/claudeStoreLease";
 import { createClaudeSessionFactory } from "../claude/session";
 import { ownAccountFacts } from "../computers/accountFacts";
 import { type HomeConnection, startConnection } from "../connection/connection";
+import { CONTRACT_CHANGES } from "../connection/contractChanges";
 import { DeviceSignIns } from "../devices/deviceSignIns";
 import { DevicePairing } from "../devices/pairing";
 import type { CoreDispatch } from "../dispatcher";
@@ -412,6 +413,17 @@ function startHome(options: {
   return {
     settings,
     accountOf: (deviceId: string, task: string) => placed.accountOf(deviceId, task),
+    /** The model of each routing choice the task was given, oldest first. */
+    routedTo: (task: string) =>
+      db
+        .prepare("SELECT model FROM decisions WHERE kind = 'routing' AND task_id = ? ORDER BY id")
+        .all(task)
+        .map((row) => (row as { model: string }).model),
+    /** The models that computer last said its accounts hold as used up. */
+    heldThere: (deviceId: string) =>
+      (signIns.lastSaid(deviceId)?.accounts ?? []).flatMap((account) =>
+        (account.modelHolds ?? []).map((hold) => hold.model),
+      ),
     /** Waits behind the branch an idle end brings here on its own, one task at a time. */
     branchHome: (task: string) => placed.bringBranchHome(task),
     tasks,
@@ -453,7 +465,7 @@ const API_ACCOUNT = "studio-claude-api";
 const FABLE = "claude-fable-5-2";
 
 /** This Mac and its joined Mac mini with its own Claude subscription. */
-async function world(options: { api?: boolean } = {}) {
+async function world(options: { api?: boolean; workerChanges?: readonly string[] } = {}) {
   const clock = sharedClock();
   const claude = scriptedClaude();
   const api = await startStubApi(() => true);
@@ -605,6 +617,7 @@ async function world(options: { api?: boolean } = {}) {
     dataDir,
     say: () => {},
     retryMs: [20],
+    ...(options.workerChanges ? { changes: options.workerChanges } : {}),
     // Its real SignInHost answers the home from this vault.
     signIns: (start) =>
       startSignIns({
@@ -1014,6 +1027,206 @@ describe("a task on another Mac while that Mac holds its model for usage credits
     expect(home.supervisor.facts.laneHold("t1")).toBeUndefined();
     await expect.poll(() => at.claude.turns.length).toBe(2);
     expect(at.claude.turns[1]?.text).toContain("Also the header.");
+  });
+});
+
+// Intent: work assigned to a model whose allowance has run out moves on to
+// another model that has room now (docs/quota.md, "Which account serves").
+// That Mac's own account holds the models, so this home reads the holds from
+// what that Mac says.
+describe("a start on another Mac whose account holds its models as used up", () => {
+  /** Holds the models on that Mac's own account, and waits until this home has heard of it. */
+  async function holdThere(at: World, models: readonly string[]) {
+    const resetsAt = at.clock.now() + 160 * MINUTE;
+    for (const model of models)
+      at.computerVault.modelHolds.hold(at.computerAccount, model, { resetsAt, limit: "Models" });
+    await expect
+      .poll(() => at.home.heldThere(at.deviceId))
+      .toEqual(expect.arrayContaining([...models]));
+  }
+
+  it("goes to another model of that Mac's", async () => {
+    const at = await world();
+    await at.dispatch("t1", "website footer", "Fix the footer.");
+    await expect.poll(() => at.claude.turns.length).toBe(1);
+    const spent = at.home.routedTo("t1").at(-1) ?? "";
+    await holdThere(at, [spent]);
+
+    await at.dispatch("t2", "website header", "Fix the header.");
+
+    await expect.poll(() => at.claude.turns.length).toBe(2);
+    // One choice, made knowing the hold: nothing opened there on the held model first.
+    const chosen = at.home.routedTo("t2");
+    expect(chosen).toEqual([expect.not.stringMatching(new RegExp(`^${spent}$`))]);
+    expect(at.home.tasks.get("t2")?.model).toBe(`${CLAUDE_PROVIDER_ID}/${chosen[0]}`);
+  });
+
+  it("runs no turn there while every model is held", async () => {
+    const at = await world();
+    await holdThere(
+      at,
+      at.computerVault.availableModels().map((model) => model.id),
+    );
+
+    await at.dispatch("t1", "website footer", "Fix the footer.");
+
+    expect(at.home.tasks.get("t1")?.status).toBe("open");
+    expect(at.claude.turns).toEqual([]);
+  });
+
+  // An older worker still takes work; the home must use a hold reported after routing.
+  it("opens only the fallback on a worker without the model-hold check", async () => {
+    const at = await world({
+      workerChanges: [...CONTRACT_CHANGES.names].filter((name) => name !== "model-hold-at-open"),
+    });
+    const open = vi.spyOn(SessionHost.prototype, "answer");
+    let first = "";
+    const prepare = PlacedSessions.prototype.prepare;
+    const preparing = vi
+      .spyOn(PlacedSessions.prototype, "prepare")
+      .mockImplementationOnce(async function (this: PlacedSessions, ...args) {
+        const prepared = await prepare.apply(this, args);
+        first = at.home.routedTo("t1").at(-1) ?? "";
+        expect(first).not.toBe("");
+        await holdThere(at, [first]);
+        return prepared;
+      });
+    try {
+      await at.dispatch("t1", "website footer", "Fix the footer.");
+      await expect.poll(() => at.claude.turns.length).toBe(1);
+      const chosen = at.home.routedTo("t1");
+      expect(chosen).toEqual([first, expect.any(String)]);
+      expect(chosen[1]).not.toBe(first);
+      expect(at.home.tasks.get("t1")?.model).toBe(`${CLAUDE_PROVIDER_ID}/${chosen[1]}`);
+      const opens = open.mock.calls.flatMap(([channel, request]) =>
+        channel === "inf:session:open" ? [request] : [],
+      );
+      expect(opens).toEqual([
+        [
+          expect.objectContaining({
+            spec: expect.objectContaining({
+              model: { provider: CLAUDE_PROVIDER_ID, id: chosen[1] },
+            }),
+          }),
+        ],
+      ]);
+      expect(opens[0]).not.toHaveProperty("0.spec.checkModelHold");
+    } finally {
+      preparing.mockRestore();
+      open.mockRestore();
+    }
+  }, 90_000);
+
+  // Older workers keep the official 0.8.22 behavior when the home has not heard of a hold.
+  it("documents the older worker limit: a hold not yet reported can reach a turn", async () => {
+    const at = await world({
+      workerChanges: [...CONTRACT_CHANGES.names].filter((name) => name !== "model-hold-at-open"),
+    });
+    let first = "";
+    const prepare = PlacedSessions.prototype.prepare;
+    const preparing = vi
+      .spyOn(PlacedSessions.prototype, "prepare")
+      .mockImplementationOnce(async function (this: PlacedSessions, ...args) {
+        const prepared = await prepare.apply(this, args);
+        first = at.home.routedTo("t1").at(-1) ?? "";
+        expect(first).not.toBe("");
+        at.computerVault.modelHolds.hold(at.computerAccount, first, {
+          resetsAt: at.clock.now() + 160 * MINUTE,
+          limit: "Models",
+        });
+        return prepared;
+      });
+    const release = at.reportsLate();
+    try {
+      await at.dispatch("t1", "website footer", "Fix the footer.");
+      await expect.poll(() => at.claude.turns.length).toBe(1);
+      expect(at.home.heldThere(at.deviceId)).not.toContain(first);
+      expect(at.computerVault.modelHolds.held(at.computerAccount, first)).toBeDefined();
+      expect(at.home.routedTo("t1")).toEqual([first]);
+      expect(at.home.tasks.get("t1")?.model).toBe(`${CLAUDE_PROVIDER_ID}/${first}`);
+    } finally {
+      release();
+      preparing.mockRestore();
+    }
+  }, 90_000);
+
+  // INA-123: an updated worker can tell the home it held the model even when
+  // its sign-in report has not arrived and a refresh cannot bring it back.
+  it("reroutes after the worker alone refuses with a stale home report", async () => {
+    const at = await world();
+    let first = "";
+    const open = vi.spyOn(SessionHost.prototype, "answer");
+    const refresh = vi.spyOn(DeviceSignIns.prototype, "refresh").mockResolvedValue(false);
+    const prepare = PlacedSessions.prototype.prepare;
+    const preparing = vi
+      .spyOn(PlacedSessions.prototype, "prepare")
+      .mockImplementationOnce(async function (this: PlacedSessions, ...args) {
+        const prepared = await prepare.apply(this, args);
+        first = at.home.routedTo("t1").at(-1) ?? "";
+        expect(first).not.toBe("");
+        at.computerVault.modelHolds.hold(at.computerAccount, first, {
+          resetsAt: at.clock.now() + 160 * MINUTE,
+          limit: "Models",
+        });
+        return prepared;
+      });
+    const release = at.reportsLate();
+    try {
+      await at.dispatch("t1", "website footer", "Fix the footer.");
+      expect(at.home.heldThere(at.deviceId)).not.toContain(first);
+      const chosen = at.home.routedTo("t1");
+      expect(chosen).toHaveLength(2);
+      expect(chosen[0]).toBe(first);
+      expect(chosen[1]).not.toBe(first);
+      expect(at.claude.turns).toHaveLength(1);
+      expect(at.home.tasks.get("t1")?.model).toBe(`${CLAUDE_PROVIDER_ID}/${chosen[1]}`);
+      const answers = await Promise.all(
+        open.mock.calls.flatMap(([channel], index) =>
+          channel === "inf:session:open" ? [open.mock.results[index]?.value] : [],
+        ),
+      );
+      expect(answers).toEqual([
+        { notOpened: expect.any(String), modelHeld: true },
+        expect.objectContaining({
+          state: expect.objectContaining({
+            model: { provider: CLAUDE_PROVIDER_ID, id: chosen[1] },
+          }),
+        }),
+      ]);
+    } finally {
+      release();
+      preparing.mockRestore();
+      refresh.mockRestore();
+      open.mockRestore();
+    }
+  }, 90_000);
+
+  it("chooses again when that Mac holds the model after the start chose it", async () => {
+    const at = await world();
+    // The hold arrives between the choice and the conversation: making the
+    // working copy there is the long step between them.
+    let first = "";
+    const prepare = PlacedSessions.prototype.prepare;
+    const preparing = vi
+      .spyOn(PlacedSessions.prototype, "prepare")
+      .mockImplementation(async function (this: PlacedSessions, ...args) {
+        const prepared = await prepare.apply(this, args);
+        if (!first) {
+          first = at.home.routedTo("t1").at(-1) ?? "";
+          await holdThere(at, [first]);
+        }
+        return prepared;
+      });
+    try {
+      await at.dispatch("t1", "website footer", "Fix the footer.");
+      await expect.poll(() => at.claude.turns.length).toBe(1);
+      const chosen = at.home.routedTo("t1");
+      expect(chosen).toHaveLength(2);
+      expect(chosen[1]).not.toBe(first);
+      expect(at.home.tasks.get("t1")?.model).toBe(`${CLAUDE_PROVIDER_ID}/${chosen[1]}`);
+    } finally {
+      preparing.mockRestore();
+    }
   });
 });
 

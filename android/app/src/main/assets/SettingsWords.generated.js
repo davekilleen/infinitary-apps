@@ -32334,6 +32334,7 @@ ${events}` : prompt;
       ...unmeasurableWindowIds.length > 0 ? { unmeasurableWindowIds } : {}
     };
   }
+  const HELD_MODEL_WINDOW = "held-model:";
   function boundsNothing(windowId) {
     return windowId.includes("overage") || windowId.includes("extra_usage");
   }
@@ -32348,6 +32349,10 @@ ${events}` : prompt;
     };
     for (const window of windows) {
       const id = window.id;
+      if (id.startsWith(HELD_MODEL_WINDOW)) {
+        addScoped(id, window);
+        continue;
+      }
       if (boundsNothing(id)) {
         excluded.push(window);
         continue;
@@ -32376,7 +32381,10 @@ ${events}` : prompt;
   }
   function providerScopes(row, nowMs) {
     if (row.status !== "ok" || row.stale) return { combined: false, scopes: [] };
-    const { combined, bounding, scoped } = classifyProviderWindows(row.provider, row.windows);
+    const current = row.provider !== "antigravity" ? row.windows : row.windows.filter(
+      (window) => !(window.id.startsWith("model:") && window.id.endsWith(":5h") && window.resetsAtMs !== void 0 && window.resetsAtMs <= nowMs)
+    );
+    const { combined, bounding, scoped } = classifyProviderWindows(row.provider, current);
     const allModels = bounding.length > 0 ? scopeSignals({ scope: "all_models", windows: bounding, nowMs }) : void 0;
     const scopes = [...scoped.entries()].map(
       ([scope, extra]) => scopeSignals({

@@ -1,0 +1,19 @@
+{
+  "entries": [
+    {
+      "id": "held-model-starts-move",
+      "kind": "fix",
+      "title": "New work moves off models known to be out of allowance",
+      "body": "When an account holds a model as spent, new work uses another model with allowance if one is available. An updated worker also checks its own account just before opening. An older worker can still start work, but the home cannot catch a hold that worker has not reported. A retry keeps and reuses the working copy the task already prepared. A five-hour reading stops limiting new work when that cycle resets. Antigravity's five-hour limits now show beside the weekly ones in Settings → Intelligence.",
+      "area": "subscriptions",
+      "picture": {
+        "dark": "held-model-starts-move-dark.webp",
+        "light": "held-model-starts-move-light.webp",
+        "alt": "An Antigravity subscription showing a weekly and a five-hour limit for each group of models, with Gemini's five-hour limit used up"
+      },
+      "docsSite": ["subscriptions-and-quota"],
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

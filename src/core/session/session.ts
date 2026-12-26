@@ -270,6 +270,8 @@ export type SessionSpec = {
   binding: SessionBinding;
   /** Absent defers to the backend's default. */
   model?: { provider: string; id: string };
+  /** A new start asks its worker to refuse a held model before opening. */
+  checkModelHold?: true;
   /** Opt-in request policy. Missing means Standard, including supporting calls. */
   speed?: {
     requested: (model: { provider: string; id: string }) => CrewSpeed | Promise<CrewSpeed>;
