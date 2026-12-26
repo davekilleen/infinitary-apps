@@ -7,10 +7,13 @@ import type { HostChildProcess, HostChildSpawner } from "../host";
  * instead (src/main/host/electronHost.ts), because the packaged binary's
  * run-as-node fuse is off and `fork` would start the whole app.
  */
-export function forkChildProcess(entryPath: string): HostChildSpawner {
+export function forkChildProcess(
+  entryPath: string,
+  args: readonly string[] = [],
+): HostChildSpawner {
   return {
     spawn: (): HostChildProcess => {
-      const child = fork(entryPath, [], {
+      const child = fork(entryPath, [...args], {
         execArgv: [],
         stdio: ["ignore", "inherit", "inherit", "ipc"],
       });
