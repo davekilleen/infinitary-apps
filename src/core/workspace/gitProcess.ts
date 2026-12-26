@@ -96,6 +96,7 @@ export function runGitDirectly(
     const output = { stdout: [] as Buffer[], stderr: [] as Buffer[] };
     const bytes = { stdout: 0, stderr: 0 };
     let failure: Error | undefined;
+    let permitFailure: Error | undefined;
     let killed = false;
     let settled = false;
     const stop = (why?: Error): void => {
@@ -112,7 +113,11 @@ export function runGitDirectly(
         child.kill("SIGTERM");
       }
     };
-    const timer = timeoutMs ? setTimeout(() => stop(), timeoutMs) : undefined;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const startExecutionTimer = () => {
+      if (timeoutMs && timer === undefined) timer = setTimeout(() => stop(), timeoutMs);
+    };
+    if (!gate) startExecutionTimer();
     const onAbort = () => stop(signal ? abortError(signal) : undefined);
     signal?.addEventListener("abort", onAbort, { once: true });
     const settle = (code: number | null, ended: NodeJS.Signals | null): void => {
@@ -128,6 +133,7 @@ export function runGitDirectly(
       }
       const error =
         failure ??
+        (code === null && ended === null ? permitFailure : undefined) ??
         Object.assign(new Error(`Command failed: ${cmd}\n${stderr}`), {
           code,
           killed,
@@ -174,9 +180,15 @@ export function runGitDirectly(
     if (child.pid === undefined) return;
     try {
       if (gate && permit instanceof Writable) {
-        permit.on("error", stop);
+        // A late acknowledgement can write into a pipe that a dying gate has closed.
+        // Its real exit, signal or exec error is more useful than that write error.
+        permit.on("error", (error) => {
+          permitFailure = error;
+        });
         gate.register(child.pid, ownGroup, () => {
-          if (!killed && !settled) permit.end("1");
+          if (killed || settled) return;
+          startExecutionTimer();
+          permit.end("1");
         });
       } else options.onStart?.(child.pid, ownGroup);
     } catch (caught) {

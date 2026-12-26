@@ -1,5 +1,6 @@
-import { readlinkSync } from "node:fs";
+import { existsSync, readlinkSync, writeFileSync } from "node:fs";
 import { createServer, type Socket } from "node:net";
+import { join } from "node:path";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { bundleGitHelper } from "../../../tests/helpers/gitHelperBundle";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
@@ -7,7 +8,7 @@ import type { HostChildSpawner } from "../host";
 import { hostEnv } from "../hostEnv";
 import { forkChildProcess } from "../sql/forkChildProcess";
 import { GitHelper, type GitHelperChildMessage, type GitRun, HELPER_RESTART_MS } from "./gitHelper";
-import { adoptGitHelper, runGitProcess } from "./gitProcess";
+import { adoptGitHelper, runGitDirectly, runGitProcess } from "./gitProcess";
 
 /**
  * On Linux one small long-lived process starts the app's gits, and each keeps
@@ -254,6 +255,64 @@ it.skipIf(process.platform !== "linux")(
     }
   },
 );
+
+describe.skipIf(process.platform !== "linux")("a Git launch waiting for registration", () => {
+  it("preserves Git's execution timeout while registration waits", async () => {
+    if (!gate) throw new Error("the Linux test gate did not build");
+    const timeoutMs = 50;
+    const admitted = Promise.withResolvers<() => void>();
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      const run = runGitDirectly("git", ["-C", repo, "rev-parse", "--git-dir"], {
+        ...limits({ timeoutMs }),
+        gate: { file: gate, register: (_pid, _ownGroup, permit) => admitted.resolve(permit) },
+      });
+      const owned = run.then(
+        (stdout) => ({ stdout }),
+        (error: unknown) => ({ error }),
+      );
+      const permit = await admitted.promise;
+      await vi.advanceTimersByTimeAsync(timeoutMs * 2);
+      permit();
+      expect(await owned).toEqual({ stdout: ".git\n" });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("reports the gate's signal rather than an acknowledgement to its closed pipe", async () => {
+    const scratch = scratchDir("infinitary-closed-git-gate-");
+    const closedPipe = join(scratch, "pipe-closed");
+    const fixture = join(scratch, "gate");
+    // Hold the process alive after its real pipe closes so the writer sees the close first.
+    writeFileSync(fixture, '#!/bin/sh\nexec 3<&-\n: > "$2"\nread -r ignored\n', { mode: 0o700 });
+    const admitted = Promise.withResolvers<{ pid: number; permit: () => void }>();
+    const run = runGitDirectly("git", [closedPipe], {
+      ...limits(),
+      gate: {
+        file: fixture,
+        register: (pid, _ownGroup, permit) => admitted.resolve({ pid, permit }),
+      },
+    });
+    const failed = expect(run).rejects.toMatchObject({ signal: "SIGUSR1", killed: false });
+    const { pid, permit } = await admitted.promise;
+    const signalGate = () => {
+      try {
+        process.kill(pid, "SIGUSR1");
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== "ESRCH") throw error;
+      }
+    };
+    try {
+      await vi.waitFor(() => expect(existsSync(closedPipe)).toBe(true));
+      permit();
+      await new Promise<void>((resolve) => setImmediate(resolve));
+    } finally {
+      signalGate();
+    }
+    await failed;
+  });
+});
 
 describe("a git with no helper ready", () => {
   const spawners: [string, HostChildSpawner][] = [

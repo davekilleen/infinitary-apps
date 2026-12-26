@@ -1279,7 +1279,8 @@ The owner's verdict: git is bundled with the app, the GitHub Desktop model, beca
   time limits,
   aborts and group stops.
   A Linux launch waits on a private pipe until the main process records its PID.
-  The launch gate then replaces itself with git, in the same process group.
+  The execution timeout starts when the app allows the launch gate to proceed.
+  The gate then replaces itself with git in the same process group.
   If the helper dies before registration, the pipe closes and the gate exits without starting git.
   No git waits for a helper to become ready: until it is ready, and after it ended, git starts from the main process.
   A project copy during a home move also starts directly when the caller must record git's process number synchronously so it can stop that git before undoing the move after a restart.
