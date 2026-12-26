@@ -700,6 +700,26 @@ export class ReportIntake {
     return receipt.join(" ");
   }
 
+  parkedCardAnswerRefusal(
+    taskId: string,
+    card: { id: string; lifecycleId?: string; messageId: number },
+  ): string | undefined {
+    const { inbox, tasks } = this.options;
+    const parked = parkedCaptainAskIds(inbox);
+    for (const requestId of tasks.capture.requestsForAsks(taskId, [...parked])) {
+      const target = inbox.responseRequest(requestId)?.card;
+      if (
+        target?.id === card.id &&
+        target.lifecycle === card.lifecycleId &&
+        target.messageId === card.messageId
+      ) {
+        // i18n-exempt: refusal served only to the crewmate
+        return `The message this steer asks you about is still waiting for its own step. Send the findings to your first mate in ${appTool("report")}'s responses instead; do not post them on the card.`;
+      }
+    }
+    return undefined;
+  }
+
   /**
    * A response a card line carries (docs/card-threads.md, "Shared cards"):
    * its request is live, a request about a card names this card's current

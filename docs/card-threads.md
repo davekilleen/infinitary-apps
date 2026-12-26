@@ -907,6 +907,7 @@ A line without it - a handoff, a comment, the host's revision line - ends nothin
 The answer is saved on the line (`card_messages.answers_message`), so when the card's own answerer, queued behind the steer, comes to the same question, the host tells it who already answered and with what (`CardService.answeredByContributor`), and its own line is kept as a comment.
 A response a crewmate's `reply` correlates with the line is saved once with it (`crew_responses.card_message_id`), so a report naming the same response notifies nobody a second time (`docs/inbox.md`), and, on an open card, the captain's message the request was asked for ends on that line's card.
 While an original captain message the request names is still parked, a tracked reply on the card is refused before writing a line.
+The steered crewmate also cannot answer that exact card message with an ordinary reply or a revision while the input is parked, even after sending a private response.
 The crewmate can send the findings to the first mate in the report’s `responses` instead.
 When another line already answers that message, the crewmate's line would be a comment, so a `reply` carrying an `answered` response for it is refused, naming the line that answers it (`ReportIntake.checkCardResponse`): what passes is the line without the response, and the response in the report's `responses`.
 

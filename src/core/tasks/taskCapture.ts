@@ -986,6 +986,12 @@ export class TaskCapture {
     run();
   }
 
+  requestsForAsks(taskId: string, askIds: readonly string[]): string[] {
+    return this.writer.events
+      .askAttributions(askIds)
+      .flatMap((attribution) => (attribution.taskId === taskId ? attribution.requests : []));
+  }
+
   /** The messages a response request on a task was asked for. */
   requestAsks(taskId: string, requestId: string): AskRecord[] {
     return this.writer.events

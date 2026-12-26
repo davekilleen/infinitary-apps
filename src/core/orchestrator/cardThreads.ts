@@ -1066,7 +1066,13 @@ export class CardThreads {
         `reply is at most ${CARD_REPLY_MAX_CHARS} characters; say it shorter.`,
       );
     }
-    const answerFacts = answer ? this.answerFacts(card, facts.answersMessage) : undefined;
+    const answerFacts = answer
+      ? this.answerFacts(
+          card,
+          facts.answersMessage,
+          caller.actor === "crewmate" ? caller.taskId : undefined,
+        )
+      : undefined;
     if (answerFacts && "refusal" in answerFacts) {
       return this.refusedOn(card, contributor, answerFacts.refusal);
     }
@@ -1221,7 +1227,13 @@ export class CardThreads {
       const late = this.endedAnswerRefusal(card, input.answersMessage);
       if (late) return refuse(late, card);
     }
-    let answer = this.answerFacts(card, input.answersMessage);
+    // Only the card's own answerer can leave an interim line without answering.
+    const interim = designated && input.interim === true && card.awaiting === "answer";
+    let answer = this.answerFacts(
+      card,
+      input.answersMessage,
+      caller.actor === "crewmate" && !interim ? caller.taskId : undefined,
+    );
     if (answer && "refusal" in answer) return refuse(answer.refusal, card);
     // A queued answerer whose question someone else already answered hears
     // that answer instead of answering again: its line is a comment.
@@ -1246,9 +1258,6 @@ export class CardThreads {
       }
       facts.responseId = input.response.responseId;
     }
-    // An interim line keeps the captain's reply waiting only from the card's
-    // own answerer while one waits; anyone else's is a comment.
-    const interim = designated && input.interim === true && card.awaiting === "answer";
     const response = input.response;
     const written = this.host.cardStore.transaction((): CardMutation => {
       const line = this.stack.addMessage(
@@ -1445,6 +1454,7 @@ export class CardThreads {
   answerFacts(
     card: Card,
     named: number | undefined,
+    answeringTask?: string,
   ): { facts: MessageFacts; already?: CardMessage } | { refusal: string } {
     if (named === undefined) return { facts: {} };
     const message = this.host.cardStore.messageById(named);
@@ -1455,6 +1465,14 @@ export class CardThreads {
     }
     const already = this.host.cardStore.answerTo(card.id, named);
     if (already) return { facts: {}, already };
+    if (answeringTask) {
+      const refusal = this.host.parkedCardAnswerRefusal?.(answeringTask, {
+        id: card.id,
+        ...(card.lifecycleId ? { lifecycleId: card.lifecycleId } : {}),
+        messageId: named,
+      });
+      if (refusal) return { refusal };
+    }
     return { facts: { answersMessage: named } };
   }
 

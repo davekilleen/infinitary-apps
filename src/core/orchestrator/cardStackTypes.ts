@@ -165,6 +165,10 @@ export type CardServiceHost = {
     response: CrewResponse,
     card: { id: string; lifecycleId?: string; messageId?: number },
   ) => void;
+  parkedCardAnswerRefusal?: (
+    taskId: string,
+    card: { id: string; lifecycleId?: string; messageId: number },
+  ) => string | undefined;
   submitCardResponse?: (
     taskId: string,
     response: CrewResponse,

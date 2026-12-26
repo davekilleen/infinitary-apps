@@ -441,69 +441,129 @@ describe("work on a message read before its own step", () => {
     },
   );
 
-  it("keeps an early steer's tracked card answer private while the message is parked", async () => {
-    const f = await reportStep({
-      seedTasks: [
-        {
-          id: "invoices",
-          title: "Review the invoices page",
-          status: "queued",
-          startPolicy: "when-ready",
-          blockedBy: ["reporter"],
-        },
-      ],
-    });
-    const cardId = f.supervisor.addFirstmateCard({
-      title: "Invoice export",
-      body: "<p>The export review is ready.</p>",
-      actions: [{ id: "keep", label: "Keep it" }],
-    });
-    const cards = new CardStore(f.db);
-    const question = "What happens when you press Export?";
-    const line = f.supervisor.cards.addMessage(cardId, "captain", question);
-    f.tasks.capture.openAsk({
-      id: "invoice-reply",
-      text: question,
-      typedUnder: { cardId, line: line.id },
-    });
-    const inbox = new InboxStore(f.db);
-    inbox.enqueue(
-      FIRSTMATE_RECIPIENT,
-      captainTurn(question, false, undefined, "invoice-reply"),
-      CAPTAIN_TURN_REF,
-      "captain",
-    );
-    expect(await readOpenWork(f, { ask: "invoice-reply" })).toContain(question);
-    await run(f, "steer_crewmate", {
-      task_id: "invoices",
-      message: "Check what pressing Export does.",
-      ask_id: "invoice-reply",
-      response_context: { card_id: cardId, captain_message_id: line.id },
-    });
-    const [request] = inbox.pendingResponses("invoices");
-    if (!request) throw new Error("Expected the early steer to ask for a response");
-    expect(request.card).toMatchObject({ id: cardId, messageId: line.id });
-    const response = {
-      requestId: request.id,
-      responseId: "invoice-export-result",
-      status: "answered" as const,
-    };
-    const text = "The export button does not start a download.";
-    const reply = f.supervisor.cards.replyAs(
-      { actor: "crewmate", taskId: "invoices" },
-      { cardId, answersMessage: line.id, text, response },
-    );
-    expect(reply).toMatchObject({
-      effect: "refused",
-      refusal: expect.stringContaining("Send the findings"),
-    });
-    expect(cards.messages(cardId).map((message) => message.id)).toEqual([line.id]);
-    expect(inbox.savedResponse(response.responseId)).toBeUndefined();
-    const saved = inbox.submitResponse(response, { task: "invoices", session: null }, text);
-    expect(saved.text).toBe(text);
-    expect(cards.answerTo(cardId, line.id)).toBeUndefined();
-    await finish(f);
-  });
+  it.each(["tracked reply", "ordinary reply", "shared revision", "author revision"] as const)(
+    "keeps an early steer's %s from answering its parked card message",
+    async (route) => {
+      const f = await reportStep({
+        seedTasks: [
+          {
+            id: "invoices",
+            title: "Review the invoices page",
+            status: "queued",
+            startPolicy: "when-ready",
+            blockedBy: ["reporter"],
+          },
+        ],
+      });
+      const card = {
+        title: "Invoice export",
+        body: "<p>The export review is ready.</p>",
+        actions: [],
+      };
+      const cardId =
+        route === "author revision"
+          ? f.supervisor.cards.emitCrewmateCard("invoices", { ...card, id: "export" }, "Invoices")
+          : f.supervisor.addFirstmateCard({ ...card, actions: [{ id: "keep", label: "Keep it" }] });
+      if (route === "author revision")
+        f.supervisor.cards.closeOut({ kind: "crewmate", taskId: "invoices" }, "idle");
+      const cards = new CardStore(f.db);
+      const question = "What happens when you press Export?";
+      const line = f.supervisor.cards.addMessage(cardId, "captain", question);
+      f.tasks.capture.openAsk({
+        id: "invoice-reply",
+        text: question,
+        typedUnder: { cardId, line: line.id },
+      });
+      const inbox = new InboxStore(f.db);
+      inbox.enqueue(
+        FIRSTMATE_RECIPIENT,
+        captainTurn(question, false, undefined, "invoice-reply"),
+        CAPTAIN_TURN_REF,
+        "captain",
+      );
+      expect(await readOpenWork(f, { ask: "invoice-reply" })).toContain(question);
+      await run(f, "steer_crewmate", {
+        task_id: "invoices",
+        message: "Check what pressing Export does.",
+        ask_id: "invoice-reply",
+        response_context: { card_id: cardId, captain_message_id: line.id },
+      });
+      const [request] = inbox.pendingResponses("invoices");
+      if (!request) throw new Error("Expected the early steer to ask for a response");
+      expect(request.card).toMatchObject({ id: cardId, messageId: line.id });
+      const response = {
+        requestId: request.id,
+        responseId: "invoice-export-result",
+        status: "answered" as const,
+      };
+      const text = "The export button does not start a download.";
+      const caller = { actor: "crewmate", taskId: "invoices" } as const;
+      if (route !== "tracked reply") {
+        const saved = inbox.submitResponse(response, { task: "invoices", session: null }, text);
+        expect(saved.text).toBe(text);
+      }
+      const revision = {
+        ...card,
+        body: "<p>The export review found a missing download.</p>",
+        reply: text,
+      };
+      const beforeBody = cards.get(cardId)?.body;
+      if (route === "author revision") {
+        expect(() =>
+          f.supervisor.cards.emitCrewmateCard(
+            "invoices",
+            {
+              ...revision,
+              id: "export",
+              answersMessage: line.id,
+            },
+            "Invoices",
+          ),
+        ).toThrow(/Send the findings/);
+      } else {
+        const reply =
+          route === "shared revision"
+            ? f.supervisor.cards.contribute(
+                caller,
+                { ...revision, id: cardId },
+                {
+                  expectedRevision: f.supervisor.cards.cardRead(cardId)?.revision,
+                  answersMessage: line.id,
+                },
+              )
+            : f.supervisor.cards.replyAs(caller, {
+                cardId,
+                answersMessage: line.id,
+                text,
+                ...(route === "tracked reply" ? { response } : {}),
+              });
+        expect(reply).toMatchObject({
+          effect: "refused",
+          refusal: expect.stringContaining("Send the findings"),
+        });
+      }
+      expect(cards.messages(cardId).map((message) => message.id)).toEqual([line.id]);
+      expect(cards.get(cardId)?.body).toBe(beforeBody);
+      if (route === "tracked reply") {
+        expect(inbox.savedResponse(response.responseId)).toBeUndefined();
+        expect(inbox.submitResponse(response, { task: "invoices", session: null }, text).text).toBe(
+          text,
+        );
+      }
+      expect(cards.answerTo(cardId, line.id)).toBeUndefined();
+      if (route === "ordinary reply") {
+        const other = f.supervisor.cards.addMessage(cardId, "captain", "Which page did you test?");
+        const allowed = f.supervisor.cards.replyAs(caller, {
+          cardId,
+          answersMessage: other.id,
+          text: "I tested the invoices page.",
+        });
+        expect(allowed.answered).toBe(other.id);
+        expect(cards.answerTo(cardId, other.id)?.text).toBe("I tested the invoices page.");
+      }
+      await finish(f);
+    },
+  );
 
   it("tells a new live turn about earlier work on the parked message that rides with it", async () => {
     const f = await reportStep();

@@ -497,6 +497,8 @@ export class CrewSupervisor {
       ...(options.giveBackCardDraft ? { giveBackDraft: options.giveBackCardDraft } : {}),
       checkCardResponse: (_taskId, response, card) =>
         this.reportIntake.checkCardResponse(response, card),
+      parkedCardAnswerRefusal: (taskId, card) =>
+        this.reportIntake.parkedCardAnswerRefusal(taskId, card),
       submitCardResponse: (taskId, response, text, line) => {
         options.inbox.submitResponse(
           response,

@@ -441,7 +441,11 @@ export class CardEmits {
         );
       }
       // The reply ends the captain's question only when it names it.
-      const named = this.threads.answerFacts(existing, answer ? input.answersMessage : undefined);
+      const named = this.threads.answerFacts(
+        existing,
+        answer ? input.answersMessage : undefined,
+        context.author === "crewmate" && input.interim !== true ? context.taskId : undefined,
+      );
       if ("refusal" in named) {
         throw new Error(`Card refused: ${named.refusal} The card and its thread are unchanged.`);
       }
