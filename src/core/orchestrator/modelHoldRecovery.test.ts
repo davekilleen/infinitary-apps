@@ -247,8 +247,9 @@ async function idleOnChecks(at: Awaited<ReturnType<typeof claudeAccount>>) {
 describe("an idle task on a refused model, when its checks finish", () => {
   it("is woken at once when the model's own weekly showed room before then", async () => {
     const at = await claudeAccount(true);
-    at.refuse();
     const task = await idleOnChecks(at);
+    at.refuse();
+    await task.settle();
     expect(task.laneHold()).toEqual({ kind: "account", model: FABLE });
     at.clock.now += 2 * DAY;
     at.used.fable = 21;
@@ -259,11 +260,12 @@ describe("an idle task on a refused model, when its checks finish", () => {
 
   it("waits while the model is still spent, and is woken by a turn another task had served on it", async () => {
     const at = await claudeAccount(true);
+    const task = await idleOnChecks(at);
     at.used.fable = 100;
     at.clock.now += 6 * MINUTE;
     await at.read();
     at.refuse();
-    const task = await idleOnChecks(at);
+    await task.settle();
     at.clock.now += 2 * DAY;
     await at.read();
     await task.finishChecks();
