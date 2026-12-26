@@ -25,7 +25,6 @@ import { computerBehind } from "../connection/contractChanges";
 import { capWithOverflow, type MessageFile } from "../overflow";
 import { crewmateReaderDir } from "../paths";
 import { type PlacedCopy, PreparationUnknown } from "../placed/placedCopies";
-import { MODEL_HOLD_AT_OPEN, modelHoldUpdate } from "../placed/placedSpecs";
 import { localYesRefusalOf } from "../policy/localYes";
 import { KIND_SOURCE, kindEstablished } from "../routing/kindClassifier";
 import { legacyShapeFromDifficulty, tierFor } from "../routing/policy";
@@ -476,8 +475,6 @@ export class CrewStarts {
           throw new DeviceOutOfReachError("The computer this task runs on is out of reach.", {
             deviceId: machine,
           });
-        if (machines.listsChange?.(machine, MODEL_HOLD_AT_OPEN) === false)
-          throw modelHoldUpdate(machine, machines.nameOf(machine));
         if (
           record &&
           opensPullRequest(this.core.facts.taskDelivery(taskId)) &&

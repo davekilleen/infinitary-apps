@@ -334,8 +334,7 @@ export class CrewSessions {
     if (this.core.disposed()) throw new Error("This computer is stopping.");
     spec.projectFilesSkipped = (files) => noteSkippedProjectFiles(this.core, task.id, files);
     check?.beforeOpen(spec.model, binding.accountId);
-    if (check?.checkModelHold && crewmate.machineId !== LOCAL_MACHINE_ID)
-      spec.checkModelHold = true;
+    if (check?.checkModelHold) spec.checkModelHold = true;
     const opening = factory.open(spec);
     const session = spec.checkModelHold
       ? await opening.catch(async (error: unknown) => {
