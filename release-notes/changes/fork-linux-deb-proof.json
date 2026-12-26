@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "fork-linux-deb-proof",
+      "reason": "The fork's integration workflow packages and validates an existing app build; the workflow and rollback test do not change shipped behavior."
+    }
+  ]
+}
