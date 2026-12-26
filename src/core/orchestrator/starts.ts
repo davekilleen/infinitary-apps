@@ -78,7 +78,7 @@ import {
   SourceNotHome,
   stopForSourceHome,
 } from "./sourceHomeHold";
-import { noModelHere, noModelThere, SpentStarts } from "./spentStarts";
+import { NoModel, noModelHere, noModelThere, SpentStarts } from "./spentStarts";
 import { StartFailure, StartSettle, startFailureReason } from "./startSettle";
 import { StartsBehind } from "./startsBehind";
 import { computerLeftOutWake, namedModelWaitWake, systemWaitWake } from "./startWakes";
@@ -192,6 +192,7 @@ export type DispatchOptions = {
   message?: { attachments: readonly AttachmentRef[]; files: readonly MessageFile[] };
   /** Each refused offering and whether an immediate worker read confirms it can serve now. */
   stopped?: ReadonlyMap<string, boolean>;
+  lastModelRefusal?: ModelHeld;
 };
 
 /**
@@ -358,6 +359,7 @@ export class CrewStarts {
     captainStart?: boolean;
     /** The models this start already stopped on (`DispatchOptions.stopped`). */
     stopped?: ReadonlyMap<string, boolean>;
+    lastModelRefusal?: ModelHeld;
   }): Promise<{ taskId: string; crewmate: string; stopped?: ModelHeld }> {
     const { taskId, title, brief } = spec;
     if (spec.repoId) await this.core.hostOps.projectChange?.inspect(spec.repoId);
@@ -443,21 +445,20 @@ export class CrewStarts {
         const pending = await this.core.options.prepareContribution?.(taskId);
         if (pending) throw new Error(pending);
       }
-      // Without a routed model or a model the local runtime serves in its
-      // own right, do not open a session that cannot take the task.
       if (
         spec.routed &&
         !spec.routed.choice &&
-        !placed &&
-        this.core.options.accountlessServes?.() === false
+        (placed || this.core.options.accountlessServes?.() === false)
       ) {
-        throw noModelHere(spec.routed);
+        const none = placed
+          ? noModelThere(spec.routed, machine, this.core.options.machines?.placeOf(machine).who)
+          : noModelHere(spec.routed);
+        const refusal = spec.lastModelRefusal;
+        // Keep the no-room retry without replacing the selected account's refusal.
+        throw none instanceof NoModel && refusal?.machine === machine
+          ? new NoModel(refusal.message, none.deviceId)
+          : none;
       }
-      // A task on a computer that runs work takes a model only that
-      // computer's own subscriptions serve; with none, it does not start,
-      // and nothing is made there for it.
-      if (placed && spec.routed && !spec.routed.choice)
-        throw noModelThere(spec.routed, machine, this.core.options.machines?.placeOf(machine).who);
       if (record && !live && !inPlace && !readerFolder && !this.core.reviewBuilderOf(record)) {
         const work = restartWork(this.core.options.tasks, record);
         if (work?.ref) restart = { id: work.task.id, ref: work.ref };
@@ -1061,6 +1062,7 @@ export class CrewStarts {
       await this.dispatchQueuedTask(taskId, {
         message: { attachments, files },
         stopped: new Map([[start.stopped.offering, start.stopped.retryEligible]]),
+        lastModelRefusal: start.stopped,
       });
     } catch (caught) {
       if (assessment) {
@@ -1576,6 +1578,7 @@ export class CrewStarts {
           : {}),
         ...(options.message?.files.length ? { messageFiles: options.message.files } : {}),
         ...(options.stopped ? { stopped: options.stopped } : {}),
+        lastModelRefusal: options.lastModelRefusal,
       });
       if (start.stopped)
         return this.dispatchOnce(taskId, {
@@ -1584,6 +1587,7 @@ export class CrewStarts {
             ...(options.stopped ?? []),
             [start.stopped.offering, start.stopped.retryEligible],
           ]),
+          lastModelRefusal: start.stopped,
         });
       if (start.crewmate === "queued") {
         // Its next start carries this one's routing authorization.

@@ -642,6 +642,7 @@ export const HOST_KEPT_SHAPE_FIELDS = [
   "effort_switch",
   "persistent_since",
   "move_cancel",
+  "held_start_copy",
   "home_copy",
   "away_copies",
   "program_part",

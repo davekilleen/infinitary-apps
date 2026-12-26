@@ -121,7 +121,7 @@ describe("a start whose account holds the model it chose", () => {
 
     expect(asked).toEqual(["openai-codex"]);
     expect(workspace.createTaskWorktree).toHaveBeenCalledTimes(1);
-    expect(workspace.createTaskWorktree.mock.calls[0]?.[2]).toEqual({ headSha: HEAD });
+    expect(vi.mocked(workspace.createTaskWorktree).mock.calls[0]?.[2]).toEqual({ headSha: HEAD });
     expect(sessionSpecs.map((spec) => spec.model)).toEqual([OPEN]);
     expect(tasks.get("review")).toMatchObject({ status: "active" });
   });

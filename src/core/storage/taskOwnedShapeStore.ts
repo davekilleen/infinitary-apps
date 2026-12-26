@@ -38,6 +38,7 @@ export const PLACEMENT_FIELDS = [
   "model_switch",
   "effort_switch",
   "move_cancel",
+  "held_start_copy",
   "home_copy",
   "away_copies",
   "start_at_approval",
