@@ -46,7 +46,10 @@ A run whose group the line finds ended leaves the line in that request rather th
 A run that left the line stays readable for `ENDED_KEPT_MS` (2 minutes); a failed request prints nothing, and a nested run prints none, since its outer run's end line covers it.
 The line only reports:
 it never resizes or refuses a declaration by its peak,
-and a running run far past its ask is told to its crewmate ("A run past its ask");
+and a running run far past its ask,
+or one that fills the graphics chip,
+is told to its crewmate ("A run past its ask",
+"A run that fills the graphics chip");
 the served load words say a later declaration of the same work may use it.
 Claim requests bypass the shell's kept-answer mechanism; the waiting wrapper is itself the shell job.
 Waiting is cheap, so a long line leaves the processors it waits for (INF-8835): the app answers a claim itself, with no command process ([AXI commands](axi-commands.md), "The command process").
@@ -136,7 +139,7 @@ It keeps no ended run, since its task never waited for it or ran it, so the task
 A hold saved by a version before `owned` counts as shown once its own wrapper's launch receipt was verified ("Launch receipts").
 A launch the line read from the process table, as every Windows one is, shows nothing about whose program it is.
 A hold with neither keeps its reservation until its group ends, since it may be a real run that outlived the update.
-Until then the line refuses to cancel it, sends no quiet-run or over-ask notice about it and counts no program's use as its task's.
+Until then the line refuses to cancel it, sends no quiet-run, over-ask or graphics notice about it and counts no program's use as its task's.
 So on Windows a run that outlived the update to this version cannot be cancelled by its id until it ends.
 
 ## A listed command
@@ -522,7 +525,7 @@ The app only informs: it never stops, pauses, limits or re-queues the run (INF-1
 Memory outside the run's own process group, such as a simulator's, a container's or a separate model server's, is not counted.
 
 A Claude crewmate that waits on a command in its shell reads nothing until the command ends,
-so for this wake alone the app first moves each shell command its turn waits on to the client's background,
+so for this wake and the graphics one below the app first moves each shell command its turn waits on to the client's background,
 where it goes on and is announced when it ends (`backgroundCommands`,
 [Claude client](claude-client.md)).
 It never moves a subagent, and a subagent's own command stays with it.
@@ -532,6 +535,62 @@ and the home waits five for that answer,
 the way there and back included (`MOVE_COMMANDS_MS`).
 When a command moved, the wake says so; when the client refuses, has nothing to move or does not answer in time, the wake goes as any other.
 On a computer that runs work the home asks with the order `inf:session:background` first, only where that computer lists `background-commands`.
+
+## A run that fills the graphics chip
+
+A running run that keeps the graphics chip full on a computer someone uses wakes its task's crewmate once (INF-17878,
+the captain's "Memory,
+graphics and processors,
+like asking for 2 and using 8"),
+since the screen lags for the person there while the processors can sit idle.
+A run counts once, for a whole minute (`FILLS_GRAPHICS_MS`),
+the chip is at least 90% busy (`FULL_CHIP`),
+someone uses the computer,
+as Automatic reads it ([helper.md](helper.md)),
+and the run's programs made up at least half of that use (`RUN_PART`).
+The rule is `src/core/placed/graphicsStretch.ts`.
+The minute adds up the time between readings that both found the chip full and someone there,
+one straight after the other:
+one reading without either starts it again,
+and a reading that misses one of the facts,
+or a gap longer than a reading stays fresh,
+neither adds nor starts again.
+The run's part is measured over that whole minute,
+not at each reading,
+since the driver counts a piece of work when it ends.
+The minute lives in memory, so a restart starts it again.
+
+Only a Mac with an Apple chip reads its graphics chip.
+`src/core/placed/macGraphics.ts` asks the system's driver entries through Koffi,
+starting no program:
+the chip's own `Device Utilization %` on `AGXAccelerator`,
+and each connection's `accumulatedGPUTime` with the process number of the program that opened it.
+The time goes on each program's row of the process table as `graphicsMs`.
+A program a run asks to draw for it from outside its own process group,
+such as a simulator or a separate model server,
+is not counted as the run's.
+An Intel Mac,
+Windows,
+Linux,
+and a Mac whose chip does not answer read nothing,
+which is unknown and never 0,
+so no run there gets this wake.
+
+The computer that owns the line measures the run and carries it on the run as `fillsGraphics` (`graphics-use.md`).
+The home reads it from the resource feed (`GraphicsRunNotice`,
+`src/core/placed/graphicsRunNotice.ts`) and sends the run's open or active task one `heavy-run-graphics` wake by the over-ask wake's road,
+remembered across restarts by `heavy-run-graphics:<computer or home>:<hold>`.
+The wake names the computer,
+the run's hold,
+how busy the chip was and how much of that was the run,
+and tells the crewmate to stop the run where it loses little and set a check-back for a time the person is likely away,
+or to keep going if they asked for it now,
+and to say which in its next report.
+The app only informs,
+and a declaration names no graphics:
+the line's order,
+room and admission never read it,
+since runs that share the chip only slow each other.
 
 ## A whole group's lifetime
 
@@ -959,6 +1018,16 @@ and on the real line that telling signals,
 pauses and re-queues nothing;
 `overAskNotice.test.ts` runs the voice run's own figures through the line and the notice,
 and holds that the room a waiting run gets does not change with the footprint.
+`src/core/placed/graphicsStretch.bounded.test.ts` checks the rule of "A run that fills the graphics chip" over every order of five stretches of readings,
+an unknown fact and a restart among them,
+and on the real line that telling signals,
+pauses and re-queues nothing;
+`graphicsUse.test.ts` runs the voice run through the line and the notice over a restart of the home,
+holds that a waiting run's answer does not change with a full chip,
+and holds a task's share and a panel's figure,
+absent where the chip does not answer.
+`src/core/placed/macGraphics.integration.test.ts` runs only on a Mac and reads the driver's entries beside `ioreg`,
+which prints them.
 `src/core/placed/heldMemory.test.ts` holds what a task's share, its words and a tied machine count.
 `src/core/placed/processResources.test.ts` exercises declared-group attribution, PID reuse and explicit nested roots using recorded process metadata.
 `src/core/placed/windowsProcesses.integration.test.ts` runs only on Windows,

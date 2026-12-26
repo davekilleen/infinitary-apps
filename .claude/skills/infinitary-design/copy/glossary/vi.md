@@ -130,6 +130,7 @@ Vietnamese does not inflect nouns for plural, so every plural message gives only
 | From your projects (Settings, Runbooks group) | Từ các dự án của bạn | Runbooks a repository keeps in its own `.infinitary/runbooks` folder. |
 | Full access | Toàn quyền | a Crew actions mode |
 | gate (the checks work passes before it merges) | cổng kiểm duyệt | Kept apart from "các kiểm tra" (the checks). |
+| Graphics chip | chip đồ họa | The part of a computer that draws and runs local models, apart from its processors; the word a task's Use line shows its share by. |
 | Group Policy (Windows) | Chính sách Nhóm | |
 | guest (an anonymous viewer of a shared card) | khách | "Khách 3". |
 | guidance (words held for a crewmate) | hướng dẫn |  |

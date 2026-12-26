@@ -124,6 +124,7 @@ A no-break space sits between a number and its unit or the percent sign ("1,6 Go
 | frame (a frame inside a web page) | cadre | Masculine; in the administrator guide's section on the crew's browser. |
 | Full access | Accès complet | a Crew actions mode |
 | gate (the checks work passes before it merges) | point de contrôle | "Ici, rien ne passe par un point de contrôle"; kept apart from "les vérifications". |
+| Graphics chip | puce graphique | The part of a computer that draws and runs local models, apart from its processors; the word a task's Use line shows its share by. |
 | Group Policy (Windows) | stratégie de groupe | Windows’s own French name. |
 | guest (an anonymous viewer of a shared card) | invité | "Invité 3"; masculine default. |
 | guidance (words held for a crewmate) | instructions |  |

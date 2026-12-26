@@ -128,6 +128,7 @@ The plural forms are "one" and "other"; menu items that open a dialog end in a s
 | frame (a frame inside a web page) | Frame | Masculine, plural "Frames", as German web docs say it; in the administrator guide's section on the crew's browser. |
 | Full access | Voller Zugriff | a Crew actions mode |
 | gate (what work passes before it merges) | Kontrolle | Kept apart from "Überprüfungen" and "Review". |
+| Graphics chip | Grafikchip | The part of a computer that draws and runs local models, apart from its processors; the word a task's Use line shows its share by. |
 | Group Policy (Windows) | Gruppenrichtlinie | Windows' own German word. |
 | guest (an anonymous viewer of a shared card) | Gast | "Gast 3". |
 | guidance (words held for a crewmate) | Hinweise |  |

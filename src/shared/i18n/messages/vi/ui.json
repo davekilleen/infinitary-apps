@@ -158,6 +158,7 @@
   "uiTaskPriorityLow": "Thấp",
   "uiTaskPriorityNormal": "Bình thường",
   "uiTaskPriorityUrgent": "Khẩn cấp",
+  "uiTaskResourceGraphics": "{percent}% chip đồ họa",
   "uiTaskResourceMemoryGb": "{size} GB bộ nhớ",
   "uiTaskResourceMemoryMb": "{size} MB bộ nhớ",
   "uiTaskResourceRun": "Lượt chạy",

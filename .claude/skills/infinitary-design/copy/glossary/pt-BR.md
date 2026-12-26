@@ -118,6 +118,7 @@ The plural forms are "one", "many" and "other"; "many" repeats the "other" wordi
 | Full access | Acesso total | a Crew actions mode |
 | gate | crivo | What work passes before it merges: "passar por um crivo"; never "verificações", which are the checks. |
 | Got it / Done | Entendi / Concluído | |
+| Graphics chip | chip gráfico | The part of a computer that draws and runs local models, apart from its processors; the word a task's Use line shows its share by. |
 | Group Policy (Windows) | Política de Grupo | Windows' own Brazilian word. |
 | guest (an anonymous viewer of a shared card) | convidado | "Convidado 3"; masculine default. |
 | guidance (words held for a crewmate) | orientação |  |

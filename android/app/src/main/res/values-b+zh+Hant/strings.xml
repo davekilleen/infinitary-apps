@@ -10776,6 +10776,7 @@
     <string name="uiTaskPriorityLow">低</string>
     <string name="uiTaskPriorityNormal">普通</string>
     <string name="uiTaskPriorityUrgent">緊急</string>
+    <string name="uiTaskResourceGraphics">圖形晶片 %1$s%%</string>
     <string name="uiTaskResourceMemoryGb">%1$s GB 記憶體</string>
     <string name="uiTaskResourceMemoryMb">%1$s MB 記憶體</string>
     <string name="uiTaskResourceRun">執行</string>

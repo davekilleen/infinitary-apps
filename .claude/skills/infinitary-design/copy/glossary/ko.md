@@ -118,6 +118,7 @@ Particles after a filled value are avoided by word order, or written in the pair
 | frame (a frame inside a web page) | 프레임 | In the administrator guide's section on the crew's browser. |
 | Full access | 전체 권한 | a Crew actions mode |
 | gate | 관문 | What work passes before it merges; kept apart from 검사 |
+| Graphics chip | 그래픽 칩 | The part of a computer that draws and runs local models, apart from its processors; the word a task's Use line shows its share by. |
 | Group Policy (Windows) | 그룹 정책 | Windows's own Korean name. |
 | guest (an anonymous viewer of a shared card) | 게스트 | "게스트 3". |
 | guidance (words held for a crewmate) | 안내 |  |

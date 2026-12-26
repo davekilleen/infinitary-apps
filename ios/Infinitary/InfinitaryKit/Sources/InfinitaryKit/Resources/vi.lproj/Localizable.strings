@@ -9717,6 +9717,7 @@
 "uiTaskPriorityLow" = "Thấp";
 "uiTaskPriorityNormal" = "Bình thường";
 "uiTaskPriorityUrgent" = "Khẩn cấp";
+"uiTaskResourceGraphics" = "%1$@%% chip đồ họa";
 "uiTaskResourceMemoryGb" = "%1$@ GB bộ nhớ";
 "uiTaskResourceMemoryMb" = "%1$@ MB bộ nhớ";
 "uiTaskResourceRun" = "Lượt chạy";

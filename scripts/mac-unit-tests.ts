@@ -23,6 +23,8 @@ export const MAC_UNIT_FILES = [
   // The kernel's physical footprint of a real program, and a heavy run's peak read from it.
   "src/core/placed/processResources.integration.test.ts",
   "src/core/placed/loadPeak.integration.test.ts",
+  // The graphics driver's entries beside the ioreg that prints them.
+  "src/core/placed/macGraphics.integration.test.ts",
   // APFS cloning and macOS filesystem behavior.
   "src/core/folderMove/copy.test.ts",
   "src/core/folderMove/move.test.ts",

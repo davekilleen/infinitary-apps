@@ -9717,6 +9717,7 @@
 "uiTaskPriorityLow" = "منخفضة";
 "uiTaskPriorityNormal" = "عادية";
 "uiTaskPriorityUrgent" = "عاجلة";
+"uiTaskResourceGraphics" = "شريحة الرسومات: %1$@%%";
 "uiTaskResourceMemoryGb" = "الذاكرة: %1$@ غيغابايت";
 "uiTaskResourceMemoryMb" = "الذاكرة: %1$@ ميغابايت";
 "uiTaskResourceRun" = "التشغيل";

@@ -188,6 +188,7 @@
   "uiTaskPriorityLow": "منخفضة",
   "uiTaskPriorityNormal": "عادية",
   "uiTaskPriorityUrgent": "عاجلة",
+  "uiTaskResourceGraphics": "شريحة الرسومات: {percent}%",
   "uiTaskResourceMemoryGb": "الذاكرة: {size} غيغابايت",
   "uiTaskResourceMemoryMb": "الذاكرة: {size} ميغابايت",
   "uiTaskResourceRun": "التشغيل",

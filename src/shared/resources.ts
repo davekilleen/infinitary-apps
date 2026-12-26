@@ -12,7 +12,10 @@ import { keptFilesOrders } from "./keptFiles";
 import { keptJobOrders } from "./keptJobs";
 import { leftBehindOrders } from "./leftoverPrograms";
 import { computerLoadReadingSchema, loadOrders } from "./load";
-import type { PanelComputerResourceReading, PanelComputerResources } from "./personal/contracts";
+import type {
+  PanelComputerResourceReading,
+  PanelComputerResources,
+} from "./personal/computerContracts";
 
 /** Resource facts are observations, never a promise or an enforced process limit. */
 export const RESOURCE_SAMPLE_MS = 250;
@@ -115,12 +118,19 @@ export type FseventsdAutoOffResult = z.infer<typeof fseventsdAutoOffResultSchema
  * computer (`held-memory.md`).
  */
 const heldBytesSchema = bytes.optional();
+const shareSchema = z.number().min(0).max(1);
 const processShareSchema = z.object({
   processCount: z.number().int().nonnegative(),
   residentBytes: bytes,
   heldBytes: heldBytesSchema,
   /** Processor equivalents from cumulative process-time deltas; omitted for new/unreadable processes. */
   cpuCores: z.number().nonnegative().optional(),
+  /**
+   * The share of the graphics chip its programs used. Only a Mac with an Apple
+   * chip reads it: absent elsewhere, for new or unreadable processes, and from
+   * an older computer (`graphics-use.md`).
+   */
+  graphicsFraction: shareSchema.optional(),
 });
 /**
  * A machine open tasks tie (docs/helper.md, "A task's machines"), such as a
@@ -167,6 +177,12 @@ const sampledResourceObservationSchema = z.object({
     idleFraction: z.number().min(0).max(1),
   }),
   memory: resourceMemorySchema,
+  /**
+   * The share of the graphics chip in use, by its driver. Only a Mac with an
+   * Apple chip reads it: absent elsewhere, when the chip does not answer, and
+   * from an older computer, never 0 (`graphics-use.md`).
+   */
+  graphics: z.object({ busyFraction: shareSchema }).optional(),
   /** Absent on older computers. Task process identifiers do not cross the connection. */
   processes: processResourcesSchema.optional(),
   disk: diskResourcesSchema.optional(),
@@ -335,7 +351,7 @@ export function validMemoryUsedBytes(
 
 /**
  * What a panel is given for `computers.resources`: installed memory, the one
- * figure, Mac pressure and known disks. The raw counts stay on the published reading and
+ * figure, Mac pressure, known disks and graphics use. The raw counts stay on the published reading and
  * never reach a panel, so a panel cannot compute its own RAM used.
  */
 export function panelComputerResources(view: ComputerResourcesView): PanelComputerResources {
@@ -350,7 +366,8 @@ export function panelComputerResources(view: ComputerResourcesView): PanelComput
 
 function panelReading(reading: ComputerResourceReading): PanelComputerResourceReading {
   if (reading.status !== "fresh") return reading;
-  const { memoryPressure } = reading.observation.memory;
+  const { graphics, memory } = reading.observation;
+  const { memoryPressure } = memory;
   return {
     status: "fresh",
     ageMs: reading.ageMs,
@@ -374,9 +391,10 @@ function panelReading(reading: ComputerResourceReading): PanelComputerResourceRe
         idleFraction: reading.observation.cpu.idleFraction,
       },
       memory: {
-        totalBytes: reading.observation.memory.totalBytes,
+        totalBytes: memory.totalBytes,
         ...(memoryPressure === undefined ? {} : { memoryPressure }),
       },
+      ...(graphics ? { graphics: { busyFraction: graphics.busyFraction } } : {}),
     },
   };
 }
@@ -391,6 +409,7 @@ export function taskResourceWords(share: {
   cpuCores?: number;
   residentBytes: number;
   heldBytes?: number;
+  graphicsFraction?: number;
   processCount: number;
 }): string {
   return [
@@ -398,6 +417,9 @@ export function taskResourceWords(share: {
       ? m.uiTaskResourceUseProcessorsUnavailable()
       : processorsWords(share.cpuCores),
     memoryWords(share),
+    ...(share.graphicsFraction === undefined
+      ? []
+      : [m.uiTaskResourceGraphics({ percent: fixed(share.graphicsFraction * 100, 0) })]),
     m.uiTaskResourceUseProcesses({ processes: share.processCount }),
   ].join(" · ");
 }

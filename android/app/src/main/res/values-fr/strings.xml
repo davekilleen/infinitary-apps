@@ -11480,6 +11480,7 @@
     <string name="uiTaskPriorityLow">Basse</string>
     <string name="uiTaskPriorityNormal">Normale</string>
     <string name="uiTaskPriorityUrgent">Urgente</string>
+    <string name="uiTaskResourceGraphics">%1$s %% de la puce graphique</string>
     <string name="uiTaskResourceMemoryGb">%1$s Go de mémoire</string>
     <string name="uiTaskResourceMemoryMb">%1$s Mo de mémoire</string>
     <string name="uiTaskResourceRun">Exécution</string>

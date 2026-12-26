@@ -289,7 +289,7 @@ export function firstmateReadApi(): ReadApi {
       if (name === "projects.list" && board) {
         return presentProjects(value as ProjectView[], projectBoard(board).tasks);
       }
-      // Panels receive known disks, installed memory, the one figure and pressure. The
+      // Panels receive known disks, installed memory, the one figure, pressure and graphics use. The
       // published reading keeps the raw counts; this projection is what
       // stops a panel from computing its own RAM used.
       if (name === "computers.resources")

@@ -612,7 +612,7 @@ export class LoadLine {
         // Memory is a reading of this table alone; processor use needs a window.
         const groups = heldGroups(this.held, processes);
         for (const [id, rows] of groups) this.measuredMemory.set(id, groupSize(rows));
-        this.measureStretches(groups, this.latest.at);
+        this.measureStretches(groups, this.latest.at, observation);
         for (const held of this.held) {
           const size = this.measuredMemory.get(held.id);
           if (held.state !== "running" || this.uncollected.has(held.id) || size === undefined)
@@ -663,7 +663,11 @@ export class LoadLine {
    * Moves each running hold's stretches on by one reading, or, with no groups, by one that measured
    * none. A hold not shown to be its task's counts no program as that task's, so it has none.
    */
-  private measureStretches(groups: Map<string, ProcessReading[]> | undefined, at: number): void {
+  private measureStretches(
+    groups: Map<string, ProcessReading[]> | undefined,
+    at: number,
+    observation?: Extract<ResourceObservation, { status: "sampled" }>,
+  ): void {
     const running = this.held.filter(
       (held) => held.state === "running" && shownTheTasks(held, this.options.owners),
     );
@@ -671,11 +675,18 @@ export class LoadLine {
       const working = running.filter((held) => !this.exited.has(held.id));
       this.stretches.readQuiet(working, groups, at);
     }
-    // A run that left what its program started still counts as over its ask: those
-    // processes hold the memory, and its cancel stops them.
-    this.stretches.readOver(
-      running.filter((held) => !this.uncollected.has(held.id)),
-      groups && { groups, memory: this.measuredMemory },
+    // A run that left what its program started still counts: those processes hold the
+    // memory and use the graphics chip, and its cancel stops them.
+    const collected = running.filter((held) => !this.uncollected.has(held.id));
+    this.stretches.readOver(collected, groups && { groups, memory: this.measuredMemory }, at);
+    this.stretches.readGraphics(
+      collected,
+      groups &&
+        observation && {
+          groups,
+          busyFraction: observation.graphics?.busyFraction,
+          someoneUsing: observation.someoneUsing,
+        },
       at,
     );
   }
@@ -887,7 +898,13 @@ export class LoadLine {
     const run = this.snapshot().runs.find((run) => run.id === id);
     if (!run) throw new Error("The requesting process group has ended.");
     // Admission age belongs to observation; a claim can withhold admission from a hold the line already runs.
-    const { runningMs: _runningMs, quietMs: _quietMs, overAsk: _overAsk, ...claim } = run;
+    const {
+      runningMs: _runningMs,
+      quietMs: _quietMs,
+      overAsk: _overAsk,
+      fillsGraphics: _fillsGraphics,
+      ...claim
+    } = run;
     return claim;
   }
 

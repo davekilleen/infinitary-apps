@@ -164,6 +164,7 @@
   "uiTaskPriorityLow": "Low",
   "uiTaskPriorityNormal": "Normal",
   "uiTaskPriorityUrgent": "Urgent",
+  "uiTaskResourceGraphics": "{percent}% of the graphics chip",
   "uiTaskResourceMemoryGb": "{size} GB memory",
   "uiTaskResourceMemoryMb": "{size} MB memory",
   "uiTaskResourceRun": "Run",

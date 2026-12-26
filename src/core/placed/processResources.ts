@@ -7,6 +7,7 @@ import { hostPlatform } from "../platform";
 import { addProgram, type MemorySize } from "./heldMemory";
 import { readProcTable } from "./linuxProcesses";
 import { addMacFootprints } from "./macFootprints";
+import { addMacGraphics } from "./macGraphics";
 import type { ProcessGroupOwner } from "./processRoots";
 import { SharedPass } from "./sharedPass";
 import { readWindowsProcesses } from "./windowsProcesses";
@@ -37,6 +38,11 @@ export type ProcessReading = {
   residentBytes: number;
   /** On a Mac, the kernel's physical footprint (`addMacFootprints`); absent elsewhere or when refused. */
   footprintBytes?: number;
+  /**
+   * On a Mac with an Apple chip, the time the graphics chip has spent on it
+   * (`addMacGraphics`); absent where the chip does not answer.
+   */
+  graphicsMs?: number;
   /** A zombie retains its identity but cannot witness a living payload launch. */
   exited?: boolean;
   stopped?: boolean;
@@ -335,7 +341,10 @@ async function psPass(): Promise<ProcessReading[] | null> {
       },
     );
     const rows = processesFromPs(stdout);
-    if (rows) addMacFootprints(rows);
+    if (rows) {
+      addMacFootprints(rows);
+      addMacGraphics(rows);
+    }
     return rows;
   } catch {
     return null;
@@ -461,6 +470,7 @@ function bornInWindow(row: ProcessReading, firstAt: number | undefined): boolean
  * A process born at or after the first reading (`firstAt`, wall-clock ms) did all its
  * work inside the window, so its whole processor time counts. One missing from the first
  * reading that was born earlier, or with no readable birth, leaves its task's use unknown.
+ * Graphics use is counted the same way, as a share of the chip.
  */
 export function processResources(
   first: ProcessReading[],
@@ -470,32 +480,46 @@ export function processResources(
   firstAt?: number,
 ): ProcessResources {
   const before = new Map(first.map((row) => [row.pid, row]));
-  const groups = new Map<string, MemorySize & { processCount: number; cpuCores?: number }>();
+  type Group = MemorySize & {
+    processCount: number;
+    cpuCores?: number;
+    graphicsFraction?: number;
+  };
+  const groups = new Map<string, Group>();
   const unknown = new Set<string>();
+  const graphicsUnknown = new Set<string>();
+  /** What a program spent in the window; undefined when it cannot be known. */
+  const spent = (row: ProcessReading, key: "cpuMs" | "graphicsMs"): number | undefined => {
+    const now = row[key];
+    const previous = before.get(row.pid);
+    if (now === undefined || elapsedMs <= 0) return undefined;
+    if (previous?.started !== row.started) return bornInWindow(row, firstAt) ? now : undefined;
+    const then = previous[key];
+    return then === undefined ? undefined : now - then;
+  };
   for (const row of last) {
     const owner = owners.get(row.pid) ?? "";
     const group = groups.get(owner) ?? { processCount: 0, residentBytes: 0, cpuCores: 0 };
     group.processCount++;
     addProgram(group, row);
-    const previous = before.get(row.pid);
-    const delta =
-      row.cpuMs === undefined
-        ? -1
-        : previous?.started === row.started
-          ? previous.cpuMs === undefined
-            ? -1
-            : row.cpuMs - previous.cpuMs
-          : bornInWindow(row, firstAt)
-            ? row.cpuMs
-            : -1;
-    if (delta < 0 || elapsedMs <= 0) unknown.add(owner);
-    else group.cpuCores = (group.cpuCores ?? 0) + delta / elapsedMs;
+    const cpu = spent(row, "cpuMs");
+    if (cpu === undefined || cpu < 0) unknown.add(owner);
+    else group.cpuCores = (group.cpuCores ?? 0) + cpu / elapsedMs;
+    const graphics = spent(row, "graphicsMs");
+    if (graphics === undefined) graphicsUnknown.add(owner);
+    // The driver forgets a connection's time once its program closes it, so a total can fall.
+    else group.graphicsFraction = (group.graphicsFraction ?? 0) + Math.max(0, graphics) / elapsedMs;
     groups.set(owner, group);
   }
   for (const owner of unknown) {
     const group = groups.get(owner);
     if (group) delete group.cpuCores;
   }
+  for (const owner of graphicsUnknown) delete groups.get(owner)?.graphicsFraction;
+  // Work the chip overlaps, or finishes just inside the window, can add up past the whole of it.
+  for (const group of groups.values())
+    if (group.graphicsFraction !== undefined)
+      group.graphicsFraction = Math.min(1, group.graphicsFraction);
   return {
     status: "sampled",
     processCount: last.length,

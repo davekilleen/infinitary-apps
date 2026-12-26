@@ -9717,6 +9717,7 @@
 "uiTaskPriorityLow" = "Низкий";
 "uiTaskPriorityNormal" = "Обычный";
 "uiTaskPriorityUrgent" = "Срочно";
+"uiTaskResourceGraphics" = "%1$@ %% графического процессора";
 "uiTaskResourceMemoryGb" = "%1$@ ГБ памяти";
 "uiTaskResourceMemoryMb" = "%1$@ МБ памяти";
 "uiTaskResourceRun" = "Запуск";

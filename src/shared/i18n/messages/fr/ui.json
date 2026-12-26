@@ -170,6 +170,7 @@
   "uiTaskPriorityLow": "Basse",
   "uiTaskPriorityNormal": "Normale",
   "uiTaskPriorityUrgent": "Urgente",
+  "uiTaskResourceGraphics": "{percent} % de la puce graphique",
   "uiTaskResourceMemoryGb": "{size} Go de mémoire",
   "uiTaskResourceMemoryMb": "{size} Mo de mémoire",
   "uiTaskResourceRun": "Exécution",

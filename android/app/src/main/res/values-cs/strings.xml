@@ -11832,6 +11832,7 @@
     <string name="uiTaskPriorityLow">Nízká</string>
     <string name="uiTaskPriorityNormal">Běžná</string>
     <string name="uiTaskPriorityUrgent">Naléhavá</string>
+    <string name="uiTaskResourceGraphics">%1$s %% grafického čipu</string>
     <string name="uiTaskResourceMemoryGb">%1$s GB paměti</string>
     <string name="uiTaskResourceMemoryMb">%1$s MB paměti</string>
     <string name="uiTaskResourceRun">Běh</string>

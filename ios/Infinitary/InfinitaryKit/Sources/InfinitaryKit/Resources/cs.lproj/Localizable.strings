@@ -9717,6 +9717,7 @@
 "uiTaskPriorityLow" = "Nízká";
 "uiTaskPriorityNormal" = "Běžná";
 "uiTaskPriorityUrgent" = "Naléhavá";
+"uiTaskResourceGraphics" = "%1$@ %% grafického čipu";
 "uiTaskResourceMemoryGb" = "%1$@ GB paměti";
 "uiTaskResourceMemoryMb" = "%1$@ MB paměti";
 "uiTaskResourceRun" = "Běh";

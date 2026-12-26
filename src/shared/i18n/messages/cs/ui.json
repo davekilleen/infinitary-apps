@@ -176,6 +176,7 @@
   "uiTaskPriorityLow": "Nízká",
   "uiTaskPriorityNormal": "Běžná",
   "uiTaskPriorityUrgent": "Naléhavá",
+  "uiTaskResourceGraphics": "{percent} % grafického čipu",
   "uiTaskResourceMemoryGb": "{size} GB paměti",
   "uiTaskResourceMemoryMb": "{size} MB paměti",
   "uiTaskResourceRun": "Běh",

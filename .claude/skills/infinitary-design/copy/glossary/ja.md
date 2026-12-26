@@ -125,6 +125,7 @@ A number placeholder sits directly against its counter with no space (「{count}
 | From your projects (Settings → Runbooks group) | プロジェクトから | The group of runbooks a repository keeps in its .infinitary/runbooks folder; 「プロジェクトから：{project}」 for one project. |
 | Full access | フルアクセス | a Crew actions mode |
 | gate | 関門 | The checks work passes before it merges; ゲート would read as a physical gate. |
+| Graphics chip | グラフィックチップ | The part of a computer that draws and runs local models, apart from its processors; the word a task's Use line shows its share by. |
 | Group Policy (Windows) | グループ ポリシー | Windows's own Japanese name. |
 | guest (an anonymous viewer of a shared card) | ゲスト | 「ゲスト 3」. |
 | guidance (words held for a crewmate) | メッセージ |  |

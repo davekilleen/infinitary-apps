@@ -91,6 +91,7 @@ import {
   requestFseventsdRestart,
 } from "../placed/fseventsdRestart";
 import { workLoadLine } from "../placed/loadLine";
+import { readGraphicsBusy } from "../placed/macGraphics";
 import { answerPlacementFacts } from "../placed/placementFacts";
 import { readProcessPass } from "../placed/processResources";
 import { ResourceSampler } from "../placed/resourceSampler";
@@ -397,6 +398,7 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
             ),
           ),
     processes: readProcessPass,
+    graphics: readGraphicsBusy,
     disk: {
       pauses: diskPausesAt(dataDir),
       discovery: options.diskDiscovery,

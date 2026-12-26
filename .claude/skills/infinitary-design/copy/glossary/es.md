@@ -120,6 +120,7 @@ A count in a message without a plural form sits after a colon ("nuevos: 3", "eli
 | frame (a frame inside a web page) | marco | In the administrator guide's section on the crew's browser. |
 | Full access | Acceso total | a Crew actions mode |
 | gate | control | The checks work passes before it merges: "Aquí nada pasa por un control." |
+| Graphics chip | chip gráfico | The part of a computer that draws and runs local models, apart from its processors; the word a task's Use line shows its share by. |
 | Group Policy (Windows) | directiva de grupo | Windows' own Spanish word. |
 | guest (an anonymous viewer of a shared card) | invitado | "Invitado 3"; masculine default. |
 | guidance (words held for a crewmate) | orientación |  |

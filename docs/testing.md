@@ -125,7 +125,9 @@ Record the version, selection reasons, files or parts, required platforms or dev
   `src/core/homeMove/outgoingRecord.ts` and `src/core/homeMove/outgoingRun.ts` select the resume and pack tests that drive interrupted copies and the record's packs through move wiring and `OutgoingHomeMove`, beyond two hops.
   What the Chrome engine and its connection guard import, `src/main/host/pageProtocol.ts`, `src/core/browser/addresses.ts`, `src/core/browser/destinations.ts` and `src/shared/envSettings.ts`, selects the engine's three probe files, which start both through `tests/helpers/chromeEngineSite.ts`, three hops away.
   An inventory test declares additional indirect files in an `inventoryFiles` literal array of project-relative file paths in its own test file, as `src/shared/actions.test.ts` does for its settings request schemas.
-  A generated file's freshness test that reads a source no path constant names declares that source the same way, as `src/core/personal/infinitaryEnv.test.ts` does for `src/shared/personal/knowledgeContracts.ts`, which the contracts file it reads re-exports.
+  A generated file's freshness test that reads a source no path constant names declares that source the same way,
+  as `src/core/personal/infinitaryEnv.test.ts` does for `src/shared/personal/computerContracts.ts` and `knowledgeContracts.ts`,
+  which the contracts file it reads re-exports.
   A test that pins a file's output it reaches only through another module declares that file the same way: `src/shared/publishedContract.test.ts` declares `docs/contract.json`, and `src/core/orchestrator/crewFacts.test.ts` the modules whose feed and timeline lines it pins (INF-3545).
   The existing literal-path reader selects it whenever a named file changes, including deletion; no new parser, transitive traversal or CI job is needed.
   Name only files the inventory actually checks that direct imports, capped two-hop reach or the explicit links do not already cover, and add a real-file selector regression with unrelated nonselection.

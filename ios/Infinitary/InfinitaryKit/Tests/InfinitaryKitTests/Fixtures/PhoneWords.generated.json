@@ -9470,6 +9470,7 @@
   {"said":{"m":"uiTaskPriorityLow"},"words":"Low"},
   {"said":{"m":"uiTaskPriorityNormal"},"words":"Normal"},
   {"said":{"m":"uiTaskPriorityUrgent"},"words":"Urgent"},
+  {"said":{"m":"uiTaskResourceGraphics","a":{"percent":"‹percent›"}},"words":"‹percent›% of the graphics chip"},
   {"said":{"m":"uiTaskResourceMemoryGb","a":{"size":"‹size›"}},"words":"‹size› GB memory"},
   {"said":{"m":"uiTaskResourceMemoryMb","a":{"size":"‹size›"}},"words":"‹size› MB memory"},
   {"said":{"m":"uiTaskResourceRun"},"words":"Run"},

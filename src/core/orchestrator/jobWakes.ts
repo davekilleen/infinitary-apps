@@ -2,7 +2,7 @@ import { liveGates } from "../tasks/taskHolds";
 /**
  * A background job's wakes: one running past its bound, its exit, a turn
  * that ended while it ran, a timed wait that came due, and a heavy run that
- * stayed quiet while others waited or outgrew its ask.
+ * stayed quiet while others waited, outgrew its ask or filled the graphics chip.
  *
  * The wake envelope, `renderWake` and `WAKE_WORDS`, the map of every
  * kind's words, are in `wakes.ts`.
@@ -15,6 +15,7 @@ import { JOB_ID } from "../jobs/jobManager";
 import { capWithOverflow } from "../overflow";
 import type { CaptureStopFacts } from "../placed/captureStopNotices";
 import type { CrewMemoryFacts } from "../placed/crewMemoryNotices";
+import type { GraphicsRunFacts } from "../placed/graphicsRunNotice";
 import { ASK_TIMES, overMemoryBytes } from "../placed/overAsk";
 import type { OverAskFacts } from "../placed/overAskNotice";
 import type { QuietRunFacts } from "../placed/quietRun";
@@ -32,6 +33,11 @@ export type JobFacts =
    * asked for (INF-17878); nothing stopped it.
    */
   | OverAskFacts
+  /**
+   * The crewmate's running heavy run filled the graphics chip of a computer
+   * someone uses (INF-17878); nothing stopped it.
+   */
+  | GraphicsRunFacts
   /**
    * The kernel held the crewmate's programs at the crew's memory ceiling, or
    * stopped one of them, on a Linux computer (#480); the app stopped nothing.
@@ -421,6 +427,7 @@ export const JOB_WORDS: KindWords<JobFacts> = {
   "job-exit": (facts) => renderJobExit(facts),
   "heavy-run-quiet": (facts) => renderQuietRun(facts),
   "heavy-run-over-ask": (facts) => renderOverAsk(facts),
+  "heavy-run-graphics": (facts) => renderGraphicsRun(facts),
   "crew-memory": (facts) => renderCrewMemory(facts),
   "capture-stopped": (facts) => renderCaptureStop(facts),
 };
@@ -482,11 +489,22 @@ function renderOverAsk(facts: OverAskFacts): string {
       : // i18n-exempt: a wake served to the crewmate, never shown to a person
         `has used ${use.used.toFixed(1)} processors on average over the last ${formatDurationShort(use.overMs)}. You declared ${demand.cpu}. That is at least ${ASK_TIMES * use.times} times your ask, so other work there slows. If the run was not meant to spread this far, such as more workers than you planned, ${stop}. If the work needs this many`;
   // i18n-exempt: a wake served to the crewmate, never shown to a person
-  const moved = facts.moved
+  return `Your heavy run ${facts.hold} on ${facts.label} ${words}, leave it running and declare that next time. Say which in your next report. The app stopped nothing.${movedWords(facts)}`;
+}
+
+/** Said when the app moved the command its crewmate waited on, to reach it (`moveWaitingCommands`). */
+function movedWords(facts: { moved?: true }): string {
+  // i18n-exempt: a wake served to the crewmate, never shown to a person
+  return facts.moved
     ? " To reach you now, the app moved the command you were waiting on to the background: it keeps running, and your client tells you when it ends."
     : "";
+}
+
+/** A run that fills the graphics chip as its crewmate hears it: how full, how much of that is the run, and the two ways on. */
+function renderGraphicsRun(facts: GraphicsRunFacts): string {
+  const percent = (part: number) => `${Math.round(part * 100)}%`;
   // i18n-exempt: a wake served to the crewmate, never shown to a person
-  return `Your heavy run ${facts.hold} on ${facts.label} ${words}, leave it running and declare that next time. Say which in your next report. The app stopped nothing.${moved}`;
+  return `Your heavy run ${facts.hold} on ${facts.label} has kept the graphics chip ${percent(facts.busyFraction)} busy for ${formatDurationShort(facts.overMs)} while someone uses that computer, so its screen may lag for them. Its programs made up ${percent(facts.runPart)} of that use. If this work can wait, stop it with \`${LOAD_COMMAND} cancel ${facts.hold}\` where it loses little, and set a check-back for a time they are likely away. If the person asked for it now, keep going. Say which in your next report. The app stopped nothing.${movedWords(facts)}`;
 }
 
 /** A quiet heavy run as its crewmate hears it: what it holds, how long, and how many wait. */

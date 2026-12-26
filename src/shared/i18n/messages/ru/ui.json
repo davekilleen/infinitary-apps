@@ -176,6 +176,7 @@
   "uiTaskPriorityLow": "Низкий",
   "uiTaskPriorityNormal": "Обычный",
   "uiTaskPriorityUrgent": "Срочно",
+  "uiTaskResourceGraphics": "{percent} % графического процессора",
   "uiTaskResourceMemoryGb": "{size} ГБ памяти",
   "uiTaskResourceMemoryMb": "{size} МБ памяти",
   "uiTaskResourceRun": "Запуск",

@@ -9717,6 +9717,7 @@
 "uiTaskPriorityLow" = "低";
 "uiTaskPriorityNormal" = "普通";
 "uiTaskPriorityUrgent" = "紧急";
+"uiTaskResourceGraphics" = "图形芯片 %1$@%%";
 "uiTaskResourceMemoryGb" = "%1$@ GB 内存";
 "uiTaskResourceMemoryMb" = "%1$@ MB 内存";
 "uiTaskResourceRun" = "运行";

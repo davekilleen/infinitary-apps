@@ -9717,6 +9717,7 @@
 "uiTaskPriorityLow" = "Niedrig";
 "uiTaskPriorityNormal" = "Normal";
 "uiTaskPriorityUrgent" = "Dringend";
+"uiTaskResourceGraphics" = "%1$@ %% des Grafikchips";
 "uiTaskResourceMemoryGb" = "%1$@ GB Arbeitsspeicher";
 "uiTaskResourceMemoryMb" = "%1$@ MB Arbeitsspeicher";
 "uiTaskResourceRun" = "Lauf";

@@ -52,6 +52,21 @@ export const loadOverAskSchema = z.object({
 });
 export type LoadOverAsk = z.infer<typeof loadOverAskSchema>;
 
+const shareSchema = z.number().min(0).max(1);
+/**
+ * A running run that fills the graphics chip of a computer someone uses, as
+ * that computer measured it over the last `overMs`, a minute or a little more
+ * (docs/heavy-runs.md, "A run that fills the graphics chip").
+ */
+export const loadFillsGraphicsSchema = z.object({
+  /** The share of the chip in use, whoever used it. */
+  busyFraction: shareSchema,
+  /** The part of that use its own programs made up. */
+  runPart: shareSchema,
+  overMs: wholeSchema,
+});
+export type LoadFillsGraphics = z.infer<typeof loadFillsGraphicsSchema>;
+
 export const loadRunSchema = z.object({
   id: z.string().uuid(),
   taskId: z.string().min(1),
@@ -97,6 +112,11 @@ export const loadRunSchema = z.object({
   processesLeft: z.number().int().positive().optional(),
   /** Absent while the run is inside its ask, and from an older computer (`heavy-run-over-ask.md`). */
   overAsk: loadOverAskSchema.optional(),
+  /**
+   * Absent while it does not, on a computer that cannot read its graphics chip
+   * or whether someone is there, and from an older computer (`graphics-use.md`).
+   */
+  fillsGraphics: loadFillsGraphicsSchema.optional(),
 });
 export type LoadRun = z.infer<typeof loadRunSchema>;
 const crewBytesSchema = z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER);
@@ -180,7 +200,7 @@ export const loadSnapshotSchema = z.object({
 export type LoadSnapshot = z.infer<typeof loadSnapshotSchema>;
 /**
  * What tells one snapshot's runs from another's, leaving out each run's age,
- * quiet stretch, how far it is over its ask, the room its line last compared and how much its held disk has free,
+ * quiet stretch, how far it is over its ask, how it fills the graphics chip, the room its line last compared and how much its held disk has free,
  * keeping only that the disk holds it: they move on every reading, so a change here
  * means the runs moved. The room and free disk still reach the task record through
  * the two-second resource feed, which sends every reading.
@@ -193,6 +213,7 @@ export function loadRunsKey(runs: readonly LoadRun[]): string {
         runningMs: _running,
         quietMs: _quiet,
         overAsk: _over,
+        fillsGraphics: _graphics,
         free: _free,
         diskFreeBytes,
         ...run

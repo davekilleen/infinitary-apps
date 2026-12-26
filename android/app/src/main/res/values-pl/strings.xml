@@ -11832,6 +11832,7 @@
     <string name="uiTaskPriorityLow">Niski</string>
     <string name="uiTaskPriorityNormal">Zwykły</string>
     <string name="uiTaskPriorityUrgent">Pilny</string>
+    <string name="uiTaskResourceGraphics">%1$s%% układu graficznego</string>
     <string name="uiTaskResourceMemoryGb">%1$s GB pamięci</string>
     <string name="uiTaskResourceMemoryMb">%1$s MB pamięci</string>
     <string name="uiTaskResourceRun">Uruchomienie</string>

@@ -47,6 +47,8 @@ export type ResourceSamplerOptions = {
   cpus?: () => CpuInfo[];
   /** Whether someone uses this computer now; undefined where the host cannot tell. */
   someoneUsing?: () => boolean | undefined;
+  /** The share of the graphics chip in use (`readGraphicsBusy`); undefined where it does not answer. */
+  graphics?: () => number | undefined;
   /** A pass carries when it began and ended, which the process window is measured from. */
   processes?: () => Promise<ProcessPass>;
   fseventsd?: () => Promise<FseventsdReading | undefined>;
@@ -307,9 +309,9 @@ export class ResourceSampler {
   }
 
   /** Optional beside the reading: a failed one is unknown, and never costs the computer its sample. */
-  private readSomeoneUsing(): boolean | undefined {
+  private beside<T>(read: (() => T | undefined) | undefined): T | undefined {
     try {
-      return this.options.someoneUsing?.();
+      return read?.();
     } catch {
       return undefined;
     }
@@ -418,13 +420,15 @@ export class ResourceSampler {
           ? this.daemon.reading
           : undefined;
       this.cpuWindow = { epoch: this.epoch, start, end: at };
-      const someoneUsing = this.readSomeoneUsing();
+      const someoneUsing = this.beside(this.options.someoneUsing);
+      const busyFraction = this.beside(this.options.graphics);
       return {
         ...stamp,
         status: "sampled",
         sampleMs,
         cpu: { logicalCpus: last.length, idleFraction: idle / total },
         memory,
+        ...(busyFraction === undefined ? {} : { graphics: { busyFraction } }),
         ...(disk ? { disk } : {}),
         ...(readProcess ? { processes } : {}),
         ...(fseventsd ? { fseventsd } : {}),

@@ -158,6 +158,7 @@
   "uiTaskPriorityLow": "低",
   "uiTaskPriorityNormal": "普通",
   "uiTaskPriorityUrgent": "緊急",
+  "uiTaskResourceGraphics": "圖形晶片 {percent}%",
   "uiTaskResourceMemoryGb": "{size} GB 記憶體",
   "uiTaskResourceMemoryMb": "{size} MB 記憶體",
   "uiTaskResourceRun": "執行",

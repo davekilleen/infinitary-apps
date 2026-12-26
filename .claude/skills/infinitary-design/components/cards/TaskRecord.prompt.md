@@ -242,7 +242,7 @@ Never persisted as a card, never emitted by an agent, never a feed line: it is a
 In the app the body is a Tier-2 frame template (`src/renderer/src/plugins/builtin/record/`) fed by the `tasks.detail` read, not this JSX; the look is the same.
 
 The task record adds a live Use cell to its row of facts, beside Runs on, its value in dim mono.
-It shows the computer name, measured processor equivalents, memory (what its programs hold on a Mac, graphics and compressed memory included; resident memory elsewhere, which it names) and attributed process count in mono, without a meter or a color judgment.
+It shows the computer name, measured processor equivalents, memory (what its programs hold on a Mac, graphics and compressed memory included; resident memory elsewhere, which it names), the share of the graphics chip its programs use where the computer reads one, and attributed process count in mono, without a meter or a color judgment.
 A missing or stale reading says Use unavailable; no matched processes says No processes running for this task.
 Neither figure is unique physical memory: resident memory counts shared pages once per process, and neither is the computer’s used-memory figure.
 A declared heavy run adds a separate Run cell beside Use, in the same cell type and mono value, without another panel, meter or control.

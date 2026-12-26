@@ -19,10 +19,11 @@ import { CaptureStopNotices } from "./captureStopNotices";
 import type { ComputerResources } from "./computerResources";
 import { type CrewMemoryFacts, CrewMemoryNotices } from "./crewMemoryNotices";
 import { type DiskComputerSample, DiskWarning } from "./diskWarning";
+import { GraphicsRunNotice, type LiveRunFacts } from "./graphicsRunNotice";
 import { finishedTask, LineBlocked, leftBehindReader } from "./leftBehindNotices";
 import { LineStoppedNotice } from "./lineStoppedNotice";
 import { type LineReach, LineWait } from "./lineWait";
-import { type OverAskFacts, OverAskNotice } from "./overAskNotice";
+import { OverAskNotice } from "./overAskNotice";
 import { recordedPressureLeftovers, resolveClearedLeftovers } from "./pressureLeftovers";
 import { QuietRun } from "./quietRun";
 import { ResourcePressure } from "./resourcePressure";
@@ -65,8 +66,11 @@ export function attachComputerNotices(
     steer: (taskId: string, wake: TypedWake) => unknown;
     /** Tells a task's crewmate its program was held or stopped (`CrewMemoryNotices`, `CaptureStopNotices`). */
     steerProgram?: (taskId: string, wake: TypedWake) => unknown;
-    /** Tells a task's crewmate its run is past its ask, reaching one that waits on the run (`OverAskNotice`). */
-    steerOverAsk: (taskId: string, wake: TypedWake & { facts: OverAskFacts }) => unknown;
+    /**
+     * Tells a task's crewmate its run is past its ask or fills the graphics chip,
+     * reaching one that waits on the run (`OverAskNotice`, `GraphicsRunNotice`).
+     */
+    steerOverAsk: (taskId: string, wake: TypedWake & { facts: LiveRunFacts }) => unknown;
     inbox: Pick<InboxStore, "wokenNames" | "recordOnce" | "woken">;
     broadcast: (event: FmEvent) => void;
     observeDaemon?: (view: ComputerResourcesView) => void;
@@ -211,6 +215,7 @@ export function attachComputerNotices(
   const woken = (taskId: string, once: string) => inbox.woken(taskId, once);
   const quietRun = new QuietRun({ open, woken, steer: options.steer });
   const overAsk = new OverAskNotice({ open, woken, steer: options.steerOverAsk });
+  const graphicsRun = new GraphicsRunNotice({ open, woken, steer: options.steerOverAsk });
   const steerProgram = options.steerProgram;
   const crewMemory = steerProgram
     ? new CrewMemoryNotices({
@@ -269,6 +274,7 @@ export function attachComputerNotices(
     });
     quietRun.observe(view);
     overAsk.observe(view);
+    graphicsRun.observe(view);
     crewMemory?.observe(view);
     captureStops.observe(view);
     diskWarning.observe(view);

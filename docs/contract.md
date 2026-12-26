@@ -387,7 +387,8 @@ The push goes to a view as a `live` frame, outside the numbering, and to a phone
 A fresh reading can include `disks` with a name, free bytes and total bytes per observed startup or working-copy disk; a missing list or disk is unknown.
 The published startup entry also carries `startup: true` and a name in the home’s language.
 Viewers use the marker to translate that name locally, leaving other disk names unchanged.
-The published reading keeps every raw count, and a panel is handed installed memory, the memory-used figure, Mac pressure and known disks, never the raw memory counts.
+A sampled observation may carry `graphics.busyFraction`, the share of the graphics chip in use, which only a Mac with an Apple chip reads; absent is unknown (`graphics-use.md`).
+The published reading keeps every raw count, and a panel is handed installed memory, the memory-used figure, Mac pressure, known disks and graphics use, never the raw memory counts.
 
 ### Files
 

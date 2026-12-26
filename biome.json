@@ -493,6 +493,7 @@
         "!src/core/placed/loadCancel.windows.integration.test.ts",
         "!src/core/placed/loadLineScheduler.integration.test.ts",
         "!src/core/placed/loadPeak.integration.test.ts",
+        "!src/core/placed/macGraphics.integration.test.ts",
         "!src/core/placed/loadOwnPlace.integration.test.ts",
         "!src/core/placed/loadLostConnection.integration.test.ts",
         "!src/core/placed/loadWrapper.integration.test.ts",
