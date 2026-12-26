@@ -6,3 +6,5 @@ A model an account there holds alone (`docs/quota.md`,
 and the account's other models keep the room they were read with (`heldReadings`,
 `src/core/routing/computerPool.ts`).
 The hold counts even where nothing was read of the account's allowance.
+For a new start, a worker that takes `model-hold-at-open` checks its bound account just before opening.
+If the allowance is held, it answers `modelHeld` with `notOpened` so the home can route again.

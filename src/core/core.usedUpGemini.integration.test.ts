@@ -18,7 +18,7 @@ import {
 } from "../../tests/e2e/mockClaudeClient";
 import type { AgyCommandScenario } from "../../tests/helpers/agyCommandStandIn";
 import type { AgyStep } from "../../tests/helpers/agyStandIn";
-import { answerText, startStubApi, type StubApi } from "../../tests/helpers/anthropicDialect";
+import { answerText, type StubApi, startStubApi } from "../../tests/helpers/anthropicDialect";
 import { fakeHost } from "../../tests/helpers/bootedCore";
 import { scratchDir } from "../../tests/helpers/scratchDirs";
 import { AntigravitySession } from "./antigravity/antigravitySession";
