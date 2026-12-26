@@ -6,6 +6,7 @@ import type { SelfSourceFacts } from "../selfSource/resolve";
 import type { ModelSession } from "../session/session";
 import { FIRSTMATE_RECIPIENT, type InboxRow, WAKE_COALESCE_MS } from "../storage/inboxStore";
 import type { AnswerDeliveryCheck } from "./answerDeliveryCheck";
+import { captainTurnAskIds } from "./captainWakes";
 import type { ServedInput } from "./decisionCapture";
 import type { FirstmateAgentOptions } from "./firstmateAgentOptions";
 import type { FirstmateContext } from "./firstmateContext";
@@ -274,9 +275,7 @@ export class FirstmateLane {
         undefined,
         sourceFacts,
         captainPlace,
-        batch.flatMap((row) =>
-          row.facts?.kind === "captain-turn" && row.facts.askId ? [row.facts.askId] : [],
-        ),
+        captainTurnAskIds(batch),
       ),
       batch,
     );

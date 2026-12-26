@@ -14,7 +14,7 @@ import {
   shownCardOf,
 } from "./answerDelivery";
 import type { AskEnding, AskThread } from "./askEnding";
-import { answerMissingWake } from "./captainWakes";
+import { answerMissingWake, parkedCaptainAskIds } from "./captainWakes";
 import { WaitingThreads } from "./waitingThreads";
 
 /**
@@ -171,12 +171,7 @@ export class AnswerDeliveryCheck {
     if (asks.length === 0) return [];
     // An early steer or command can report before the original input is due.
     // Its result still arrives, but cannot take over the captain's pending turn.
-    const parked = new Set(
-      this.host.inbox
-        .allOfKind("captain-turn")
-        .filter((row) => row.recipient === FIRSTMATE_RECIPIENT)
-        .map((row) => row.facts.askId),
-    );
+    const parked = parkedCaptainAskIds(this.host.inbox);
     return asks.filter(
       (ask) =>
         !parked.has(ask.id) &&

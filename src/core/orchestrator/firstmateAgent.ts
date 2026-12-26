@@ -62,6 +62,7 @@ import {
 export type { FirstmateTurn } from "./firstmateTurn";
 
 import { unstepped } from "../freeze/passSteps";
+import { captainTurnAskIds } from "./captainWakes";
 import { FIRSTMATE_FAILURE_CARD_ID, FIRSTMATE_SIGN_IN_CARD_ID } from "./hostCards";
 import type { LocalOrchestratorSeat } from "./localOrchestrator";
 import type { ProjectFilter } from "./projectFilter";
@@ -753,7 +754,7 @@ export class FirstmateAgent {
     // Built for the session that reads it: admission may open another
     // conversation and renewed instructions may start it over, and either
     // makes the next context complete; the same one reopened keeps its reads.
-    const contextNow = () =>
+    const contextNow = (parkedAskIds?: readonly string[]) =>
       this.context.forTurn(
         visibleCardId,
         hintTaskId,
@@ -761,6 +762,7 @@ export class FirstmateAgent {
         pastCardId,
         sourceFacts,
         captainPlace,
+        parkedAskIds,
       );
     // Only the first pictures ride to the model; the words say how many more came.
     const riding = images ? ridingAndMore(images).riding : undefined;
@@ -850,7 +852,7 @@ export class FirstmateAgent {
     );
     const pending = served.rows;
     const turnImages = [...(riding ?? []), ...(served.images ?? [])];
-    const context = contextNow();
+    const context = contextNow(captainTurnAskIds(pending));
     const input =
       pending.length > 0 ? servedTurn(context, pending, userSegment) : captainOnly(context);
     this.options.inbox.markDelivered(pending.map((row) => row.id));

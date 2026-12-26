@@ -906,6 +906,8 @@ That refusal reaches only a call that parses, such as a quoted id: an id written
 A line without it - a handoff, a comment, the host's revision line - ends nothing, as the answerer's own interim line ends nothing, even one that names it; anyone else's interim mark is dropped, so their line is an ordinary one.
 The answer is saved on the line (`card_messages.answers_message`), so when the card's own answerer, queued behind the steer, comes to the same question, the host tells it who already answered and with what (`CardService.answeredByContributor`), and its own line is kept as a comment.
 A response a crewmate's `reply` correlates with the line is saved once with it (`crew_responses.card_message_id`), so a report naming the same response notifies nobody a second time (`docs/inbox.md`), and, on an open card, the captain's message the request was asked for ends on that line's card.
+While an original captain message the request names is still parked, a tracked reply on the card is refused before writing a line.
+The crewmate can send the findings to the first mate in the report’s `responses` instead.
 When another line already answers that message, the crewmate's line would be a comment, so a `reply` carrying an `answered` response for it is refused, naming the line that answers it (`ReportIntake.checkCardResponse`): what passes is the line without the response, and the response in the report's `responses`.
 
 A closed card takes a dated clarification: a reply that is marked as written after the card closed, reopens nothing and changes no choice.

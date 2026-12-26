@@ -441,6 +441,98 @@ describe("work on a message read before its own step", () => {
     },
   );
 
+  it("keeps an early steer's tracked card answer private while the message is parked", async () => {
+    const f = await reportStep({
+      seedTasks: [
+        {
+          id: "invoices",
+          title: "Review the invoices page",
+          status: "queued",
+          startPolicy: "when-ready",
+          blockedBy: ["reporter"],
+        },
+      ],
+    });
+    const cardId = f.supervisor.addFirstmateCard({
+      title: "Invoice export",
+      body: "<p>The export review is ready.</p>",
+      actions: [{ id: "keep", label: "Keep it" }],
+    });
+    const cards = new CardStore(f.db);
+    const question = "What happens when you press Export?";
+    const line = f.supervisor.cards.addMessage(cardId, "captain", question);
+    f.tasks.capture.openAsk({
+      id: "invoice-reply",
+      text: question,
+      typedUnder: { cardId, line: line.id },
+    });
+    const inbox = new InboxStore(f.db);
+    inbox.enqueue(
+      FIRSTMATE_RECIPIENT,
+      captainTurn(question, false, undefined, "invoice-reply"),
+      CAPTAIN_TURN_REF,
+      "captain",
+    );
+    expect(await readOpenWork(f, { ask: "invoice-reply" })).toContain(question);
+    await run(f, "steer_crewmate", {
+      task_id: "invoices",
+      message: "Check what pressing Export does.",
+      ask_id: "invoice-reply",
+      response_context: { card_id: cardId, captain_message_id: line.id },
+    });
+    const [request] = inbox.pendingResponses("invoices");
+    if (!request) throw new Error("Expected the early steer to ask for a response");
+    expect(request.card).toMatchObject({ id: cardId, messageId: line.id });
+    const response = {
+      requestId: request.id,
+      responseId: "invoice-export-result",
+      status: "answered" as const,
+    };
+    const text = "The export button does not start a download.";
+    const reply = f.supervisor.cards.replyAs(
+      { actor: "crewmate", taskId: "invoices" },
+      { cardId, answersMessage: line.id, text, response },
+    );
+    expect(reply).toMatchObject({
+      effect: "refused",
+      refusal: expect.stringContaining("Send the findings"),
+    });
+    expect(cards.messages(cardId).map((message) => message.id)).toEqual([line.id]);
+    expect(inbox.savedResponse(response.responseId)).toBeUndefined();
+    const saved = inbox.submitResponse(response, { task: "invoices", session: null }, text);
+    expect(saved.text).toBe(text);
+    expect(cards.answerTo(cardId, line.id)).toBeUndefined();
+    await finish(f);
+  });
+
+  it("tells a new live turn about earlier work on the parked message that rides with it", async () => {
+    const f = await reportStep();
+    const inbox = new InboxStore(f.db);
+    const [parked] = inbox.allOfKind("captain-turn");
+    if (!parked) throw new Error("Expected the parked invoices message");
+    inbox.markDelivered([parked.id]);
+    inbox.releaseAfterProviderFailure([parked.id]);
+    await readOpenWork(f, { ask: "waiting" });
+    await run(f, "create_task", { ...fixExport, start_policy: "on-request" });
+    const task = f.tasks.list().find((row) => row.title === fixExport.title);
+    if (!task) throw new Error("Expected the previously filed export work");
+    f.session.emitTurnFailed("Temporary provider failure while reading the release notes");
+    f.session.resolveNextPrompt();
+    await tick();
+    inbox.retryNow(FIRSTMATE_RECIPIENT);
+    const live = "Also check the invoice totals.";
+    await f.agent.converse(live);
+    await drained(f.session, 2);
+    const prompt = f.session.prompts[1] ?? "";
+    expect(prompt).toContain(`[user]\n${WORDS}`);
+    expect(prompt).toContain(`[user]\n${live}`);
+    expect(decodeContext(prompt).message_work).toMatchObject({
+      note: expect.stringContaining("start none of the listed work again"),
+      messages: [{ ask_id: "waiting", work: [{ task_id: task.id }] }],
+    });
+    await finish(f);
+  });
+
   it.each([true, false])(
     "uses only a complete result retained through Pi overflow recovery (retained: %s)",
     async (retained) => {

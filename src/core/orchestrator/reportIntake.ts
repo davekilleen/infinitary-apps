@@ -47,6 +47,7 @@ import { TaskService } from "../tasks/taskService";
 import type { ReportDeclaration } from "../tasks/taskTurns";
 import { crewmateAnswerAsk } from "./answerDelivery";
 import type { AskEnding } from "./askEnding";
+import { parkedCaptainAskIds } from "./captainWakes";
 import { cardEmitter, crewmateCardId } from "./cardEmit";
 import { lineWriterWords } from "./cardMutationText";
 import type { CardService } from "./cardService";
@@ -724,6 +725,16 @@ export class ReportIntake {
       throw new Error(
         `response ${parsed.responseId} is already saved; a corrected answer needs a new response identity.`,
       );
+    const asks = this.options.tasks.capture.requestAsks(request.targetTask, request.id);
+    if (asks.length > 0) {
+      const parked = parkedCaptainAskIds(this.options.inbox);
+      if (asks.some(({ id }) => parked.has(id))) {
+        // i18n-exempt: refusal served only to the crewmate
+        throw new Error(
+          `request ${request.id} is for a message still waiting for its own step. Send the findings to your first mate in ${appTool("report")}'s responses instead; do not post them on the card.`,
+        );
+      }
+    }
     if (!request.card) return;
     if (request.card.id !== card.id || request.card.lifecycle !== card.lifecycleId)
       throw new Error(

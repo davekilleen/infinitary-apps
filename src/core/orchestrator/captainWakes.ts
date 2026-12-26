@@ -45,6 +45,7 @@ import {
   CARRIED_WITH_CHOICE_LEAD,
 } from "../prompts/choiceCarried";
 import { pageUnansweredWords } from "../prompts/pageUnanswered";
+import { FIRSTMATE_RECIPIENT, type InboxRow, type InboxStore } from "../storage/inboxStore";
 import { morePicturesOnChoiceHint } from "./handedPictures";
 import { readerSavedLine, withReaderDataReminder } from "./readerData";
 import type { KindWords, TypedWake, WakeFacts, WakeLane } from "./wakes";
@@ -54,6 +55,20 @@ import type { KindWords, TypedWake, WakeFacts, WakeLane } from "./wakes";
  * block that names them as `crewmateFiles` (messageHandover.ts) takes it.
  */
 export type ReplyFilesCrossing = { block: string; files: MessageFile[] };
+
+export function captainTurnAskIds(rows: readonly Pick<InboxRow, "facts">[]): string[] {
+  return rows.flatMap((row) =>
+    row.facts?.kind === "captain-turn" && row.facts.askId ? [row.facts.askId] : [],
+  );
+}
+
+export function parkedCaptainAskIds(inbox: InboxStore): Set<string> {
+  return new Set(
+    captainTurnAskIds(
+      inbox.allOfKind("captain-turn").filter((row) => row.recipient === FIRSTMATE_RECIPIENT),
+    ),
+  );
+}
 
 export type CaptainFacts =
   | {

@@ -44,7 +44,7 @@ An answer given while the first mate handles a crewmate's report saves that repo
    When that step comes,
    its context's `message_work` lists the work already begun for the message and where it stands,
    so the step does what is left and starts none of it again;
-   a step that serves a failed one's words again is told the same way.
+   a step that serves a failed one's words again or carries parked words beside new input is told the same way.
    Naming a waiting message credits the work to it and gives no authority, as naming one from an earlier turn does.
    A steer counts from the moment the session accepts it, because a session that tells a steer's read only when the turn ends has already put its words before the model; whether the steer was read for delivery still waits for that read, so one handed back unread loses what this turn credited to it by name and is delivered again (`FirstmateAgent.holdsWords`).
    Omission uses the latest message the turn holds only when the turn holds the captain's messages alone.
@@ -230,6 +230,8 @@ One module owns the walk (`src/core/tasks/askThreads.ts`, `AskThreads`): the thr
   the message reads as working while the command runs or its answer waits unread,
   and the turn that reads the `command-answered` wake reads the message.
   If the original captain input is still parked, either wake delivers its result without taking ownership of the message; the turn that serves the original words still owns its answer.
+  A crewmate cannot post a tracked response on a card while any message the request names is still parked.
+  The refusal directs it to send the findings to the first mate through `report` instead.
   Several messages asked of one long task each wait on their own requests and end on their own answers; the messages one steer names share its one request, and the turn that reads its answer reads every one of them.
   A crewmate that answers with `reply`'s `response` writes its answer as a line in an open card's thread, where the captain reads it: the message is then accepted on that card (`AskEnding` reads `InboxStore.answeredLine`), and the `requested-response` wake names the line and tells the first mate not to write it again; a closed card's dated clarification does neither for that response, so the message keeps its relay sentence and the one retry.
   The first mate's own clarification ends nothing unless it names the captain's newest message on that card: that line is the message's reply (`noteTyped` records `kind: reply`), so the retry the wake asks for can land.
