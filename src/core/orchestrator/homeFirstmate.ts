@@ -38,6 +38,7 @@ import type { DecisionStore } from "../storage/decisionStore";
 import type { HomeUsage } from "../storage/homeUsage";
 import type { InboxStore } from "../storage/inboxStore";
 import type { SettingsStore } from "../storage/settingsStore";
+import type { UsageStore } from "../storage/usageStore";
 import type { KeptJobs } from "../tasks/keptJobs";
 import type { TaskService } from "../tasks/taskService";
 import type { ProjectChanges } from "../workspace/projectChanges";
@@ -49,6 +50,7 @@ import { askToConfirmDirections } from "./directionsToConfirm";
 import { DirectionsUntilTask } from "./directionsUntilTask";
 import { FirstmateAgent, type FirstmateAgentOptions } from "./firstmateAgent";
 import { readFirstmateEffort } from "./firstmateEffort";
+import { firstmateUsage } from "./firstmateUsage";
 import type { Flagship } from "./flagship";
 import { HoldsBehind } from "./holdsBehind";
 import type { Scheduler } from "./scheduler";
@@ -110,6 +112,7 @@ export function startHomeFirstmate({
   sourceLocation,
   noteCutOff,
   recordUsage,
+  usageStore,
   ledger,
   preferences,
   personal,
@@ -177,6 +180,7 @@ export function startHomeFirstmate({
   sourceLocation: Parameters<typeof readSelfSourceAsync>[0];
   noteCutOff: HomeQuota["noteCutOff"];
   recordUsage: HomeUsage["recordUsage"];
+  usageStore: Pick<UsageStore, "cacheReadings">;
   ledger: Pick<DecisionStore, "recent" | "flagMissedEscalation">;
   preferences: ShellPreferencesService;
   personal: Pick<PersonalExtensions, "snapshot" | "remove" | "forgetPressed">;
@@ -288,17 +292,7 @@ export function startHomeFirstmate({
     selfSourceStamp: () => selfSourceStamp(sourceLocation),
     mainThreadTurn: afterDueTimers,
     noteCutOff,
-    // The orchestrator's own burn is tracked under the conversation surface.
-    recordUsage: ({ accountId, model, usage, wokenBy, observed, sessionId }) =>
-      recordUsage({
-        taskId: "firstmate",
-        ...(accountId ? { accountId } : {}),
-        ...(model ? { model } : {}),
-        usage,
-        ...(wokenBy !== undefined ? { wokenBy } : {}),
-        ...(observed ? { observed } : {}),
-        ...(sessionId ? { sessionId } : {}),
-      }),
+    ...firstmateUsage({ usageStore, recordUsage }),
     supervisionLog: (limit) => ledger.recent(limit),
     flagMissedEscalation: (input) => ledger.flagMissedEscalation(input),
     flagDuplicate: (input) => supervisor.flagDuplicate(input),

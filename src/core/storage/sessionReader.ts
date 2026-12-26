@@ -179,7 +179,13 @@ export function readSession(path: string): SessionRead {
   const sidecar = sidecarPathOf(path);
   const served =
     sidecar !== path && existsSync(sidecar) ? parseLines(readFileSync(sidecar, "utf8")) : [];
-  const entries = claudeSessionEntries(parseLines(raw), served);
+  // A session that goes on from a cut copy opens with the lines of the one it
+  // was cut from, whose own record holds them (`SessionSidecarRecord`, `cut`).
+  const carried = served.find((record) => record.kind === "cut")?.lines;
+  const entries = claudeSessionEntries(
+    parseLines(raw).slice(typeof carried === "number" ? carried : 0),
+    served,
+  );
   const header = entries[0];
   return {
     path,

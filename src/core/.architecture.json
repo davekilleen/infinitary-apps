@@ -637,7 +637,7 @@
     {
       "from": "claude",
       "to": "session",
-      "why": "opens sessions to the one session contract"
+      "why": "opens sessions to the one session contract and cuts a late turn's copy by its rules"
     },
     {
       "from": "claude",
@@ -1187,7 +1187,7 @@
     {
       "from": "pi",
       "to": "session",
-      "why": "opens sessions to the one session contract"
+      "why": "opens sessions to the one session contract and cuts a late turn's conversation by its rules"
     },
     {
       "from": "pi",
@@ -1406,8 +1406,13 @@
     },
     {
       "from": "session",
+      "to": "prompts",
+      "why": "formats the local time in a late turn's notes"
+    },
+    {
+      "from": "session",
       "to": "storage",
-      "why": "follows session completions"
+      "why": "follows session completions and reads a tool's plain name"
     },
     {
       "from": "session",
@@ -1482,7 +1487,7 @@
     {
       "from": "session",
       "to": "axi",
-      "why": "names bridged app tools in work recovery checks"
+      "why": "names bridged app tools in work recovery checks and the app's commands in a late turn's notes"
     },
     {
       "from": "tasks",

@@ -59,6 +59,10 @@ export const PLACED_SESSION_MEMBERS = {
     stays: "one-record",
     why: "only the first mate's seat, which the home alone holds, asks after the steers a turn left with its client; a crewmate's go back on its lane at the turn's end (`takeUndeliveredSteers`)",
   },
+  cutForLateTurn: {
+    stays: "one-record",
+    why: "only the first mate's seat, which the home alone holds, cuts a late turn's conversation",
+  },
   shellCommands: {
     stays: "owns",
     why: "each computer hears the shell commands of its own sessions for the audit stream (`OrgTelemetry`), and a computer that runs work sends them to the home with its browsers' audit events (docs/helper.md, `inf:work:browser-event`)",

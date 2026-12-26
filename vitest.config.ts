@@ -188,6 +188,7 @@ const isolatedUnit = [
   "src/core/orchestrator/localOrchestrator.test.ts",
   // The multi-account seat fixture loads the Claude SDK, which writes a process environment variable.
   "src/core/orchestrator/firstmateCardAuthor.test.ts",
+  "src/core/orchestrator/firstmateAgent.lateTurn.test.ts",
   // Both mock the allowance HTTP client (`src/core/quota/http`).
   "src/core/orchestrator/firstmateSpentAttempt.test.ts",
   "src/core/quota/homeQuota.test.ts",

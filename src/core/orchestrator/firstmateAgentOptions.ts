@@ -250,7 +250,11 @@ export type FirstmateAgentOptions = {
     observed?: true;
     /** The seat's session that made the request, for the usage report (`ModelSession.sessionId`). */
     sessionId?: string;
+    /** When the request began: a prompt cache's lifetime counts from there. */
+    requestStartedAt?: number;
   }) => void;
+  /** When the conversation's last request began, for a late turn's cut; absent, no turn is late. */
+  lastRequestAt?: () => number | undefined;
   /**
    * The supervision outcome store's query side (design B): powers the
    * supervision_log tool and the context block's recent-outcomes lines;

@@ -1,4 +1,6 @@
 import { createHash } from "node:crypto";
+import { readFile, rm, writeFile } from "node:fs/promises";
+import { dirname, join } from "node:path";
 import type { ServedMessage, ServedState } from "../orchestrator/seat";
 import type { SessionClock } from "../session/bounds";
 import type { PersonalResourceDigests } from "../session/personalResources";
@@ -9,6 +11,7 @@ import type {
   SessionRecordStore,
   SessionSidecarRecord,
 } from "../storage/sessionRecordStore";
+import { cutCopyOf } from "./claudeCutCopy";
 import type { ClaudeTranscriptLookup } from "./claudeTranscript";
 import { chainTo, PrefixDigest } from "./prefixDigest";
 
@@ -58,6 +61,11 @@ export class ClaudeSessionRecord {
   /** Where the client keeps a session's transcript, or null when it has none. */
   clientTranscript(sessionId: string): string | null {
     return this.transcripts.read(sessionId);
+  }
+
+  /** Whether the client has a transcript of the session, looked for wherever it can be. */
+  async clientHolds(sessionId: string): Promise<boolean> {
+    return (await this.transcripts.find(sessionId)) !== null;
   }
 
   /**
@@ -185,6 +193,42 @@ export class ClaudeSessionRecord {
         ...(words ? { words: true as const } : {}),
       },
     };
+  }
+
+  /**
+   * The cut copy of a session (`claudeCutCopy.ts`) under `to`, written where
+   * the client resumes from; false when there is nothing worth cutting.
+   * `ready` is waited for between judging the cut and making it, so a session
+   * kept whole never lets go of its client, and again once it is made; it
+   * answers whether to go on, and a no leaves no copy behind. The
+   * copy takes the contract its original started under, which is the prompt
+   * the client recorded in the lines carried over.
+   */
+  async cut(from: string, to: string, ready: () => Promise<boolean>): Promise<boolean> {
+    const source = this.clientTranscript(from);
+    if (!source || !cutCopyOf(await readFile(source), from, to)) return false;
+    if (!(await ready())) return false;
+    // Read again: the client writes the last of its transcript as it exits.
+    const transcript = await readFile(source);
+    const copy = cutCopyOf(transcript, from, to);
+    if (!copy || this.clientTranscript(from) !== source) return false;
+    const started = this.startedUnder(from);
+    const opened = join(dirname(source), `${to}.jsonl`);
+    let kept = false;
+    try {
+      await this.store.begin(to, copy.text, [
+        ...(started ? [started] : []),
+        { kind: "cut", at: this.clock.now(), from, lines: copy.lines },
+      ]);
+      await writeFile(opened, copy.text, { flag: "wx", mode: 0o600 });
+      kept = await ready();
+    } finally {
+      if (!kept) {
+        await rm(opened, { force: true });
+        await this.store.discard(to);
+      }
+    }
+    return kept;
   }
 
   personalAtStart(sessionId: string): PersonalResourceDigests | undefined {

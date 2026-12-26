@@ -15,6 +15,7 @@ import { dirname, join } from "node:path";
 import { GOOGLE_DATA_KEPT, NOTICE_ACCEPTED } from "@shared/integrations";
 import { fencedAnswer, fencedSpans, GOOGLE_DATA_FENCE } from "@shared/outsideData";
 import { outsideDataDeletedNote } from "@shared/savedOutsideData";
+import { frameServedInput } from "@shared/servedFrame";
 import { X_CONTENT, X_DATA_FENCE, X_DATA_KEPT_DAYS } from "@shared/x";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
@@ -26,7 +27,8 @@ import {
 import { allowIntegrationReads } from "../../../tests/helpers/integrationApprovals";
 import { integrationKeys } from "../../../tests/helpers/integrationKeys";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
-import { encodeClaudeProjectDir } from "../claude/claudeTranscript";
+import { ClaudeSessionRecord } from "../claude/claudeSessionRecord";
+import { ClaudeTranscriptLookup, encodeClaudeProjectDir } from "../claude/claudeTranscript";
 import { Scheduler } from "../orchestrator/scheduler";
 import { renderWake } from "../orchestrator/wakes";
 import { appPathsFor, crewmateSessionsDir, crewmateTempDir } from "../paths";
@@ -911,6 +913,77 @@ describe("words from outside in saved conversations", () => {
     await w.saved.sweep();
     expect(readFileSync(transcript, "utf8")).not.toContain(LENA.subject);
     expect(readFileSync(transcript, "utf8")).toContain(NOTE);
+  });
+
+  // INF-18587's approved plan: "A passage of outside words goes whole and copies keep the 30-day rule."
+  it("go from the cut copy a late first mate turn went on in, in the client's file and the app's", async () => {
+    const w = await world();
+    const reads = async (mail: typeof LENA) =>
+      (
+        await w.service.call(
+          { kind: "firstmate" },
+          "Google",
+          "read_message",
+          { id: w.google.deliver(mail) },
+          CALL_REASON,
+        )
+      ).text;
+    const short = await reads(LENA);
+    const secret = "The studio's gate code is on the last page.";
+    const long = await reads({ ...LENA, text: `${secret}\n`.repeat(200) });
+    expect(short.length).toBeLessThan(2_000);
+    const from = "1c2d3e4f-1ae0-4fc3-b4e1-3c8a17807411";
+    const to = "9a8b7c6d-1ae0-4fc3-b4e1-3c8a17807411";
+    const project = join(
+      w.claudeConfigDir,
+      "projects",
+      encodeClaudeProjectDir(w.paths.firstmateHomeDir),
+    );
+    const line = (id: string, content: unknown) =>
+      w.append(
+        join(project, `${from}.jsonl`),
+        JSON.stringify({
+          type: "user",
+          message: { role: "user", content },
+          uuid: id,
+          timestamp: new Date(w.clock.now).toISOString(),
+          sessionId: from,
+        }),
+      );
+    for (let turn = 1; turn <= 5; turn += 1) {
+      const state = `[fm-op] context (not the user)\n${"crew row ".repeat(9_000)}`;
+      line(`turn-${turn}`, frameServedInput([{ kind: "context", body: state }]).text);
+      const answers = turn === 1 ? [short, long] : ["Idle."];
+      for (const [at, content] of answers.entries())
+        line(`turn-${turn}-${at}`, [
+          { type: "tool_result", tool_use_id: `toolu_${turn}${at}`, content },
+        ]);
+    }
+    const store = new SessionRecordStore(w.paths.firstmateClaudeDir);
+    const record = new ClaudeSessionRecord(
+      store,
+      new ClaudeTranscriptLookup(w.claudeConfigDir, w.paths.firstmateHomeDir),
+      { now: () => w.clock.now, register: () => () => {} },
+      () => {},
+    );
+    expect(await record.cut(from, to, async () => true)).toBe(true);
+    await store.flushed();
+    const copies = [join(project, `${to}.jsonl`), store.transcriptPath(to)];
+    const saved = () => copies.map((file) => readFileSync(file, "utf8"));
+    for (const text of saved()) {
+      expect(text).toContain(LENA.subject);
+      expect(text).not.toContain(secret);
+    }
+
+    w.clock.now += 29 * DAY;
+    await w.saved.sweep();
+    for (const text of saved()) expect(text).toContain(LENA.subject);
+    w.clock.now += 2 * DAY;
+    await w.saved.sweep();
+    for (const text of saved()) {
+      expect(text).not.toContain(LENA.subject);
+      expect(text).toContain(NOTE);
+    }
   });
 
   // INF-16246: on alpha 0.8.20-alpha.235 the pass held the main thread 7

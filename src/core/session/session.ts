@@ -538,7 +538,16 @@ export type SessionEvent =
       type: "model_served";
       model: { provider: string; id: string };
       fallback?: { from: { provider: string; id: string }; category?: string };
-    };
+    }
+  /**
+   * How a cut conversation (`cutForLateTurn`) came out at its first request.
+   * `answered`: the model answers in it, so it is the conversation now, under
+   * the session's own id. `refused`: it did not open or the provider refused
+   * it, and the session is back on the whole conversation; `inputLost` when
+   * the turn failed over it and what that turn read is not in the whole one.
+   */
+  | { type: "late_cut"; outcome: "answered" }
+  | { type: "late_cut"; outcome: "refused"; inputLost?: true };
 
 export type WritingModel = { model: string; modelEffort?: Reasoning["level"] };
 
@@ -658,6 +667,14 @@ export type ModelSession = {
   stopSafely?(options?: SafeStopOptions): Promise<SafeStopOutcome>;
   /** Lets go of the live client at an idle boundary; the next prompt reattaches. */
   detach(): Promise<void>;
+  /**
+   * Goes on, from the next prompt, without the long tool answers and older
+   * app state its conversation holds (`lateTurnCut.ts`), at an idle boundary
+   * only. The saved conversation is never changed. Answers whether it cut:
+   * false when that would take too little off. `late_cut` says how the first
+   * request went.
+   */
+  cutForLateTurn?(): Promise<boolean>;
   /**
    * Lets go of the live client only while nothing of the conversation runs,
    * its client's own background work included, deciding that where the

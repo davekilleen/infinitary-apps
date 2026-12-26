@@ -335,13 +335,13 @@ export class FirstmateAgent {
     );
     this.sourceRead = new SourceFactsRead(options.selfSourceFactsAsync, options.selfSourceStamp);
     this.seat = new FirstmateSeat(options, {
+      now: () => this.now(),
       running: () => this.engaged(),
       tools: (answerWhole, writingModel, commands) =>
         buildFirstmateTools(this.toolHost(), answerWhole, writingModel, commands),
       waitingOn: () => this.commandWaits.waitingOn(),
       sequences: () => this.inWords(() => this.context.servedSequences()),
-      contextChanged: () => this.context.delivery.reset(),
-      sessionOpened: (conversation) => this.context.delivery.attach(conversation),
+      ...this.context.conversationHost(() => this.disposed || this.running),
       onSessionEvent: (event) => this.inWords(() => this.sessionEvent(event)),
       sessionReleased: () => this.inWords(() => this.ownTurns.released()),
       drain: () => this.drainInbox(),
@@ -1016,6 +1016,7 @@ export class FirstmateAgent {
     return (
       this.engaged() ||
       this.seat.creating !== undefined ||
+      this.seat.cutting !== undefined ||
       Boolean(this.seat.session?.isStreaming())
     );
   }

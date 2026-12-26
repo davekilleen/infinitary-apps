@@ -63,6 +63,7 @@ export class FirstmateSessionEvents {
   private writingFrom = 0;
   /** The words so far last sent to the windows, so an unchanged read is not sent again. */
   private written = "";
+  private requestStartedAt: number | undefined;
 
   constructor(private readonly host: FirstmateSessionEventsHost) {}
 
@@ -112,7 +113,12 @@ export class FirstmateSessionEvents {
       }
       return;
     }
+    if (event.type === "late_cut") {
+      this.host.seat.lateCutSettled(event);
+      return;
+    }
     if (event.type === "request_started") {
+      this.requestStartedAt = this.host.options.now?.() ?? Date.now();
       this.marks.restart();
       this.writingFrom = 0;
       this.written = "";
@@ -224,6 +230,9 @@ export class FirstmateSessionEvents {
           ...(wokenBy !== undefined ? { wokenBy } : {}),
           ...(event.usage ? {} : { observed: true as const }),
           ...(session ? { sessionId: session.sessionId } : {}),
+          ...(this.requestStartedAt !== undefined
+            ? { requestStartedAt: this.requestStartedAt }
+            : {}),
         });
       }
     }

@@ -433,6 +433,69 @@ and `src/core/orchestrator/crewTurns.test.ts` ("a crewmate's turn after its conv
 `src/core/orchestrator/crewTurns.folds.test.ts` and `src/core/orchestrator/crewFolds.test.ts` hold the crewmate's;
 `latestContext` in `tests/e2e/providerRequest.ts` folds a request's contexts in order the way the model reads them.
 
+## A late turn's cut
+
+A provider keeps a conversation's prompt cache for an hour at most, so a first mate turn that starts later pays full price for the whole conversation again (outside issue #2073).
+Such a turn goes on in a cut copy instead (`src/core/session/lateTurnCut.ts`), on every provider and with no setting.
+
+**When.**
+The turn starts 60 minutes or more after the conversation's last request began (`LATE_TURN_MS`),
+as the usage ledger keeps it (`firstmateUsage`),
+and the cut takes at least 25,000 tokens off its request (`CUT_LEAST_TOKENS`).
+The count is an estimate from characters, less the state sent again.
+
+**What goes.**
+Everything before the last three turns is cut:
+
+- A tool answer over 2,000 characters becomes a note that names the command,
+  when it ran,
+  the answer's length and the tasks and saved knowledge it named,
+  says the first mate read it then,
+  and says to make the call again for a detail.
+  An answer its note would not shorten stays whole.
+- Each context the app served becomes one line that names the tasks and saved knowledge it named, and the turn's own input carries the whole state again, compact as after a fold.
+
+A note names every task and saved knowledge entry of its text, an entry with its title, and none from inside words from outside.
+It gives an entry's id alone when no title is sure, and leaves out an entry the text mentions by its id alone, such as in a history or a line saying what superseded it.
+
+**What stays, byte for byte.**
+The captain's words, the first mate's own words and calls, shorter answers, pictures, every wake, crew reports included, the last summary and the last three turns.
+On Claude a turn is a prompt the app served;
+on Pi,
+whose transcript keeps a message sent into a running turn as a plain message,
+one read after the first mate had finished answering counts as a turn too.
+Words from outside go whole or stay whole, since the cut takes a whole answer or a whole context.
+
+**What the first mate hears.**
+That first input carries `recovery` (`CUT_RECOVERY`,
+`src/core/orchestrator/contextRecovery.ts`):
+it read all of it in full when it came,
+what it said and did from it stands,
+and a detail a note no longer holds is one command away,
+or in the captain's original message when the task lacks it.
+It hears too that it has seen the tasks and saved knowledge a note names, and that a note leaves out every other fact, so finding no trace of something is a reason to look, not to deny.
+The words lead with the reading, since a model that finds only the notes can deny it ever read what they stand for.
+
+**How it is applied.**
+`FirstmateSeat.admitTurn` cuts before the turn's input is built, once for messages that arrive together, and the pass over words from outside keeps off the files meanwhile.
+On Claude the client resumes a copy under a new id (`docs/claude-client.md`,
+"A late turn's cut copy");
+on Pi the same session goes on with Pi's own `context_edit` entries (`src/core/pi/piLateTurnCut.ts`).
+The saved conversation is never changed.
+On Claude the seat saves the copy as its conversation once the model answers in it (`late_cut`), so a restart before then opens the original.
+On Pi the edits are in the file from the start, so a restart before then goes on in the cut, and the session reads from the file that no answer has come in it yet.
+On both, the summary point goes on as it was (`docs/firstmate-runaway-hardening.md`,
+"The first mate's own point").
+
+**When it does not open.**
+A copy that is missing, that the client cannot open or that the provider refuses leaves the same turn to the whole conversation, which is not cut again until the app restarts.
+On Pi the session branches back to before the first edit, writes again what failed turns had told the model since, and sends the prompt and its steers again.
+An outage or a spent allowance says nothing about the cut, so the turn fails as any other would and its retry goes on in the copy.
+
+`src/core/pi/lateTurnCut.property.test.ts` holds what goes and what stays over generated Claude and Pi conversations,
+`claudeLateTurnCut.integration.test.ts` and `piLateTurnCut.integration.test.ts` hold it on the real client and the real Pi runtime,
+and `firstmateAgent.lateTurn.test.ts` holds when the seat cuts.
+
 ## What the served text may name
 
 The app serves one text to every user's first mate and crewmates: the two personas' prompts, each tool's name, description and parameters, the briefs, the wakes, the kind classifier's instruction and the personal workspace's seed.

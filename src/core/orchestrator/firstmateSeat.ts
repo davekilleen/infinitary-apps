@@ -14,6 +14,7 @@ import { type SeatToolHeard, seatServing } from "../axi/seatCommands";
 import type { ServedSequences } from "../personal/sequencesSkill";
 import { FIRSTMATE_CONTRACT_VERSION, firstmatePromptSha } from "../pi/piResources";
 import { createPiSessionFactory } from "../pi/sessionFactory";
+import { LATE_TURN_MS } from "../session/lateTurnCut";
 import type {
   ModelSession,
   SessionEvent,
@@ -106,7 +107,8 @@ export function seatSiblingLine(to: string, why: string): string {
  * (`FirstmateSeatHost`).
  */
 
-type FirstmateSeatHost = {
+export type FirstmateSeatHost = {
+  now(): number;
   /** A turn is running: a change waits for its idle boundary. */
   running(): boolean;
   /** The tools, paging each answer inside what the seat's client takes whole. */
@@ -125,6 +127,13 @@ type FirstmateSeatHost = {
    * conversation keeps what it read, and another one reads it all again.
    */
   sessionOpened(conversation: string): void;
+  /**
+   * The conversation goes on in a cut copy, `conversation`: the next input is
+   * complete. Settles once what that input reads ahead is read.
+   */
+  conversationCut(conversation: string): Promise<void>;
+  /** The conversation is whole again, under `conversation`; what was read stays read. */
+  conversationWhole(conversation: string): void;
   onSessionEvent(event: SessionEvent): void;
   /** The attached session is let go: none of its events arrive any more. */
   sessionReleased(): void;
@@ -138,6 +147,10 @@ export class FirstmateSeat {
   creating: Promise<ModelSession | undefined> | undefined;
   /** The purge under way, which stops the attach in flight and holds back the next (`forget`). */
   private purging: Promise<void> | undefined;
+  /** The late turn's cut in flight, so a second asker shares it and no pass writes the files meanwhile. */
+  cutting: Promise<void> | undefined;
+  /** The conversation whose cut copy did not open: it goes on whole. */
+  private wholeOnly: string | undefined;
   private unsubscribe: (() => void) | undefined;
   /** Set by the quit: no attach goes on after it (`dispose`). */
   private disposed = false;
@@ -340,8 +353,13 @@ export class FirstmateSeat {
     // last write, then remove every Firstmate transcript directory. The
     // supervision session retired with S7c; a leftover transcripts dir still goes.
     // The client's own copies under ~/.claude/projects stay. An attach in flight
-    // writes there too, until it has stopped and what it opened has closed.
-    await Promise.all([session?.closed().catch(() => {}), this.creating?.catch(() => {})]);
+    // writes there too, until it has stopped and what it opened has closed, and
+    // so does a late turn's cut, until it finds its session closed.
+    await Promise.all([
+      session?.closed().catch(() => {}),
+      this.creating?.catch(() => {}),
+      this.cutting,
+    ]);
     const removals = await Promise.allSettled([
       rm(this.options.paths.firstmateSessionsDir, { recursive: true, force: true }),
       rm(this.options.paths.firstmateClaudeDir, { recursive: true, force: true }),
@@ -842,6 +860,78 @@ export class FirstmateSeat {
    * waits in the durable inbox.
    */
   async admitTurn(initial: ModelSession): Promise<ModelSession | undefined> {
+    const session = await this.admitSession(initial);
+    if (!session || !this.late(session)) return session;
+    this.cutting ??= this.cutLate(session).finally(() => {
+      this.cutting = undefined;
+    });
+    await this.cutting;
+    if (this.disposed || this.session === session) return session;
+    // A model or account change let go of the session meanwhile.
+    const reopened = await this.ensureSession();
+    return reopened && this.admitTurn(reopened);
+  }
+
+  /**
+   * Whether the turn about to start is a late one that could go on in a cut
+   * copy (docs/orchestrator-contract.md, "A late turn's cut"): an hour or
+   * more after the last request began, no provider has its prompt cache.
+   */
+  private late(session: ModelSession): boolean {
+    if (this.cutting) return true;
+    const last = this.options.lastRequestAt?.();
+    return (
+      session.cutForLateTurn !== undefined &&
+      last !== undefined &&
+      this.host.now() - last >= LATE_TURN_MS &&
+      !this.host.running() &&
+      !session.isStreaming() &&
+      this.wholeOnly !== this.boundSeat?.identity
+    );
+  }
+
+  /** A cut that fails leaves the turn to the whole conversation. */
+  private async cutLate(session: ModelSession): Promise<void> {
+    try {
+      // A session that starts over for changed instructions holds nothing to cut.
+      this.serveInstructionsAt(session);
+      const backend = session.resume()?.backend;
+      if (!backend || !(await session.cutForLateTurn?.()) || this.session !== session) return;
+      await this.host.conversationCut(seatIdentity(backend, session.sessionId));
+    } catch (caught) {
+      console.warn("[firstmate] a late turn goes on whole; its cut failed:", caught);
+    }
+  }
+
+  /**
+   * The cut conversation's first request came out. The saved pointer stays on
+   * the original until the model answers in the copy, so a restart before
+   * then opens the original.
+   */
+  lateCutSettled(event: Extract<SessionEvent, { type: "late_cut" }>): void {
+    const { session, boundSeat: seat } = this;
+    const backend = session?.resume()?.backend;
+    if (!session || !seat || !backend) return;
+    const identity = seatIdentity(backend, session.sessionId);
+    if (event.outcome === "refused") {
+      this.wholeOnly = identity;
+      this.host.conversationWhole(identity);
+      if (event.inputLost) this.host.contextChanged();
+      return;
+    }
+    if (identity === seat.identity) return;
+    this.rememberResume(session);
+    this.summaryPoint.carried(identity);
+    // The copy holds the turns its original served, so a move back is not told them again.
+    this.options.settings.setFirstmateSeatDigest(
+      this.options.settings
+        .getFirstmateSeatDigest()
+        .map((entry) => (entry.seat === seat.identity ? { ...entry, seat: identity } : entry)),
+    );
+    this.boundSeat = { ...seat, identity };
+  }
+
+  private async admitSession(initial: ModelSession): Promise<ModelSession | undefined> {
     if (this.runawayRefused) return undefined;
     let session = initial;
     // The client starts again on the same conversation at the coming prompt.

@@ -35,8 +35,9 @@ import {
 import { RESTART_RESUMED_WORDS } from "../tasks/recordActivity";
 import type { TaskSeed } from "../tasks/seedTask";
 import { DELIVERY_CHANGES, DELIVERY_COMPACT, DELIVERY_COMPLETE } from "./contextDelivery";
+import { FOLD_RECOVERY } from "./contextRecovery";
 import type { FirstmateAgent } from "./firstmateAgent";
-import { FOLD_RECOVERY, OPEN_ASKS_LISTED } from "./firstmateContext";
+import { OPEN_ASKS_LISTED } from "./firstmateContext";
 import { IN_TURN } from "./openWork";
 
 // This file chains real git and is not about the utility-QoS clamp, so what

@@ -486,6 +486,7 @@ Moved verbatim from `AGENTS.md` on 2026-09-24; `docs/README.md` lists this page.
 The client marks a conversation's prompt cache for one hour on a subscription within its plan's usage, and for five minutes otherwise, such as with `FORCE_PROMPT_CACHING_5M` or past the plan's usage; each read or write starts that lifetime again from when its request began.
 The provider says which lifetime each request wrote in its usage's `cache_creation` split, and `ClaudeCallUsage` keeps the conversation's newest one, from the main conversation's requests only (`cacheWriteLifetime`): any five-minute write reads as five minutes.
 Each usage record it sends carries that lifetime as `cacheLifetime`, the usage ledger keeps it in `cache_lifetime` beside `request_started_at`, when the home heard the request begin, and a waiting crewmate's quiet look reads both (`docs/report-sort.md`, "The quiet look").
+The first mate's rows keep when each request began too, which a late turn's cut reads (`docs/orchestrator-contract.md`, "A late turn's cut").
 A reattached client is a new reading: the lifetime it keeps starts from its own first request.
 A one-shot question whose `DecisionQuestion.promptCache` is `5m` writes five minutes whatever the account: its session hands the client `CLAUDE_CODE_PROMPT_CACHE_TTL=5m` and `FORCE_PROMPT_CACHING_5M=1` (`CLAUDE_FIVE_MINUTE_CACHE_ENV`), both because older clients, such as the SDK's bundled one, know only the second, and a client that knows neither writes its own lifetime.
 Only the action reviewer asks for it ([action gate](action-gate.md), "The reviewer"); coding sessions, the first mate's seat and every other question keep the client's lifetime.
@@ -524,6 +525,29 @@ in up to 6,000 tokens,
 and leave task state to the context after the fold and the task record.
 Crewmates keep the client's default summary, and Pi writes its own.
 `claudeFirstmateSummary.integration.test.ts` drives the real boxed client through the seat to an automatic fold and finds the instructions at its prompt's end; the words were tuned on the fold summary evaluation (`docs/account-evaluation.md`, "Fold summary evaluation").
+
+### A late turn's cut copy
+
+A first mate turn that starts an hour or more after the last request goes on in a cut copy of its conversation (`docs/orchestrator-contract.md`, "A late turn's cut").
+The client offers no way to shorten a conversation it holds, so the app writes the copy as a transcript of its own and the client resumes that (`claudeCutCopy.ts`, `ClaudeSessionRecord.cut`).
+
+- The client lets go first, since it writes the last of its transcript as it exits.
+- The copy starts at the last `compact_boundary` line, with the earlier lines that line's `preservedMessages` names, which the client reads from where they stand.
+- Each line keeps its bytes but for the session id,
+  so uuids and the chain between them are the original's;
+  a cut line changes only the text that goes,
+  in the message,
+  in the client's own copy of the answer (`toolUseResult`) and in the words it keeps beside a steer (`rendered`).
+- The client's records of its own requests and queue (`api-request*`, `queue-operation`, `last-prompt`) are left out: they repeat the long words, and match no request the copy makes.
+- The app writes its own copy and sidecar before the client's file, so the pass over words from outside finds every client file by one of the app's (`docs/task-retention.md`, "Words from outside").
+- The sidecar carries the contract the original started under,
+  whose prompt the carried lines hold,
+  and a `cut` record naming the original and how many lines came from it,
+  which a reader of every session passes over (`readSession`).
+
+Until the model's first answer in the copy, the session keeps what it sent there.
+A result the provider refused, a client that ends before it takes the prompt, or a missing file sends the same prompt and its steers to the original instead, inside the same turn.
+When an earlier prompt had already failed in the copy, such as in an outage, the turn fails instead and `late_cut` says `inputLost`, so the seat serves its whole state again.
 
 ## Complete task reads through the tool-result cap
 

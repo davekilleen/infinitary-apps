@@ -7,7 +7,7 @@ import {
   readSync,
   statSync,
 } from "node:fs";
-import { appendFile, open } from "node:fs/promises";
+import { appendFile, mkdir, open, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
   type SessionCopier,
@@ -74,6 +74,17 @@ export type SessionSidecarRecord =
       /** The prompt, when the client took it in. */
       prompt: SessionServedMessage | null;
       steers: SessionServedMessage[];
+    }
+  | {
+      /**
+       * The session goes on from a cut copy of `from` (`claudeCutCopy.ts`):
+       * its first `lines` lines are that session's, so a reader of both
+       * records passes them over.
+       */
+      kind: "cut";
+      at: number;
+      from: string;
+      lines: number;
     };
 
 /** A session id is a file name here, so only the client's own id shape is accepted. */
@@ -184,6 +195,31 @@ export class SessionRecordStore {
   mirrorNow(sessionId: string, source: string | null): SessionMirrorOutcome {
     if (!source) return { kind: "no-source" };
     return this.copier.passWaiting(source, this.transcriptPath(sessionId));
+  }
+
+  /**
+   * The record of a session whose transcript the app wrote itself, before
+   * its client's copy: the pass over words from outside finds that copy by
+   * this one, so this one is there first.
+   */
+  async begin(
+    sessionId: string,
+    transcript: string,
+    sidecar: readonly SessionSidecarRecord[],
+  ): Promise<void> {
+    await mkdir(this.dir, { recursive: true });
+    await writeFile(
+      this.sidecarPath(sessionId),
+      sidecar.map((record) => `${JSON.stringify(record)}\n`).join(""),
+      { flag: "wx" },
+    );
+    await writeFile(this.transcriptPath(sessionId), transcript, { flag: "wx" });
+  }
+
+  /** Takes back what `begin` wrote. */
+  async discard(sessionId: string): Promise<void> {
+    await rm(this.transcriptPath(sessionId), { force: true });
+    await rm(this.sidecarPath(sessionId), { force: true });
   }
 
   entries(sessionId: string): readonly SessionRecordEntry[] {

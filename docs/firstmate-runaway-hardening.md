@@ -222,6 +222,7 @@ Crewmates have no crew to reload and keep the app's own rule; a number the perso
 `SeatSummaryPoint` (`src/core/orchestrator/seatSummaryPoint.ts`) owns the measure.
 The reload is what the first request after the whole context was read held, as the provider counted it (`SessionSpec.onRequestTokens`), and it is taken once after each summary and each fresh start.
 A restart, or a rewrite of the conversation's files, also sends the whole context again, on top of all the conversation already holds, so neither is measured.
+A late turn's cut copy is the same conversation under another id: it is no fresh start, so the point and what is still to be measured carry over (`SeatSummaryPoint.carried`).
 The reload is saved beside the conversation it was read in (`firstmate-reload`),
 so a restart keeps the point;
 a fresh conversation starts at the last reload,

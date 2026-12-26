@@ -1233,6 +1233,7 @@ async function buildServices(
     noteCutOff,
     agentSql,
     recordUsage,
+    usageStore,
     ledger,
     preferences,
     personal,

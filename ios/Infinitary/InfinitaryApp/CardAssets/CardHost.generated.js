@@ -371063,14 +371063,13 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   const TASK_KEY_IN_TEXT = "(?<![A-Za-z0-9_-])[A-Z0-9]{2,4}-[0-9]{1,9}(?![A-Za-z0-9_-])";
   const TASK_KEY_EXACT = /^[A-Z0-9]{2,4}-[0-9]{1,9}$/;
   const TASK_KEYS_MAX = 64;
-  function taskKeysIn(text) {
-    const keys = [];
+  function taskKeysIn(text, most = TASK_KEYS_MAX) {
+    const keys = /* @__PURE__ */ new Set();
     for (const match of text.matchAll(new RegExp(TASK_KEY_IN_TEXT, "g"))) {
-      if (keys.includes(match[0])) continue;
-      keys.push(match[0]);
-      if (keys.length === TASK_KEYS_MAX) break;
+      keys.add(match[0]);
+      if (keys.size === most) break;
     }
-    return keys;
+    return [...keys];
   }
   const NET_METHODS = ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE"];
   const NET_BOUNDS = { responseMaxBytes: 1048576 };

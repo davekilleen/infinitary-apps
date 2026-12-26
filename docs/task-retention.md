@@ -430,6 +430,8 @@ the files and the words there stay listed for a later sweep.
 The task's close removes the folder sooner.
 Words a crewmate read inside such a file are not fenced, so no pass finds them; Google's notice says so.
 
+The cut copy a late first mate turn goes on in keeps each line's own time, so its words from outside go on the original's day (`docs/claude-client.md`, "A late turn's cut copy").
+
 `SavedOutsideData` (`src/core/integrations/savedOutsideData.ts`) owns both.
 `IntegrationsService` reads the kinds, retention periods and names of older calls through `src/core/integrations/outsideDataInventory.ts`.
 A passage is one fenced span with the reminder lines before and after it that name its fence; a span a shell cut short goes from its opening mark to the end of that text, or from its start to its closing mark (`src/core/storage/outsideDataScrub.ts`).
