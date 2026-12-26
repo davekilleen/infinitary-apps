@@ -6,6 +6,7 @@ import { asciiSourcePlugin } from "./scripts/ascii-source";
 import {
   buildFolderWatchHelper,
   buildFseventsdRestartHelper,
+  buildGitStartGate,
   buildLoadSupervisor,
 } from "./scripts/build-load-supervisor";
 import { BUNDLED_PACKAGES, bundledPackagesPlugin } from "./scripts/bundled-packages";
@@ -105,6 +106,8 @@ export default defineConfig({
           // The guard that wakes a server the system paused, which only a
           // process outside it can (src/core/silence/).
           silenceGuardProcess: resolve(__dirname, "src/core/silence/guardProcess.ts"),
+          // The small process that starts git on Linux (src/core/workspace/gitHelper.ts).
+          gitHelperProcess: resolve(__dirname, "src/core/workspace/gitHelperProcess.ts"),
         },
       },
     },
@@ -124,6 +127,7 @@ export default defineConfig({
         name: "native-helpers",
         buildStart: () => {
           buildLoadSupervisor();
+          buildGitStartGate();
           buildFseventsdRestartHelper();
           buildFolderWatchHelper();
         },
