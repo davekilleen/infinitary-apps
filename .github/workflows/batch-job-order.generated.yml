@@ -276,7 +276,7 @@ jobs:
     name: ${{ format('{0} · Stand-in confirm-later', inputs.trigger) }}
     needs:
       - failures
-    if: ${{ !contains(fromJSON(inputs.stand_in_fail), 'confirm-later') && (!cancelled() && needs.failures.outputs.left == 'confirm') }}
+    if: ${{ !contains(fromJSON(inputs.stand_in_fail), 'confirm-later') && (!cancelled() && (needs.failures.outputs.left == 'confirm' || needs.failures.outputs.left == 'partial')) }}
     runs-on: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-24.04' || fromJSON(vars.LINUX_QUEUES || '{}').typecheck || vars.LINUX_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 5
     permissions: {}
@@ -309,7 +309,8 @@ jobs:
                && (contains(fromJSON(inputs.stand_in_fail), 'sweep') && 'failure' || needs.sweep.result) == 'skipped' && (contains(fromJSON(inputs.stand_in_fail), 'critical-path') && 'failure' || needs.critical-path.result) == 'skipped' && (contains(fromJSON(inputs.stand_in_fail), 'startup') && 'failure' || needs.startup.result) == 'skipped')
               || ((contains(fromJSON(inputs.stand_in_fail), 'sweep') && 'failure' || needs.sweep.result) == 'success' && (contains(fromJSON(inputs.stand_in_fail), 'critical-path') && 'failure' || needs.critical-path.result) == 'success' && (contains(fromJSON(inputs.stand_in_fail), 'startup') && 'failure' || needs.startup.result) == 'success')
               || (needs.failures.outputs.grouped == 'passed'
-                  && (needs.failures.outputs.left == 'nothing' || (contains(fromJSON(inputs.stand_in_fail), 'confirm-later') && 'failure' || needs.confirm-later.result) == 'success')))) }}
+                  && (needs.failures.outputs.left == 'nothing'
+                      || (needs.failures.outputs.left == 'confirm' && (contains(fromJSON(inputs.stand_in_fail), 'confirm-later') && 'failure' || needs.confirm-later.result) == 'success'))))) }}
     runs-on: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-24.04' || fromJSON(vars.LINUX_QUEUES || '{}').typecheck || vars.LINUX_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 5
     permissions: {}

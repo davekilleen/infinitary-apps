@@ -12,7 +12,9 @@ name: Batch checks
 # for that group alone, reads the failed job's log for the test files it
 # names (scripts/batch-failures.mjs) and runs those files three rounds on the
 # same version at once, while the other groups and checks run on
-# (verify.yml's linux-tests-confirm; INF-4382). Once the sweep, the critical path and the startup fixtures
+# (verify.yml's linux-tests-confirm; INF-4382). A Mac lane and a Linux
+# journey group do the same in their own job, which stays failed. Once the
+# sweep, the critical path and the startup fixtures
 # ended, the failures job reads their other failed jobs, and the later
 # confirm runs their files on the platform whose job failed (the captain's
 # pick on INF-3012, "A only: the confirm step").
@@ -309,6 +311,7 @@ jobs:
       native_runner: *batch-mac
       project_mac_runner: *batch-project-mac
       live_catalog: warn
+      confirm: true
       lanes: ${{ needs.read-mac-retry.outputs.lanes }}
 
   # The critical path (INF-2507; docs/testing.md, "The critical path") on the
@@ -567,13 +570,15 @@ jobs:
           exit 1
 
   # Once every check ended: the failed jobs of the sweep, the critical path
-  # and the startup fixtures that no test group's own confirm took, which
-  # the later confirm runs again; the Windows installer check and the
-  # release notes check pass on their own, so it reads neither. Its output
-  # `left` is `nothing` when the test groups' confirms took every failed
-  # job, `confirm` with the other jobs and files, or `unanswerable` when one
-  # of those jobs' logs named no test file; its output `grouped` is `passed`
-  # when every test group's confirm that ran passed, and `failed` otherwise.
+  # and the startup fixtures that no confirm took, which the later confirm
+  # runs again; the Windows installer check and the release notes check pass
+  # on their own, so it reads neither. Its output `left` is `nothing` when the
+  # test groups' confirms and the jobs' own took every failed job, `confirm`
+  # with the other jobs and files, `partial` when one of those jobs named no
+  # test file, whose others' files still run but which keeps the batch failed,
+  # or `unanswerable` when none named one or the code checks failed; `grouped`
+  # is `passed` when every confirm that ran before this job passed, and
+  # `failed` otherwise.
   failures:
     needs: [sweep, critical-path, startup, read-mac-retry, mac-retry]
     if: ${{ !cancelled() && (needs.mac-retry.result == 'success' || needs.sweep.result == 'failure' || needs.critical-path.result == 'failure' || needs.startup.result == 'failure') }}
@@ -593,6 +598,7 @@ jobs:
           sparse-checkout: |
             scripts/batch-failures.mjs
             scripts/batch-pull.mjs
+            scripts/batch-stop.mjs
             scripts/github-patience.mjs
           sparse-checkout-cone-mode: false
       # Each read waits out a server error or a lost connection, as each Linux
@@ -611,14 +617,14 @@ jobs:
             await failures({github, context, core, replaced: JSON.parse(process.env.REPLACED || '[]')});
 
   # The later confirm: each failed test file three rounds on the batch's
-  # version, for the failed jobs no test group's confirm took, on Linux when
+  # version, for the failed jobs no earlier confirm took, on Linux when
   # a Linux job failed and on the Mac when a Mac job did, the same machines
   # the sweep took: the project's Mac when the desktop journeys' last group,
   # which runs there, failed, and GitHub's otherwise
   # (.github/actions/batch-confirm, scripts/batch-confirm.ts).
   confirm-later:
     needs: failures
-    if: ${{ !cancelled() && needs.failures.outputs.left == 'confirm' }}
+    if: ${{ !cancelled() && (needs.failures.outputs.left == 'confirm' || needs.failures.outputs.left == 'partial') }}
     name: ${{ format('{0} · Confirm failed tests ({1}, later failures)', inputs.trigger, matrix.platform == 'mac' && 'Mac' || 'Linux') }}
     strategy:
       fail-fast: false
@@ -652,8 +658,8 @@ jobs:
   # Passes once the sweep, the critical path and the startup fixtures all
   # passed, once the path reader deliberately skipped all three, or once
   # every failed job's files passed their confirm: each
-  # test group's own confirm that ran, and the later one unless those took
-  # every failed job. It names the tree they built and the main version the
+  # test group's and job's own confirm that ran, and the later one unless
+  # those took every failed job, with no failed job left that named no file. It names the tree they built and the main version the
   # batch left main at, which main's sort and the alpha's proof read. The
   # Windows installer check, the Android checks and the release notes check
   # must pass whenever they ran: the confirm reruns the desktop's test files,
@@ -672,7 +678,8 @@ jobs:
                && needs.sweep.result == 'skipped' && needs.critical-path.result == 'skipped' && needs.startup.result == 'skipped')
               || (needs.sweep.result == 'success' && needs.critical-path.result == 'success' && needs.startup.result == 'success')
               || (needs.failures.outputs.grouped == 'passed'
-                  && (needs.failures.outputs.left == 'nothing' || needs.confirm-later.result == 'success'))) }}
+                  && (needs.failures.outputs.left == 'nothing'
+                      || (needs.failures.outputs.left == 'confirm' && needs.confirm-later.result == 'success')))) }}
     name: ${{ format('{0} · Batch passed (tree {1}; base {2})', inputs.trigger, needs.batch.outputs.tree, needs.batch.outputs.base) }}
     runs-on: ubuntu-24.04
     steps:

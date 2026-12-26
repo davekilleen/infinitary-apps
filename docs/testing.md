@@ -1320,10 +1320,15 @@ The last job, `Merge batch · Batch passed (tree T; base B)`, passes once the sw
 Its `Read the batch` job reads T and B with git from the commits alone, fetched without their trees or files, and never asks GitHub's compare answer, which builds the batch's whole diff first and can refuse it under heavy load, holding the batch on one reading (INF-4683).
 The batch stops at its first code-check failure (the captain's pick on INF-3925), and stops its Mac and Windows jobs once a confirm fails again on the test files it named, letting the Linux lanes finish (the captain's pick on INF-5113, revised on INF-9435, "Let the Linux lanes finish").
 Its `watch` job, `Merge batch · Watch for a stop`, reads the run every half minute while a failure can still cancel work (`scripts/batch-stop.mjs`), on the `watch` Linux kind, which the project's home sends to the PC's Linux places (the captain's pick in the daily velocity review: "Move the batch's watch off GitHub's Linux machines, onto one of your PC's Linux places").
-It stops the batch when the sweep's `Code checks and build (Linux)` job failed, or when a confirm job failed and its log shows a round that failed on the files it named: `scripts/batch-confirm.ts` prints `Confirm round N of 3:` with the files before each round and `Failed in round N of 3.` after a failed one.
+It stops the batch when the sweep's `Code checks and build (Linux)` job failed,
+or when a confirm job,
+or a job with [a lane's own confirm](testing/batch-own-confirms.md),
+failed and its log shows a round that failed on the files it named:
+`scripts/batch-confirm.ts` prints `Confirm round N of 3:` with the files before each round and `Failed in round N of 3.` after a failed one.
 A confirm that failed before any round ran, because its failed job's log named no test file, as when a test machine dropped out, never stops the batch, and neither does one whose log GitHub cannot give yet, which the watch reads again.
 A failed test group alone never stops it either: a failed group is often a flake its confirm passes, and a stop before the confirm would leave the repair no evidence and hide another change's failure later in the run.
-Once the code checks end without a failure and the Linux group confirmations finish or skip, the watch releases its runner if Windows has finished or skipped.
+Once the code checks end without a failure and the Linux group confirmations finish or skip,
+the watch releases its runner if Windows has finished or skipped and no running Mac lane can still be stopped by another lane's own confirm.
 The later confirmation waits for the sweep but not for Windows, so while Windows can still be stopped, the watch stays until Windows ends or that confirmation finishes or skips.
 A skipped confirmation matrix has one unexpanded job; an expanded matrix names its size in its confirm step, so a missing sibling is never counted as finished.
 Ending the watch cancels nothing and does not pass the batch: its last job still waits for every required check.
@@ -1357,7 +1362,8 @@ the `failures` job reads every other failed job - the code checks,
 the journeys,
 the Mac lanes,
 the critical path and the startup fixtures,
-and a test group whose own confirm did not run - and the `confirm-later` job,
+and a test group,
+journey group or Mac lane whose own confirm did not run - and the `confirm-later` job,
 `Confirm failed tests (Linux, later failures)` or `(Mac, later failures)`,
 runs their files the same way,
 on hosted Linux when a Linux job failed and on GitHub's `macos-15` when a Mac job did,
@@ -1367,12 +1373,15 @@ which runs there,
 failed.
 It reads no job of the Windows installer check or the release notes check, which pass on their own: a failed one holds the batch whatever a confirm says, and the other failures' files are still confirmed for the repair.
 Grouped Mac desktop and parallel journey failures also select the Mac confirm.
-The last job passes only when every test group's confirm that ran passed and the later confirm passed on every selected platform or had nothing left to run.
-A failed job whose log names no test file failed for something no rerun of a test answers, so nothing runs again, first or later.
+The last job passes only when every test group's and lane's own confirm that ran passed and the later confirm passed on every selected platform or had nothing left to run.
+A failed job whose log names no test file failed for something no rerun of a test answers,
+so it never runs again and the last job does not pass,
+while the other failed jobs' files still run unless the code checks failed.
 When a confirm fails,
 it keeps everything under `test-results/` on the run for 7 days,
 as `confirm-failures-linux-<n>` from the test group's own confirm (its place among the ten,
-from 0) and `confirm-later-failures-mac` or `confirm-later-failures-linux` from the later one:
+from 0),
+under its own name from a lane's own and `confirm-later-failures-mac` or `confirm-later-failures-linux` from the later one:
 each failed journey's error context,
 trace and screenshot,
 as `e2e-failures-<lane>` keeps the sweep's ("A red verify's evidence"),
@@ -1428,7 +1437,10 @@ The job then checks the order against `main` on every batch version, the regener
 
 A batch whose check failed holds, and its repair follows the app's `batch-repair` skill (`docs/forge.md`, "A held batch"): a batch of one wakes its own crewmate, and a batch of several gets one repair task, which accounts for every failed test against every change and then sends changes back, fixes forward, merges a version a rerun passed, or runs the failed checks again for a flake that still gets an owner.
 Once the cause is found it fixes forward by default, sending a change back only when that change's code under test must change, the fix needs a decision, or the fix is not small; a test that still expects behavior a change replaced on purpose is brought up to date in the fix, never weakened, skipped or deleted.
-The batch's run holds what the repair reads: its failed jobs, the test files the test groups' confirms and the `failures` job read from their logs, and whether each confirm passed or failed on them.
+The batch's run holds what the repair reads:
+its failed jobs,
+the test files the test groups' and lanes' own confirms and the `failures` job read from their logs,
+and whether each confirm passed or failed on them.
 A file the repair's computer cannot run, such as a journey where journeys run only through CI, is judged from its log and the changes' diffs, or run through `journeys.yml` with `files` on a branch the repair pushes at the batch's version.
 The repair requests no full run of its own: no `verify.yml` with `full_system`, `linux_only` or `mac_only`, and no `source-journeys.yml` with `suite: full`, since the batch's rebuild with the fix runs that full set anyway; a failed file it needs to run again goes through `journeys.yml` with `files` alone.
 The batch's version is its branch's, `infinitary-batch/<id>`, which any clone fetches: one commit per change on the `main` version its last job names.
@@ -1453,7 +1465,7 @@ The jobs API says `cancelled`, but the workflow's dependency result can be `aban
 The batch reads that dependency under `!cancelled()` and verifies the original job's runner, steps, hosted Mac label and annotation in the current attempt.
 Its retry job names `!cancelled()` too: a job condition without a status function is read as `success() && ...`, which fails once a job before it did not pass.
 Once the desktop sweep ends, the batch retries only the native and parallel Mac lanes that GitHub never placed, once, at the same source and on the same queue.
-Failed code checks or a failed group confirm prevent a retry; the later confirm waits for the retry.
+Failed code checks, or a failed confirm of a test group or a lane, prevent a retry; the later confirm waits for the retry.
 A cancellation without the allocation annotation never qualifies.
 The reading, `Read hosted Mac allocation cancellations`, and the recovery proof below wait out a server error or a lost connection on each GitHub read as the `failures` job does (`scripts/github-patience.mjs`), since either one's own failed check holds the batch, even one whose Mac lanes were all placed.
 After a passing retry and a successful batch verdict, a separate proof job whose name carries `[infinitary-recovery]` pairs each replaced check ID with its passing same-attempt retry job ID (`recordMacRecovery` in `scripts/batch-mac-retry.mjs`) and emits an `infinitary-recovered: <originalId>-><replacementId>[,...]` notice.
