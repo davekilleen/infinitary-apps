@@ -3041,13 +3041,6 @@
     <string name="feedNoChecksEnded">Projekt %3$s · znów wymaga kontroli pull requestów: kontrola %2$s uruchomiła się na zmianie %1$s.</string>
     <string name="feedNoChecksRecorded">Projekt %1$s · nie uruchamia kontroli pull requestów, co ustalił członek załogi zadania %2$s. Jego zmiany są scalane bez czekania na kontrole.</string>
     <string name="feedNoted">Odnotowano: %1$s</string>
-    <string name="feedNotedMergeEndedChanged">Odnotowano: %1$s już nie obowiązuje: %2$s. Decydujesz na nowej karcie scalenia tej zmiany.</string>
-    <string name="feedNotedMergeEndedChangedDirections">Odnotowano: %1$s już nie obowiązuje: %2$s. Nowa karta scalenia zapyta Cię, chyba że obejmuje ją jedna z Twoich stałych wytycznych.</string>
-    <string name="feedNotedMergeEndedChangedSelf">Odnotowano: %1$s już nie obowiązuje: %2$s. Zadanie scala samodzielnie, więc aplikacja zatwierdzi jego nową kartę scalenia, gdy tylko kontrole będą zaliczone.</string>
-    <string name="feedNotedMergeKeptEndedApp">Odnotowano: Zachowane zatwierdzenie scalenia przez aplikację przestało obowiązywać: %1$s.</string>
-    <string name="feedNotedMergeKeptEndedCaptain">Odnotowano: Twoje zachowane zatwierdzenie scalenia przestało obowiązywać: %1$s.</string>
-    <string name="feedNotedMergeKeptEndedDirection">Odnotowano: Zachowane zatwierdzenie scalenia przez aplikację zgodnie ze stałą wytyczną przestało obowiązywać: %1$s.</string>
-    <string name="feedNotedMergeQueuedEndedToo">Odnotowano: Zachowane zatwierdzenia scalenia %1$s również przestały obowiązywać: %2$s.</string>
     <string name="feedPersonalized">Pierwszy oficer · spersonalizowano: %1$s</string>
     <string name="feedProblem">Problem: %1$s</string>
     <string name="feedProblemFirstMateTold">coś poszło nie tak – twój pierwszy oficer już wie</string>

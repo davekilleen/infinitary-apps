@@ -2450,13 +2450,6 @@
 "feedNoChecksEnded" = "プロジェクト %3$@ · プルリクエストのチェックを再び必須にしました：%1$@で%2$@が実行されました。";
 "feedNoChecksRecorded" = "プロジェクト %1$@ · %2$@の乗組員が確認したとおり、プルリクエストのチェックを実行しません。変更はチェックを待たずにマージされます。";
 "feedNoted" = "メモ：%1$@";
-"feedNotedMergeEndedChanged" = "メモ：%1$@は終了しました：%2$@。新しいマージカードで判断するのはあなたです。";
-"feedNotedMergeEndedChangedDirections" = "メモ：%1$@は終了しました：%2$@。常設の指示のいずれかが該当しない限り、新しいマージカードであなたに確認します。";
-"feedNotedMergeEndedChangedSelf" = "メモ：%1$@は終了しました：%2$@。このタスクは自動でマージするので、新しいマージカードはチェックに合格した時点でアプリが承認します。";
-"feedNotedMergeKeptEndedApp" = "メモ：アプリの保留中のマージ承認は終了しました：%1$@。";
-"feedNotedMergeKeptEndedCaptain" = "メモ：あなたの保留中のマージ承認は終了しました：%1$@。";
-"feedNotedMergeKeptEndedDirection" = "メモ：方針に基づくアプリの保留中のマージ承認は終了しました：%1$@。";
-"feedNotedMergeQueuedEndedToo" = "メモ：%1$@ の保留中のマージ承認も終了しました：%2$@。";
 "feedPersonalized" = "一等航海士 · パーソナライズ：%1$@";
 "feedProblem" = "問題：%1$@";
 "feedProblemFirstMateTold" = "問題が発生しました - 一等航海士に伝えました";

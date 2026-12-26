@@ -103,6 +103,10 @@ public enum PhoneWords {
     /// A saved fact in the phone's language, as the Mac's `wordSaid` words it, or nil when this catalog cannot word it -
     /// a message it does not have, or a blank the fact never filled - so the caller shows the English saved beside it.
     public static func word(_ said: PhoneSaid, locale: Locale = PhoneFormats.locale) -> String? {
+        if said.m == PhoneContract.saidNoted {
+            guard let note = numbered(said, 0, locale: locale) else { return nil }
+            return word(PhoneSaid(m: "feedNoted", a: ["text": .words(note)]), locale: locale)
+        }
         guard let blanks = fills[said.m] else { return nil }
         let count = counts[said.m]
         var filled: [CVarArg] = []
@@ -152,17 +156,24 @@ public enum PhoneWords {
         let given = part.a ?? [:]
         var items: [String] = []
         var at = 0
-        while let fill = given[String(at)] {
-            guard case .words(let name) = fill else { return nil }
-            let lead = "\(at)."
-            let own = Dictionary(uniqueKeysWithValues: given.compactMap { key, value in
-                key.hasPrefix(lead) ? (String(key.dropFirst(lead.count)), value) : nil
-            })
-            guard let item = word(PhoneSaid(m: name, a: own.isEmpty ? nil : own), locale: locale) else { return nil }
+        while given[String(at)] != nil {
+            guard let item = numbered(part, at, locale: locale) else { return nil }
             items.append(item)
             at += 1
         }
         return items.isEmpty ? nil : items.joined(separator: " · ")
+    }
+
+    /// The message a fact keeps under a number, its own fills under that number and a dot, in the phone's language: a
+    /// tally's items, and the note a line opens with "Noted:" (the Mac's `saidNoted`), whose fills may be messages.
+    private static func numbered(_ said: PhoneSaid, _ at: Int, locale: Locale) -> String? {
+        let given = said.a ?? [:]
+        guard case .words(let name)? = given[String(at)] else { return nil }
+        let lead = "\(at)."
+        let own = Dictionary(uniqueKeysWithValues: given.compactMap { key, value in
+            key.hasPrefix(lead) ? (String(key.dropFirst(lead.count)), value) : nil
+        })
+        return word(PhoneSaid(m: name, a: own.isEmpty ? nil : own), locale: locale)
     }
 }
 

@@ -173,6 +173,8 @@ object PhoneWords {
      * message it does not have, or a blank the fact never filled - so the caller shows the English saved beside it.
      */
     fun word(said: PhoneSaid): String? {
+        // A note is the app's own wording, so it stays bare, as a part does below.
+        if (said.m == PhoneContract.saidNoted) return numbered(said, 0)?.let { worded("feedNoted", listOf(it), null) }
         val blanks = fills(said.m) ?: return null
         val count = count(said.m)
         val filled = mutableListOf<Any>()
@@ -223,16 +225,20 @@ object PhoneWords {
     private fun tally(part: PhoneSaid): String? {
         val given = part.a.orEmpty()
         val items = mutableListOf<String>()
-        var at = 0
-        while (true) {
-            val fill = given[at.toString()] ?: break
-            val name = (fill as? PhoneSaid.Fill.words)?.words ?: return null
-            val lead = "$at."
-            val own = given.filterKeys { it.startsWith(lead) }.mapKeys { it.key.removePrefix(lead) }
-            items += word(PhoneSaid(name, own.ifEmpty { null })) ?: return null
-            at++
-        }
+        while (given[items.size.toString()] != null) items += numbered(part, items.size) ?: return null
         return if (items.isEmpty()) null else items.joinToString(" · ")
+    }
+
+    /**
+     * The message a fact keeps under a number, its own fills under that number and a dot, in the app's language: a tally's
+     * items, and the note a line opens with "Noted:" (the Mac's `saidNoted`), whose fills may be messages.
+     */
+    private fun numbered(said: PhoneSaid, at: Int): String? {
+        val given = said.a.orEmpty()
+        val name = (given[at.toString()] as? PhoneSaid.Fill.words)?.words ?: return null
+        val lead = "$at."
+        val own = given.filterKeys { it.startsWith(lead) }.mapKeys { it.key.removePrefix(lead) }
+        return word(PhoneSaid(name, own.ifEmpty { null }))
     }
 
     /**

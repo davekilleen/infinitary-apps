@@ -1,11 +1,12 @@
 import { deviceJoinedLine } from "@shared/deviceJoined";
 import { HERE } from "@shared/deviceNames";
 import { feedLineFrom } from "@shared/feed";
-import { setCurrentLanguage } from "@shared/i18n/current";
-import { wordSaid } from "@shared/i18n/said";
+import { inLanguage, setCurrentLanguage } from "@shared/i18n/current";
+import { said, saidLine, wordedLine, wordSaid } from "@shared/i18n/said";
 import { runsOnLine } from "@shared/repos";
 import { afterEach, describe, expect, it } from "vitest";
 import { freshDatabase } from "../../../tests/helpers/database";
+import { effortChangedLine } from "../orchestrator/effortSwitches";
 import { ActivityStore } from "../storage/activityStore";
 import type { TaskEvent } from "../storage/taskEventStore";
 import { seedTask } from "./seedTask";
@@ -226,6 +227,55 @@ describe("a refused turn's server reason on the feed", () => {
     expect(wordSaid(fact)).toBe(
       "Problem: the provider refused the crewmate's request · Der Server meldete: The block is bound to a different conversation.",
     );
+  });
+});
+
+// The ask (INF-17639): "A task note Activity shows after "Noted:" reads in the
+// reader's language whenever the note saved a fact." Each note is one the app
+// writes; `notedLines.bounded.test.ts` holds the rule for every message.
+describe("a noted line in the reader's language", () => {
+  it("follows the fact its note saved, and keeps the English of one this version cannot word", () => {
+    const db = freshDatabase();
+    try {
+      const tasks = new TaskService({ db, strict: true });
+      const { id } = seedTask(tasks, {
+        id: "meter-docs",
+        title: "Document the meter",
+        status: "running",
+      });
+      tasks.placement.keepInLine(
+        id,
+        { on: null, from: "card-line-stay" },
+        saidLine(said("feedLineKeptOnCard")),
+      );
+      tasks.placement.setEffortSwitch(id, null, {
+        ...effortChangedLine("captain", "medium", "high"),
+        actor: "captain",
+        feed: true,
+      });
+      tasks.note(id, "Its gate opens at the next release.", {
+        news: true,
+        feed: true,
+        data: { said: { m: "recordNoteFromALaterVersion" } },
+      });
+      const lines = recentFeed(tasks, new ActivityStore(db), 20).filter(
+        ({ event }) => event === "note",
+      );
+      const read = (language: string) =>
+        lines.map((line) => inLanguage(language, () => wordedLine(line)));
+      expect(read("en")).toEqual([
+        "Noted: Stays in the heavy-run line here: you kept it, so moving it is not offered again",
+        "Noted: you changed its reasoning from Medium to High",
+        "Noted: Its gate opens at the next release.",
+      ]);
+      expect(read("de")).toEqual([
+        "Notiert: Bleibt hier in der Warteschlange für aufwendige Läufe: Du hast es behalten, daher wird kein Umzug mehr angeboten",
+        "Notiert: du hast den Denkaufwand von Mittel zu Hoch geändert",
+        "Notiert: Its gate opens at the next release.",
+      ]);
+    } finally {
+      db.close();
+    }
   });
 });
 

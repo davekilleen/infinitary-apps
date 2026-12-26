@@ -2450,13 +2450,6 @@
 "feedNoChecksEnded" = "프로젝트 %3$@ · 끌어오기 요청 검사를 다시 요구해요: %1$@에서 %2$@가 실행됐어요.";
 "feedNoChecksRecorded" = "프로젝트 %1$@ · %2$@의 선원이 확인한 대로 끌어오기 요청 검사를 실행하지 않아요. 변경은 검사를 기다리지 않고 병합돼요.";
 "feedNoted" = "기록함: %1$@";
-"feedNotedMergeEndedChanged" = "기록함: %1$@이 끝났어요: %2$@. 새 병합 카드는 직접 결정해요.";
-"feedNotedMergeEndedChangedDirections" = "기록함: %1$@이 끝났어요: %2$@. 상시 지침 중 하나에 해당하지 않으면 새 병합 카드에서 직접 결정해요.";
-"feedNotedMergeEndedChangedSelf" = "기록함: %1$@이 끝났어요: %2$@. 알아서 병합하는 작업이므로, 검사를 통과하면 앱이 새 병합 카드를 승인해요.";
-"feedNotedMergeKeptEndedApp" = "기록함: 보관된 앱의 병합 승인이 끝났어요: %1$@.";
-"feedNotedMergeKeptEndedCaptain" = "기록함: 보관된 선장님의 병합 승인이 끝났어요: %1$@.";
-"feedNotedMergeKeptEndedDirection" = "기록함: 지침에 따른 보관된 앱의 병합 승인이 끝났어요: %1$@.";
-"feedNotedMergeQueuedEndedToo" = "기록함: %1$@의 보관된 병합 승인도 끝났어요: %2$@.";
 "feedPersonalized" = "일등항해사 · 맞춤 설정: %1$@";
 "feedProblem" = "문제: %1$@";
 "feedProblemFirstMateTold" = "문제가 생겼어요. 일등항해사에게 알렸어요";

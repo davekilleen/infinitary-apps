@@ -2450,13 +2450,6 @@
 "feedNoChecksEnded" = "Projekt %3$@ · znovu vyžaduje kontroly pull requestů: kontrola %2$@ proběhla na změně %1$@.";
 "feedNoChecksRecorded" = "Projekt %1$@ · nespouští žádné kontroly pull requestů, jak zjistil člen posádky úkolu %2$@. Jeho změny se slučují bez čekání na kontroly.";
 "feedNoted" = "Poznamenáno: %1$@";
-"feedNotedMergeEndedChanged" = "Poznamenáno: %1$@ skončilo: %2$@. Rozhodnete na nové kartě sloučení.";
-"feedNotedMergeEndedChangedDirections" = "Poznamenáno: %1$@ skončilo: %2$@. Nová karta sloučení se vás zeptá, pokud se na ni nevztahuje některá z vašich trvalých zásad.";
-"feedNotedMergeEndedChangedSelf" = "Poznamenáno: %1$@ skončilo: %2$@. Úkol se slučuje sám, takže aplikace jeho novou kartu sloučení schválí, jakmile projdou kontroly.";
-"feedNotedMergeKeptEndedApp" = "Poznamenáno: Zachované schválení sloučení od aplikace skončilo: %1$@.";
-"feedNotedMergeKeptEndedCaptain" = "Poznamenáno: Zachované schválení sloučení od kapitána skončilo: %1$@.";
-"feedNotedMergeKeptEndedDirection" = "Poznamenáno: Zachované schválení sloučení od aplikace podle trvalé zásady skončilo: %1$@.";
-"feedNotedMergeQueuedEndedToo" = "Poznamenáno: Skončila i zachovaná schválení sloučení pro %1$@: %2$@.";
 "feedPersonalized" = "První důstojník · přizpůsobeno: %1$@";
 "feedProblem" = "Problém: %1$@";
 "feedProblemFirstMateTold" = "něco se pokazilo – váš první důstojník o tom ví";

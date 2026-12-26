@@ -2747,13 +2747,6 @@
     <string name="feedNoChecksEnded">プロジェクト %3$s · プルリクエストのチェックを再び必須にしました：%1$sで%2$sが実行されました。</string>
     <string name="feedNoChecksRecorded">プロジェクト %1$s · %2$sの乗組員が確認したとおり、プルリクエストのチェックを実行しません。変更はチェックを待たずにマージされます。</string>
     <string name="feedNoted">メモ：%1$s</string>
-    <string name="feedNotedMergeEndedChanged">メモ：%1$sは終了しました：%2$s。新しいマージカードで判断するのはあなたです。</string>
-    <string name="feedNotedMergeEndedChangedDirections">メモ：%1$sは終了しました：%2$s。常設の指示のいずれかが該当しない限り、新しいマージカードであなたに確認します。</string>
-    <string name="feedNotedMergeEndedChangedSelf">メモ：%1$sは終了しました：%2$s。このタスクは自動でマージするので、新しいマージカードはチェックに合格した時点でアプリが承認します。</string>
-    <string name="feedNotedMergeKeptEndedApp">メモ：アプリの保留中のマージ承認は終了しました：%1$s。</string>
-    <string name="feedNotedMergeKeptEndedCaptain">メモ：あなたの保留中のマージ承認は終了しました：%1$s。</string>
-    <string name="feedNotedMergeKeptEndedDirection">メモ：方針に基づくアプリの保留中のマージ承認は終了しました：%1$s。</string>
-    <string name="feedNotedMergeQueuedEndedToo">メモ：%1$s の保留中のマージ承認も終了しました：%2$s。</string>
     <string name="feedPersonalized">一等航海士 · パーソナライズ：%1$s</string>
     <string name="feedProblem">問題：%1$s</string>
     <string name="feedProblemFirstMateTold">問題が発生しました - 一等航海士に伝えました</string>

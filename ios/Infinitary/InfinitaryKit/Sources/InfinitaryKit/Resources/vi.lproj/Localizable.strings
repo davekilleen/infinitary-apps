@@ -2450,13 +2450,6 @@
 "feedNoChecksEnded" = "Dự án %3$@ · lại yêu cầu các kiểm tra cho pull request: %2$@ đã chạy trên %1$@.";
 "feedNoChecksRecorded" = "Dự án %1$@ · không chạy các kiểm tra cho pull request, như thủy thủ của %2$@ đã ghi nhận. Các thay đổi của dự án sẽ được gộp mà không chờ kiểm tra.";
 "feedNoted" = "Đã ghi nhận: %1$@";
-"feedNotedMergeEndedChanged" = "Đã ghi nhận: %1$@ đã kết thúc: %2$@. Bạn quyết định trên thẻ gộp mới.";
-"feedNotedMergeEndedChangedDirections" = "Đã ghi nhận: %1$@ đã kết thúc: %2$@. Thẻ gộp mới sẽ hỏi bạn, trừ khi một chỉ dẫn thường trực của bạn áp dụng cho nó.";
-"feedNotedMergeEndedChangedSelf" = "Đã ghi nhận: %1$@ đã kết thúc: %2$@. Tác vụ này tự động gộp, nên ứng dụng phê duyệt thẻ gộp mới khi các kiểm tra đạt.";
-"feedNotedMergeKeptEndedApp" = "Đã ghi nhận: Phê duyệt gộp được giữ lại của ứng dụng đã kết thúc: %1$@.";
-"feedNotedMergeKeptEndedCaptain" = "Đã ghi nhận: Phê duyệt gộp được giữ lại của thuyền trưởng đã kết thúc: %1$@.";
-"feedNotedMergeKeptEndedDirection" = "Đã ghi nhận: Phê duyệt gộp được giữ lại mà ứng dụng cấp theo một chỉ dẫn cố định đã kết thúc: %1$@.";
-"feedNotedMergeQueuedEndedToo" = "Đã ghi nhận: Các phê duyệt gộp được giữ lại của %1$@ cũng đã kết thúc: %2$@.";
 "feedPersonalized" = "Thuyền phó · đã cá nhân hóa: %1$@";
 "feedProblem" = "Sự cố: %1$@";
 "feedProblemFirstMateTold" = "đã có lỗi xảy ra - thuyền phó của bạn đã được báo";

@@ -3041,13 +3041,6 @@
     <string name="feedNoChecksEnded">Проект %3$s · снова требует проверок пул-реквестов: проверка %2$s выполнена для %1$s.</string>
     <string name="feedNoChecksRecorded">Проект %1$s · не запускает проверок пул-реквестов — это выяснил член экипажа задачи %2$s. Его изменения сливаются без ожидания проверок.</string>
     <string name="feedNoted">Заметка: %1$s</string>
-    <string name="feedNotedMergeEndedChanged">Заметка: %1$s больше не действует: %2$s. Вы решаете на его новой карточке слияния.</string>
-    <string name="feedNotedMergeEndedChangedDirections">Заметка: %1$s больше не действует: %2$s. Новая карточка слияния спросит вас, если ни одно из ваших постоянных указаний её не охватывает.</string>
-    <string name="feedNotedMergeEndedChangedSelf">Заметка: %1$s больше не действует: %2$s. Задача сливается сама, поэтому приложение одобрит её новую карточку слияния, как только проверки будут пройдены.</string>
-    <string name="feedNotedMergeKeptEndedApp">Заметка: Сохранённое одобрение слияния от приложения больше не действует: %1$s.</string>
-    <string name="feedNotedMergeKeptEndedCaptain">Заметка: Сохранённое одобрение слияния от капитана больше не действует: %1$s.</string>
-    <string name="feedNotedMergeKeptEndedDirection">Заметка: Сохранённое одобрение слияния от приложения по постоянному указанию больше не действует: %1$s.</string>
-    <string name="feedNotedMergeQueuedEndedToo">Заметка: Сохранённые одобрения слияния %1$s тоже больше не действуют: %2$s.</string>
     <string name="feedPersonalized">Старпом · персонализация: %1$s</string>
     <string name="feedProblem">Проблема: %1$s</string>
     <string name="feedProblemFirstMateTold">что-то пошло не так — ваш старпом в курсе</string>

@@ -2450,13 +2450,6 @@
 "feedNoChecksEnded" = "Projekt %3$@ · verlangt wieder Überprüfungen für Pull Requests: %2$@ lief auf %1$@.";
 "feedNoChecksRecorded" = "Projekt %1$@ · führt keine Überprüfungen für Pull Requests aus, wie das Crewmitglied von %2$@ feststellte. Seine Änderungen werden ohne Warten auf Überprüfungen zusammengeführt.";
 "feedNoted" = "Notiert: %1$@";
-"feedNotedMergeEndedChanged" = "Notiert: %1$@ ist beendet: %2$@. Du entscheidest auf ihrer neuen Karte zum Zusammenführen.";
-"feedNotedMergeEndedChangedDirections" = "Notiert: %1$@ ist beendet: %2$@. Ihre neue Karte zum Zusammenführen fragt dich, außer eine deiner dauerhaften Anweisungen gilt dafür.";
-"feedNotedMergeEndedChangedSelf" = "Notiert: %1$@ ist beendet: %2$@. Die Aufgabe führt selbst zusammen, deshalb bestätigt die App ihre neue Karte zum Zusammenführen, sobald ihre Überprüfungen erfolgreich sind.";
-"feedNotedMergeKeptEndedApp" = "Notiert: Die vorgemerkte Bestätigung der App zum Zusammenführen ist beendet: %1$@.";
-"feedNotedMergeKeptEndedCaptain" = "Notiert: Die vorgemerkte Bestätigung des Kapitäns zum Zusammenführen ist beendet: %1$@.";
-"feedNotedMergeKeptEndedDirection" = "Notiert: Die vorgemerkte Bestätigung zum Zusammenführen, die die App gemäß einer dauerhaften Vorgabe erteilt hat, ist beendet: %1$@.";
-"feedNotedMergeQueuedEndedToo" = "Notiert: Die vorgemerkten Bestätigungen zum Zusammenführen von %1$@ sind ebenfalls beendet: %2$@.";
 "feedPersonalized" = "Erster Offizier · personalisiert: %1$@";
 "feedProblem" = "Problem: %1$@";
 "feedProblemFirstMateTold" = "etwas ist schiefgelaufen – dein erster Offizier ist informiert";

@@ -2450,13 +2450,6 @@
 "feedNoChecksEnded" = "Proyecto %3$@ · vuelve a exigir comprobaciones: %2$@ se ejecutó en %1$@.";
 "feedNoChecksRecorded" = "Proyecto %1$@ · no ejecuta comprobaciones en las solicitudes de incorporación de cambios, según encontró el tripulante de %2$@. Sus cambios se fusionan sin esperar comprobaciones.";
 "feedNoted" = "Anotado: %1$@";
-"feedNotedMergeEndedChanged" = "Anotado: %1$@ terminó: %2$@. Tú decides en su nueva tarjeta de fusión.";
-"feedNotedMergeEndedChangedDirections" = "Anotado: %1$@ terminó: %2$@. Su nueva tarjeta de fusión te pregunta, salvo que una de tus directrices permanentes la cubra.";
-"feedNotedMergeEndedChangedSelf" = "Anotado: %1$@ terminó: %2$@. La tarea fusiona por su cuenta, así que la app aprueba su nueva tarjeta de fusión cuando se superen sus comprobaciones.";
-"feedNotedMergeKeptEndedApp" = "Anotado: La aprobación de fusión pendiente de la app terminó: %1$@.";
-"feedNotedMergeKeptEndedCaptain" = "Anotado: La aprobación de fusión pendiente del capitán terminó: %1$@.";
-"feedNotedMergeKeptEndedDirection" = "Anotado: La aprobación de fusión pendiente que dio la app según una directriz permanente terminó: %1$@.";
-"feedNotedMergeQueuedEndedToo" = "Anotado: Las aprobaciones de fusión pendientes de %1$@ también terminaron: %2$@.";
 "feedPersonalized" = "Primer oficial · personalizó: %1$@";
 "feedProblem" = "Problema: %1$@";
 "feedProblemFirstMateTold" = "algo salió mal: tu primer oficial ya lo sabe";

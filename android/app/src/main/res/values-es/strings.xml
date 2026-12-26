@@ -2943,13 +2943,6 @@
     <string name="feedNoChecksEnded">Proyecto %3$s · vuelve a exigir comprobaciones: %2$s se ejecutó en %1$s.</string>
     <string name="feedNoChecksRecorded">Proyecto %1$s · no ejecuta comprobaciones en las solicitudes de incorporación de cambios, según encontró el tripulante de %2$s. Sus cambios se fusionan sin esperar comprobaciones.</string>
     <string name="feedNoted">Anotado: %1$s</string>
-    <string name="feedNotedMergeEndedChanged">Anotado: %1$s terminó: %2$s. Tú decides en su nueva tarjeta de fusión.</string>
-    <string name="feedNotedMergeEndedChangedDirections">Anotado: %1$s terminó: %2$s. Su nueva tarjeta de fusión te pregunta, salvo que una de tus directrices permanentes la cubra.</string>
-    <string name="feedNotedMergeEndedChangedSelf">Anotado: %1$s terminó: %2$s. La tarea fusiona por su cuenta, así que la app aprueba su nueva tarjeta de fusión cuando se superen sus comprobaciones.</string>
-    <string name="feedNotedMergeKeptEndedApp">Anotado: La aprobación de fusión pendiente de la app terminó: %1$s.</string>
-    <string name="feedNotedMergeKeptEndedCaptain">Anotado: La aprobación de fusión pendiente del capitán terminó: %1$s.</string>
-    <string name="feedNotedMergeKeptEndedDirection">Anotado: La aprobación de fusión pendiente que dio la app según una directriz permanente terminó: %1$s.</string>
-    <string name="feedNotedMergeQueuedEndedToo">Anotado: Las aprobaciones de fusión pendientes de %1$s también terminaron: %2$s.</string>
     <string name="feedPersonalized">Primer oficial · personalizó: %1$s</string>
     <string name="feedProblem">Problema: %1$s</string>
     <string name="feedProblemFirstMateTold">algo salió mal: tu primer oficial ya lo sabe</string>

@@ -2943,13 +2943,6 @@
     <string name="feedNoChecksEnded">Projeto %3$s · volta a exigir verificações: %2$s rodou em %1$s.</string>
     <string name="feedNoChecksRecorded">Projeto %1$s · não roda verificações nas solicitações de pull, como o tripulante de %2$s constatou. Suas alterações são mescladas sem esperar verificações.</string>
     <string name="feedNoted">Anotado: %1$s</string>
-    <string name="feedNotedMergeEndedChanged">Anotado: %1$s terminou: %2$s. Você decide no novo cartão de mesclagem.</string>
-    <string name="feedNotedMergeEndedChangedDirections">Anotado: %1$s terminou: %2$s. O novo cartão de mesclagem pergunta a você, a menos que uma das suas diretrizes permanentes o abranja.</string>
-    <string name="feedNotedMergeEndedChangedSelf">Anotado: %1$s terminou: %2$s. A tarefa mescla por conta própria, então o app aprova o novo cartão de mesclagem assim que as verificações passarem.</string>
-    <string name="feedNotedMergeKeptEndedApp">Anotado: A aprovação de mesclagem guardada do app terminou: %1$s.</string>
-    <string name="feedNotedMergeKeptEndedCaptain">Anotado: A aprovação de mesclagem guardada do capitão terminou: %1$s.</string>
-    <string name="feedNotedMergeKeptEndedDirection">Anotado: A aprovação de mesclagem guardada do app, sob uma diretriz permanente, terminou: %1$s.</string>
-    <string name="feedNotedMergeQueuedEndedToo">Anotado: As aprovações de mesclagem guardadas para %1$s também terminaram: %2$s.</string>
     <string name="feedPersonalized">Imediato · personalizou: %1$s</string>
     <string name="feedProblem">Problema: %1$s</string>
     <string name="feedProblemFirstMateTold">algo deu errado - seu imediato foi avisado</string>

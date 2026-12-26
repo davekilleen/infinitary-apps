@@ -1255,11 +1255,12 @@ function writeCompiled(
 
 /**
  * A saved fact, as `src/shared/i18n/said.ts` shapes it, with a list fill named by its messages until `saidList`
- * shapes it, and a tally fill by its facts until `saidTally` does.
+ * shapes it, a tally fill by its facts until `saidTally` does, and one a note's line holds marked until `saidNoted` does.
  */
 type Fact = {
   m: string;
   a?: Record<string, string | number | Fact | { list: [string, ...string[]] } | { tally: Fact[] }>;
+  noted?: true;
 };
 
 /**
@@ -1267,8 +1268,9 @@ type Fact = {
  * phone"): every message with a distinct fill in each blank, each plural one
  * at counts that pick different forms and group digits, one message filling
  * a blank with another, with lists of two and three others (`saidList`) and
- * with a tally of facts with fills of their own (`saidTally`), and three
- * facts no catalog can word.
+ * with a tally of facts with fills of their own (`saidTally`), task notes
+ * whose blank holds words, a message, a list and a message no catalog has
+ * (`saidNoted`), and three facts no catalog can word.
  */
 function phoneWordsFacts(english: Catalog): Fact[] {
   const facts: Fact[] = [];
@@ -1290,6 +1292,10 @@ function phoneWordsFacts(english: Catalog): Fact[] {
       { m: lone[0], a: { [blank as string]: { list: [one, two] } } },
       { m: lone[0], a: { [blank as string]: { list: [one, two, three] } } },
       { m: lone[0] },
+      { m: lone[0], a: { [blank as string]: `‹${blank}›` }, noted: true },
+      { m: lone[0], a: { [blank as string]: { m: one } }, noted: true },
+      { m: lone[0], a: { [blank as string]: { list: [one, two] } }, noted: true },
+      { m: lone[0], a: { [blank as string]: { m: "notInTheCatalog" } }, noted: true },
     );
     const counted = [...english].find(([, message]) => message.kind === "plural" && placeholdersOf(message).length === 1);
     if (counted?.[1].kind === "plural") {
@@ -1309,15 +1315,16 @@ async function phoneWordsFixture(facts: Fact[]): Promise<string> {
   // A computed path, so the build's and the tests' configurations, which bundle this module to call
   // `writeCompiledMessages`, never bundle said.ts and the compiled module it reads before it is written.
   const said = new URL("../src/shared/i18n/said.ts", import.meta.url).href;
-  const { saidList, saidTally, wordSaid } = (await import(/* @vite-ignore */ said)) as typeof import("../src/shared/i18n/said.ts");
-  const shaped = facts.map(({ m, a }) => {
+  const { saidList, saidNoted, saidTally, wordSaid } = (await import(/* @vite-ignore */ said)) as typeof import("../src/shared/i18n/said.ts");
+  const shaped = facts.map(({ m, a, noted }) => {
     if (!a) return { m };
     const fills = Object.entries(a).map(([blank, fill]) => {
       if (typeof fill === "object" && "list" in fill) return [blank, saidList(fill.list as Parameters<typeof saidList>[0])];
       if (typeof fill === "object" && "tally" in fill) return [blank, saidTally(fill.tally as Parameters<typeof saidTally>[0])];
       return [blank, fill];
     });
-    return { m, a: Object.fromEntries(fills) };
+    const fact = { m, a: Object.fromEntries(fills) };
+    return noted ? saidNoted(fact) : fact;
   });
   const cases = shaped.map((said) => ({ said, words: wordSaid(said as Parameters<typeof wordSaid>[0]) ?? null }));
   return `[\n${cases.map((entry) => `  ${JSON.stringify(entry)}`).join(",\n")}\n]\n`;

@@ -8,6 +8,7 @@ import android.text.TextDirectionHeuristics
 import android.util.LayoutDirection
 import androidx.test.core.app.ApplicationProvider
 import com.getinfinitary.kit.PhoneMessages
+import com.getinfinitary.kit.PhoneSaid
 import com.getinfinitary.kit.PhoneTask
 import com.getinfinitary.kit.PhoneTaskFacts
 import com.getinfinitary.kit.PhoneWords
@@ -263,6 +264,20 @@ class PhoneMessagesTest {
             PhoneMessages.`phoneSshJoinNotOpen`(`host` = "studio.local"),
             PhoneMessages.`phoneRecordClosedAt`(`age` = PhoneTaskFacts.checksFinishedAgo(0.0, 120_000.0), `status` = PhoneMessages.`phoneRecordClosedDiscarded`()),
         )) assertTrue("\"$line\" reads left to right", TextDirectionHeuristics.FIRSTSTRONG_LTR.isRtl(line, 0, line.length))
+    }
+
+    /**
+     * INF-17639: a note Activity opens with "Noted:" reads in the app's language, its reason a message of its own
+     * included. The whole note is the app's own wording, so in Arabic no part of it is set apart as a name is.
+     */
+    @Test
+    fun wordsANotedLineAndItsReasonInArabic() {
+        speak("ar")
+        val note = PhoneSaid("[noted]", mapOf(
+            "0" to PhoneSaid.Fill.words("restartNotCarriedOn"),
+            "0.reason" to PhoneSaid.Fill.part(PhoneSaid("recordNoteCrewWhySubscriptionGone")),
+        ))
+        assertEquals("ملاحظة: لم يتابع بعد إعادة فتح التطبيق. كانت تعمل باشتراك لم يعد Infinitary يقدّمه", PhoneWords.word(note))
     }
 
     /** The languages the app offers Android's own language setting, its `locales_config`, are the catalog's, and Arabic lays the app out right to left. */

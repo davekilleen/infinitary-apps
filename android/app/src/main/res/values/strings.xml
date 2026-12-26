@@ -2845,13 +2845,6 @@
     <string name="feedNoChecksEnded">Project %3$s · requires pull request checks again: %2$s ran on %1$s.</string>
     <string name="feedNoChecksRecorded">Project %1$s · runs no pull request checks, as the crewmate of %2$s found. Its changes merge without waiting for checks.</string>
     <string name="feedNoted">Noted: %1$s</string>
-    <string name="feedNotedMergeEndedChanged">Noted: %1$s ended: %2$s. You decide on its new merge card.</string>
-    <string name="feedNotedMergeEndedChangedDirections">Noted: %1$s ended: %2$s. Its new merge card asks you unless one of your standing directions covers it.</string>
-    <string name="feedNotedMergeEndedChangedSelf">Noted: %1$s ended: %2$s. The task merges on its own, so the app approves its new merge card once its checks pass.</string>
-    <string name="feedNotedMergeKeptEndedApp">Noted: The app\'s kept merge approval ended: %1$s.</string>
-    <string name="feedNotedMergeKeptEndedCaptain">Noted: The captain\'s kept merge approval ended: %1$s.</string>
-    <string name="feedNotedMergeKeptEndedDirection">Noted: The app under a standing direction\'s kept merge approval ended: %1$s.</string>
-    <string name="feedNotedMergeQueuedEndedToo">Noted: The kept merge approvals of %1$s ended too: %2$s.</string>
     <string name="feedPersonalized">First mate · personalized: %1$s</string>
     <string name="feedProblem">Problem: %1$s</string>
     <string name="feedProblemFirstMateTold">something went wrong - your first mate is told</string>

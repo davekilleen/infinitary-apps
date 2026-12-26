@@ -2450,13 +2450,6 @@
 "feedNoChecksEnded" = "Projeto %3$@ · volta a exigir verificações: %2$@ rodou em %1$@.";
 "feedNoChecksRecorded" = "Projeto %1$@ · não roda verificações nas solicitações de pull, como o tripulante de %2$@ constatou. Suas alterações são mescladas sem esperar verificações.";
 "feedNoted" = "Anotado: %1$@";
-"feedNotedMergeEndedChanged" = "Anotado: %1$@ terminou: %2$@. Você decide no novo cartão de mesclagem.";
-"feedNotedMergeEndedChangedDirections" = "Anotado: %1$@ terminou: %2$@. O novo cartão de mesclagem pergunta a você, a menos que uma das suas diretrizes permanentes o abranja.";
-"feedNotedMergeEndedChangedSelf" = "Anotado: %1$@ terminou: %2$@. A tarefa mescla por conta própria, então o app aprova o novo cartão de mesclagem assim que as verificações passarem.";
-"feedNotedMergeKeptEndedApp" = "Anotado: A aprovação de mesclagem guardada do app terminou: %1$@.";
-"feedNotedMergeKeptEndedCaptain" = "Anotado: A aprovação de mesclagem guardada do capitão terminou: %1$@.";
-"feedNotedMergeKeptEndedDirection" = "Anotado: A aprovação de mesclagem guardada do app, sob uma diretriz permanente, terminou: %1$@.";
-"feedNotedMergeQueuedEndedToo" = "Anotado: As aprovações de mesclagem guardadas para %1$@ também terminaram: %2$@.";
 "feedPersonalized" = "Imediato · personalizou: %1$@";
 "feedProblem" = "Problema: %1$@";
 "feedProblemFirstMateTold" = "algo deu errado - seu imediato foi avisado";

@@ -2547,13 +2547,6 @@ feedMovedOnTier	key,tier
 feedNoChecksEnded	change,check,name	
 feedNoChecksRecorded	name,task	
 feedNoted	text	
-feedNotedMergeEndedChanged	approval,reason	
-feedNotedMergeEndedChangedDirections	approval,reason	
-feedNotedMergeEndedChangedSelf	approval,reason	
-feedNotedMergeKeptEndedApp	why	
-feedNotedMergeKeptEndedCaptain	why	
-feedNotedMergeKeptEndedDirection	why	
-feedNotedMergeQueuedEndedToo	names,why	
 feedPersonalized	text	
 feedProblem	problem	
 feedProblemFirstMateTold		

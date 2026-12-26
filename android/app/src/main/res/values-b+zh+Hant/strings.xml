@@ -2747,13 +2747,6 @@
     <string name="feedNoChecksEnded">專案 %3$s · 重新要求 pull request 檢查：%2$s 在 %1$s 上執行了。</string>
     <string name="feedNoChecksRecorded">專案 %1$s · 不執行 pull request 檢查，這是 %2$s 的船員發現的。它的變更不等檢查就會合併。</string>
     <string name="feedNoted">已記下：%1$s</string>
-    <string name="feedNotedMergeEndedChanged">已記下：%1$s已結束：%2$s。新的合併卡片由你決定。</string>
-    <string name="feedNotedMergeEndedChangedDirections">已記下：%1$s已結束：%2$s。除非你的某條長期指示適用，新的合併卡片會詢問你。</string>
-    <string name="feedNotedMergeEndedChangedSelf">已記下：%1$s已結束：%2$s。這個任務會自行合併，所以新的合併卡片在檢查通過後由 Infinitary 核准。</string>
-    <string name="feedNotedMergeKeptEndedApp">已記下：應用程式保留的合併核准已結束：%1$s。</string>
-    <string name="feedNotedMergeKeptEndedCaptain">已記下：船長保留的合併核准已結束：%1$s。</string>
-    <string name="feedNotedMergeKeptEndedDirection">已記下：應用程式依長期指引保留的合併核准已結束：%1$s。</string>
-    <string name="feedNotedMergeQueuedEndedToo">已記下：%1$s 保留的合併核准也已結束：%2$s。</string>
     <string name="feedPersonalized">大副 · 已個人化：%1$s</string>
     <string name="feedProblem">問題：%1$s</string>
     <string name="feedProblemFirstMateTold">出了點問題，已告知你的大副</string>

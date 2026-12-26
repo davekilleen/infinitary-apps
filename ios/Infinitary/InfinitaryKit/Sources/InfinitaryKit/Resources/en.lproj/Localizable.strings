@@ -2450,13 +2450,6 @@
 "feedNoChecksEnded" = "Project %3$@ · requires pull request checks again: %2$@ ran on %1$@.";
 "feedNoChecksRecorded" = "Project %1$@ · runs no pull request checks, as the crewmate of %2$@ found. Its changes merge without waiting for checks.";
 "feedNoted" = "Noted: %1$@";
-"feedNotedMergeEndedChanged" = "Noted: %1$@ ended: %2$@. You decide on its new merge card.";
-"feedNotedMergeEndedChangedDirections" = "Noted: %1$@ ended: %2$@. Its new merge card asks you unless one of your standing directions covers it.";
-"feedNotedMergeEndedChangedSelf" = "Noted: %1$@ ended: %2$@. The task merges on its own, so the app approves its new merge card once its checks pass.";
-"feedNotedMergeKeptEndedApp" = "Noted: The app's kept merge approval ended: %1$@.";
-"feedNotedMergeKeptEndedCaptain" = "Noted: The captain's kept merge approval ended: %1$@.";
-"feedNotedMergeKeptEndedDirection" = "Noted: The app under a standing direction's kept merge approval ended: %1$@.";
-"feedNotedMergeQueuedEndedToo" = "Noted: The kept merge approvals of %1$@ ended too: %2$@.";
 "feedPersonalized" = "First mate · personalized: %1$@";
 "feedProblem" = "Problem: %1$@";
 "feedProblemFirstMateTold" = "something went wrong - your first mate is told";

@@ -94,6 +94,7 @@ object PhoneContract {
     const val cardWordsMark = "data-inf-card-words"
     const val saidList = "[list]"
     const val saidTally = "[tally]"
+    const val saidNoted = "[noted]"
     const val placeOn = "placeOn"
 }
 

@@ -326,9 +326,8 @@ export function placementReason(snapshot: PlacementReasonOf): string {
 
 /**
  * The task note that says which computer Automatic chose: its English
- * beside its fact, which Activity says as that fact (`feedLine`), since
- * "Noted: {text}" would hold the fact two levels deep, past what a fact
- * fills (docs/i18n.md, "Saved facts").
+ * beside its fact, which Activity says as that fact (`feedLine`), with no
+ * "Noted:" before it (docs/i18n/noted-lines.md).
  */
 export function placementReasonNote(snapshot: PlacementReasonOf): {
   text: string;

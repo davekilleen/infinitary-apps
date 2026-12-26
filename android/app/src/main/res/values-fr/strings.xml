@@ -2943,13 +2943,6 @@
     <string name="feedNoChecksEnded">Projet %3$s · exige de nouveau les vérifications : %2$s s’est exécutée sur %1$s.</string>
     <string name="feedNoChecksRecorded">Projet %1$s · n’exécute aucune vérification de demande de tirage, comme l’a constaté l’équipier de %2$s. Ses modifications sont fusionnées sans attendre de vérifications.</string>
     <string name="feedNoted">Noté : %1$s</string>
-    <string name="feedNotedMergeEndedChanged">Noté : %1$s a pris fin : %2$s. C’est vous qui décidez sur sa nouvelle carte de fusion.</string>
-    <string name="feedNotedMergeEndedChangedDirections">Noté : %1$s a pris fin : %2$s. Sa nouvelle carte de fusion vous demande, sauf si l’une de vos directives permanentes la couvre.</string>
-    <string name="feedNotedMergeEndedChangedSelf">Noté : %1$s a pris fin : %2$s. La tâche fusionne seule, donc l’app approuve sa nouvelle carte de fusion une fois ses vérifications réussies.</string>
-    <string name="feedNotedMergeKeptEndedApp">Noté : L’approbation de fusion conservée de l’app a pris fin : %1$s.</string>
-    <string name="feedNotedMergeKeptEndedCaptain">Noté : L’approbation de fusion conservée du capitaine a pris fin : %1$s.</string>
-    <string name="feedNotedMergeKeptEndedDirection">Noté : L’approbation de fusion conservée de l’app, en vertu d’une consigne, a pris fin : %1$s.</string>
-    <string name="feedNotedMergeQueuedEndedToo">Noté : Les approbations de fusion conservées de %1$s ont aussi pris fin : %2$s.</string>
     <string name="feedPersonalized">Second · personnalisé : %1$s</string>
     <string name="feedProblem">Problème : %1$s</string>
     <string name="feedProblemFirstMateTold">un problème est survenu – votre second est prévenu</string>

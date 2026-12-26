@@ -2450,13 +2450,6 @@
 "feedNoChecksEnded" = "專案 %3$@ · 重新要求 pull request 檢查：%2$@ 在 %1$@ 上執行了。";
 "feedNoChecksRecorded" = "專案 %1$@ · 不執行 pull request 檢查，這是 %2$@ 的船員發現的。它的變更不等檢查就會合併。";
 "feedNoted" = "已記下：%1$@";
-"feedNotedMergeEndedChanged" = "已記下：%1$@已結束：%2$@。新的合併卡片由你決定。";
-"feedNotedMergeEndedChangedDirections" = "已記下：%1$@已結束：%2$@。除非你的某條長期指示適用，新的合併卡片會詢問你。";
-"feedNotedMergeEndedChangedSelf" = "已記下：%1$@已結束：%2$@。這個任務會自行合併，所以新的合併卡片在檢查通過後由 Infinitary 核准。";
-"feedNotedMergeKeptEndedApp" = "已記下：應用程式保留的合併核准已結束：%1$@。";
-"feedNotedMergeKeptEndedCaptain" = "已記下：船長保留的合併核准已結束：%1$@。";
-"feedNotedMergeKeptEndedDirection" = "已記下：應用程式依長期指引保留的合併核准已結束：%1$@。";
-"feedNotedMergeQueuedEndedToo" = "已記下：%1$@ 保留的合併核准也已結束：%2$@。";
 "feedPersonalized" = "大副 · 已個人化：%1$@";
 "feedProblem" = "問題：%1$@";
 "feedProblemFirstMateTold" = "出了點問題，已告知你的大副";

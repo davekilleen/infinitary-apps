@@ -2450,13 +2450,6 @@
 "feedNoChecksEnded" = "Projekt %3$@ · znów wymaga kontroli pull requestów: kontrola %2$@ uruchomiła się na zmianie %1$@.";
 "feedNoChecksRecorded" = "Projekt %1$@ · nie uruchamia kontroli pull requestów, co ustalił członek załogi zadania %2$@. Jego zmiany są scalane bez czekania na kontrole.";
 "feedNoted" = "Odnotowano: %1$@";
-"feedNotedMergeEndedChanged" = "Odnotowano: %1$@ już nie obowiązuje: %2$@. Decydujesz na nowej karcie scalenia tej zmiany.";
-"feedNotedMergeEndedChangedDirections" = "Odnotowano: %1$@ już nie obowiązuje: %2$@. Nowa karta scalenia zapyta Cię, chyba że obejmuje ją jedna z Twoich stałych wytycznych.";
-"feedNotedMergeEndedChangedSelf" = "Odnotowano: %1$@ już nie obowiązuje: %2$@. Zadanie scala samodzielnie, więc aplikacja zatwierdzi jego nową kartę scalenia, gdy tylko kontrole będą zaliczone.";
-"feedNotedMergeKeptEndedApp" = "Odnotowano: Zachowane zatwierdzenie scalenia przez aplikację przestało obowiązywać: %1$@.";
-"feedNotedMergeKeptEndedCaptain" = "Odnotowano: Twoje zachowane zatwierdzenie scalenia przestało obowiązywać: %1$@.";
-"feedNotedMergeKeptEndedDirection" = "Odnotowano: Zachowane zatwierdzenie scalenia przez aplikację zgodnie ze stałą wytyczną przestało obowiązywać: %1$@.";
-"feedNotedMergeQueuedEndedToo" = "Odnotowano: Zachowane zatwierdzenia scalenia %1$@ również przestały obowiązywać: %2$@.";
 "feedPersonalized" = "Pierwszy oficer · spersonalizowano: %1$@";
 "feedProblem" = "Problem: %1$@";
 "feedProblemFirstMateTold" = "coś poszło nie tak – twój pierwszy oficer już wie";

@@ -3237,13 +3237,6 @@
     <string name="feedNoChecksEnded">المشروع %3$s · يطلب فحوصات طلبات السحب من جديد: عمل %2$s على %1$s.</string>
     <string name="feedNoChecksRecorded">المشروع %1$s · لا يشغّل فحوصات طلبات السحب، كما وجد فرد طاقم %2$s. تُدمج تغييراته دون انتظار الفحوصات.</string>
     <string name="feedNoted">ملاحظة: %1$s</string>
-    <string name="feedNotedMergeEndedChanged">ملاحظة: انتهت %1$s: %2$s. أنت من يقرر في بطاقة الدمج الجديدة.</string>
-    <string name="feedNotedMergeEndedChangedDirections">ملاحظة: انتهت %1$s: %2$s. بطاقة الدمج الجديدة تسألك ما لم يشملها أحد توجيهاتك الدائمة.</string>
-    <string name="feedNotedMergeEndedChangedSelf">ملاحظة: انتهت %1$s: %2$s. المهمة تدمج تلقائيًا، لذا يوافق التطبيق على بطاقة الدمج الجديدة بعد نجاح فحوصاتها.</string>
-    <string name="feedNotedMergeKeptEndedApp">ملاحظة: انتهت موافقة التطبيق المحفوظة على الدمج: %1$s.</string>
-    <string name="feedNotedMergeKeptEndedCaptain">ملاحظة: انتهت موافقة القبطان المحفوظة على الدمج: %1$s.</string>
-    <string name="feedNotedMergeKeptEndedDirection">ملاحظة: انتهت موافقة التطبيق المحفوظة على الدمج وفق توجيه دائم: %1$s.</string>
-    <string name="feedNotedMergeQueuedEndedToo">ملاحظة: انتهت أيضًا موافقات الدمج المحفوظة لـ %1$s: %2$s.</string>
     <string name="feedPersonalized">نائب القبطان · خصّص: %1$s</string>
     <string name="feedProblem">مشكلة: %1$s</string>
     <string name="feedProblemFirstMateTold">حدث خطأ - أُبلغ نائب القبطان</string>

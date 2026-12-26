@@ -3041,13 +3041,6 @@
     <string name="feedNoChecksEnded">Projekt %3$s · znovu vyžaduje kontroly pull requestů: kontrola %2$s proběhla na změně %1$s.</string>
     <string name="feedNoChecksRecorded">Projekt %1$s · nespouští žádné kontroly pull requestů, jak zjistil člen posádky úkolu %2$s. Jeho změny se slučují bez čekání na kontroly.</string>
     <string name="feedNoted">Poznamenáno: %1$s</string>
-    <string name="feedNotedMergeEndedChanged">Poznamenáno: %1$s skončilo: %2$s. Rozhodnete na nové kartě sloučení.</string>
-    <string name="feedNotedMergeEndedChangedDirections">Poznamenáno: %1$s skončilo: %2$s. Nová karta sloučení se vás zeptá, pokud se na ni nevztahuje některá z vašich trvalých zásad.</string>
-    <string name="feedNotedMergeEndedChangedSelf">Poznamenáno: %1$s skončilo: %2$s. Úkol se slučuje sám, takže aplikace jeho novou kartu sloučení schválí, jakmile projdou kontroly.</string>
-    <string name="feedNotedMergeKeptEndedApp">Poznamenáno: Zachované schválení sloučení od aplikace skončilo: %1$s.</string>
-    <string name="feedNotedMergeKeptEndedCaptain">Poznamenáno: Zachované schválení sloučení od kapitána skončilo: %1$s.</string>
-    <string name="feedNotedMergeKeptEndedDirection">Poznamenáno: Zachované schválení sloučení od aplikace podle trvalé zásady skončilo: %1$s.</string>
-    <string name="feedNotedMergeQueuedEndedToo">Poznamenáno: Skončila i zachovaná schválení sloučení pro %1$s: %2$s.</string>
     <string name="feedPersonalized">První důstojník · přizpůsobeno: %1$s</string>
     <string name="feedProblem">Problém: %1$s</string>
     <string name="feedProblemFirstMateTold">něco se pokazilo – váš první důstojník o tom ví</string>
