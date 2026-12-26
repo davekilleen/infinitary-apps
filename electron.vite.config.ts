@@ -6,6 +6,7 @@ import { asciiSourcePlugin } from "./scripts/ascii-source";
 import {
   buildFolderWatchHelper,
   buildFseventsdRestartHelper,
+  buildGitStartGate,
   buildLoadSupervisor,
 } from "./scripts/build-load-supervisor";
 import { BUNDLED_PACKAGES, bundledPackagesPlugin } from "./scripts/bundled-packages";
@@ -126,6 +127,7 @@ export default defineConfig({
         name: "native-helpers",
         buildStart: () => {
           buildLoadSupervisor();
+          buildGitStartGate();
           buildFseventsdRestartHelper();
           buildFolderWatchHelper();
         },

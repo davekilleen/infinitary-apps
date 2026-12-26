@@ -1,4 +1,6 @@
-import { spawn } from "node:child_process";
+import { type StdioPipe, spawn } from "node:child_process";
+import { Readable, Writable } from "node:stream";
+import { getSystemErrorName } from "node:util";
 import type { HostChildSpawner } from "../host";
 import { hostPlatform } from "../platform";
 import { abortError, commandLine, GitHelper, type GitRun } from "./gitHelper";
@@ -66,9 +68,10 @@ export function runGitDirectly(
   options: GitRun & {
     signal?: AbortSignal;
     onStart?: (pid: number, ownGroup: boolean) => void;
+    gate?: { file: string; register: (pid: number, ownGroup: boolean, permit: () => void) => void };
   },
 ): Promise<string> {
-  const { maxBuffer, timeoutMs, signal } = options;
+  const { gate, maxBuffer, timeoutMs, signal } = options;
   const cmd = commandLine(file, args);
   const ownGroup =
     (options.ownGroup || Boolean(timeoutMs) || signal !== undefined) && hostPlatform() !== "win32";
@@ -77,7 +80,14 @@ export function runGitDirectly(
       reject(Object.assign(abortError(signal), { cmd, stdout: "", stderr: "" }));
       return;
     }
-    const child = spawn(file, args, { env: options.env, detached: ownGroup });
+    const stdio: StdioPipe[] = gate
+      ? ["pipe", "pipe", "pipe", "pipe", "pipe"]
+      : ["pipe", "pipe", "pipe"];
+    const child = spawn(gate?.file ?? file, gate ? [file, ...args] : args, {
+      env: options.env,
+      detached: ownGroup,
+      stdio,
+    });
     if (options.input !== undefined) {
       // A git that ended before it read all of it breaks the pipe; its exit says why.
       child.stdin.on("error", () => {});
@@ -144,9 +154,31 @@ export function runGitDirectly(
       settle(null, null);
     });
     child.once("close", settle);
+    const permit = child.stdio[3];
+    const execError = child.stdio[4];
+    if (execError instanceof Readable) {
+      execError.once("data", (err: Buffer) => {
+        const errno = -err.readUInt8(0);
+        const code = getSystemErrorName(errno);
+        // i18n-exempt: matches Node's machine-readable syscall field on direct spawn errors.
+        const syscall = `spawn ${file}`;
+        failure ??= Object.assign(new Error(`${syscall} ${code}`), {
+          errno,
+          code,
+          syscall,
+          path: file,
+          spawnargs: args,
+        });
+      });
+    }
     if (child.pid === undefined) return;
     try {
-      options.onStart?.(child.pid, ownGroup);
+      if (gate && permit instanceof Writable) {
+        permit.on("error", stop);
+        gate.register(child.pid, ownGroup, () => {
+          if (!killed && !settled) permit.end("1");
+        });
+      } else options.onStart?.(child.pid, ownGroup);
     } catch (caught) {
       stop(caught instanceof Error ? caught : new Error(String(caught)));
     }

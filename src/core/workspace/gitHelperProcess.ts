@@ -1,3 +1,5 @@
+import { accessSync, constants } from "node:fs";
+import { hostPlatform } from "../platform";
 import { failureOf, type GitHelperChildMessage, type GitHelperParentMessage } from "./gitHelper";
 import { runGitDirectly } from "./gitProcess";
 
@@ -52,8 +54,19 @@ process.on("SIGHUP", () => {});
 
 const port = parentPort();
 const aborts = new Map<number, AbortController>();
+const permits = new Map<number, () => void>();
+const gate = process.argv[2];
+if (hostPlatform() === "linux") {
+  if (!gate) throw new Error("the git start gate is missing");
+  accessSync(gate, constants.X_OK);
+}
 
 port.listen((message) => {
+  if (message.type === "registered") {
+    permits.get(message.id)?.();
+    permits.delete(message.id);
+    return;
+  }
   if (message.type === "abort") {
     aborts.get(message.id)?.abort();
     return;
@@ -61,16 +74,31 @@ port.listen((message) => {
   const { id, file, args, run } = message;
   const controller = new AbortController();
   if (message.abortable) aborts.set(id, controller);
+  const announce = (pid: number, ownGroup: boolean) =>
+    port.send({ type: "started", id, pid, ownGroup });
   runGitDirectly(file, args, {
     ...run,
     ...(message.abortable ? { signal: controller.signal } : {}),
-    onStart: (pid, ownGroup) => port.send({ type: "started", id, pid, ownGroup }),
+    ...(gate
+      ? {
+          gate: {
+            file: gate,
+            register: (pid, ownGroup, permit) => {
+              permits.set(id, permit);
+              announce(pid, ownGroup);
+            },
+          },
+        }
+      : { onStart: announce }),
   })
     .then(
       (stdout) => port.send({ type: "ended", id, stdout }),
       (error: Error) => port.send({ type: "failed", id, failure: failureOf(error) }),
     )
-    .finally(() => aborts.delete(id));
+    .finally(() => {
+      aborts.delete(id);
+      permits.delete(id);
+    });
 });
 
 port.send({ type: "ready" });

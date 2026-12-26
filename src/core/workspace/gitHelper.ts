@@ -22,6 +22,7 @@ export type GitHelperParentMessage =
       /** The caller holds an abort signal, so git leads a group of its own as it does when started directly. */
       abortable: boolean;
     }
+  | { type: "registered"; id: number }
   | { type: "abort"; id: number };
 
 export type GitHelperChildMessage =
@@ -128,7 +129,7 @@ export class GitHelper {
     }
     this.child = child;
     child.onMessage((message) => {
-      if (this.child === child) this.heard(message as GitHelperChildMessage);
+      if (this.child === child) this.heard(message as GitHelperChildMessage, child);
     });
     child.onExit((code) => {
       if (this.child !== child) return;
@@ -138,7 +139,7 @@ export class GitHelper {
     });
   }
 
-  private heard(message: GitHelperChildMessage): void {
+  private heard(message: GitHelperChildMessage, child: HostChildProcess): void {
     if (message.type === "ready") {
       this.ready = true;
       return;
@@ -147,6 +148,7 @@ export class GitHelper {
     if (!pending) return;
     if (message.type === "started") {
       pending.git = { pid: message.pid, ownGroup: message.ownGroup };
+      child.postMessage({ type: "registered", id: message.id } satisfies GitHelperParentMessage);
       return;
     }
     this.forget(message.id, pending);

@@ -5,18 +5,23 @@ import { createGitHelperSpawner } from "./sqlProcess";
 const electron = vi.hoisted(() => ({
   app: undefined as unknown as EventEmitter,
   child: undefined as unknown as EventEmitter,
+  fork: vi.fn<(_entry: string, _args: string[], _options: Electron.ForkOptions) => EventEmitter>(),
 }));
 vi.mock("electron", () => ({
   get app() {
     return electron.app;
   },
-  utilityProcess: { fork: () => electron.child },
+  utilityProcess: { fork: electron.fork },
 }));
 
 /** A helper as the core holds it, and every end it is told of. */
 function started() {
-  electron.app = new EventEmitter();
+  electron.app = Object.assign(new EventEmitter(), {
+    getAppPath: () => "/built",
+    isPackaged: false,
+  });
   electron.child = Object.assign(new EventEmitter(), { pid: 4321, kill: () => true });
+  electron.fork.mockClear().mockReturnValue(electron.child);
   const ends: (number | null)[] = [];
   createGitHelperSpawner("/built/gitHelperProcess.js")
     .spawn()
@@ -37,4 +42,16 @@ it("does not tell of the end Electron gives the git helper as the app quits", ()
   electron.app.emit("quit");
   electron.child.emit("exit", 0);
   expect(ends).toEqual([]);
+});
+
+it("starts the Git helper without inheriting the app shell's Git repository", () => {
+  vi.stubEnv("GIT_DIR", "/another-project/.git");
+  try {
+    started();
+    const env = electron.fork.mock.calls[0]?.[2].env;
+    expect(env).toBeDefined();
+    expect(env).not.toHaveProperty("GIT_DIR");
+  } finally {
+    vi.unstubAllEnvs();
+  }
 });

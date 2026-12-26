@@ -30,6 +30,7 @@ The desktop entry's icon, `infinitary`, is one picture for each application size
 A desktop looks for an icon only in the size folders that index lists, and none lists 1024x1024, so a lone 1024-pixel picture leaves the dock and search with a generic icon (issue #1169).
 `scripts/render-app-linux-icons.mjs` makes the set from `packaging/build/icon.png`, and `tests/app-icon.test.ts` holds what electron-builder resolves from `linux.icon` to those sizes and to the app's own picture.
 Each package carries only Linux's own speech library and koffi's Linux addon, unpacked from the archive.
+The build compiles the small git launch gate for the package's chip and installs it beside the other executables under `resources/load-bin`, outside the app archive.
 The electron fuses are the Mac's (`docs/architecture.md` section 4).
 The build rebuilds no native module for Electron (`npmRebuild: false` in `electron-builder.linux.yml`).
 The one native module the app ships with a `binding.gyp`, better-sqlite3, carries Node-API builds for Linux x64 and arm64 that Electron loads as they are, and its `binding.gyp` builds nothing beside those builds.

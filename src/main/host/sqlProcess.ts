@@ -1,4 +1,6 @@
+import { join } from "node:path";
 import type { HostChildProcess, HostChildSpawner } from "@core/host";
+import { hostEnv } from "@core/hostEnv";
 import { app, utilityProcess } from "electron";
 import { stopsWithoutWaiting } from "./stopWithoutWaiting";
 
@@ -29,7 +31,16 @@ export function createGitHelperSpawner(entryPath: string): HostChildSpawner {
     quit = true;
   });
   // i18n-exempt: the process's own name in the system's list, as the others are named
-  const spawner = utilitySpawner(entryPath, "Infinitary Git");
+  const spawner = utilitySpawner(entryPath, "Infinitary Git", () => ({
+    args: [
+      join(
+        app.isPackaged ? process.resourcesPath : join(app.getAppPath(), "vendor"),
+        "load-bin",
+        "infinitary-git-start-gate",
+      ),
+    ],
+    env: hostEnv(),
+  }));
   return {
     spawn: () => {
       const child = spawner.spawn();
@@ -43,11 +54,17 @@ export function createGitHelperSpawner(entryPath: string): HostChildSpawner {
   };
 }
 
-function utilitySpawner(entryPath: string, serviceName: string): HostChildSpawner {
+function utilitySpawner(
+  entryPath: string,
+  serviceName: string,
+  launch?: () => { args: string[]; env: NodeJS.ProcessEnv },
+): HostChildSpawner {
   return {
     spawn: (): HostChildProcess => {
+      const options = launch?.();
       const child = stopsWithoutWaiting(
-        utilityProcess.fork(entryPath, [], {
+        utilityProcess.fork(entryPath, options?.args ?? [], {
+          ...(options ? { env: options.env } : {}),
           serviceName,
           stdio: "inherit",
         }),
