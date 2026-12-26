@@ -158,7 +158,8 @@ A provider the catalog cannot name, such as a custom connection with an allowanc
 A provider spent by its spending budget carries that budget (`SpentAllowance.budgets`), so the served words say the allowance is a budget of so many US dollars a period, spent until the period ends, and the card says what it spent of the amount.
 On a computer that runs work, a sign-in held as spent there until its reset counts as spent the same way, even while that computer's own reading of it still shows room (`heldReadings`, docs/helper.md, "A task's model").
 On this Mac and on a computer that runs work, a hold on one model counts that model as spent and no other (docs/quota.md, "A hold on one model").
-When a start retries because its model is held, it keeps the working copy and branch already prepared.
+When a start retries because its model is held, the task keeps ownership of the working copy and branch already prepared.
+The next start uses that copy on its computer, even after a wait or a failed open. Automatic can choose another computer only if the task has no prepared copy.
 Before opening a new start, the worker checks the actual bound account and tells the home to choose again if it holds the model (`model-hold-at-open.md`).
 Automatic prefers an eligible computer that can make this check; a start assigned to a worker that cannot check waits for its update without opening a conversation.
 During that retry, the home skips the refused offering on that computer unless a fresh sign-in report confirms an eligible account there; the same model on another computer remains eligible.

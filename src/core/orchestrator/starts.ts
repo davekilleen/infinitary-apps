@@ -57,7 +57,13 @@ import {
 } from "./intentBrief";
 import { unnamedBackgroundWork } from "./jobWakes";
 import { lostComputer, lostStartLine, lostTwiceReason, type StartStep } from "./lostStarts";
-import { ModelHeld, noAccountServes, retryOfferingKey, stopHeldModel } from "./modelHeld";
+import {
+  ModelHeld,
+  noAccountServes,
+  retryOfferingKey,
+  returnHeldStart,
+  stopHeldModel,
+} from "./modelHeld";
 import { namedModelDiffers, namedModelServed } from "./namedModel";
 import { heldForPremium, PremiumUnasked, stopUnaskedPremium } from "./premiumHold";
 import { heldForGo, keepAskedGo } from "./readyGo";
@@ -70,6 +76,7 @@ import {
   checkMergeSources,
   heldForSourceHome,
   placedApprovedBase,
+  retainedStartCopy,
   SourceNotHome,
   stopForSourceHome,
 } from "./sourceHomeHold";
@@ -412,13 +419,14 @@ export class CrewStarts {
     // failed start could remove here.
     let cwd: string | undefined;
     let elsewhere: PlacedCopy | undefined;
+    let workspaceRepoDir = repoDir ?? "";
     let minted: BriefPart[];
     let briefRowId: number;
     let pictures: Awaited<ReturnType<CrewBrief["briefPictures"]>>;
     // Where the start is, so a start that loses a computer names the step (INF-5142 part 4).
     let step: StartStep = "checks";
     // Whether the working copy begins at its branch_from source (the brief says so).
-    let fromSource = false;
+    let fromSource = record?.shape?.held_start_copy?.fromSource ?? false;
     let restart: { id: string; ref: string } | undefined;
     const exact =
       !record?.branch && !live && !inPlace && !readerFolder ? record?.shape?.branch : undefined;
@@ -483,52 +491,71 @@ export class CrewStarts {
           throw new Error(
             `${this.core.options.machines?.placeOf(machine).who ?? "That computer"} must be updated before it runs a task whose report carries a typed result.`,
           );
-        // A part starting at an earlier part's approval begins on the approved
-        // commit in that part's own working copy, so both run on one computer.
-        const approved =
-          record && !reads && !restart ? placedApprovedBase(this.core, record, machine) : undefined;
-        // A task that branches from work kept here starts there all the
-        // same: its brief carries that work across (INF-5142 part 5). One
-        // whose source has nothing to branch from is refused as here. A
-        // review's version or an approved base wins, as it does here.
-        fromSource = !restart && !!record?.shape?.branch_from && !reads && !approved;
-        if (fromSource && record?.shape?.branch_from) {
-          stopForSourceHome(this.core, record);
-          const source = branchFromSource(
-            this.core.options.tasks,
-            record.shape.branch_from,
-            record.repoId,
-            record.id,
-          );
-          if ("refused" in source) throw new Error(source.refused);
-          if (!machines.sourceRef)
-            throw new Error(
-              `${machines.placeOf(machine).who ?? "That computer"} must be updated before it starts a task that branches from another.`,
+        if (record?.shape?.held_start_copy) {
+          step = "working-copy";
+          const copy = await retainedStartCopy(this.core, record, machine);
+          if ("elsewhere" in copy) elsewhere = copy.elsewhere;
+          cwd = elsewhere?.cwd;
+        } else {
+          // A part starting at an earlier part's approval begins on the approved
+          // commit in that part's own working copy, so both run on one computer.
+          const approved =
+            record && !reads && !restart
+              ? placedApprovedBase(this.core, record, machine)
+              : undefined;
+          // A task that branches from work kept here starts there all the
+          // same: its brief carries that work across (INF-5142 part 5). One
+          // whose source has nothing to branch from is refused as here. A
+          // review's version or an approved base wins, as it does here.
+          fromSource = !restart && !!record?.shape?.branch_from && !reads && !approved;
+          if (fromSource && record?.shape?.branch_from) {
+            stopForSourceHome(this.core, record);
+            const source = branchFromSource(
+              this.core.options.tasks,
+              record.shape.branch_from,
+              record.repoId,
+              record.id,
             );
-        }
-        // A part that combines others starts there at the branch work goes
-        // into, and its brief carries each listed part's work across.
-        if (!restart && record?.shape?.merge_from?.length && !reads && !approved) {
-          checkMergeSources(this.core, record);
-          if (!machines.sourceRef)
-            throw new Error(
-              `${machines.placeOf(machine).who ?? "That computer"} must be updated before it starts a task that combines others.`,
-            );
-        }
-        // Named before anything is reserved, so a name the project cannot
-        // take leaves no preparation behind; the computer answers a copy it
-        // already made on its own name, which the start saves.
-        const branch =
-          record?.branch ||
-          (await this.core.options.workspace.taskBranchName(
+            if ("refused" in source) throw new Error(source.refused);
+            if (!machines.sourceRef)
+              throw new Error(
+                `${machines.placeOf(machine).who ?? "That computer"} must be updated before it starts a task that branches from another.`,
+              );
+          }
+          // A part that combines others starts there at the branch work goes
+          // into, and its brief carries each listed part's work across.
+          if (!restart && record?.shape?.merge_from?.length && !reads && !approved) {
+            checkMergeSources(this.core, record);
+            if (!machines.sourceRef)
+              throw new Error(
+                `${machines.placeOf(machine).who ?? "That computer"} must be updated before it starts a task that combines others.`,
+              );
+          }
+          // Named before anything is reserved, so a name the project cannot
+          // take leaves no preparation behind; the computer answers a copy it
+          // already made on its own name, which the start saves.
+          const branch =
+            record?.branch ||
+            (await this.core.options.workspace.taskBranchName(
+              taskId,
+              repoDir,
+              this.branchStem(taskId, record, title),
+            ));
+          this.core.options.tasks.placement.beginPlacementPreparation(taskId);
+          step = "working-copy";
+          elsewhere = await machines.prepare(
+            machine,
             taskId,
-            repoDir,
-            this.branchStem(taskId, record, title),
-          ));
-        this.core.options.tasks.placement.beginPlacementPreparation(taskId);
+            spec.repoId,
+            reads ?? approved,
+            branch,
+          );
+          cwd = elsewhere.cwd;
+        }
+      } else if (record?.shape?.held_start_copy) {
         step = "working-copy";
-        elsewhere = await machines.prepare(machine, taskId, spec.repoId, reads ?? approved, branch);
-        cwd = elsewhere.cwd;
+        const copy = await retainedStartCopy(this.core, record, machine);
+        if ("local" in copy) task.workspace = copy.local;
       } else if ((live || inPlace) && repoDir) {
         // The personal workspace (Step 4), or a folder repair: the crewmate
         // works in the repository itself. No worktree, no branch; the record's
@@ -644,7 +671,7 @@ export class CrewStarts {
           this.core.options.router?.reasoningChoice?.(routedModel, servedLevel))
         : undefined;
       // A task with no project elsewhere merges into this Mac's default workspace.
-      const workspaceRepoDir =
+      workspaceRepoDir =
         task.workspace?.repoDir ??
         repoDir ??
         (elsewhere ? await this.core.options.workspace.ensureDefaultRepo() : "");
@@ -920,9 +947,9 @@ export class CrewStarts {
         caught instanceof SourceNotHome ||
         heldModel !== undefined;
       const keep = !forge && !held && (spec.asked || spec.backlog);
-      // A refusal does not establish that the copy is new or unchanged, even if rerouting fails.
-      const keepModelRetryWorkspace = modelRefusal !== undefined || (spec.stopped?.size ?? 0) > 0;
-      if (spec.fresh && !forge && !keep && !backInLine && !held && !updateFirst) {
+      const retained = Boolean(record?.shape?.held_start_copy);
+      const keepModelRetryWorkspace = retained || !!modelRefusal || !!spec.stopped?.size;
+      if (spec.fresh && !forge && !keep && !backInLine && !held && !updateFirst && !retained) {
         await this.core.sessions.cleanupFailedSpawn(task, {
           keepWorkspace: keepModelRetryWorkspace,
         });
@@ -936,16 +963,12 @@ export class CrewStarts {
       if (task.workspace && !keep && !keepModelRetryWorkspace)
         await this.core.options.workspace.removeTaskWorktree(task.workspace).catch(() => {});
       if (heldModel) {
-        // Automatic compares its computers again, since the one it chose may
-        // have no other model for this task.
-        if (record?.placement && this.core.placement.automaticFor(record))
-          this.core.options.tasks.placement.clearPlacement(
-            taskId,
-            record.placement.snapshot.orderId,
-          );
-        this.core.options.tasks.starts.returnStart(taskId, {
-          kind: "retry",
-          ...saidLine(heldModel.said),
+        returnHeldStart(this.core, taskId, record, heldModel, {
+          branch: task.workspace?.branch || elsewhere?.branch || "",
+          worktreeDir: task.workspace?.cwd ?? "",
+          repoDir: task.workspace?.repoDir ?? workspaceRepoDir,
+          ...(elsewhere ? { elsewhere: true } : {}),
+          fromSource,
         });
         return { taskId, crewmate: "queued", stopped: heldModel };
       }

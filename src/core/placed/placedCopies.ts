@@ -506,6 +506,17 @@ export class PlacedCopies {
     return (await commitOf(repoDir, head)) ? [head] : [];
   }
 
+  async retainedCopy(
+    deviceId: string,
+    taskId: string,
+    branch: string,
+  ): Promise<PlacedCopy | undefined> {
+    const status = await this.ask(deviceId, "inf:working-copy:status", [{ task: taskId }]);
+    if (status.present && status.folder && status.checkedOut?.branch === branch)
+      return { cwd: status.folder, branch };
+    return undefined;
+  }
+
   private async checkoutAt(deviceId: string, taskId: string): Promise<CheckedOut | null> {
     const status = await this.ask(deviceId, "inf:working-copy:status", [{ task: taskId }]);
     return status.present ? (status.checkedOut ?? null) : null;

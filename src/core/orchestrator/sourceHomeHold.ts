@@ -1,7 +1,9 @@
 import { said } from "@shared/i18n/said";
 import { type PlacementWait, placementSourceHomeWait } from "@shared/placement";
+import type { PlacedCopy } from "../placed/placedCopies";
+import { LOCAL_MACHINE_ID } from "../session/session";
 import type { TaskRecord } from "../storage/taskRecords";
-import type { DispatchBase } from "../workspace/workspaceService";
+import type { DispatchBase, TaskWorkspace } from "../workspace/workspaceService";
 import type { CrewCore } from "./crewCore";
 import { sourceCommitHere } from "./sourceCommit";
 import { branchFromSource, mergeFromSources, restartWork, sourceComingHome } from "./workShape";
@@ -192,4 +194,29 @@ export function placedApprovedBase(
     head: approved.head,
   });
   return { task: approved.task.id, headSha: approved.head };
+}
+
+/** Reopening a recorded copy never prepares its original base again. */
+export async function retainedStartCopy(
+  core: CrewCore,
+  record: TaskRecord,
+  machine: string,
+): Promise<{ local: TaskWorkspace } | { elsewhere: PlacedCopy }> {
+  if ((record.deviceId ?? LOCAL_MACHINE_ID) === machine && record.branch) {
+    if (machine === LOCAL_MACHINE_ID) {
+      const local = await core.options.workspace.workspaceAt(record.id);
+      if (local?.cwd === record.worktreeDir && local.branch === record.branch) return { local };
+    } else {
+      const elsewhere = await core.options.machines?.retainedCopy?.(
+        machine,
+        record.id,
+        record.branch,
+      );
+      if (elsewhere) return { elsewhere };
+    }
+  }
+  // i18n-exempt: a start failure served to the first mate to word for its task.
+  throw new Error(
+    "The working copy saved for this start could not be found on its computer. Nothing was replaced.",
+  );
 }

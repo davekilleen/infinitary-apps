@@ -264,6 +264,8 @@ export const workShapeSchema = z.object({
   placement_requirements: placementRequirementsSchema.optional(),
   /** Host-owned acceptance of the existing fallback while an Automatic start waits. */
   placement_fallback_accepted: z.boolean().optional(),
+  /** The host recorded the owned copy after a model refusal, before any conversation opened. */
+  held_start_copy: z.object({ fromSource: z.boolean() }).optional(),
   /**
    * The latest Automatic wait, written by the host onto the record so a
    * restart keeps the words and does not say the line again (INF-416 piece F).
