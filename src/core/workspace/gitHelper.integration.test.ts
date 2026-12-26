@@ -1,3 +1,4 @@
+import { readlinkSync } from "node:fs";
 import { createServer, type Socket } from "node:net";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { bundleGitHelper } from "../../../tests/helpers/gitHelperBundle";
@@ -5,7 +6,7 @@ import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import type { HostChildSpawner } from "../host";
 import { hostEnv } from "../hostEnv";
 import { forkChildProcess } from "../sql/forkChildProcess";
-import { GitHelper, type GitRun, HELPER_RESTART_MS } from "./gitHelper";
+import { GitHelper, type GitHelperChildMessage, type GitRun, HELPER_RESTART_MS } from "./gitHelper";
 import { adoptGitHelper, runGitProcess } from "./gitProcess";
 
 /**
@@ -15,9 +16,11 @@ import { adoptGitHelper, runGitProcess } from "./gitProcess";
  */
 
 let entry = "";
+let gate: string | undefined;
+const gitHelperSpawner = () => forkChildProcess(entry, gate ? [gate] : []);
 let repo = "";
 beforeAll(async () => {
-  entry = await bundleGitHelper();
+  ({ entry, gate } = await bundleGitHelper());
   repo = scratchDir("infinitary-helped-repo-");
   await runGitProcess("git", ["init", "--quiet", repo], { env: hostEnv(), maxBuffer: 1024 });
 });
@@ -71,7 +74,7 @@ describe("the git helper", () => {
 
   beforeEach(async () => {
     clock = 0;
-    helper = new GitHelper(forkChildProcess(entry), () => clock);
+    helper = new GitHelper(gitHelperSpawner(), () => clock);
     await untilReady();
   });
   afterEach(() => helper.dispose());
@@ -146,6 +149,50 @@ describe("the git helper", () => {
     expect(helper.pid).toBe(pid);
   });
 
+  it.skipIf(process.platform !== "linux")(
+    "cannot start Git before the app learns the PID",
+    async () => {
+      const host = await stalledHost();
+      const spawner = gitHelperSpawner();
+      const unrecorded = Promise.withResolvers<number>();
+      let holdRegistration = false;
+      const gated = new GitHelper({
+        spawn: () => {
+          const child = spawner.spawn();
+          return {
+            ...child,
+            onMessage: (listener) =>
+              child.onMessage((raw) => {
+                const message = raw as GitHelperChildMessage;
+                if (message.type === "started" && holdRegistration) unrecorded.resolve(message.pid);
+                else listener(message);
+              }),
+          };
+        },
+      });
+      try {
+        await vi.waitFor(async () =>
+          expect(await gated.run("git", ["--version"], limits(), undefined)).toMatch(
+            /^git version /,
+          ),
+        );
+        holdRegistration = true;
+        const run = gated.run("git", host.args, limits({ timeoutMs: 600_000 }), undefined);
+        const failed = expect(run).rejects.toMatchObject({ signal: "SIGTERM" });
+        const pid = await unrecorded.promise;
+        const executable = readlinkSync(`/proc/${pid}/exe`);
+        if (gated.pid === undefined) throw new Error("the helper has no process");
+        process.kill(gated.pid, "SIGKILL");
+        await failed;
+        expect(executable).toBe(gate);
+        await vi.waitFor(() => expect(() => readlinkSync(`/proc/${pid}/exe`)).toThrow());
+      } finally {
+        gated.dispose();
+        await host.close();
+      }
+    },
+  );
+
   it("stops and fails what ran when it ends, and starts again only after a while", async () => {
     const host = await stalledHost();
     try {
@@ -174,7 +221,7 @@ describe("the git helper", () => {
 it.skipIf(process.platform !== "linux")(
   "reports a home-move git's process number synchronously even with a ready helper",
   async () => {
-    const spawner = forkChildProcess(entry);
+    const spawner = gitHelperSpawner();
     const ready = Promise.withResolvers<void>();
     const release = adoptGitHelper({
       spawn: () => {

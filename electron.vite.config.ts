@@ -7,6 +7,7 @@ import { browserCopyPlugin } from "./scripts/browser-copy";
 import {
   buildFolderWatchHelper,
   buildFseventsdRestartHelper,
+  buildGitStartGate,
   buildGraphicsUseHelper,
   buildLoadSupervisor,
   buildTaskKeeper,
@@ -140,6 +141,7 @@ export default defineConfig({
         name: "native-helpers",
         buildStart: () => {
           buildLoadSupervisor();
+          buildGitStartGate();
           buildFseventsdRestartHelper();
           buildFolderWatchHelper();
           buildGraphicsUseHelper();

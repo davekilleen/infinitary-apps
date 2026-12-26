@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import { getSystemErrorName } from "node:util";
 import { Worker } from "node:worker_threads";
 import { hostEnv } from "./hostEnv";
 import {
@@ -77,9 +78,13 @@ export type ProgramRun = {
   stop(): void;
 };
 
-type Order = Program & { id: number };
-/** An error crosses threads without its own fields, such as `code`, so they go beside it. */
-type Answer = ProgramEnd & { id: number; facts?: object; pids?: number[] };
+/** `gate` is the program that waits to become this one (`startProgramInline`). */
+type Order = Program & { id: number; gate?: string };
+/**
+ * An error crosses threads without its own fields, such as `code`, so they go beside it.
+ * `refused` is the system's error number for a gate that could not become its program.
+ */
+type Answer = ProgramEnd & { id: number; facts?: object; pids?: number[]; refused?: number };
 
 type Programs = {
   /** Starts it and answers its process number, or undefined when it could not start. */
@@ -87,6 +92,8 @@ type Programs = {
   stop(id: number): void;
   /** The process numbers of the programs that have not ended. */
   pids(): number[];
+  /** Lets a gate become its program; false once that program ended or was stopped. */
+  permit(id: number): boolean;
 };
 
 /**
@@ -98,11 +105,14 @@ type Programs = {
 const CORE = `
 function programs(spawn, answer) {
   const running = new Map();
+  const held = new Map();
   function run(order) {
     const written = { stdout: [], stderr: [] };
     const bytes = { stdout: 0, stderr: 0 };
     let child;
     let over;
+    let refused;
+    let unpermitted;
     let ending = false;
     let stopped = false;
     let late = false;
@@ -113,10 +123,12 @@ function programs(spawn, answer) {
       answered = true;
       clearTimeout(limit);
       running.delete(order.id);
+      held.delete(order.id);
       const text = (stream) => Buffer.concat(written[stream]).toString("utf8");
       const end = { id: order.id, stdout: text("stdout"), stderr: text("stderr"), code, signal, stopped };
       if (over) end.over = over;
       if (late) end.late = true;
+      if (refused) end.refused = refused;
       if (error) Object.assign(end, { error, facts: { ...error } });
       answer(end);
     }
@@ -138,7 +150,11 @@ function programs(spawn, answer) {
       return true;
     }
     try {
-      child = spawn(order.file, order.args, { env: order.env, detached: order.ownGroup === true });
+      child = spawn(order.gate || order.file, order.gate ? [order.file, ...order.args] : order.args, {
+        env: order.env,
+        detached: order.ownGroup === true,
+        stdio: Array(order.gate ? 5 : 3).fill("pipe"),
+      });
     } catch (error) {
       settle(null, null, error);
       return undefined;
@@ -149,7 +165,9 @@ function programs(spawn, answer) {
         if (end()) stopped = true;
       },
     });
-    if (order.limitMs) {
+    // A gate's limit is its program's own, so it counts from the permission.
+    const startLimit = () => {
+      if (!order.limitMs) return;
       // A start of another program can hold this thread past the limit. The
       // check after the next poll sees a program that ended in that time.
       limit = setTimeout(() => {
@@ -159,12 +177,29 @@ function programs(spawn, answer) {
           late = true;
         });
       }, order.limitMs);
-    }
+    };
+    if (!order.gate) startLimit();
     child.on("error", (error) => {
       letGo();
       settle(null, null, error);
     });
-    child.once("close", (code, signal) => settle(code, signal));
+    // A permission can reach a gate that is already ending. How the gate
+    // ended says more than the broken pipe, which counts only without that.
+    child.once("close", (code, signal) =>
+      settle(code, signal, code === null && signal === null ? unpermitted : undefined));
+    if (order.gate && child.stdio) {
+      const permission = child.stdio[3];
+      const execError = child.stdio[4];
+      permission.on("error", (error) => { unpermitted = error; });
+      execError.on("error", () => {});
+      execError.once("data", (error) => { refused = error.readUInt8(0); });
+      held.set(order.id, () => {
+        if (ending || answered) return false;
+        permission.end("1");
+        startLimit();
+        return true;
+      });
+    }
     if (order.input !== undefined && child.stdin) {
       // A program that ended before it read all of it breaks the pipe; its exit says why.
       child.stdin.on("error", () => {});
@@ -195,7 +230,12 @@ function programs(spawn, answer) {
       child.pid === undefined || child.exitCode !== null || child.signalCode !== null ? [] : [child.pid],
     );
   }
-  return { run, stop, pids };
+  function permit(id) {
+    const allow = held.get(id);
+    held.delete(id);
+    return allow ? allow() : false;
+  }
+  return { run, stop, pids, permit };
 }
 `;
 
@@ -209,7 +249,12 @@ parentPort.on("message", (order) => {
 });
 `;
 
-function received({ id: _id, facts, ...end }: Answer): Omit<Answer, "id" | "facts"> {
+function received({
+  id: _id,
+  facts,
+  refused: _refused,
+  ...end
+}: Answer): Omit<Answer, "id" | "facts" | "refused"> {
   if (end.error && facts) Object.assign(end.error, facts);
   return end;
 }
@@ -217,9 +262,17 @@ function received({ id: _id, facts, ...end }: Answer): Omit<Answer, "id" | "fact
 /**
  * Runs a program on the calling thread, for a caller that must act on its
  * process number before anything else happens. Its end is then waited for
- * here, as this file's opening says, so nothing that runs often belongs here.
+ * here, as this file's opening says, so nothing that runs often on a Mac's
+ * main thread belongs here.
+ *
+ * With a `gate` (scripts/git-start-gate.c), the process is that gate's until
+ * `permit`, and then becomes the program under the same number; the gate ends
+ * by itself when this process ends first. A program the gate cannot become
+ * ends with the error its own start would have given.
  */
-export function startProgramInline(program: Program): ProgramRun & { pid: number | undefined } {
+export function startProgramInline(
+  program: Program & { gate?: string },
+): ProgramRun & { pid: number | undefined; permit: () => boolean } {
   // i18n-exempt: the thread's own source, which no person reads
   const make = new Function(`${CORE}\nreturn programs;`)() as (
     start: typeof spawn,
@@ -229,9 +282,23 @@ export function startProgramInline(program: Program): ProgramRun & { pid: number
   const ended = new Promise<ProgramEnd>((resolve) => {
     settle = resolve;
   });
-  const running = make(spawn, (end) => settle(received(end)));
+  const running = make(spawn, (answer) => {
+    const end = received(answer);
+    if (answer.refused) end.error ??= startRefused(program, answer.refused);
+    settle(end);
+  });
   const pid = running.run({ ...program, id: 0 });
-  return { pid, ended, stop: () => running.stop(0) };
+  return { pid, ended, stop: () => running.stop(0), permit: () => running.permit(0) };
+}
+
+/** Node's own error for a program that could not start. */
+function startRefused({ file, args }: Program, error: number): Error {
+  const errno = -error;
+  const code = getSystemErrorName(errno);
+  // i18n-exempt: matches Node's machine-readable syscall field on its own spawn errors.
+  const syscall = `spawn ${file}`;
+  const facts = { errno, code, syscall, path: file, spawnargs: args };
+  return Object.assign(new Error(`${syscall} ${code}`), facts);
 }
 
 /** One thread that runs programs; the app keeps a single one (`startProgram`). */
