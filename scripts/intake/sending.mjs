@@ -14,7 +14,7 @@ export const SETTING_FILE = "scripts/intake/sending.mjs";
 export const GITHUB_HANDS_OVER = true;
 
 /** Off while GITHUB_HANDS_OVER is on, a bug GitHub's side would answer is labeled for the local rounds instead. */
-export const GITHUB_REPLIES = false;
+export const GITHUB_REPLIES = true;
 
 /**
  * The two settings in another version of this file, given as text and never run. A setting is on

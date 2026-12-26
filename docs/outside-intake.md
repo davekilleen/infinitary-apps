@@ -913,7 +913,7 @@ by a time in `crewRepliedAt` in the hand-off's file,
 or by what changed since the crew's last reply in a reader's digest.
 The proposer then drafts no first reply and, while no waiting task carries the issue, files the reproduce follow-up from either kind of digest, under the same standing answer.
 One with no crew reply yet gets that reply too:
-GitHub's replies are off ("On GitHub"),
+GitHub's replies were off when it handed the issue over ("On GitHub"),
 its run stopped before the reply went out,
 or GitHub's readers differed on whether the bug is high priority,
 which counts as high ("Which bugs the crew takes").
@@ -1796,6 +1796,7 @@ GitHub runs the same reading, drafting and checking beside the local rounds: `.g
 Two settings in `scripts/intake/sending.mjs` say what else it does, and both sides read that one file.
 `GITHUB_HANDS_OVER` is whether it labels what the local rounds take over;
 `GITHUB_REPLIES`, which counts only while the first is on, is whether it also answers.
+Both are on.
 
 - **Neither, the shadow**: GitHub touches no item, label or comment, and the rounds list every owed item.
 - **Handing over**: GitHub labels each owed issue for the local rounds ("The hand-off"), and answers none.
@@ -1958,12 +1959,10 @@ and how many items ran before a plan limit stopped runs.
 A batch a step failed in counts as unread there, since its gate stores its items as held for the missing answers.
 With `--held FILE`, the items the local rounds held as odd, it also names each one whose draft the gate passed and each one GitHub's side never decided.
 
-`GITHUB_REPLIES` turns on only after a score that posts nothing:
-these agents read issues whose right answer is known,
-as they were filed,
-and at least 9 in 10 of at least 30 bug replies they would send are right,
-with no security report answered.
-A reply is wrong when it differs from the answer this method gives that issue.
+`GITHUB_REPLIES` is on by the maintainer's choice, not by a passing score.
+In the maintainer's words,
+"actually then i think the github reader is good".
+"The intake direction" says how to turn the replies off.
 
 A change to these agents,
 their prompts or the sections they read replays the replay set's GitHub fixtures through them,
