@@ -117,6 +117,7 @@ export const PLACED_SPEC_FIELDS = {
   appCommandTool: { carries: ["appCommandTool", "tools"] },
   shellCommands: { carries: ["tools"] },
   shape: { carries: ["resume", "reattach", "fresh"] },
+  checkModelHold: { carries: ["checkModelHold", "notOpened"] },
   bounds: { carries: ["retries"] },
   compaction: { carries: ["compaction"] },
   summaryInstructions: {

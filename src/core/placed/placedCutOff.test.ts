@@ -1074,28 +1074,45 @@ describe("a start on another Mac whose account holds its models as used up", () 
     expect(at.claude.turns).toEqual([]);
   });
 
-  // INA-123: without a worker-side allowance check, none of its starts is safe.
-  it("waits for an older worker instead of opening on its unreported hold", async () => {
+  // An older worker still takes work; the home must use a hold reported after routing.
+  it("opens only the fallback on a worker without the model-hold check", async () => {
     const at = await world({
       workerChanges: [...CONTRACT_CHANGES.names].filter((name) => name !== "model-hold-at-open"),
     });
     const open = vi.spyOn(SessionHost.prototype, "answer");
-    const release = at.reportsLate();
+    let first = "";
+    const prepare = PlacedSessions.prototype.prepare;
+    const preparing = vi
+      .spyOn(PlacedSessions.prototype, "prepare")
+      .mockImplementationOnce(async function (this: PlacedSessions, ...args) {
+        const prepared = await prepare.apply(this, args);
+        first = at.home.routedTo("t1").at(-1) ?? "";
+        expect(first).not.toBe("");
+        await holdThere(at, [first]);
+        return prepared;
+      });
     try {
-      for (const model of CLAUDE_MODELS) {
-        at.computerVault.modelHolds.hold(at.computerAccount, model.id, {
-          resetsAt: at.clock.now() + 160 * MINUTE,
-          limit: "Models",
-        });
-      }
       await at.dispatch("t1", "website footer", "Fix the footer.");
-      expect(at.home.heldThere(at.deviceId)).toEqual([]);
-      expect(open.mock.calls.map(([channel]) => channel)).not.toContain("inf:session:open");
-      expect(at.home.tasks.get("t1")).toMatchObject({ status: "open", deviceId: at.deviceId });
-      expect(at.home.supervisor.updates.waitsForUpdateThere("t1")).toBe(true);
-      expect(at.claude.turns).toEqual([]);
+      await expect.poll(() => at.claude.turns.length).toBe(1);
+      const chosen = at.home.routedTo("t1");
+      expect(chosen).toEqual([first, expect.any(String)]);
+      expect(chosen[1]).not.toBe(first);
+      expect(at.home.tasks.get("t1")?.model).toBe(`${CLAUDE_PROVIDER_ID}/${chosen[1]}`);
+      const opens = open.mock.calls.flatMap(([channel, request]) =>
+        channel === "inf:session:open" ? [request] : [],
+      );
+      expect(opens).toEqual([
+        [
+          expect.objectContaining({
+            spec: expect.objectContaining({
+              model: { provider: CLAUDE_PROVIDER_ID, id: chosen[1] },
+            }),
+          }),
+        ],
+      ]);
+      expect(opens[0]).not.toHaveProperty("0.spec.checkModelHold");
     } finally {
-      release();
+      preparing.mockRestore();
       open.mockRestore();
     }
   }, 90_000);

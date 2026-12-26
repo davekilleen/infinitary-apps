@@ -327,8 +327,7 @@ export class CrewSessions {
       spec.shell = await this.core.toolHooks.homeShell(task.id, spec, commitName);
     if (this.core.disposed()) throw new Error("This computer is stopping.");
     check?.beforeOpen(spec.model, binding.accountId);
-    if (check?.checkModelHold && crewmate.machineId !== LOCAL_MACHINE_ID)
-      spec.checkModelHold = true;
+    if (check?.checkModelHold) spec.checkModelHold = true;
     const opening = factory.open(spec);
     const session = spec.checkModelHold
       ? await opening.catch(async (error: unknown) => {

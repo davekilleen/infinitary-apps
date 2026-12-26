@@ -29,7 +29,6 @@ import type { WorkShape } from "@shared/routingPolicy";
 import type { ComputerForges, ComputerSignIns } from "@shared/signIns";
 import type { WorkHours } from "@shared/workHours";
 import { type AccountSelectors, choiceThere } from "../computers/accountChoice";
-import { listsChange } from "../connection/contractChanges";
 import { narrowServedThere } from "../models/piAccountLists";
 import { thisDeviceSystem } from "../platform";
 import type { QuotaCatalogModel } from "../quota/auth";
@@ -58,7 +57,6 @@ import {
 } from "./computerChoice";
 import type { ComputerResourceFeed } from "./computerResourceFeed";
 import type { HoursEndComputer } from "./hoursEnd";
-import { MODEL_HOLD_AT_OPEN } from "./placedSpecs";
 import { readPlacementFacts } from "./placementFacts";
 import { resourceCapacity } from "./resourceCapacity";
 import type { WorkDevices } from "./workDevices";
@@ -601,26 +599,13 @@ export class AutomaticPlacement {
             ...(existing ? { boundComputer: { computerId: existing.snapshot.computerId } } : {}),
             ...(pick && !existing ? { pick } : {}),
           });
-        const verified = (compared: PlacementCandidate[]) =>
-          evaluate(
-            compared.map((candidate) => {
-              const id = candidate.computerId;
-              const worker = id === null ? undefined : this.options.work.version(id);
-              return worker && !listsChange(worker.changes, MODEL_HOLD_AT_OPEN)
-                ? { ...candidate, workEnabled: false }
-                : candidate;
-            }),
-          );
-        let decision = verified(candidates);
+        let decision = evaluate(candidates);
         // A captain's Start now starts at once: inside its computer's hours
         // when one can take it, else on one outside them.
         if (!decision.chosen && reading.captainStart && closed.size > 0) {
           candidates = candidates.map(({ outsideHours: _closed, ...open }) => open);
-          decision = verified(candidates);
+          decision = evaluate(candidates);
         }
-        // Only if no safe placement can start, choose the worker that would
-        // otherwise take the task so the start can wait for its update.
-        if (!decision.chosen) decision = evaluate(candidates);
         const chosen = decision.chosen;
         const nameOf = (id: string | null) =>
           computers.find((row) => row.computerId === id)?.name ?? "The other computer";
