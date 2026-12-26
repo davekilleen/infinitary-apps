@@ -7470,6 +7470,7 @@
 "settingsLiveVoiceCostOpenai" = "OpenAI obciąża każdym połączeniem konto twojego klucza przez cały czas jego trwania.";
 "settingsLiveVoiceCostOpenrouter" = "Każde połączenie zużywa twoje saldo OpenRouter przez cały czas jego trwania.";
 "settingsLiveVoiceDecisionsKeyApart" = "Klucz Gemini dla decyzji jest przechowywany osobno; głos na żywo używa tylko klucza dodanego tutaj.";
+"settingsLiveVoiceGeminiLeftOut" = "Dla tego klucza Google podaje tylko głosy na żywo, których Infinitary nie może używać w połączeniach: %1$@. W połączeniach Infinitary obsługuje głosy %2$@.";
 "settingsLiveVoiceGeminiNone" = "Google nie podaje żadnego głosu na żywo dla tego klucza";
 "settingsLiveVoiceGeminiVoices" = "Głosy na żywo Gemini";
 "settingsLiveVoiceHeading" = "Głos na żywo";
@@ -7571,6 +7572,10 @@
 "settingsLiveVoiceWaitStandard" = "Standardowo";
 "settingsLiveVoiceWhyBedrockAddress" = "Twoje logowanie do Amazon Bedrock używa własnego adresu twojej organizacji, który nie obsługuje Nova Sonic.";
 "settingsLiveVoiceWhyKeyOnly" = "Twój klucz API Grok nie obejmuje Grok Voice.";
+"settingsLiveVoiceWhyListFailed" = "Google nie przysłał swojej listy głosów. Otwórz Ustawienia ponownie, aby spróbować jeszcze raz.";
+"settingsLiveVoiceWhyListLimited" = "Limit żądań Google dla tego klucza został osiągnięty. Otwórz Ustawienia ponownie za kilka minut, aby wyświetlić listę głosów.";
+"settingsLiveVoiceWhyListRegion" = "Google nie oferuje Gemini w sieci, z której korzysta komputer twojego pierwszego oficera. Sprawdź region tego komputera oraz jego ustawienia VPN lub proxy, a potem otwórz Ustawienia ponownie.";
+"settingsLiveVoiceWhyListUnreachable" = "Komputer twojego pierwszego oficera nie mógł połączyć się z Google. Sprawdź jego połączenie, a potem otwórz Ustawienia ponownie.";
 "settingsLiveVoiceWhyNoProfile" = "Twoje logowanie do Amazon Bedrock używa klucza Bedrock, a Nova Sonic przyjmuje tylko profil AWS.";
 "settingsLiveVoiceWhyNoStorage" = "Ten komputer nie może przechowywać kluczy, więc nie da się tu dodać klucza Gemini.";
 "settingsLiveVoiceWhyOpenaiAddress" = "Twoje połączenie z OpenAI wskazuje inny adres niż %1$@.";

@@ -9159,6 +9159,7 @@
     <string name="settingsLiveVoiceCostOpenai">OpenAI účtuje každý hovor na účet vašeho klíče po celou dobu jeho trvání.</string>
     <string name="settingsLiveVoiceCostOpenrouter">Každý hovor po celou dobu svého trvání čerpá váš zůstatek v OpenRouter.</string>
     <string name="settingsLiveVoiceDecisionsKeyApart">Klíč Gemini pro rozhodnutí je uložený zvlášť; živý hlas používá jen klíč přidaný zde.</string>
+    <string name="settingsLiveVoiceGeminiLeftOut">Google pro tento klíč nabízí jen živé hlasy, které aplikace Infinitary nemůže používat při hovorech: %1$s. Při hovorech aplikace Infinitary podporuje hlasy %2$s.</string>
     <string name="settingsLiveVoiceGeminiNone">Google pro tento klíč nenabízí žádný živý hlas</string>
     <string name="settingsLiveVoiceGeminiVoices">Živé hlasy Gemini</string>
     <string name="settingsLiveVoiceHeading">Živý hlas</string>
@@ -9260,6 +9261,10 @@
     <string name="settingsLiveVoiceWaitStandard">Standardně</string>
     <string name="settingsLiveVoiceWhyBedrockAddress">Vaše přihlášení k Amazon Bedrock používá vlastní adresu vaší organizace, přes kterou Nova Sonic nefunguje.</string>
     <string name="settingsLiveVoiceWhyKeyOnly">Váš klíč API pro Grok nezahrnuje Grok Voice.</string>
+    <string name="settingsLiveVoiceWhyListFailed">Google neposlal svůj seznam hlasů. Zkuste to znovu tak, že znovu otevřete Nastavení.</string>
+    <string name="settingsLiveVoiceWhyListLimited">Limit požadavků Googlu pro tento klíč je vyčerpaný. Za několik minut znovu otevřete Nastavení, aby se jeho hlasy načetly.</string>
+    <string name="settingsLiveVoiceWhyListRegion">Google nenabízí Gemini v síti, kterou používá počítač vašeho prvního důstojníka. Zkontrolujte oblast toho počítače a jeho nastavení VPN nebo proxy a pak znovu otevřete Nastavení.</string>
+    <string name="settingsLiveVoiceWhyListUnreachable">Počítač vašeho prvního důstojníka se nemohl spojit s Googlem. Zkontrolujte jeho připojení a pak znovu otevřete Nastavení.</string>
     <string name="settingsLiveVoiceWhyNoProfile">Vaše přihlášení k Amazon Bedrock používá klíč Bedrock, ale Nova Sonic přijímá jen profil AWS.</string>
     <string name="settingsLiveVoiceWhyNoStorage">Tento počítač nedokáže uchovat klíč, takže sem nelze přidat žádný klíč Gemini.</string>
     <string name="settingsLiveVoiceWhyOpenaiAddress">Vaše připojení k OpenAI vede na jinou adresu než %1$s.</string>

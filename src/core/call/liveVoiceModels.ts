@@ -51,6 +51,7 @@ import { requestHeaders } from "../quota/http";
 import type { SettingsStore } from "../storage/settingsStore";
 import { openGptLiveVoice } from "./gptLiveVoice";
 import {
+  GEMINI_CALL_VOICES,
   type GeminiLiveModel,
   geminiVoiceRemoved,
   type LiveVoiceKeys,
@@ -271,8 +272,25 @@ const NAMED_VOICES: Record<
   openrouter: [{ model: OPENROUTER_GROK_VOICE_MODEL, name: GROK_VOICE_NAME }],
 };
 
+/** Why Google's row offers nothing, for each way its list could not be read. */
+const LIST_MISS: Record<
+  Exclude<Awaited<ReturnType<LiveVoiceKeys["models"]>>, { ok: true }>["why"],
+  LiveVoiceLock
+> = {
+  "no-key": "no-key",
+  unavailable: "no-storage",
+  rejected: "key-rejected",
+  region: "list-region",
+  limited: "list-limited",
+  unreachable: "list-unreachable",
+  failed: "list-failed",
+};
+
 export class LiveVoiceModels {
-  private geminiModels: GeminiLiveModel[] = [];
+  /** Google's live models as its list was last read, the ones left out among them; none while no list is held. */
+  private geminiModels: GeminiLiveModel[] | undefined;
+  /** Why the newest read of that list failed. */
+  private geminiMiss: LiveVoiceLock = "no-key";
   private geminiKey: LiveVoiceKeyState = "none";
   /** The Bedrock account Nova Sonic talks on, as its saved settings last read. */
   private bedrock: { accountId: string; place: BedrockVoicePlace } | undefined;
@@ -321,12 +339,12 @@ export class LiveVoiceModels {
   private async refreshGemini(): Promise<void> {
     if (!this.options.keys.available()) {
       this.geminiKey = "unavailable";
-      this.geminiModels = [];
+      this.geminiModels = undefined;
       return;
     }
     if (!this.options.keys.has()) {
       this.geminiKey = "none";
-      this.geminiModels = [];
+      this.geminiModels = undefined;
       return;
     }
     const listed = await this.options.keys.models();
@@ -336,7 +354,8 @@ export class LiveVoiceModels {
     } else {
       // Only Google's refusal of the key itself says rejected; anything else keeps the last list.
       this.geminiKey = listed.why === "rejected" ? "rejected" : "kept";
-      if (listed.why === "rejected") this.geminiModels = [];
+      if (listed.why === "rejected") this.geminiModels = undefined;
+      this.geminiMiss = LIST_MISS[listed.why];
     }
   }
 
@@ -348,9 +367,9 @@ export class LiveVoiceModels {
       ...(this.grokAccounts().length > 0
         ? [mark({ source: "xai", model: GROK_VOICE_MODEL, name: GROK_VOICE_NAME })]
         : []),
-      ...this.geminiModels.map((row) =>
-        mark({ source: "gemini", model: row.model, name: row.name }),
-      ),
+      ...(this.geminiModels ?? [])
+        .filter((row) => !row.leftOut)
+        .map((row) => mark({ source: "gemini", model: row.model, name: row.name })),
       ...(this.options.openAi.accounts().length > 0
         ? OPENAI_VOICE_MODELS.map((row) => mark({ source: "openai", ...row }))
         : []),
@@ -383,7 +402,7 @@ export class LiveVoiceModels {
           ...(refused ? { refused } : {}),
         }));
       const reason =
-        voices.length || (source === "gemini" && this.geminiKey === "kept")
+        voices.length || (source === "gemini" && this.geminiKey === "kept" && this.geminiModels)
           ? undefined
           : this.lock(source);
       if (!reason) return { source, state: "ready", voices };
@@ -409,6 +428,7 @@ export class LiveVoiceModels {
         return all.length ? "key-only" : "no-account";
       }
       case "gemini":
+        if (this.geminiKey === "kept") return this.geminiMiss;
         return this.geminiKey === "unavailable"
           ? "no-storage"
           : this.geminiKey === "rejected"
@@ -448,8 +468,21 @@ export class LiveVoiceModels {
       approvals: settings.approvals,
       approvalVersion: LIVE_VOICE_APPROVAL_VERSION,
       sources: this.catalog(),
+      ...this.geminiLeftOut(),
       style: this.styleView(pick),
       ...(this.lastCheck ? { check: this.lastCheck.check, tried: this.lastCheck.tried } : {}),
+    };
+  }
+
+  /** What Google's list held when every live voice in it is one left out. */
+  private geminiLeftOut(): Pick<LiveVoiceView, "geminiLeftOut"> {
+    const { geminiModels } = this;
+    if (!geminiModels?.length || geminiModels.some((row) => !row.leftOut)) return {};
+    return {
+      geminiLeftOut: {
+        names: geminiModels.map((row) => row.name),
+        supported: [...GEMINI_CALL_VOICES],
+      },
     };
   }
 
@@ -569,6 +602,9 @@ export class LiveVoiceModels {
   /** The Gemini key from Settings' form; the list is read again with it. */
   async setKey(key: string): Promise<LiveVoiceView> {
     await this.options.keys.set(key);
+    // With no voice to offer, the replaced key's list would stand as this key's if this key's
+    // first read fails, and hide why it did.
+    if (!this.geminiModels?.some((row) => !row.leftOut)) this.geminiModels = undefined;
     await this.refreshGemini();
     return this.view();
   }

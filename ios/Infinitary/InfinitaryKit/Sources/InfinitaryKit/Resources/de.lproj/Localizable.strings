@@ -7470,6 +7470,7 @@
 "settingsLiveVoiceCostOpenai" = "OpenAI berechnet jeden Anruf dem Konto deines Schlüssels, solange er läuft.";
 "settingsLiveVoiceCostOpenrouter" = "Jeder Anruf verbraucht dein OpenRouter-Guthaben, solange er läuft.";
 "settingsLiveVoiceDecisionsKeyApart" = "Der Gemini-Schlüssel für Entscheidungen bleibt getrennt; Live-Sprache nutzt nur einen hier hinzugefügten Schlüssel.";
+"settingsLiveVoiceGeminiLeftOut" = "Google nennt für diesen Schlüssel nur Live-Stimmen, die Infinitary nicht für Anrufe nutzen kann: %1$@. Für Anrufe unterstützt Infinitary %2$@.";
 "settingsLiveVoiceGeminiNone" = "Google nennt für diesen Schlüssel keine Live-Stimme";
 "settingsLiveVoiceGeminiVoices" = "Gemini-Live-Stimmen";
 "settingsLiveVoiceHeading" = "Live-Sprache";
@@ -7571,6 +7572,10 @@
 "settingsLiveVoiceWaitStandard" = "Standard";
 "settingsLiveVoiceWhyBedrockAddress" = "Deine Amazon-Bedrock-Anmeldung verwendet die eigene Adresse deiner Organisation, über die Nova Sonic nicht läuft.";
 "settingsLiveVoiceWhyKeyOnly" = "Dein Grok-API-Schlüssel umfasst Grok Voice nicht.";
+"settingsLiveVoiceWhyListFailed" = "Google hat seine Liste der Stimmen nicht gesendet. Öffne die Einstellungen erneut, um es noch einmal zu versuchen.";
+"settingsLiveVoiceWhyListLimited" = "Das Anfragelimit von Google für diesen Schlüssel ist erreicht. Öffne die Einstellungen in ein paar Minuten erneut, um die Stimmen aufzulisten.";
+"settingsLiveVoiceWhyListRegion" = "Google bietet Gemini in dem Netzwerk, das der Computer deines ersten Offiziers nutzt, nicht an. Prüf die Region dieses Computers und seine VPN- oder Proxy-Einstellungen und öffne dann die Einstellungen erneut.";
+"settingsLiveVoiceWhyListUnreachable" = "Der Computer deines ersten Offiziers konnte Google nicht erreichen. Prüf seine Verbindung und öffne dann die Einstellungen erneut.";
 "settingsLiveVoiceWhyNoProfile" = "Deine Amazon-Bedrock-Anmeldung verwendet einen Bedrock-Schlüssel, und Nova Sonic nimmt nur ein AWS-Profil.";
 "settingsLiveVoiceWhyNoStorage" = "Dieser Computer kann keinen Schlüssel aufbewahren, deshalb lässt sich hier kein Gemini-Schlüssel hinzufügen.";
 "settingsLiveVoiceWhyOpenaiAddress" = "Deine OpenAI-Verbindung zeigt auf eine andere Adresse als %1$@.";

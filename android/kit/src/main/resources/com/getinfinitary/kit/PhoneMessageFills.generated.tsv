@@ -7750,6 +7750,7 @@ settingsLiveVoiceCostGrok
 settingsLiveVoiceCostOpenai		
 settingsLiveVoiceCostOpenrouter		
 settingsLiveVoiceDecisionsKeyApart		
+settingsLiveVoiceGeminiLeftOut	names,supported	
 settingsLiveVoiceGeminiNone		
 settingsLiveVoiceGeminiVoices		
 settingsLiveVoiceHeading		
@@ -7851,6 +7852,10 @@ settingsLiveVoiceWaitNone	model
 settingsLiveVoiceWaitStandard		
 settingsLiveVoiceWhyBedrockAddress		
 settingsLiveVoiceWhyKeyOnly		
+settingsLiveVoiceWhyListFailed		
+settingsLiveVoiceWhyListLimited		
+settingsLiveVoiceWhyListRegion		
+settingsLiveVoiceWhyListUnreachable		
 settingsLiveVoiceWhyNoProfile		
 settingsLiveVoiceWhyNoStorage		
 settingsLiveVoiceWhyOpenaiAddress	address	

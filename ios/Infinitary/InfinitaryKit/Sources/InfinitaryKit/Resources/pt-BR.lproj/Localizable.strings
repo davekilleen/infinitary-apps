@@ -7470,6 +7470,7 @@
 "settingsLiveVoiceCostOpenai" = "A OpenAI cobra cada ligação na conta da sua chave enquanto ela durar.";
 "settingsLiveVoiceCostOpenrouter" = "Cada ligação usa seu saldo do OpenRouter enquanto durar.";
 "settingsLiveVoiceDecisionsKeyApart" = "Sua chave do Gemini das Decisões fica separada; a voz ao vivo usa só uma chave adicionada aqui.";
+"settingsLiveVoiceGeminiLeftOut" = "Para esta chave, o Google só oferece vozes ao vivo que o Infinitary não consegue usar em ligações: %1$@. Em ligações, o Infinitary é compatível com %2$@.";
 "settingsLiveVoiceGeminiNone" = "O Google não oferece nenhuma voz ao vivo para esta chave";
 "settingsLiveVoiceGeminiVoices" = "Vozes ao vivo do Gemini";
 "settingsLiveVoiceHeading" = "Voz ao vivo";
@@ -7571,6 +7572,10 @@
 "settingsLiveVoiceWaitStandard" = "Padrão";
 "settingsLiveVoiceWhyBedrockAddress" = "Seu login do Amazon Bedrock usa o endereço próprio da sua organização, que não oferece o Nova Sonic.";
 "settingsLiveVoiceWhyKeyOnly" = "Sua chave de API do Grok não inclui o Grok Voice.";
+"settingsLiveVoiceWhyListFailed" = "O Google não enviou a lista de vozes dele. Abra Ajustes de novo para tentar outra vez.";
+"settingsLiveVoiceWhyListLimited" = "O limite de solicitações do Google para esta chave foi atingido. Abra Ajustes de novo em alguns minutos para listar as vozes.";
+"settingsLiveVoiceWhyListRegion" = "O Google não oferece o Gemini na rede que o computador do seu imediato usa. Verifique a região desse computador e os ajustes de VPN ou proxy dele e depois abra Ajustes de novo.";
+"settingsLiveVoiceWhyListUnreachable" = "O computador do seu imediato não conseguiu acessar o Google. Verifique a conexão dele e depois abra Ajustes de novo.";
 "settingsLiveVoiceWhyNoProfile" = "Seu login do Amazon Bedrock usa uma chave do Bedrock, e o Nova Sonic só aceita um perfil da AWS.";
 "settingsLiveVoiceWhyNoStorage" = "Este computador não consegue guardar chaves, então nenhuma chave do Gemini pode ser adicionada aqui.";
 "settingsLiveVoiceWhyOpenaiAddress" = "Sua conexão com a OpenAI aponta para um endereço diferente de %1$@.";

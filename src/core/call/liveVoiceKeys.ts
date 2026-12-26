@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import * as m from "@shared/i18n/messages.generated";
 import type { SecretConsumer } from "@shared/secrets";
 import type { IntegrationKeys } from "../integrations/secrets";
-import { readBoundedBody } from "../quota/http";
+import { QuotaTransportError, readBoundedBody } from "../quota/http";
 import type { SecretBroker } from "../secrets/brokers";
 import { canonical, sha256 } from "../secrets/custody";
 import type { SettingsStore } from "../storage/settingsStore";
@@ -30,12 +30,16 @@ export const TOKEN_LIFE_MS = 30 * 60_000;
 /** The largest answer read from Google: a model list runs to tens of kilobytes. */
 const MAX_REPLY_BYTES = 2 * 1024 * 1024;
 
-export type GeminiLiveModel = { model: string; name: string };
+/** A live model in Google's list; `leftOut` marks one Live voice does not offer. */
+export type GeminiLiveModel = { model: string; name: string; leftOut?: true };
 
 /** What one keyed request came to; the key never appears in it. */
 export type KeyedOutcome<T> =
   | { ok: true; value: T }
-  | { ok: false; why: "no-key" | "rejected" | "limited" | "failed" | "unavailable" };
+  | {
+      ok: false;
+      why: "no-key" | "rejected" | "region" | "limited" | "unreachable" | "failed" | "unavailable";
+    };
 
 type Operation = "models" | "token";
 
@@ -58,7 +62,7 @@ export type LiveVoiceKeys = {
   available(): boolean;
   set(key: string): Promise<void>;
   remove(): Promise<void>;
-  /** The live models the key reaches, from Google's own list. */
+  /** The live models the key reaches, from Google's own list, the ones left out marked. */
   models(): Promise<KeyedOutcome<GeminiLiveModel[]>>;
   /** A one-session token for one session of a call. */
   token(): Promise<KeyedOutcome<string>>;
@@ -116,16 +120,23 @@ export function liveVoiceKeys(deps: LiveVoiceKeysDeps): LiveVoiceKeys {
   };
 }
 
-/** A status read as one of the fixed outcomes; Google's own words never travel. */
-function failureOf(status: number): Exclude<KeyedOutcome<never>, { ok: true }>["why"] {
+// i18n-exempt: Google's own words in an answer, matched and never shown
+const REGION_REFUSED = "User location is not supported";
+
+/**
+ * A refusal read as one of the fixed outcomes; Google's own words never
+ * travel. A 400 may refuse the key itself or the network the request came
+ * from, and only its body tells the two apart.
+ */
+function failureOf(
+  status: number,
+  body: string,
+): Exclude<KeyedOutcome<never>, { ok: true }>["why"] {
   if (status === 401 || status === 403) return "rejected";
   if (status === 429) return "limited";
+  if (status === 400 && body.includes("API_KEY_INVALID")) return "rejected";
+  if (status === 400 && body.includes(REGION_REFUSED)) return "region";
   return "failed";
-}
-
-/** A 400 naming `API_KEY_INVALID` is Google refusing the key itself. */
-function rejectedKey(status: number, body: string): boolean {
-  return status === 400 && body.includes("API_KEY_INVALID");
 }
 
 /**
@@ -148,6 +159,15 @@ const NOT_A_CALL = ["transcribe", "translate", "robotics", "extended-thinking"];
  */
 const REMOVED_VERSIONS = ["2.5", "3.1"];
 
+/**
+ * Every Gemini live voice known to hold a call, by Google's own name for it:
+ * what Settings lists when Google lists only voices left out. It is words
+ * alone and decides nothing about what is offered, so a newer model still
+ * shows before it is named here.
+ */
+// i18n-exempt: products' own names
+export const GEMINI_CALL_VOICES = ["Gemini 3.8 Live", "Gemini 4 Live"] as const;
+
 const holdsWord = (model: string, words: readonly string[]) =>
   words.some((word) => `-${model}-`.includes(`-${word}-`));
 
@@ -156,7 +176,7 @@ export function geminiVoiceRemoved(model: string): boolean {
   return holdsWord(model, REMOVED_VERSIONS);
 }
 
-/** The live models in Google's list that Live voice offers: those that take a bidirectional session, less `NOT_A_CALL`'s and the removed versions'. */
+/** The live models in Google's list, those that take a bidirectional session, with `NOT_A_CALL`'s and the removed versions' marked as left out. */
 export function geminiLiveModels(body: unknown): GeminiLiveModel[] {
   const models = (body as { models?: unknown[] } | undefined)?.models ?? [];
   return models.flatMap((entry) => {
@@ -168,11 +188,12 @@ export function geminiLiveModels(body: unknown): GeminiLiveModel[] {
     if (typeof row.name !== "string" || !Array.isArray(row.supportedGenerationMethods)) return [];
     if (!row.supportedGenerationMethods.includes("bidiGenerateContent")) return [];
     const model = row.name.replace(/^models\//, "");
-    if (holdsWord(model, NOT_A_CALL) || geminiVoiceRemoved(model)) return [];
+    const leftOut = holdsWord(model, NOT_A_CALL) || geminiVoiceRemoved(model);
     return [
       {
         model,
         name: typeof row.displayName === "string" && row.displayName ? row.displayName : model,
+        ...(leftOut ? { leftOut } : {}),
       },
     ];
   });
@@ -185,8 +206,10 @@ async function run(
 ): Promise<KeyedOutcome<GeminiLiveModel[] | string>> {
   const send = deps.fetch ?? fetch;
   const now = (deps.now ?? Date.now)();
+  let response: Response;
+  let text: string;
   try {
-    const response =
+    response =
       operation === "models"
         ? await send(`${deps.url}/v1beta/models?pageSize=1000`, {
             headers: { "x-goog-api-key": key },
@@ -204,14 +227,13 @@ async function run(
             redirect: "error",
             signal: AbortSignal.timeout(15_000),
           });
-    const text = new TextDecoder().decode(
-      await readBoundedBody(response, MAX_REPLY_BYTES, undefined),
-    );
-    if (!response.ok)
-      return {
-        ok: false,
-        why: rejectedKey(response.status, text) ? "rejected" : failureOf(response.status),
-      };
+    text = new TextDecoder().decode(await readBoundedBody(response, MAX_REPLY_BYTES, undefined));
+  } catch (error) {
+    const oversized = error instanceof QuotaTransportError && error.failure === "oversized";
+    return { ok: false, why: oversized ? "failed" : "unreachable" };
+  }
+  if (!response.ok) return { ok: false, why: failureOf(response.status, text) };
+  try {
     const body = JSON.parse(text) as unknown;
     if (operation === "models") return { ok: true, value: geminiLiveModels(body) };
     const token = (body as { name?: unknown }).name;

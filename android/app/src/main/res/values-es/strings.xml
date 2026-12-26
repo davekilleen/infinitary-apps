@@ -8878,6 +8878,7 @@
     <string name="settingsLiveVoiceCostOpenai">OpenAI cobra cada llamada a la cuenta de tu clave mientras dure.</string>
     <string name="settingsLiveVoiceCostOpenrouter">Cada llamada usa tu saldo de OpenRouter mientras dure.</string>
     <string name="settingsLiveVoiceDecisionsKeyApart">Tu clave de Gemini de Decisiones se guarda aparte; la voz en vivo solo usa una clave añadida aquí.</string>
+    <string name="settingsLiveVoiceGeminiLeftOut">Para esta clave, Google solo ofrece voces en vivo que Infinitary no puede usar en las llamadas: %1$s. Para las llamadas, Infinitary admite %2$s.</string>
     <string name="settingsLiveVoiceGeminiNone">Google no ofrece ninguna voz en vivo para esta clave</string>
     <string name="settingsLiveVoiceGeminiVoices">Voces en vivo de Gemini</string>
     <string name="settingsLiveVoiceHeading">Voz en vivo</string>
@@ -8979,6 +8980,10 @@
     <string name="settingsLiveVoiceWaitStandard">Estándar</string>
     <string name="settingsLiveVoiceWhyBedrockAddress">Tu inicio de sesión de Amazon Bedrock usa una dirección propia de tu organización, que no ofrece Nova Sonic.</string>
     <string name="settingsLiveVoiceWhyKeyOnly">Tu clave de API de Grok no incluye Grok Voice.</string>
+    <string name="settingsLiveVoiceWhyListFailed">Google no envió su lista de voces. Abre Configuración otra vez para reintentarlo.</string>
+    <string name="settingsLiveVoiceWhyListLimited">Se alcanzó el límite de solicitudes de Google para esta clave. Abre Configuración otra vez en unos minutos para ver sus voces.</string>
+    <string name="settingsLiveVoiceWhyListRegion">Google no ofrece Gemini en la red que usa la computadora de tu primer oficial. Revisa la región de esa computadora y sus ajustes de VPN o proxy, y luego abre Configuración otra vez.</string>
+    <string name="settingsLiveVoiceWhyListUnreachable">La computadora de tu primer oficial no pudo conectar con Google. Revisa su conexión y luego abre Configuración otra vez.</string>
     <string name="settingsLiveVoiceWhyNoProfile">Tu inicio de sesión de Amazon Bedrock usa una clave de Bedrock, y Nova Sonic solo acepta un perfil de AWS.</string>
     <string name="settingsLiveVoiceWhyNoStorage">Esta computadora no puede guardar claves, así que aquí no se puede agregar una clave de Gemini.</string>
     <string name="settingsLiveVoiceWhyOpenaiAddress">Tu conexión de OpenAI apunta a una dirección distinta de %1$s.</string>

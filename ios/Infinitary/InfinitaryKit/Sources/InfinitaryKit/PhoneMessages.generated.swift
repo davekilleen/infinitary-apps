@@ -7756,6 +7756,7 @@ public enum PhoneMessages {
     public static func `settingsLiveVoiceCostOpenai`() -> String { PhoneWords.format("settingsLiveVoiceCostOpenai", []) }
     public static func `settingsLiveVoiceCostOpenrouter`() -> String { PhoneWords.format("settingsLiveVoiceCostOpenrouter", []) }
     public static func `settingsLiveVoiceDecisionsKeyApart`() -> String { PhoneWords.format("settingsLiveVoiceDecisionsKeyApart", []) }
+    public static func `settingsLiveVoiceGeminiLeftOut`(`names`: String, `supported`: String) -> String { PhoneWords.format("settingsLiveVoiceGeminiLeftOut", [`names`, `supported`]) }
     public static func `settingsLiveVoiceGeminiNone`() -> String { PhoneWords.format("settingsLiveVoiceGeminiNone", []) }
     public static func `settingsLiveVoiceGeminiVoices`() -> String { PhoneWords.format("settingsLiveVoiceGeminiVoices", []) }
     public static func `settingsLiveVoiceHeading`() -> String { PhoneWords.format("settingsLiveVoiceHeading", []) }
@@ -7857,6 +7858,10 @@ public enum PhoneMessages {
     public static func `settingsLiveVoiceWaitStandard`() -> String { PhoneWords.format("settingsLiveVoiceWaitStandard", []) }
     public static func `settingsLiveVoiceWhyBedrockAddress`() -> String { PhoneWords.format("settingsLiveVoiceWhyBedrockAddress", []) }
     public static func `settingsLiveVoiceWhyKeyOnly`() -> String { PhoneWords.format("settingsLiveVoiceWhyKeyOnly", []) }
+    public static func `settingsLiveVoiceWhyListFailed`() -> String { PhoneWords.format("settingsLiveVoiceWhyListFailed", []) }
+    public static func `settingsLiveVoiceWhyListLimited`() -> String { PhoneWords.format("settingsLiveVoiceWhyListLimited", []) }
+    public static func `settingsLiveVoiceWhyListRegion`() -> String { PhoneWords.format("settingsLiveVoiceWhyListRegion", []) }
+    public static func `settingsLiveVoiceWhyListUnreachable`() -> String { PhoneWords.format("settingsLiveVoiceWhyListUnreachable", []) }
     public static func `settingsLiveVoiceWhyNoProfile`() -> String { PhoneWords.format("settingsLiveVoiceWhyNoProfile", []) }
     public static func `settingsLiveVoiceWhyNoStorage`() -> String { PhoneWords.format("settingsLiveVoiceWhyNoStorage", []) }
     public static func `settingsLiveVoiceWhyOpenaiAddress`(`address`: String) -> String { PhoneWords.format("settingsLiveVoiceWhyOpenaiAddress", [`address`]) }
@@ -18103,6 +18108,7 @@ extension PhoneWords {
         "settingsLiveVoiceCostOpenai": [],
         "settingsLiveVoiceCostOpenrouter": [],
         "settingsLiveVoiceDecisionsKeyApart": [],
+        "settingsLiveVoiceGeminiLeftOut": ["names", "supported"],
         "settingsLiveVoiceGeminiNone": [],
         "settingsLiveVoiceGeminiVoices": [],
         "settingsLiveVoiceHeading": [],
@@ -18204,6 +18210,10 @@ extension PhoneWords {
         "settingsLiveVoiceWaitStandard": [],
         "settingsLiveVoiceWhyBedrockAddress": [],
         "settingsLiveVoiceWhyKeyOnly": [],
+        "settingsLiveVoiceWhyListFailed": [],
+        "settingsLiveVoiceWhyListLimited": [],
+        "settingsLiveVoiceWhyListRegion": [],
+        "settingsLiveVoiceWhyListUnreachable": [],
         "settingsLiveVoiceWhyNoProfile": [],
         "settingsLiveVoiceWhyNoStorage": [],
         "settingsLiveVoiceWhyOpenaiAddress": ["address"],

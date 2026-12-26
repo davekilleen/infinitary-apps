@@ -8316,6 +8316,7 @@
     <string name="settingsLiveVoiceCostOpenai">通話中はずっと、OpenAI がキーのアカウントに各通話の料金を請求します。</string>
     <string name="settingsLiveVoiceCostOpenrouter">通話中はずっと、各通話が OpenRouter の残高を使います。</string>
     <string name="settingsLiveVoiceDecisionsKeyApart">判断の Gemini キーは別に保管されます。ライブ音声ではここで追加したキーだけを使います。</string>
+    <string name="settingsLiveVoiceGeminiLeftOut">このキーで Google の一覧にあるのは、Infinitary が通話に使えないライブ音声だけです：%1$s。Infinitary が通話で対応しているのは %2$s です。</string>
     <string name="settingsLiveVoiceGeminiNone">このキーで使える Gemini のライブ音声は Google の一覧にありません</string>
     <string name="settingsLiveVoiceGeminiVoices">Gemini のライブ音声</string>
     <string name="settingsLiveVoiceHeading">ライブ音声</string>
@@ -8417,6 +8418,10 @@
     <string name="settingsLiveVoiceWaitStandard">標準</string>
     <string name="settingsLiveVoiceWhyBedrockAddress">Amazon Bedrock のサインインは組織独自のアドレスを使っており、そこでは Nova Sonic を使えません。</string>
     <string name="settingsLiveVoiceWhyKeyOnly">お使いの Grok API キーには Grok Voice が含まれていません。</string>
+    <string name="settingsLiveVoiceWhyListFailed">Google から音声の一覧が届きませんでした。設定をもう一度開いて、やり直してください。</string>
+    <string name="settingsLiveVoiceWhyListLimited">このキーは Google のリクエスト数の上限に達しました。音声を一覧するには、数分後に設定をもう一度開いてください。</string>
+    <string name="settingsLiveVoiceWhyListRegion">一等航海士のコンピューターが使っているネットワークでは、Google は Gemini を提供していません。そのコンピューターの地域と、VPN またはプロキシの設定を確認してから、設定をもう一度開いてください。</string>
+    <string name="settingsLiveVoiceWhyListUnreachable">一等航海士のコンピューターが Google に接続できませんでした。その接続を確認してから、設定をもう一度開いてください。</string>
     <string name="settingsLiveVoiceWhyNoProfile">Amazon Bedrock のサインインは Bedrock キーを使っていますが、Nova Sonic は AWS プロファイルしか受け付けません。</string>
     <string name="settingsLiveVoiceWhyNoStorage">このコンピューターはキーを保管できないため、ここでは Gemini キーを追加できません。</string>
     <string name="settingsLiveVoiceWhyOpenaiAddress">OpenAI の接続は %1$s 以外のアドレスを指しています。</string>

@@ -251441,6 +251441,43 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Your Decisions Gemini key is kept apart; Live voice spends only a key added here.`;
   }
+  function settingsLiveVoiceGeminiLeftOut(input2) {
+    const names = input2.names;
+    const supported = input2.supported;
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا تعرض Google لهذا المفتاح إلا أصواتًا مباشرة لا يستطيع Infinitary استخدامها في المكالمات: ${names}. ويدعم Infinitary في المكالمات ${supported}.`;
+      case "cs":
+        return `Google pro tento klíč nabízí jen živé hlasy, které aplikace Infinitary nemůže používat při hovorech: ${names}. Při hovorech aplikace Infinitary podporuje hlasy ${supported}.`;
+      case "de":
+        return `Google nennt für diesen Schlüssel nur Live-Stimmen, die Infinitary nicht für Anrufe nutzen kann: ${names}. Für Anrufe unterstützt Infinitary ${supported}.`;
+      case "es":
+        return `Para esta clave, Google solo ofrece voces en vivo que Infinitary no puede usar en las llamadas: ${names}. Para las llamadas, Infinitary admite ${supported}.`;
+      case "fr":
+        return `Google ne propose pour cette clé que des voix en direct qu’Infinitary ne peut pas utiliser pour les appels : ${names}. Pour les appels, Infinitary prend en charge ${supported}.`;
+      case "ja":
+        return `このキーで Google の一覧にあるのは、Infinitary が通話に使えないライブ音声だけです：${names}。Infinitary が通話で対応しているのは ${supported} です。`;
+      case "ko":
+        return `Google이 이 키로 알려 주는 실시간 음성은 Infinitary가 통화에 쓸 수 없는 것뿐이에요: ${names}. Infinitary가 통화에 지원하는 음성: ${supported}.`;
+      case "pl":
+        return `Dla tego klucza Google podaje tylko głosy na żywo, których Infinitary nie może używać w połączeniach: ${names}. W połączeniach Infinitary obsługuje głosy ${supported}.`;
+      case "pt-BR":
+        return `Para esta chave, o Google só oferece vozes ao vivo que o Infinitary não consegue usar em ligações: ${names}. Em ligações, o Infinitary é compatível com ${supported}.`;
+      case "ru":
+        return `Для этого ключа Google предлагает только живые голоса, которые Infinitary не может использовать для звонков: ${names}. Для звонков Infinitary поддерживает ${supported}.`;
+      case "vi":
+        return `Với khóa này, Google chỉ liệt kê các giọng nói trực tiếp mà Infinitary không dùng được cho cuộc gọi: ${names}. Với cuộc gọi, Infinitary hỗ trợ ${supported}.`;
+      case "zh-Hans":
+        return `Google 为这个密钥列出的实时语音都无法用于 Infinitary 的通话：${names}。Infinitary 的通话支持 ${supported}。`;
+      case "zh-Hant":
+        return `Google 為這個金鑰列出的即時語音都無法用於 Infinitary 的通話：${names}。Infinitary 的通話支援 ${supported}。`;
+      case "en-XA":
+        return `[Ĝööĝļé ļîšţš öñļý ļîṽé ṽöîçéš ţĥáţ Îñƒîñîţáŕý çáñ’ţ ûšé ƒöŕ çáļļš ŵîţĥ ţĥîš ķéý: ${names}. Ƒöŕ çáļļš, Îñƒîñîţáŕý šûþþöŕţš ${supported}. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Google lists only live voices that Infinitary can’t use for calls with this key: ‬${names}‮. For calls, Infinitary supports ‬${supported}‮.‬`;
+    }
+    return `Google lists only live voices that Infinitary can’t use for calls with this key: ${names}. For calls, Infinitary supports ${supported}.`;
+  }
   function settingsLiveVoiceGeminiNone() {
     switch (currentLanguage()) {
       case "ar":
@@ -255007,6 +255044,146 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Your Grok API key does not include Grok Voice.‬`;
     }
     return `Your Grok API key does not include Grok Voice.`;
+  }
+  function settingsLiveVoiceWhyListFailed() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لم ترسل Google قائمة أصواتها. افتح الإعدادات مرة أخرى لإعادة المحاولة.`;
+      case "cs":
+        return `Google neposlal svůj seznam hlasů. Zkuste to znovu tak, že znovu otevřete Nastavení.`;
+      case "de":
+        return `Google hat seine Liste der Stimmen nicht gesendet. Öffne die Einstellungen erneut, um es noch einmal zu versuchen.`;
+      case "es":
+        return `Google no envió su lista de voces. Abre Configuración otra vez para reintentarlo.`;
+      case "fr":
+        return `Google n’a pas envoyé sa liste de voix. Ouvrez de nouveau Réglages pour réessayer.`;
+      case "ja":
+        return `Google から音声の一覧が届きませんでした。設定をもう一度開いて、やり直してください。`;
+      case "ko":
+        return `Google이 음성 목록을 보내지 않았어요. 다시 시도하려면 설정을 다시 여세요.`;
+      case "pl":
+        return `Google nie przysłał swojej listy głosów. Otwórz Ustawienia ponownie, aby spróbować jeszcze raz.`;
+      case "pt-BR":
+        return `O Google não enviou a lista de vozes dele. Abra Ajustes de novo para tentar outra vez.`;
+      case "ru":
+        return `Google не прислал свой список голосов. Откройте Настройки ещё раз, чтобы повторить попытку.`;
+      case "vi":
+        return `Google chưa gửi danh sách giọng nói. Mở lại Cài đặt để thử lại.`;
+      case "zh-Hans":
+        return `Google 没有发来语音列表。请重新打开设置再试一次。`;
+      case "zh-Hant":
+        return `Google 沒有傳來語音清單。請重新開啟設定再試一次。`;
+      case "en-XA":
+        return `[Ĝööĝļé ðîð ñöţ šéñð îţš ļîšţ öƒ ṽöîçéš. Öþéñ Šéţţîñĝš áĝáîñ ţö ŕéţŕý. ~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Google did not send its list of voices. Open Settings again to retry.‬`;
+    }
+    return `Google did not send its list of voices. Open Settings again to retry.`;
+  }
+  function settingsLiveVoiceWhyListLimited() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `بلغ هذا المفتاح حد الطلبات لدى Google. افتح الإعدادات مرة أخرى بعد بضع دقائق لعرض أصواتها.`;
+      case "cs":
+        return `Limit požadavků Googlu pro tento klíč je vyčerpaný. Za několik minut znovu otevřete Nastavení, aby se jeho hlasy načetly.`;
+      case "de":
+        return `Das Anfragelimit von Google für diesen Schlüssel ist erreicht. Öffne die Einstellungen in ein paar Minuten erneut, um die Stimmen aufzulisten.`;
+      case "es":
+        return `Se alcanzó el límite de solicitudes de Google para esta clave. Abre Configuración otra vez en unos minutos para ver sus voces.`;
+      case "fr":
+        return `La limite de requêtes de Google pour cette clé est atteinte. Ouvrez de nouveau Réglages dans quelques minutes pour lister ses voix.`;
+      case "ja":
+        return `このキーは Google のリクエスト数の上限に達しました。音声を一覧するには、数分後に設定をもう一度開いてください。`;
+      case "ko":
+        return `이 키가 Google의 요청 한도에 도달했어요. 음성 목록을 보려면 몇 분 뒤에 설정을 다시 여세요.`;
+      case "pl":
+        return `Limit żądań Google dla tego klucza został osiągnięty. Otwórz Ustawienia ponownie za kilka minut, aby wyświetlić listę głosów.`;
+      case "pt-BR":
+        return `O limite de solicitações do Google para esta chave foi atingido. Abra Ajustes de novo em alguns minutos para listar as vozes.`;
+      case "ru":
+        return `Достигнут лимит запросов Google для этого ключа. Откройте Настройки ещё раз через несколько минут, чтобы получить список голосов.`;
+      case "vi":
+        return `Khóa này đã đạt giới hạn yêu cầu của Google. Mở lại Cài đặt sau vài phút để liệt kê các giọng nói.`;
+      case "zh-Hans":
+        return `这个密钥已达到 Google 的请求上限。请过几分钟重新打开设置，以列出语音。`;
+      case "zh-Hant":
+        return `這個金鑰已達到 Google 的請求上限。請過幾分鐘重新開啟設定，以列出語音。`;
+      case "en-XA":
+        return `[Ĝööĝļé’š ŕéǫûéšţ ļîɱîţ ƒöŕ ţĥîš ķéý îš ŕéáçĥéð. Öþéñ Šéţţîñĝš áĝáîñ îñ á ƒéŵ ɱîñûţéš ţö ļîšţ îţš ṽöîçéš. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Google’s request limit for this key is reached. Open Settings again in a few minutes to list its voices.‬`;
+    }
+    return `Google’s request limit for this key is reached. Open Settings again in a few minutes to list its voices.`;
+  }
+  function settingsLiveVoiceWhyListRegion() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا توفر Google خدمة Gemini على الشبكة التي يستخدمها حاسوب نائب القبطان. تحقق من منطقة ذلك الحاسوب ومن إعدادات الشبكة الافتراضية الخاصة أو الوكيل عليه، ثم افتح الإعدادات مرة أخرى.`;
+      case "cs":
+        return `Google nenabízí Gemini v síti, kterou používá počítač vašeho prvního důstojníka. Zkontrolujte oblast toho počítače a jeho nastavení VPN nebo proxy a pak znovu otevřete Nastavení.`;
+      case "de":
+        return `Google bietet Gemini in dem Netzwerk, das der Computer deines ersten Offiziers nutzt, nicht an. Prüf die Region dieses Computers und seine VPN- oder Proxy-Einstellungen und öffne dann die Einstellungen erneut.`;
+      case "es":
+        return `Google no ofrece Gemini en la red que usa la computadora de tu primer oficial. Revisa la región de esa computadora y sus ajustes de VPN o proxy, y luego abre Configuración otra vez.`;
+      case "fr":
+        return `Google ne propose pas Gemini sur le réseau qu’utilise l’ordinateur de votre second. Vérifiez la région de cet ordinateur et ses réglages de VPN ou de proxy, puis ouvrez de nouveau Réglages.`;
+      case "ja":
+        return `一等航海士のコンピューターが使っているネットワークでは、Google は Gemini を提供していません。そのコンピューターの地域と、VPN またはプロキシの設定を確認してから、設定をもう一度開いてください。`;
+      case "ko":
+        return `일등항해사의 컴퓨터가 쓰는 네트워크에서는 Google이 Gemini를 제공하지 않아요. 그 컴퓨터의 지역과 VPN 또는 프록시 설정을 확인한 다음 설정을 다시 여세요.`;
+      case "pl":
+        return `Google nie oferuje Gemini w sieci, z której korzysta komputer twojego pierwszego oficera. Sprawdź region tego komputera oraz jego ustawienia VPN lub proxy, a potem otwórz Ustawienia ponownie.`;
+      case "pt-BR":
+        return `O Google não oferece o Gemini na rede que o computador do seu imediato usa. Verifique a região desse computador e os ajustes de VPN ou proxy dele e depois abra Ajustes de novo.`;
+      case "ru":
+        return `Google не предлагает Gemini в сети, которую использует компьютер вашего старпома. Проверьте регион этого компьютера и его настройки VPN или прокси, затем откройте Настройки ещё раз.`;
+      case "vi":
+        return `Google không cung cấp Gemini trên mạng mà máy tính của thuyền phó đang dùng. Hãy kiểm tra khu vực của máy tính đó và cài đặt VPN hoặc proxy của nó, rồi mở lại Cài đặt.`;
+      case "zh-Hans":
+        return `Google 不在你大副的电脑所用的网络上提供 Gemini。请检查那台电脑所在的地区及其 VPN 或代理设置，然后重新打开设置。`;
+      case "zh-Hant":
+        return `Google 不在你大副的電腦所用的網路上提供 Gemini。請檢查那台電腦所在的地區及其 VPN 或代理設定，然後重新開啟設定。`;
+      case "en-XA":
+        return `[Ĝööĝļé ðöéš ñöţ öƒƒéŕ Ĝéɱîñî öñ ţĥé ñéţŵöŕķ ýöûŕ ƒîŕšţ ɱáţé’š çöɱþûţéŕ ûšéš. Çĥéçķ ţĥáţ çöɱþûţéŕ’š ŕéĝîöñ áñð îţš ṼÞÑ öŕ þŕöẋý šéţţîñĝš, ţĥéñ öþéñ Šéţţîñĝš áĝáîñ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Google does not offer Gemini on the network your first mate’s computer uses. Check that computer’s region and its VPN or proxy settings, then open Settings again.‬`;
+    }
+    return `Google does not offer Gemini on the network your first mate’s computer uses. Check that computer’s region and its VPN or proxy settings, then open Settings again.`;
+  }
+  function settingsLiveVoiceWhyListUnreachable() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تعذّر على حاسوب نائب القبطان الوصول إلى Google. تحقق من اتصاله، ثم افتح الإعدادات مرة أخرى.`;
+      case "cs":
+        return `Počítač vašeho prvního důstojníka se nemohl spojit s Googlem. Zkontrolujte jeho připojení a pak znovu otevřete Nastavení.`;
+      case "de":
+        return `Der Computer deines ersten Offiziers konnte Google nicht erreichen. Prüf seine Verbindung und öffne dann die Einstellungen erneut.`;
+      case "es":
+        return `La computadora de tu primer oficial no pudo conectar con Google. Revisa su conexión y luego abre Configuración otra vez.`;
+      case "fr":
+        return `L’ordinateur de votre second n’a pas pu joindre Google. Vérifiez sa connexion, puis ouvrez de nouveau Réglages.`;
+      case "ja":
+        return `一等航海士のコンピューターが Google に接続できませんでした。その接続を確認してから、設定をもう一度開いてください。`;
+      case "ko":
+        return `일등항해사의 컴퓨터가 Google에 연결하지 못했어요. 그 컴퓨터의 연결을 확인한 다음 설정을 다시 여세요.`;
+      case "pl":
+        return `Komputer twojego pierwszego oficera nie mógł połączyć się z Google. Sprawdź jego połączenie, a potem otwórz Ustawienia ponownie.`;
+      case "pt-BR":
+        return `O computador do seu imediato não conseguiu acessar o Google. Verifique a conexão dele e depois abra Ajustes de novo.`;
+      case "ru":
+        return `Компьютеру вашего старпома не удалось связаться с Google. Проверьте его подключение, затем откройте Настройки ещё раз.`;
+      case "vi":
+        return `Máy tính của thuyền phó không kết nối được với Google. Hãy kiểm tra kết nối của máy đó, rồi mở lại Cài đặt.`;
+      case "zh-Hans":
+        return `你大副的电脑无法连接 Google。请检查它的网络连接，然后重新打开设置。`;
+      case "zh-Hant":
+        return `你大副的電腦無法連線到 Google。請檢查它的網路連線，然後重新開啟設定。`;
+      case "en-XA":
+        return `[Ýöûŕ ƒîŕšţ ɱáţé’š çöɱþûţéŕ çöûļð ñöţ ŕéáçĥ Ĝööĝļé. Çĥéçķ îţš çöññéçţîöñ, ţĥéñ öþéñ Šéţţîñĝš áĝáîñ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Your first mate’s computer could not reach Google. Check its connection, then open Settings again.‬`;
+    }
+    return `Your first mate’s computer could not reach Google. Check its connection, then open Settings again.`;
   }
   function settingsLiveVoiceWhyNoProfile() {
     switch (currentLanguage()) {
@@ -357236,6 +357413,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsLiveVoiceCostOpenai,
     settingsLiveVoiceCostOpenrouter,
     settingsLiveVoiceDecisionsKeyApart,
+    settingsLiveVoiceGeminiLeftOut,
     settingsLiveVoiceGeminiNone,
     settingsLiveVoiceGeminiVoices,
     settingsLiveVoiceHeading,
@@ -357337,6 +357515,10 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsLiveVoiceWaitStandard,
     settingsLiveVoiceWhyBedrockAddress,
     settingsLiveVoiceWhyKeyOnly,
+    settingsLiveVoiceWhyListFailed,
+    settingsLiveVoiceWhyListLimited,
+    settingsLiveVoiceWhyListRegion,
+    settingsLiveVoiceWhyListUnreachable,
     settingsLiveVoiceWhyNoProfile,
     settingsLiveVoiceWhyNoStorage,
     settingsLiveVoiceWhyOpenaiAddress,
@@ -366168,6 +366350,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsLiveVoiceCostOpenai": [],
     "settingsLiveVoiceCostOpenrouter": [],
     "settingsLiveVoiceDecisionsKeyApart": [],
+    "settingsLiveVoiceGeminiLeftOut": ["names", "supported"],
     "settingsLiveVoiceGeminiNone": [],
     "settingsLiveVoiceGeminiVoices": [],
     "settingsLiveVoiceHeading": [],
@@ -366269,6 +366452,10 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsLiveVoiceWaitStandard": [],
     "settingsLiveVoiceWhyBedrockAddress": [],
     "settingsLiveVoiceWhyKeyOnly": [],
+    "settingsLiveVoiceWhyListFailed": [],
+    "settingsLiveVoiceWhyListLimited": [],
+    "settingsLiveVoiceWhyListRegion": [],
+    "settingsLiveVoiceWhyListUnreachable": [],
     "settingsLiveVoiceWhyNoProfile": [],
     "settingsLiveVoiceWhyNoStorage": [],
     "settingsLiveVoiceWhyOpenaiAddress": ["address"],

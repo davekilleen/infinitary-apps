@@ -8316,6 +8316,7 @@
     <string name="settingsLiveVoiceCostOpenai">OpenAI tính phí từng cuộc gọi vào tài khoản của khóa của bạn trong suốt thời gian gọi.</string>
     <string name="settingsLiveVoiceCostOpenrouter">Mỗi cuộc gọi dùng số dư OpenRouter của bạn trong suốt thời gian gọi.</string>
     <string name="settingsLiveVoiceDecisionsKeyApart">Khóa Gemini của Quyết định được giữ riêng; giọng nói trực tiếp chỉ dùng khóa thêm ở đây.</string>
+    <string name="settingsLiveVoiceGeminiLeftOut">Với khóa này, Google chỉ liệt kê các giọng nói trực tiếp mà Infinitary không dùng được cho cuộc gọi: %1$s. Với cuộc gọi, Infinitary hỗ trợ %2$s.</string>
     <string name="settingsLiveVoiceGeminiNone">Google không liệt kê giọng nói trực tiếp nào cho khóa này</string>
     <string name="settingsLiveVoiceGeminiVoices">Giọng nói trực tiếp của Gemini</string>
     <string name="settingsLiveVoiceHeading">Giọng nói trực tiếp</string>
@@ -8417,6 +8418,10 @@
     <string name="settingsLiveVoiceWaitStandard">Chuẩn</string>
     <string name="settingsLiveVoiceWhyBedrockAddress">Đăng nhập Amazon Bedrock của bạn dùng địa chỉ riêng của tổ chức bạn, nơi không có Nova Sonic.</string>
     <string name="settingsLiveVoiceWhyKeyOnly">Khóa API Grok của bạn không bao gồm Grok Voice.</string>
+    <string name="settingsLiveVoiceWhyListFailed">Google chưa gửi danh sách giọng nói. Mở lại Cài đặt để thử lại.</string>
+    <string name="settingsLiveVoiceWhyListLimited">Khóa này đã đạt giới hạn yêu cầu của Google. Mở lại Cài đặt sau vài phút để liệt kê các giọng nói.</string>
+    <string name="settingsLiveVoiceWhyListRegion">Google không cung cấp Gemini trên mạng mà máy tính của thuyền phó đang dùng. Hãy kiểm tra khu vực của máy tính đó và cài đặt VPN hoặc proxy của nó, rồi mở lại Cài đặt.</string>
+    <string name="settingsLiveVoiceWhyListUnreachable">Máy tính của thuyền phó không kết nối được với Google. Hãy kiểm tra kết nối của máy đó, rồi mở lại Cài đặt.</string>
     <string name="settingsLiveVoiceWhyNoProfile">Đăng nhập Amazon Bedrock của bạn dùng khóa Bedrock, còn Nova Sonic chỉ nhận hồ sơ AWS.</string>
     <string name="settingsLiveVoiceWhyNoStorage">Máy tính này không thể giữ khóa, nên không thể thêm khóa Gemini ở đây.</string>
     <string name="settingsLiveVoiceWhyOpenaiAddress">Kết nối OpenAI của bạn trỏ đến một địa chỉ khác %1$s.</string>

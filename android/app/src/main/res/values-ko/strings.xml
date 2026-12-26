@@ -8316,6 +8316,7 @@
     <string name="settingsLiveVoiceCostOpenai">통화가 이어지는 동안 OpenAI가 각 통화 요금을 키의 계정에 청구해요.</string>
     <string name="settingsLiveVoiceCostOpenrouter">통화가 이어지는 동안 각 통화가 OpenRouter 잔액을 써요.</string>
     <string name="settingsLiveVoiceDecisionsKeyApart">결정의 Gemini 키는 따로 보관돼요. 실시간 음성에는 여기서 추가한 키만 써요.</string>
+    <string name="settingsLiveVoiceGeminiLeftOut">Google이 이 키로 알려 주는 실시간 음성은 Infinitary가 통화에 쓸 수 없는 것뿐이에요: %1$s. Infinitary가 통화에 지원하는 음성: %2$s.</string>
     <string name="settingsLiveVoiceGeminiNone">Google이 이 키로 쓸 수 있는 실시간 음성을 하나도 알려 주지 않아요</string>
     <string name="settingsLiveVoiceGeminiVoices">Gemini 실시간 음성</string>
     <string name="settingsLiveVoiceHeading">실시간 음성</string>
@@ -8417,6 +8418,10 @@
     <string name="settingsLiveVoiceWaitStandard">기본</string>
     <string name="settingsLiveVoiceWhyBedrockAddress">Amazon Bedrock 로그인이 조직 자체 주소를 쓰고 있는데, 그 주소로는 Nova Sonic을 쓸 수 없어요.</string>
     <string name="settingsLiveVoiceWhyKeyOnly">Grok API 키에는 Grok Voice가 포함되지 않아요.</string>
+    <string name="settingsLiveVoiceWhyListFailed">Google이 음성 목록을 보내지 않았어요. 다시 시도하려면 설정을 다시 여세요.</string>
+    <string name="settingsLiveVoiceWhyListLimited">이 키가 Google의 요청 한도에 도달했어요. 음성 목록을 보려면 몇 분 뒤에 설정을 다시 여세요.</string>
+    <string name="settingsLiveVoiceWhyListRegion">일등항해사의 컴퓨터가 쓰는 네트워크에서는 Google이 Gemini를 제공하지 않아요. 그 컴퓨터의 지역과 VPN 또는 프록시 설정을 확인한 다음 설정을 다시 여세요.</string>
+    <string name="settingsLiveVoiceWhyListUnreachable">일등항해사의 컴퓨터가 Google에 연결하지 못했어요. 그 컴퓨터의 연결을 확인한 다음 설정을 다시 여세요.</string>
     <string name="settingsLiveVoiceWhyNoProfile">Amazon Bedrock 로그인이 Bedrock 키를 쓰고 있는데, Nova Sonic은 AWS 프로필만 받아요.</string>
     <string name="settingsLiveVoiceWhyNoStorage">이 컴퓨터는 키를 보관할 수 없어서 여기에는 Gemini 키를 추가할 수 없어요.</string>
     <string name="settingsLiveVoiceWhyOpenaiAddress">OpenAI 연결이 %1$s이(가) 아닌 다른 주소를 가리키고 있어요.</string>

@@ -9721,6 +9721,7 @@
     <string name="settingsLiveVoiceCostOpenai">تحاسب OpenAI حساب مفتاحك على كل مكالمة طوال مدة استمرارها.</string>
     <string name="settingsLiveVoiceCostOpenrouter">تستهلك كل مكالمة رصيدك في OpenRouter طوال مدة استمرارها.</string>
     <string name="settingsLiveVoiceDecisionsKeyApart">مفتاح Gemini المحفوظ للقرارات منفصل؛ يستخدم الصوت المباشر المفتاح المضاف هنا فقط.</string>
+    <string name="settingsLiveVoiceGeminiLeftOut">لا تعرض Google لهذا المفتاح إلا أصواتًا مباشرة لا يستطيع Infinitary استخدامها في المكالمات: %1$s. ويدعم Infinitary في المكالمات %2$s.</string>
     <string name="settingsLiveVoiceGeminiNone">لا تعرض Google أي صوت مباشر لهذا المفتاح</string>
     <string name="settingsLiveVoiceGeminiVoices">أصوات Gemini المباشرة</string>
     <string name="settingsLiveVoiceHeading">الصوت المباشر</string>
@@ -9822,6 +9823,10 @@
     <string name="settingsLiveVoiceWaitStandard">قياسي</string>
     <string name="settingsLiveVoiceWhyBedrockAddress">يستخدم تسجيل دخولك إلى Amazon Bedrock عنوانًا خاصًا بمؤسستك لا يتيح Nova Sonic.</string>
     <string name="settingsLiveVoiceWhyKeyOnly">لا يشمل مفتاح API الخاص بك في Grok خدمة Grok Voice.</string>
+    <string name="settingsLiveVoiceWhyListFailed">لم ترسل Google قائمة أصواتها. افتح الإعدادات مرة أخرى لإعادة المحاولة.</string>
+    <string name="settingsLiveVoiceWhyListLimited">بلغ هذا المفتاح حد الطلبات لدى Google. افتح الإعدادات مرة أخرى بعد بضع دقائق لعرض أصواتها.</string>
+    <string name="settingsLiveVoiceWhyListRegion">لا توفر Google خدمة Gemini على الشبكة التي يستخدمها حاسوب نائب القبطان. تحقق من منطقة ذلك الحاسوب ومن إعدادات الشبكة الافتراضية الخاصة أو الوكيل عليه، ثم افتح الإعدادات مرة أخرى.</string>
+    <string name="settingsLiveVoiceWhyListUnreachable">تعذّر على حاسوب نائب القبطان الوصول إلى Google. تحقق من اتصاله، ثم افتح الإعدادات مرة أخرى.</string>
     <string name="settingsLiveVoiceWhyNoProfile">يستخدم تسجيل دخولك إلى Amazon Bedrock مفتاح Bedrock، ولا يقبل Nova Sonic إلا ملف تعريف AWS.</string>
     <string name="settingsLiveVoiceWhyNoStorage">لا يستطيع هذا الحاسوب حفظ المفاتيح، لذا لا يمكن إضافة مفتاح Gemini هنا.</string>
     <string name="settingsLiveVoiceWhyOpenaiAddress">يشير اتصالك بـ OpenAI إلى عنوان غير %1$s.</string>

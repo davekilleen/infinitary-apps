@@ -7470,6 +7470,7 @@
 "settingsLiveVoiceCostOpenai" = "OpenAI facture chaque appel au compte de votre clé tant qu’il dure.";
 "settingsLiveVoiceCostOpenrouter" = "Chaque appel est débité de votre solde OpenRouter tant qu’il dure.";
 "settingsLiveVoiceDecisionsKeyApart" = "Votre clé Gemini des Décisions est gardée à part ; la voix en direct n’utilise qu’une clé ajoutée ici.";
+"settingsLiveVoiceGeminiLeftOut" = "Google ne propose pour cette clé que des voix en direct qu’Infinitary ne peut pas utiliser pour les appels : %1$@. Pour les appels, Infinitary prend en charge %2$@.";
 "settingsLiveVoiceGeminiNone" = "Google ne propose aucune voix en direct pour cette clé";
 "settingsLiveVoiceGeminiVoices" = "Voix en direct Gemini";
 "settingsLiveVoiceHeading" = "Voix en direct";
@@ -7571,6 +7572,10 @@
 "settingsLiveVoiceWaitStandard" = "Standard";
 "settingsLiveVoiceWhyBedrockAddress" = "Votre connexion Amazon Bedrock utilise l’adresse propre à votre organisation, qui ne propose pas Nova Sonic.";
 "settingsLiveVoiceWhyKeyOnly" = "Votre clé API Grok n’inclut pas Grok Voice.";
+"settingsLiveVoiceWhyListFailed" = "Google n’a pas envoyé sa liste de voix. Ouvrez de nouveau Réglages pour réessayer.";
+"settingsLiveVoiceWhyListLimited" = "La limite de requêtes de Google pour cette clé est atteinte. Ouvrez de nouveau Réglages dans quelques minutes pour lister ses voix.";
+"settingsLiveVoiceWhyListRegion" = "Google ne propose pas Gemini sur le réseau qu’utilise l’ordinateur de votre second. Vérifiez la région de cet ordinateur et ses réglages de VPN ou de proxy, puis ouvrez de nouveau Réglages.";
+"settingsLiveVoiceWhyListUnreachable" = "L’ordinateur de votre second n’a pas pu joindre Google. Vérifiez sa connexion, puis ouvrez de nouveau Réglages.";
 "settingsLiveVoiceWhyNoProfile" = "Votre connexion Amazon Bedrock utilise une clé Bedrock, et Nova Sonic n’accepte qu’un profil AWS.";
 "settingsLiveVoiceWhyNoStorage" = "Cet ordinateur ne peut pas garder de clé, aucune clé Gemini ne peut donc être ajoutée ici.";
 "settingsLiveVoiceWhyOpenaiAddress" = "Votre connexion OpenAI pointe vers une autre adresse que %1$@.";

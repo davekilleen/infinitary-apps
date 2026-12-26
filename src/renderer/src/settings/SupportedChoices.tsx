@@ -125,7 +125,8 @@ export function ChoiceProvider({
   children: ReactNode;
 }) {
   // Nothing here can be picked yet: its one choice says the provider and the step itself.
-  if (tone === "muted")
+  // A provider with a menu keeps the header line, the only place its menu is drawn.
+  if (tone === "muted" && !menu)
     return (
       <section aria-label={`${name}, ${state}`} className="fm-choices-locked" {...data}>
         <span className="fm-choices-provider">{name}</span>

@@ -8316,6 +8316,7 @@
     <string name="settingsLiveVoiceCostOpenai">通话期间，OpenAI 会将每次通话的费用计入你的密钥所属的账户。</string>
     <string name="settingsLiveVoiceCostOpenrouter">通话期间，每次通话都会使用你的 OpenRouter 余额。</string>
     <string name="settingsLiveVoiceDecisionsKeyApart">决定的 Gemini 密钥单独保存；实时语音只使用在这里添加的密钥。</string>
+    <string name="settingsLiveVoiceGeminiLeftOut">Google 为这个密钥列出的实时语音都无法用于 Infinitary 的通话：%1$s。Infinitary 的通话支持 %2$s。</string>
     <string name="settingsLiveVoiceGeminiNone">Google 没有为这个密钥列出任何实时语音</string>
     <string name="settingsLiveVoiceGeminiVoices">Gemini 实时语音</string>
     <string name="settingsLiveVoiceHeading">实时语音</string>
@@ -8417,6 +8418,10 @@
     <string name="settingsLiveVoiceWaitStandard">标准</string>
     <string name="settingsLiveVoiceWhyBedrockAddress">你的 Amazon Bedrock 登录使用的是你所在组织自己的地址，该地址不提供 Nova Sonic。</string>
     <string name="settingsLiveVoiceWhyKeyOnly">你的 Grok API 密钥不包含 Grok Voice。</string>
+    <string name="settingsLiveVoiceWhyListFailed">Google 没有发来语音列表。请重新打开设置再试一次。</string>
+    <string name="settingsLiveVoiceWhyListLimited">这个密钥已达到 Google 的请求上限。请过几分钟重新打开设置，以列出语音。</string>
+    <string name="settingsLiveVoiceWhyListRegion">Google 不在你大副的电脑所用的网络上提供 Gemini。请检查那台电脑所在的地区及其 VPN 或代理设置，然后重新打开设置。</string>
+    <string name="settingsLiveVoiceWhyListUnreachable">你大副的电脑无法连接 Google。请检查它的网络连接，然后重新打开设置。</string>
     <string name="settingsLiveVoiceWhyNoProfile">你的 Amazon Bedrock 登录使用的是 Bedrock 密钥，而 Nova Sonic 只接受 AWS 配置文件。</string>
     <string name="settingsLiveVoiceWhyNoStorage">这台电脑无法保存密钥，因此不能在这里添加 Gemini 密钥。</string>
     <string name="settingsLiveVoiceWhyOpenaiAddress">你的 OpenAI 连接指向的不是 %1$s，而是其他地址。</string>

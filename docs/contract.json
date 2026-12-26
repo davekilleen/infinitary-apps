@@ -94205,7 +94205,11 @@
                         "no-profile",
                         "region",
                         "custom-address",
-                        "key-command"
+                        "key-command",
+                        "list-region",
+                        "list-limited",
+                        "list-unreachable",
+                        "list-failed"
                       ]
                     },
                     "voices": {
@@ -94252,6 +94256,33 @@
                 }
               ]
             }
+          },
+          "geminiLeftOut": {
+            "type": "object",
+            "properties": {
+              "names": {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                }
+              },
+              "supported": {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                }
+              }
+            },
+            "required": [
+              "names",
+              "supported"
+            ]
           },
           "style": {
             "type": "object",
@@ -94772,7 +94803,11 @@
                         "no-profile",
                         "region",
                         "custom-address",
-                        "key-command"
+                        "key-command",
+                        "list-region",
+                        "list-limited",
+                        "list-unreachable",
+                        "list-failed"
                       ]
                     },
                     "voices": {
@@ -94819,6 +94854,33 @@
                 }
               ]
             }
+          },
+          "geminiLeftOut": {
+            "type": "object",
+            "properties": {
+              "names": {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                }
+              },
+              "supported": {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                }
+              }
+            },
+            "required": [
+              "names",
+              "supported"
+            ]
           },
           "style": {
             "type": "object",
@@ -95352,7 +95414,11 @@
                         "no-profile",
                         "region",
                         "custom-address",
-                        "key-command"
+                        "key-command",
+                        "list-region",
+                        "list-limited",
+                        "list-unreachable",
+                        "list-failed"
                       ]
                     },
                     "voices": {
@@ -95399,6 +95465,33 @@
                 }
               ]
             }
+          },
+          "geminiLeftOut": {
+            "type": "object",
+            "properties": {
+              "names": {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                }
+              },
+              "supported": {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                }
+              }
+            },
+            "required": [
+              "names",
+              "supported"
+            ]
           },
           "style": {
             "type": "object",
@@ -95999,7 +96092,11 @@
                         "no-profile",
                         "region",
                         "custom-address",
-                        "key-command"
+                        "key-command",
+                        "list-region",
+                        "list-limited",
+                        "list-unreachable",
+                        "list-failed"
                       ]
                     },
                     "voices": {
@@ -96046,6 +96143,33 @@
                 }
               ]
             }
+          },
+          "geminiLeftOut": {
+            "type": "object",
+            "properties": {
+              "names": {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                }
+              },
+              "supported": {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                }
+              }
+            },
+            "required": [
+              "names",
+              "supported"
+            ]
           },
           "style": {
             "type": "object",
@@ -96517,7 +96641,11 @@
                         "no-profile",
                         "region",
                         "custom-address",
-                        "key-command"
+                        "key-command",
+                        "list-region",
+                        "list-limited",
+                        "list-unreachable",
+                        "list-failed"
                       ]
                     },
                     "voices": {
@@ -96564,6 +96692,33 @@
                 }
               ]
             }
+          },
+          "geminiLeftOut": {
+            "type": "object",
+            "properties": {
+              "names": {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                }
+              },
+              "supported": {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                }
+              }
+            },
+            "required": [
+              "names",
+              "supported"
+            ]
           },
           "style": {
             "type": "object",

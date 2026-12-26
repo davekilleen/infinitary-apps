@@ -7470,6 +7470,7 @@
 "settingsLiveVoiceCostOpenai" = "تحاسب OpenAI حساب مفتاحك على كل مكالمة طوال مدة استمرارها.";
 "settingsLiveVoiceCostOpenrouter" = "تستهلك كل مكالمة رصيدك في OpenRouter طوال مدة استمرارها.";
 "settingsLiveVoiceDecisionsKeyApart" = "مفتاح Gemini المحفوظ للقرارات منفصل؛ يستخدم الصوت المباشر المفتاح المضاف هنا فقط.";
+"settingsLiveVoiceGeminiLeftOut" = "لا تعرض Google لهذا المفتاح إلا أصواتًا مباشرة لا يستطيع Infinitary استخدامها في المكالمات: %1$@. ويدعم Infinitary في المكالمات %2$@.";
 "settingsLiveVoiceGeminiNone" = "لا تعرض Google أي صوت مباشر لهذا المفتاح";
 "settingsLiveVoiceGeminiVoices" = "أصوات Gemini المباشرة";
 "settingsLiveVoiceHeading" = "الصوت المباشر";
@@ -7571,6 +7572,10 @@
 "settingsLiveVoiceWaitStandard" = "قياسي";
 "settingsLiveVoiceWhyBedrockAddress" = "يستخدم تسجيل دخولك إلى Amazon Bedrock عنوانًا خاصًا بمؤسستك لا يتيح Nova Sonic.";
 "settingsLiveVoiceWhyKeyOnly" = "لا يشمل مفتاح API الخاص بك في Grok خدمة Grok Voice.";
+"settingsLiveVoiceWhyListFailed" = "لم ترسل Google قائمة أصواتها. افتح الإعدادات مرة أخرى لإعادة المحاولة.";
+"settingsLiveVoiceWhyListLimited" = "بلغ هذا المفتاح حد الطلبات لدى Google. افتح الإعدادات مرة أخرى بعد بضع دقائق لعرض أصواتها.";
+"settingsLiveVoiceWhyListRegion" = "لا توفر Google خدمة Gemini على الشبكة التي يستخدمها حاسوب نائب القبطان. تحقق من منطقة ذلك الحاسوب ومن إعدادات الشبكة الافتراضية الخاصة أو الوكيل عليه، ثم افتح الإعدادات مرة أخرى.";
+"settingsLiveVoiceWhyListUnreachable" = "تعذّر على حاسوب نائب القبطان الوصول إلى Google. تحقق من اتصاله، ثم افتح الإعدادات مرة أخرى.";
 "settingsLiveVoiceWhyNoProfile" = "يستخدم تسجيل دخولك إلى Amazon Bedrock مفتاح Bedrock، ولا يقبل Nova Sonic إلا ملف تعريف AWS.";
 "settingsLiveVoiceWhyNoStorage" = "لا يستطيع هذا الحاسوب حفظ المفاتيح، لذا لا يمكن إضافة مفتاح Gemini هنا.";
 "settingsLiveVoiceWhyOpenaiAddress" = "يشير اتصالك بـ OpenAI إلى عنوان غير %1$@.";

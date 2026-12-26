@@ -7470,6 +7470,7 @@
 "settingsLiveVoiceCostOpenai" = "OpenAI bills each call to your key's account for as long as it is on.";
 "settingsLiveVoiceCostOpenrouter" = "Each call uses your OpenRouter balance for as long as it is on.";
 "settingsLiveVoiceDecisionsKeyApart" = "Your Decisions Gemini key is kept apart; Live voice spends only a key added here.";
+"settingsLiveVoiceGeminiLeftOut" = "Google lists only live voices that Infinitary can’t use for calls with this key: %1$@. For calls, Infinitary supports %2$@.";
 "settingsLiveVoiceGeminiNone" = "Google lists no live voice for this key";
 "settingsLiveVoiceGeminiVoices" = "Gemini live voices";
 "settingsLiveVoiceHeading" = "Live voice";
@@ -7571,6 +7572,10 @@
 "settingsLiveVoiceWaitStandard" = "Standard";
 "settingsLiveVoiceWhyBedrockAddress" = "Your Amazon Bedrock sign-in uses your organization's own address, which does not carry Nova Sonic.";
 "settingsLiveVoiceWhyKeyOnly" = "Your Grok API key does not include Grok Voice.";
+"settingsLiveVoiceWhyListFailed" = "Google did not send its list of voices. Open Settings again to retry.";
+"settingsLiveVoiceWhyListLimited" = "Google’s request limit for this key is reached. Open Settings again in a few minutes to list its voices.";
+"settingsLiveVoiceWhyListRegion" = "Google does not offer Gemini on the network your first mate’s computer uses. Check that computer’s region and its VPN or proxy settings, then open Settings again.";
+"settingsLiveVoiceWhyListUnreachable" = "Your first mate’s computer could not reach Google. Check its connection, then open Settings again.";
 "settingsLiveVoiceWhyNoProfile" = "Your Amazon Bedrock sign-in uses a Bedrock key, and Nova Sonic takes only an AWS profile.";
 "settingsLiveVoiceWhyNoStorage" = "This computer cannot keep a key, so no Gemini key can be added here.";
 "settingsLiveVoiceWhyOpenaiAddress" = "Your OpenAI connection points at another address than %1$@.";

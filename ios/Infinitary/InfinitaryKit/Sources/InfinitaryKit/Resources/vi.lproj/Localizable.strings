@@ -7470,6 +7470,7 @@
 "settingsLiveVoiceCostOpenai" = "OpenAI tính phí từng cuộc gọi vào tài khoản của khóa của bạn trong suốt thời gian gọi.";
 "settingsLiveVoiceCostOpenrouter" = "Mỗi cuộc gọi dùng số dư OpenRouter của bạn trong suốt thời gian gọi.";
 "settingsLiveVoiceDecisionsKeyApart" = "Khóa Gemini của Quyết định được giữ riêng; giọng nói trực tiếp chỉ dùng khóa thêm ở đây.";
+"settingsLiveVoiceGeminiLeftOut" = "Với khóa này, Google chỉ liệt kê các giọng nói trực tiếp mà Infinitary không dùng được cho cuộc gọi: %1$@. Với cuộc gọi, Infinitary hỗ trợ %2$@.";
 "settingsLiveVoiceGeminiNone" = "Google không liệt kê giọng nói trực tiếp nào cho khóa này";
 "settingsLiveVoiceGeminiVoices" = "Giọng nói trực tiếp của Gemini";
 "settingsLiveVoiceHeading" = "Giọng nói trực tiếp";
@@ -7571,6 +7572,10 @@
 "settingsLiveVoiceWaitStandard" = "Chuẩn";
 "settingsLiveVoiceWhyBedrockAddress" = "Đăng nhập Amazon Bedrock của bạn dùng địa chỉ riêng của tổ chức bạn, nơi không có Nova Sonic.";
 "settingsLiveVoiceWhyKeyOnly" = "Khóa API Grok của bạn không bao gồm Grok Voice.";
+"settingsLiveVoiceWhyListFailed" = "Google chưa gửi danh sách giọng nói. Mở lại Cài đặt để thử lại.";
+"settingsLiveVoiceWhyListLimited" = "Khóa này đã đạt giới hạn yêu cầu của Google. Mở lại Cài đặt sau vài phút để liệt kê các giọng nói.";
+"settingsLiveVoiceWhyListRegion" = "Google không cung cấp Gemini trên mạng mà máy tính của thuyền phó đang dùng. Hãy kiểm tra khu vực của máy tính đó và cài đặt VPN hoặc proxy của nó, rồi mở lại Cài đặt.";
+"settingsLiveVoiceWhyListUnreachable" = "Máy tính của thuyền phó không kết nối được với Google. Hãy kiểm tra kết nối của máy đó, rồi mở lại Cài đặt.";
 "settingsLiveVoiceWhyNoProfile" = "Đăng nhập Amazon Bedrock của bạn dùng khóa Bedrock, còn Nova Sonic chỉ nhận hồ sơ AWS.";
 "settingsLiveVoiceWhyNoStorage" = "Máy tính này không thể giữ khóa, nên không thể thêm khóa Gemini ở đây.";
 "settingsLiveVoiceWhyOpenaiAddress" = "Kết nối OpenAI của bạn trỏ đến một địa chỉ khác %1$@.";

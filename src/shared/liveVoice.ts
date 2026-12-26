@@ -127,6 +127,21 @@ export function liveVoiceMoves(pick: LiveVoicePick): LiveVoiceMoves {
 }
 
 /**
+ * Why Google's list of voices could not be read with the kept key, while no
+ * list read earlier is held (`src/shared/contract-changes/live-voice-gemini-list.md`):
+ * - `list-region`: Google does not offer Gemini on the network the first mate's computer uses;
+ * - `list-limited`: the key's request limit is reached;
+ * - `list-unreachable`: Google could not be reached, or did not answer in time;
+ * - `list-failed`: any other failure.
+ */
+export const LIVE_VOICE_LIST_LOCKS = [
+  "list-region",
+  "list-limited",
+  "list-unreachable",
+  "list-failed",
+] as const;
+
+/**
  * Why a source offers no voice, read only from typed facts the first mate's
  * computer holds about its sign-ins and keys:
  * - `no-account`: nothing signed in for it;
@@ -141,7 +156,8 @@ export function liveVoiceMoves(pick: LiveVoicePick): LiveVoiceMoves {
  * - `region`: an AWS region Nova Sonic is not served from;
  * - `custom-address`: an organization's own Bedrock address, or a connection
  *   to OpenAI at an address other than `https://api.openai.com/v1`;
- * - `key-command`: an OpenAI connection whose key comes from a command.
+ * - `key-command`: an OpenAI connection whose key comes from a command;
+ * - `LIVE_VOICE_LIST_LOCKS`: Google's list could not be read with the kept key.
  */
 export const LIVE_VOICE_LOCKS = [
   "no-account",
@@ -156,9 +172,14 @@ export const LIVE_VOICE_LOCKS = [
   "region",
   "custom-address",
   "key-command",
+  ...LIVE_VOICE_LIST_LOCKS,
 ] as const;
 export const liveVoiceLockSchema = z.enum(LIVE_VOICE_LOCKS);
 export type LiveVoiceLock = z.infer<typeof liveVoiceLockSchema>;
+
+/** Whether a source is locked only because its provider's list could not be read, its key kept all the same. */
+export const liveVoiceListUnread = (reason: LiveVoiceLock): boolean =>
+  (LIVE_VOICE_LIST_LOCKS as readonly LiveVoiceLock[]).includes(reason);
 
 /** One voice a source offers, or would offer once unlocked. */
 export const liveVoiceCatalogVoiceSchema = z.strictObject({
@@ -322,6 +343,19 @@ export const liveVoiceViewSchema = z.strictObject({
    * `models` (`src/shared/contract-changes/live-voice-catalog.md`).
    */
   sources: z.array(liveVoiceCatalogSchema).optional(),
+  /**
+   * The live voices Google's list held for the kept key, by Google's own
+   * names, when Live voice leaves out every one, beside every Gemini voice it
+   * supports for calls. Absent when the list held none, offered one or was
+   * never read, and from a home from before it
+   * (`src/shared/contract-changes/live-voice-gemini-list.md`).
+   */
+  geminiLeftOut: z
+    .strictObject({
+      names: z.array(z.string().min(1).max(200)).min(1),
+      supported: z.array(z.string().min(1).max(200)).min(1),
+    })
+    .optional(),
   /**
    * How it sounds. A home from before it sends none, and a view then shows
    * no How it sounds (`src/shared/contract-changes/live-voice-style.md`).
