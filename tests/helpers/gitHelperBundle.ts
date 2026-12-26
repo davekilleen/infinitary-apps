@@ -1,5 +1,6 @@
 import { join, resolve } from "node:path";
 import { build } from "vite";
+import { compileGitStartGate } from "../../scripts/build-load-supervisor";
 import { scratchDir } from "./scratchDirs";
 
 /**
@@ -7,7 +8,7 @@ import { scratchDir } from "./scratchDirs";
  * way the app builds it - one file, its imports inlined - so a test forks the
  * real thing with plain Node, as `sqlProcessBundle` does for the query process.
  */
-export async function bundleGitHelper(): Promise<string> {
+export async function bundleGitHelper(): Promise<{ entry: string; gate: string | undefined }> {
   const root = resolve(__dirname, "../..");
   const outDir = scratchDir("infinitary-git-helper-");
   await build({
@@ -30,5 +31,7 @@ export async function bundleGitHelper(): Promise<string> {
       rollupOptions: { output: { format: "es", entryFileNames: "gitHelperProcess.mjs" } },
     },
   });
-  return join(outDir, "gitHelperProcess.mjs");
+  const gate = process.platform === "linux" ? join(outDir, "infinitary-git-start-gate") : undefined;
+  if (gate) compileGitStartGate(gate);
+  return { entry: join(outDir, "gitHelperProcess.mjs"), gate };
 }

@@ -62,6 +62,9 @@ export function runGitProcess(
  * a restart; when it throws, git is stopped and the run fails with that.
  * Such a git starts on the calling thread, since a number sent from another
  * thread would come after the app had gone on.
+ *
+ * `gate` holds git back until `register`'s `permit` is called, so the app
+ * can record the process before git runs at all (scripts/git-start-gate.c).
  */
 export async function runGitDirectly(
   file: string,
@@ -69,9 +72,13 @@ export async function runGitDirectly(
   options: GitRun & {
     signal?: AbortSignal;
     onStart?: (pid: number, ownGroup: boolean) => void;
+    gate?: {
+      file: string;
+      register: (pid: number, ownGroup: boolean, permit: () => void) => void;
+    };
   },
 ): Promise<string> {
-  const { env, maxBuffer, timeoutMs, input, signal, onStart } = options;
+  const { env, maxBuffer, timeoutMs, input, signal, onStart, gate } = options;
   const cmd = commandLine(file, args);
   if (signal?.aborted) throw Object.assign(abortError(signal), { cmd, stdout: "", stderr: "" });
   const ownGroup =
@@ -84,7 +91,10 @@ export async function runGitDirectly(
     ownGroup,
     ...(input === undefined ? {} : { input }),
   };
-  const here = onStart && startProgramInline(program);
+  const here =
+    onStart || gate
+      ? startProgramInline(gate ? { ...program, gate: gate.file } : program)
+      : undefined;
   const run = here ?? startProgram(program);
   let asked = false;
   let why: Error | undefined;
@@ -98,7 +108,11 @@ export async function runGitDirectly(
   const onAbort = () => stop(signal && abortError(signal));
   signal?.addEventListener("abort", onAbort, { once: true });
   try {
-    if (here?.pid !== undefined) onStart?.(here.pid, ownGroup);
+    if (here?.pid !== undefined) {
+      if (gate)
+        gate.register(here.pid, ownGroup, () => here.permit());
+      else onStart?.(here.pid, ownGroup);
+    }
   } catch (caught) {
     stop(caught instanceof Error ? caught : new Error(String(caught)));
   }
