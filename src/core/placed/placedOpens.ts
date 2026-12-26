@@ -176,7 +176,8 @@ export class PlacedOpens {
       task,
       refresh ? { ...placedSpec, fresh: true } : placedSpec,
     );
-    if ("notOpened" in outcome) throw new NothingOpenedThere(outcome.notOpened, outcome.leftOut);
+    if ("notOpened" in outcome)
+      throw new NothingOpenedThere(outcome.notOpened, outcome.leftOut, outcome.modelHeld);
     if (!("state" in outcome)) throw new NeedsNewConversation(task);
     const { state } = outcome;
     placed.reopening = undefined;
@@ -184,7 +185,13 @@ export class PlacedOpens {
     const recordDir = spec.shape.record.dir;
     placed.record.dir = recordDir;
     // The spec open there; one adopted on another model than asked has none until a reopen confirms one.
-    const { reattach: _reattach, notOpened: _notOpened, fresh: _fresh, ...opened } = placedSpec;
+    const {
+      reattach: _reattach,
+      notOpened: _notOpened,
+      checkModelHold: _hold,
+      fresh: _fresh,
+      ...opened
+    } = placedSpec;
     if (sameModel(state.model, opened.model)) placed.spec = confirmedSpec(opened, state);
     // The first prompt can retire this marker because routing accepted the conversation before giving it words.
     let acceptedReplacement = outcome.browserlessReplacement ?? refresh;

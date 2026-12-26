@@ -22,6 +22,7 @@ import { fakeHost } from "../../tests/helpers/bootedCore";
 import { scratchDir } from "../../tests/helpers/scratchDirs";
 import { type Core, startCore } from "./index";
 import { catalogRefreshesSettled } from "./pi/modelRuntime";
+import { git } from "./workspace/git";
 
 vi.mock("./utilityQos", async (importOriginal) =>
   (await import("../../tests/helpers/unclampedQos")).unclampedQos(importOriginal),
@@ -256,6 +257,61 @@ describe("new work after a turn found Gemini's five-hour limit spent", () => {
     expect(core.services.tasks.eventsOfKinds(late, ["failed"])).toEqual([]);
     expect(geminiTurns()).toBe(spent);
   }, 90_000);
+
+  // INA-121: an allowance retry must not discard a task's edits or local commits.
+  it.each(["reused", "fresh"] as const)(
+    "keeps edits and the local branch in a %s copy when the model is held",
+    async (copy) => {
+      await bootUsedUp();
+      const { workspace } = core.services;
+      const make = workspace.createTaskWorktree.bind(workspace);
+      let ready!: (copy: Awaited<ReturnType<typeof make>>) => void;
+      const made = new Promise<Awaited<ReturnType<typeof make>>>((resolve) => {
+        ready = resolve;
+      });
+      let release!: () => void;
+      const released = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      vi.spyOn(workspace, "createTaskWorktree").mockImplementationOnce(async (...args) => {
+        const first = await make(...args);
+        ready(first);
+        await released;
+        return copy === "reused" ? make(...args) : first;
+      });
+      const { taskId, started } = await commission("Read the checked-out note");
+      const { cwd, branch, repoDir } = await made;
+      let head: string;
+      try {
+        writeFileSync(join(cwd, "notes.txt"), "Review the release checklist.\n");
+        await git(cwd, ["add", "notes.txt"]);
+        await git(cwd, [
+          "-c",
+          "user.name=Test",
+          "-c",
+          "user.email=test@example.com",
+          "commit",
+          "-m",
+          "Add release notes",
+        ]);
+        head = await git(cwd, ["rev-parse", "HEAD"]);
+        writeFileSync(
+          join(cwd, "notes.txt"),
+          "Review the release checklist.\nConfirm the package version.\n",
+        );
+        await refuseOnGemini();
+      } finally {
+        release();
+      }
+      await started;
+      await vi.waitFor(() => expect(modelOf(taskId)).toMatch(/^anthropic-claude\//), WAIT);
+      expect(await git(repoDir, ["rev-parse", `refs/heads/${branch}`])).toBe(head);
+      expect(readFileSync(join(cwd, "notes.txt"), "utf8")).toBe(
+        "Review the release checklist.\nConfirm the package version.\n",
+      );
+    },
+    90_000,
+  );
 
   // The captain's own pick of a model outranks the move (docs/routing.md, "the captain's ask").
   it("waits for a named Gemini model instead of moving to another", async () => {

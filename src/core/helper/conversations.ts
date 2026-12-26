@@ -215,6 +215,13 @@ export function ownAccounts(
       const loaded = await accounts();
       return !loaded || usedOn(loaded.vault.limitedToSync(accountId), project);
     },
+    holdsModel: async (accountId, model) => {
+      const vault = (await accounts())?.vault;
+      return (
+        vault?.heldSpent(accountId) === true ||
+        vault?.modelHolds.held(accountId, model) !== undefined
+      );
+    },
     noteCutOff: recordedWhenLoaded(accounts, log),
   };
 }
