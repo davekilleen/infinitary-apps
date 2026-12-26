@@ -366,6 +366,11 @@ Other files were not added."
 Frames are built by this app, as on the Mac where the first mate lives; a card picture's name is asked of the other Mac (`inf:cards:picture`, a `views` read that answers the home's own copy as base64), and the frame scheme serves the answer (`src/main/frames/frameProtocol.ts`).
 A project font a preview's `@font-face` names is asked of the other Mac the same way (`inf:cards:typeface`, a `views` read of a minted font name answering the home's own copy as base64), and the frame scheme's `typefaces` host serves the answer; a font the home cannot answer is not served, and the preview draws in the app's own typefaces (`docs/card-authoring.md`, "Fonts by reference").
 A data file a card's script asks the bridge for is asked of the other Mac by this window (`inf:cards:data`, a `views` read of a minted data name answering the home's own copy as text), and only for a name the card's body carries; one the home cannot answer reaches the script as a refusal (`docs/card-authoring.md`, "Data by reference").
+A card's code library and binary files are asked of the other Mac a piece at a time (`inf:cards:library`,
+a `views` read of a minted name):
+this app's own process reads a library before it serves the card's page,
+and the window reads a binary file when the card's script asks for one its body names (`docs/card-authoring.md`,
+"Code and binary files by reference").
 An app part a card's body names by reference takes this window's own copy of the part's code, as on the window's own computer (`docs/card-authoring.md`, "Parts by reference").
 A proof log a merge card names is asked of the other Mac the same way (`inf:cards:log`, a `views` read of a kept log's name answering the home's own copy as base64), and the log reader shows the answer; a log the home cannot answer reads as one that could not be read (`docs/card-authoring.md`, "Proof logs").
 A card's file for the captain saves into this Mac's Downloads: the window's own process asks the other Mac for it a piece of 1 MB at a time (`inf:cards:file`, a `views` read of the card's file answering that piece as base64 with the whole file's size and sha256) and saves it here once it arrives whole (`docs/card-authoring.md`, "Files for the captain").

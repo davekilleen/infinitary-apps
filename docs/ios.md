@@ -536,10 +536,19 @@ Each inline body script runs by its hash under `default-src 'none'`, opening wit
 Native WebKit messages are admitted from the trusted main frame alone, never from the body’s child frame.
 The parent checks source identity, document identity, shared message schemas and declared action ids; native code checks effect-free action ids again and stamps every such request as `frame`, never `chrome`.
 A body's `inf.data(src)` reaches native code only for a data file the body names; native code checks the minted name again and reads the Mac's copy as text (`inf:cards:data`, `docs/card-authoring.md`, "Data by reference").
+A card's code library and binary files (`docs/card-authoring.md`,
+"Code and binary files by reference") come a piece at a time (`inf:cards:library`),
+only for names the body carries:
+the page reads each library,
+checks it against its name and pins its hash before it shows the body,
+and reads a binary file when the body's script asks with `inf.bytes(src)`.
+The page keeps them in memory while it is open and reads them again when the card is opened again; a library it cannot read leaves the card's Retry line.
 An open card, the crewmate's or the first mate's, reads live app data as on the Mac (`docs/ui-plugins.md`, "A card's reads"; INF-5531, INF-16652): the card page answers its body's `inf.subscribe` through the same read catalog and `ReadExecutor` a panel's page runs (`phoneReads.ts`), and the same subscription owner as the Mac's frame controller (`FrameSubscriptions`), granted the reads and views the card declared.
 `CardWebHost.liveReads` grants them only to the body of a card that is neither past nor ended, never to a fact strip or a cover, and when the card ends, whether its body is shown or kept loaded beside the shown card, the page ends each subscription and its script hears `read_not_declared`, keeping what it drew.
 Each read's ask crosses to native code on a read's channel alone (`PhonePanelRequest.cardReads`, generated from the panels' reads and the record's `sql` read) and goes through `ReadOnlySession.panelAsk`, and the session hands the page the pushes a panel's page hears (`PhonePanelRequest.pagePushes`) and reloads while it grants any read (`hearReads`).
-An app part the body names by reference takes the phone's own copy of the part's code when the parent page builds the body's markup, before it asks native code for the scripts' hashes (`docs/card-authoring.md`, "Parts by reference").
+An app part the body names by reference takes the phone's own copy of the part's code when the parent page builds the body's markup,
+before it hashes the scripts (`docs/card-authoring.md`,
+"Parts by reference").
 The native footer is the only path to an effect-bearing action.
 A native watchdog removes a body that stops answering without removing its native controls, and offers Retry.
 The watchdog counts only while the body is on screen, loaded and in front, since WebKit pauses a card behind another tab or in the background, and any answer since its last look counts, however slow.

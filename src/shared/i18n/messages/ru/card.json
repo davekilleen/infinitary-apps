@@ -88,6 +88,7 @@
   "cardBodyFrameTitle": "Содержимое карточки «{title}»",
   "cardBodyRetry": "Повторить",
   "cardBodyStopped": "Эта карточка перестала отвечать.",
+  "cardBodyUnread": "Не удалось загрузить код этой карточки.",
   "cardBrowserActualSize": "Реальный размер",
   "cardBrowserAddress": "Адрес",
   "cardBrowserAddressFailed": "Не удалось открыть этот адрес. Попробуйте снова.",

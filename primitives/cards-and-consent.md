@@ -102,7 +102,15 @@ A question that needs a structured answer uses the questions in the body ([decis
 - Card bodies render verbatim with no sanitizer; never reintroduce a tag/attribute/CSS allowlist.
 - Containment is the frame's sandbox, its CSP and the host's bridge validation (`docs/live-prototype-security.md`).
 - A crewmate's or the first mate's card reads live app data only through the reads and views its `emit_card` declared (`reads`, `sql`), names a custom panel may use, checked when it is emitted; the window grants them only while the card is open, and the host's cards declare none ([live-reads.md](live-reads.md)).
-- A first mate card names a picture, demo, sound clip, font, data file or file for the captain only by absolute path inside the evidence folder of a task it names in `task_id` or `related` on this computer; the copy goes under that task's id (`docs/live-prototype-security.md`, "Files on the first mate's cards").
+- A first mate card names a picture,
+  demo,
+  sound clip,
+  font,
+  data file,
+  code library,
+  binary file or file for the captain only by absolute path inside the evidence folder of a task it names in `task_id` or `related` on this computer;
+  the copy goes under that task's id (`docs/live-prototype-security.md`,
+  "Files on the first mate's cards").
 - The card lint asks for shape, never a banned-phrase list: it refuses only a typed fact, consent for an effect, a physical limit or a product fact the captain ruled.
 
 ## What a yes covers

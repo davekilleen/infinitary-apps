@@ -110,7 +110,6 @@
   "phoneCardWebNoDataFile": "لا تذكر هذه البطاقة ملف بيانات بهذا الاسم.",
   "phoneCardWebNotReady": "هذه البطاقة ليست جاهزة. لم يُرسَل اختيارك.",
   "phoneCardWebStopped": "توقفت هذه البطاقة عن الاستجابة.",
-  "phoneCardWebTooLarge": "البطاقة كبيرة جدًا.",
   "phoneCardsAddPhotos": "إضافة صور",
   "phoneCardsAnswerRequiredFirst": "أجب عن كل سؤال مطلوب أولًا.",
   "phoneCardsApprovalAsks": "كل «سماح» هنا يطلب {confirmation}.",

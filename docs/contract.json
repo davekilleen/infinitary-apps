@@ -49543,6 +49543,50 @@
         ]
       }
     },
+    "inf:cards:library": {
+      "effect": "read",
+      "reach": "views",
+      "request": {
+        "type": "array",
+        "prefixItems": [
+          {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1048576
+          }
+        ],
+        "items": false,
+        "minItems": 3,
+        "maxItems": 3
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "size": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "data": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "size",
+          "data"
+        ]
+      }
+    },
     "inf:cards:file": {
       "effect": "read",
       "reach": "views",
@@ -185364,7 +185408,9 @@
                   "webp",
                   "txt",
                   "json",
-                  "log"
+                  "log",
+                  "js",
+                  "bin"
                 ]
               },
               "offset": {

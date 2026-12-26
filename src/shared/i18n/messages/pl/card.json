@@ -88,6 +88,7 @@
   "cardBodyFrameTitle": "Treść karty „{title}”",
   "cardBodyRetry": "Ponów",
   "cardBodyStopped": "Ta karta przestała odpowiadać.",
+  "cardBodyUnread": "Nie udało się wczytać kodu tej karty.",
   "cardBrowserActualSize": "Rzeczywisty rozmiar",
   "cardBrowserAddress": "Adres",
   "cardBrowserAddressFailed": "Nie udało się otworzyć tego adresu. Spróbuj ponownie.",

@@ -856,7 +856,6 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
     MAX_PICTURE_BYTES: physical("refused in words naming 8MB; show a smaller picture"),
     MAX_DEMO_BYTES: physical("refused in words naming 16MB; shorten it or lower its quality"),
     MAX_SOUND_CLIP_BYTES: physical("refused in words naming 16MB; shorten it or lower its bitrate"),
-    MAX_CARD_PICTURE_BYTES: physical("refused in words naming 64MB; show fewer or smaller ones"),
     MAX_TYPEFACE_BYTES: physical("refused in words naming 8MB; name a smaller subset of the font"),
     MAX_DATA_FILE_BYTES: physical("refused in words naming 8MB; leave out what the card does not draw"),
   },
@@ -1250,6 +1249,10 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
     ANYTHING_ELSE_MAX_CHARS: record("the box stops at 4,000 with a count from 80 percent"),
     CARD_QUESTION_LABEL_MAX: physical("clipped; the definition records the gap label-truncated"),
     CARD_QUESTIONS_MAX_BYTES: physical("definitions not sent, gap too-large; the answers still go"),
+  },
+  "src/shared/cardPictures.ts": {
+    MAX_CARD_PICTURE_BYTES: physical("refused in words naming 64MB; show fewer or smaller ones"),
+    MAX_CARD_LIBRARY_BYTES: physical("refused in words naming 16MB; leave out what the card does not use, or split a binary file in two"),
   },
   "src/shared/cards.ts": {
     CARD_CHANGE_MARKS_MAX: physical("past it new parts are counted in the line, not drawn as bars"),

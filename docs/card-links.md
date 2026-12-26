@@ -197,7 +197,14 @@ After Create link the panel offers Copy link, End link, Show what I decide, and 
 - A picture the card keeps, or one its markup already carries as a `data:` address - an image's address or a style's `url()` - is listed under Pictures and carried inside the copy as a `data:` address without its hidden metadata (`withoutMetadata`, `src/core/cardLinks/pictureMetadata.ts`), or removed when left out; its bytes are never searched for private details or hidden words.
   Its parts are copied, never decoded: EXIF, XMP, text chunks, comments and anything after the picture's own end, such as a phone's second image or motion-photo video, go; colour profiles stay, and of the EXIF only the orientation, written fresh, so a phone photo stands as it does in the app.
   A picture in a format the app cannot clean is removed.
-- Every other address at the app's own scheme - a recording, a sound, a data file, a log - is emptied, whole or inside a style; the page serves the design system's typefaces from its own `fonts` path.
+- Every other address at the app's own scheme - a recording,
+  a sound,
+  a data file,
+  a code library,
+  a binary file,
+  a log - is emptied,
+  whole or inside a style;
+  the page serves the design system's typefaces from its own `fonts` path.
 - Live data is not read again: the copy is the markup as it stands when shared.
 
 The envelope is checked against `sharedCardSchema` and sealed with a new 32-byte link key before it leaves.

@@ -73,6 +73,7 @@
   "cardBodyFrameTitle": "{title} の本文",
   "cardBodyRetry": "再試行",
   "cardBodyStopped": "このカードは応答しなくなりました。",
+  "cardBodyUnread": "このカードのコードを読み込めませんでした。",
   "cardBrowserActualSize": "実際のサイズ",
   "cardBrowserAddress": "アドレス",
   "cardBrowserAddressFailed": "このアドレスを開けませんでした。もう一度お試しください。",

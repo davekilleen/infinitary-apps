@@ -106,7 +106,6 @@
   "phoneCardWebNoDataFile": "В этой карточке нет такого файла данных.",
   "phoneCardWebNotReady": "Карточка ещё не готова. Ваш выбор не отправлен.",
   "phoneCardWebStopped": "Карточка перестала отвечать.",
-  "phoneCardWebTooLarge": "Карточка слишком большая.",
   "phoneCardsAddPhotos": "Добавить фото",
   "phoneCardsAnswerRequiredFirst": "Сначала ответьте на все обязательные вопросы.",
   "phoneCardsApprovalAsks": "Каждое нажатие «Разрешить» здесь запрашивает {confirmation}.",

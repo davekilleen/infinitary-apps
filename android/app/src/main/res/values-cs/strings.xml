@@ -927,6 +927,7 @@
     <string name="cardBodyFrameTitle">Obsah karty %1$s</string>
     <string name="cardBodyRetry">Zkusit znovu</string>
     <string name="cardBodyStopped">Tato karta přestala reagovat.</string>
+    <string name="cardBodyUnread">Kód této karty se nepodařilo načíst.</string>
     <string name="cardBrowserActualSize">Skutečná velikost</string>
     <string name="cardBrowserAddress">Adresa</string>
     <string name="cardBrowserAddressFailed">Tuto adresu se nepodařilo otevřít. Zkuste to prosím znovu.</string>
@@ -4602,7 +4603,6 @@
     <string name="phoneCardWebNoDataFile">Tato karta žádný takový datový soubor neuvádí.</string>
     <string name="phoneCardWebNotReady">Tato karta není připravená. Vaše volba nebyla odeslána.</string>
     <string name="phoneCardWebStopped">Tato karta přestala odpovídat.</string>
-    <string name="phoneCardWebTooLarge">Karta je příliš velká.</string>
     <string name="phoneCardsAddPhotos">Přidat fotky</string>
     <string name="phoneCardsAnswerRequiredFirst">Nejdřív odpovězte na všechny povinné otázky.</string>
     <string name="phoneCardsApprovalAsks">Každé „Povolit“ zde vyžaduje %1$s.</string>

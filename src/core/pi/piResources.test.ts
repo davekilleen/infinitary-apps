@@ -379,7 +379,9 @@ describe("the plan-to-build handoff reaches every agent that acts on it", () => 
     const everyCrewmate = ["Declare asking true on a question card"];
     // INF-16652's approved plan: the first mate reads the script line in its composition guide, as every crewmate does in its prompt.
     reaches(
-      ["Any body may bring its own <style>, classes, <canvas> and an inline <script> (no src)"],
+      [
+        "Any body may bring its own <style>, classes, <canvas> and an inline <script>, which may add behavior",
+      ],
       ["firstmate", "planner", "builder"],
     );
     reaches(plannerOnly, ["planner"]);

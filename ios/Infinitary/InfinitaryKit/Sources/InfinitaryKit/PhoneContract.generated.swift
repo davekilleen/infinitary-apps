@@ -104,6 +104,7 @@ public enum PhoneCardRequest: String, Sendable {
     case `typeface` = "inf:cards:typeface"
     case `media` = "inf:cards:media"
     case `data` = "inf:cards:data"
+    case `library` = "inf:cards:library"
     case `log` = "inf:cards:log"
     case `minimize` = "inf:cards:minimize"
     case `noteDone` = "inf:cards:note-done"

@@ -813,6 +813,7 @@
     <string name="cardBodyFrameTitle">Nội dung %1$s</string>
     <string name="cardBodyRetry">Thử lại</string>
     <string name="cardBodyStopped">Thẻ này đã ngừng phản hồi.</string>
+    <string name="cardBodyUnread">Không thể tải mã của thẻ này.</string>
     <string name="cardBrowserActualSize">Kích thước thực</string>
     <string name="cardBrowserAddress">Địa chỉ</string>
     <string name="cardBrowserAddressFailed">Không thể mở địa chỉ này. Vui lòng thử lại.</string>
@@ -4170,7 +4171,6 @@
     <string name="phoneCardWebNoDataFile">Thẻ này không có tệp dữ liệu nào như vậy.</string>
     <string name="phoneCardWebNotReady">Thẻ này chưa sẵn sàng. Lựa chọn của bạn chưa được gửi.</string>
     <string name="phoneCardWebStopped">Thẻ này đã ngừng phản hồi.</string>
-    <string name="phoneCardWebTooLarge">Thẻ này quá lớn.</string>
     <string name="phoneCardsAddPhotos">Thêm ảnh</string>
     <string name="phoneCardsAnswerRequiredFirst">Hãy trả lời tất cả các câu hỏi bắt buộc trước.</string>
     <string name="phoneCardsApprovalAsks">Mỗi lần nhấn Cho phép tại đây sẽ yêu cầu %1$s.</string>

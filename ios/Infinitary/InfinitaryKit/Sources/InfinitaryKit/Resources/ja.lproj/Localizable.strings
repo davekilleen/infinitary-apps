@@ -696,6 +696,7 @@
 "cardBodyFrameTitle" = "%1$@ の本文";
 "cardBodyRetry" = "再試行";
 "cardBodyStopped" = "このカードは応答しなくなりました。";
+"cardBodyUnread" = "このカードのコードを読み込めませんでした。";
 "cardBrowserActualSize" = "実際のサイズ";
 "cardBrowserAddress" = "アドレス";
 "cardBrowserAddressFailed" = "このアドレスを開けませんでした。もう一度お試しください。";
@@ -3735,7 +3736,6 @@
 "phoneCardWebNoDataFile" = "このカードにはそのデータファイルがありません。";
 "phoneCardWebNotReady" = "このカードはまだ準備ができていません。選択は送信されていません。";
 "phoneCardWebStopped" = "このカードは応答しなくなりました。";
-"phoneCardWebTooLarge" = "カードが大きすぎます。";
 "phoneCardsAddPhotos" = "写真を追加";
 "phoneCardsAnswerRequiredFirst" = "先に必須の質問すべてに答えてください。";
 "phoneCardsApprovalAsks" = "ここでの「許可」のたびに %1$@ が求められます。";

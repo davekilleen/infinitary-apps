@@ -927,6 +927,7 @@
     <string name="cardBodyFrameTitle">Treść karty „%1$s”</string>
     <string name="cardBodyRetry">Ponów</string>
     <string name="cardBodyStopped">Ta karta przestała odpowiadać.</string>
+    <string name="cardBodyUnread">Nie udało się wczytać kodu tej karty.</string>
     <string name="cardBrowserActualSize">Rzeczywisty rozmiar</string>
     <string name="cardBrowserAddress">Adres</string>
     <string name="cardBrowserAddressFailed">Nie udało się otworzyć tego adresu. Spróbuj ponownie.</string>
@@ -4602,7 +4603,6 @@
     <string name="phoneCardWebNoDataFile">Ta karta nie wskazuje takiego pliku danych.</string>
     <string name="phoneCardWebNotReady">Ta karta nie jest gotowa. Twój wybór nie został wysłany.</string>
     <string name="phoneCardWebStopped">Ta karta przestała odpowiadać.</string>
-    <string name="phoneCardWebTooLarge">Karta jest za duża.</string>
     <string name="phoneCardsAddPhotos">Dodaj zdjęcia</string>
     <string name="phoneCardsAnswerRequiredFirst">Najpierw odpowiedz na każde wymagane pytanie.</string>
     <string name="phoneCardsApprovalAsks">Każde „Zezwól” tutaj wymaga potwierdzenia: %1$s.</string>

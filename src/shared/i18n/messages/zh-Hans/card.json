@@ -73,6 +73,7 @@
   "cardBodyFrameTitle": "{title} 正文",
   "cardBodyRetry": "重试",
   "cardBodyStopped": "这张卡片停止响应了。",
+  "cardBodyUnread": "无法加载这张卡片的代码。",
   "cardBrowserActualSize": "实际大小",
   "cardBrowserAddress": "地址",
   "cardBrowserAddressFailed": "无法打开这个地址。请再试一次。",

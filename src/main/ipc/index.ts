@@ -726,7 +726,11 @@ export function registerIpc(options: IpcOptions): void {
   };
   handleInvoke("inf:frames:mount", rendererSource, async (event, request) => {
     const mount =
-      request.kind === "panel" ? await frameMounts.mountPanel(request) : frameMounts.mount(request);
+      request.kind === "panel"
+        ? await frameMounts.mountPanel(request)
+        : request.kind === "card"
+          ? await frameMounts.mountCard(request)
+          : frameMounts.mount(request);
     if ("mountId" in mount) heldBy(event.sender, mount.mountId);
     return mount;
   });

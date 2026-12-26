@@ -73,6 +73,8 @@
     "tests/helpers/cardDraftStandIn.ts",
     "tests/helpers/loadClock.ts",
     "tests/helpers/architectureMap.ts",
+    // A small library and engine a card names, which the frame controller's test asks for.
+    "tests/helpers/cardLibraryFixture.ts",
     // The seeded generator a panel's property test draws its cases from.
     "tests/helpers/seededRandom.ts",
     // The 280-tool stand-in's tool names, which the group rules' browser test draws.

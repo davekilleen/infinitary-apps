@@ -948,7 +948,7 @@ export class Shell {
     void this.core()?.services.workDevices.tellGoodbye();
   }
 
-  /** Where a card picture's, recording's or project font's bytes come from now. */
+  /** Where a card picture's, recording's, project font's or code library's bytes come from now. */
   pictures(): PictureSource {
     const mode = this.mode;
     const shown = this.shownView();
@@ -959,6 +959,8 @@ export class Shell {
         fetchMedia: (fileName: string, offset: number, length: number) =>
           view.pictures.recordingPiece(fileName, offset, length),
         fetchTypeface: (fileName: string) => view.pictures.typeface(fileName),
+        fetchLibrary: (fileName: string, offset: number, length: number) =>
+          view.pictures.libraryPiece(fileName, offset, length),
       };
     }
     if (mode?.kind === "beside") return { root: mode.beside.crewmatesDir() };

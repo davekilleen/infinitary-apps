@@ -102,7 +102,6 @@
   "phoneCardWebNoDataFile": "This card names no such data file.",
   "phoneCardWebNotReady": "This card is not ready. Your choice was not sent.",
   "phoneCardWebStopped": "This card stopped responding.",
-  "phoneCardWebTooLarge": "The card is too large.",
   "phoneCardsAddPhotos": "Add photos",
   "phoneCardsAnswerRequiredFirst": "Answer each required question first.",
   "phoneCardsApprovalAsks": "Each Allow here asks for {confirmation}.",

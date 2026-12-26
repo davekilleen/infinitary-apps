@@ -696,6 +696,7 @@
 "cardBodyFrameTitle" = "Cuerpo de %1$@";
 "cardBodyRetry" = "Reintentar";
 "cardBodyStopped" = "Esta tarjeta dejó de responder.";
+"cardBodyUnread" = "No se pudo cargar el código de esta tarjeta.";
 "cardBrowserActualSize" = "Tamaño real";
 "cardBrowserAddress" = "Dirección";
 "cardBrowserAddressFailed" = "No se pudo abrir esta dirección. Inténtalo de nuevo.";
@@ -3735,7 +3736,6 @@
 "phoneCardWebNoDataFile" = "Esta tarjeta no nombra ningún archivo de datos así.";
 "phoneCardWebNotReady" = "Esta tarjeta no está lista. Tu elección no se envió.";
 "phoneCardWebStopped" = "Esta tarjeta dejó de responder.";
-"phoneCardWebTooLarge" = "La tarjeta es demasiado grande.";
 "phoneCardsAddPhotos" = "Agregar fotos";
 "phoneCardsAnswerRequiredFirst" = "Primero responde cada pregunta obligatoria.";
 "phoneCardsApprovalAsks" = "Cada Permitir aquí pide %1$@.";

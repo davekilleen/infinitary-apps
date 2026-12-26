@@ -73,6 +73,7 @@
   "cardBodyFrameTitle": "{title} 內文",
   "cardBodyRetry": "重試",
   "cardBodyStopped": "這張卡片停止回應了。",
+  "cardBodyUnread": "無法載入這張卡片的程式碼。",
   "cardBrowserActualSize": "實際大小",
   "cardBrowserAddress": "網址",
   "cardBrowserAddressFailed": "無法開啟這個位址。請再試一次。",

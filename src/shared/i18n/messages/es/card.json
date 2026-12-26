@@ -83,6 +83,7 @@
   "cardBodyFrameTitle": "Cuerpo de {title}",
   "cardBodyRetry": "Reintentar",
   "cardBodyStopped": "Esta tarjeta dejó de responder.",
+  "cardBodyUnread": "No se pudo cargar el código de esta tarjeta.",
   "cardBrowserActualSize": "Tamaño real",
   "cardBrowserAddress": "Dirección",
   "cardBrowserAddressFailed": "No se pudo abrir esta dirección. Inténtalo de nuevo.",

@@ -1003,6 +1003,7 @@
     <string name="cardBodyFrameTitle">نص %1$s</string>
     <string name="cardBodyRetry">إعادة المحاولة</string>
     <string name="cardBodyStopped">توقفت هذه البطاقة عن الاستجابة.</string>
+    <string name="cardBodyUnread">تعذّر تحميل شيفرة هذه البطاقة.</string>
     <string name="cardBrowserActualSize">الحجم الفعلي</string>
     <string name="cardBrowserAddress">العنوان</string>
     <string name="cardBrowserAddressFailed">تعذّر فتح هذا العنوان. حاول مرة أخرى.</string>
@@ -4890,7 +4891,6 @@
     <string name="phoneCardWebNoDataFile">لا تذكر هذه البطاقة ملف بيانات بهذا الاسم.</string>
     <string name="phoneCardWebNotReady">هذه البطاقة ليست جاهزة. لم يُرسَل اختيارك.</string>
     <string name="phoneCardWebStopped">توقفت هذه البطاقة عن الاستجابة.</string>
-    <string name="phoneCardWebTooLarge">البطاقة كبيرة جدًا.</string>
     <string name="phoneCardsAddPhotos">إضافة صور</string>
     <string name="phoneCardsAnswerRequiredFirst">أجب عن كل سؤال مطلوب أولًا.</string>
     <string name="phoneCardsApprovalAsks">كل «سماح» هنا يطلب %1$s.</string>

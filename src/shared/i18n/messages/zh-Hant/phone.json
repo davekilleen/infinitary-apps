@@ -100,7 +100,6 @@
   "phoneCardWebNoDataFile": "這張卡片沒有指定這個資料檔案。",
   "phoneCardWebNotReady": "這張卡片還沒準備好。你的選擇沒有送出。",
   "phoneCardWebStopped": "這張卡片停止回應了。",
-  "phoneCardWebTooLarge": "這張卡片太大了。",
   "phoneCardsAddPhotos": "加入照片",
   "phoneCardsAnswerRequiredFirst": "請先回答每個必答問題。",
   "phoneCardsApprovalAsks": "在這裡每次按「允許」都會要求{confirmation}。",

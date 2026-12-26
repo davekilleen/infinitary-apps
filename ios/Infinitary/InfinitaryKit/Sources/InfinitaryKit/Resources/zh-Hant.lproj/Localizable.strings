@@ -696,6 +696,7 @@
 "cardBodyFrameTitle" = "%1$@ 內文";
 "cardBodyRetry" = "重試";
 "cardBodyStopped" = "這張卡片停止回應了。";
+"cardBodyUnread" = "無法載入這張卡片的程式碼。";
 "cardBrowserActualSize" = "實際大小";
 "cardBrowserAddress" = "網址";
 "cardBrowserAddressFailed" = "無法開啟這個位址。請再試一次。";
@@ -3735,7 +3736,6 @@
 "phoneCardWebNoDataFile" = "這張卡片沒有指定這個資料檔案。";
 "phoneCardWebNotReady" = "這張卡片還沒準備好。你的選擇沒有送出。";
 "phoneCardWebStopped" = "這張卡片停止回應了。";
-"phoneCardWebTooLarge" = "這張卡片太大了。";
 "phoneCardsAddPhotos" = "加入照片";
 "phoneCardsAnswerRequiredFirst" = "請先回答每個必答問題。";
 "phoneCardsApprovalAsks" = "在這裡每次按「允許」都會要求%1$@。";

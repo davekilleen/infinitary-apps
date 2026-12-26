@@ -146,7 +146,12 @@ const CARD_AUTHORING_PARTS: readonly InstructionPart[] = [
   // The first mate reads it in its composition guide, before a card that brings
   // its own script, style or canvas: its fixed context has no room (INF-2715).
   composing(
-    "Any body may bring its own <style>, classes, <canvas> and an inline <script> (no src), which may add behavior, including inf.action(id, value) for a declared action, and loads nothing.",
+    "Any body may bring its own <style>, classes, <canvas> and an inline <script>, which may add behavior, including inf.action(id, value) for a declared action, and loads nothing.",
+  ),
+  // INF-17658's plan, section 3: the captain asked for tracking by the card's own
+  // code, as a website's code does it, so a card names its library and its files.
+  composing(
+    'A body may name a code library as <script src="path.js"></script>, one self-contained classic script (no import or export, module, async or defer), and a binary file, such as an engine\'s .wasm or a model, as <script type="application/octet-stream" src="path"></script>, whose bytes a script reads with await inf.bytes(src), an ArrayBuffer. The app replaces each path as it keeps the card, so give a block an id and pass document.getElementById(id).getAttribute("src"), never the path you wrote. Paths are named as a picture\'s is; each file is at most 16 MB and counts in the card\'s 64 MB. A body naming a binary file may run WebAssembly, on the page itself: the network, workers and eval stay refused, so hand a library its engine and model as bytes, never a URL. MediaPipe Tasks Vision (Apache 2.0) is one tested tracker of a face, hands or a body: its engine loader and its vision bundle as classic scripts, the engine and the model as binary files, the model\'s bytes as modelAssetBuffer, a Uint8Array, delegate CPU, { wasmLoaderPath: "", wasmBinaryPath: "engine.wasm" } as its file set (neither is loaded), WebGL on the reader\'s device, and before each tracker is made ModuleFactory set again to the loader\'s and Module set to { instantiateWasm: (imports, done) => { WebAssembly.instantiate(engine, imports).then((made) => done(made, engine)); return {}; } }, engine being WebAssembly.compile\'s answer for the bytes. An older window or phone draws only the body\'s markup, so write it to read without them.',
   ),
   'A <button data-inf-draft="words"> starts the captain\'s message with its words on their press.',
   // Outside request #501 (INF-11793's plan, part block-copy): a drafted email the
@@ -249,7 +254,7 @@ export const FIRSTMATE_FIGURES_GUIDE = renderInstructions(CARD_AUTHORING_PARTS, 
  */
 export const FIRSTMATE_COMPOSITION_GUIDE = [
   renderInstructions(CARD_AUTHORING_PARTS, "composition"),
-  'For you, a picture, demo, sound, font or data file is named by its absolute path in the evidence folder of a task the card names in task_id or related, never a working-copy path; emit_card\'s files saves one for the captain. Show a demo as <figure data-inf-demo="path.mp4"><img src="poster.png" alt="what it proves"><figcaption>action and result</figcaption></figure>, a frame from it as poster, and a sound clip as <figure data-inf-sound="path.m4a"><figcaption>what it says</figcaption></figure>. A script reads live app data only through the reads and sql views emit_card declares, passed again on each revision; write each value it fills as static markup too, so a view that mounts the card without reads still shows it.',
+  'For you, a picture, demo, sound, font, data file, code library or binary file is named by its absolute path in the evidence folder of a task the card names in task_id or related, never a working-copy path; emit_card\'s files saves one for the captain. Show a demo as <figure data-inf-demo="path.mp4"><img src="poster.png" alt="what it proves"><figcaption>action and result</figcaption></figure>, a frame from it as poster, and a sound clip as <figure data-inf-sound="path.m4a"><figcaption>what it says</figcaption></figure>. A script reads live app data only through the reads and sql views emit_card declares, passed again on each revision; write each value it fills as static markup too, so a view that mounts the card without reads still shows it.',
 ].join("\n");
 
 /**

@@ -270,6 +270,10 @@ export const frameRequestSchema = z.discriminatedUnion("verb", [
   // A card's own data file by the address its body names
   // (docs/card-authoring.md, "Data by reference"): the host answers its text.
   z.object({ verb: z.literal("data"), src: z.string().min(1).max(FRAME_DATA_SRC_MAX) }),
+  // A card's own binary file by the address its body names
+  // (docs/card-authoring.md, "Code and binary files by reference"): the host
+  // answers its bytes as an ArrayBuffer.
+  z.object({ verb: z.literal("bytes"), src: z.string().min(1).max(FRAME_DATA_SRC_MAX) }),
 ]);
 export type FrameRequest = z.infer<typeof frameRequestSchema>;
 

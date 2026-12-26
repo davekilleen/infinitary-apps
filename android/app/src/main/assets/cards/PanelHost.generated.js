@@ -27987,6 +27987,41 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `This card stopped responding.`;
   }
+  function cardBodyUnread() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تعذّر تحميل شيفرة هذه البطاقة.`;
+      case "cs":
+        return `Kód této karty se nepodařilo načíst.`;
+      case "de":
+        return `Der Code dieser Karte konnte nicht geladen werden.`;
+      case "es":
+        return `No se pudo cargar el código de esta tarjeta.`;
+      case "fr":
+        return `Impossible de charger le code de cette carte.`;
+      case "ja":
+        return `このカードのコードを読み込めませんでした。`;
+      case "ko":
+        return `이 카드의 코드를 불러오지 못했어요.`;
+      case "pl":
+        return `Nie udało się wczytać kodu tej karty.`;
+      case "pt-BR":
+        return `Não foi possível carregar o código deste cartão.`;
+      case "ru":
+        return `Не удалось загрузить код этой карточки.`;
+      case "vi":
+        return `Không thể tải mã của thẻ này.`;
+      case "zh-Hans":
+        return `无法加载这张卡片的代码。`;
+      case "zh-Hant":
+        return `無法載入這張卡片的程式碼。`;
+      case "en-XA":
+        return `[Ţĥîš çáŕð'š çöðé çöûļð ñöţ ƀé ļöáðéð. ~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This card's code could not be loaded.‬`;
+    }
+    return `This card's code could not be loaded.`;
+  }
   function cardBrowserActualSize() {
     switch (currentLanguage()) {
       case "ar":
@@ -347690,6 +347725,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     cardBodyFrameTitle,
     cardBodyRetry,
     cardBodyStopped,
+    cardBodyUnread,
     cardBrowserActualSize,
     cardBrowserAddress,
     cardBrowserAddressFailed,
@@ -356522,6 +356558,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "cardBodyFrameTitle": ["title"],
     "cardBodyRetry": [],
     "cardBodyStopped": [],
+    "cardBodyUnread": [],
     "cardBrowserActualSize": [],
     "cardBrowserAddress": [],
     "cardBrowserAddressFailed": [],
@@ -369754,7 +369791,11 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }),
     // A card's own data file by the address its body names
     // (docs/card-authoring.md, "Data by reference"): the host answers its text.
-    object({ verb: literal("data"), src: string().min(1).max(FRAME_DATA_SRC_MAX) })
+    object({ verb: literal("data"), src: string().min(1).max(FRAME_DATA_SRC_MAX) }),
+    // A card's own binary file by the address its body names
+    // (docs/card-authoring.md, "Code and binary files by reference"): the host
+    // answers its bytes as an ArrayBuffer.
+    object({ verb: literal("bytes"), src: string().min(1).max(FRAME_DATA_SRC_MAX) })
   ]);
   const framePictureSchema = object({
     src: string().min(1).max(FRAME_PICTURE_SRC_MAX),
@@ -374502,6 +374543,12 @@ ${FRAME_EXPAND_SCRIPT}${FRAME_SOUND_SCRIPT}
     data: function (src) {
       return request("data", { src: String(src) });
     },
+    // A binary file the card's own body names (docs/card-authoring.md, "Code
+    // and binary files by reference"): its bytes, as an ArrayBuffer the
+    // script owns.
+    bytes: function (src) {
+      return request("bytes", { src: String(src) });
+    },
     onStore: function (listener) {
       storeListeners.push(listener);
       return function () {
@@ -374840,7 +374887,7 @@ ${FRAME_KEYBOARD_SCRIPT}
   window.addEventListener("keydown", framePressed, true);
   post({ type: "ready", reuseReads: true });
 })();`;
-  const FRAME_BRIDGE_SHA256 = "sha256-qcvED66GsCT+dtoYBdCRNvJHKL5EQJV85+56mPEODlU=";
+  const FRAME_BRIDGE_SHA256 = "sha256-IBeE8e+xoUQ2wwVB/cXMPYKA7OpPbx2qLTfCBXoK1m0=";
   const VOTE_QUESTIONS_MAX = 200;
   const VOTE_OPTIONS_MAX = 64;
   const VOTE_WORD_MAX = 200;
@@ -374956,8 +375003,12 @@ ${FRAME_KEYBOARD_SCRIPT}
   const FRAME_FONT_SOURCE = `${APP_FRAME_SCHEME}:`;
   const SRCDOC_FONT_SOURCE = `${APP_FRAME_SCHEME}://fonts`;
   const FRAME_IMAGE_SOURCE = `data: ${APP_FRAME_SCHEME}:`;
-  function frameCsp(scriptHashes = [], fontSource = FRAME_FONT_SOURCE) {
-    const scripts = [FRAME_BRIDGE_SHA256, ...scriptHashes].map((hash) => `'${hash}'`).join(" ");
+  const WEB_ASSEMBLY_SOURCE = "'wasm-unsafe-eval'";
+  function frameCsp(scriptHashes = [], fontSource = FRAME_FONT_SOURCE, webAssembly = false) {
+    const scripts = [
+      ...[FRAME_BRIDGE_SHA256, ...scriptHashes].map((hash) => `'${hash}'`),
+      ...webAssembly ? [WEB_ASSEMBLY_SOURCE] : []
+    ].join(" ");
     return `default-src 'none'; style-src 'unsafe-inline'; font-src ${fontSource}; img-src ${FRAME_IMAGE_SOURCE}; script-src ${scripts}`;
   }
   frameCsp();
@@ -375201,21 +375252,6 @@ ${FRAME_KEYBOARD_SCRIPT}
       line: `Open Settings in the captain's window on a section when they ask to see it: section is one of ${Object.keys(SETTINGS_SECTION_NAMES).join(", ")} (subscriptions is Intelligence; observe only on a build that has it). A window that does not offer that section opens nothing. item opens one thing there: a project's or repository's id in projects, a computer's id in devices, a page in secrets (decisions, phone, history, copy), an automation's id, or kept:<id> for a kept job, in automation, or reader:<account id> in subscriptions for that account's allowance reader sheet, or a row an open effect's item names, such as inbox in integrations, with its control ringed. It changes nothing; every control there stays the captain's.`
     }
   });
-  const CARD_DATA_HOST = "data";
-  const DATA_FILE_NAME = /^([A-Za-z0-9_-]{1,64})-([0-9a-f]{32})\.json$/;
-  function parseCardDataFileName(name) {
-    const match = DATA_FILE_NAME.exec(name);
-    if (!match) return void 0;
-    const [, taskId2, hex2] = match;
-    if (!taskId2 || !hex2) return void 0;
-    return { taskId: taskId2, id: `${taskId2}-${hex2}`, fileName: name };
-  }
-  function cardDataName(src) {
-    const prefix = `${APP_FRAME_SCHEME}://${CARD_DATA_HOST}/`;
-    if (!src.startsWith(prefix)) return void 0;
-    const name = src.slice(prefix.length);
-    return parseCardDataFileName(name) ? name : void 0;
-  }
   function noteFrameLink(href, what) {
     console.info(`[infinitary] link ${href}: ${what}`);
   }
@@ -387442,6 +387478,44 @@ ${FRAME_KEYBOARD_SCRIPT}
   function viewsOf(grant) {
     return (grant?.sql ?? []).join(",");
   }
+  const CARD_DATA_HOST = "data";
+  const CARD_CODE_HOST = "code";
+  const CARD_BINARY_HOST = "binary";
+  const CARD_LIBRARY_HOSTS = { js: CARD_CODE_HOST, bin: CARD_BINARY_HOST };
+  const DATA_FILE_NAME = /^([A-Za-z0-9_-]{1,64})-([0-9a-f]{32})\.json$/;
+  const LIBRARY_FILE_NAME = /^([A-Za-z0-9_-]{1,64})-([0-9a-f]{32})\.(js|bin)$/;
+  function parseCardDataFileName(name) {
+    const match = DATA_FILE_NAME.exec(name);
+    if (!match) return void 0;
+    const [, taskId2, hex2] = match;
+    if (!taskId2 || !hex2) return void 0;
+    return { taskId: taskId2, id: `${taskId2}-${hex2}`, fileName: name };
+  }
+  function cardDataName(src) {
+    const prefix = `${APP_FRAME_SCHEME}://${CARD_DATA_HOST}/`;
+    if (!src.startsWith(prefix)) return void 0;
+    const name = src.slice(prefix.length);
+    return parseCardDataFileName(name) ? name : void 0;
+  }
+  function parseCardLibraryFileName(name) {
+    const match = LIBRARY_FILE_NAME.exec(name);
+    if (!match) return void 0;
+    const [, taskId2, hex2, kind] = match;
+    if (!taskId2 || !hex2 || !kind) return void 0;
+    return { taskId: taskId2, id: `${taskId2}-${hex2}`, hex: hex2, kind, fileName: name };
+  }
+  function cardLibraryName(src, kind) {
+    const prefix = `${APP_FRAME_SCHEME}://${CARD_LIBRARY_HOSTS[kind]}/`;
+    if (!src.startsWith(prefix)) return void 0;
+    const name = src.slice(prefix.length);
+    return parseCardLibraryFileName(name)?.kind === kind ? name : void 0;
+  }
+  function namedCardFile({ verb, src }, named, reads2) {
+    const name = verb === "data" ? cardDataName(src) : cardLibraryName(src, "bin");
+    const names = verb === "data" ? named.data : named.binary;
+    const read = reads2[verb];
+    return name && names?.has(name) && read ? () => read(name) : void 0;
+  }
   const ABSENT = "absent";
   function fingerprint(value) {
     const text = JSON.stringify(value) ?? "";
@@ -388499,24 +388573,22 @@ ${FRAME_KEYBOARD_SCRIPT}
           void this.storeRequest(asker, request);
           return;
         case "data":
-          void this.dataRequest(asker, request);
+        case "bytes":
+          void this.fileRequest(asker, request);
           return;
       }
     }
-    async dataRequest(asker, request) {
-      const name = cardDataName(request.src);
-      if (!name || !this.spec.data?.has(name) || !this.deps.data) {
-        this.refuse(
-          asker,
-          "capability_not_granted",
-          // i18n-exempt: not shown (a console line, or an error for the card's code)
-          `this frame's body names no data file at "${request.src}"`
-        );
+    async fileRequest(asker, request) {
+      const read = namedCardFile(request, this.spec, this.deps);
+      if (!read) {
+        const kind = request.verb === "data" ? "data" : "binary";
+        const refused = `this frame's body names no ${kind} file at "${request.src}"`;
+        this.refuse(asker, "capability_not_granted", refused);
         return;
       }
       if (!this.admit(asker)) return;
       try {
-        this.respond(asker, await this.deps.data(name));
+        this.respond(asker, await read());
       } catch (caught) {
         this.refuse(asker, "data_failed", caught instanceof Error ? caught.message : String(caught));
       } finally {

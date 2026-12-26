@@ -728,6 +728,12 @@ ${FRAME_EXPAND_SCRIPT}${FRAME_SOUND_SCRIPT}
     data: function (src) {
       return request("data", { src: String(src) });
     },
+    // A binary file the card's own body names (docs/card-authoring.md, "Code
+    // and binary files by reference"): its bytes, as an ArrayBuffer the
+    // script owns.
+    bytes: function (src) {
+      return request("bytes", { src: String(src) });
+    },
     onStore: function (listener) {
       storeListeners.push(listener);
       return function () {
@@ -1073,4 +1079,4 @@ ${FRAME_KEYBOARD_SCRIPT}
  * to the script moves it: re-pin it in the same change, or
  * frameBridgeHash.test.ts fails and every frame's CSP blocks the script.
  */
-export const FRAME_BRIDGE_SHA256 = "sha256-qcvED66GsCT+dtoYBdCRNvJHKL5EQJV85+56mPEODlU=";
+export const FRAME_BRIDGE_SHA256 = "sha256-IBeE8e+xoUQ2wwVB/cXMPYKA7OpPbx2qLTfCBXoK1m0=";

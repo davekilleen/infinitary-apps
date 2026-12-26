@@ -73,6 +73,7 @@
   "cardBodyFrameTitle": "Nội dung {title}",
   "cardBodyRetry": "Thử lại",
   "cardBodyStopped": "Thẻ này đã ngừng phản hồi.",
+  "cardBodyUnread": "Không thể tải mã của thẻ này.",
   "cardBrowserActualSize": "Kích thước thực",
   "cardBrowserAddress": "Địa chỉ",
   "cardBrowserAddressFailed": "Không thể mở địa chỉ này. Vui lòng thử lại.",

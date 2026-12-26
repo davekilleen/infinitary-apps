@@ -851,6 +851,7 @@
     <string name="cardBodyFrameTitle">Inhalt von %1$s</string>
     <string name="cardBodyRetry">Erneut versuchen</string>
     <string name="cardBodyStopped">Diese Karte reagiert nicht mehr.</string>
+    <string name="cardBodyUnread">Der Code dieser Karte konnte nicht geladen werden.</string>
     <string name="cardBrowserActualSize">Originalgröße</string>
     <string name="cardBrowserAddress">Adresse</string>
     <string name="cardBrowserAddressFailed">Diese Adresse konnte nicht geöffnet werden. Bitte versuche es noch einmal.</string>
@@ -4314,7 +4315,6 @@
     <string name="phoneCardWebNoDataFile">Diese Karte nennt keine solche Datendatei.</string>
     <string name="phoneCardWebNotReady">Diese Karte ist nicht bereit. Deine Wahl wurde nicht gesendet.</string>
     <string name="phoneCardWebStopped">Diese Karte reagiert nicht mehr.</string>
-    <string name="phoneCardWebTooLarge">Die Karte ist zu groß.</string>
     <string name="phoneCardsAddPhotos">Fotos hinzufügen</string>
     <string name="phoneCardsAnswerRequiredFirst">Beantworte zuerst jede Pflichtfrage.</string>
     <string name="phoneCardsApprovalAsks">Jedes „Erlauben“ hier fragt nach %1$s.</string>

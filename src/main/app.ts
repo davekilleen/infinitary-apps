@@ -82,6 +82,7 @@ import { chooseChromiumPasswordStore } from "./chromiumPasswordStore";
 import { commandStarter, letViewAgentGo, moveLoginToCommand } from "./commandStarter";
 import { keepCrashFile } from "./crashFile";
 import { watchThroughShippedProgram } from "./folderWatchProgram";
+import { readCardLibrary } from "./frames/cardLibraries";
 import { windowFileViews } from "./frames/fileViews";
 import { frameFontFiles } from "./frames/fontFiles";
 import { frameLibPins } from "./frames/frameLibFiles";
@@ -1468,6 +1469,7 @@ export async function startApp(
           panelFiles: (request) => shell.panelFiles(request),
           panelLibrary: (version) => shell.panelLibrary(version),
         },
+        library: (name) => readCardLibrary(shell.pictures(), name),
       });
       const fileViews = windowFileViews(shell, frameLib.pins);
       const reminders = new KeyReminderStore(join(app.getPath("userData"), "key-reminders.json"));

@@ -241,7 +241,8 @@ export type FrameMount = z.infer<typeof frameMountSchema>;
  * - `not-served-now`: the first mate serves no such panel at that version.
  * - `too-large`: the panel's files pass the bounds a panel's code keeps.
  * - `no-entry`: the panel's files lack the module the mount starts from.
- * - `too-many-open`: the window already holds its cap of panel mounts.
+ * - `too-many-open`: the window already holds its cap of panel mounts, or of card mounts, the one
+ *   reason a card answers.
  */
 export const PANEL_MOUNT_REFUSALS = [
   "other-version",
@@ -257,7 +258,7 @@ export type PanelMountRefusal = z.infer<typeof panelMountRefusalSchema>;
 export const frameMountRefusedSchema = z.strictObject({ refused: panelMountRefusalSchema });
 export type FrameMountRefused = z.infer<typeof frameMountRefusedSchema>;
 
-/** A mount, or a panel mount refused for a reason the window words. */
+/** A mount, or a panel or card mount refused for a reason the window words. */
 export const frameMountAnswerSchema = z.union([frameMountSchema, frameMountRefusedSchema]);
 export type FrameMountAnswer = z.infer<typeof frameMountAnswerSchema>;
 

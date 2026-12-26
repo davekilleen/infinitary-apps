@@ -104,7 +104,6 @@
   "phoneCardWebNoDataFile": "Esta tarjeta no nombra ningún archivo de datos así.",
   "phoneCardWebNotReady": "Esta tarjeta no está lista. Tu elección no se envió.",
   "phoneCardWebStopped": "Esta tarjeta dejó de responder.",
-  "phoneCardWebTooLarge": "La tarjeta es demasiado grande.",
   "phoneCardsAddPhotos": "Agregar fotos",
   "phoneCardsAnswerRequiredFirst": "Primero responde cada pregunta obligatoria.",
   "phoneCardsApprovalAsks": "Cada Permitir aquí pide {confirmation}.",

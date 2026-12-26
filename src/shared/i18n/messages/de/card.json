@@ -78,6 +78,7 @@
   "cardBodyFrameTitle": "Inhalt von {title}",
   "cardBodyRetry": "Erneut versuchen",
   "cardBodyStopped": "Diese Karte reagiert nicht mehr.",
+  "cardBodyUnread": "Der Code dieser Karte konnte nicht geladen werden.",
   "cardBrowserActualSize": "Originalgröße",
   "cardBrowserAddress": "Adresse",
   "cardBrowserAddressFailed": "Diese Adresse konnte nicht geöffnet werden. Bitte versuche es noch einmal.",

@@ -889,6 +889,7 @@
     <string name="cardBodyFrameTitle">Cuerpo de %1$s</string>
     <string name="cardBodyRetry">Reintentar</string>
     <string name="cardBodyStopped">Esta tarjeta dejó de responder.</string>
+    <string name="cardBodyUnread">No se pudo cargar el código de esta tarjeta.</string>
     <string name="cardBrowserActualSize">Tamaño real</string>
     <string name="cardBrowserAddress">Dirección</string>
     <string name="cardBrowserAddressFailed">No se pudo abrir esta dirección. Inténtalo de nuevo.</string>
@@ -4458,7 +4459,6 @@
     <string name="phoneCardWebNoDataFile">Esta tarjeta no nombra ningún archivo de datos así.</string>
     <string name="phoneCardWebNotReady">Esta tarjeta no está lista. Tu elección no se envió.</string>
     <string name="phoneCardWebStopped">Esta tarjeta dejó de responder.</string>
-    <string name="phoneCardWebTooLarge">La tarjeta es demasiado grande.</string>
     <string name="phoneCardsAddPhotos">Agregar fotos</string>
     <string name="phoneCardsAnswerRequiredFirst">Primero responde cada pregunta obligatoria.</string>
     <string name="phoneCardsApprovalAsks">Cada Permitir aquí pide %1$s.</string>

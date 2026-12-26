@@ -78,6 +78,7 @@
   "cardBodyFrameTitle": "{title} body",
   "cardBodyRetry": "Retry",
   "cardBodyStopped": "This card stopped responding.",
+  "cardBodyUnread": "This card's code could not be loaded.",
   "cardBrowserActualSize": "Actual size",
   "cardBrowserAddress": "Address",
   "cardBrowserAddressFailed": "Could not open this address. Please try again.",

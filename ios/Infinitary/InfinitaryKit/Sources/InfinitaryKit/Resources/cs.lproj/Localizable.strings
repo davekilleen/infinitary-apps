@@ -696,6 +696,7 @@
 "cardBodyFrameTitle" = "Obsah karty %1$@";
 "cardBodyRetry" = "Zkusit znovu";
 "cardBodyStopped" = "Tato karta přestala reagovat.";
+"cardBodyUnread" = "Kód této karty se nepodařilo načíst.";
 "cardBrowserActualSize" = "Skutečná velikost";
 "cardBrowserAddress" = "Adresa";
 "cardBrowserAddressFailed" = "Tuto adresu se nepodařilo otevřít. Zkuste to prosím znovu.";
@@ -3735,7 +3736,6 @@
 "phoneCardWebNoDataFile" = "Tato karta žádný takový datový soubor neuvádí.";
 "phoneCardWebNotReady" = "Tato karta není připravená. Vaše volba nebyla odeslána.";
 "phoneCardWebStopped" = "Tato karta přestala odpovídat.";
-"phoneCardWebTooLarge" = "Karta je příliš velká.";
 "phoneCardsAddPhotos" = "Přidat fotky";
 "phoneCardsAnswerRequiredFirst" = "Nejdřív odpovězte na všechny povinné otázky.";
 "phoneCardsApprovalAsks" = "Každé „Povolit“ zde vyžaduje %1$@.";

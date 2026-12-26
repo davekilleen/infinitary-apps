@@ -851,6 +851,7 @@
     <string name="cardBodyFrameTitle">%1$s body</string>
     <string name="cardBodyRetry">Retry</string>
     <string name="cardBodyStopped">This card stopped responding.</string>
+    <string name="cardBodyUnread">This card\'s code could not be loaded.</string>
     <string name="cardBrowserActualSize">Actual size</string>
     <string name="cardBrowserAddress">Address</string>
     <string name="cardBrowserAddressFailed">Could not open this address. Please try again.</string>
@@ -4314,7 +4315,6 @@
     <string name="phoneCardWebNoDataFile">This card names no such data file.</string>
     <string name="phoneCardWebNotReady">This card is not ready. Your choice was not sent.</string>
     <string name="phoneCardWebStopped">This card stopped responding.</string>
-    <string name="phoneCardWebTooLarge">The card is too large.</string>
     <string name="phoneCardsAddPhotos">Add photos</string>
     <string name="phoneCardsAnswerRequiredFirst">Answer each required question first.</string>
     <string name="phoneCardsApprovalAsks">Each Allow here asks for %1$s.</string>

@@ -73,6 +73,7 @@
   "cardBodyFrameTitle": "{title} 본문",
   "cardBodyRetry": "다시 시도",
   "cardBodyStopped": "이 카드가 응답을 멈췄어요.",
+  "cardBodyUnread": "이 카드의 코드를 불러오지 못했어요.",
   "cardBrowserActualSize": "실제 크기",
   "cardBrowserAddress": "주소",
   "cardBrowserAddressFailed": "이 주소를 열 수 없어요. 다시 시도해 주세요.",

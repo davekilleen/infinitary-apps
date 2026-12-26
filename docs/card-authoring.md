@@ -558,7 +558,8 @@ The frame does, and only the frame (`docs/live-prototype-security.md` is the sec
   The frame has an opaque origin: no storage, no cookies, and the app window and its bridge are unreachable.
 - **Only hash-pinned scripts run.**
   A body's own inline `<script>` runs on the mount path (next section), because the host hashes it where the author put it.
-  A `<script src>` never loads, a script injected at run time never executes, and `on*` handler attributes never fire - they are not pinned.
+  A `<script src>` naming a JavaScript file by path runs from the host's kept copy, pinned the same way (Code and binary files by reference, below); one naming a web address never loads.
+  A script injected at run time never executes, and `on*` handler attributes never fire - they are not pinned.
 - **Pictures by reference.**
   `img-src` admits `data:` and the host's own frame scheme, and nothing else (card pictures, phase 2).
   A picture is markup: `<img src="<path>" alt="<what it proves>">`, where the path is relative to the working copy or absolute inside the task's evidence folder (`userData/crewmates/<taskId>/evidence/`, named in the crewmate's instructions: evidence lives there so it is never committed) wherever it belongs in the body.
@@ -659,6 +660,58 @@ The frame does, and only the frame (`docs/live-prototype-security.md` is the sec
   A first mate card names one only from a task it names ("A first mate card's files", above).
   A crewmate on a computer that runs work has each file checked there and sent home before the card as a card's media (`inf:work:media`).
   A paired view and the phone read the home's copy by name (`inf:cards:data`, `docs/view.md`, `docs/ios.md`); a view or phone too old to know the verb draws the card with its script unable to read the file.
+- **Code and binary files by reference.**
+  A card's own code can bring a library and the files it needs, as a website's does: a tracker of a face, hands or a body, or a game engine.
+  `<script src="<path>"></script>` names one self-contained classic script,
+  and `<script type="application/octet-stream" src="<path>"></script>` names any binary file,
+  such as an engine's WebAssembly or a model;
+  both paths are named as a picture is.
+  At the `emit_card` boundary `verifyCardImages` refuses a path outside its homes (symlinks included) or in a protected place,
+  a missing or empty file or one that is not a regular file,
+  one over 16 MB (`MAX_CARD_LIBRARY_BYTES`),
+  and files that with the card's pictures,
+  recordings,
+  fonts and data total more than 64 MB;
+  one failure refuses the whole card and nothing is copied.
+  It also refuses a library that is not UTF-8,
+  one that does not read as a classic script,
+  and a tag that loads its file another way (`type="module"`,
+  `async` or `defer`),
+  so a library written as a module is bundled into one classic script first.
+  The host keeps each file once,
+  as data files are kept,
+  at `userData/crewmates/<taskId>/cards/<taskId>-<32 hex>.js` or `.bin` named by its own bytes,
+  and rewrites that tag's `src` (to `app-frame://code/<that name>` or `app-frame://binary/<that name>`).
+  No host of the frame scheme serves either address, so the frame loads nothing by it.
+  - A library's text goes into the served page where its tag stands,
+    behind the WebRTC guard and pinned by its hash like an inline script (`guardFrameScripts`),
+    after the reader checks the kept copy against the bytes its name carries (`cardLibraryTexts`).
+    It runs in document order with the body's inline scripts, in the same global scope; its tag's other attributes do not reach the page.
+  - A binary file is never run: the body's script reads it with `await inf.bytes(src)`, which answers an `ArrayBuffer`.
+    It passes the `src` it reads from the block's element, since keeping the card replaced the path the body was written with.
+    The reader answers only names the card's own body carries, and refuses anything else with `capability_not_granted`, or a file the home cannot hand over with `data_failed`.
+  - A body that names a kept binary file may compile WebAssembly (`'wasm-unsafe-eval'` in that frame's policy alone); a body that names only a library may not.
+    The network, workers and `eval` stay refused for every body, so a library is handed its engine and model as bytes, never as a URL, and its engine runs on the page's own thread.
+    A crewmate on a computer that runs work has each file checked there and sent home before the card (`inf:work:media`),
+    to a home whose build knows them;
+    an older home's card is refused with words saying so.
+    A paired view and the phones read the home's copy by name,
+    a piece at a time (`inf:cards:library`,
+    `docs/view.md`,
+    `docs/ios.md`,
+    `docs/android.md`);
+    a view or phone too old to know them draws the body's markup with the library absent,
+    so the markup reads without it.
+    A shared web link runs no script, so it carries none of these files (`docs/card-links.md`).
+    MediaPipe Tasks Vision (Apache 2.0) is one tested tracker:
+    its engine loader and its vision bundle,
+    each as one classic script,
+    with its engine and one model per task as binary files,
+    on the CPU delegate.
+    It reads a picture through WebGL even there, so a device without WebGL shows the card with the tracker's own error.
+    Its loader reads no `Module.wasmBinary`, so the card compiles the engine's bytes itself and hands them over through `Module.instantiateWasm`,
+    set again with `ModuleFactory` before each tracker, since the bundle clears both as it makes one.
+    Its bundle also tries to send a usage log over the network, which the frame's policy refuses without stopping the tracker.
 - **Parts by reference.**
   Code that many cards repeat, such as the architecture map part's, is the app's own: a body names it with an empty `<script data-inf-part="map"></script>`, written exactly so, instead of carrying the code.
   Every reader - the window, a view of another computer and the phone - puts its own build's style and script for that part in its place when it builds the body's markup (`withAppParts`, `src/shared/appParts.ts`), before the body's scripts are hashed, so the part runs as if the body carried it and its code never counts toward the body's size.
@@ -821,6 +874,10 @@ The vocabulary beyond plain text:
 - Fonts: a preview's `@font-face` naming a WOFF2, WOFF, TTF or OTF file in the working copy or the evidence folder, which the host checks, loads and serves (Fonts by reference, above).
   Nothing else loads.
 - Data: a `<script type="application/json" src>` naming a JSON file in the working copy or the evidence folder, which the host checks and keeps and the body's script reads through the bridge (Data by reference, above).
+- Code and binary files:
+  a `<script src>` naming one classic JavaScript file,
+  and a `<script type="application/octet-stream" src>` naming a binary file the body's script reads as bytes (Code and binary files by reference,
+  above).
 - Parts: an empty `<script data-inf-part="map"></script>` naming one of the app's own parts, whose code every reader puts in its place (Parts by reference, above).
 - A tradeoff: a `<table data-inf-tradeoff>` under a question's options, which every reader draws as a chart (The tradeoff chart, below).
 - Old and new wording: a `<figure data-inf-wording>` holding a `<blockquote data-inf-before>` and a `<blockquote data-inf-after>`, which every reader draws marked (Old and new wording, above).
@@ -845,15 +902,29 @@ A past card keeps its starters and its Copy working, since talking to the first 
 
 ### Scripting
 
-A body may carry inline `<script>` elements, in any card.
-A script is for behavior - drawing a `<canvas>`, toggling a view, wiring a control to a declared action - never for loading anything: a `<script src>` never runs, and `fetch`, external images, workers, and every other network path fail under the frame policy.
+A body may carry inline `<script>` elements, and name a code library by path (Code and binary files by reference, above), in any card.
+A script is for behavior - drawing a `<canvas>`,
+toggling a view,
+wiring a control to a declared action - never for loading from the web:
+`fetch`,
+external images,
+workers,
+and every other network path fail under the frame policy.
 
 - The body's inline scripts stay where they are written and run in document order, each pinned by its own hash.
   They share the frame's one global scope, so do not declare the same name twice across scripts; a syntax error stops that script alone.
 - Scripts run when the card is first shown, after its whole markup is read, as if each were `defer`.
   The app may load a card's page before it is shown and holds its scripts and its CSS and SVG animations until then, so nothing of the card's own plays unseen.
   A `DOMContentLoaded` or `load` listener a script adds still runs once; `document.write` does not work.
-- The bridge is `window.inf`: `inf.action(id, value?)` raises a declared action (the same ids as the card's `actions`; anything else is refused, and a value may be 4KB); `inf.theme` is the current theme and `inf.onTheme(listener)` fires when it changes - read token colors from `getComputedStyle(document.body)` again then; `inf.data(src)` answers the text of a data file the body names (Data by reference, above).
+- The bridge is `window.inf`:
+  `inf.action(id, value?)` raises a declared action (the same ids as the card's `actions`;
+  anything else is refused,
+  and a value may be 4KB);
+  `inf.theme` is the current theme and `inf.onTheme(listener)` fires when it changes - read token colors from `getComputedStyle(document.body)` again then;
+  `inf.data(src)` answers the text of a data file the body names (Data by reference,
+  above),
+  and `inf.bytes(src)` the bytes of a binary file it names (Code and binary files by reference,
+  above).
   A card, the crewmate's or the first mate's, may also read live app data while it is open: `inf.subscribe(read, args, onValue, onError?)` answers the reads its `emit_card` names in `reads` (a custom panel's list) and the `sql` read over the views it names in `sql`, and nothing else; a closed card stops updating and keeps what it last drew (`docs/ui-plugins.md`, "A card's reads").
   A button that starts the captain's message needs no script: `data-inf-draft` (above) is the bridge's own.
   Height follows the document on its own; there is nothing to call to resize.
@@ -863,6 +934,7 @@ A script is for behavior - drawing a `<canvas>`, toggling a view, wiring a contr
   It may start on arrival, a press or a drag, and may play once or loop; it reads `--dur-med` or `--dur-slow`, which the frame zeroes under reduced motion, so every move is then a cut and a loop or arrival motion rests on its resting markup; a duration written into the script is not zeroed (Figures, below).
 - A script that never yields (a tight loop, an animation that blocks) is stopped after a few seconds: the body shows "This card stopped responding." with a Retry, and the rest of the app is unaffected.
 - When too many cards with scripts are already open, the body says so and offers a Retry, which works once one of them closes.
+- When a code library the body runs cannot be read, as when a window is out of reach of the computer that keeps it, the body says its code could not be loaded and offers a Retry.
 - Body size, script included, is capped at 64KB; an app part the body names by reference does not count (Parts by reference, above).
   A body the app builds from a saved story can still be larger than the window's mount takes (`FRAME_TEMPLATE_MAX_BYTES`): it then opens with its words, tables, pictures and still drawings, its scripts off, under one line saying its drawings are off, with no Retry (`cardBodyVehicle`).
 - A card title longer than a mount takes (`FRAME_TITLE_MAX`) is shortened with an ellipsis for the served page; the card's own heading keeps the whole title.

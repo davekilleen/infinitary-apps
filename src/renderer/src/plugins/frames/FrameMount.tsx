@@ -22,6 +22,7 @@ import { hasShellPainted } from "../../design/reveals";
 import { appReadExecutor } from "../reads/appExecutor";
 import { windowReads } from "../reads/oneTime";
 import { onResync } from "../reads/resync";
+import { cardBinaryBytes } from "./cardBinary";
 import { FrameController, type FrameMountSpec } from "./frameController";
 import { trackFrame } from "./frameFocus";
 import { frameStylesheet, panelStylesheet } from "./frameStylesheet";
@@ -287,6 +288,7 @@ export function useFrameController(
         // missed the store's changes meanwhile (docs/view.md, "A gap").
         store: { ...window.infinitary.plugins.db, onResync },
         data: async (name) => (await window.infinitary.cards.data(name)).data,
+        bytes: cardBinaryBytes,
         paused: () => frameWatchPaused(frameRef.current),
         page: windowPage,
         askMain: () => window.infinitary.plugins.mainAlive(),
@@ -344,6 +346,13 @@ export function useFrameController(
       data: dataKey === undefined ? undefined : new Set(dataKey ? dataKey.split(",") : []),
     });
   }, [dataKey]);
+
+  const binaryKey = spec.binary ? [...spec.binary].join(",") : undefined;
+  useEffect(() => {
+    controllerRef.current?.update({
+      binary: binaryKey === undefined ? undefined : new Set(binaryKey ? binaryKey.split(",") : []),
+    });
+  }, [binaryKey]);
 
   // A color theme changes the colors and keeps the base: it is pushed as the base is.
   const colorsDrawn = useThemeColorsDrawn();

@@ -602,6 +602,7 @@
   {"said":{"m":"cardBodyFrameTitle","a":{"title":"‹title›"}},"words":"‹title› body"},
   {"said":{"m":"cardBodyRetry"},"words":"Retry"},
   {"said":{"m":"cardBodyStopped"},"words":"This card stopped responding."},
+  {"said":{"m":"cardBodyUnread"},"words":"This card's code could not be loaded."},
   {"said":{"m":"cardBrowserActualSize"},"words":"Actual size"},
   {"said":{"m":"cardBrowserAddress"},"words":"Address"},
   {"said":{"m":"cardBrowserAddressFailed"},"words":"Could not open this address. Please try again."},

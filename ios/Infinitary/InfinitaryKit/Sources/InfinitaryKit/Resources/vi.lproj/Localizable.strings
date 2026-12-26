@@ -696,6 +696,7 @@
 "cardBodyFrameTitle" = "Nội dung %1$@";
 "cardBodyRetry" = "Thử lại";
 "cardBodyStopped" = "Thẻ này đã ngừng phản hồi.";
+"cardBodyUnread" = "Không thể tải mã của thẻ này.";
 "cardBrowserActualSize" = "Kích thước thực";
 "cardBrowserAddress" = "Địa chỉ";
 "cardBrowserAddressFailed" = "Không thể mở địa chỉ này. Vui lòng thử lại.";
@@ -3735,7 +3736,6 @@
 "phoneCardWebNoDataFile" = "Thẻ này không có tệp dữ liệu nào như vậy.";
 "phoneCardWebNotReady" = "Thẻ này chưa sẵn sàng. Lựa chọn của bạn chưa được gửi.";
 "phoneCardWebStopped" = "Thẻ này đã ngừng phản hồi.";
-"phoneCardWebTooLarge" = "Thẻ này quá lớn.";
 "phoneCardsAddPhotos" = "Thêm ảnh";
 "phoneCardsAnswerRequiredFirst" = "Hãy trả lời tất cả các câu hỏi bắt buộc trước.";
 "phoneCardsApprovalAsks" = "Mỗi lần nhấn Cho phép tại đây sẽ yêu cầu %1$@.";

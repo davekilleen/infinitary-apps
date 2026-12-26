@@ -932,6 +932,16 @@ export type FirstmateApi = {
      */
     data: (name: string) => Promise<{ contentType: "application/json"; data: string }>;
     /**
+     * A piece of a card's kept binary file by its minted name, base64, with
+     * the whole file's size: what its frame asks the bridge for
+     * (docs/card-authoring.md, "Code and binary files by reference").
+     */
+    library: (
+      name: string,
+      offset: number,
+      length: number,
+    ) => Promise<{ size: number; data: string }>;
+    /**
      * Save a file the card carries into this computer's Downloads, on the
      * captain's click: the name it took there and its full path, or a
      * refusal in words thrown as an error.

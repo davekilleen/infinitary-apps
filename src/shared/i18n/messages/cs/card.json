@@ -88,6 +88,7 @@
   "cardBodyFrameTitle": "Obsah karty {title}",
   "cardBodyRetry": "Zkusit znovu",
   "cardBodyStopped": "Tato karta přestala reagovat.",
+  "cardBodyUnread": "Kód této karty se nepodařilo načíst.",
   "cardBrowserActualSize": "Skutečná velikost",
   "cardBrowserAddress": "Adresa",
   "cardBrowserAddressFailed": "Tuto adresu se nepodařilo otevřít. Zkuste to prosím znovu.",

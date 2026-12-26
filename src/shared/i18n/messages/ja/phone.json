@@ -100,7 +100,6 @@
   "phoneCardWebNoDataFile": "このカードにはそのデータファイルがありません。",
   "phoneCardWebNotReady": "このカードはまだ準備ができていません。選択は送信されていません。",
   "phoneCardWebStopped": "このカードは応答しなくなりました。",
-  "phoneCardWebTooLarge": "カードが大きすぎます。",
   "phoneCardsAddPhotos": "写真を追加",
   "phoneCardsAnswerRequiredFirst": "先に必須の質問すべてに答えてください。",
   "phoneCardsApprovalAsks": "ここでの「許可」のたびに {confirmation} が求められます。",

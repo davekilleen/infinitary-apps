@@ -65,7 +65,7 @@ import { keepHarbourCardFiles } from "./phoneCardFiles";
 import { phoneCardReadControls } from "./phoneCardReads";
 import { carriedHeard, raiseCarriedCard, showCarriedPast } from "./phoneCarried";
 import { phoneCatchUpCommands } from "./phoneCatchUp";
-import { phoneChoiceBody, STALL_SCRIPT } from "./phoneChoiceCard";
+import { keepChoiceEngine, phoneChoiceBody, STALL_SCRIPT } from "./phoneChoiceCard";
 import {
   type ControlAnswer,
   type ControlRequest,
@@ -1435,7 +1435,7 @@ export async function startPhoneHome(
             id: "phone-choice",
             title: "Choose the harbour",
             holdsPlace: true,
-            body: phoneChoiceBody(address, stun),
+            body: phoneChoiceBody(address, stun, keepChoiceEngine(directory, task.id)),
             actions: [
               { id: "choose", label: "Use this harbour", default: true },
               {

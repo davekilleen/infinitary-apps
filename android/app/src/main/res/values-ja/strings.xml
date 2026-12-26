@@ -813,6 +813,7 @@
     <string name="cardBodyFrameTitle">%1$s の本文</string>
     <string name="cardBodyRetry">再試行</string>
     <string name="cardBodyStopped">このカードは応答しなくなりました。</string>
+    <string name="cardBodyUnread">このカードのコードを読み込めませんでした。</string>
     <string name="cardBrowserActualSize">実際のサイズ</string>
     <string name="cardBrowserAddress">アドレス</string>
     <string name="cardBrowserAddressFailed">このアドレスを開けませんでした。もう一度お試しください。</string>
@@ -4170,7 +4171,6 @@
     <string name="phoneCardWebNoDataFile">このカードにはそのデータファイルがありません。</string>
     <string name="phoneCardWebNotReady">このカードはまだ準備ができていません。選択は送信されていません。</string>
     <string name="phoneCardWebStopped">このカードは応答しなくなりました。</string>
-    <string name="phoneCardWebTooLarge">カードが大きすぎます。</string>
     <string name="phoneCardsAddPhotos">写真を追加</string>
     <string name="phoneCardsAnswerRequiredFirst">先に必須の質問すべてに答えてください。</string>
     <string name="phoneCardsApprovalAsks">ここでの「許可」のたびに %1$s が求められます。</string>

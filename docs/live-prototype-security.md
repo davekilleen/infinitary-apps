@@ -1,7 +1,25 @@
 # Live-prototype sandbox security review
 
 The checklist for the agent-authored-HTML surface (decision D-9).
-Re-run this review whenever `prototypeSrcdoc.ts`, `PrototypeBody.tsx`, the frame bridge (`src/shared/plugins/frameScript.ts` with the `frame*Script.ts` fragments it splices in, and its messages in `src/shared/plugins/bridge.ts`), the frame document builder (`src/shared/plugins/frameDocument.ts`), the frame scheme (`src/main/frames/`), the frame watchdog (`FrameController`), the frame realm's lib or runtime (`scripts/frame-lib.ts`, `src/renderer/src/frameRealm/`), the project-font check (`src/core/fontFormat.ts`, `src/core/pi/fontFaces.ts`, the font probe in `src/main/mediaProbe.ts`), the windows' WebRTC setting (`web-contents-created` in `src/main/app.ts`), the windows' autoplay policy and the page's own press (`REQUIRED_WEB_PREFERENCES` in `src/main/security/baseline.ts`, `src/preload/index.ts`), the frames' WebRTC guard (`src/shared/plugins/frameWebRtc.ts`, and `src/shared/plugins/frameBodyGuard.ts` for a whole body), or the frame CSP changes.
+Re-run this review whenever `prototypeSrcdoc.ts`,
+`PrototypeBody.tsx`,
+the frame bridge (`src/shared/plugins/frameScript.ts` with the `frame*Script.ts` fragments it splices in,
+and its messages in `src/shared/plugins/bridge.ts`),
+the frame document builder (`src/shared/plugins/frameDocument.ts`),
+the frame scheme (`src/main/frames/`),
+the frame watchdog (`FrameController`),
+the frame realm's lib or runtime (`scripts/frame-lib.ts`,
+`src/renderer/src/frameRealm/`),
+the project-font check (`src/core/fontFormat.ts`,
+`src/core/pi/fontFaces.ts`,
+the font probe in `src/main/mediaProbe.ts`),
+the windows' WebRTC setting (`web-contents-created` in `src/main/app.ts`),
+the windows' autoplay policy and the page's own press (`REQUIRED_WEB_PREFERENCES` in `src/main/security/baseline.ts`,
+`src/preload/index.ts`),
+the frames' WebRTC guard (`src/shared/plugins/frameWebRtc.ts`,
+and `src/shared/plugins/frameBodyGuard.ts` for a whole body),
+the reader of a card's libraries (`src/main/frames/cardLibraries.ts`),
+or the frame CSP changes.
 The sandbox token list, the focus and sound policy and the frame CSP are one shared definition (`src/shared/plugins/containment.ts`, UI plugin system phases 0 and 1, `docs/ui-plugins.md`); a change there is a change here.
 Template mounts share the sandbox, CSP sources, bridge validation, and served-document vehicle.
 Their script contract differs: a plugin runs only its single `template.script`, while a card mount hash-pins each script its markup runs, each opening with the WebRTC guard.
@@ -49,7 +67,8 @@ What changed is where a script-bearing body is served, not what the frame may do
 - Vehicle.
   A body containing `<script>` is not rendered through srcdoc (it would inherit the app CSP, which admits no agent hash).
   The host serves it as a mount instead, and the markup goes out unchanged but for the WebRTC guard at the start of each script that runs: the registry parses it once with htmlparser2, writes the guard into every inline `<script>` that has no `src` and is not a data block, and pins the guarded texts' hashes into that mount's own CSP (`guardFrameScripts` in `src/shared/plugins/frameBodyGuard.ts`, served by `src/main/frames/frameMounts.ts`).
-  A `<script src>` stays in the document and never loads - nothing hashed it and `default-src 'none'` refuses the fetch.
+  A `<script src>` naming a kept library is replaced by that file's guarded text ("Code and binary files on a card", below).
+  Any other `<script src>` stays in the document and never loads - nothing hashed it and `default-src 'none'` refuses the fetch.
   On the srcdoc vehicle the policy pins the bridge and, for a shared card, the app's vote drawing alone, so a script that arrives there runs never.
 - Policy.
   The host serves the document with `frameCsp([...hashes])`, the existing seam template mounts use: `default-src 'none'`, no connect, media, frame, or worker source, `font-src app-frame:` and `img-src data: app-frame:` only, and `script-src` = the bridge hash plus that card's own script hashes, and on a shared card the vote drawing's hash.
@@ -170,6 +189,57 @@ The frame's policy is unchanged: `connect-src` stays at none, no host of the fra
 - A computer that runs work checks the file there and sends it home before the card as a card's media; the phone asks its Mac for the text the same way, from its trusted parent page alone (`ios/Infinitary/CardRuntime/cardHost.ts`).
 - The bridge gained one request verb, `data`, and one refusal code, `data_failed`; `FRAME_BRIDGE_SHA256` moved with it.
 
+## Code and binary files on a card (INF-17696)
+
+The captain asked for a card whose own code tracks the user's face or motion, as a website's code does.
+Such code is a library and a compiled engine, both far past what a body carries, so a body names them as files (`docs/card-authoring.md`, "Code and binary files by reference").
+
+**What changes.**
+
+- A frame whose body names a kept binary file has `'wasm-unsafe-eval'` in its `script-src`, and no other source changes.
+  That source lets a script compile WebAssembly from bytes it holds; it admits no `eval`, `new Function` or string timer.
+  WebAssembly has no reach of its own: a module calls only the functions its script hands it, in the same sandboxed frame and process.
+- A body that names no kept binary file, a panel, the file viewer and a shared web link have the policy they had.
+- `connect-src` and `worker-src` stay at none for every body, so an engine is handed its bytes and runs on the page's own thread.
+
+**Layers.**
+
+- The host's check at `emit_card`:
+  a contained regular file of at most 16 MB outside the protected places,
+  its bytes the ones counted and copied,
+  named by those bytes under that task's own id;
+  a library is also UTF-8 text that reads as a classic script with the guard at its start.
+- A library runs only as an inline script the host wrote.
+  The reader takes the kept text by its minted name, checks it against the hash in that name, and refuses the mount when they differ (`cardLibraryTexts`).
+  `guardFrameScripts` then writes the text, guard first, into a JSON block beside one fixed loader script, which runs it as an inline script; the policy pins the loader and the exact guarded text.
+  The text sits in a JSON block because a library may hold `</script>` or `<!--`, which would end or change an inline script; as JSON those characters are escaped.
+- The bridge's `bytes` request carries an address,
+  never a path;
+  the window answers only a minted name that the card's own body carries (`FrameMountSpec.binary`),
+  counted against `FRAME_MAX_IN_FLIGHT`,
+  and refuses anything else.
+- The `inf:cards:library` read answers a piece of a minted name from `crewmates/<taskId>/cards/` alone: no path segments, no listing.
+- The bytes go to the card's own script; the host never compiles or parses a binary file.
+- A computer that runs work checks the files there and sends them home before the card.
+- The phones fill the same body with the same reader (`guardFrameScripts`) from their trusted parent page, which asks native code for each piece.
+  A body there is a `srcdoc` child,
+  which is held to its parent page's policy as well as its own,
+  so the parent page's policy also carries `'wasm-unsafe-eval'`;
+  the parent runs only the app's own bundle,
+  and the child's own policy still decides for the body.
+- The bridge gained one request verb, `bytes`; `FRAME_BRIDGE_SHA256` moved with it.
+
+**Rules checked by machine.**
+`src/main/frames/cardLibraries.property.test.ts` runs generated bodies against three rules:
+WebAssembly is allowed only for a body that names a kept binary file,
+with no other source changed;
+the frame is answered only for files its own body names;
+and the code that runs is exactly the kept file's text behind the guard.
+
+**Residual.**
+A library is code the project or its crewmate chose, and runs with what a card's inline script already has: the bridge's verbs for that card and nothing of the window.
+A compiled engine can keep its frame's thread or memory busy; the watchdog stops a frame that no longer answers, and the frame's own process bounds the rest.
+
 ## Files on the first mate's cards (INF-16652)
 
 The first mate has no working copy, so until INF-16652 its cards named no file at all.
@@ -225,14 +295,34 @@ Both native WebKit views set `allowsLinkPreview = false`, so system long-press p
 The phone uses the same card bridge, validators and stylesheet in a generated offline bundle, but WebKit rather than Chromium supplies its web process.
 `CardWebHost` owns one nonpersistent WKWebView for the shown card; native SwiftUI owns every effect-bearing footer button, close and reply outside it.
 The trusted parent assigns the body as an opaque `sandbox="allow-scripts"` iframe’s `srcdoc`, never as parent markup.
-Its broad inline script permission is narrowed by the child’s own `frameCsp` containing the bridge hash and the hashes of only the body’s original inline scripts, each opening with the WebRTC guard ("WebRTC", below).
-The parent reads those scripts with the Mac's own reader (`guardFrameScripts`) and asks native CryptoKit to hash their guarded text; it never grants an external script source, event handler, eval or dynamically invented script.
+Its broad inline script permission is narrowed by the child’s own `frameCsp` containing the bridge hash and the hashes of only the body’s original inline scripts and the kept libraries it names,
+each opening with the WebRTC guard ("WebRTC",
+below).
+The parent reads those scripts with the Mac's own reader (`guardFrameScripts`) and hashes their guarded text itself (`CardRuntime/sha256.ts`);
+it never grants an external script source,
+event handler,
+eval or dynamically invented script,
+and grants WebAssembly only to a body that names a kept binary file.
 Both policies refuse network connections, and the child admits only the app’s in-process font and picture scheme plus inline pictures.
 Navigation delegates refuse every destination except the initial parent and its srcdoc child, including meta refresh, and deny new windows and media-capture permissions.
 
 WebKit exposes registered message handlers to child frames too, so `frameInfo.isMainFrame` is a mandatory native admission check.
 The parent accepts only its iframe’s window, binds its first bridge document and parses the existing shared message and request schemas.
-Its native vocabulary is closed: hashes, drawing, form readings, watchdog replies, effect-free card actions, read-only presentation requests, a data file the body names, a part's place of at most 4,096 bytes, a link, a draft, a task key and a live read's ask, never a caller-chosen action source; the only IPC channel it carries is a read's, inside that ask.
+Its native vocabulary is closed:
+drawing,
+form readings,
+watchdog replies,
+effect-free card actions,
+read-only presentation requests,
+a data file or a library piece the body names,
+that a library could not be read,
+a part's place of at most 4,096 bytes,
+a link,
+a draft,
+a task key and a live read's ask,
+never a caller-chosen action source;
+the only IPC channel it carries is a read's,
+inside that ask.
 A link, a draft and a picture leave only on the captain's own press in the body; a link must pass `isSafeCardHref` in the parent and a web scheme in native code, and then opens in the device's default browser, never inside the card.
 A finger held on the body is still the captain's own press (INF-1337): the bridge clicks what the finger went down on as its trusted touch ends, and a body's script cannot start that click, since it can make no trusted touch.
 A picture still opens only inside a press's user activation, so the bridge leaves a picture press whose release holds none to WebKit's own click, which brings one; the phone's frames keep a picture from being dragged or selected so that click comes.
@@ -469,8 +559,14 @@ A PDF's embedded fonts load through `FontFace` from its own bytes, which the pol
   Where the pointer never crossed the page (frames that touch, a pointer already resting on the frame clicked into, Tab from one frame straight into the next), a script may still take focus back in the task right after its frame lost it; the shell then gives focus back to the frame the captain moved to, unless a click or key of the captain's holds the page again by then.
   Residual: on that path, a script that keeps its frame's thread busy until the captain has clicked or typed again, and only then takes focus back, keeps it.
 - Sound: `FRAME_ALLOW` also carries `autoplay 'none'`, and every app window holds the `document-user-activation-required` autoplay policy, so a frame's script starts no Web Audio, media or speech until the captain presses inside that frame, and a panel's until the captain has pressed in that panel once ("Sound", above).
-- Frame CSP: `default-src 'none'; style-src 'unsafe-inline'; font-src app-frame:; img-src data: app-frame:; script-src '<bridge hash>'` plus, for a mount that runs scripts, that mount's own script hashes; a card body on the srcdoc vehicle has `font-src app-frame://fonts` instead.
-  The bridge hash permits exactly the injected bridge (v2: actions, reads, fetch, theme, resize, links, drafts, pictures, demos, task keys, watchdog pong, focus notices).
+- Frame CSP:
+  `default-src 'none'; style-src 'unsafe-inline'; font-src app-frame:; img-src data: app-frame:; script-src '<bridge hash>'` plus,
+  for a mount that runs scripts,
+  that mount's own script hashes and,
+  for a card that names a kept binary file,
+  `'wasm-unsafe-eval'`;
+  a card body on the srcdoc vehicle has `font-src app-frame://fonts` instead.
+  The bridge hash permits exactly the injected bridge (v2: actions, reads, fetch, a named file's text or bytes, theme, resize, links, drafts, pictures, demos, task keys, watchdog pong, focus notices).
   A card body's own inline script runs only on the mount path above, by the hash the host computed of its text with the WebRTC guard at its start; on srcdoc nothing of the body's executes.
   Every network-capable source (connect, media, frame, worker) remains at none, and WebRTC, which no source covers, is closed by the window's own setting and the scripts' guard ("WebRTC", above); `font-src` admits only the shell's own scheme, which serves the vendored typefaces in-process and, at its `typefaces` host, a preview's checked project fonts, and `img-src` only `data:`, which names no host, and that same scheme, whose `images` host serves only verified card pictures (`containment.test.ts` pins both).
 - Bridge channel: postMessage only.

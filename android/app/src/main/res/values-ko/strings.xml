@@ -813,6 +813,7 @@
     <string name="cardBodyFrameTitle">%1$s 본문</string>
     <string name="cardBodyRetry">다시 시도</string>
     <string name="cardBodyStopped">이 카드가 응답을 멈췄어요.</string>
+    <string name="cardBodyUnread">이 카드의 코드를 불러오지 못했어요.</string>
     <string name="cardBrowserActualSize">실제 크기</string>
     <string name="cardBrowserAddress">주소</string>
     <string name="cardBrowserAddressFailed">이 주소를 열 수 없어요. 다시 시도해 주세요.</string>
@@ -4170,7 +4171,6 @@
     <string name="phoneCardWebNoDataFile">이 카드가 가리키는 데이터 파일이 없어요.</string>
     <string name="phoneCardWebNotReady">이 카드가 아직 준비되지 않았어요. 선택은 보내지 않았어요.</string>
     <string name="phoneCardWebStopped">이 카드가 응답을 멈췄어요.</string>
-    <string name="phoneCardWebTooLarge">카드가 너무 커요.</string>
     <string name="phoneCardsAddPhotos">사진 추가</string>
     <string name="phoneCardsAnswerRequiredFirst">필수 질문에 먼저 모두 답하세요.</string>
     <string name="phoneCardsApprovalAsks">여기에서 허용할 때마다 %1$s을(를) 요청해요.</string>

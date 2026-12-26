@@ -889,6 +889,7 @@
     <string name="cardBodyFrameTitle">Corpo de %1$s</string>
     <string name="cardBodyRetry">Tentar de novo</string>
     <string name="cardBodyStopped">Este cartão parou de responder.</string>
+    <string name="cardBodyUnread">Não foi possível carregar o código deste cartão.</string>
     <string name="cardBrowserActualSize">Tamanho real</string>
     <string name="cardBrowserAddress">Endereço</string>
     <string name="cardBrowserAddressFailed">Não foi possível abrir este endereço. Tente novamente.</string>
@@ -4458,7 +4459,6 @@
     <string name="phoneCardWebNoDataFile">Este cartão não indica nenhum arquivo de dados com esse nome.</string>
     <string name="phoneCardWebNotReady">Este cartão não está pronto. Sua escolha não foi enviada.</string>
     <string name="phoneCardWebStopped">Este cartão parou de responder.</string>
-    <string name="phoneCardWebTooLarge">O cartão é grande demais.</string>
     <string name="phoneCardsAddPhotos">Adicionar fotos</string>
     <string name="phoneCardsAnswerRequiredFirst">Responda primeiro a cada pergunta obrigatória.</string>
     <string name="phoneCardsApprovalAsks">Cada Permitir aqui pede %1$s.</string>

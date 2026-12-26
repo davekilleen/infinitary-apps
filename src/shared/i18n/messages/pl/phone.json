@@ -106,7 +106,6 @@
   "phoneCardWebNoDataFile": "Ta karta nie wskazuje takiego pliku danych.",
   "phoneCardWebNotReady": "Ta karta nie jest gotowa. Twój wybór nie został wysłany.",
   "phoneCardWebStopped": "Ta karta przestała odpowiadać.",
-  "phoneCardWebTooLarge": "Karta jest za duża.",
   "phoneCardsAddPhotos": "Dodaj zdjęcia",
   "phoneCardsAnswerRequiredFirst": "Najpierw odpowiedz na każde wymagane pytanie.",
   "phoneCardsApprovalAsks": "Każde „Zezwól” tutaj wymaga potwierdzenia: {confirmation}.",

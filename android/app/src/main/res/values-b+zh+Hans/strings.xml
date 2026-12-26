@@ -813,6 +813,7 @@
     <string name="cardBodyFrameTitle">%1$s 正文</string>
     <string name="cardBodyRetry">重试</string>
     <string name="cardBodyStopped">这张卡片停止响应了。</string>
+    <string name="cardBodyUnread">无法加载这张卡片的代码。</string>
     <string name="cardBrowserActualSize">实际大小</string>
     <string name="cardBrowserAddress">地址</string>
     <string name="cardBrowserAddressFailed">无法打开这个地址。请再试一次。</string>
@@ -4170,7 +4171,6 @@
     <string name="phoneCardWebNoDataFile">这张卡片没有这样的数据文件。</string>
     <string name="phoneCardWebNotReady">这张卡片还没有准备好。你的选择没有发送。</string>
     <string name="phoneCardWebStopped">这张卡片停止响应了。</string>
-    <string name="phoneCardWebTooLarge">这张卡片太大了。</string>
     <string name="phoneCardsAddPhotos">添加照片</string>
     <string name="phoneCardsAnswerRequiredFirst">请先回答每个必答问题。</string>
     <string name="phoneCardsApprovalAsks">这里的每次“允许”都需要 %1$s。</string>

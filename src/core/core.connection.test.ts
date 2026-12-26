@@ -375,6 +375,19 @@ describe("the connection serves the core to paired devices", () => {
     });
     for (const asked of [typeface, `task-pic-${"8".repeat(32)}.json`, "../task-pic/cards/x.json"])
       await expect(view.invoke("inf:cards:data", [asked])).rejects.toThrow(/data file/);
+    // A card's own library and engine (INF-17658's plan, section 3), a piece at a time by their minted names alone.
+    for (const kind of ["js", "bin"] as const) {
+      const library = `task-pic-${"7".repeat(32)}.${kind}`;
+      writeFileSync(join(core.paths.crewmatesDir, "task-pic", "cards", library), recorded);
+      expect(await view.invoke("inf:cards:library", [library, 38, 5])).toEqual({
+        size: 40,
+        data: recorded.subarray(38).toString("base64"),
+      });
+    }
+    for (const asked of [dataFile, `task-pic-${"6".repeat(32)}.bin`, "../task-pic/cards/x.js"])
+      await expect(view.invoke("inf:cards:library", [asked, 0, 1])).rejects.toThrow(
+        /card('s)? library/,
+      );
 
     view.sendRaw(JSON.stringify({ t: "leave" }));
     expect(await view.closed).toBe(CONNECTION_CLOSE.unpaired);

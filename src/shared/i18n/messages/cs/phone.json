@@ -106,7 +106,6 @@
   "phoneCardWebNoDataFile": "Tato karta žádný takový datový soubor neuvádí.",
   "phoneCardWebNotReady": "Tato karta není připravená. Vaše volba nebyla odeslána.",
   "phoneCardWebStopped": "Tato karta přestala odpovídat.",
-  "phoneCardWebTooLarge": "Karta je příliš velká.",
   "phoneCardsAddPhotos": "Přidat fotky",
   "phoneCardsAnswerRequiredFirst": "Nejdřív odpovězte na všechny povinné otázky.",
   "phoneCardsApprovalAsks": "Každé „Povolit“ zde vyžaduje {confirmation}.",

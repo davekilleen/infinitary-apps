@@ -83,6 +83,7 @@
   "cardBodyFrameTitle": "Corps de {title}",
   "cardBodyRetry": "Réessayer",
   "cardBodyStopped": "Cette carte ne répond plus.",
+  "cardBodyUnread": "Impossible de charger le code de cette carte.",
   "cardBrowserActualSize": "Taille réelle",
   "cardBrowserAddress": "Adresse",
   "cardBrowserAddressFailed": "Impossible d’ouvrir cette adresse. Veuillez réessayer.",

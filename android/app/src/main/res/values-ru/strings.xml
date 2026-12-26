@@ -927,6 +927,7 @@
     <string name="cardBodyFrameTitle">Содержимое карточки «%1$s»</string>
     <string name="cardBodyRetry">Повторить</string>
     <string name="cardBodyStopped">Эта карточка перестала отвечать.</string>
+    <string name="cardBodyUnread">Не удалось загрузить код этой карточки.</string>
     <string name="cardBrowserActualSize">Реальный размер</string>
     <string name="cardBrowserAddress">Адрес</string>
     <string name="cardBrowserAddressFailed">Не удалось открыть этот адрес. Попробуйте снова.</string>
@@ -4602,7 +4603,6 @@
     <string name="phoneCardWebNoDataFile">В этой карточке нет такого файла данных.</string>
     <string name="phoneCardWebNotReady">Карточка ещё не готова. Ваш выбор не отправлен.</string>
     <string name="phoneCardWebStopped">Карточка перестала отвечать.</string>
-    <string name="phoneCardWebTooLarge">Карточка слишком большая.</string>
     <string name="phoneCardsAddPhotos">Добавить фото</string>
     <string name="phoneCardsAnswerRequiredFirst">Сначала ответьте на все обязательные вопросы.</string>
     <string name="phoneCardsApprovalAsks">Каждое нажатие «Разрешить» здесь запрашивает %1$s.</string>

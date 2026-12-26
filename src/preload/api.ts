@@ -499,6 +499,7 @@ export function createApi(ipc: BridgeIpc, files: BridgeFiles): FirstmateApi {
       showPast: (cardId) => invoke("inf:cards:show-past", cardId),
       openPage: (cardId) => invoke("inf:cards:open-page", cardId),
       data: (name) => invoke("inf:cards:data", name),
+      library: (name, offset, length) => invoke("inf:cards:library", name, offset, length),
       log: (fileName) => invoke("inf:cards:log", fileName),
       picture: (name) => invoke("inf:cards:picture", name),
       saveFile: (cardId, fileId) =>

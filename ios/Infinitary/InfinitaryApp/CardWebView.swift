@@ -1,4 +1,3 @@
-import CryptoKit
 import InfinitaryKit
 import Observation
 import SwiftUI
@@ -226,7 +225,7 @@ import SwiftUI
     /// The card host's own page; the card's words only ever reach its frame's srcdoc.
     static let pageHTML = """
     <!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' app-frame://runtime; style-src 'unsafe-inline'; frame-src about:; img-src data: app-frame:; font-src app-frame:; base-uri 'none'; form-action 'none'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' app-frame://runtime; style-src 'unsafe-inline'; frame-src about:; img-src data: app-frame:; font-src app-frame:; base-uri 'none'; form-action 'none'">
     <style>html,body{margin:0;padding:0;background:transparent}iframe{width:100%;border:0}</style>
     <script src="app-frame://runtime/CardHost.generated.js"></script></head><body></body></html>
     """
@@ -487,10 +486,6 @@ import SwiftUI
             replyHandler(nil, "This frame has no native access."); return
         }
         switch type {
-        case "hash":
-            let scripts = payload["scripts"].list.compactMap(\.text)
-            guard scripts.reduce(0, { $0 + $1.utf8.count }) <= 262_144 else { replyHandler(nil, PhoneMessages.phoneCardWebTooLarge()); return }
-            replyHandler(scripts.map { "sha256-" + Data(SHA256.hash(data: Data($0.utf8))).base64EncodedString() }, nil)
         case "answers":
             reading = payload["reading"]; onReading?(reading); replyHandler(true, nil)
             // A field that grows as it types, such as a text area, keeps its caret in view.
@@ -605,6 +600,26 @@ import SwiftUI
                     replyHandler(nil, error.localizedDescription)
                 }
             }
+        case "library":
+            // A piece of a code library or binary file the card's body names, from the Mac's copy (docs/card-authoring.md,
+            // "Code and binary files by reference").
+            guard let name = payload["name"].text, let offset = payload["offset"].numeric, offset >= 0, offset <= 16 * 1024 * 1024,
+                  name.range(of: "^[A-Za-z0-9_-]{1,64}-[0-9a-f]{32}\\.(js|bin)$", options: .regularExpression) != nil else {
+                replyHandler(nil, PhoneMessages.phoneCardWebNoDataFile()); return
+            }
+            Task {
+                do {
+                    let piece = try await session.read(.library, [.string(name), .number(offset), .number(1_048_576)])
+                    guard let size = piece["size"].numeric, let data = piece["data"].text else {
+                        replyHandler(nil, PhoneMessages.phoneCardWebDataUnreadable()); return
+                    }
+                    replyHandler(["size": size, "data": data], nil)
+                } catch {
+                    replyHandler(nil, error.localizedDescription)
+                }
+            }
+        // The page's own rejection of the mount says the same on iOS (`callAsyncJavaScript`), after this.
+        case "unread": replyHandler(true, nil)
         default: replyHandler(nil, PhoneMessages.phoneCardWebCannotDo())
         }
     }

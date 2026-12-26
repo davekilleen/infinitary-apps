@@ -291,7 +291,7 @@ A closed native disclosure, “The recorded gap”, holds Version, Missing, Why 
 Each alternative and each way to close is its own list item, with record labels in the micro-label style and the version in mono.
 The disclosure is reachable by Tab and toggles with Enter or Space using the frame's existing focus ring.
 The Validation action panel for approving effects stays unchanged and fully open.
-A body's own inline script may add behavior (a canvas, a toggle, a figure that moves on a press, `components/viz/Viz.prompt.md` Motion) but loads nothing; if it stops answering, the body becomes one `--fg-3` / `--text-sm` line, "This card stopped responding.", with a `secondary` `sm` Retry Button on the same row - no icon, no danger color, chrome unchanged.
+A body's own script may add behavior (a canvas, a toggle, a figure that moves on a press, `components/viz/Viz.prompt.md` Motion) but loads nothing except the code library and binary files the body names, from the host's own copies; if it stops answering, the body becomes one `--fg-3` / `--text-sm` line, "This card stopped responding.", with a `secondary` `sm` Retry Button on the same row, as a body whose code library cannot be read becomes "This card's code could not be loaded." - no icon, no danger color, chrome unchanged.
 A card defaults to wide (800 px).
 Only a text-only body under 600 visible characters stays regular (560 px): paragraphs, lists, headings, links and folded details, with no drawing, picture, table, code block or question.
 Full stays the stage up to 1040.
