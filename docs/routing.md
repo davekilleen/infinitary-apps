@@ -209,7 +209,7 @@ and a review keeps away from its builder's provider ("Which model reviews").
 A record born started, such as a review, goes on as that queued row (`CrewStarts.startRecorded`).
 The same model on the same computer chosen a second time stops the start as Could not start, saying no eligible account can serve it.
 A pick that finds no account to serve the model it was routed to is read the same way.
-A reopened conversation is not a start: its lane waits for the hold's reset (`docs/inbox.md`, "A lane on a withheld account").
+A reopened conversation is not a start: its lane waits until the hold ends (`docs/inbox.md`, "A lane on a withheld account").
 
 ## A level's words
 

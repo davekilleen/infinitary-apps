@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { type ModelHold, ModelHoldBook } from "./modelHolds";
 
 // Reported in issues 991 and 1552: a hold on one model outlived the allowance
@@ -134,6 +134,30 @@ describe("a hold on one model, by that model's own readings", () => {
     second.serve(7);
     expect(second.held()).toBe(false);
   });
+});
+
+// INA-120: a repeat report of the same Antigravity group must not rewrite the registry.
+it("saves a named group hold only when a repeat report learns a spent limit or reset", () => {
+  const row: { modelHolds?: Record<string, ModelHold> } = {};
+  const save = vi.fn();
+  let now = REFUSED;
+  const holds = new ModelHoldBook({ row: () => row, save, changed: () => {}, now: () => now });
+  const account = "acct_antigravity";
+  const model = "gemini-4-hydrogen";
+  const limit = "Gemini Models";
+  const first = { limit, resetsAt: RESET, spent: ["gemini-5h"] };
+  holds.hold(account, model, first);
+  now += MINUTE;
+  holds.hold(account, model, first);
+  expect(save).toHaveBeenCalledTimes(1);
+
+  const expanded = { ...first, spent: ["gemini-weekly", "gemini-5h"] };
+  holds.hold(account, model, expanded);
+  holds.hold(account, model, expanded);
+  expect(save).toHaveBeenCalledTimes(2);
+
+  holds.hold(account, model, { ...expanded, resetsAt: RESET + MINUTE });
+  expect(save).toHaveBeenCalledTimes(3);
 });
 
 describe("a hold on one model, by a turn served on it", () => {

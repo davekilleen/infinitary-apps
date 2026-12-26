@@ -1000,7 +1000,7 @@ describe("a task on another Mac while that Mac's own sign-in is cut off", () => 
 
 // INF-8661 part 3 (disagreement 8): the per-model hold reads the task's
 // computer, as the cut-off does, so a model that Mac holds for usage credits
-// holds the task there on it, and only until that hold's reset.
+// keeps the task there on its model until the hold ends.
 describe("a task on another Mac while that Mac holds its model for usage credits", () => {
   it("is held on that model there until the hold's reset, then takes its kept steer", async () => {
     const at = await world();

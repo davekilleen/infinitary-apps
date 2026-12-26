@@ -352,7 +352,7 @@ The fact lives on the account's registry row (`cutOff`, additive: a row an older
   Every other way a hold ends keeps its own way with the readings: a reset ends each at its own reset, a reading with more left ends them, credits serve past them, and another login forgets them.
 - **A hold on one model.**
   A cut-off that names a model while the sensor's latest reading shows room in the plan's account-wide windows (`roomOf`, `spentAllowanceHold`; a model's own weekly does not count) holds only that model on the account (`AccountVault.modelHolds`, kept on the registry row as `modelHolds`, additive), never the account: the account's other models, and the crewmates on them, serve on, and the plan's window is not laid at 0% for it.
-  Routing reads the hold as no room for that model until its reset,
+  Routing reads the hold as no room for that model until the hold ends,
   on this Mac and on a computer that runs work alike (`heldReadings` lays a window for it over the account's reading,
   or over none),
   so a new start is never routed to it.
@@ -444,7 +444,7 @@ Only the home picks, on this Mac and for every computer, so a computer that runs
   such as a start or a switch to a named model,
   prefers an account that does not hold the model;
   when none has room it binds one that does:
-  a reopened or moved task waits there for the hold's reset,
+  a reopened or moved task waits there until the hold ends,
   and a start stops before it opens and chooses again (`docs/routing.md`, "A start whose model is held before it opens").
 - Allowance is read through `effectiveFromProvider` against the home's clock, on every computer.
 - A task uses only the accounts whose Use on allows its project, on every computer (`AccountSelector.allows`, `usedOn`; `docs/subscriptions-tab.md`, "Use on"): this Mac's from its vault, a computer that runs work's from its rows (`AccountPool.limitedToSync`).

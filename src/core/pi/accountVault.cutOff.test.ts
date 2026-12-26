@@ -3,8 +3,15 @@ import { join } from "node:path";
 import type { CutOff } from "@shared/authFailure";
 import type { AuthNotice, AuthPromptView } from "@shared/providers";
 import { CLAUDE_PROVIDER_ID } from "@shared/providers";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { answering, result } from "../../../tests/helpers/claudeCrewmateScript";
+import { codingSpec } from "../../../tests/helpers/codingSession";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
+import {
+  scriptedClaudeFactory,
+  scriptedClaudeQuery,
+  scriptedRecordsFlushed,
+} from "../../../tests/helpers/scriptedClaudeQuery";
 import {
   type AccountBackend,
   type AccountLoginRequest,
@@ -21,6 +28,7 @@ import { CredentialHealthService } from "../accounts/credentialHealthService";
 import { checkMissingLogin } from "../accounts/loginMissing";
 import { createNormalizerState, fmEventsFromClaudeMessage } from "../claude/claudeEvents";
 import { claudeAvailableModels } from "../claude/claudeModels";
+import { CLAUDE_MODEL_PROVIDER } from "../claude/claudeQueryCore";
 import { appPathsFor } from "../paths";
 import { createQuotaFetcher } from "../quota/fetchQuota";
 import { PushedQuotaStore, withRejectedReadings } from "../quota/pushedQuota";
@@ -178,6 +186,65 @@ describe("a typed cut-off on the account", () => {
     expect(vault.availableModels()).toEqual(claudeAvailableModels());
     return { vault, id: account.id };
   }
+
+  afterEach(scriptedRecordsFlushed);
+
+  // Issue 1552: a served turn proves room only if it began after the latest refusal.
+  it.each(["rolling", "one"] as const)(
+    "ends Fable's hold on a served %s turn only if it began after the repeat refusal",
+    async (turns) => {
+      const world = claudeWorld();
+      const { vault, id } = await signedInClaude(world);
+      const model = "claude-fable-5-2";
+      const refusal = {
+        class: "no_headroom",
+        model,
+        resetsAt: world.facts.now + 3_600_000,
+      } as const;
+      vault.noteCutOff(id, refusal, { modelLeft: 0 });
+      world.facts.now += 60_000;
+      let repeatRefusal = true;
+      const { factory } = scriptedClaudeQuery({
+        onInput: answering(() => {
+          if (repeatRefusal) {
+            world.facts.now += 60_000;
+            vault.noteCutOff(id, refusal, { modelLeft: 0 });
+          }
+          world.facts.now += 60_000;
+          return [result({ cost: 0.01, input: 10, output: 2 }, "yes")];
+        }),
+      });
+      const cwd = scratchDir("fm-served-hold-");
+      const sessions = scriptedClaudeFactory({
+        configDir: cwd,
+        query: factory,
+        clock: { now: () => world.facts.now, register: () => () => {} },
+        onServed: (accountId, turn) => vault.noteAccepted(accountId, turn),
+      });
+      const spec = codingSpec({
+        binding: { backend: "claude", accountId: id },
+        cwd,
+        model: { provider: CLAUDE_MODEL_PROVIDER, id: model },
+      });
+      const ask = async () => {
+        const session = await sessions.open(
+          turns === "rolling" ? spec : { ...spec, builtins: "none", shape: { turns } },
+        );
+        try {
+          await session.prompt("Summarize the finished checks.");
+        } finally {
+          session.dispose();
+        }
+      };
+      const accepted = vault.acceptedMark(id);
+      await ask();
+      expect(vault.acceptedMark(id)).toBe(accepted + 1);
+      expect(vault.modelHolds.held(id, model)).toBeDefined();
+      repeatRefusal = false;
+      await ask();
+      expect(vault.modelHolds.held(id, model)).toBeUndefined();
+    },
+  );
 
   it("withholds a refused login everywhere at once, while it stays connected", async () => {
     const world = claudeWorld();

@@ -87,19 +87,30 @@ function holdModel(
   const standing = row.modelHolds?.[model];
   if (standing && standing.resetsAt > now) {
     const lefts = [standing.modelLeft, hold.modelLeft].filter((left) => left !== undefined);
-    const spent =
-      standing.resetsAt === hold.resetsAt
-        ? mergeSpent(standing.spent, hold.spent)
-        : hold.spent?.length
-          ? [...hold.spent]
-          : undefined;
+    const modelLeft = lefts.length > 0 ? Math.min(...lefts) : undefined;
+    const sameReset = standing.resetsAt === hold.resetsAt;
+    const spent = sameReset
+      ? mergeSpent(standing.spent, hold.spent)
+      : hold.spent?.length
+        ? [...hold.spent]
+        : undefined;
+    // Named groups recover from their spent limits, not a newer refusal timestamp.
+    if (
+      sameReset &&
+      hold.limit !== undefined &&
+      standing.limit === hold.limit &&
+      spent === undefined &&
+      modelLeft === standing.modelLeft
+    ) {
+      return { began: false, changed: false };
+    }
     row.modelHolds = {
       ...row.modelHolds,
       [model]: {
         ...standing,
         refusedAt: now,
         resetsAt: hold.resetsAt,
-        ...(lefts.length > 0 ? { modelLeft: Math.min(...lefts) } : {}),
+        ...(modelLeft !== undefined ? { modelLeft } : {}),
         ...(spent !== undefined ? { spent } : {}),
       },
     };
