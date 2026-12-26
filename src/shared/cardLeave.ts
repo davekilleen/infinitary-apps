@@ -197,5 +197,7 @@ export function withdrawsAsk(how: string): boolean {
 
 /** A recorded wait age is information, never a deadline. */
 export function answerWaitWords(since: number, now: number): string {
-  return `Answer ready · waiting ${formatDurationShort(Math.max(0, now - since))}`;
+  return m.taskStatusAnswerReadyWaiting({
+    duration: formatDurationShort(Math.max(0, now - since)),
+  });
 }

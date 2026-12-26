@@ -9750,17 +9750,29 @@ taskOverrideDirectionTask	direction,holds,words
 taskOverrideDirectionVersion	direction,holds,words	
 taskPinPin		
 taskPinUnpin		
+taskPostureAccess		
+taskPostureBatchCheck		
+taskPostureCaptain		
 taskPostureChangesRequested	who	
 taskPostureChangesRequestedUnnamed		
+taskPostureChecks		
 taskPostureCrashHeld		
 taskPostureCritique	model	
 taskPostureCritiqueStarting		
+taskPostureGuidance		
+taskPostureInactive		
+taskPostureJob		
 taskPostureMaintainers		
+taskPostureProviderRetrying		
+taskPostureProviderStuck		
 taskPosturePutOffDate		
 taskPosturePutOffEvent	source	
 taskPosturePutOffWord		
 taskPostureReview	who	
 taskPostureReviewUnnamed		
+taskPostureSettlement		
+taskPostureTimedWait		
+taskPostureUnobserved		
 taskPostureWaitingFor	who	
 taskQueueWaitCouldNotStartAlso	reason,wait	
 taskQueueWaitCouldNotStartRetries	reason	
@@ -9788,13 +9800,25 @@ taskRecordRenewedUpdate
 taskRecordStartAgainRoom		
 taskStartWaitsTag	task	
 taskStartWithFirstmate	task	
+taskStatusAnswerReady		
+taskStatusAnswerReadyWaiting	duration	
+taskStatusBlocked		
+taskStatusClosedAnswered		
+taskStatusClosedFailed		
 taskStatusComputerCatchingUp	computer,time	
 taskStatusComputerConnecting	computer	
 taskStatusComputerNoNewWork	computer	
 taskStatusComputerOutOfReach	computer	
 taskStatusComputerRestarting	computer	
 taskStatusComputerUpdating	computer	
+taskStatusCouldNotStart		
+taskStatusDecisionReady		
 taskStatusFirstmateOnStart		
+taskStatusHeld		
+taskStatusPartsDoWork	count	count
+taskStatusStartedInBacklog		
+taskStatusStartsOnStart		
+taskStatusStartsWhenReady		
 taskStatusStepBackOnAnyTag		
 taskStatusStepBackOnEvent	event	
 taskStatusStepBackOnTag	tag	
@@ -9803,7 +9827,21 @@ taskStatusStepPutOff
 taskStatusStoppedByCrewmate	why	
 taskStatusStoppedByReview	review,why	
 taskStatusSwitchingModel		
+taskStatusWaitingMerge		
+taskStatusWaitingOnKey	key	
+taskStatusWaitingOnTasks	count	count
+taskStatusWaitingPrerequisites		
 taskStatusWithFirstmate		
+taskStatusWordBacklog		
+taskStatusWordDone		
+taskStatusWordDropped		
+taskStatusWordIdle		
+taskStatusWordInterrupted		
+taskStatusWordQueued		
+taskStatusWordStarting		
+taskStatusWordWaiting		
+taskStatusWordWorking		
+taskStatusWorkInterrupted		
 taskTabActivity		
 taskTabCards		
 taskTabCrewmate		

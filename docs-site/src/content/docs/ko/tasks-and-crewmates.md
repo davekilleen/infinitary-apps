@@ -36,15 +36,15 @@ description: 작업이 무엇인지, 백로그에서 완료까지 어떻게 진�
 
 - <svg class="task-mark" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.2"/></svg> **백로그**: 선장님이 **시작**을 누르기를 기다려요.
   크루원이 다른 작업을 하다가 만든 작업은, 그 작업이나 작업 보드의 타일에 포인터를 올리면 일등항해사가 이미 살펴봤는지, 살펴본 뒤에는 왜 선장님을 기다리는지 알려 줘요.
-- <svg class="task-mark" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.2"/><circle cx="8" cy="8" r="2" fill="currentColor"/></svg> **대기 중**: 할 수 있을 때 저절로 시작해요.
-- <svg class="task-mark" viewBox="0 0 16 16" aria-hidden="true"><circle class="task-mark-track" cx="8" cy="8" r="5" fill="none" stroke-width="1.5"/><path class="task-mark-ring" d="M8 3a5 5 0 1 1-5 5" fill="none" stroke-width="1.5"/></svg> **시작 중**: Infinitary가 선원을 준비하고 있어요.
+- <svg class="task-mark" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.2"/><circle cx="8" cy="8" r="2" fill="currentColor"/></svg> **대기열**: 할 수 있을 때 저절로 시작해요.
+- <svg class="task-mark" viewBox="0 0 16 16" aria-hidden="true"><circle class="task-mark-track" cx="8" cy="8" r="5" fill="none" stroke-width="1.5"/><path class="task-mark-ring" d="M8 3a5 5 0 1 1-5 5" fill="none" stroke-width="1.5"/></svg> **시작하는 중**: Infinitary가 선원을 준비하고 있어요.
 - <svg class="task-mark task-mark-hot" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="currentColor" stroke="currentColor" stroke-width="1.2"/></svg> **작업 중**: 지금 선원이 일하고 있어요.
 - <svg class="task-mark task-mark-hot" viewBox="0 0 16 16" aria-hidden="true"><circle class="task-mark-ring" cx="8" cy="8" r="6" fill="none" stroke-width="1.2" stroke-dasharray="2.6 2.1"/><circle cx="8" cy="8" r="3" fill="currentColor"/></svg> **작업 중, 백그라운드 작업**: 긴 빌드나 테스트 실행처럼 선원이 시작한 것이 아직 실행 중이에요.
 - <svg class="task-mark task-mark-calm" viewBox="0 0 16 16" aria-hidden="true"><circle class="task-mark-ring" cx="8" cy="8" r="6" fill="none" stroke-width="1.2" stroke-dasharray="2.6 2.1"/><circle cx="8" cy="8" r="3" fill="currentColor"/></svg> **작업 중, 검사 기다리는 중**: 선원이 변경의 검사가 끝나기를 기다려요.
   줄에 "검사"가 붙어요.
 - <svg class="task-mark task-mark-calm" viewBox="0 0 16 16" aria-hidden="true"><path d="M11.441 3.085 A6 6 0 0 1 11.441 12.915 M4.559 12.915 A6 6 0 0 1 4.559 3.085" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/><circle cx="8" cy="8" r="3" fill="currentColor"/></svg> **작업 중, 일괄 실행 기다리는 중**: 승인된 변경이 합류한 일괄 실행의 검사를 기다려요.
   줄에 "일괄"이 붙어요.
-- <svg class="task-mark task-mark-ok" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="currentColor" stroke="currentColor" stroke-width="1.2"/></svg> **쉬는 중**: 시작했지만 지금은 선원이 일하지 않고, 작업 내용은 보관돼요.
+- <svg class="task-mark task-mark-ok" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="currentColor" stroke="currentColor" stroke-width="1.2"/></svg> **대기**: 시작했지만 지금은 선원이 일하지 않고, 작업 내용은 보관돼요.
   다른 작업을 기다릴 때는 줄에 "대기"가 붙어요.
 - <svg class="task-mark task-mark-lava" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="currentColor" stroke="currentColor" stroke-width="1.2"/></svg> **중간에 멈춤**: 선원의 차례가 끝나기 전에 멈췄어요.
   다음에 할 일을 알려 주세요.

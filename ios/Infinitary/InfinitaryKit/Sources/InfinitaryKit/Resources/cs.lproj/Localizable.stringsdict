@@ -6883,6 +6883,46 @@
       <string>%1$ld věcí, které zanechal jeho člen posádky, %2$@</string>
     </dict>
   </dict>
+  <key>taskStatusPartsDoWork</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>Práci dělá jeho %1$ld část</string>
+      <key>few</key>
+      <string>Práci dělají jeho %1$ld části</string>
+      <key>many</key>
+      <string>Práci dělá jeho %1$ld části</string>
+      <key>other</key>
+      <string>Práci dělá jeho %1$ld částí</string>
+    </dict>
+  </dict>
+  <key>taskStatusWaitingOnTasks</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>Čeká na %1$ld úkol</string>
+      <key>few</key>
+      <string>Čeká na %1$ld úkoly</string>
+      <key>many</key>
+      <string>Čeká na %1$ld úkolu</string>
+      <key>other</key>
+      <string>Čeká na %1$ld úkolů</string>
+    </dict>
+  </dict>
   <key>uiCardListAside</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>

@@ -309,6 +309,7 @@ The plural forms are "one", "few", "many" and "other": "one" for 1, 21, 31, "few
 | task | задача | Feminine. |
 | task board | доска задач | "Доска" alone for the board itself. |
 | task key (a project's task numbering, "INF") | префикс задач | Kept apart from "ключ", which unlocks something. |
+| task status (Backlog / Queued / Starting / Working / Idle / Interrupted / Waiting on you / Done / Dropped) | Бэклог / В очереди / Запускается / В работе / Простаивает / Прервана / Ждёт вас / Готово / Снята | The word beside a task's status mark, on the desktop and the phone alike. |
 | tenant (a Microsoft Entra tenant) | клиент | Microsoft's own Russian word ("ограничения клиентов"); in the administrator guide's section on the crew's browser. |
 | test call (a live voice model's) | тестовый звонок | The one short call that checks a live voice model when it is picked. |
 | Text size; Text Size, Control Center (iOS's own names) | Размер текста; Размер текста, Пункт управления | iOS's own Russian names for the control. |

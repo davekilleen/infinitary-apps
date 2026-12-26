@@ -296,6 +296,7 @@ Numbers reach the messages as digits from the runtime, a unit follows the number
 | take over (another computer's first mate) | التولّي | |
 | task | مهمة | Feminine, plural "مهام"; feed lines about a task agree in the feminine. |
 | task key (a project's task numbering, "INF") | رمز المهام | "رمزه" for a project's own; kept apart from "مفتاح", which unlocks something. |
+| task status (Backlog / Queued / Starting / Working / Idle / Interrupted / Waiting on you / Done / Dropped) | المهام المؤجلة / في قائمة الانتظار / قيد البدء / يعمل / خامل / منقطعة / بانتظارك / اكتملت / أُسقطت | The word beside a task's status mark, on the desktop and the phone alike. |
 | tenant (a Microsoft Entra tenant) | مستأجر | Microsoft's own Arabic word, plural "مستأجرون"; in the administrator guide's section on the crew's browser. |
 | test call (a live voice model's check) | مكالمة تجريبية | Feminine; "مكالمة تجريبية قصيرة". |
 | Text size; Text Size, Control Center (iOS's own names) | حجم النص; حجم النص, مركز التحكم | iOS's own Arabic names for the control. |

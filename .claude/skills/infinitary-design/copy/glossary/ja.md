@@ -282,6 +282,7 @@ A number placeholder sits directly against its counter with no space (「{count}
 | task | タスク | Standard in Japanese software. |
 | task board | タスクボード | The Tasks panel's board; 列 for its columns. |
 | task key | タスクキー | The letters tasks are numbered with, such as {key}-1, as Japanese project tools say. |
+| task status (Backlog / Queued / Starting / Working / Idle / Interrupted / Waiting on you / Done / Dropped) | バックログ / 待機中 / 開始中 / 作業中 / アイドル / 中断 / あなた待ち / 完了 / 取りやめ | The word beside a task's status mark, on the desktop and the phone alike. |
 | tenant (a Microsoft Entra tenant) | テナント | Microsoft's own Japanese word; in the administrator guide's section on the crew's browser. |
 | test call (when a live voice model is picked) | テスト通話 | One short call that sends fixed words, not the person's voice. |
 | Text size; Text Size, Control Center (iOS's own names) | テキストサイズ; テキストサイズ, コントロールセンター | iOS's own Japanese names for the control. |

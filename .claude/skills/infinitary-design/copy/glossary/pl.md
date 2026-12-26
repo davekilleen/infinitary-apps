@@ -306,6 +306,7 @@ The plural forms are "one", "few", "many" and "other": "one" for 1 alone ("1 zad
 | task board | tablica zadań | "Tablica" alone for the board itself. |
 | task key (a project's task numbering, "INF") | prefiks zadań | Kept apart from "klucz", which unlocks something. |
 | task key (a task's own, such as INF-12, on a crew label) | numer zadania | The project's numbering stays "prefiks zadań". |
+| task status (Backlog / Queued / Starting / Working / Idle / Interrupted / Waiting on you / Done / Dropped) | Backlog / W kolejce / Uruchamianie / W toku / Bezczynne / Przerwane / Czeka na ciebie / Gotowe / Porzucone | The word beside a task's status mark, on the desktop and the phone alike. |
 | Text size; Text Size, Control Center (iOS's own names) | Rozmiar tekstu; Wielkość tekstu, Centrum sterowania | iOS's own Polish names for the control. |
 | the branch work goes into | gałąź, do której trafia praca |  |
 | the checks | kontrole | Plural of "kontrola", as GitHub's Polish pages name checks. |

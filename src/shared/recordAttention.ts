@@ -4,7 +4,7 @@ import { recordBarOf } from "./recordBar";
 import { PRESSING_STATUS, type TaskStatus, taskStatusOf } from "./taskPresentation";
 import type { TaskDetail, TaskView } from "./tasks";
 import { recordAttentionWaits, taskWaitText, waitStopsOf } from "./taskWaits";
-import { AT_PROVIDER_WORDS } from "./workPosture";
+import { atProviderWords } from "./workPosture";
 
 /**
  * The sentence the task record leads its Info tab with when something is
@@ -89,7 +89,7 @@ export function recordAttentionOf(task: AttentionDetail, now: number): RecordAtt
   } else if (live && task.workPosture?.atProvider === "stuck") {
     // Stuck at its provider (docs/inbox.md): the app stopped retrying and
     // the first mate chooses the way on, so the captain has nothing to do.
-    title = AT_PROVIDER_WORDS.stuck;
+    title = atProviderWords("stuck");
     guidance = STUCK_GUIDANCE;
     urgent = true;
   } else if (crashHeld) {

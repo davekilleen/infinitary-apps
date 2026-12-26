@@ -9756,17 +9756,29 @@ public enum PhoneMessages {
     public static func `taskOverrideDirectionVersion`(`direction`: String, `holds`: String, `words`: String) -> String { PhoneWords.format("taskOverrideDirectionVersion", [`direction`, `holds`, `words`]) }
     public static func `taskPinPin`() -> String { PhoneWords.format("taskPinPin", []) }
     public static func `taskPinUnpin`() -> String { PhoneWords.format("taskPinUnpin", []) }
+    public static func `taskPostureAccess`() -> String { PhoneWords.format("taskPostureAccess", []) }
+    public static func `taskPostureBatchCheck`() -> String { PhoneWords.format("taskPostureBatchCheck", []) }
+    public static func `taskPostureCaptain`() -> String { PhoneWords.format("taskPostureCaptain", []) }
     public static func `taskPostureChangesRequested`(`who`: String) -> String { PhoneWords.format("taskPostureChangesRequested", [`who`]) }
     public static func `taskPostureChangesRequestedUnnamed`() -> String { PhoneWords.format("taskPostureChangesRequestedUnnamed", []) }
+    public static func `taskPostureChecks`() -> String { PhoneWords.format("taskPostureChecks", []) }
     public static func `taskPostureCrashHeld`() -> String { PhoneWords.format("taskPostureCrashHeld", []) }
     public static func `taskPostureCritique`(`model`: String) -> String { PhoneWords.format("taskPostureCritique", [`model`]) }
     public static func `taskPostureCritiqueStarting`() -> String { PhoneWords.format("taskPostureCritiqueStarting", []) }
+    public static func `taskPostureGuidance`() -> String { PhoneWords.format("taskPostureGuidance", []) }
+    public static func `taskPostureInactive`() -> String { PhoneWords.format("taskPostureInactive", []) }
+    public static func `taskPostureJob`() -> String { PhoneWords.format("taskPostureJob", []) }
     public static func `taskPostureMaintainers`() -> String { PhoneWords.format("taskPostureMaintainers", []) }
+    public static func `taskPostureProviderRetrying`() -> String { PhoneWords.format("taskPostureProviderRetrying", []) }
+    public static func `taskPostureProviderStuck`() -> String { PhoneWords.format("taskPostureProviderStuck", []) }
     public static func `taskPosturePutOffDate`() -> String { PhoneWords.format("taskPosturePutOffDate", []) }
     public static func `taskPosturePutOffEvent`(`source`: String) -> String { PhoneWords.format("taskPosturePutOffEvent", [`source`]) }
     public static func `taskPosturePutOffWord`() -> String { PhoneWords.format("taskPosturePutOffWord", []) }
     public static func `taskPostureReview`(`who`: String) -> String { PhoneWords.format("taskPostureReview", [`who`]) }
     public static func `taskPostureReviewUnnamed`() -> String { PhoneWords.format("taskPostureReviewUnnamed", []) }
+    public static func `taskPostureSettlement`() -> String { PhoneWords.format("taskPostureSettlement", []) }
+    public static func `taskPostureTimedWait`() -> String { PhoneWords.format("taskPostureTimedWait", []) }
+    public static func `taskPostureUnobserved`() -> String { PhoneWords.format("taskPostureUnobserved", []) }
     public static func `taskPostureWaitingFor`(`who`: String) -> String { PhoneWords.format("taskPostureWaitingFor", [`who`]) }
     public static func `taskQueueWaitCouldNotStartAlso`(`reason`: String, `wait`: String) -> String { PhoneWords.format("taskQueueWaitCouldNotStartAlso", [`reason`, `wait`]) }
     public static func `taskQueueWaitCouldNotStartRetries`(`reason`: String) -> String { PhoneWords.format("taskQueueWaitCouldNotStartRetries", [`reason`]) }
@@ -9794,13 +9806,25 @@ public enum PhoneMessages {
     public static func `taskRecordStartAgainRoom`() -> String { PhoneWords.format("taskRecordStartAgainRoom", []) }
     public static func `taskStartWaitsTag`(`task`: String) -> String { PhoneWords.format("taskStartWaitsTag", [`task`]) }
     public static func `taskStartWithFirstmate`(`task`: String) -> String { PhoneWords.format("taskStartWithFirstmate", [`task`]) }
+    public static func `taskStatusAnswerReady`() -> String { PhoneWords.format("taskStatusAnswerReady", []) }
+    public static func `taskStatusAnswerReadyWaiting`(`duration`: String) -> String { PhoneWords.format("taskStatusAnswerReadyWaiting", [`duration`]) }
+    public static func `taskStatusBlocked`() -> String { PhoneWords.format("taskStatusBlocked", []) }
+    public static func `taskStatusClosedAnswered`() -> String { PhoneWords.format("taskStatusClosedAnswered", []) }
+    public static func `taskStatusClosedFailed`() -> String { PhoneWords.format("taskStatusClosedFailed", []) }
     public static func `taskStatusComputerCatchingUp`(`computer`: String, `time`: String) -> String { PhoneWords.format("taskStatusComputerCatchingUp", [`computer`, `time`]) }
     public static func `taskStatusComputerConnecting`(`computer`: String) -> String { PhoneWords.format("taskStatusComputerConnecting", [`computer`]) }
     public static func `taskStatusComputerNoNewWork`(`computer`: String) -> String { PhoneWords.format("taskStatusComputerNoNewWork", [`computer`]) }
     public static func `taskStatusComputerOutOfReach`(`computer`: String) -> String { PhoneWords.format("taskStatusComputerOutOfReach", [`computer`]) }
     public static func `taskStatusComputerRestarting`(`computer`: String) -> String { PhoneWords.format("taskStatusComputerRestarting", [`computer`]) }
     public static func `taskStatusComputerUpdating`(`computer`: String) -> String { PhoneWords.format("taskStatusComputerUpdating", [`computer`]) }
+    public static func `taskStatusCouldNotStart`() -> String { PhoneWords.format("taskStatusCouldNotStart", []) }
+    public static func `taskStatusDecisionReady`() -> String { PhoneWords.format("taskStatusDecisionReady", []) }
     public static func `taskStatusFirstmateOnStart`() -> String { PhoneWords.format("taskStatusFirstmateOnStart", []) }
+    public static func `taskStatusHeld`() -> String { PhoneWords.format("taskStatusHeld", []) }
+    public static func `taskStatusPartsDoWork`(`count`: Int) -> String { PhoneWords.format("taskStatusPartsDoWork", [`count`]) }
+    public static func `taskStatusStartedInBacklog`() -> String { PhoneWords.format("taskStatusStartedInBacklog", []) }
+    public static func `taskStatusStartsOnStart`() -> String { PhoneWords.format("taskStatusStartsOnStart", []) }
+    public static func `taskStatusStartsWhenReady`() -> String { PhoneWords.format("taskStatusStartsWhenReady", []) }
     public static func `taskStatusStepBackOnAnyTag`() -> String { PhoneWords.format("taskStatusStepBackOnAnyTag", []) }
     public static func `taskStatusStepBackOnEvent`(`event`: String) -> String { PhoneWords.format("taskStatusStepBackOnEvent", [`event`]) }
     public static func `taskStatusStepBackOnTag`(`tag`: String) -> String { PhoneWords.format("taskStatusStepBackOnTag", [`tag`]) }
@@ -9809,7 +9833,21 @@ public enum PhoneMessages {
     public static func `taskStatusStoppedByCrewmate`(`why`: String) -> String { PhoneWords.format("taskStatusStoppedByCrewmate", [`why`]) }
     public static func `taskStatusStoppedByReview`(`review`: String, `why`: String) -> String { PhoneWords.format("taskStatusStoppedByReview", [`review`, `why`]) }
     public static func `taskStatusSwitchingModel`() -> String { PhoneWords.format("taskStatusSwitchingModel", []) }
+    public static func `taskStatusWaitingMerge`() -> String { PhoneWords.format("taskStatusWaitingMerge", []) }
+    public static func `taskStatusWaitingOnKey`(`key`: String) -> String { PhoneWords.format("taskStatusWaitingOnKey", [`key`]) }
+    public static func `taskStatusWaitingOnTasks`(`count`: Int) -> String { PhoneWords.format("taskStatusWaitingOnTasks", [`count`]) }
+    public static func `taskStatusWaitingPrerequisites`() -> String { PhoneWords.format("taskStatusWaitingPrerequisites", []) }
     public static func `taskStatusWithFirstmate`() -> String { PhoneWords.format("taskStatusWithFirstmate", []) }
+    public static func `taskStatusWordBacklog`() -> String { PhoneWords.format("taskStatusWordBacklog", []) }
+    public static func `taskStatusWordDone`() -> String { PhoneWords.format("taskStatusWordDone", []) }
+    public static func `taskStatusWordDropped`() -> String { PhoneWords.format("taskStatusWordDropped", []) }
+    public static func `taskStatusWordIdle`() -> String { PhoneWords.format("taskStatusWordIdle", []) }
+    public static func `taskStatusWordInterrupted`() -> String { PhoneWords.format("taskStatusWordInterrupted", []) }
+    public static func `taskStatusWordQueued`() -> String { PhoneWords.format("taskStatusWordQueued", []) }
+    public static func `taskStatusWordStarting`() -> String { PhoneWords.format("taskStatusWordStarting", []) }
+    public static func `taskStatusWordWaiting`() -> String { PhoneWords.format("taskStatusWordWaiting", []) }
+    public static func `taskStatusWordWorking`() -> String { PhoneWords.format("taskStatusWordWorking", []) }
+    public static func `taskStatusWorkInterrupted`() -> String { PhoneWords.format("taskStatusWorkInterrupted", []) }
     public static func `taskTabActivity`() -> String { PhoneWords.format("taskTabActivity", []) }
     public static func `taskTabCards`() -> String { PhoneWords.format("taskTabCards", []) }
     public static func `taskTabCrewmate`() -> String { PhoneWords.format("taskTabCrewmate", []) }
@@ -20065,17 +20103,29 @@ extension PhoneWords {
         "taskOverrideDirectionVersion": ["direction", "holds", "words"],
         "taskPinPin": [],
         "taskPinUnpin": [],
+        "taskPostureAccess": [],
+        "taskPostureBatchCheck": [],
+        "taskPostureCaptain": [],
         "taskPostureChangesRequested": ["who"],
         "taskPostureChangesRequestedUnnamed": [],
+        "taskPostureChecks": [],
         "taskPostureCrashHeld": [],
         "taskPostureCritique": ["model"],
         "taskPostureCritiqueStarting": [],
+        "taskPostureGuidance": [],
+        "taskPostureInactive": [],
+        "taskPostureJob": [],
         "taskPostureMaintainers": [],
+        "taskPostureProviderRetrying": [],
+        "taskPostureProviderStuck": [],
         "taskPosturePutOffDate": [],
         "taskPosturePutOffEvent": ["source"],
         "taskPosturePutOffWord": [],
         "taskPostureReview": ["who"],
         "taskPostureReviewUnnamed": [],
+        "taskPostureSettlement": [],
+        "taskPostureTimedWait": [],
+        "taskPostureUnobserved": [],
         "taskPostureWaitingFor": ["who"],
         "taskQueueWaitCouldNotStartAlso": ["reason", "wait"],
         "taskQueueWaitCouldNotStartRetries": ["reason"],
@@ -20103,13 +20153,25 @@ extension PhoneWords {
         "taskRecordStartAgainRoom": [],
         "taskStartWaitsTag": ["task"],
         "taskStartWithFirstmate": ["task"],
+        "taskStatusAnswerReady": [],
+        "taskStatusAnswerReadyWaiting": ["duration"],
+        "taskStatusBlocked": [],
+        "taskStatusClosedAnswered": [],
+        "taskStatusClosedFailed": [],
         "taskStatusComputerCatchingUp": ["computer", "time"],
         "taskStatusComputerConnecting": ["computer"],
         "taskStatusComputerNoNewWork": ["computer"],
         "taskStatusComputerOutOfReach": ["computer"],
         "taskStatusComputerRestarting": ["computer"],
         "taskStatusComputerUpdating": ["computer"],
+        "taskStatusCouldNotStart": [],
+        "taskStatusDecisionReady": [],
         "taskStatusFirstmateOnStart": [],
+        "taskStatusHeld": [],
+        "taskStatusPartsDoWork": ["count"],
+        "taskStatusStartedInBacklog": [],
+        "taskStatusStartsOnStart": [],
+        "taskStatusStartsWhenReady": [],
         "taskStatusStepBackOnAnyTag": [],
         "taskStatusStepBackOnEvent": ["event"],
         "taskStatusStepBackOnTag": ["tag"],
@@ -20118,7 +20180,21 @@ extension PhoneWords {
         "taskStatusStoppedByCrewmate": ["why"],
         "taskStatusStoppedByReview": ["review", "why"],
         "taskStatusSwitchingModel": [],
+        "taskStatusWaitingMerge": [],
+        "taskStatusWaitingOnKey": ["key"],
+        "taskStatusWaitingOnTasks": ["count"],
+        "taskStatusWaitingPrerequisites": [],
         "taskStatusWithFirstmate": [],
+        "taskStatusWordBacklog": [],
+        "taskStatusWordDone": [],
+        "taskStatusWordDropped": [],
+        "taskStatusWordIdle": [],
+        "taskStatusWordInterrupted": [],
+        "taskStatusWordQueued": [],
+        "taskStatusWordStarting": [],
+        "taskStatusWordWaiting": [],
+        "taskStatusWordWorking": [],
+        "taskStatusWorkInterrupted": [],
         "taskTabActivity": [],
         "taskTabCards": [],
         "taskTabCrewmate": [],
@@ -20965,6 +21041,8 @@ extension PhoneWords {
         "taskChecksWaitingToStartCount": "count",
         "taskLeftoversEvidenceAnd": "count",
         "taskLeftoversOthers": "count",
+        "taskStatusPartsDoWork": "count",
+        "taskStatusWaitingOnTasks": "count",
         "uiCardListAside": "count",
         "uiCardListCount": "count",
         "uiCardStackNew": "count",

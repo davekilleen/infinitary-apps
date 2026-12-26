@@ -8259,6 +8259,54 @@
       <string>%1$ld شيء تركه فرد الطاقم، %2$@</string>
     </dict>
   </dict>
+  <key>taskStatusPartsDoWork</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>zero</key>
+      <string>يؤدي العمل %1$ld جزء تابع لها</string>
+      <key>one</key>
+      <string>يؤدي العمل %1$ld جزء تابع لها</string>
+      <key>two</key>
+      <string>يؤدي العمل %1$ld جزآن تابعان لها</string>
+      <key>few</key>
+      <string>يؤدي العمل %1$ld أجزاء تابعة لها</string>
+      <key>many</key>
+      <string>يؤدي العمل %1$ld جزءًا تابعًا لها</string>
+      <key>other</key>
+      <string>يؤدي العمل %1$ld جزء تابع لها</string>
+    </dict>
+  </dict>
+  <key>taskStatusWaitingOnTasks</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>zero</key>
+      <string>بانتظار %1$ld مهمة</string>
+      <key>one</key>
+      <string>بانتظار %1$ld مهمة</string>
+      <key>two</key>
+      <string>بانتظار %1$ld مهمتين</string>
+      <key>few</key>
+      <string>بانتظار %1$ld مهام</string>
+      <key>many</key>
+      <string>بانتظار %1$ld مهمةً</string>
+      <key>other</key>
+      <string>بانتظار %1$ld مهمة</string>
+    </dict>
+  </dict>
   <key>uiCardListAside</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>

@@ -327901,6 +327901,111 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Unpin`;
   }
+  function taskPostureAccess() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `متوقفة مؤقتًا بانتظار الوصول`;
+      case "cs":
+        return `Pozastaveno kvůli přístupu`;
+      case "de":
+        return `Pausiert für Zugriff`;
+      case "es":
+        return `En pausa por acceso`;
+      case "fr":
+        return `En pause pour un accès`;
+      case "ja":
+        return `アクセス待ちで一時停止中`;
+      case "ko":
+        return `접근 권한 때문에 일시 정지됨`;
+      case "pl":
+        return `Pauza do uzyskania dostępu`;
+      case "pt-BR":
+        return `Pausada por acesso`;
+      case "ru":
+        return `На паузе: нужен доступ`;
+      case "vi":
+        return `Tạm dừng để chờ quyền truy cập`;
+      case "zh-Hans":
+        return `因权限暂停`;
+      case "zh-Hant":
+        return `因存取權限而暫停`;
+      case "en-XA":
+        return `[Þáûšéð ƒöŕ áççéšš ~~~~~~]`;
+      case "ar-XB":
+        return `‮Paused for access‬`;
+    }
+    return `Paused for access`;
+  }
+  function taskPostureBatchCheck() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `في انتظار فحص الدفعة`;
+      case "cs":
+        return `Čeká na kontrolu dávky`;
+      case "de":
+        return `Wartet auf die Sammelprüfung`;
+      case "es":
+        return `Esperando la comprobación del lote`;
+      case "fr":
+        return `En attente de la vérification groupée`;
+      case "ja":
+        return `一括チェックを待っています`;
+      case "ko":
+        return `일괄 검사 기다리는 중`;
+      case "pl":
+        return `Czeka na kontrolę pakietu`;
+      case "pt-BR":
+        return `Aguardando a verificação em lote`;
+      case "ru":
+        return `Ждёт проверки пакета`;
+      case "vi":
+        return `Đang chờ kiểm tra lô`;
+      case "zh-Hans":
+        return `正在等待批量检查`;
+      case "zh-Hant":
+        return `正在等待批次檢查`;
+      case "en-XA":
+        return `[Ŵáîţîñĝ ƒöŕ ţĥé ƀáţçĥ çĥéçķ ~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Waiting for the batch check‬`;
+    }
+    return `Waiting for the batch check`;
+  }
+  function taskPostureCaptain() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `العمل متوقف مؤقتًا`;
+      case "cs":
+        return `Práce je pozastavena`;
+      case "de":
+        return `Die Arbeit ist pausiert`;
+      case "es":
+        return `El trabajo está en pausa`;
+      case "fr":
+        return `Le travail est en pause`;
+      case "ja":
+        return `作業は一時停止中です`;
+      case "ko":
+        return `작업이 일시 정지됐어요`;
+      case "pl":
+        return `Praca jest na pauzie`;
+      case "pt-BR":
+        return `O trabalho está pausado`;
+      case "ru":
+        return `Работа на паузе`;
+      case "vi":
+        return `Công việc đang tạm dừng`;
+      case "zh-Hans":
+        return `工作已暂停`;
+      case "zh-Hant":
+        return `工作已暫停`;
+      case "en-XA":
+        return `[Ŵöŕķ îš þáûšéð ~~~~~]`;
+      case "ar-XB":
+        return `‮Work is paused‬`;
+    }
+    return `Work is paused`;
+  }
   function taskPostureChangesRequested(input2) {
     const who = input2.who;
     switch (currentLanguage()) {
@@ -327971,6 +328076,41 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Changes requested‬`;
     }
     return `Changes requested`;
+  }
+  function taskPostureChecks() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `في انتظار الفحوصات`;
+      case "cs":
+        return `Čeká na kontroly`;
+      case "de":
+        return `Wartet auf die Überprüfungen`;
+      case "es":
+        return `Esperando las comprobaciones`;
+      case "fr":
+        return `En attente des vérifications`;
+      case "ja":
+        return `チェックを待っています`;
+      case "ko":
+        return `검사 기다리는 중`;
+      case "pl":
+        return `Czeka na kontrole`;
+      case "pt-BR":
+        return `Aguardando as verificações`;
+      case "ru":
+        return `Ждёт проверок`;
+      case "vi":
+        return `Đang chờ các kiểm tra`;
+      case "zh-Hans":
+        return `正在等待检查`;
+      case "zh-Hant":
+        return `正在等待檢查`;
+      case "en-XA":
+        return `[Ŵáîţîñĝ ƒöŕ çĥéçķš ~~~~~~]`;
+      case "ar-XB":
+        return `‮Waiting for checks‬`;
+    }
+    return `Waiting for checks`;
   }
   function taskPostureCrashHeld() {
     switch (currentLanguage()) {
@@ -328078,6 +328218,111 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Critique starting`;
   }
+  function taskPostureGuidance() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `رد في قائمة الانتظار`;
+      case "cs":
+        return `Odpověď čeká ve frontě`;
+      case "de":
+        return `Eine Antwort ist eingereiht`;
+      case "es":
+        return `Hay una respuesta en cola`;
+      case "fr":
+        return `Une réponse est en attente`;
+      case "ja":
+        return `返信が待機しています`;
+      case "ko":
+        return `답장이 대기 중이에요`;
+      case "pl":
+        return `Odpowiedź jest w kolejce`;
+      case "pt-BR":
+        return `Uma resposta está na fila`;
+      case "ru":
+        return `Ответ в очереди`;
+      case "vi":
+        return `Đã xếp hàng một phản hồi`;
+      case "zh-Hans":
+        return `有一条回复在排队`;
+      case "zh-Hant":
+        return `有一則回覆已排入佇列`;
+      case "en-XA":
+        return `[Å ŕéþļý îš ǫûéûéð ~~~~~~]`;
+      case "ar-XB":
+        return `‮A reply is queued‬`;
+    }
+    return `A reply is queued`;
+  }
+  function taskPostureInactive() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا يوجد عمل مستمر`;
+      case "cs":
+        return `Žádná probíhající práce`;
+      case "de":
+        return `Keine laufende Arbeit`;
+      case "es":
+        return `Ningún trabajo en curso`;
+      case "fr":
+        return `Aucun travail en cours`;
+      case "ja":
+        return `継続中の作業はありません`;
+      case "ko":
+        return `이어지는 작업 없음`;
+      case "pl":
+        return `Brak trwającej pracy`;
+      case "pt-BR":
+        return `Nenhum trabalho em andamento`;
+      case "ru":
+        return `Работа не продолжается`;
+      case "vi":
+        return `Không có công việc tiếp diễn`;
+      case "zh-Hans":
+        return `没有继续中的工作`;
+      case "zh-Hant":
+        return `沒有持續進行的工作`;
+      case "en-XA":
+        return `[Ñö çöñţîñûîñĝ ŵöŕķ ~~~~~~]`;
+      case "ar-XB":
+        return `‮No continuing work‬`;
+    }
+    return `No continuing work`;
+  }
+  function taskPostureJob() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `يستمر العمل في الخلفية`;
+      case "cs":
+        return `Práce na pozadí pokračuje`;
+      case "de":
+        return `Hintergrundarbeit läuft weiter`;
+      case "es":
+        return `El trabajo en segundo plano continúa`;
+      case "fr":
+        return `Le travail en arrière-plan continue`;
+      case "ja":
+        return `バックグラウンド処理が継続中`;
+      case "ko":
+        return `백그라운드 작업이 계속돼요`;
+      case "pl":
+        return `Praca w tle trwa`;
+      case "pt-BR":
+        return `O trabalho em segundo plano continua`;
+      case "ru":
+        return `Фоновая работа продолжается`;
+      case "vi":
+        return `Công việc nền vẫn tiếp tục`;
+      case "zh-Hans":
+        return `后台工作仍在继续`;
+      case "zh-Hant":
+        return `背景工作持續進行中`;
+      case "en-XA":
+        return `[Ɓáçķĝŕöûñð ŵöŕķ çöñţîñûéš ~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Background work continues‬`;
+    }
+    return `Background work continues`;
+  }
   function taskPostureMaintainers() {
     switch (currentLanguage()) {
       case "ar":
@@ -328112,6 +328357,76 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Waiting for the maintainers‬`;
     }
     return `Waiting for the maintainers`;
+  }
+  function taskPostureProviderRetrying() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تُعاد المحاولة لدى المزوّد`;
+      case "cs":
+        return `Nový pokus u poskytovatele`;
+      case "de":
+        return `Neuer Versuch beim Anbieter`;
+      case "es":
+        return `Reintentando en su proveedor`;
+      case "fr":
+        return `Nouvel essai chez son fournisseur`;
+      case "ja":
+        return `プロバイダーで再試行中`;
+      case "ko":
+        return `제공자에서 다시 시도하는 중`;
+      case "pl":
+        return `Ponawia próbę u dostawcy`;
+      case "pt-BR":
+        return `Tentando de novo no provedor`;
+      case "ru":
+        return `Повторная попытка у провайдера`;
+      case "vi":
+        return `Đang thử lại ở nhà cung cấp`;
+      case "zh-Hans":
+        return `正在服务商处重试`;
+      case "zh-Hant":
+        return `正在供應商端重試`;
+      case "en-XA":
+        return `[Ŕéţŕýîñĝ áţ îţš þŕöṽîðéŕ ~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Retrying at its provider‬`;
+    }
+    return `Retrying at its provider`;
+  }
+  function taskPostureProviderStuck() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `عالقة لدى المزوّد`;
+      case "cs":
+        return `Uvízl u poskytovatele`;
+      case "de":
+        return `Hängt beim Anbieter fest`;
+      case "es":
+        return `Atascada en su proveedor`;
+      case "fr":
+        return `Bloquée chez son fournisseur`;
+      case "ja":
+        return `プロバイダーで停滞中`;
+      case "ko":
+        return `제공자에서 멈춤`;
+      case "pl":
+        return `Utknęło u dostawcy`;
+      case "pt-BR":
+        return `Travada no provedor`;
+      case "ru":
+        return `Застряла у провайдера`;
+      case "vi":
+        return `Đang bị kẹt ở nhà cung cấp`;
+      case "zh-Hans":
+        return `卡在服务商处`;
+      case "zh-Hant":
+        return `卡在供應商端`;
+      case "en-XA":
+        return `[Šţûçķ áţ îţš þŕöṽîðéŕ ~~~~~~~]`;
+      case "ar-XB":
+        return `‮Stuck at its provider‬`;
+    }
+    return `Stuck at its provider`;
   }
   function taskPosturePutOffDate() {
     switch (currentLanguage()) {
@@ -328289,6 +328604,111 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Waiting for a required review‬`;
     }
     return `Waiting for a required review`;
+  }
+  function taskPostureSettlement() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `جارٍ إنهاء المهمة`;
+      case "cs":
+        return `Dokončuje se úkol`;
+      case "de":
+        return `Aufgabe wird abgeschlossen`;
+      case "es":
+        return `Terminando la tarea`;
+      case "fr":
+        return `Finalisation de la tâche`;
+      case "ja":
+        return `タスクを仕上げています`;
+      case "ko":
+        return `작업 마무리하는 중`;
+      case "pl":
+        return `Kończenie zadania`;
+      case "pt-BR":
+        return `Encerrando a tarefa`;
+      case "ru":
+        return `Задача завершается`;
+      case "vi":
+        return `Đang hoàn tất tác vụ`;
+      case "zh-Hans":
+        return `正在结束任务`;
+      case "zh-Hant":
+        return `正在結束任務`;
+      case "en-XA":
+        return `[Ƒîñîšĥîñĝ ţĥé ţášķ ~~~~~~]`;
+      case "ar-XB":
+        return `‮Finishing the task‬`;
+    }
+    return `Finishing the task`;
+  }
+  function taskPostureTimedWait() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `في انتظار المتابعة تلقائيًا`;
+      case "cs":
+        return `Čeká na automatické pokračování`;
+      case "de":
+        return `Wartet, um automatisch fortzufahren`;
+      case "es":
+        return `Esperando para continuar automáticamente`;
+      case "fr":
+        return `En attente pour poursuivre automatiquement`;
+      case "ja":
+        return `自動で続行するのを待っています`;
+      case "ko":
+        return `자동으로 이어 가기를 기다리는 중`;
+      case "pl":
+        return `Czeka na automatyczne wznowienie`;
+      case "pt-BR":
+        return `Aguardando para continuar automaticamente`;
+      case "ru":
+        return `Ждёт автоматического продолжения`;
+      case "vi":
+        return `Đang chờ tự động tiếp tục`;
+      case "zh-Hans":
+        return `正在等待自动继续`;
+      case "zh-Hant":
+        return `正在等待自動繼續`;
+      case "en-XA":
+        return `[Ŵáîţîñĝ ţö çöñţîñûé áûţöɱáţîçáļļý ~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Waiting to continue automatically‬`;
+    }
+    return `Waiting to continue automatically`;
+  }
+  function taskPostureUnobserved() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `العمل في الخلفية غير معروف`;
+      case "cs":
+        return `Stav práce na pozadí není znám`;
+      case "de":
+        return `Hintergrundarbeit unbekannt`;
+      case "es":
+        return `Se desconoce el trabajo en segundo plano`;
+      case "fr":
+        return `Travail en arrière-plan inconnu`;
+      case "ja":
+        return `バックグラウンド処理の状況は不明`;
+      case "ko":
+        return `백그라운드 작업 상태를 알 수 없음`;
+      case "pl":
+        return `Stan pracy w tle jest nieznany`;
+      case "pt-BR":
+        return `Trabalho em segundo plano desconhecido`;
+      case "ru":
+        return `Состояние фоновой работы неизвестно`;
+      case "vi":
+        return `Chưa rõ công việc nền`;
+      case "zh-Hans":
+        return `后台工作状态未知`;
+      case "zh-Hant":
+        return `背景工作狀態不明`;
+      case "en-XA":
+        return `[Ɓáçķĝŕöûñð ŵöŕķ îš ûñķñöŵñ ~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Background work is unknown‬`;
+    }
+    return `Background work is unknown`;
   }
   function taskPostureWaitingFor(input2) {
     const who = input2.who;
@@ -329254,6 +329674,182 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `${task} is with your first mate already: it does the work with its own tools, so no crewmate starts it.`;
   }
+  function taskStatusAnswerReady() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `الإجابة جاهزة`;
+      case "cs":
+        return `Odpověď připravena`;
+      case "de":
+        return `Antwort bereit`;
+      case "es":
+        return `Respuesta lista`;
+      case "fr":
+        return `Réponse prête`;
+      case "ja":
+        return `回答の準備完了`;
+      case "ko":
+        return `답변 준비됨`;
+      case "pl":
+        return `Odpowiedź gotowa`;
+      case "pt-BR":
+        return `Resposta pronta`;
+      case "ru":
+        return `Ответ готов`;
+      case "vi":
+        return `Đã có câu trả lời`;
+      case "zh-Hans":
+        return `回答已就绪`;
+      case "zh-Hant":
+        return `答案已準備好`;
+      case "en-XA":
+        return `[Åñšŵéŕ ŕéáðý ~~~~]`;
+      case "ar-XB":
+        return `‮Answer ready‬`;
+    }
+    return `Answer ready`;
+  }
+  function taskStatusAnswerReadyWaiting(input2) {
+    const duration2 = input2.duration;
+    switch (currentLanguage()) {
+      case "ar":
+        return `الإجابة جاهزة · بالانتظار منذ ${duration2}`;
+      case "cs":
+        return `Odpověď připravena · čeká ${duration2}`;
+      case "de":
+        return `Antwort bereit · wartet seit ${duration2}`;
+      case "es":
+        return `Respuesta lista · esperando desde hace ${duration2}`;
+      case "fr":
+        return `Réponse prête · attend depuis ${duration2}`;
+      case "ja":
+        return `回答の準備完了 · ${duration2}待機中`;
+      case "ko":
+        return `답변 준비됨 · ${duration2}째 기다리는 중`;
+      case "pl":
+        return `Odpowiedź gotowa · czeka ${duration2}`;
+      case "pt-BR":
+        return `Resposta pronta · aguardando há ${duration2}`;
+      case "ru":
+        return `Ответ готов · ждёт ${duration2}`;
+      case "vi":
+        return `Đã có câu trả lời · đang chờ ${duration2}`;
+      case "zh-Hans":
+        return `回答已就绪 · 已等待 ${duration2}`;
+      case "zh-Hant":
+        return `答案已準備好 · 已等待 ${duration2}`;
+      case "en-XA":
+        return `[Åñšŵéŕ ŕéáðý · ŵáîţîñĝ ${duration2} ~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Answer ready · waiting ‬${duration2}`;
+    }
+    return `Answer ready · waiting ${duration2}`;
+  }
+  function taskStatusBlocked() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تعيقها مهمة أخرى`;
+      case "cs":
+        return `Blokuje ho jiný úkol`;
+      case "de":
+        return `Von einer anderen Aufgabe blockiert`;
+      case "es":
+        return `Bloqueada por otra tarea`;
+      case "fr":
+        return `Bloquée par une autre tâche`;
+      case "ja":
+        return `別のタスク待ち`;
+      case "ko":
+        return `다른 작업에 막혀 있음`;
+      case "pl":
+        return `Zablokowane przez inne zadanie`;
+      case "pt-BR":
+        return `Bloqueada por outra tarefa`;
+      case "ru":
+        return `Заблокирована другой задачей`;
+      case "vi":
+        return `Đang bị chặn bởi tác vụ khác`;
+      case "zh-Hans":
+        return `被另一个任务阻挡`;
+      case "zh-Hant":
+        return `被另一項任務擋住`;
+      case "en-XA":
+        return `[Ɓļöçķéð ƀý áñöţĥéŕ ţášķ ~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Blocked by another task‬`;
+    }
+    return `Blocked by another task`;
+  }
+  function taskStatusClosedAnswered() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تمت الإجابة`;
+      case "cs":
+        return `Zodpovězeno`;
+      case "de":
+        return `Beantwortet`;
+      case "es":
+        return `Respondida`;
+      case "fr":
+        return `Réponse donnée`;
+      case "ja":
+        return `回答済み`;
+      case "ko":
+        return `답변함`;
+      case "pl":
+        return `Odpowiedziano`;
+      case "pt-BR":
+        return `Respondida`;
+      case "ru":
+        return `Ответ дан`;
+      case "vi":
+        return `Đã trả lời`;
+      case "zh-Hans":
+        return `已回答`;
+      case "zh-Hant":
+        return `已回答`;
+      case "en-XA":
+        return `[Åñšŵéŕéð ~~~]`;
+      case "ar-XB":
+        return `‮Answered‬`;
+    }
+    return `Answered`;
+  }
+  function taskStatusClosedFailed() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `فشلت`;
+      case "cs":
+        return `Selhalo`;
+      case "de":
+        return `Fehlgeschlagen`;
+      case "es":
+        return `Fallida`;
+      case "fr":
+        return `Échouée`;
+      case "ja":
+        return `失敗`;
+      case "ko":
+        return `실패함`;
+      case "pl":
+        return `Niepowodzenie`;
+      case "pt-BR":
+        return `Falhou`;
+      case "ru":
+        return `Не удалась`;
+      case "vi":
+        return `Thất bại`;
+      case "zh-Hans":
+        return `失败`;
+      case "zh-Hant":
+        return `已失敗`;
+      case "en-XA":
+        return `[Ƒáîļéð ~~]`;
+      case "ar-XB":
+        return `‮Failed‬`;
+    }
+    return `Failed`;
+  }
   function taskStatusComputerCatchingUp(input2) {
     const computer = input2.computer;
     const time2 = input2.time;
@@ -329471,6 +330067,76 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `${computer} is updating`;
   }
+  function taskStatusCouldNotStart() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تعذّر البدء`;
+      case "cs":
+        return `Nepodařilo se spustit`;
+      case "de":
+        return `Konnte nicht starten`;
+      case "es":
+        return `No se pudo iniciar`;
+      case "fr":
+        return `Démarrage impossible`;
+      case "ja":
+        return `開始できませんでした`;
+      case "ko":
+        return `시작하지 못했어요`;
+      case "pl":
+        return `Nie udało się uruchomić`;
+      case "pt-BR":
+        return `Não foi possível iniciar`;
+      case "ru":
+        return `Не удалось запустить`;
+      case "vi":
+        return `Không khởi chạy được`;
+      case "zh-Hans":
+        return `无法开始`;
+      case "zh-Hant":
+        return `無法開始`;
+      case "en-XA":
+        return `[Çöûļð ñöţ šţáŕţ ~~~~~]`;
+      case "ar-XB":
+        return `‮Could not start‬`;
+    }
+    return `Could not start`;
+  }
+  function taskStatusDecisionReady() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `بطاقة قرار جاهزة`;
+      case "cs":
+        return `Karta s rozhodnutím je připravena`;
+      case "de":
+        return `Eine Entscheidungskarte liegt bereit`;
+      case "es":
+        return `Hay una tarjeta de decisión lista`;
+      case "fr":
+        return `Une carte de décision est prête`;
+      case "ja":
+        return `判断カードの準備ができています`;
+      case "ko":
+        return `결정 카드가 준비됐어요`;
+      case "pl":
+        return `Karta decyzji jest gotowa`;
+      case "pt-BR":
+        return `Um cartão de decisão está pronto`;
+      case "ru":
+        return `Карточка решения готова`;
+      case "vi":
+        return `Đã có thẻ quyết định`;
+      case "zh-Hans":
+        return `有一张决定卡片已就绪`;
+      case "zh-Hant":
+        return `決定卡片已準備好`;
+      case "en-XA":
+        return `[Å ðéçîšîöñ çáŕð îš ŕéáðý ~~~~~~~~]`;
+      case "ar-XB":
+        return `‮A decision card is ready‬`;
+    }
+    return `A decision card is ready`;
+  }
   function taskStatusFirstmateOnStart() {
     switch (currentLanguage()) {
       case "ar":
@@ -329505,6 +330171,278 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Your first mate does it when you press Start‬`;
     }
     return `Your first mate does it when you press Start`;
+  }
+  function taskStatusHeld() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `معلّقة`;
+      case "cs":
+        return `Zadrženo`;
+      case "de":
+        return `Zurückgehalten`;
+      case "es":
+        return `Retenida`;
+      case "fr":
+        return `Retenue`;
+      case "ja":
+        return `保留中`;
+      case "ko":
+        return `보류됨`;
+      case "pl":
+        return `Zablokowane`;
+      case "pt-BR":
+        return `Retida`;
+      case "ru":
+        return `Задержана`;
+      case "vi":
+        return `Đang tạm giữ`;
+      case "zh-Hans":
+        return `暂缓中`;
+      case "zh-Hant":
+        return `暫緩中`;
+      case "en-XA":
+        return `[Ĥéļð ~~]`;
+      case "ar-XB":
+        return `‮Held‬`;
+    }
+    return `Held`;
+  }
+  function taskStatusPartsDoWork(input2) {
+    const count = formatNumber(input2.count);
+    switch (currentLanguage()) {
+      case "ar":
+        switch (pluralCategory(input2.count)) {
+          case "zero":
+            return `يؤدي العمل ${count} جزء تابع لها`;
+          case "one":
+            return `يؤدي العمل ${count} جزء تابع لها`;
+          case "two":
+            return `يؤدي العمل ${count} جزآن تابعان لها`;
+          case "few":
+            return `يؤدي العمل ${count} أجزاء تابعة لها`;
+          case "many":
+            return `يؤدي العمل ${count} جزءًا تابعًا لها`;
+          default:
+            return `يؤدي العمل ${count} جزء تابع لها`;
+        }
+      case "cs":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `Práci dělá jeho ${count} část`;
+          case "few":
+            return `Práci dělají jeho ${count} části`;
+          case "many":
+            return `Práci dělá jeho ${count} části`;
+          default:
+            return `Práci dělá jeho ${count} částí`;
+        }
+      case "de":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `Ihr ${count} Teil erledigt die Arbeit`;
+          default:
+            return `Ihre ${count} Teile erledigen die Arbeit`;
+        }
+      case "es":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `Su ${count} parte hace el trabajo`;
+          case "many":
+            return `Sus ${count} de partes hacen el trabajo`;
+          default:
+            return `Sus ${count} partes hacen el trabajo`;
+        }
+      case "fr":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} partie fait le travail`;
+          case "many":
+            return `${count} parties font le travail`;
+          default:
+            return `${count} parties font le travail`;
+        }
+      case "ja":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${count}件のパートが作業を行います`;
+        }
+      case "ko":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `부분 ${count}개가 작업을 해요`;
+        }
+      case "pl":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `Pracę wykonuje jego ${count} część`;
+          case "few":
+            return `Pracę wykonują jego ${count} części`;
+          case "many":
+            return `Pracę wykonuje jego ${count} części`;
+          default:
+            return `Pracę wykonuje jego ${count} części`;
+        }
+      case "pt-BR":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `A ${count} parte dela faz o trabalho`;
+          case "many":
+            return `As ${count} partes dela fazem o trabalho`;
+          default:
+            return `As ${count} partes dela fazem o trabalho`;
+        }
+      case "ru":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `Работу делает её ${count} часть`;
+          case "few":
+            return `Работу делают её ${count} части`;
+          case "many":
+            return `Работу делают её ${count} частей`;
+          default:
+            return `Работу делают её ${count} части`;
+        }
+      case "vi":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${count} phần của tác vụ này thực hiện công việc`;
+        }
+      case "zh-Hans":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `由它的 ${count} 个部分完成工作`;
+        }
+      case "zh-Hant":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `由它的 ${count} 個部分進行工作`;
+        }
+      case "en-XA":
+        switch (pluralCategory(input2.count, "en")) {
+          case "one":
+            return `[Îţš ${count} þáŕţ ðöéš ţĥé ŵöŕķ ~~~~~~~~]`;
+          default:
+            return `[Îţš ${count} þáŕţš ðö ţĥé ŵöŕķ ~~~~~~~~]`;
+        }
+      case "ar-XB":
+        switch (pluralCategory(input2.count, "en")) {
+          case "one":
+            return `‮Its ‬${count}‮ part does the work‬`;
+          default:
+            return `‮Its ‬${count}‮ parts do the work‬`;
+        }
+    }
+    switch (pluralCategory(input2.count)) {
+      case "one":
+        return `Its ${count} part does the work`;
+      default:
+        return `Its ${count} parts do the work`;
+    }
+  }
+  function taskStatusStartedInBacklog() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `بدأت · عملها ينتظر «بدء» منك`;
+      case "cs":
+        return `Spuštěn · práce čeká, až stisknete „Spustit“`;
+      case "de":
+        return `Begonnen · ihre Arbeit wartet auf dein „Starten“`;
+      case "es":
+        return `Iniciada · su trabajo espera tu Iniciar`;
+      case "fr":
+        return `Démarrée · son travail attend votre Démarrer`;
+      case "ja":
+        return `開始済み · 作業は「開始」を待っています`;
+      case "ko":
+        return `시작됨 · 작업이 선장님의 시작을 기다려요`;
+      case "pl":
+        return `Uruchomione · praca czeka, aż naciśniesz „Uruchom”`;
+      case "pt-BR":
+        return `Iniciada · o trabalho dela aguarda o seu Iniciar`;
+      case "ru":
+        return `Запущена · работа ждёт кнопки «Запустить»`;
+      case "vi":
+        return `Đã khởi chạy · công việc đang chờ bạn nhấn Bắt đầu`;
+      case "zh-Hans":
+        return `已开始 · 它的工作在等你点击“开始”`;
+      case "zh-Hant":
+        return `已開始 · 它的工作在等你按「開始」`;
+      case "en-XA":
+        return `[Šţáŕţéð · îţš ŵöŕķ ŵáîţš ƒöŕ ýöûŕ Šţáŕţ ~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Started · its work waits for your Start‬`;
+    }
+    return `Started · its work waits for your Start`;
+  }
+  function taskStatusStartsOnStart() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تبدأ عندما تضغط «بدء»`;
+      case "cs":
+        return `Spustí se, až stisknete „Spustit“`;
+      case "de":
+        return `Startet, wenn du auf „Starten“ drückst`;
+      case "es":
+        return `Se inicia cuando presiones Iniciar`;
+      case "fr":
+        return `Démarre quand vous appuyez sur Démarrer`;
+      case "ja":
+        return `「開始」を押すと開始`;
+      case "ko":
+        return `시작을 누르면 시작해요`;
+      case "pl":
+        return `Rusza, gdy naciśniesz „Uruchom”`;
+      case "pt-BR":
+        return `Inicia quando você pressionar Iniciar`;
+      case "ru":
+        return `Запустится, когда вы нажмёте «Запустить»`;
+      case "vi":
+        return `Khởi chạy khi bạn nhấn Bắt đầu`;
+      case "zh-Hans":
+        return `在你点击“开始”时开始`;
+      case "zh-Hant":
+        return `你按下「開始」時開始`;
+      case "en-XA":
+        return `[Šţáŕţš ŵĥéñ ýöû þŕéšš Šţáŕţ ~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Starts when you press Start‬`;
+    }
+    return `Starts when you press Start`;
+  }
+  function taskStatusStartsWhenReady() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تبدأ تلقائيًا عندما تجهز`;
+      case "cs":
+        return `Spustí se sám, až bude připraven`;
+      case "de":
+        return `Startet von selbst, sobald sie bereit ist`;
+      case "es":
+        return `Se inicia sola cuando esté lista`;
+      case "fr":
+        return `Démarre d’elle-même quand elle est prête`;
+      case "ja":
+        return `準備ができると自動で開始`;
+      case "ko":
+        return `준비되면 알아서 시작해요`;
+      case "pl":
+        return `Rusza samo, gdy będzie gotowe`;
+      case "pt-BR":
+        return `Inicia sozinha quando estiver pronta`;
+      case "ru":
+        return `Запустится сама, когда будет готова`;
+      case "vi":
+        return `Tự khởi chạy khi sẵn sàng`;
+      case "zh-Hans":
+        return `准备就绪时自动开始`;
+      case "zh-Hant":
+        return `準備好後自動開始`;
+      case "en-XA":
+        return `[Šţáŕţš ƀý îţšéļƒ ŵĥéñ ŕéáðý ~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Starts by itself when ready‬`;
+    }
+    return `Starts by itself when ready`;
   }
   function taskStatusStepBackOnAnyTag() {
     switch (currentLanguage()) {
@@ -329792,6 +330730,244 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Switching model`;
   }
+  function taskStatusWaitingMerge() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `في انتظار دمجك`;
+      case "cs":
+        return `Čeká na vaše sloučení`;
+      case "de":
+        return `Wartet auf dein Zusammenführen`;
+      case "es":
+        return `Esperando tu fusión`;
+      case "fr":
+        return `En attente de votre fusion`;
+      case "ja":
+        return `あなたのマージを待っています`;
+      case "ko":
+        return `선장님의 병합을 기다리는 중`;
+      case "pl":
+        return `Czeka na twoje scalenie`;
+      case "pt-BR":
+        return `Aguardando sua mesclagem`;
+      case "ru":
+        return `Ждёт вашего слияния`;
+      case "vi":
+        return `Đang chờ bạn gộp`;
+      case "zh-Hans":
+        return `正在等你合并`;
+      case "zh-Hant":
+        return `正在等你合併`;
+      case "en-XA":
+        return `[Ŵáîţîñĝ ƒöŕ ýöûŕ ɱéŕĝé ~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Waiting for your merge‬`;
+    }
+    return `Waiting for your merge`;
+  }
+  function taskStatusWaitingOnKey(input2) {
+    const key = input2.key;
+    switch (currentLanguage()) {
+      case "ar":
+        return `بانتظار ${key}`;
+      case "cs":
+        return `Čeká na úkol ${key}`;
+      case "de":
+        return `Wartet auf ${key}`;
+      case "es":
+        return `Esperando a ${key}`;
+      case "fr":
+        return `Attend ${key}`;
+      case "ja":
+        return `${key} 待ち`;
+      case "ko":
+        return `${key} 기다리는 중`;
+      case "pl":
+        return `Czeka na zadanie ${key}`;
+      case "pt-BR":
+        return `Aguardando ${key}`;
+      case "ru":
+        return `Ждёт задачу ${key}`;
+      case "vi":
+        return `Đang chờ ${key}`;
+      case "zh-Hans":
+        return `正在等待 ${key}`;
+      case "zh-Hant":
+        return `正在等待 ${key}`;
+      case "en-XA":
+        return `[Ŵáîţîñĝ öñ ${key} ~~~~]`;
+      case "ar-XB":
+        return `‮Waiting on ‬${key}`;
+    }
+    return `Waiting on ${key}`;
+  }
+  function taskStatusWaitingOnTasks(input2) {
+    const count = formatNumber(input2.count);
+    switch (currentLanguage()) {
+      case "ar":
+        switch (pluralCategory(input2.count)) {
+          case "zero":
+            return `بانتظار ${count} مهمة`;
+          case "one":
+            return `بانتظار ${count} مهمة`;
+          case "two":
+            return `بانتظار ${count} مهمتين`;
+          case "few":
+            return `بانتظار ${count} مهام`;
+          case "many":
+            return `بانتظار ${count} مهمةً`;
+          default:
+            return `بانتظار ${count} مهمة`;
+        }
+      case "cs":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `Čeká na ${count} úkol`;
+          case "few":
+            return `Čeká na ${count} úkoly`;
+          case "many":
+            return `Čeká na ${count} úkolu`;
+          default:
+            return `Čeká na ${count} úkolů`;
+        }
+      case "de":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `Wartet auf ${count} Aufgabe`;
+          default:
+            return `Wartet auf ${count} Aufgaben`;
+        }
+      case "es":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `Esperando a ${count} tarea`;
+          case "many":
+            return `Esperando a ${count} de tareas`;
+          default:
+            return `Esperando a ${count} tareas`;
+        }
+      case "fr":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `Attend ${count} tâche`;
+          case "many":
+            return `Attend ${count} tâches`;
+          default:
+            return `Attend ${count} tâches`;
+        }
+      case "ja":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${count}件のタスク待ち`;
+        }
+      case "ko":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `작업 ${count}개 기다리는 중`;
+        }
+      case "pl":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `Czeka na ${count} zadanie`;
+          case "few":
+            return `Czeka na ${count} zadania`;
+          case "many":
+            return `Czeka na ${count} zadań`;
+          default:
+            return `Czeka na ${count} zadania`;
+        }
+      case "pt-BR":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `Aguardando ${count} tarefa`;
+          case "many":
+            return `Aguardando ${count} tarefas`;
+          default:
+            return `Aguardando ${count} tarefas`;
+        }
+      case "ru":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `Ждёт ${count} задачу`;
+          case "few":
+            return `Ждёт ${count} задачи`;
+          case "many":
+            return `Ждёт ${count} задач`;
+          default:
+            return `Ждёт ${count} задачи`;
+        }
+      case "vi":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `Đang chờ ${count} tác vụ`;
+        }
+      case "zh-Hans":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `正在等待 ${count} 个任务`;
+        }
+      case "zh-Hant":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `正在等待 ${count} 項任務`;
+        }
+      case "en-XA":
+        switch (pluralCategory(input2.count, "en")) {
+          case "one":
+            return `[Ŵáîţîñĝ öñ ${count} ţášķ ~~~~~~]`;
+          default:
+            return `[Ŵáîţîñĝ öñ ${count} ţášķš ~~~~~~]`;
+        }
+      case "ar-XB":
+        switch (pluralCategory(input2.count, "en")) {
+          case "one":
+            return `‮Waiting on ‬${count}‮ task‬`;
+          default:
+            return `‮Waiting on ‬${count}‮ tasks‬`;
+        }
+    }
+    switch (pluralCategory(input2.count)) {
+      case "one":
+        return `Waiting on ${count} task`;
+      default:
+        return `Waiting on ${count} tasks`;
+    }
+  }
+  function taskStatusWaitingPrerequisites() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `في انتظار المتطلبات المسبقة`;
+      case "cs":
+        return `Čeká na předpoklady`;
+      case "de":
+        return `Wartet auf Voraussetzungen`;
+      case "es":
+        return `Esperando los requisitos previos`;
+      case "fr":
+        return `En attente de prérequis`;
+      case "ja":
+        return `前提タスクを待っています`;
+      case "ko":
+        return `선행 작업 기다리는 중`;
+      case "pl":
+        return `Czeka na warunki wstępne`;
+      case "pt-BR":
+        return `Aguardando pré-requisitos`;
+      case "ru":
+        return `Ждёт предварительных условий`;
+      case "vi":
+        return `Đang chờ các điều kiện trước`;
+      case "zh-Hans":
+        return `正在等待前置任务`;
+      case "zh-Hant":
+        return `正在等待前置任務`;
+      case "en-XA":
+        return `[Ŵáîţîñĝ ƒöŕ þŕéŕéǫûîšîţéš ~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Waiting for prerequisites‬`;
+    }
+    return `Waiting for prerequisites`;
+  }
   function taskStatusWithFirstmate() {
     switch (currentLanguage()) {
       case "ar":
@@ -329826,6 +331002,356 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮With your first mate‬`;
     }
     return `With your first mate`;
+  }
+  function taskStatusWordBacklog() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `المهام المؤجلة`;
+      case "cs":
+        return `Backlog`;
+      case "de":
+        return `Backlog`;
+      case "es":
+        return `Pendientes`;
+      case "fr":
+        return `Réserve`;
+      case "ja":
+        return `バックログ`;
+      case "ko":
+        return `백로그`;
+      case "pl":
+        return `Backlog`;
+      case "pt-BR":
+        return `Backlog`;
+      case "ru":
+        return `Бэклог`;
+      case "vi":
+        return `Kho chờ`;
+      case "zh-Hans":
+        return `待办列表`;
+      case "zh-Hant":
+        return `待辦清單`;
+      case "en-XA":
+        return `[Ɓáçķļöĝ ~~~]`;
+      case "ar-XB":
+        return `‮Backlog‬`;
+    }
+    return `Backlog`;
+  }
+  function taskStatusWordDone() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `اكتملت`;
+      case "cs":
+        return `Hotovo`;
+      case "de":
+        return `Fertig`;
+      case "es":
+        return `Hecha`;
+      case "fr":
+        return `Terminée`;
+      case "ja":
+        return `完了`;
+      case "ko":
+        return `완료`;
+      case "pl":
+        return `Gotowe`;
+      case "pt-BR":
+        return `Concluída`;
+      case "ru":
+        return `Готово`;
+      case "vi":
+        return `Xong`;
+      case "zh-Hans":
+        return `已完成`;
+      case "zh-Hant":
+        return `已完成`;
+      case "en-XA":
+        return `[Ðöñé ~~]`;
+      case "ar-XB":
+        return `‮Done‬`;
+    }
+    return `Done`;
+  }
+  function taskStatusWordDropped() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `أُسقطت`;
+      case "cs":
+        return `Vzdáno`;
+      case "de":
+        return `Aufgegeben`;
+      case "es":
+        return `Abandonada`;
+      case "fr":
+        return `Écartée`;
+      case "ja":
+        return `取りやめ`;
+      case "ko":
+        return `중단됨`;
+      case "pl":
+        return `Porzucone`;
+      case "pt-BR":
+        return `Abandonada`;
+      case "ru":
+        return `Снята`;
+      case "vi":
+        return `Đã bỏ qua`;
+      case "zh-Hans":
+        return `已放弃`;
+      case "zh-Hant":
+        return `已放棄`;
+      case "en-XA":
+        return `[Ðŕöþþéð ~~~]`;
+      case "ar-XB":
+        return `‮Dropped‬`;
+    }
+    return `Dropped`;
+  }
+  function taskStatusWordIdle() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `خامل`;
+      case "cs":
+        return `Nečinný`;
+      case "de":
+        return `Frei`;
+      case "es":
+        return `En reposo`;
+      case "fr":
+        return `Au repos`;
+      case "ja":
+        return `アイドル`;
+      case "ko":
+        return `대기`;
+      case "pl":
+        return `Bezczynne`;
+      case "pt-BR":
+        return `Ociosa`;
+      case "ru":
+        return `Простаивает`;
+      case "vi":
+        return `Đang nghỉ`;
+      case "zh-Hans":
+        return `空闲`;
+      case "zh-Hant":
+        return `閒置`;
+      case "en-XA":
+        return `[Îðļé ~~]`;
+      case "ar-XB":
+        return `‮Idle‬`;
+    }
+    return `Idle`;
+  }
+  function taskStatusWordInterrupted() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `منقطعة`;
+      case "cs":
+        return `Přerušeno`;
+      case "de":
+        return `Unterbrochen`;
+      case "es":
+        return `Interrumpida`;
+      case "fr":
+        return `Interrompue`;
+      case "ja":
+        return `中断`;
+      case "ko":
+        return `중간에 멈춤`;
+      case "pl":
+        return `Przerwane`;
+      case "pt-BR":
+        return `Interrompida`;
+      case "ru":
+        return `Прервана`;
+      case "vi":
+        return `Bị gián đoạn`;
+      case "zh-Hans":
+        return `已中断`;
+      case "zh-Hant":
+        return `已中斷`;
+      case "en-XA":
+        return `[Îñţéŕŕûþţéð ~~~~]`;
+      case "ar-XB":
+        return `‮Interrupted‬`;
+    }
+    return `Interrupted`;
+  }
+  function taskStatusWordQueued() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `في قائمة الانتظار`;
+      case "cs":
+        return `Ve frontě`;
+      case "de":
+        return `Eingereiht`;
+      case "es":
+        return `En cola`;
+      case "fr":
+        return `En attente`;
+      case "ja":
+        return `待機中`;
+      case "ko":
+        return `대기열`;
+      case "pl":
+        return `W kolejce`;
+      case "pt-BR":
+        return `Na fila`;
+      case "ru":
+        return `В очереди`;
+      case "vi":
+        return `Đang xếp hàng`;
+      case "zh-Hans":
+        return `排队中`;
+      case "zh-Hant":
+        return `排入佇列`;
+      case "en-XA":
+        return `[Ǫûéûéð ~~]`;
+      case "ar-XB":
+        return `‮Queued‬`;
+    }
+    return `Queued`;
+  }
+  function taskStatusWordStarting() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `قيد البدء`;
+      case "cs":
+        return `Spouští se`;
+      case "de":
+        return `Startet`;
+      case "es":
+        return `Iniciándose`;
+      case "fr":
+        return `Démarrage`;
+      case "ja":
+        return `開始中`;
+      case "ko":
+        return `시작하는 중`;
+      case "pl":
+        return `Uruchamianie`;
+      case "pt-BR":
+        return `Iniciando`;
+      case "ru":
+        return `Запускается`;
+      case "vi":
+        return `Đang khởi chạy`;
+      case "zh-Hans":
+        return `启动中`;
+      case "zh-Hant":
+        return `啟動中`;
+      case "en-XA":
+        return `[Šţáŕţîñĝ ~~~]`;
+      case "ar-XB":
+        return `‮Starting‬`;
+    }
+    return `Starting`;
+  }
+  function taskStatusWordWaiting() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `بانتظارك`;
+      case "cs":
+        return `Čeká na vás`;
+      case "de":
+        return `Wartet auf dich`;
+      case "es":
+        return `Esperándote`;
+      case "fr":
+        return `En attente de vous`;
+      case "ja":
+        return `あなた待ち`;
+      case "ko":
+        return `선장님을 기다림`;
+      case "pl":
+        return `Czeka na ciebie`;
+      case "pt-BR":
+        return `Aguardando você`;
+      case "ru":
+        return `Ждёт вас`;
+      case "vi":
+        return `Đang chờ bạn`;
+      case "zh-Hans":
+        return `等你处理`;
+      case "zh-Hant":
+        return `等你處理`;
+      case "en-XA":
+        return `[Ŵáîţîñĝ öñ ýöû ~~~~~]`;
+      case "ar-XB":
+        return `‮Waiting on you‬`;
+    }
+    return `Waiting on you`;
+  }
+  function taskStatusWordWorking() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `يعمل`;
+      case "cs":
+        return `Pracuje`;
+      case "de":
+        return `Arbeitet`;
+      case "es":
+        return `Trabajando`;
+      case "fr":
+        return `Au travail`;
+      case "ja":
+        return `作業中`;
+      case "ko":
+        return `작업 중`;
+      case "pl":
+        return `W toku`;
+      case "pt-BR":
+        return `Trabalhando`;
+      case "ru":
+        return `В работе`;
+      case "vi":
+        return `Đang làm`;
+      case "zh-Hans":
+        return `工作中`;
+      case "zh-Hant":
+        return `工作中`;
+      case "en-XA":
+        return `[Ŵöŕķîñĝ ~~~]`;
+      case "ar-XB":
+        return `‮Working‬`;
+    }
+    return `Working`;
+  }
+  function taskStatusWorkInterrupted() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `انقطع العمل`;
+      case "cs":
+        return `Práce byla přerušena`;
+      case "de":
+        return `Die Arbeit wurde unterbrochen`;
+      case "es":
+        return `El trabajo se interrumpió`;
+      case "fr":
+        return `Le travail a été interrompu`;
+      case "ja":
+        return `作業が中断されました`;
+      case "ko":
+        return `작업이 중간에 멈췄어요`;
+      case "pl":
+        return `Praca została przerwana`;
+      case "pt-BR":
+        return `O trabalho foi interrompido`;
+      case "ru":
+        return `Работа прервана`;
+      case "vi":
+        return `Công việc bị gián đoạn`;
+      case "zh-Hans":
+        return `工作被中断`;
+      case "zh-Hant":
+        return `工作已中斷`;
+      case "en-XA":
+        return `[Ŵöŕķ ŵáš îñţéŕŕûþţéð ~~~~~~~]`;
+      case "ar-XB":
+        return `‮Work was interrupted‬`;
+    }
+    return `Work was interrupted`;
   }
   function taskTabActivity() {
     switch (currentLanguage()) {
@@ -357440,17 +358966,29 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     taskOverrideDirectionVersion,
     taskPinPin,
     taskPinUnpin,
+    taskPostureAccess,
+    taskPostureBatchCheck,
+    taskPostureCaptain,
     taskPostureChangesRequested,
     taskPostureChangesRequestedUnnamed,
+    taskPostureChecks,
     taskPostureCrashHeld,
     taskPostureCritique,
     taskPostureCritiqueStarting,
+    taskPostureGuidance,
+    taskPostureInactive,
+    taskPostureJob,
     taskPostureMaintainers,
+    taskPostureProviderRetrying,
+    taskPostureProviderStuck,
     taskPosturePutOffDate,
     taskPosturePutOffEvent,
     taskPosturePutOffWord,
     taskPostureReview,
     taskPostureReviewUnnamed,
+    taskPostureSettlement,
+    taskPostureTimedWait,
+    taskPostureUnobserved,
     taskPostureWaitingFor,
     taskQueueWaitCouldNotStartAlso,
     taskQueueWaitCouldNotStartRetries,
@@ -357478,13 +359016,25 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     taskRecordStartAgainRoom,
     taskStartWaitsTag,
     taskStartWithFirstmate,
+    taskStatusAnswerReady,
+    taskStatusAnswerReadyWaiting,
+    taskStatusBlocked,
+    taskStatusClosedAnswered,
+    taskStatusClosedFailed,
     taskStatusComputerCatchingUp,
     taskStatusComputerConnecting,
     taskStatusComputerNoNewWork,
     taskStatusComputerOutOfReach,
     taskStatusComputerRestarting,
     taskStatusComputerUpdating,
+    taskStatusCouldNotStart,
+    taskStatusDecisionReady,
     taskStatusFirstmateOnStart,
+    taskStatusHeld,
+    taskStatusPartsDoWork,
+    taskStatusStartedInBacklog,
+    taskStatusStartsOnStart,
+    taskStatusStartsWhenReady,
     taskStatusStepBackOnAnyTag,
     taskStatusStepBackOnEvent,
     taskStatusStepBackOnTag,
@@ -357493,7 +359043,21 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     taskStatusStoppedByCrewmate,
     taskStatusStoppedByReview,
     taskStatusSwitchingModel,
+    taskStatusWaitingMerge,
+    taskStatusWaitingOnKey,
+    taskStatusWaitingOnTasks,
+    taskStatusWaitingPrerequisites,
     taskStatusWithFirstmate,
+    taskStatusWordBacklog,
+    taskStatusWordDone,
+    taskStatusWordDropped,
+    taskStatusWordIdle,
+    taskStatusWordInterrupted,
+    taskStatusWordQueued,
+    taskStatusWordStarting,
+    taskStatusWordWaiting,
+    taskStatusWordWorking,
+    taskStatusWorkInterrupted,
     taskTabActivity,
     taskTabCards,
     taskTabCrewmate,
@@ -366334,17 +367898,29 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "taskOverrideDirectionVersion": ["direction", "holds", "words"],
     "taskPinPin": [],
     "taskPinUnpin": [],
+    "taskPostureAccess": [],
+    "taskPostureBatchCheck": [],
+    "taskPostureCaptain": [],
     "taskPostureChangesRequested": ["who"],
     "taskPostureChangesRequestedUnnamed": [],
+    "taskPostureChecks": [],
     "taskPostureCrashHeld": [],
     "taskPostureCritique": ["model"],
     "taskPostureCritiqueStarting": [],
+    "taskPostureGuidance": [],
+    "taskPostureInactive": [],
+    "taskPostureJob": [],
     "taskPostureMaintainers": [],
+    "taskPostureProviderRetrying": [],
+    "taskPostureProviderStuck": [],
     "taskPosturePutOffDate": [],
     "taskPosturePutOffEvent": ["source"],
     "taskPosturePutOffWord": [],
     "taskPostureReview": ["who"],
     "taskPostureReviewUnnamed": [],
+    "taskPostureSettlement": [],
+    "taskPostureTimedWait": [],
+    "taskPostureUnobserved": [],
     "taskPostureWaitingFor": ["who"],
     "taskQueueWaitCouldNotStartAlso": ["reason", "wait"],
     "taskQueueWaitCouldNotStartRetries": ["reason"],
@@ -366372,13 +367948,25 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "taskRecordStartAgainRoom": [],
     "taskStartWaitsTag": ["task"],
     "taskStartWithFirstmate": ["task"],
+    "taskStatusAnswerReady": [],
+    "taskStatusAnswerReadyWaiting": ["duration"],
+    "taskStatusBlocked": [],
+    "taskStatusClosedAnswered": [],
+    "taskStatusClosedFailed": [],
     "taskStatusComputerCatchingUp": ["computer", "time"],
     "taskStatusComputerConnecting": ["computer"],
     "taskStatusComputerNoNewWork": ["computer"],
     "taskStatusComputerOutOfReach": ["computer"],
     "taskStatusComputerRestarting": ["computer"],
     "taskStatusComputerUpdating": ["computer"],
+    "taskStatusCouldNotStart": [],
+    "taskStatusDecisionReady": [],
     "taskStatusFirstmateOnStart": [],
+    "taskStatusHeld": [],
+    "taskStatusPartsDoWork": ["count"],
+    "taskStatusStartedInBacklog": [],
+    "taskStatusStartsOnStart": [],
+    "taskStatusStartsWhenReady": [],
     "taskStatusStepBackOnAnyTag": [],
     "taskStatusStepBackOnEvent": ["event"],
     "taskStatusStepBackOnTag": ["tag"],
@@ -366387,7 +367975,21 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "taskStatusStoppedByCrewmate": ["why"],
     "taskStatusStoppedByReview": ["review", "why"],
     "taskStatusSwitchingModel": [],
+    "taskStatusWaitingMerge": [],
+    "taskStatusWaitingOnKey": ["key"],
+    "taskStatusWaitingOnTasks": ["count"],
+    "taskStatusWaitingPrerequisites": [],
     "taskStatusWithFirstmate": [],
+    "taskStatusWordBacklog": [],
+    "taskStatusWordDone": [],
+    "taskStatusWordDropped": [],
+    "taskStatusWordIdle": [],
+    "taskStatusWordInterrupted": [],
+    "taskStatusWordQueued": [],
+    "taskStatusWordStarting": [],
+    "taskStatusWordWaiting": [],
+    "taskStatusWordWorking": [],
+    "taskStatusWorkInterrupted": [],
     "taskTabActivity": [],
     "taskTabCards": [],
     "taskTabCrewmate": [],
@@ -367791,7 +369393,9 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     said: object({ label: saidSchema, restWords: saidSchema }).optional()
   });
   function answerWaitWords(since, now) {
-    return `Answer ready · waiting ${formatDurationShort(Math.max(0, now - since))}`;
+    return taskStatusAnswerReadyWaiting({
+      duration: formatDurationShort(Math.max(0, now - since))
+    });
   }
   const NOTE_LINE_POINTS_MAX = 256;
   const NOTE_PLACE_LINES_MAX = 8;
@@ -388897,10 +390501,9 @@ ${startersHtml()}`;
      */
     review: object({ state: _enum(["required", "changes"]), who: string().min(1).optional() }).optional()
   });
-  const AT_PROVIDER_WORDS = {
-    retrying: "Retrying at its provider",
-    stuck: "Stuck at its provider"
-  };
+  function atProviderWords(state) {
+    return state === "stuck" ? taskPostureProviderStuck() : taskPostureProviderRetrying();
+  }
   function workPostureLabel(posture) {
     if (posture.critique)
       return posture.critique.model ? taskPostureCritique({ model: posture.critique.model }) : taskPostureCritiqueStarting();
@@ -388916,24 +390519,25 @@ ${startersHtml()}`;
       return who ? taskPostureReview({ who }) : taskPostureReviewUnnamed();
     }
     if (posture.outside) return taskPostureWaitingFor({ who: posture.outside });
-    if (posture.reason === "checks" && posture.batch) return "Waiting for the batch check";
-    if (posture.atProvider) return AT_PROVIDER_WORDS[posture.atProvider];
+    if (posture.reason === "checks" && posture.batch) return taskPostureBatchCheck();
+    if (posture.atProvider) return atProviderWords(posture.atProvider);
     if (posture.crashHeld) return taskPostureCrashHeld();
     const reasons = {
-      turn: "Working",
-      job: "Background work continues",
-      checks: "Waiting for checks",
-      guidance: "A reply is queued",
-      settlement: "Finishing the task",
-      "timed-wait": "Waiting to continue automatically",
+      // The status word itself, so the reading drops it as the same words.
+      turn: taskStatusWordWorking,
+      job: taskPostureJob,
+      checks: taskPostureChecks,
+      guidance: taskPostureGuidance,
+      settlement: taskPostureSettlement,
+      "timed-wait": taskPostureTimedWait,
       // A supervision hold need not have a ready card; taskStatusOf owns that choice.
-      captain: "Work is paused",
-      inactive: "No continuing work",
-      access: "Paused for access",
-      dependency: "Blocked by another task",
-      unobserved: "Background work is unknown"
+      captain: taskPostureCaptain,
+      inactive: taskPostureInactive,
+      access: taskPostureAccess,
+      dependency: taskStatusBlocked,
+      unobserved: taskPostureUnobserved
     };
-    return reasons[posture.reason];
+    return reasons[posture.reason]();
   }
   const usageCostSourceSchema = _enum(["listed-prices", "claude", "reported"]);
   const usageCountsSchema = object({
@@ -392403,24 +394007,22 @@ ${startersHtml()}`;
     /** Every lane, in `TASK_TIME_LANES` order, empty ones included. */
     lanes: array(taskTimeLaneSchema)
   });
-  const STARTED_BACKLOG_REASON = "Started · its work waits for your Start";
   const words$1 = {
-    backlog: "Backlog",
-    queued: "Queued",
-    starting: "Starting",
-    working: "Working",
-    idle: "Idle",
-    interrupted: "Interrupted",
-    waiting: "Waiting on you",
-    done: "Done",
-    dropped: "Dropped"
+    backlog: taskStatusWordBacklog,
+    queued: taskStatusWordQueued,
+    starting: taskStatusWordStarting,
+    working: taskStatusWordWorking,
+    idle: taskStatusWordIdle,
+    interrupted: taskStatusWordInterrupted,
+    waiting: taskStatusWordWaiting,
+    done: taskStatusWordDone,
+    dropped: taskStatusWordDropped
   };
   function taskStatusOf(task, now = Date.now()) {
-    const reading = (mark, reason2) => ({
-      mark,
-      word: words$1[mark],
-      reason: reason2 === words$1[mark] ? "" : reason2
-    });
+    const reading = (mark, reason2) => {
+      const word = words$1[mark]();
+      return { mark, word, reason: reason2 === word ? "" : reason2 };
+    };
     const connecting = task.place?.reach === "connecting";
     const updating = task.place?.reach !== void 0 && task.place.updating === true;
     const catchingUpSince = task.place?.reach === "in-reach" && !updating ? task.place.catchingUpSince : void 0;
@@ -392436,13 +394038,13 @@ ${startersHtml()}`;
     if (task.status === "done") {
       return reading(
         "done",
-        task.requiredAction?.result ?? (task.closedReason === "answered" ? "Answered" : "")
+        task.requiredAction?.result ?? (task.closedReason === "answered" ? taskStatusClosedAnswered() : "")
       );
     }
     if (task.status === "dropped") {
       return reading(
         "dropped",
-        task.requiredAction?.result ?? (task.closedReason === "failed" ? "Failed" : "")
+        task.requiredAction?.result ?? (task.closedReason === "failed" ? taskStatusClosedFailed() : "")
       );
     }
     if (task.requiredAction && stepAsksCaptain(task.requiredAction))
@@ -392451,14 +394053,14 @@ ${startersHtml()}`;
       return {
         ...reading(
           "waiting",
-          task.answerSince !== void 0 ? answerWaitWords(task.answerSince, now) : "Answer ready"
+          task.answerSince !== void 0 ? answerWaitWords(task.answerSince, now) : taskStatusAnswerReady()
         ),
         ...task.answerSince !== void 0 ? { since: task.answerSince } : {}
       };
     if (task.waitingCardId) {
       return reading(
         "waiting",
-        task.waitingCardMerges ? "Waiting for your merge" : "A decision card is ready"
+        task.waitingCardMerges ? taskStatusWaitingMerge() : taskStatusDecisionReady()
       );
     }
     if (task.requiredAction) return reading("queued", stepStatusWords(task.requiredAction));
@@ -392469,12 +394071,12 @@ ${startersHtml()}`;
       return reading("working", taskStatusSwitchingModel());
     if (task.status === "active" && task.backlogSince !== void 0) {
       const stop = task.backlogStop;
-      const reason2 = !stop ? STARTED_BACKLOG_REASON : stop.by === "review" ? taskStatusStoppedByReview({ review: stop.review ?? "", why: stop.why }) : taskStatusStoppedByCrewmate({ why: stop.why });
+      const reason2 = !stop ? taskStatusStartedInBacklog() : stop.by === "review" ? taskStatusStoppedByReview({ review: stop.review ?? "", why: stop.why }) : taskStatusStoppedByCrewmate({ why: stop.why });
       return { ...reading("backlog", reason2), since: task.backlogSince };
     }
     if (task.startNotice && (task.status === "open" || task.status === "active")) {
       const mark = task.startPolicy === "on-request" ? "backlog" : "queued";
-      return reading(mark, "Could not start");
+      return reading(mark, taskStatusCouldNotStart());
     }
     if (task.status === "open" && task.firstmate === "handed")
       return reading("working", taskStatusWithFirstmate());
@@ -392482,17 +394084,17 @@ ${startersHtml()}`;
       const mark = task.partsStatus ?? (task.startPolicy === "on-request" ? "backlog" : "queued");
       if (task.queueWait) return reading(mark, task.queueWait.line);
       const parts = task.children.total;
-      const holds = task.flags.blocked ? "Blocked by another task" : task.flags.held ? "Held" : parts > 0 ? `Its ${parts} ${parts === 1 ? "part does" : "parts do"} the work` : null;
+      const holds = task.flags.blocked ? taskStatusBlocked() : task.flags.held ? taskStatusHeld() : parts > 0 ? taskStatusPartsDoWork({ count: parts }) : null;
       if (away) return awayReading(mark, holds);
       return reading(
         mark,
-        holds ?? (mark === "backlog" ? task.firstmate === "assigned" ? taskStatusFirstmateOnStart() : "Starts when you press Start" : "Starts by itself when ready")
+        holds ?? (mark === "backlog" ? task.firstmate === "assigned" ? taskStatusFirstmateOnStart() : taskStatusStartsOnStart() : taskStatusStartsWhenReady())
       );
     }
     const waits = task.blockedBy ?? [];
     const dependency = task.workPosture?.reason === "dependency" && waits.length > 0;
     const chain = task.status === "active" && task.waitChain && (dependency ? waits.length === 1 && waits[0] === task.waitChain.on : task.workPosture?.reason === "inactive" && !task.workPosture.atProvider && !task.workPosture.crashHeld) ? task.waitChain : void 0;
-    const reason = chain ? waitChainWords(chain, now) : dependency ? dependencyWaitWords(waits) : task.workPosture ? workPostureLabel(task.workPosture) : task.activity === "running" || task.activity === "starting" ? "Working" : task.activity === "interrupted" ? "Work was interrupted" : "No continuing work";
+    const reason = chain ? waitChainWords(chain, now) : dependency ? dependencyWaitWords(waits) : task.workPosture ? workPostureLabel(task.workPosture) : task.activity === "running" || task.activity === "starting" ? taskStatusWordWorking() : task.activity === "interrupted" ? taskStatusWorkInterrupted() : taskPostureInactive();
     if (task.workPosture?.state === "active" || !task.workPosture && (task.activity === "running" || task.activity === "starting")) {
       if (away) return awayReading("working", null);
       const wait = task.workPosture?.state === "active" ? task.workPosture.reason : void 0;
@@ -392507,7 +394109,7 @@ ${startersHtml()}`;
     return { ...reading("idle", reason), waitsOn: waits, ...since === void 0 ? {} : { since } };
   }
   function dependencyWaitWords(blockedBy) {
-    return blockedBy.length === 1 ? `Waiting on ${blockedBy[0]}` : `Waiting on ${blockedBy.length} tasks`;
+    return blockedBy.length === 1 ? taskStatusWaitingOnKey({ key: blockedBy[0] ?? "" }) : taskStatusWaitingOnTasks({ count: blockedBy.length });
   }
   function waitChainWords(chain, now = Date.now()) {
     const { on, end } = chain;
@@ -392527,7 +394129,7 @@ ${startersHtml()}`;
   function stepStatusWords({ state, wayBack }) {
     const back = wayBack ? stepWayBackWords(wayBack) : void 0;
     if (state === "deferred") return back ?? (wayBack ? taskStatusStepPutOff() : "");
-    if (state === "blocked") return back ?? "Waiting for prerequisites";
+    if (state === "blocked") return back ?? taskStatusWaitingPrerequisites();
     return "";
   }
   const taskWaitSchema = object({

@@ -6195,6 +6195,42 @@
       <string>%1$ld coisas que o tripulante deixou, %2$@</string>
     </dict>
   </dict>
+  <key>taskStatusPartsDoWork</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>A %1$ld parte dela faz o trabalho</string>
+      <key>many</key>
+      <string>As %1$ld partes dela fazem o trabalho</string>
+      <key>other</key>
+      <string>As %1$ld partes dela fazem o trabalho</string>
+    </dict>
+  </dict>
+  <key>taskStatusWaitingOnTasks</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>Aguardando %1$ld tarefa</string>
+      <key>many</key>
+      <string>Aguardando %1$ld tarefas</string>
+      <key>other</key>
+      <string>Aguardando %1$ld tarefas</string>
+    </dict>
+  </dict>
   <key>uiCardListAside</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>

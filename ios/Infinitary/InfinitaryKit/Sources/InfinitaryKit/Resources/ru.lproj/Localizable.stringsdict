@@ -6883,6 +6883,46 @@
       <string>%1$ld объекта, оставленных членом экипажа, %2$@</string>
     </dict>
   </dict>
+  <key>taskStatusPartsDoWork</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>Работу делает её %1$ld часть</string>
+      <key>few</key>
+      <string>Работу делают её %1$ld части</string>
+      <key>many</key>
+      <string>Работу делают её %1$ld частей</string>
+      <key>other</key>
+      <string>Работу делают её %1$ld части</string>
+    </dict>
+  </dict>
+  <key>taskStatusWaitingOnTasks</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>Ждёт %1$ld задачу</string>
+      <key>few</key>
+      <string>Ждёт %1$ld задачи</string>
+      <key>many</key>
+      <string>Ждёт %1$ld задач</string>
+      <key>other</key>
+      <string>Ждёт %1$ld задачи</string>
+    </dict>
+  </dict>
   <key>uiCardListAside</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>
