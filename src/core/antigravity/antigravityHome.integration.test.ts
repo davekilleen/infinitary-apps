@@ -2,6 +2,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { ANTIGRAVITY_PROVIDER_ID } from "@shared/antigravity";
 import type { CutOff } from "@shared/authFailure";
+import type { QuotaSnapshotView } from "@shared/quota";
 import type { WorkShape } from "@shared/routingPolicy";
 import { describe, expect, it } from "vitest";
 import type { AgyScenario } from "../../../tests/helpers/agyStandIn";
@@ -11,6 +12,7 @@ import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { type AccountBackend, statusFromHealth } from "../accounts/accountBackend";
 import { appPathsFor } from "../paths";
 import { AccountVault } from "../pi/accountVault";
+import { pushedProviderViews } from "../quota/pushedQuota";
 import type { QuotaService } from "../quota/quotaService";
 import { recordCutOff } from "../quota/spentAllowance";
 import { AccountSelector } from "../routing/accountRouter";
@@ -378,6 +380,7 @@ describe("an Antigravity account that reaches a plan limit", () => {
     scenario: AgyScenario,
     first: string,
     opens?: { id: string; name: string },
+    latest?: QuotaSnapshotView,
   ) {
     const vault = accountVault();
     await vault.status(SAVED_ID);
@@ -409,8 +412,8 @@ describe("an Antigravity account that reaches a plan limit", () => {
       recordCutOff(
         {
           providerOf: (accountId) => vault.get(accountId)?.providerId,
-          latest: () => undefined,
-          // No sensor reads an Antigravity account, so the refusal is its first reading.
+          latest: () => latest,
+          // Antigravity's plan windows arrive through the pushed quota snapshot, not a sensor.
           sensedLeft: () => undefined,
           hold: (accountId, held, seen) => vault.noteCutOff(accountId, held, seen),
           holding: (accountId) => vault.cutOff(accountId)?.class === "no_headroom",
@@ -537,6 +540,46 @@ describe("an Antigravity account that reaches a plan limit", () => {
     }
     expect(group.held("gemini-4-hydrogen")).toBeUndefined();
     expect(account.vault.cutOff(SAVED_ID)).toBeUndefined();
+  });
+
+  // INA-104: a protocol refusal with no named limits still recovers on a higher allowance reading.
+  it("releases an inferred account hold on recheck only once allowance rises", async () => {
+    const now = Date.now();
+    const resets = { weekly: ahead(100 * HOUR) };
+    const first = usageReport({ weekly: 0.8 }, resets, { left: { weekly: 1 }, resets });
+    const reading = readOf(first);
+    if (reading.status !== "ok") throw new Error("The usage report has no plan windows");
+    const latest: QuotaSnapshotView = {
+      generatedAt: new Date(now).toISOString(),
+      fetchedAt: now,
+      providers: pushedProviderViews(
+        [
+          {
+            accountId: SAVED_ID,
+            accountLabel: "Personal",
+            quotaId: "antigravity",
+            providerLabel: "Antigravity",
+          },
+        ],
+        () => reading.windows,
+        now,
+      ),
+    };
+    const world = await limitWorld({ turns: [[{ stop: "refusal" }]] }, first, undefined, latest);
+    await world.prompt("Tidy the notes.");
+    expect(world.vault.cutOff(SAVED_ID)).toMatchObject({
+      class: "no_headroom",
+      leftPercent: 80,
+      resetsAt: resets.weekly,
+    });
+    expect(world.vault.cutOff(SAVED_ID)?.spent).toBeUndefined();
+
+    await world.home.press();
+    expect(world.serves()).toBe(false);
+
+    world.prints(usageReport({ weekly: 1 }, resets, { left: { weekly: 1 }, resets }));
+    await world.home.press();
+    expect(world.serves()).toBe(true);
   });
 
   it("holds the Gemini models until the weekly reset when the program answers the prompt with its error", async () => {

@@ -156,11 +156,11 @@ export class AntigravityHome {
       activeAccountId: () => vault.pinnedAccount(ANTIGRAVITY_PROVIDER_ID),
       record: (accountId, windows) => pushed.replace(accountId, windows),
       onReading: (accountId, windows, groups) => {
-        // Every limit counts, one of a length the meter does not show too, and
-        // a report that leaves out a limit the account is held on says nothing
-        // of that hold.
         const limits = (groups ?? groupsOf(windows)).flatMap((group) => group.limits);
-        if (limits.length > 0 && namesEach(limits, vault.cutOff(accountId)?.spent))
+        const spent = vault.cutOff(accountId)?.spent;
+        // A refusal inferred from the latest reading has no limit names; its
+        // account-wide hold still compares the lowest allowance to that reading.
+        if (limits.length > 0 && (!spent?.length || namesEach(limits, spent)))
           vault.noteReading(accountId, Math.min(...limits.map((limit) => limit.leftPercent)));
         if (groups) this.endRoomyHolds(accountId, groups);
       },
