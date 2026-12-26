@@ -432,16 +432,33 @@ The full Mac check (`verify.yml`) runs its journeys in four jobs (INF-2779, INF-
 The split is by measured time ("Journey groups by measured time", below): the native job takes fewer journeys for the work it does besides, so those three jobs end together.
 The desktop lane's two groups (`desktop-1` and `desktop-2`, the jobs named `Desktop journeys (Mac; group N/2)`) are split the same way by the Mac times, with no job of their own work to count, and each runs `scripts/journey-groups.ts --lane desktop`; the lane's files still run one at a time inside each, since they need a quiet machine.
 A round therefore needs four Macs at once, and the desktop lane's time is half what one job took.
-On GitHub's own Macs (`macos-15`, three processors and 7 GB), which run the same lanes about 1.7 to 2.4 times slower, the parallel journeys job is seven, `parallel-1` to `parallel-7`, the jobs named `Parallel journeys (Mac; group N/7)`, and the desktop lane ten groups, `desktop-1` to `desktop-10`, the jobs named `Desktop journeys (Mac; group N/10)` (`PARALLEL_GROUPS` and `DESKTOP_GROUPS` in `scripts/check-lanes.mjs`).
-The tenth desktop group holds the journeys GitHub's Mac runs too close to a fixed line (`PROJECT_MAC_JOURNEYS` in `tests/e2e/lanes.ts`) and runs on the project's Mac.
+On GitHub's own Macs (`macos-15`,
+three processors and 7 GB),
+which run the same lanes about 1.7 to 2.4 times slower,
+the parallel journeys job is seven,
+`parallel-1` to `parallel-7`,
+the jobs named `Parallel journeys (Mac; group N/7)`,
+and the desktop lane thirteen groups,
+`desktop-1` to `desktop-13`,
+the jobs named `Desktop journeys (Mac; group N/13)` (`PARALLEL_GROUPS` and `DESKTOP_GROUPS` in `scripts/check-lanes.mjs`).
+The thirteenth desktop group holds the journeys GitHub's Mac runs too close to a fixed line (`PROJECT_MAC_JOURNEYS` in `tests/e2e/lanes.ts`) and runs on the project's Mac.
 GitHub's three-processor Mac spends about twice the processor time on the same work, so the freeze journey reached its 250 ms line there on about one batch run in three with no app change.
 The others there took at least nine tenths of their 60-second test limit in a trial or a batch, against about half of it on the project's Mac, and a serial desktop journey on a guest that is not overloaded gets no load-clock allowance (`docs/e2e-contracts.md`, "Waits run on the load clock").
 There the Mac's unit files run in a job of their own, `Unit tests (Mac)`, beside the replay gate, the Claude client check and the package in `Replay and package (Mac)`, so neither waits for the other, and neither takes journeys.
-The seven parallel groups take the parallel lanes' 120 recorded minutes between them, about 17 minutes each after about 8 minutes of install and build, and the first nine desktop groups split the rest of the desktop lane to about 15 minutes each, so each Mac job ends near the Linux lanes, about 25 minutes into a batch.
-The two native jobs, seven parallel groups and nine desktop groups are 18 of GitHub's Macs at once, which leaves room in the organization's 50 macOS jobs for an alpha's run, journey requests and outside contributors' checks beside a batch; they count toward the about 180 that all its hosted jobs share.
+The seven parallel groups split the parallel journeys, and the first twelve desktop groups split the rest of the desktop lane by measured time, so a slow hosted Mac has less work to hold up the batch.
+The two native jobs,
+seven parallel groups and twelve desktop groups are 21 of GitHub's Macs at once,
+which leaves room in the organization's 50 macOS jobs for an alpha's run,
+journey requests and outside contributors' checks beside a batch;
+they count toward the about 180 that all its hosted jobs share.
 The groups balance by GitHub's Mac's own measured times (`macHosted` and `macHostedJobs` in the record), and each job takes every processor but one, since such a Mac runs its job alone (INF-6330's plan, option D).
-The `native` kind sends the native job and the parallel journeys there ("Each Mac job's kind and size"); the swept batch and the alpha pass `macos-15` as both `mac_runner` and `native_runner`, so every one of their Mac lanes runs there but the tenth desktop group.
-An outside contributor's pull request reaches none of the project's Macs, so its run leaves the tenth desktop group out (`contributors.yml` passes `skip_project_mac_group: true`) and runs the other groups on GitHub's Macs: there those journeys can fail a change that touches nothing they measure, and the batch the merge click puts the change in runs that group on the project's Mac before anything reaches `main`.
+The `native` kind sends the native job and the parallel journeys there ("Each Mac job's kind and size");
+the swept batch and the alpha pass `macos-15` as both `mac_runner` and `native_runner`,
+so every one of their Mac lanes runs there but the thirteenth desktop group.
+An outside contributor's pull request reaches none of the project's Macs,
+so its run leaves the thirteenth desktop group out (`contributors.yml` passes `skip_project_mac_group: true`) and runs the other groups on GitHub's Macs:
+there those journeys can fail a change that touches nothing they measure,
+and the batch the merge click puts the change in runs that group on the project's Mac before anything reaches `main`.
 The journeys part of an alpha, with no native job, runs the whole parallel lanes in the parallel journeys job.
 Each passes `--no-deps`, so neither parallel group pulls in desktop, its lanes' teardown.
 Each gives Playwright half the job's cores, because a job on the real Mac shares one processor with the jobs beside it: with all of it, app launches starved past `firstWindow`'s 30 s while the other slot ran journeys too.
@@ -538,9 +555,36 @@ Moved verbatim from `AGENTS.md` on 2026-09-24; `docs/README.md` lists this page.
   Its sampled schedule does not exhaust restarts or inspect every store a move can leave behind.
 - Standing CI rule (PR 8; CI shape revised by captain decision B, 2026-09-15, scout `fm3000-ci-release-only-s1`; split across machines by the captain's direction on FI3-1204, 2026-10-07; probes moved off every push by FI3-1756's plan, 2026-10-14): `ci.yml` runs the branch check on all pull requests, including release notes, as four Linux jobs side by side: typecheck and the lint, the tests a change reaches, every browser test, and the build with the critical-path journey, with two more for the later parts of a wide change's tests ("What a pull request runs", "The critical path").
   No job exists only to repeat unit files on a push: an edited one's three rounds run in the jobs that run the tests a change reaches ("Notes", above).
-  Requested runs also run the full unit, browser, integration and probe sweeps in eight jobs: the full check's three unit groups, its browser group and its three integration groups, and every probe in one; there is no unit/integration selector.
+  Requested runs also run the full unit,
+  browser,
+  integration and probe sweeps in nine jobs:
+  the full check's three unit groups,
+  its two browser groups and its three integration groups,
+  and every probe in one;
+  there is no unit/integration selector.
   A push to `main` starts no `ci.yml` job (INF-2340, the captain's route "drop-ci-main"): the full check's `linux-checks` lane and its Linux test groups run the same commands, every probe included ("Main's desktop release check").
-  `code-checks` runs typecheck and biome, checks the Tailscale helper when its paths change ("What a pull request runs"), and runs the eslint adherence lint on a plain request; `reached-tests` runs the tests a change reaches, `reached-tests-parts` parts 2 to 4 of a wide change's, and `reached-tests-wide-parts` any past those; `browser-tests` runs every browser test in three groups when the change touches the renderer or its browser tests; `build` runs the build and, on pull requests, the critical-path journey; `unit-tests`, shown as unit test groups 1/3 to 3/3 and browser tests, runs the in-memory cohorts (`pure`, `unit`, `unit-isolated`) in the full check's three groups balanced by measured time, and the browser project in one; `integration-tests`, shown as integration test groups 1/3 to 3/3, runs the integration cohort in vitest's own `--shard` thirds, which split the files by a hash of their paths; `probe-tests` runs every probe (`docs/test-cohorts.md`, "Probes").
+  `code-checks` runs typecheck and biome,
+  checks the Tailscale helper when its paths change ("What a pull request runs"),
+  and runs the eslint adherence lint on a plain request;
+  `reached-tests` runs the tests a change reaches,
+  `reached-tests-parts` parts 2 to 4 of a wide change's,
+  and `reached-tests-wide-parts` any past those;
+  `browser-tests` runs every browser test in three groups when the change touches the renderer or its browser tests;
+  `build` runs the build and,
+  on pull requests,
+  the critical-path journey;
+  `unit-tests`,
+  shown as unit test groups 1/3 to 3/3 and browser tests,
+  runs the in-memory cohorts (`pure`,
+  `unit`,
+  `unit-isolated`) in the full check's three groups balanced by measured time,
+  and the browser project in two;
+  `integration-tests`,
+  shown as integration test groups 1/3 to 3/3,
+  runs the integration cohort in vitest's own `--shard` thirds,
+  which split the files by a hash of their paths;
+  `probe-tests` runs every probe (`docs/test-cohorts.md`,
+  "Probes").
   The sweep's test steps end at 60 minutes, as the full check's Linux test groups do.
   The hosted runner has two processors and a personal account is offered no larger one, so the jobs run side by side; together they run what `verify.yml`'s `linux-checks` lane and its Linux test groups run, every probe included, and `tests/release-workflows-pr-checks.test.ts` holds every vitest project, in each layout, to one job or to shards that cover it, including the full probe project.
   Every job runs on the label the repository variable `LINUX_RUNNER` names, the placement service's `shell-pc-linux` places (a fresh two-processor VM per job on the Windows PC, five at once), and on GitHub's hosted `ubuntu-24.04` when the variable is unset, the one hosted image every workflow falls back to (INF-2539); `tests/release-workflows-runners.test.ts` evaluates each job's runner both ways.
@@ -1180,7 +1224,20 @@ The alpha reuses main's checks after reading both owners and every latest per-jo
 Ordinary CI starts nothing on a push to `main`: the full check's `linux-checks` lane and its Linux test groups run the same typecheck, lint, build and every unit, integration and probe test, so the five jobs ran them twice (INF-2340, the captain's route "drop-ci-main").
 The full check runs no run-alone pass either; the proof of edited journeys runs it at author time ("Each test owns its prerequisites").
 Its Linux jobs run on GitHub's hosted Ubuntu, whatever `LINUX_RUNNER` says, so the run never waits in the PC's line ("A release's hosted machines").
-There one two-processor machine ran every vitest project past its step's 60-minute limit, so the Linux checks run on ten machines at once (INF-2646, the captain's approved split; the third integration group since INF-10880): `linux-checks` runs the typecheck, the lints, the Go Tailscale helper tests and license check, and the build, and `linux-tests` runs the tests in nine groups, `pure`, `unit` and `unit-isolated` in three, `integration` in three, `probe` in two and `browser` in one, each group a set of vitest's own `--shard`.
+There one two-processor machine ran every vitest project past its step's 60-minute limit,
+so the Linux checks run on eleven machines at once (INF-2646,
+the captain's approved split;
+the third integration group since INF-10880):
+`linux-checks` runs the typecheck,
+the lints,
+the Go Tailscale helper tests and license check,
+and the build,
+and `linux-tests` runs the tests in ten groups,
+`pure`,
+`unit` and `unit-isolated` in three,
+`integration` in three,
+`probe` in two and `browser` in two,
+each group a set of vitest's own `--shard`.
 Each group keeps the 60-minute limit and reports whatever another did, and the alpha's proof requires every group's complete set (`scripts/main-alpha-proof.mjs`).
 A failed group confirms its own failed test files in its own job (INF-8458's fix, the captain's pick "Both: rerun less often, and confirm what still reruns"): `main.yml` passes `confirm_in_group`, the group keeps its test log, reads the files it names as failed (`scripts/batch-failures.mjs`), and runs them three more rounds with no retries on the same machine and version (`scripts/batch-confirm.ts`), as the swept batch confirms its own.
 The group passes only when every round passes, with a warning and a summary naming the files that failed once, so the run, main's green mark and the alpha read it as passed; a flaky test it names still needs an owner who fixes its root cause.
@@ -1233,7 +1290,10 @@ A batch with no phone changes or an unreadable diff keeps the desktop sweep.
 The sweep is `verify.yml` with every journey and without the phone check, the whole check an alpha reuses: an alpha from a merge it checked runs no lane itself (the captain on INF-2508: "Keep every journey in the batch, and let an alpha reuse them").
 A sweep without every journey's complete set still lends its Linux checks and Mac lanes, and the alpha then runs every journey itself (INF-2480; `scripts/main-alpha-proof.mjs`).
 Its eight Linux test groups use `LINUX_RUNNER`, the PC-only queue, then hosted Ubuntu when unset; they do not use `LINUX_QUEUES.checks`, whose mixed fleet includes guests without Chromium dependencies; its other Linux jobs stay hosted.
-The Mac lanes (the two native jobs, seven parallel journeys groups and the first nine desktop groups) run on GitHub's `macos-15`, which runs up to 50 of the organization's Mac jobs at once, so the project's compute Macs are left to phone checks and the tenth desktop group ("E2E scheduling and launch diagnostics").
+The Mac lanes (the two native jobs,
+seven parallel journeys groups and the first twelve desktop groups) run on GitHub's `macos-15`,
+which runs up to 50 of the organization's Mac jobs at once,
+so the project's compute Macs are left to phone checks and the thirteenth desktop group ("E2E scheduling and launch diagnostics").
 The sweep's Mac unit lane runs the live pi.dev catalog probe (`src/core/pi/piCatalogProbe.test.ts`, `docs/model-lists.md`) in a step of its own, `Live pi.dev catalog probe (warns, never holds the batch)`, which leaves a warning and a summary line when the probe fails and never fails the lane, since pi.dev serving a newer model fails it with no change at fault (the captain's pick in the daily velocity review of 2026-12-22, after the probe held seven approved changes for 49.6 minutes; `verify.yml`'s `live_catalog: warn`); an outside contributor's pull request, which runs the batch's selection, runs it the same way.
 The alpha keeps it as a gate: an alpha that reuses a batch's or main's checks runs the probe alone in its `live-catalog` job (`live_catalog: only`), whose pass its zip job waits for, and with it the update check, the upload and publication; an alpha that runs every lane gates on it in its own Mac unit lane, as main's full check does.
 Beside it, the `critical-path` job runs the critical path on the same version on GitHub's hosted Linux ("The critical path"), so the batch's check runs it whatever part of the full check the sweep runs (the captain, on INF-2508: "the e2e journey + browser tests should all run during the sweep batch").
@@ -1274,21 +1334,47 @@ Failed code checks name no test file, so nothing is confirmed, and the batch hol
 An alpha cut is the stop's second user (`docs/alpha.md`, "Failed alpha checks"): `release.yml`'s watch reads the cut with its own rule, any failed or timed-out job, and its stops enter the same groups and those of the release's own jobs.
 The stop cancels single jobs, never a whole called check: the jobs it cancels still show as cancelled checks, and GitHub may end the run itself cancelled, as it ended a batch whose stops all failed, so the batch's verdict is its failed checks, never the run's ending.
 The critical path, the startup fixtures and the release notes check end within a few minutes and run on, and the watch never fails a batch itself.
-Each Linux test group's confirm runs as soon as its own group fails, while the other groups, the journeys and the Mac lanes run on (INF-4382): `verify.yml`'s `linux-tests-confirm`, which only the batch's call asks for, has one job for each of the eight test groups, named `Confirm failed` and the group's own name, such as `Merge batch · Confirm failed Unit tests (Linux; group 1/3)`.
+Each Linux test group's confirm runs as soon as its own group fails,
+while the other groups,
+the journeys and the Mac lanes run on (INF-4382):
+`verify.yml`'s `linux-tests-confirm`,
+which only the batch's call asks for,
+has one job for each of the ten test groups,
+named `Confirm failed` and the group's own name,
+such as `Merge batch · Confirm failed Unit tests (Linux; group 1/3)`.
 Each one starts on hosted Linux beside its group and waits for that group's job alone, since GitHub lets a job wait only for a whole matrix and a group that failed in ten minutes once waited 40 more behind the slowest group.
-It lists the run's jobs until its group's job appears, then reads that one job every two minutes: the eight share the run's token, and its 1,000 reads an hour, with the watch.
+It lists the run's jobs until its group's job appears, then reads that one job every two minutes: the ten share the run's token, and its 1,000 reads an hour, with the watch.
 A group cancelled by the stop after failed code checks takes its confirm with it, so neither leaves a red line beside the real failure.
 GitHub's Re-run failed jobs runs a failed group again without its confirm when that confirm passed, so a confirm takes a failed group only from the group's own run attempt or a later one, and the later confirm runs a newer failure's files.
 Each one reads its own group's failed job's log for the test files it names as failed (`scripts/batch-failures.mjs`) and runs each of those files three rounds with no retries on the same version on hosted Linux (`.github/actions/batch-confirm`, `scripts/batch-confirm.ts`; the captain's pick on INF-3012, "A only: the confirm step"); a group that did not fail passes it, and a failed group whose log names no test file fails it.
 Each one's reads of GitHub, the run's jobs and the failed job's log, wait out a server error or a lost connection, 30 seconds apart for up to 30 minutes, naming each wait in the job's log, and so do the `failures` job's reads below (`scripts/github-patience.mjs`): GitHub sometimes answers the run's jobs with a 502 after ten seconds, and a read sent once would then fail the confirm, and hold the batch, for something no test did.
 When a failed file is a browser test file, under `tests/browser/`, the confirm first installs the headless Chromium the Browser tests job installs (`.github/actions/browser-chromium`; "The browser layer"), so the file's rounds run its tests; a confirm with no browser test file installs none (`tests/batch-confirm-action.test.ts`).
 It cancels nothing itself, and the watch stops the batch when it fails again (above); a Mac confirm waits in the Mac line behind the sweep's Mac lanes queued before it.
-Once every check ended, the `failures` job reads every other failed job - the code checks, the journeys, the Mac lanes, the critical path and the startup fixtures, and a test group whose own confirm did not run - and the `confirm-later` job, `Confirm failed tests (Linux, later failures)` or `(Mac, later failures)`, runs their files the same way, on hosted Linux when a Linux job failed and on GitHub's `macos-15` when a Mac job did, the machines the sweep took, or on the project's Mac when the tenth desktop group, which runs there, failed.
+Once every check ended,
+the `failures` job reads every other failed job - the code checks,
+the journeys,
+the Mac lanes,
+the critical path and the startup fixtures,
+and a test group whose own confirm did not run - and the `confirm-later` job,
+`Confirm failed tests (Linux, later failures)` or `(Mac, later failures)`,
+runs their files the same way,
+on hosted Linux when a Linux job failed and on GitHub's `macos-15` when a Mac job did,
+the machines the sweep took,
+or on the project's Mac when the thirteenth desktop group,
+which runs there,
+failed.
 It reads no job of the Windows installer check or the release notes check, which pass on their own: a failed one holds the batch whatever a confirm says, and the other failures' files are still confirmed for the repair.
 Grouped Mac desktop and parallel journey failures also select the Mac confirm.
 The last job passes only when every test group's confirm that ran passed and the later confirm passed on every selected platform or had nothing left to run.
 A failed job whose log names no test file failed for something no rerun of a test answers, so nothing runs again, first or later.
-When a confirm fails, it keeps everything under `test-results/` on the run for 7 days, as `confirm-failures-linux-<n>` from the test group's own confirm (its place among the eight, from 0) and `confirm-later-failures-mac` or `confirm-later-failures-linux` from the later one: each failed journey's error context, trace and screenshot, as `e2e-failures-<lane>` keeps the sweep's ("A red verify's evidence"), so a failure that shows only in the confirm can still be read.
+When a confirm fails,
+it keeps everything under `test-results/` on the run for 7 days,
+as `confirm-failures-linux-<n>` from the test group's own confirm (its place among the ten,
+from 0) and `confirm-later-failures-mac` or `confirm-later-failures-linux` from the later one:
+each failed journey's error context,
+trace and screenshot,
+as `e2e-failures-<lane>` keeps the sweep's ("A red verify's evidence"),
+so a failure that shows only in the confirm can still be read.
 A batch with a failed check holds, whatever its confirm said: the app reads every check the host reports, and the failed job stays failed on it (`docs/forge.md`, "A held batch").
 The confirm is the repair's evidence ("A held batch's repair"): a green one says the failed files passed three rounds on the same version, and its run's summary names what failed, a flaky test that still needs an owner who fixes its root cause.
 When the confirm passed and its last job passed, the repair declares that version passed with `check_change`'s `batch.passed`, and the batch merges as it is; a test-only fix for the flaky test goes to the next batch.
@@ -1356,7 +1442,10 @@ The post-run fallback for allocation-only failures still applies to runs that di
 
 ## A job GitHub never placed
 
-GitHub's own Macs run every Mac lane of a merge batch and an alpha cut but the tenth desktop group, and a crew request's native tests and parallel journeys (the `native` kind, "Each Mac job's kind and size"); when GitHub finds no Mac for one of them it cancels the job itself after a wait of up to about forty minutes.
+GitHub's own Macs run every Mac lane of a merge batch and an alpha cut but the thirteenth desktop group,
+and a crew request's native tests and parallel journeys (the `native` kind,
+"Each Mac job's kind and size");
+when GitHub finds no Mac for one of them it cancels the job itself after a wait of up to about forty minutes.
 Such a job ends with no runner and no step, and its check carries GitHub's own annotation, `The job was not acquired by Runner of type hosted even after multiple attempts`.
 The jobs API says `cancelled`, but the workflow's dependency result can be `abandoned`.
 The batch reads that dependency under `!cancelled()` and verifies the original job's runner, steps, hosted Mac label and annotation in the current attempt.
@@ -1783,7 +1872,11 @@ It checks that the client runs its tier's hooks in a crewmate's session, so a ho
 A change's version runs one check, `ci.yml`'s branch check (INF-2915's plan, the captain's direction B with the light profile): each push of a task's branch starts it, and so does a pull request ("A pushed branch").
 The check is three jobs that start together and run side by side, each from its own install, so the longest of them sets the check's time instead of their sum (INF-5577's review, the captain's pick "Split the branch check into three jobs that run side by side"): `code-checks` runs the release notes check, the size headroom ("The size check's warning line"), the phone contract flag, the typecheck and `pnpm check`, and checks the Tailscale helper when its paths change; `reached-tests` runs the tests a change reaches; `build` runs the build and the critical path.
 A fourth, `browser-tests`, starts beside them and runs every browser test when the change touches the renderer or its browser tests, so they no longer wait behind the tests a change reaches on one machine; otherwise it stops after its paths step, within about a minute (INF-7808's velocity review, the captain's pick "Run every browser test in its own job, beside the branch check's other jobs").
-It runs as three groups on machines of their own, each about a third of the browser files' measured time (`tests/helpers/timeBalancedSequencer.ts`), since one job took a median 8.4 minutes and ended 11 of the 28 sampled checks it ran in (INF-9365's velocity review, the captain's pick "Split the browser tests into three jobs beside the others").
+On a pushed branch it runs as three groups on machines of their own,
+each about a third of the browser files' measured time (`tests/helpers/timeBalancedSequencer.ts`),
+since one job took a median 8.4 minutes and ended 11 of the 28 sampled checks it ran in (INF-9365's velocity review,
+the captain's pick "Split the browser tests into three jobs beside the others");
+the sweep uses the same balance across two groups.
 A change whose tests fill more than one part runs its later parts a machine each ("Notes", INF-5493): `reached-tests-parts` starts parts 2 to 4 beside the other jobs on every change, and each ends after its install when the change needs fewer, as a change whose tests hold under 240 measured seconds does; `reached-tests-wide-parts` runs any part past the fourth once `code-checks` has counted them.
 On a pushed branch, `windows-tests` runs the Windows-only tests the change reaches, the files `windows.yml`'s `tests` job runs, one entry each in `.github/windows-tests/` (`scripts/windows-paths.ts`, `windowsOnlyTests`), since their Windows cases skip on Linux: `journeys-list` lists them (`node scripts/unit-repeats.ts --reach --windows`) and the job calls `windows.yml` with `tests`, which runs only those files on the Windows the batch runs them on and builds no installer; a change that reaches none skips it (INF-16142's fix 3: a change broke `src/core/policy/readPolicy.registry.integration.test.ts`, passed its branch check with every Windows case skipped, and held its batch 34.6 minutes).
 All four run on GitHub's hosted `ubuntu-24.04`, since `LINUX_QUEUES` names no `typecheck` queue ("Each Linux job's kind", INF-6330's plan); an outside contributor's pull request takes hosted Ubuntu whatever the variables say (`docs/public-ci.md`, "Outside contributors").
@@ -1888,7 +1981,11 @@ A pull request from another person's copy of the project runs on GitHub's own ma
 It runs the same branch check on hosted `ubuntu-24.04`, and the docs site's check when it touches the site.
 Before the captain's click nothing runs it on the project's own machines, so `contributors.yml` runs on it the tests the swept batch runs ("The swept batch"), on GitHub's machines (the captain's route on INF-3559); once approved it joins the swept batch (`docs/forge.md`, "An outside pull request in a batch").
 Its `sweep` job calls `verify.yml` with the batch's selection but one Mac group (below) and `hosted: true`: the code checks, every Linux test group and every Linux journey on hosted Ubuntu, and the three Mac lanes on hosted `macos-15`, which `mac_runner` and `native_runner` name ahead of `MAC_QUEUES` and `MAC_RUNNER`.
-The Mac lanes run every journey but the tenth desktop group's, the journeys GitHub's Mac runs too close to a fixed line (`PROJECT_MAC_JOURNEYS`), which `skip_project_mac_group` leaves to the batch ("E2E scheduling and launch diagnostics"); `project_mac_runner` still names `macos-15`, so that group could not reach the project's Mac even if it ran.
+The Mac lanes run every journey but the thirteenth desktop group's,
+the journeys GitHub's Mac runs too close to a fixed line (`PROJECT_MAC_JOURNEYS`),
+which `skip_project_mac_group` leaves to the batch ("E2E scheduling and launch diagnostics");
+`project_mac_runner` still names `macos-15`,
+so that group could not reach the project's Mac even if it ran.
 Its `startup` job runs the Linux startup fixtures, and the branch check runs the critical path and the release notes check.
 Its `paths` job reads the merge commit against its base parent: the journey files it edits, `scripts/windows-paths.ts` and the Android reading.
 A contributor cannot request a run, so its `journeys` job requests for them what a task branch requests for its own edited journeys ("What a task branch requests"): `journeys.yml` with `hosted: true`, the edited files and the base parent, which runs each three rounds and then by itself on hosted Ubuntu, and once on hosted `macos-15` (`mac_once`).
@@ -1905,7 +2002,11 @@ GitHub's Macs are smaller than the project's, so the Mac lanes run slower there.
 The fresh Windows 11 check needs the project's own Windows PC, so for an outside change it waits for the next alpha's release check; the phone check, the signed installer checks, signing and TestFlight run only from `main`.
 The run shares GitHub's limit on jobs at once with the batch's hosted Linux jobs, so a busy outside run can make a batch wait.
 This project's own pull requests start `contributors.yml` and skip every job.
-`tests/release-workflows-public-admission.test.ts` holds which jobs an outside pull request starts, that each one it reaches through every call names a hosted machine with every routing variable set, and that its sweep keeps the batch's selection but the tenth desktop group, which the batch still runs; `tests/contributors-confirm.test.ts` holds its confirm.
+`tests/release-workflows-public-admission.test.ts` holds which jobs an outside pull request starts,
+that each one it reaches through every call names a hosted machine with every routing variable set,
+and that its sweep keeps the batch's selection but the thirteenth desktop group,
+which the batch still runs;
+`tests/contributors-confirm.test.ts` holds its confirm.
 
 ### The weekly audit of the pull request check
 
@@ -2120,7 +2221,12 @@ Missing timing artifacts change placement, never selection or the need for a new
 It asks GitHub again after an error, three times over about fourteen seconds (github-script's `retries`), since GitHub sometimes answers a list with a server error and an empty body, which would otherwise stop the request before any journey runs.
 An artifact-list error that outlasts those, or a failed download, still fails the chooser.
 `scripts/journey-budget.ts` places every chosen file on Linux, and on the Mac only the chosen files that hold a test tagged `MAC_ONLY_TAG`, whose `affected-journeys` job runs only those tests (`--grep @mac-only`), as "Tests that need a Mac" says.
-That Mac part runs on GitHub's `macos-15`, as the swept batch's Mac lanes do, unless it holds a journey GitHub's Mac runs too close to a fixed line (`PROJECT_MAC_JOURNEYS`, `tests/e2e/lanes.ts`): the chooser then prints `project-mac` true and the part takes the `journeys` kind's queue or the `MAC_RUNNER` label, as the sweep's tenth desktop group takes the project's Mac.
+That Mac part runs on GitHub's `macos-15`,
+as the swept batch's Mac lanes do,
+unless it holds a journey GitHub's Mac runs too close to a fixed line (`PROJECT_MAC_JOURNEYS`,
+`tests/e2e/lanes.ts`):
+the chooser then prints `project-mac` true and the part takes the `journeys` kind's queue or the `MAC_RUNNER` label,
+as the sweep's thirteenth desktop group takes the project's Mac.
 A file with a tagged test runs on both: its tagged tests on the Mac, and its other tests on Linux, where its tagged tests skip or run their shared steps.
 A tagged test still needs native proof; a Linux-only request does not claim to provide that proof.
 `linux-overflow` packs the chosen files into six-minute groups separately for parallel and desktop files, on Linux machines running beside the Mac.
@@ -2763,8 +2869,21 @@ Those queues share the same places and add no capacity; they keep a release from
 The TestFlight job runs only for a release, so its `testflight` kind has no release twin, and the placement service ranks its queue the same way.
 A dry run asks for the ordinary kinds, so a rehearsal never takes a release's place in line.
 `release.yml` hands `release_build` to `mac-installer.yml` and `release_light` to `mac-update.yml` as their `runner` input.
-It hands `verify.yml` GitHub's `macos-15` as both its `mac_runner` and `native_runner` inputs, a dry run's too, and so does the batch checks' sweep, the alpha's full check: every one of their Mac lanes but the tenth desktop group runs on GitHub's Macs, in the groups "E2E scheduling and launch diagnostics" names, and leaves the project's compute Macs to that group and phone checks, which fail on GitHub's Mac (its simulator prewarm and short UI parts took several times their recorded time there).
-That sixth group runs where their `project_mac_runner` input names: the batch's `release_split` kind, then `split`, and a publishing alpha's `release_split` queue; a dry run, or a run with neither named, keeps the `split` kind.
+It hands `verify.yml` GitHub's `macos-15` as both its `mac_runner` and `native_runner` inputs,
+a dry run's too,
+and so does the batch checks' sweep,
+the alpha's full check:
+every one of their Mac lanes but the thirteenth desktop group runs on GitHub's Macs,
+in the groups "E2E scheduling and launch diagnostics" names,
+and leaves the project's compute Macs to that group and phone checks,
+which fail on GitHub's Mac (its simulator prewarm and short UI parts took several times their recorded time there).
+That group runs where their `project_mac_runner` input names:
+the batch's `release_split` kind,
+then `split`,
+and a publishing alpha's `release_split` queue;
+a dry run,
+or a run with neither named,
+keeps the `split` kind.
 `verify.yml`'s Mac lanes read their kind only when those inputs are empty.
 The `native` kind is the one kind whose queue is GitHub's, `macos-15`, free in a public project (INF-6330's plan, option D).
 Its lanes read it before `verify.yml`'s `mac_runner` input, while the desktop lanes keep the input's queue; a request's own `native_runner` input comes first, to measure another runner, such as `macos-15-intel`, before a switch.
@@ -2979,7 +3098,7 @@ A file with no measured time, a new journey, weighs the median of the measured o
 A lane none of whose files has a time on GitHub's Mac, as the desktop lane had before batches ran it there, balances its GitHub groups by the project Mac's times, the same files' relative weights (`journeyGroup`).
 On Linux the journeys whose far computer is this one go to the first group of their lane before the rest are split, their seconds its head start, so that group's job can keep an x64 place with an SSH server ("Each Linux job's kind").
 GitHub's Macs run the same file at different speeds from round to round: in three batch rounds a group's journeys took 1.3 to 2.6 times the record, and the two longest files, `forge-signin.spec.ts` and `gitlab-delivery.spec.ts`, swung 2.4 and 3.7 times while the rest of their group swung about 1.5, so one group ran 40 minutes in one round and 24 in another while the others stayed near 26.
-The record's longest-of-several rule gives such a file its worst round's weight, which keeps two of them out of one group; write `--hosted` times from several rounds, never one.
+Use several passing rounds for `--hosted`, which takes the median of each file's observations and of the Mac jobs' own work so one slow machine does not skew the split.
 `scripts/journey-group-timings.ts` writes the record from a passing full run's results: the Linux groups' `journey-timing-Linux-*` artifacts, the Mac jobs' `e2e-results-<lane>` artifacts, and that run's job list for the Mac jobs' own work; with `--hosted` the Mac results and job list are a run on GitHub's Macs and write their times alone.
 Write it again and commit it when journeys move or the groups' times drift apart.
 A manual `verify.yml` request instead requires `full_system: true`, or `mac_only: true` for its Mac jobs alone, plus task, source and reason before expensive jobs can start.

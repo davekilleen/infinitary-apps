@@ -519,7 +519,7 @@ describe("local packaging identity (electron-builder.dev.yml)", () => {
     // The browser project runs once: in a change's three browser test groups,
     // which cover it (INF-9365's velocity review, the captain's pick "Split
     // the browser tests into three jobs beside the others"), and in a
-    // requested sweep's browser group of unit-tests, whose gate runs none.
+    // requested sweep's two browser groups of unit-tests, whose gate runs none.
     const browserRuns = machines.flatMap(({ id, runs }) =>
       runs.filter((run) => /^pnpm test .*--project browser\b/.test(run)).map((run) => [id, run]),
     );
@@ -529,7 +529,7 @@ describe("local packaging identity (electron-builder.dev.yml)", () => {
             "browser-tests",
             `pnpm test --project browser --shard=${group}/3`,
           ])
-        : [["unit-tests", "pnpm test --project browser --shard=1/1"]],
+        : [1, 2].map((group) => ["unit-tests", `pnpm test --project browser --shard=${group}/2`]),
     );
     // Each job says what started it and what it checks (scripts/ci-job-names.mjs).
     const trigger = { pull_request: "Pull request", push: "Branch push" }[eventName];
@@ -1058,7 +1058,8 @@ describe("local packaging identity (electron-builder.dev.yml)", () => {
         "Manual request · Integration tests (Linux; group 3/3)",
         "Manual request · Environment checks (Linux; group 1/2)",
         "Manual request · Environment checks (Linux; group 2/2)",
-        "Manual request · Browser tests (Linux)",
+        "Manual request · Browser tests (Linux; group 1/2)",
+        "Manual request · Browser tests (Linux; group 2/2)",
       ]);
       const shardsOf = vitestShards(groups, projects);
       expect([...shardsOf.keys()].toSorted()).toEqual(projects.toSorted());

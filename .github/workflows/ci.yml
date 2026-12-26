@@ -1333,7 +1333,7 @@ jobs:
   # The in-memory cohorts and the browser layer (docs/test-cohorts.md), in
   # the swept batch's own groups (verify.yml's linux-tests; INF-11196): one
   # hosted machine took more than an hour over them, so they run as three
-  # unit groups, balanced by measured time, and one browser group, each on a
+  # unit groups and two browser groups, balanced by measured time, each on a
   # machine of its own. Each group reports even when another fails.
   unit-tests:
     if: github.event_name != 'pull_request' && inputs.sweep
@@ -1341,7 +1341,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJSON('[{"tests":"Unit tests","projects":"--project pure --project unit --project unit-isolated","shard":1,"shards":3},{"tests":"Unit tests","projects":"--project pure --project unit --project unit-isolated","shard":2,"shards":3},{"tests":"Unit tests","projects":"--project pure --project unit --project unit-isolated","shard":3,"shards":3},{"tests":"Browser tests","projects":"--project browser","shard":1,"shards":1}]') }}
+        include: ${{ fromJSON('[{"tests":"Unit tests","projects":"--project pure --project unit --project unit-isolated","shard":1,"shards":3},{"tests":"Unit tests","projects":"--project pure --project unit --project unit-isolated","shard":2,"shards":3},{"tests":"Unit tests","projects":"--project pure --project unit --project unit-isolated","shard":3,"shards":3},{"tests":"Browser tests","projects":"--project browser","shard":1,"shards":2},{"tests":"Browser tests","projects":"--project browser","shard":2,"shards":2}]') }}
     runs-on: ${{ fromJSON(vars.LINUX_QUEUES || '{}').ci || vars.LINUX_RUNNER || 'ubuntu-24.04' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262

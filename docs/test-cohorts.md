@@ -16,9 +16,14 @@ When adding a case that needs macOS, add its file to that list; the scratch Keyc
 
 Requested runs (`ci.yml`) run the same projects on separate machines, and so does a push to `main`, once, in the full check's Linux test groups (`verify.yml`); PRs omit the full unit, integration and probe sweeps: `unit-tests` and `integration-tests` run `pure`, `unit`, `unit-isolated`, `browser` and `integration` in the full check's own groups below, one machine each, and `probe-tests` runs every file of `probe` on one ("Probes" below, `docs/testing.md`).
 One hosted machine took more than an hour over the in-memory and browser files, so those groups are the requested sweep's too, and its test steps end at the full check's 60 minutes (INF-11196); `tests/release-workflows-pr-checks.test.ts` holds the sweep to those groups.
-The full check's `linux-tests` job splits them across nine machines with vitest's own `--shard`: `pure`, `unit` and `unit-isolated` in three groups, `integration` in three, `probe` in two and `browser` in one, each a machine of its own (INF-2646).
+The full check's `linux-tests` job splits them across ten machines with vitest's own `--shard`:
+`pure`,
+`unit` and `unit-isolated` in three groups,
+`integration` in three,
+`probe` in two and `browser` in two,
+each a machine of its own (INF-2646).
 The three unit groups are balanced by measured time, not by file name: `tests/helpers/timeBalancedSequencer.ts` replaces vitest's path-hash split with a longest-first packing of `tests/helpers/shardTimings.json`, the seconds each unit file took (`scripts/shard-balance.ts`, INF-2674).
-A file missing from the record weighs a typical file; a run with no measured file (integration, probe, browser) keeps vitest's own split.
+A file missing from the record weighs a typical file; a run with no measured file (integration, probe) keeps vitest's own split.
 Each Linux test group uploads `vitest-timing-*` with its files' times (`INFINITARY_TEST_TIMING_FILE`); `node scripts/shard-timings.ts <report>...` rebuilds the record from the unit groups' reports, and a pull request that moves or adds many unit files refreshes it.
 `node scripts/shard-timings.ts --reach <report>...` rebuilds `tests/helpers/reachTimings.json` from the integration,
 browser and probe groups' reports:

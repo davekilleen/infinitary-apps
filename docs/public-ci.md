@@ -21,7 +21,14 @@ Only the project's own batch branches reach it, never an outside fork's.
 An outside contributor's pull request takes hosted Ubuntu before any variable, so no variable can send it to the project's own machines ("Outside contributors").
 The existing private project keeps its variables until it is archived, since GitHub bills its hosted minutes.
 The Windows installer's unsigned build runs on hosted `windows-2025` whenever `WINDOWS_RUNNER` is unset (`docs/windows.md`, "The checks"); leave it unset.
-The batch and the alpha run the Mac lanes (the Mac's unit tests, replay and package, seven parallel journeys groups and nine of ten desktop journeys groups) on GitHub's `macos-15` Macs; the tenth desktop group, the journeys GitHub's Mac runs too close to a fixed line, runs on the project's own Mac (`docs/testing.md`, "Each Mac job's kind and size"), and crew requests keep the `native` kind there.
+The batch and the alpha run the Mac lanes (the Mac's unit tests,
+replay and package,
+seven parallel journeys groups and twelve of thirteen desktop journey groups) on GitHub's `macos-15` Macs;
+the thirteenth desktop group,
+the journeys GitHub's Mac runs too close to a fixed line,
+runs on the project's own Mac (`docs/testing.md`,
+"Each Mac job's kind and size"),
+and crew requests keep the `native` kind there.
 A journey request's Mac part (`journeys.yml`) runs on GitHub's `macos-15` too, unless it holds one of those journeys (`docs/testing.md`, "Journeys on the pull request").
 GitHub runs up to 50 of the organization's Mac jobs at once, so a batch's 18 hosted Mac jobs, crew requests and outside contributor Mac lanes run side by side, and the project's own Macs are left to phone checks and that one group.
 The other Mac jobs, the fresh Windows 11 check, signing and TestFlight keep their runner variables and stay on the project's own machines.
@@ -34,7 +41,11 @@ Do not share reusable runner workspaces, dependency stores, caches or deployment
 An outside contributor's pull request runs only on GitHub's hosted machines, whatever the routing variables say (`docs/testing.md`, "An outside contributor's pull request"):
 
 - the branch check and the docs site's check on hosted Ubuntu;
-- the tests the swept batch runs: the code checks, every Linux test group and journey and the Linux startup fixtures on hosted Ubuntu, and the three Mac lanes on hosted macOS with every journey but the tenth desktop group's, which only the project's Mac grades and the batch runs after the click;
+- the tests the swept batch runs:
+  the code checks,
+  every Linux test group and journey and the Linux startup fixtures on hosted Ubuntu,
+  and the three Mac lanes on hosted macOS with every journey but the thirteenth desktop group's,
+  which only the project's Mac grades and the batch runs after the click;
 - each journey file the change edits three rounds and then by itself on hosted Ubuntu, and once on hosted macOS;
 - the Windows installer's build on hosted Windows, when the change reaches it;
 - the Android app's build, JVM tests, pictures and emulator journeys on hosted Ubuntu, when the change reaches it.

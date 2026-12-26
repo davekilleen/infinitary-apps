@@ -422,11 +422,11 @@ describe("each Mac job's kind", () => {
           ...PARALLEL_GROUPS,
           ...DESKTOP_GROUPS,
         ]);
-        // At most 18 of GitHub's Macs at once (INF-10880): the organization's
+        // 21 of GitHub's Macs at once (INF-18909): the organization's
         // 50 also hold an alpha's run, journey requests and contributors'.
-        expect(
-          Object.values(placed).filter((runner) => runner === "macos-15").length,
-        ).toBeLessThanOrEqual(named === compute ? 18 : 19);
+        expect(Object.values(placed).filter((runner) => runner === "macos-15").length).toBe(
+          named === compute ? 21 : 22,
+        );
         const { "linux-checks": linux, [PROJECT_MAC_GROUP]: projectMac, ...mac } = placed;
         expect(linux).toBe("ubuntu-24.04");
         expect(projectMac).toBe(project);

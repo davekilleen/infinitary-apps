@@ -1,7 +1,7 @@
 import { posix } from "node:path";
 import { describe, expect, it } from "vitest";
 import { BATCH_BRANCH, BATCH_PULL_CHECKS, BATCH_PULL_RUN } from "../scripts/batch-pull.mjs";
-import { selectLanes } from "../scripts/check-lanes.mjs";
+import { selectLanes, TEST_GROUPS } from "../scripts/check-lanes.mjs";
 import {
   confirmedRun,
   FAILED_JOB,
@@ -291,7 +291,7 @@ describe("batch-checks.yml", () => {
           name,
         ),
       );
-    expect(groupNames).toHaveLength(9);
+    expect(groupNames).toHaveLength(TEST_GROUPS.length);
     expect(own.strategy.matrix.group.map((group) => groupConfirmOf(` · ${group}`))).toEqual(
       groupNames.map(groupConfirmOf),
     );

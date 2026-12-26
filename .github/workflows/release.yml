@@ -2035,6 +2035,9 @@ jobs:
           - verify-lane-desktop-8
           - verify-lane-desktop-9
           - verify-lane-desktop-10
+          - verify-lane-desktop-11
+          - verify-lane-desktop-12
+          - verify-lane-desktop-13
           - verify-tests-Unit tests-1
           - verify-tests-Unit tests-2
           - verify-tests-Unit tests-3
@@ -2044,6 +2047,7 @@ jobs:
           - verify-tests-Environment checks-1
           - verify-tests-Environment checks-2
           - verify-tests-Browser tests-1
+          - verify-tests-Browser tests-2
           - journeys-full-source-parallel-1
           - journeys-full-source-parallel-2
           - journeys-full-source-parallel-3

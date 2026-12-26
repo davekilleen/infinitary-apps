@@ -2,6 +2,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, realpathSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
+import { TEST_GROUPS } from "../scripts/check-lanes.mjs";
 import { run as notesTool } from "../scripts/release-notes";
 import { hostEnv } from "../src/core/hostEnv";
 import { releaseSource } from "../src/core/update/releaseSource";
@@ -76,7 +77,7 @@ describe("the signed channel workflow", () => {
     // Both profiles run the hosted Linux checks, which publication waits for.
     for (const profile of ["stable", "alpha"]) {
       expect(lanes(profile)).toContain("linux-checks");
-      expect(verifyLinuxTests({ profile })).toHaveLength(9);
+      expect(verifyLinuxTests({ profile })).toHaveLength(TEST_GROUPS.length);
     }
     // The signing job repeats none of the checks the lanes beside it run:
     // after the install, and the live alpha's read of the tap, it builds.
