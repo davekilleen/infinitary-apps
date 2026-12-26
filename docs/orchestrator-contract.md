@@ -321,7 +321,10 @@ Each input the first mate is served opens with one context, and a context carrie
   A computer added by its address carries `ssh` there, its address and this computer's connection to it, and while any does, `computers` adds the rule for using that reach (`docs/devices.md`, "What the first mate knows of SSH").
 - **The facts of one input.**
   `as_of`, `captain_resolutions`, `thread_activity`, `visible_card_hint`, `about`, `captain_at`, `message_work` and `recovery` belong to the input they ride and are sent whenever they apply.
-  `message_work` lists, for each of the captain's messages the input serves from the lane that an earlier step already acted on, where its answer stands and the work begun for it (`docs/task-capture.md`, "Mechanics").
+  `message_work` lists,
+  for each of the captain's messages the input serves from the lane that an earlier step already acted on,
+  where its answer stands and the work begun for it (`docs/task-capture.md`,
+  "Mechanics").
 - **Its long reads come first.**
   In the app, the `crew` rows are read on main-thread turns of their own just before the turn that builds and sends the input (`ContextReadAhead`, `src/core/orchestrator/contextReadAhead.ts`), so building a context and starting its turn never hold the thread together.
   After a fold every open message is listed, so those rows are read ahead beside the crew's, on a turn of their own.
