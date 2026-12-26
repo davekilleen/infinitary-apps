@@ -253,8 +253,13 @@ An outside pull request merges only once its author accepted the Contributor Lic
 
 - a pull request from one of the project's own branches, a task's or a batch's, passes at once;
 - an outside one passes when its author's numeric GitHub id accepted the version named on `CLA.md`'s "Version" line;
-- otherwise the author's reply with the agreement's sentence writes one entry to the record and passes, while anyone else's reply changes nothing;
+- otherwise the author's reply with the agreement's sentence writes one entry to the record and passes, while anyone else's reply accepts nothing;
 - until then it fails and leaves one comment saying how to accept.
+
+GitHub keeps one waiting run for each pull request and drops it when a newer one arrives,
+so every run reads all of the pull request's comments for the author's reply,
+not only the comment that started it.
+A reply found that way counts only when it was written or last edited since `CLA.md` last changed on the default branch, so a reply to an older version never accepts a newer one.
 
 The record is a locked issue of the project titled "Contributor License Agreement record", opened by a maintainer; each entry is a comment the Actions token writes there, naming the login, numeric id, pull request, the box or reply, the version and the time, and the check reads back only those comments.
 A maintainer is an account with write or admin permission on the project, which the check reads through GitHub's collaborator permission API.
