@@ -29,6 +29,7 @@ import {
   placementSignInWait,
   UNCOMPARED_WAIT,
 } from "@shared/placement";
+import { isPlanCritique } from "@shared/planCritique";
 import { backendForProvider } from "@shared/providers";
 import { formatResetText } from "@shared/quota";
 import { type RepoView, RUNS_ON_THIS_MAC, runsHereOnly } from "@shared/repos";
@@ -528,6 +529,10 @@ export class TaskPlacement {
   ): { deviceId: string | null; from: "task" | "parent" } | undefined {
     const builder = this.host.reviewBuilderOf(record);
     if (builder) return { deviceId: builder.deviceId ?? null, from: "parent" };
+    if (isPlanCritique(record.shape) && record.parentId) {
+      const planner = this.options.tasks.get(record.parentId);
+      if (planner) return { deviceId: planner.deviceId ?? null, from: "parent" };
+    }
     if (this.runsOnlyHere(record)) return undefined;
     const { tasks } = this.options;
     const parents = record.parentId
