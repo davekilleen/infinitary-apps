@@ -1,6 +1,7 @@
-import { open, readdir, readFile, realpath } from "node:fs/promises";
-import { basename, dirname, join, relative, resolve, sep } from "node:path";
+import { readdir, readFile, realpath } from "node:fs/promises";
+import { basename, dirname, join, relative, resolve } from "node:path";
 import { git } from "./git";
+import { gitPath, writeOver } from "./linkFiles";
 import { pathExists, repositoryOf, worktreeAdmin } from "./worktreeLink";
 
 /**
@@ -167,7 +168,7 @@ async function relinkSubmodules(link: HeldLink, files: LinkFiles): Promise<void>
     if (!(await worktreeAdmin(checkout))) continue;
     await files.remember(config);
     await files.remember(file);
-    await rewrite(file, Buffer.from(`gitdir: ${gitPath(module)}\n`));
+    writeOver(file, Buffer.from(`gitdir: ${gitPath(module)}\n`));
     await git(link.to, ["config", "--file", config, "core.worktree", gitPath(checkout)]);
   }
 }
@@ -206,23 +207,8 @@ class LinkFiles {
     for (const file of files) {
       const bytes = this.before.get(file);
       const now = await readFile(file).catch(() => null);
-      if (bytes && !now?.equals(bytes)) await rewrite(file, bytes);
+      if (bytes && !now?.equals(bytes)) writeOver(file, bytes);
     }
-  }
-}
-
-/**
- * Writes over a link file that is there. Git for Windows hides a copy's
- * `.git` file, and Windows refuses to open a hidden file the way a plain
- * write does, by creating it anew, so it is opened as it is and cut to length.
- */
-async function rewrite(file: string, bytes: Buffer): Promise<void> {
-  const handle = await open(file, "r+");
-  try {
-    await handle.write(bytes, 0, bytes.length, 0);
-    await handle.truncate(bytes.length);
-  } finally {
-    await handle.close();
   }
 }
 
@@ -233,11 +219,6 @@ async function samePlace(a: string, b: string): Promise<boolean> {
 /** One spelling for a place, links and Windows' short names followed. */
 function realPlace(path: string): Promise<string> {
   return realpath(path).catch(() => resolve(path));
-}
-
-/** Git writes its paths with forward slashes on every system. */
-function gitPath(path: string): string {
-  return path.split(sep).join("/");
 }
 
 async function inLanes<T, R>(items: readonly T[], run: (item: T) => Promise<R>): Promise<R[]> {
