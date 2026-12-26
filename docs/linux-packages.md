@@ -400,3 +400,12 @@ Infinitary sets up automatic startup through systemd on Linux, not through every
 A container or another unsupported startup arrangement can keep a successful join without automatic startup.
 Devices reports that distinction without promising work at the next login; explicit startup and the kept join are described in [the helper manual](helper.md#in-the-background).
 This does not configure container startup or add an adapter for another startup system.
+
+## Fork integration package
+
+The fork's integration workflow builds only the amd64 Ubuntu package on a GitHub-hosted runner, without publishing a release.
+It checks the exact source and version stamped into the package,
+compares the extracted paths and policies with the official package,
+and opens both extracted apps without running package installation scripts.
+The official app writes a disposable task first, the fork reads a copy and writes a second task, and the official app must then see both tasks on that same copy.
+The workflow keeps the checked fork package and its SHA-256 as a run artifact only after those checks pass.
