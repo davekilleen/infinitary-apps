@@ -293,10 +293,10 @@ A model no group names is held on the whole account against every group's limits
 A reading that shows room, or that cannot be taken, leaves the turn as the program ended it: a finished turn with the message as its closing words, or an ordinary failure.
 A model's own words, even ones shaped like the program's message, start no read.
 A later reading ends a group's holds before their reset once it names each limit they are for and every limit it names of that group has room (`showsRoom`,
-`AntigravityHome.endRoomyHolds`),
-and ends an account-wide hold the same way over every group's limits (`AccountVault.noteReading`).
-A report that leaves out a spent limit, such as one naming only the weekly limit while a five-hour one is spent, ends neither.
-The protocol's `refusal` stop, if a program ever sends it, is still read as a spent plan and held against the latest reading's limiting window.
+`AntigravityHome.endRoomyHolds`).
+A report that leaves out a named spent limit, such as one naming only the weekly limit while a five-hour one is spent, cannot end a model or account hold on that limit.
+An account-wide hold ends early when the lowest remaining allowance across the report's groups rises above the reading kept with the hold (`AccountVault.noteReading`).
+The protocol's `refusal` stop, if a program ever sends it, is read as a spent plan and held against the latest reading's limiting window, without a spent limit name.
 
 ## On a computer that runs work
 
