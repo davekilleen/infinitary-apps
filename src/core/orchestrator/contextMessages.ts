@@ -26,15 +26,13 @@ export function messageWork(
   askIds: readonly string[],
   taskTitle: TaskTitle,
 ): Record<string, unknown> | undefined {
-  const messages = askIds.flatMap((id) => {
-    const thread = ending.thread(id);
-    if (!thread) return [];
+  const messages = ending.threadsForIds(askIds).flatMap((thread) => {
     const state = ending.state(thread);
     const work = ending.listedWork(thread);
     if (work.length === 0 && state.kind === "missing") return [];
     return [
       {
-        ask_id: id,
+        ask_id: thread.ask.id,
         state: stateWords(state),
         ...(work.length > 0
           ? {

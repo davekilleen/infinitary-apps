@@ -158,6 +158,40 @@ function firstPage(answer: string, text: string, whole: number): string {
   return chained;
 }
 
+/** Outer paging can be read out of order, including at arbitrary offsets. */
+function completeRead(onRead: () => void): (page: string) => void {
+  let read: [start: number, end: number][] = [];
+  let complete = false;
+  return (page) => {
+    if (complete) return;
+    const part = parseAnswerPage(page);
+    if (!part) return;
+    const ranges = [...read, [part.offset, part.nextOffset ?? part.length + 1] as const];
+    read = [];
+    for (const [start, end] of ranges.sort(([a], [b]) => a - b)) {
+      const last = read.at(-1);
+      if (last && start <= last[1]) last[1] = Math.max(last[1], end);
+      else read.push([start, end]);
+    }
+    if (read[0]?.[0] !== 1 || read[0][1] !== part.length + 1) return;
+    complete = true;
+    onRead();
+  };
+}
+
+function withPage(
+  readPage: ((page: string) => void) | undefined,
+  text: string,
+  first?: ToolOutput,
+): ToolOutput {
+  return {
+    text,
+    ...(first?.images ? { images: first.images } : {}),
+    ...(first?.details ? { details: first.details } : {}),
+    ...(readPage ? { onRead: () => readPage(text) } : {}),
+  };
+}
+
 /**
  * The seat's tools with each answer longer than `whole` served as its first
  * page, and `read_more`, which reads the next page of a kept answer.
@@ -169,10 +203,11 @@ export function pageToolAnswers<const T extends readonly BoundTool[]>(
   tools: T,
   whole: number | undefined,
 ) {
-  const kept = new Map<string, string>();
-  const keep = (text: string): string => {
+  const kept = new Map<string, { text: string; readPage?: (page: string) => void }>();
+  const keep = (output: ToolOutput): string => {
     const answer = randomBytes(4).toString("hex");
-    kept.set(answer, text);
+    const { text, onRead } = output;
+    kept.set(answer, { text, ...(onRead ? { readPage: completeRead(onRead) } : {}) });
     const oldest = kept.keys().next().value;
     if (kept.size > KEPT_ANSWERS && oldest !== undefined) kept.delete(oldest);
     return answer;
@@ -185,7 +220,12 @@ export function pageToolAnswers<const T extends readonly BoundTool[]>(
           run: async (params: unknown, signal?: AbortSignal): Promise<ToolOutput> => {
             const output = await tool.run(params, signal);
             if (fitsWhole(output.text, whole)) return output;
-            return { ...output, text: firstPage(keep(output.text), output.text, whole) };
+            const answer = keep(output);
+            return withPage(
+              kept.get(answer)?.readPage,
+              firstPage(answer, output.text, whole),
+              output,
+            );
           },
         },
   ) as unknown as { [K in keyof T]: T[K] };
@@ -201,18 +241,22 @@ export function pageToolAnswers<const T extends readonly BoundTool[]>(
       offset: Type.Integer({ minimum: 1 }),
     }),
     run: async ({ answer, offset }) => {
-      const text = kept.get(answer);
-      if (text === undefined) {
+      const saved = kept.get(answer);
+      if (!saved) {
         return {
           // i18n-exempt: served to the first mate, a model, never shown
           text: `No kept answer ${answer}: only this conversation's newest long answers are kept. Call its tool again.`,
         };
       }
+      const { text, readPage } = saved;
       if (offset > text.length) {
         // i18n-exempt: served to the first mate, a model, never shown
         return { text: `offset ${offset} is past answer ${answer} (length ${text.length}).` };
       }
-      return { text: answerPage(answer, text, offset, whole ?? Number.POSITIVE_INFINITY) };
+      return withPage(
+        readPage,
+        answerPage(answer, text, offset, whole ?? Number.POSITIVE_INFINITY),
+      );
     },
   });
   return [...paged, readMore] as const;

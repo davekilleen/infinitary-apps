@@ -272,6 +272,17 @@ export const SHORT_TITLE_ROOM = `Max ${SHORT_TITLE_WORDS} words, ${SHORT_TITLE_M
 /** A task's short title as every tool that writes a title asks for it (docs/task-record.md). */
 export const SHORT_TITLE_DESCRIPTION = `Its name in at most ${SHORT_TITLE_WORDS} words and ${SHORT_TITLE_MAX} chars, in the title's language, where a label holds only a few words, such as "Bridge alpha". Write one with every title.`;
 
+/** Early attribution can name only the start itself, not edits dispatched before it. */
+export function isTaskStartOnly(params: Record<string, unknown>): boolean {
+  return (
+    params.start_now === true &&
+    Object.entries(params).every(
+      ([key, value]) =>
+        value === undefined || ["task", "start_now", "from", "reason"].includes(key),
+    )
+  );
+}
+
 export function createTaskTools(delegate: TaskToolsDelegate) {
   const tagsOf = (task: string, names: string[]): string =>
     delegate.tags ? delegate.tags({ task, names }) : "Tags are not available here.";

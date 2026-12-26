@@ -738,6 +738,8 @@ export type SecretUsesElsewhere = {
 
 export type ToolOutput = {
   text: string;
+  /** Host-only: run once the model has received this complete result. */
+  onRead?: () => void;
   images?: ReadonlyArray<{ data: string; mimeType: string }>;
   /**
    * A structured record Pi keeps beside the result in its transcript. No

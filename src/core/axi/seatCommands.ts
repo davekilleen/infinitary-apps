@@ -379,8 +379,16 @@ async function runLine(
   if (answers.every((answer) => answer.refusal !== undefined))
     throw new SeatCommandRefusal(text, steps, { cause: answers[0]?.refusal });
   const images = answers.flatMap((answer) => answer.output.images ?? []);
+  const reads = answers.flatMap(({ output }) => (output.onRead ? [output.onRead] : []));
   return {
     text,
+    ...(reads.length > 0
+      ? {
+          onRead: () => {
+            for (const read of reads) read();
+          },
+        }
+      : {}),
     ...(images.length > 0 ? { images } : {}),
     details: { ...(plan.length === 1 ? answers[0]?.output.details : {}), commands: steps },
   };

@@ -340,9 +340,15 @@ describe("seatEventsFromPiEvent (the Pi side of the seat seam)", () => {
       seatEventsFromPiEvent({ type: "message_start", message: { role: "assistant" } }, "firstmate"),
     ).toEqual([{ type: "request_started" }]);
     expect(
+      seatEventsFromPiEvent(
+        { type: "message_start", message: { role: "assistant", stopReason: "error" } },
+        "firstmate",
+      ),
+    ).toEqual([{ type: "request_started", resultsUnread: true }]);
+    expect(
       seatEventsFromPiEvent({ type: "compaction_start", reason: "threshold" }, "firstmate"),
     ).toEqual([
-      { type: "request_started" },
+      { type: "request_started", resultsUnread: true },
       {
         type: "tool_start",
         taskId: "firstmate",
@@ -773,7 +779,7 @@ describe("what each Pi request was", () => {
     calls.push({
       seq: 0,
       lifetimeMs: "off",
-      summary: true,
+      resultsUnread: true,
       endedAt: START + 10 * MINUTE,
       message: {
         role: "assistant",
@@ -788,7 +794,7 @@ describe("what each Pi request was", () => {
     calls.push({
       seq: 1,
       lifetimeMs: "off",
-      summary: true,
+      resultsUnread: true,
       endedAt: START + 21 * MINUTE,
       message: { role: "assistant", stopReason: "error", usage: pi({ input: 0, output: 0 }) },
     });

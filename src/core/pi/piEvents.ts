@@ -186,7 +186,15 @@ export function seatEventsFromPiEvent(
     return usage ? [{ type: "turn_end", taskId, usage }] : [];
   }
   if (type === "compaction_start" || isAssistantStart(event)) {
-    return [{ type: "request_started" }, ...fmEventsFromPiEvent(event, taskId)];
+    const message = (event as { message?: { stopReason?: unknown } }).message;
+    const resultsUnread =
+      type === "compaction_start" ||
+      message?.stopReason === "error" ||
+      message?.stopReason === "aborted";
+    return [
+      { type: "request_started", ...(resultsUnread ? { resultsUnread: true } : {}) },
+      ...fmEventsFromPiEvent(event, taskId),
+    ];
   }
   const events: SessionEvent[] = fmEventsFromPiEvent(event, taskId, provider);
   const compact = event as { aborted?: boolean; errorMessage?: string; willRetry?: boolean };

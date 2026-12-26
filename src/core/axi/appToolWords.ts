@@ -81,6 +81,17 @@ export function seatTool(tool: SeatToolName): string {
   return storedMode() === "seat" ? (seatCommandWords(tool) ?? tool) : tool;
 }
 
+/** A targeted open-work read, with a flag on the command backend. */
+export function openWorkRead(field: "ask" | "next", value: string): string {
+  const tool = seatTool("open_work");
+  // i18n-exempt: a read served to the first mate in English
+  return storedMode() === "seat"
+    ? `${tool} --${field} '${value.replaceAll("'", "'\"'\"'")}'`
+    : field === "next"
+      ? `${tool} with next ${JSON.stringify(value)}`
+      : `${tool} ask ${value}`;
+}
+
 /**
  * A first mate tool named in fixed text. Prose also uses `tasks`, `knowledge`
  * and `integrations` as ordinary words, so those count only in wording that

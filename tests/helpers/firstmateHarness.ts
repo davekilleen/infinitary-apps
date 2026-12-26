@@ -362,6 +362,7 @@ export function setup(
     piSeat?: (spec: SessionSpec) => Promise<ModelSession>;
     /** Which backends serve commands in place of tools; absent, none does. */
     appToolCommands?: ConstructorParameters<typeof FirstmateAgent>[0]["appToolCommands"];
+    toolAnswerWhole?: number;
     /** The home's captain-turn level, as its settings file names it; absent = medium. */
     captainThinking?: ConstructorParameters<typeof FirstmateAgent>[0]["captainThinking"];
     /** Where the seat records a typed cut-off on its account. */
@@ -544,11 +545,14 @@ export function setup(
       ...(options.now ? { now: options.now } : {}),
       ...(options.flagship ? { flagship: options.flagship(settings) } : {}),
       seats: {
-        pi: seatFactory("pi", async (spec) => {
-          specs.push(spec);
-          if (options.failCreate) throw new Error(options.failCreate);
-          return options.piSeat ? options.piSeat(spec) : session;
-        }),
+        pi: {
+          ...seatFactory("pi", async (spec) => {
+            specs.push(spec);
+            if (options.failCreate) throw new Error(options.failCreate);
+            return options.piSeat ? options.piSeat(spec) : session;
+          }),
+          controlProfile: { ...FAKE_CONTROL_PROFILE, toolAnswerWhole: options.toolAnswerWhole },
+        },
         ...(options.claudeSeat ? { claude: seatFactory("claude", options.claudeSeat) } : {}),
       },
     },

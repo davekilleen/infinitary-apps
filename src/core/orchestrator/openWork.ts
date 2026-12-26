@@ -10,7 +10,7 @@ import {
 } from "@shared/cards";
 import { characterBoundary, cutText } from "@shared/textCut";
 import { AttachmentUnavailableError, loadImages } from "../attachments";
-import { seatTool } from "../axi/appToolWords";
+import { openWorkRead, seatTool } from "../axi/appToolWords";
 import type { AskRecord } from "../storage/askStore";
 import type { CardSearchInput, CardSearchRow } from "../storage/cardSearch";
 import { TaskService } from "../tasks/taskService";
@@ -103,11 +103,14 @@ export type OpenWorkInput = {
   search?: string;
   next?: string;
 };
+export type MessagePart = { id: string; revision: string; part: number; parts: number };
+
 export type OpenWorkAnswer = {
   text: string;
   images?: TurnImage[];
   /** The messages whose whole words the reader has once this answer is read. */
   wordsRead?: string[];
+  messagePart?: MessagePart;
 };
 
 /** A message whose turn has not closed: the answer delivery check judges it once it does. */
@@ -167,7 +170,7 @@ type Cursor = Target & { at: number; rev: string };
  * part names the next, bound to a digest of the whole, so a record that
  * changes between parts is never stitched to an older one - the read
  * starts again instead. Pictures ride the first part. One message's words
- * count as read with its last part; a list in parts counts none, since no
+ * count as read with all its parts; a list in parts counts none, since no
  * part says which rows it held whole.
  */
 function inParts(
@@ -196,13 +199,13 @@ function inParts(
   const end = Math.min(read.text.length, at + PART_CHARACTERS);
   const next =
     end < read.text.length
-      ? `; the rest continues: read ${seatTool("open_work")} with next "${cursorOf({ ...target, at: end, rev })}"`
+      ? `; the rest continues: read ${openWorkRead("next", cursorOf({ ...target, at: end, rev }))}`
       : "";
   return {
     text: `${readAt}\npart ${part + 1} of ${parts}${next}\n${read.text.slice(characterBoundary(read.text, at), characterBoundary(read.text, end))}`,
     ...(part === 0 && read.images ? { images: read.images } : {}),
-    ...(target.ask && end === read.text.length && read.wordsRead
-      ? { wordsRead: read.wordsRead }
+    ...(target.ask && read.wordsRead?.length
+      ? { messagePart: { id: target.ask, revision: rev, part, parts } }
       : {}),
   };
 }

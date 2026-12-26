@@ -1,5 +1,6 @@
 import { formatRefusalList } from "@shared/refusalList";
 import { type TObject, Type } from "typebox";
+import { isTaskStartOnly } from "../pi/taskTools";
 import type { BoundTool } from "../session/tools";
 import type { AskCapture } from "./askCapture";
 import type { EarlyNaming } from "./askEnding";
@@ -78,11 +79,6 @@ const WORK_TOOLS = new Set([...FILING_TOOLS, "steer_crewmate"]);
 // the card the captain had replied under and was refused (INF-16711).
 // i18n-exempt: a tool field's label served to the first mate
 const ORIGIN_IDS = "Automation id, clicked card's id or reporting task key";
-
-// The tools that may name a message before its own step, once its words were
-// read: work begun early, update_task's start_now included. Every other tool
-// waits, since the message's own step is the one that answers it.
-const EARLY_WORK_TOOLS = new Set([...WORK_TOOLS, "update_task"]);
 
 // i18n-exempt: a tool description served to the first mate
 const ORIGIN = Type.Optional(
@@ -297,7 +293,8 @@ export function withAskAttribution<Tool extends BoundTool>(
         if (witnessed(declared)) continue;
         const refusal = nameRefusal(declared, {
           wordsRead: capture.hasReadWords(declared),
-          work: EARLY_WORK_TOOLS.has(tool.name),
+          work:
+            WORK_TOOLS.has(tool.name) || (tool.name === "update_task" && isTaskStartOnly(input)),
         });
         if (refusal) throw new Error(refusal);
       }

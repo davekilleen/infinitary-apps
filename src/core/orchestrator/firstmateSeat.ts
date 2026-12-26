@@ -22,6 +22,7 @@ import type {
   SessionResume,
   WritingModel,
 } from "../session/session";
+import type { BoundTool } from "../session/tools";
 import { FIRSTMATE_RECIPIENT } from "../storage/inboxStore";
 import type { FirstmatePaused } from "../storage/settingsStore";
 import { QUIT_SETTLE_MS } from "./crewRuntime";
@@ -492,7 +493,28 @@ export class FirstmateSeat {
           if (writer !== undefined && writer === this.session) this.toolHeard(event);
         })
       : undefined;
-    const tools = serving?.tools ?? typed;
+    let pendingReads: (() => void)[] = [];
+    let readEpoch = 0;
+    // Inner tools can only assemble results. Witness the outer result on the
+    // responding model request, so sibling commands or calls cannot use it.
+    const witnessReads = (tools: readonly BoundTool[]) =>
+      tools.map((tool) => ({
+        ...tool,
+        run: async (params: unknown, signal?: AbortSignal) => {
+          const epoch = readEpoch;
+          const output = await tool.run(params, signal);
+          if (
+            output.onRead &&
+            writer &&
+            writer === this.session &&
+            epoch === readEpoch &&
+            !signal?.aborted
+          )
+            pendingReads.push(output.onRead);
+          return output;
+        },
+      }));
+    const tools = witnessReads(serving?.tools ?? typed);
     const stamp = firstmateContractStamp(tools, binding.backend, serving?.commands);
     this.toolsSha = stamp.toolsSha;
     this.promptSha = stamp.promptSha;
@@ -506,7 +528,9 @@ export class FirstmateSeat {
         ...(serving
           ? {
               commands: serving.commands,
-              typed: this.host.tools(answerWhole, () => writer?.writingModel?.(), false),
+              typed: witnessReads(
+                this.host.tools(answerWhole, () => writer?.writingModel?.(), false),
+              ),
             }
           : {}),
         instructions: { text: sequences.text, sha: sequences.sha },
@@ -537,7 +561,17 @@ export class FirstmateSeat {
     );
     writer = session;
     this.rememberResume(session);
-    this.unsubscribe = session.subscribe((event) => this.host.onSessionEvent(event));
+    this.unsubscribe = session.subscribe((event) => {
+      if (event.type === "turn_failed" || event.type === "context_compacted") {
+        readEpoch++;
+        pendingReads = [];
+      } else if (event.type === "request_started" && !event.resultsUnread) {
+        const read = pendingReads;
+        pendingReads = [];
+        for (const witness of read) witness();
+      }
+      this.host.onSessionEvent(event);
+    });
     const renewal = session.takeRenewal();
     if (renewal) {
       this.noteRenewal(

@@ -491,7 +491,7 @@ export type SessionEvent =
   /** One model turn closed, with its closing words when it said any. */
   | { type: "turn_closed"; text?: string }
   /** A model request began: the watched request clock starts over. */
-  | { type: "request_started" }
+  | { type: "request_started"; resultsUnread?: true }
   /**
    * A prompt or steer entered the model context, not merely the send queue. Owner-only. `entry`
    * names the session record's entry that holds it, where the backend knows it: `id:<uuid>` for

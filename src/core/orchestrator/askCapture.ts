@@ -13,6 +13,7 @@ import {
 import type { TaskRecord } from "../storage/taskRecords";
 import { type AutomationOrigin, runSelector, type SavedOrigin, sameRun } from "../tasks/taskOrigin";
 import type { TaskService } from "../tasks/taskService";
+import type { OpenWorkAnswer } from "./openWork";
 
 /**
  * The capture guarantee (task-system design section 6, captain requirement
@@ -66,7 +67,8 @@ export type EndTurnInput = {
    * The asks this end closes: those the turn read, apart from one whose
    * words wait on the lane for a retry, or the one message an early failure
    * answers. Every other open ask - one parked on the lane for a turn of its
-   * own - stays open, so the turn that serves it attaches and closes it.
+   * own - stays open. Work can attach after an earlier read; the turn
+   * that serves it still owns closure.
    */
   asks: readonly string[];
   failed: boolean;
@@ -111,6 +113,7 @@ export class AskCapture {
    * in memory, so after a restart a message is read again before it is named.
    */
   private readonly wordsRead = new Set<string>();
+  private readonly messageParts = new Map<string, { revision: string; seen: Set<number> }>();
   private readonly actionAsk = new AsyncLocalStorage<{
     askId: string | undefined;
     origin?: TurnOrigin | undefined;
@@ -179,8 +182,23 @@ export class AskCapture {
 
   /** The first mate was served these messages' whole words, in a step's input or by a read. */
   noteWordsRead(askIds: Iterable<string>): void {
-    for (const id of askIds)
-      if (this.tasks.capture.getAsk(id)?.turnState === "open") this.wordsRead.add(id);
+    for (const id of askIds) {
+      if (this.tasks.capture.getAsk(id)?.turnState !== "open") continue;
+      this.wordsRead.add(id);
+      this.messageParts.delete(id);
+    }
+  }
+
+  noteOpenWorkRead(answer: OpenWorkAnswer): void {
+    this.noteWordsRead(answer.wordsRead ?? []);
+    const page = answer.messagePart;
+    if (!page || this.hasReadWords(page.id)) return;
+    if (this.tasks.capture.getAsk(page.id)?.turnState !== "open") return;
+    const saved = this.messageParts.get(page.id);
+    const seen = saved?.revision === page.revision ? saved.seen : new Set<number>();
+    seen.add(page.part);
+    if (seen.size === page.parts) this.noteWordsRead([page.id]);
+    else this.messageParts.set(page.id, { revision: page.revision, seen });
   }
 
   hasReadWords(askId: string): boolean {
@@ -543,6 +561,7 @@ export class AskCapture {
       if (fallback) fallbacks.push(fallback);
       this.tasks.capture.closeAsk(ask.id, input.failed ? "failed" : "closed");
       this.wordsRead.delete(ask.id);
+      this.messageParts.delete(ask.id);
     }
     this.currentAskId = undefined;
     return fallbacks;
@@ -558,6 +577,7 @@ export class AskCapture {
     this.settle(ask, { asks: [askId], failed: false });
     this.tasks.capture.closeAsk(askId, "closed");
     this.wordsRead.delete(askId);
+    this.messageParts.delete(askId);
     if (this.currentAskId === askId) this.currentAskId = undefined;
   }
 
@@ -565,7 +585,7 @@ export class AskCapture {
    * Boot: asks the last process left open never got their turn end. They
    * are filed now, marked failed, so a quit mid-turn loses no ask. An ask
    * whose words still wait on the lane (`waiting`) is not stranded: the
-   * turn that serves them reads it, attaches it and closes it.
+   * turn that serves them reads and closes it, whether work attached earlier or not.
    */
   reconcileStranded(waiting: readonly string[]): FallbackResult[] {
     const stranded = this.tasks.capture

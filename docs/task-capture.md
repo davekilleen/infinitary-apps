@@ -33,9 +33,9 @@ An answer given while the first mate handles a crewmate's report saves that repo
    and a message still waiting for its own step is refused apart from work begun early.
    Work begun early is a `spawn_crewmate`,
    `create_task`,
-   `steer_crewmate` or `update_task` call that names a waiting message whose whole words the first mate has read:
-   `open_work` gave them,
-   whole with `ask` or in a list row that cut nothing and left out no picture or file,
+   `steer_crewmate` or start-only `update_task start_now` call that names a waiting message whose whole words the first mate has read:
+   the model received the complete `open_work` result (all parts of a targeted `ask`,
+   or a list row that cut nothing and left out no picture or file),
    or a step read them and failed,
    which put them back on the lane.
    `AskCapture` keeps which open messages were read across steps, in memory, so a message read before a restart is read again first.
@@ -82,7 +82,8 @@ An answer given while the first mate handles a crewmate's report saves that repo
    One nothing attached goes to the hinted task, else becomes a standalone `question` task in Scratch titled by the ask's first sentence with the turn's closing text as outcome; either way `attached_via = host:fallback`.
    A task the app erases (a spawn that failed before its crewmate ran, a withdrawn operation) leaves no message naming it: each message whose first task it was takes the earliest task it still attaches to, or none, so a later tool or this step files it as one nothing attached (`AskStore.releaseTask`), and the record's export still imports.
    A failed turn, whether its model resolves with a failure or throws, puts the captain's live words and read steers back on the lane with their original ask ids; a cut-off that pauses the seat keeps them due for when it serves again.
-   Those messages stay open, and the turn that serves their words again attaches and closes them.
+   Those messages stay open.
+   Work may already be attached; the turn that serves their words again closes them.
    A message refused before any turn (standing directions unreadable, no session) also waits on that lane with its original ask id.
    Retry makes the saved words due and drains the lane; it never opens a second ask or keeps a separate in-process copy of the message.
    A running turn computes one `TurnEnd` in `runTurn` after the model settles, and `closeTurn` uses that value for the lane, capture, decision, reply, delivery check and recovery rather than reclassifying the mutable turn fields.
@@ -102,7 +103,7 @@ or any open one a finished reply has read,
 and work can name a waiting one whose words were read;
 unrelated operational actions select no message rather than inheriting the turn's captain words.
 An unread ask stays open without a task attachment or reply from the earlier turn, and its parked captain turn supplies its own read witness later.
-Only a turn end that names an ask closes it (`AskCapture.endTurn` takes the asks it ends), so nothing else files a message before the turn that reads it.
+Only a turn end that names an ask closes it (`AskCapture.endTurn` takes the asks it ends), even if work was attached earlier.
 
 ## Context block and prompt
 

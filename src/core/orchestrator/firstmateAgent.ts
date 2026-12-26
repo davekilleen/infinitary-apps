@@ -1392,7 +1392,18 @@ export class FirstmateAgent {
       if (
         localTurn &&
         !this.turn.failed &&
-        this.options.tasks.capture.listOpenAsks().some((ask) => this.turn.read.has(ask.id)) &&
+        this.options.tasks.capture
+          .listOpenAsks()
+          .some(
+            (ask) =>
+              this.turn.read.has(ask.id) &&
+              !ask.deliveryFacts.entries.some(
+                (entry) =>
+                  entry.outcome === "action" &&
+                  (entry.kind === "work" ||
+                    (entry.kind === "record" && entry.tool === "create_task")),
+              ),
+          ) &&
         !this.turn.delivered &&
         !(this.turn.aboutCardId && String(this.turn.closingText ?? "").trim())
       ) {

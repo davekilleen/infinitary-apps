@@ -8,7 +8,10 @@ import { boundTool } from "../session/tools";
  * app, rather than from a conversation a fold may have summarized. The
  * host renders it (`orchestrator/openWork.ts`); the read changes nothing.
  */
-export function createOpenWorkTool(read: (input: OpenWorkInput) => Promise<OpenWorkAnswer>) {
+export function createOpenWorkTool(
+  read: (input: OpenWorkInput) => Promise<OpenWorkAnswer>,
+  onRead: (answer: OpenWorkAnswer) => void,
+) {
   const given = (value: unknown) =>
     typeof value === "string" && value.trim() ? value.trim() : undefined;
   return boundTool({
@@ -41,7 +44,11 @@ export function createOpenWorkTool(read: (input: OpenWorkInput) => Promise<OpenW
         ...(search ? { search } : {}),
         ...(next ? { next } : {}),
       });
-      return answer.images ? { text: answer.text, images: answer.images } : { text: answer.text };
+      return {
+        text: answer.text,
+        ...(answer.images ? { images: answer.images } : {}),
+        ...(answer.wordsRead?.length || answer.messagePart ? { onRead: () => onRead(answer) } : {}),
+      };
     },
   });
 }

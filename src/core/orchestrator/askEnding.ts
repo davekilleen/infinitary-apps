@@ -1,5 +1,5 @@
 import { type Card, mergeEffectOf } from "@shared/cards";
-import { seatTool } from "../axi/appToolWords";
+import { openWorkRead, seatTool } from "../axi/appToolWords";
 import type { AskRecord } from "../storage/askStore";
 import type { TaskCoverageFields } from "../storage/taskRecords";
 import { TaskService } from "../tasks/taskService";
@@ -200,6 +200,12 @@ export class AskEnding {
     });
   }
 
+  threadsForIds(ids: readonly string[]): AskThread[] {
+    return this.host.tasks.readProjection(() =>
+      this.threadsFor(ids.flatMap((id) => this.host.tasks.capture.getAsk(id) ?? [])),
+    );
+  }
+
   /**
    * Each message's own work (`ownWork`), read in one projection with one
    * read-ahead for them all: Your asks reads the followed messages' a slice
@@ -239,7 +245,7 @@ export class AskEnding {
       return early.wordsRead
         ? undefined
         : // i18n-exempt: served to the first mate as a refusal, never shown to a person
-          `ask_id must name a message a step has read; this one waits for its own step. To act on it sooner, read its words with ${seatTool("open_work")} ask ${askId}, then call again.`;
+          `ask_id must name a message a step has read; this one waits for its own step. To act on it sooner, read its words with ${openWorkRead("ask", askId)}, then call again.`;
     }
     const ended =
       !ask.followed ||

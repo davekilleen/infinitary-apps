@@ -906,11 +906,10 @@ export function buildFirstmateTools(
         )
       : []),
     // What is still open, read from the app (INF-1712).
-    createOpenWorkTool(async (input) => {
-      const answer = await readOpenWork(openWorkHost(host.options.tasks, supervisor), input);
-      host.asks.noteWordsRead(answer.wordsRead ?? []);
-      return answer;
-    }),
+    createOpenWorkTool(
+      (input) => readOpenWork(openWorkHost(host.options.tasks, supervisor), input),
+      (answer) => host.asks.noteOpenWorkRead(answer),
+    ),
     // Design B: the durable outcome store's query side - what the fleet
     // did while the captain was not looking, on demand, never as a turn.
     ...(host.options.supervisionLog ? [createSupervisionLogTool(host.options.supervisionLog)] : []),

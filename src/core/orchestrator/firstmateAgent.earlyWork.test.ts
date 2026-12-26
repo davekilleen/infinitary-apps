@@ -9,9 +9,13 @@ import {
   tick,
   toolsOf,
 } from "../../../tests/helpers/firstmateHarness";
+import { SEAT_COMMAND_TOOL_NAME } from "../axi/seatCommands";
+import type { ModelRuntime } from "../pi/modelRuntime";
+import { parseAnswerPage } from "../session/answerPages";
+import { CardStore } from "../storage/cardStore";
 import { FIRSTMATE_RECIPIENT, InboxStore } from "../storage/inboxStore";
 import { CAPTAIN_TURN_REF } from "./firstmateAgent";
-import { captainTurn } from "./wakes";
+import { captainTurn, renderWake } from "./wakes";
 
 // This file chains real git and is not about the utility-QoS clamp, so what
 // the product spawns runs at this run's own priority (tests/helpers/unclampedQos.ts).
@@ -46,7 +50,7 @@ function parkMessage(f: Fixture, id: string, words: string) {
 }
 
 /** A step a crewmate's report woke, with one message parked while it runs. */
-async function reportStep(options: Parameters<typeof setup>[0] = {}) {
+async function reportStep(options: Parameters<typeof setup>[0] = {}, local = false) {
   const f = setup({
     silent: true,
     ...options,
@@ -55,6 +59,13 @@ async function reportStep(options: Parameters<typeof setup>[0] = {}) {
       ...(options.seedTasks ?? []),
     ],
   });
+  if (local)
+    await f.agent.setLocalOrchestrator({
+      model: { provider: "local", id: "invoice-fixture" },
+      runtime: {} as ModelRuntime,
+      host: "localhost",
+      source: "setting",
+    });
   notifyProse(f.db, f.agent, "[fm-op] the release notes are drafted.", "crewmate-report");
   await drained(f.session, 1);
   parkMessage(f, "waiting", WORDS);
@@ -64,6 +75,12 @@ async function reportStep(options: Parameters<typeof setup>[0] = {}) {
 async function run(f: Fixture, tool: string, params: Record<string, unknown>): Promise<string> {
   const result = await toolsOf(f.specs).get(tool)?.execute(`call-${tool}`, params);
   return (result?.content[0] as { text?: string } | undefined)?.text ?? "";
+}
+
+async function readOpenWork(f: Fixture, params: Record<string, unknown>) {
+  const result = await run(f, "open_work", params);
+  f.session.emit({ type: "request_started" });
+  return result;
 }
 
 const fixExport = {
@@ -91,23 +108,40 @@ describe("work on a message read before its own step", () => {
     ],
     [
       "steer_crewmate",
-      { task_id: "reporter", message: "Also fix the export button.", ask_id: "waiting" },
-      "Draft the release notes",
+      { task_id: "invoices", message: "Also fix the export button.", ask_id: "waiting" },
+      "Review the invoices page",
     ],
   ] as const)(
     "%s may name it once open_work served its words, and not before",
     async (tool, params, title) => {
       const f = await reportStep({
-        seedTasks: [{ id: "filed", title: "Check every invoices button", status: "queued" }],
+        seedTasks: [
+          { id: "filed", title: "Check every invoices button", status: "queued" },
+          {
+            id: "invoices",
+            title: "Review the invoices page",
+            status: "queued",
+            startPolicy: "when-ready",
+            blockedBy: ["reporter"],
+          },
+        ],
       });
-      vi.spyOn(f.supervisor.steer, "steerCrewmate").mockResolvedValue("mid-turn");
       // The refusal says how to pass, and its way then passes.
       await expect(run(f, tool, { ...params })).rejects.toThrow(
         /a step has read.*open_work.*ask waiting/,
       );
       expect(workOf(f, "waiting")).toEqual([]);
-      expect(await run(f, "open_work", { ask: "waiting" })).toContain(WORDS);
+      expect(await readOpenWork(f, { ask: "waiting" })).toContain(WORDS);
       await run(f, tool, { ...params });
+      if (tool === "update_task") {
+        await vi.waitFor(() => expect(f.tasks.get("filed")?.status).toBe("active"));
+      }
+      if (tool === "steer_crewmate") {
+        const lane = new InboxStore(f.db).allFor("invoices");
+        expect(lane.map((row) => renderWake(row))).toContainEqual(
+          expect.stringContaining("Also fix the export button."),
+        );
+      }
       expect(workOf(f, "waiting")).toEqual([title]);
       await finish(f);
     },
@@ -115,7 +149,7 @@ describe("work on a message read before its own step", () => {
 
   it("starts it in a later step too, then tells the message's own step of that work, which files nothing again", async () => {
     const f = await reportStep();
-    await run(f, "open_work", { ask: "waiting" });
+    await readOpenWork(f, { ask: "waiting" });
     // A card choice takes the next step alone, so the message waits on.
     new InboxStore(f.db).enqueue(
       FIRSTMATE_RECIPIENT,
@@ -144,7 +178,7 @@ describe("work on a message read before its own step", () => {
         running: [expect.stringContaining(fixExport.title)],
       }),
     );
-    const overview = await run(f, "open_work", {});
+    const overview = await readOpenWork(f, {});
     expect(JSON.parse(overview.slice(overview.indexOf("\n") + 1)).asks).toContainEqual(
       expect.objectContaining({
         ask_id: "waiting",
@@ -194,7 +228,7 @@ describe("work on a message read before its own step", () => {
 
   it("leaves the answer to the message's own step, which answers it once", async () => {
     const f = await reportStep();
-    await run(f, "open_work", { ask: "waiting" });
+    await readOpenWork(f, { ask: "waiting" });
     const answer = { ...note("export", "The export button works"), ask_id: "waiting" };
     await expect(run(f, "emit_card", answer)).rejects.toThrow(/its own step/);
     expect(f.supervisor.cards.snapshot()).toEqual([]);
@@ -217,7 +251,7 @@ describe("work on a message read before its own step", () => {
   it("refuses work naming a read message beside an unread one, and attaches it to neither", async () => {
     const f = await reportStep();
     parkMessage(f, "unread", "and the print button too");
-    await run(f, "open_work", { ask: "waiting" });
+    await readOpenWork(f, { ask: "waiting" });
     await expect(
       run(f, "spawn_crewmate", { ...fixExport, ask_id: ["waiting", "unread"] }),
     ).rejects.toThrow(/ask unread/);
@@ -229,7 +263,7 @@ describe("work on a message read before its own step", () => {
   it("counts words an open_work list gave whole, and never ones it cut", async () => {
     const f = await reportStep();
     parkMessage(f, "long", `${WORDS}. ${"The page is the one with the filters. ".repeat(20)}`);
-    await run(f, "open_work", {});
+    await readOpenWork(f, {});
     await run(f, "create_task", fixExport);
     expect(workOf(f, "waiting")).toEqual([fixExport.title]);
     await expect(run(f, "create_task", { ...fixExport, ask_id: "long" })).rejects.toThrow(
@@ -238,18 +272,127 @@ describe("work on a message read before its own step", () => {
     await finish(f);
   });
 
-  it("counts a message read in parts only once its last part was served", async () => {
+  it("requires delivery of the middle and last parts in order", async () => {
     const f = await reportStep();
-    parkMessage(f, "paged", `${WORDS}\n${"row 1 of the pasted log\n".repeat(3_000)}`);
-    const first = await run(f, "open_work", { ask: "paged" });
-    const next = first.match(/with next "([^"]+)"/)?.[1];
-    expect(next).toBeDefined();
-    await expect(run(f, "create_task", { ...fixExport, ask_id: "paged" })).rejects.toThrow(
-      /ask paged/,
-    );
-    await run(f, "open_work", { next });
-    await run(f, "create_task", { ...fixExport, ask_id: "paged" });
+    const params = { ...fixExport, ask_id: "paged" };
+    parkMessage(f, "paged", `${WORDS}\n${"row 1 of the pasted log\n".repeat(5_000)}`);
+    const cursor = (text: string) => {
+      const next = text.match(/with next "([^"]+)"/)?.[1];
+      if (!next) throw new Error("Expected another page of the pasted log");
+      return next;
+    };
+    const first = await readOpenWork(f, { ask: "paged" });
+    const middleCursor = cursor(first);
+    const middle = await readOpenWork(f, { next: middleCursor });
+    await expect(run(f, "create_task", params)).rejects.toThrow(/ask paged/);
+    const last = await run(f, "open_work", { next: cursor(middle) });
+    expect(last).toContain("part 3 of 3");
+    await expect(run(f, "create_task", params)).rejects.toThrow(/ask paged/);
+    f.session.emit({ type: "request_started" });
+    await run(f, "create_task", params);
     expect(workOf(f, "paged")).toEqual([fixExport.title]);
     await finish(f);
   });
+
+  it("does not count the last part if the intervening part was never delivered", async () => {
+    const f = await reportStep();
+    const params = { ...fixExport, ask_id: "paged" };
+    parkMessage(f, "paged", `${WORDS}\n${"row 1 of the pasted log\n".repeat(5_000)}`);
+    const first = await readOpenWork(f, { ask: "paged" });
+    const next = first.match(/with next "([^"]+)"/)?.[1] ?? "";
+    const data = JSON.parse(Buffer.from(next, "base64url").toString("utf8"));
+    const last = Buffer.from(JSON.stringify({ ...data, at: data.at * 2 })).toString("base64url");
+    expect(await readOpenWork(f, { next: last })).toContain("part 3 of 3");
+    await expect(run(f, "create_task", params)).rejects.toThrow(/ask paged/);
+    await readOpenWork(f, { next });
+    await run(f, "create_task", params);
+    expect(workOf(f, "paged")).toEqual([fixExport.title]);
+    await finish(f);
+  });
+
+  it("waits for a command batch's answer before using a read from it", async () => {
+    const f = await reportStep({ appToolCommands: () => true });
+    const command = (line: string) => run(f, SEAT_COMMAND_TOOL_NAME, { command: line });
+    const create = `infinitary-task-axi create --title '${fixExport.title}' --goal '${fixExport.goal}' --user-words '${WORDS}' --ask-id waiting`;
+    const read = "infinitary-task-axi open-work --ask 'waiting'";
+    expect(await command(`${read}; ${create}`)).toContain("this one waits for its own step");
+    expect(workOf(f, "waiting")).toEqual([]);
+    await expect(command(create)).rejects.toThrow(read);
+    f.session.emitTurnEnd("");
+    f.session.emit({ type: "request_started", resultsUnread: true });
+    await expect(command(create)).rejects.toThrow(read);
+    f.session.emit({ type: "request_started" });
+    await command(create);
+    expect(workOf(f, "waiting")).toEqual([fixExport.title]);
+    await finish(f);
+  });
+
+  it("keeps the read blocked until all of an outer command answer is delivered", async () => {
+    const f = await reportStep({ appToolCommands: () => true, toolAnswerWhole: 500 });
+    parkMessage(f, "detailed", `${WORDS} ${"The page is the one with the filters. ".repeat(50)}`);
+    const read = await run(f, SEAT_COMMAND_TOOL_NAME, {
+      command: "infinitary-task-axi open-work --ask detailed",
+    });
+    const page = parseAnswerPage(read);
+    if (!page || page.pageOffsets.length < 2) throw new Error("Expected several outer pages");
+    const create = `infinitary-task-axi create --title '${fixExport.title}' --goal '${fixExport.goal}' --user-words '${WORDS}' --ask-id detailed`;
+    f.session.emit({ type: "request_started" });
+    const readPage = (offset: number) => run(f, "read_more", { answer: page.answer, offset });
+    await readPage(page.pageOffsets.at(-1) ?? 0);
+    f.session.emit({ type: "request_started" });
+    await expect(run(f, SEAT_COMMAND_TOOL_NAME, { command: create })).rejects.toThrow(
+      /--ask 'detailed'/,
+    );
+    for (const offset of page.pageOffsets.slice(0, -1)) await readPage(offset);
+    f.session.emit({ type: "request_started" });
+    await run(f, SEAT_COMMAND_TOOL_NAME, { command: create });
+    expect(workOf(f, "detailed")).toEqual([fixExport.title]);
+    await finish(f);
+  });
+
+  it("does not let start_now authorize an earlier-dispatched task mutation", async () => {
+    const f = await reportStep({
+      seedTasks: [{ id: "filed", title: "Check every invoices button", status: "queued" }],
+    });
+    await readOpenWork(f, { ask: "waiting" });
+    const request = {
+      task: "filed",
+      ask_id: "waiting",
+      drop: true,
+      reason: "Use the replacement.",
+    };
+    await expect(run(f, "update_task", request)).rejects.toThrow(/its own step/);
+    await expect(run(f, "update_task", { ...request, start_now: true })).rejects.toThrow(
+      /its own step/,
+    );
+    expect(f.tasks.get("filed")?.closedAt).toBeNull();
+    expect(workOf(f, "waiting")).toEqual([]);
+    await finish(f);
+  });
+
+  it.each([true, false])(
+    "local turn distinguishes earlier work from no action (work: %s)",
+    async (acted) => {
+      const f = await reportStep({}, true);
+      await readOpenWork(f, { ask: "waiting" });
+      if (acted) await run(f, "create_task", fixExport);
+      await finish(f);
+      await drained(f.session, 2);
+      expect(f.session.prompts[1]).toContain(`[user]\n${WORDS}`);
+      await finish(f, "");
+      await vi.waitFor(() => expect(f.turns).toHaveLength(2));
+      const failure = new CardStore(f.db).get("card-fm-turn-failure");
+      if (acted) expect(failure).toBeUndefined();
+      else
+        expect(failure?.body).toContain("finished without showing an answer or taking an action");
+      if (acted) {
+        expect(f.tasks.capture.getAsk("waiting")).toMatchObject({
+          turnState: "closed",
+          delivery: "covered",
+        });
+        expect(f.session.prompts).toHaveLength(2);
+        expect(workOf(f, "waiting")).toEqual([fixExport.title]);
+      }
+    },
+  );
 });
