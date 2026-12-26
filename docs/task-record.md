@@ -252,8 +252,14 @@ Such a row has no working copy here, so the boot keeps it active once its conver
 After a merge the host brings the project's folder up to date only by fast-forwarding a clean folder on the branch work goes into (`WorkspaceService.refreshManagedCheckout`); any other state is refused with a typed cause (`FolderRefreshCause`, `src/shared/folderRefresh.ts`, which owns its words), such as edits of its own, another branch, no branch, a failed fetch or commits of its own on that branch (INF-549).
 A clean folder on that branch that already holds the merged version is up to date with no fetch, so a batch, which settles each of its changes in turn, fetches once: the first change's fetch brings the folder past the rest (INF-14571).
 A refusal is kept on the merged task's record as a note naming the cause, the branch, the merged version and origin's version as last read (`data.folderRefresh`); on the first mate's own settle that note is the Activity line, and on the captain's click the settle's own line already carries the same sentence.
-A failed fetch also keeps how it failed (`fetch`, `fetchFailure` in `src/core/workspace/fetchFailure.ts`): `timeout` when the app's time limit stopped it, `ref-update` when git exited 1, having fetched but not written a ref (a lock, or another fetch moving it), `transport` when git exited 128, having fetched nothing, or `other`, with git's own first error line once any sign-in in an address and any token are taken out (INF-14571).
-The same exit code is what lets a fetch remove a left-over lock and run again (`git` in `src/core/workspace/git.ts`).
+A failed fetch also keeps how it failed (`fetch`,
+`fetchFailure` in `src/core/workspace/fetchFailure.ts`):
+`timeout` when the app's time limit stopped it,
+`ref-update` when git exited 1 or exited 255 and reported that the ref's lock file already exists,
+`transport` when git exited 128,
+or `other`,
+with git's own first error line once any sign-in in an address and any token are taken out (INF-14571).
+The app runs fetch in the C locale so it can recognize the lock diagnostic, and retries a `ref-update` failure once if it removes a left-over lock (`git` in `src/core/workspace/git.ts`).
 A folder git status cannot read, such as one whose config says `core.bare=true`, is refused as `unreadable`, never as having edits, and keeps git's own line the same way (`status`, `statusFailure` in the same file) (INF-14995).
 The host then files one task under the project, "Bring the folder up to date", and starts it the way a when-ready task starts, with no reminder or card of its own (`InPlaceWork.fileFolderRepair`).
 Its shape carries the facts as `in_place`, a host stamp: the crewmate's working directory is the folder itself, with no working copy and no branch, and the task ships nothing, so it has no delivery, rigor or autonomy, no delivery tools and no merge card, and it runs on this Mac whatever the project's Runs on says.

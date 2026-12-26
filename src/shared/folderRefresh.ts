@@ -34,13 +34,10 @@ export const folderNoticedSchema = z.enum(["merge", "start", "branch-home", "lan
 export type FolderNoticed = z.infer<typeof folderNoticedSchema>;
 
 /**
- * How a fetch failed (INF-14571), from what git and the app's time limit
- * report, never from git's words: `timeout` when the limit stopped it,
- * `ref-update` when git exited 1, having fetched but not written or pruned a
- * ref (a lock, or another fetch moving it), `transport` when git exited 128,
- * having fetched nothing (where the project lives could not be reached,
- * refused the sign-in or lacks the branch, or the download broke), and
- * `other` for anything else, such as a git that could not start.
+ * How a fetch failed: `timeout` when the limit stopped it, `ref-update`
+ * when git could not write or prune a ref, `transport` when git could not
+ * fetch at all, and `other` for anything else. The classifier in
+ * `src/core/workspace/fetchFailure.ts` owns how git's failure is read.
  */
 export const fetchFailureKindSchema = z.enum(["timeout", "ref-update", "transport", "other"]);
 

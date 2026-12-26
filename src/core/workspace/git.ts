@@ -95,11 +95,11 @@ export async function git(
   if (args[0] === "worktree")
     return withWorktreeFiles(repoDir, () => runGit(repoDir, args, options), options);
   if (commandOf(args) !== "fetch") return runGit(repoDir, args, options);
-  const fetch = () => runGit(repoDir, args, { ...options, noCleanup: true });
+  // Some versions need Git's diagnostic as well as its exit code to identify a ref lock.
+  const fetch = () =>
+    runGit(repoDir, args, { ...options, env: { ...options.env, LC_ALL: "C" }, noCleanup: true });
   const said = await fetch().catch(async (caught: unknown) => {
-    // An empty lock a stopped git left beside a ref fails every fetch that
-    // writes or prunes it (`gitLeftOverLocks.ts`), and no lock makes git
-    // fetch nothing at all, so only a ref left unwritten is worth a look.
+    // A transport failure cannot be fixed by removing locks, so only look after a failed ref update.
     if (fetchFailureKind(caught) !== "ref-update") throw caught;
     const removed = await gitFolderOf(repoDir)
       .then((gitFolder) => removeLeftOverLocks(gitFolder))

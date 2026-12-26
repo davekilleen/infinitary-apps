@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, realpathSync, utimesSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, expect, it, vi } from "vitest";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
@@ -14,10 +14,8 @@ vi.mock("../utilityQos", async (importOriginal) =>
  * A fetch the app makes in a project where a stopped git left an empty lock
  * beside a branch, on real repositories (INF-14130: "an empty lock file a
  * stopped git left beside a branch no longer makes every app fetch that
- * writes or prunes that branch fail"). While the lock stays, git fails the
- * first case's fetch with "reference already exists" and the second's with
- * "cannot lock ref" every time, and the app reads no newer version of that
- * branch.
+ * writes or prunes that branch fail"). Git can use different diagnostics
+ * for the same collision depending on its version and the operation.
  */
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -73,6 +71,27 @@ it("fetches a branch that moved on its host, past an empty lock a stopped git le
     byHand(host, "rev-parse", "main"),
   );
   expect(existsSync(lock)).toBe(false);
+});
+
+it.each([
+  { name: "a fresh empty lock", contents: "", isOld: false },
+  { name: "an old lock with contents", contents: "pending update", isOld: true },
+])("preserves $name and leaves the tracking ref unchanged", async ({ contents, isOld }) => {
+  const { host, project } = clonedProject();
+  const ref = "refs/remotes/origin/main";
+  const previous = byHand(project, "rev-parse", ref);
+  byHand(host, "commit", "--quiet", "--allow-empty", "-m", "second");
+  const lock = join(project, ".git", `${ref}.lock`);
+  writeFileSync(lock, contents);
+  if (isOld) {
+    const threeDaysAgo = (Date.now() - 3 * DAY_MS) / 1000;
+    utimesSync(lock, threeDaysAgo, threeDaysAgo);
+  }
+  await expect(
+    git(project, ["fetch", "--quiet", "origin"], { timeoutMs: 30_000 }),
+  ).rejects.toThrow();
+  expect(readFileSync(lock, "utf8")).toBe(contents);
+  expect(byHand(project, "rev-parse", ref)).toBe(previous);
 });
 
 it("prunes a branch deleted on its host, past an empty lock a stopped git left beside it", async () => {

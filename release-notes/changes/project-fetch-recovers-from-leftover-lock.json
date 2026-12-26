@@ -1,0 +1,16 @@
+{
+  "entries": [
+    {
+      "id": "project-fetch-recovers-from-leftover-lock",
+      "kind": "fix",
+      "area": "projects",
+      "title": "Projects can catch up after an interrupted update",
+      "body": "If an interrupted update leaves an old, empty lock on a branch, Infinitary can clear it and try again instead of getting stuck.",
+      "noPicture": "The retry runs in the background and changes no controls or layout.",
+      "provenance": {
+        "origin": "change"
+      }
+    }
+  ],
+  "exclusions": []
+}

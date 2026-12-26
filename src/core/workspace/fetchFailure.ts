@@ -6,14 +6,22 @@ const SAID_CHARS = 240;
 
 /**
  * How a `git fetch` failed, from the fields `runGitProcess` sets on its
- * failure: `killed` once the time limit stopped it, and git's exit `code`,
- * which is 1 when the fetch could not write or prune a ref and 128 when git
- * could not fetch at all (`FetchFailure`).
+ * failure: `killed` once the time limit stopped it, and git's exit `code`
+ * and diagnostic when it could not write a ref or could not fetch at all.
  */
 export function fetchFailureKind(caught: unknown): FetchFailure["kind"] {
-  const failure = caught as { killed?: unknown; code?: unknown } | undefined;
+  const failure = caught as { killed?: unknown; code?: unknown; stderr?: unknown } | undefined;
   if (failure?.killed === true) return "timeout";
   if (failure?.code === 1) return "ref-update";
+  // Git 2.51 can exit 255 for a ref lock, but 255 alone also covers unrelated failures.
+  if (
+    failure?.code === 255 &&
+    typeof failure.stderr === "string" &&
+    /^error: cannot lock ref '\S+': Unable to create '[^\r\n]+\.lock': File exists\.\r?$/m.test(
+      failure.stderr,
+    )
+  )
+    return "ref-update";
   if (failure?.code === 128) return "transport";
   return "other";
 }

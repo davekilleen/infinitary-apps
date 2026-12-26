@@ -71,6 +71,19 @@ describe("the cause kept from a failed fetch", () => {
     }
   });
 
+  it("keeps a Git 2.51 ref-lock collision distinct from a transport failure", () => {
+    const locked =
+      "error: cannot lock ref 'refs/remotes/origin/main': Unable to create '/work/my shop/.git/refs/remotes/origin/main.lock': File exists.";
+    expect(fetchFailure({ ...failed(`${locked}\n`), code: 255 })).toEqual({
+      kind: "ref-update",
+      said: locked,
+    });
+    expect(fetchFailure({ ...failed(`remote: ${locked}\n`), code: 255 }).kind).toBe("other");
+    expect(
+      fetchFailure({ ...failed("ssh: connect to host example.invalid failed\n"), code: 255 }).kind,
+    ).toBe("other");
+  });
+
   it("keeps the kind alone when git said nothing before the time limit stopped it", () => {
     const stopped = Object.assign(new Error("Command failed: git -C /work/shop fetch\n"), {
       code: null,
