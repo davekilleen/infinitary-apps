@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { expect, vi } from "vitest";
+import { expect, it, vi } from "vitest";
 import type { AgyScenario, AgyStep } from "../../../tests/helpers/agyStandIn";
 import {
   placedContractCleanup,
@@ -9,10 +9,14 @@ import {
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import {
   type ContractWorld,
+  CREWMATE_TASK,
+  crewmateOn,
   describeSessionContract,
 } from "../../../tests/helpers/sessionContract";
 import { appPathsFor } from "../paths";
+import type { SessionEvent } from "../session/session";
 import { antigravityAvailableModels } from "./antigravityModels";
+import { ANTIGRAVITY_ACCOUNT_SWITCHED } from "./antigravitySession";
 import { createAntigravitySessionFactory } from "./session";
 
 // Five times the slowest case's fastest run on the Linux check machine
@@ -27,7 +31,7 @@ type Exchange = {
   toolResult?: { content?: { text?: string }[] };
 };
 
-describeSessionContract({
+const harness = {
   name: "Antigravity held on a computer that runs work (approved work-computer plan)",
   backend: "antigravity",
   roles: ["crewmate"],
@@ -65,8 +69,11 @@ describeSessionContract({
             .map((line) => JSON.parse(line))
         : [];
     const asks = () => exchanges().filter(({ method }) => method === "session/prompt");
+    let epoch = 0;
     const backend = createAntigravitySessionFactory({
       clientVersion: "0.8.14",
+      home: dir,
+      signInEpoch: () => ({ epoch }),
       launch: () => ({
         command: process.execPath,
         args: [join(import.meta.dirname, "../../../tests/helpers/agyStandIn.ts"), scenario, log],
@@ -151,6 +158,42 @@ describeSessionContract({
           }
         }),
     };
-    return placedContractWorld(inner);
+    return placedContractWorld({
+      ...inner,
+      switchSignIn: () => {
+        epoch++;
+      },
+    });
   },
+} satisfies Parameters<typeof describeSessionContract>[0];
+
+describeSessionContract(harness);
+
+// The placed account-switch repair leaves the sign-in check at the worker and
+// uses the existing turn stream to tell the home it needs a fresh conversation.
+it("reports a placed Antigravity account switch before the stale client reads the prompt", async () => {
+  try {
+    const world = await harness.world();
+    const session = await world.factory.open(crewmateOn(world));
+    try {
+      const events: SessionEvent[] = [];
+      session.subscribe((event) => events.push(event));
+      world.answer({ text: "The footer is fixed." });
+      await session.prompt("Fix the footer.");
+      expect(events.filter((event) => event.type === "turn_failed")).toEqual([]);
+
+      world.switchSignIn();
+      world.answer({ text: "The footer tests passed." });
+      await session.prompt("Run the footer tests.");
+      expect(events.filter((event) => event.type === "turn_failed")).toEqual([
+        { type: "turn_failed", taskId: CREWMATE_TASK, error: ANTIGRAVITY_ACCOUNT_SWITCHED },
+      ]);
+      expect(world.served()).toHaveLength(1);
+    } finally {
+      session.dispose();
+      await session.closed();
+    }
+  } finally {
+    await placedContractCleanup();
+  }
 });
