@@ -36,10 +36,10 @@
     "many": "{count} карточек",
     "other": "{count} карточки"
   },
-  "uiCardListLabel": "Карточки, которые ждут вас",
+  "uiCardListLabel": "Открытые карточки",
   "uiCardListShow": "Список",
   "uiCardListStack": "Стопка",
-  "uiCardListTitle": "Ждут вас",
+  "uiCardListTitle": "Открытые карточки",
   "uiCardListWorking": "Член экипажа работает",
   "uiCardMaximize": "Развернуть карточку",
   "uiCardNextQuestion": "Следующий вопрос",

@@ -79,11 +79,12 @@
 "accountsConnectCopyAddress" = "Copiar dirección";
 "accountsConnectCrewOnly" = "solo tripulación";
 "accountsConnectCustomApi" = "API personalizada";
+"accountsConnectDeviceCode" = "Iniciar sesión con un código de dispositivo";
 "accountsConnectHow" = "¿Cómo quieres conectar %1$@?";
 "accountsConnectInstallClaudeThere" = "primero instala Claude Code allí";
 "accountsConnectKeyWhere" = "Copia tu clave desde %2$@ después de suscribirte a %1$@.";
 "accountsConnectNoBrowser" = "No se abrió ningún navegador. Copia la dirección de inicio de sesión de abajo y ábrela en un navegador.";
-"accountsConnectNoBrowserCodex" = "No se abrió ningún navegador. Copia la dirección de inicio de sesión de abajo y ábrela en un navegador, o cancela y elige Device code login (headless).";
+"accountsConnectNoBrowserCodex" = "No se abrió ningún navegador. Copia la dirección de inicio de sesión de abajo y ábrela en un navegador, o cancela y elige «Iniciar sesión con un código de dispositivo».";
 "accountsConnectNotSignedIn" = "sin iniciar sesión";
 "accountsConnectNotSignedInYet" = "%2$@ todavía no tiene la sesión iniciada en %1$@.";
 "accountsConnectOpenFailed" = "No se pudo abrir un navegador para este enlace.";
@@ -1333,8 +1334,8 @@
 "commandCallMuteWords" = "micrófono, silencio, callar, mudo, voz";
 "commandCallToggle" = "Llamar a tu primer oficial o colgar";
 "commandCallToggleWords" = "voz, hablar, teléfono, conversar, colgar";
-"commandCancel" = "Cancelar";
-"commandCancelWords" = "escape, cerrar, volver, atrás";
+"commandCancel" = "Cerrar o volver";
+"commandCancelWords" = "cancelar, escape, atrás";
 "commandCardsChoice1" = "Presionar la opción recomendada";
 "commandCardsChoice1Words" = "tarjeta, botón, predeterminada, primera";
 "commandCardsChoice2" = "Presionar la segunda opción";
@@ -9504,10 +9505,10 @@
 "uiCardKindEnded" = "Terminada";
 "uiCardKindNote" = "Nota";
 "uiCardKindTask" = "Tarea";
-"uiCardListLabel" = "Tarjetas que te esperan";
+"uiCardListLabel" = "Tarjetas abiertas";
 "uiCardListShow" = "Lista";
 "uiCardListStack" = "Pila";
-"uiCardListTitle" = "Esperándote";
+"uiCardListTitle" = "Tarjetas abiertas";
 "uiCardListWorking" = "Tripulante trabajando";
 "uiCardMaximize" = "Maximizar la tarjeta";
 "uiCardNextQuestion" = "Pregunta siguiente";

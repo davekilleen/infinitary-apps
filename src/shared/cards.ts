@@ -530,15 +530,17 @@ export function withMergeClosesLine(
 
 /**
  * A strip without its merge line, and the line's words in the process's
- * language: the stage draws the line at the start of the card's buttons
- * row, beside the buttons it describes, and the strip's frame draws the
- * rest. `strip` is undefined when the line was all the strip held. A strip
+ * language: the stage says that the merge closes the task when the merge
+ * button is rested on, and draws that the task stays open at the start of
+ * the buttons, and the strip's frame draws the rest. `strip` is undefined when the line was all the strip held. A strip
  * with no merge line comes back as it is; the phone and a past card keep the
  * line where the host wrote it, as the strip's last part.
  */
 export function splitMergeClosesLine(strip: string): {
   strip: string | undefined;
   words: string | undefined;
+  /** Whether the line says the merge closes the task, the usual end. */
+  closes: boolean;
 } {
   for (const kind of MERGE_CLOSES_KINDS) {
     const line = mergeClosesMarkups(kind).find((markup) => strip.includes(markup));
@@ -547,9 +549,10 @@ export function splitMergeClosesLine(strip: string): {
     return {
       strip: rest === `${SETTLE_FACTS_OPEN}</div>` ? undefined : rest,
       words: wordSaid(MERGE_CLOSES_SAID[kind]) ?? MERGE_CLOSES_WORDS[kind],
+      closes: kind === "closes",
     };
   }
-  return { strip, words: undefined };
+  return { strip, words: undefined, closes: false };
 }
 
 /** What a card off the stage waits on (`Card.awaiting`). */

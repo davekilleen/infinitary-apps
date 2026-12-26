@@ -85,12 +85,12 @@ test("auth_url step copies the sign-in address and reports opener failure", asyn
     expect(copied).toEqual([CODEX_URL, CODEX_URL]);
 
     // Pressing Open the sign-in page when the opener rejects shows the alert
-    // pointing to Device code login (headless) and keeps the address to copy.
+    // pointing to the device code and keeps the address to copy.
     await userEvent.click(button(aside, "Open the sign-in page"));
     const alert = await shown("[data-sign-in-open-failed]");
     expect(alert.getAttribute("role")).toBe("alert");
     expect(alert.textContent).toContain("No browser opened.");
-    expect(alert.textContent).toContain("Device code login (headless)");
+    expect(alert.textContent).toContain("Sign in with a device code");
     expect(aside.querySelector("[data-sign-in-url]")?.textContent).toBe(CODEX_URL);
   } finally {
     root.unmount();

@@ -589,7 +589,7 @@ test("a computer signs in to its own subscriptions from Settings here, and nothi
   await recordOpens(app);
   await group.locator('[data-connect-provider="openai-codex"]').click();
   const codex = group.locator('[data-sign-in-step="openai-codex"]');
-  await codex.getByRole("button", { name: /^Browser login/ }).click();
+  await codex.getByRole("button", { name: m.accountsConnectBrowser(), exact: true }).click();
   await codex.getByRole("button", { name: "Open the link", exact: true }).click();
   await expect.poll(() => opened(app)).toHaveLength(1);
   const [link = ""] = await opened(app);

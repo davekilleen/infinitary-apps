@@ -349,6 +349,8 @@ type SrcdocProps = Omit<BodyProps, "inset"> & {
    * changing under it.
    */
   inPlace?: boolean;
+  /** The width the fact strip takes on one line, each time it lays out (`FrameMountSpec.onFactsLine`). */
+  onFactsLine?: (width: number | undefined) => void;
 };
 
 /**
@@ -637,6 +639,7 @@ function cardFrameSpec(
     onLiveChange: interaction,
     addresses: true,
     onResize: (reported) => setHeight(cardBodyHeight(reported, props.floor)),
+    ...(props.onFactsLine ? { onFactsLine: props.onFactsLine } : {}),
     // A drawing counts at the frame's own width, once the frame is back at
     // it (./drawnAtWidth).
     onDrawn: (_height, width, held) => {
@@ -955,7 +958,7 @@ function useBodyReveal(
 }
 
 /**
- * A settle card's fact strip, above its buttons so it stays in view however
+ * A settle card's fact strip, with its buttons so it stays in view however
  * long the body is (`splitSettleFacts`): the vehicle a body without a script
  * rides, without the body's inset or floor, so it is exactly as tall as the
  * strip. It declares no actions; its pull request link opens like a body's.
@@ -970,6 +973,7 @@ export function CardFactsFrame(props: {
   theme: FrameTheme;
   title: string;
   width?: CardWidth;
+  onLine: (width: number | undefined) => void;
   onRefusedLink?: (href: string) => void;
   onOpenedLink?: () => void;
 }) {
@@ -986,6 +990,7 @@ export function CardFactsFrame(props: {
       onAction={() => Promise.resolve()}
       onRefusedLink={props.onRefusedLink}
       onOpenedLink={props.onOpenedLink}
+      onFactsLine={props.onLine}
       inPlace
       {...(props.width ? { width: props.width } : {})}
     />

@@ -32,10 +32,10 @@
     "one": "{count} card",
     "other": "{count} cards"
   },
-  "uiCardListLabel": "Cards waiting on you",
+  "uiCardListLabel": "Open cards",
   "uiCardListShow": "List",
   "uiCardListStack": "Stack",
-  "uiCardListTitle": "Waiting on you",
+  "uiCardListTitle": "Open cards",
   "uiCardListWorking": "Crewmate working",
   "uiCardMaximize": "Maximize card",
   "uiCardNextQuestion": "Next question",

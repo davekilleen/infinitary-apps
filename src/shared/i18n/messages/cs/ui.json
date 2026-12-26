@@ -36,10 +36,10 @@
     "many": "{count} karty",
     "other": "{count} karet"
   },
-  "uiCardListLabel": "Karty, které čekají na vás",
+  "uiCardListLabel": "Otevřené karty",
   "uiCardListShow": "Seznam",
   "uiCardListStack": "Balíček",
-  "uiCardListTitle": "Čeká na vás",
+  "uiCardListTitle": "Otevřené karty",
   "uiCardListWorking": "Člen posádky pracuje",
   "uiCardMaximize": "Maximalizovat kartu",
   "uiCardNextQuestion": "Další otázka",

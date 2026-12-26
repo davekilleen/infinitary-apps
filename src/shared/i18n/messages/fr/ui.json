@@ -34,10 +34,10 @@
     "many": "{count} cartes",
     "other": "{count} cartes"
   },
-  "uiCardListLabel": "Cartes qui vous attendent",
+  "uiCardListLabel": "Cartes ouvertes",
   "uiCardListShow": "Liste",
   "uiCardListStack": "Pile",
-  "uiCardListTitle": "En attente de vous",
+  "uiCardListTitle": "Cartes ouvertes",
   "uiCardListWorking": "Équipier au travail",
   "uiCardMaximize": "Agrandir la carte",
   "uiCardNextQuestion": "Question suivante",

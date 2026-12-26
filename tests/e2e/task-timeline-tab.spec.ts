@@ -245,6 +245,7 @@ test("a task's Timeline tab, next to Info, draws where its time went in every la
       await expect(timeline(page)).toBeVisible();
       const search = commandSearch(page);
       await pressWindowKey(app, "k", ["meta"]);
+      await search.field.fill(m.commandCardsShowTimeline());
       await expect(search.row("cards.show-timeline").locator("[data-command-refusal]")).toHaveText(
         m.refuseThatTabIsAlreadyShown(),
       );

@@ -79,11 +79,12 @@
 "accountsConnectCopyAddress" = "Copiar endereço";
 "accountsConnectCrewOnly" = "só tripulação";
 "accountsConnectCustomApi" = "API personalizada";
+"accountsConnectDeviceCode" = "Fazer login com um código de dispositivo";
 "accountsConnectHow" = "Como você quer conectar %1$@?";
 "accountsConnectInstallClaudeThere" = "instale o Claude Code lá primeiro";
 "accountsConnectKeyWhere" = "Copie sua chave no %2$@ depois de assinar o %1$@.";
 "accountsConnectNoBrowser" = "Nenhum navegador foi aberto. Copie o endereço de login abaixo e abra-o em um navegador.";
-"accountsConnectNoBrowserCodex" = "Nenhum navegador foi aberto. Copie o endereço de login abaixo e abra-o em um navegador, ou cancele e escolha Device code login (headless).";
+"accountsConnectNoBrowserCodex" = "Nenhum navegador foi aberto. Copie o endereço de login abaixo e abra-o em um navegador, ou cancele e escolha Fazer login com um código de dispositivo.";
 "accountsConnectNotSignedIn" = "sem login";
 "accountsConnectNotSignedInYet" = "%2$@ ainda não tem login feito em %1$@.";
 "accountsConnectOpenFailed" = "Não foi possível abrir um navegador para este link.";
@@ -1333,8 +1334,8 @@
 "commandCallMuteWords" = "microfone, mudo, silêncio, quieto, voz";
 "commandCallToggle" = "Ligar para seu imediato ou encerrar a ligação";
 "commandCallToggleWords" = "voz, falar, telefone, conversar, desligar";
-"commandCancel" = "Cancelar";
-"commandCancelWords" = "sair, fechar, voltar";
+"commandCancel" = "Fechar ou voltar";
+"commandCancelWords" = "cancelar, sair";
 "commandCardsChoice1" = "Pressionar a escolha recomendada";
 "commandCardsChoice1Words" = "cartão, botão, padrão, primeira";
 "commandCardsChoice2" = "Pressionar a segunda escolha";
@@ -9504,10 +9505,10 @@
 "uiCardKindEnded" = "Encerrado";
 "uiCardKindNote" = "Nota";
 "uiCardKindTask" = "Tarefa";
-"uiCardListLabel" = "Cartões esperando por você";
+"uiCardListLabel" = "Cartões abertos";
 "uiCardListShow" = "Lista";
 "uiCardListStack" = "Pilha";
-"uiCardListTitle" = "Aguardando você";
+"uiCardListTitle" = "Cartões abertos";
 "uiCardListWorking" = "Tripulante trabalhando";
 "uiCardMaximize" = "Maximizar o cartão";
 "uiCardNextQuestion" = "Próxima pergunta";

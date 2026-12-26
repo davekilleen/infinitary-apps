@@ -30,10 +30,10 @@
     "plural": "count",
     "other": "{count} 張卡片"
   },
-  "uiCardListLabel": "等你處理的卡片",
+  "uiCardListLabel": "開啟的卡片",
   "uiCardListShow": "清單",
   "uiCardListStack": "卡片堆",
-  "uiCardListTitle": "等你處理",
+  "uiCardListTitle": "開啟的卡片",
   "uiCardListWorking": "船員正在工作",
   "uiCardMaximize": "放大卡片",
   "uiCardNextQuestion": "下一個問題",

@@ -79,11 +79,12 @@
 "accountsConnectCopyAddress" = "Zkopírovat adresu";
 "accountsConnectCrewOnly" = "jen pro posádku";
 "accountsConnectCustomApi" = "Vlastní API";
+"accountsConnectDeviceCode" = "Přihlásit se kódem zařízení";
 "accountsConnectHow" = "Jak chcete připojit službu %1$@?";
 "accountsConnectInstallClaudeThere" = "nejdřív tam nainstalujte Claude Code";
 "accountsConnectKeyWhere" = "Klíč zkopírujte ze stránky %2$@, jakmile si předplatíte službu %1$@.";
 "accountsConnectNoBrowser" = "Žádný prohlížeč se neotevřel. Zkopírujte přihlašovací adresu níže a otevřete ji v prohlížeči.";
-"accountsConnectNoBrowserCodex" = "Žádný prohlížeč se neotevřel. Zkopírujte přihlašovací adresu níže a otevřete ji v prohlížeči, nebo přihlášení zrušte a zvolte „Device code login (headless)“.";
+"accountsConnectNoBrowserCodex" = "Žádný prohlížeč se neotevřel. Zkopírujte přihlašovací adresu níže a otevřete ji v prohlížeči, nebo přihlášení zrušte a zvolte „Přihlásit se kódem zařízení“.";
 "accountsConnectNotSignedIn" = "nepřihlášeno";
 "accountsConnectNotSignedInYet" = "Služba %2$@ ještě není na %1$@ přihlášena.";
 "accountsConnectOpenFailed" = "Pro tento odkaz se nepodařilo otevřít prohlížeč.";
@@ -1333,8 +1334,8 @@
 "commandCallMuteWords" = "mikrofon, mik, ticho, ztišit, hlas";
 "commandCallToggle" = "Zavolat prvnímu důstojníkovi nebo ukončit hovor";
 "commandCallToggleWords" = "hlas, mluvit, telefon, hovořit, zavěsit";
-"commandCancel" = "Zrušit";
-"commandCancelWords" = "escape, esc, zavřít, zpět";
+"commandCancel" = "Zavřít nebo zpět";
+"commandCancelWords" = "zrušit, escape, esc";
 "commandCardsChoice1" = "Stisknout doporučenou volbu";
 "commandCardsChoice1Words" = "karta, tlačítko, výchozí, první";
 "commandCardsChoice2" = "Stisknout druhou volbu";
@@ -9504,10 +9505,10 @@
 "uiCardKindEnded" = "Ukončeno";
 "uiCardKindNote" = "Oznámení";
 "uiCardKindTask" = "Úkol";
-"uiCardListLabel" = "Karty, které čekají na vás";
+"uiCardListLabel" = "Otevřené karty";
 "uiCardListShow" = "Seznam";
 "uiCardListStack" = "Balíček";
-"uiCardListTitle" = "Čeká na vás";
+"uiCardListTitle" = "Otevřené karty";
 "uiCardListWorking" = "Člen posádky pracuje";
 "uiCardMaximize" = "Maximalizovat kartu";
 "uiCardNextQuestion" = "Další otázka";

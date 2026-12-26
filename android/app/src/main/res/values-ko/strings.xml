@@ -82,11 +82,12 @@
     <string name="accountsConnectCopyAddress">주소 복사</string>
     <string name="accountsConnectCrewOnly">선원 전용</string>
     <string name="accountsConnectCustomApi">사용자 지정 API</string>
+    <string name="accountsConnectDeviceCode">기기 코드로 로그인</string>
     <string name="accountsConnectHow">%1$s을(를) 어떻게 연결할까요?</string>
     <string name="accountsConnectInstallClaudeThere">먼저 그곳에 Claude Code 설치 필요</string>
     <string name="accountsConnectKeyWhere">%1$s을(를) 구독한 뒤 %2$s에서 키를 복사하세요.</string>
     <string name="accountsConnectNoBrowser">브라우저가 열리지 않았습니다. 아래 로그인 주소를 복사해 브라우저에서 여세요.</string>
-    <string name="accountsConnectNoBrowserCodex">브라우저가 열리지 않았습니다. 아래 로그인 주소를 복사해 브라우저에서 열거나 취소하고 Device code login (headless)을 선택하세요.</string>
+    <string name="accountsConnectNoBrowserCodex">브라우저가 열리지 않았습니다. 아래 로그인 주소를 복사해 브라우저에서 열거나 취소하고 ‘기기 코드로 로그인’을 선택하세요.</string>
     <string name="accountsConnectNotSignedIn">로그인 안 됨</string>
     <string name="accountsConnectNotSignedInYet">%1$s에서 아직 %2$s에 로그인하지 않았어요.</string>
     <string name="accountsConnectOpenFailed">이 링크를 브라우저에서 열 수 없습니다.</string>
@@ -1585,8 +1586,8 @@
     <string name="commandCallMuteWords">마이크, 조용히, 무음, 소리, 음성</string>
     <string name="commandCallToggle">일등항해사에게 전화하거나 통화 끝내기</string>
     <string name="commandCallToggleWords">음성, 대화, 전화, 말하기, 끊기</string>
-    <string name="commandCancel">취소</string>
-    <string name="commandCancelWords">나가기, 닫기, 뒤로</string>
+    <string name="commandCancel">닫기 또는 뒤로</string>
+    <string name="commandCancelWords">취소, 나가기</string>
     <string name="commandCardsChoice1">추천 선택지 누르기</string>
     <string name="commandCardsChoice1Words">카드, 버튼, 기본, 첫째</string>
     <string name="commandCardsChoice2">두 번째 선택지 누르기</string>
@@ -10545,10 +10546,10 @@
     <plurals name="uiCardListCount">
         <item quantity="other">카드 %1$s개</item>
     </plurals>
-    <string name="uiCardListLabel">기다리는 카드</string>
+    <string name="uiCardListLabel">열린 카드</string>
     <string name="uiCardListShow">목록</string>
     <string name="uiCardListStack">스택</string>
-    <string name="uiCardListTitle">선장님을 기다림</string>
+    <string name="uiCardListTitle">열린 카드</string>
     <string name="uiCardListWorking">선원이 작업 중</string>
     <string name="uiCardMaximize">카드 최대화</string>
     <string name="uiCardNextQuestion">다음 질문</string>

@@ -82,11 +82,12 @@
     <string name="accountsConnectCopyAddress">Copy address</string>
     <string name="accountsConnectCrewOnly">crew only</string>
     <string name="accountsConnectCustomApi">Custom API</string>
+    <string name="accountsConnectDeviceCode">Sign in with a device code</string>
     <string name="accountsConnectHow">How do you want to connect %1$s?</string>
     <string name="accountsConnectInstallClaudeThere">install Claude Code there first</string>
     <string name="accountsConnectKeyWhere">Copy your key from the %2$s after you subscribe to %1$s.</string>
     <string name="accountsConnectNoBrowser">No browser opened. Copy the sign-in address below and open it in a browser.</string>
-    <string name="accountsConnectNoBrowserCodex">No browser opened. Copy the sign-in address below and open it in a browser, or cancel and choose Device code login (headless).</string>
+    <string name="accountsConnectNoBrowserCodex">No browser opened. Copy the sign-in address below and open it in a browser, or cancel and choose Sign in with a device code.</string>
     <string name="accountsConnectNotSignedIn">not signed in</string>
     <string name="accountsConnectNotSignedInYet">%2$s is not signed in on %1$s yet.</string>
     <string name="accountsConnectOpenFailed">Could not open a browser for this link.</string>
@@ -1668,8 +1669,8 @@
     <string name="commandCallMuteWords">microphone, mic, silence, quiet, voice</string>
     <string name="commandCallToggle">Call your first mate or end the call</string>
     <string name="commandCallToggleWords">voice, talk, phone, speak, hang up</string>
-    <string name="commandCancel">Cancel</string>
-    <string name="commandCancelWords">escape, esc, close, back</string>
+    <string name="commandCancel">Close or go back</string>
+    <string name="commandCancelWords">cancel, escape, esc</string>
     <string name="commandCardsChoice1">Press the recommended choice</string>
     <string name="commandCardsChoice1Words">card, button, default, first</string>
     <string name="commandCardsChoice2">Press the second choice</string>
@@ -10891,10 +10892,10 @@
         <item quantity="one">%1$s card</item>
         <item quantity="other">%1$s cards</item>
     </plurals>
-    <string name="uiCardListLabel">Cards waiting on you</string>
+    <string name="uiCardListLabel">Open cards</string>
     <string name="uiCardListShow">List</string>
     <string name="uiCardListStack">Stack</string>
-    <string name="uiCardListTitle">Waiting on you</string>
+    <string name="uiCardListTitle">Open cards</string>
     <string name="uiCardListWorking">Crewmate working</string>
     <string name="uiCardMaximize">Maximize card</string>
     <string name="uiCardNextQuestion">Next question</string>

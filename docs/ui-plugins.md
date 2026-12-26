@@ -167,6 +167,8 @@ A card body's KEYBOARD is the bridge's to complete (FI3-800 piece 6; `docs/keybo
 A task key the keyboard moves focus to posts `rest` as the pointer's does.
 The host's `move` message presses a movement command's key where focus is in the body, for the frame that holds focus (`docs/keyboard.md`, "Moving by a key of your own"); that moved the hash again.
 A card's page is born HELD (FI3-871; `docs/renderer.md` "Held preparation"): its builder marks it, its scripts and animations wait for the host's `activate` (`FrameController.activate`, which only a card body calls), and a held page's `resize` carries `held`.
+A `resize` also carries `line`, the width a card's facts strip takes on one line, which decides whether the strip starts the card's buttons row (`docs/card-authoring.md`, "The host's settle facts");
+that moved the hash again.
 A panel's page is never held; this too moved the hash.
 The bridge keeps the element that last had focus in its document and a text field's caret; the host's `focus` message, sent right after the host gave the frame focus back, puts focus back there, in a panel's frame as in a card's.
 The host counts a gesture that opens something over the window or in the browser, or moves the captain's focus (`image`, a task's `open`, a card body's `link`, `escape`), only from a frame that holds the window's focus (`whenFrameHeld`): the window's page first and, when the page never names the frame, where Chromium itself keeps focus (`frameHoldsFocus`), as a panel's gesture is read below.

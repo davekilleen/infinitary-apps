@@ -79,11 +79,12 @@
 "accountsConnectCopyAddress" = "复制地址";
 "accountsConnectCrewOnly" = "仅限船员";
 "accountsConnectCustomApi" = "自定义 API";
+"accountsConnectDeviceCode" = "用设备代码登录";
 "accountsConnectHow" = "你想如何连接 %1$@？";
 "accountsConnectInstallClaudeThere" = "请先在那里安装 Claude Code";
 "accountsConnectKeyWhere" = "订阅 %1$@ 后，从 %2$@ 复制你的密钥。";
 "accountsConnectNoBrowser" = "未打开浏览器。请复制下方的登录地址并在浏览器中打开。";
-"accountsConnectNoBrowserCodex" = "未打开浏览器。请复制下方的登录地址并在浏览器中打开，或取消并选择 Device code login (headless)。";
+"accountsConnectNoBrowserCodex" = "未打开浏览器。请复制下方的登录地址并在浏览器中打开，或取消并选择“用设备代码登录”。";
 "accountsConnectNotSignedIn" = "未登录";
 "accountsConnectNotSignedInYet" = "%2$@ 尚未在 %1$@ 上登录。";
 "accountsConnectOpenFailed" = "无法在浏览器中打开此链接。";
@@ -1333,8 +1334,8 @@
 "commandCallMuteWords" = "麦克风, 话筒, 安静, 无声, 语音";
 "commandCallToggle" = "呼叫你的大副或结束通话";
 "commandCallToggleWords" = "语音, 说话, 电话, 讲话, 挂断";
-"commandCancel" = "取消";
-"commandCancelWords" = "退出, 关闭, 返回";
+"commandCancel" = "关闭或返回";
+"commandCancelWords" = "取消, 退出";
 "commandCardsChoice1" = "点击推荐的选项";
 "commandCardsChoice1Words" = "卡片, 按钮, 默认, 第一个";
 "commandCardsChoice2" = "点击第二个选项";
@@ -9504,10 +9505,10 @@
 "uiCardKindEnded" = "已结束";
 "uiCardKindNote" = "便笺";
 "uiCardKindTask" = "任务";
-"uiCardListLabel" = "等你处理的卡片";
+"uiCardListLabel" = "打开的卡片";
 "uiCardListShow" = "列表";
 "uiCardListStack" = "卡片堆";
-"uiCardListTitle" = "等你处理";
+"uiCardListTitle" = "打开的卡片";
 "uiCardListWorking" = "船员正在工作";
 "uiCardMaximize" = "最大化卡片";
 "uiCardNextQuestion" = "下一个问题";

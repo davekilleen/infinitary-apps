@@ -30,10 +30,10 @@
     "plural": "count",
     "other": "{count}枚のカード"
   },
-  "uiCardListLabel": "対応を待つカード",
+  "uiCardListLabel": "開いているカード",
   "uiCardListShow": "リスト",
   "uiCardListStack": "スタック",
-  "uiCardListTitle": "あなた待ち",
+  "uiCardListTitle": "開いているカード",
   "uiCardListWorking": "乗組員が作業中",
   "uiCardMaximize": "カードを最大化",
   "uiCardNextQuestion": "次の質問",

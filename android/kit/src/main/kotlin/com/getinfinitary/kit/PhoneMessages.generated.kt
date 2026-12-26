@@ -84,6 +84,7 @@ object PhoneMessages {
     fun `accountsConnectCopyAddress`(): String = PhoneWords.format("accountsConnectCopyAddress", listOf())
     fun `accountsConnectCrewOnly`(): String = PhoneWords.format("accountsConnectCrewOnly", listOf())
     fun `accountsConnectCustomApi`(): String = PhoneWords.format("accountsConnectCustomApi", listOf())
+    fun `accountsConnectDeviceCode`(): String = PhoneWords.format("accountsConnectDeviceCode", listOf())
     fun `accountsConnectHow`(`provider`: String): String = PhoneWords.format("accountsConnectHow", listOf(`provider`))
     fun `accountsConnectInstallClaudeThere`(): String = PhoneWords.format("accountsConnectInstallClaudeThere", listOf())
     fun `accountsConnectKeyWhere`(`provider`: String, `site`: String): String = PhoneWords.format("accountsConnectKeyWhere", listOf(`provider`, `site`))

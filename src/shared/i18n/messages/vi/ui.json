@@ -30,10 +30,10 @@
     "plural": "count",
     "other": "{count} thẻ"
   },
-  "uiCardListLabel": "Các thẻ đang chờ bạn",
+  "uiCardListLabel": "Các thẻ đang mở",
   "uiCardListShow": "Danh sách",
   "uiCardListStack": "Xếp chồng",
-  "uiCardListTitle": "Đang chờ bạn",
+  "uiCardListTitle": "Các thẻ đang mở",
   "uiCardListWorking": "Thủy thủ đang làm việc",
   "uiCardMaximize": "Phóng to thẻ",
   "uiCardNextQuestion": "Câu hỏi tiếp theo",

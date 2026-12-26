@@ -82,11 +82,12 @@
     <string name="accountsConnectCopyAddress">複製網址</string>
     <string name="accountsConnectCrewOnly">僅限船員</string>
     <string name="accountsConnectCustomApi">自訂 API</string>
+    <string name="accountsConnectDeviceCode">用裝置代碼登入</string>
     <string name="accountsConnectHow">你想用什麼方式連結 %1$s？</string>
     <string name="accountsConnectInstallClaudeThere">請先在那裡安裝 Claude Code</string>
     <string name="accountsConnectKeyWhere">訂閱 %1$s 後，從 %2$s 複製你的金鑰。</string>
     <string name="accountsConnectNoBrowser">未開啟瀏覽器。請複製下方的登入網址並在瀏覽器中開啟。</string>
-    <string name="accountsConnectNoBrowserCodex">未開啟瀏覽器。請複製下方的登入網址並在瀏覽器中開啟，或取消並選擇 Device code login (headless)。</string>
+    <string name="accountsConnectNoBrowserCodex">未開啟瀏覽器。請複製下方的登入網址並在瀏覽器中開啟，或取消並選擇「用裝置代碼登入」。</string>
     <string name="accountsConnectNotSignedIn">未登入</string>
     <string name="accountsConnectNotSignedInYet">%2$s 還沒在 %1$s 上登入。</string>
     <string name="accountsConnectOpenFailed">無法在瀏覽器中開啟此連結。</string>
@@ -1585,8 +1586,8 @@
     <string name="commandCallMuteWords">麥克風, 話筒, 安靜, 無聲, 語音</string>
     <string name="commandCallToggle">呼叫你的大副或結束通話</string>
     <string name="commandCallToggleWords">語音, 說話, 電話, 講話, 掛斷</string>
-    <string name="commandCancel">取消</string>
-    <string name="commandCancelWords">跳出, 關閉, 返回</string>
+    <string name="commandCancel">關閉或返回</string>
+    <string name="commandCancelWords">取消, 跳出</string>
     <string name="commandCardsChoice1">按下建議的選項</string>
     <string name="commandCardsChoice1Words">卡片, 按鈕, 預設, 第一個</string>
     <string name="commandCardsChoice2">按下第二個選項</string>
@@ -10545,10 +10546,10 @@
     <plurals name="uiCardListCount">
         <item quantity="other">%1$s 張卡片</item>
     </plurals>
-    <string name="uiCardListLabel">等你處理的卡片</string>
+    <string name="uiCardListLabel">開啟的卡片</string>
     <string name="uiCardListShow">清單</string>
     <string name="uiCardListStack">卡片堆</string>
-    <string name="uiCardListTitle">等你處理</string>
+    <string name="uiCardListTitle">開啟的卡片</string>
     <string name="uiCardListWorking">船員正在工作</string>
     <string name="uiCardMaximize">放大卡片</string>
     <string name="uiCardNextQuestion">下一個問題</string>

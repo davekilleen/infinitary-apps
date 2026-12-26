@@ -79,11 +79,12 @@
 "accountsConnectCopyAddress" = "Adresse kopieren";
 "accountsConnectCrewOnly" = "nur für die Crew";
 "accountsConnectCustomApi" = "Eigene API";
+"accountsConnectDeviceCode" = "Mit einem Gerätecode anmelden";
 "accountsConnectHow" = "Wie möchtest du %1$@ verbinden?";
 "accountsConnectInstallClaudeThere" = "dort zuerst Claude Code installieren";
 "accountsConnectKeyWhere" = "Kopiere deinen Schlüssel aus der %2$@, nachdem du %1$@ abonniert hast.";
 "accountsConnectNoBrowser" = "Es wurde kein Browser geöffnet. Kopiere die Anmeldeadresse unten und öffne sie in einem Browser.";
-"accountsConnectNoBrowserCodex" = "Es wurde kein Browser geöffnet. Kopiere die Anmeldeadresse unten und öffne sie in einem Browser, oder brich ab und wähle Device code login (headless).";
+"accountsConnectNoBrowserCodex" = "Es wurde kein Browser geöffnet. Kopiere die Anmeldeadresse unten und öffne sie in einem Browser, oder brich ab und wähle „Mit einem Gerätecode anmelden“.";
 "accountsConnectNotSignedIn" = "nicht angemeldet";
 "accountsConnectNotSignedInYet" = "%2$@ ist auf %1$@ noch nicht angemeldet.";
 "accountsConnectOpenFailed" = "Für diesen Link konnte kein Browser geöffnet werden.";
@@ -1333,8 +1334,8 @@
 "commandCallMuteWords" = "Mikrofon, stumm, Stille, leise, Stimme";
 "commandCallToggle" = "Deinen ersten Offizier anrufen oder den Anruf beenden";
 "commandCallToggleWords" = "Stimme, sprechen, Telefon, reden, auflegen";
-"commandCancel" = "Abbrechen";
-"commandCancelWords" = "Esc, schließen, zurück, abbrechen";
+"commandCancel" = "Schließen oder zurück";
+"commandCancelWords" = "abbrechen, Esc";
 "commandCardsChoice1" = "Die empfohlene Wahl drücken";
 "commandCardsChoice1Words" = "Karte, Taste, Schaltfläche, Standard, erste";
 "commandCardsChoice2" = "Die zweite Wahl drücken";
@@ -9504,10 +9505,10 @@
 "uiCardKindEnded" = "Beendet";
 "uiCardKindNote" = "Notiz";
 "uiCardKindTask" = "Aufgabe";
-"uiCardListLabel" = "Karten, die auf dich warten";
+"uiCardListLabel" = "Offene Karten";
 "uiCardListShow" = "Liste";
 "uiCardListStack" = "Stapel";
-"uiCardListTitle" = "Wartet auf dich";
+"uiCardListTitle" = "Offene Karten";
 "uiCardListWorking" = "Crewmitglied arbeitet";
 "uiCardMaximize" = "Karte maximieren";
 "uiCardNextQuestion" = "Nächste Frage";

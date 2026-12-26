@@ -82,11 +82,12 @@
     <string name="accountsConnectCopyAddress">Zkopírovat adresu</string>
     <string name="accountsConnectCrewOnly">jen pro posádku</string>
     <string name="accountsConnectCustomApi">Vlastní API</string>
+    <string name="accountsConnectDeviceCode">Přihlásit se kódem zařízení</string>
     <string name="accountsConnectHow">Jak chcete připojit službu %1$s?</string>
     <string name="accountsConnectInstallClaudeThere">nejdřív tam nainstalujte Claude Code</string>
     <string name="accountsConnectKeyWhere">Klíč zkopírujte ze stránky %2$s, jakmile si předplatíte službu %1$s.</string>
     <string name="accountsConnectNoBrowser">Žádný prohlížeč se neotevřel. Zkopírujte přihlašovací adresu níže a otevřete ji v prohlížeči.</string>
-    <string name="accountsConnectNoBrowserCodex">Žádný prohlížeč se neotevřel. Zkopírujte přihlašovací adresu níže a otevřete ji v prohlížeči, nebo přihlášení zrušte a zvolte „Device code login (headless)“.</string>
+    <string name="accountsConnectNoBrowserCodex">Žádný prohlížeč se neotevřel. Zkopírujte přihlašovací adresu níže a otevřete ji v prohlížeči, nebo přihlášení zrušte a zvolte „Přihlásit se kódem zařízení“.</string>
     <string name="accountsConnectNotSignedIn">nepřihlášeno</string>
     <string name="accountsConnectNotSignedInYet">Služba %2$s ještě není na %1$s přihlášena.</string>
     <string name="accountsConnectOpenFailed">Pro tento odkaz se nepodařilo otevřít prohlížeč.</string>
@@ -1834,8 +1835,8 @@
     <string name="commandCallMuteWords">mikrofon, mik, ticho, ztišit, hlas</string>
     <string name="commandCallToggle">Zavolat prvnímu důstojníkovi nebo ukončit hovor</string>
     <string name="commandCallToggleWords">hlas, mluvit, telefon, hovořit, zavěsit</string>
-    <string name="commandCancel">Zrušit</string>
-    <string name="commandCancelWords">escape, esc, zavřít, zpět</string>
+    <string name="commandCancel">Zavřít nebo zpět</string>
+    <string name="commandCancelWords">zrušit, escape, esc</string>
     <string name="commandCardsChoice1">Stisknout doporučenou volbu</string>
     <string name="commandCardsChoice1Words">karta, tlačítko, výchozí, první</string>
     <string name="commandCardsChoice2">Stisknout druhou volbu</string>
@@ -11583,10 +11584,10 @@
         <item quantity="many">%1$s karty</item>
         <item quantity="other">%1$s karet</item>
     </plurals>
-    <string name="uiCardListLabel">Karty, které čekají na vás</string>
+    <string name="uiCardListLabel">Otevřené karty</string>
     <string name="uiCardListShow">Seznam</string>
     <string name="uiCardListStack">Balíček</string>
-    <string name="uiCardListTitle">Čeká na vás</string>
+    <string name="uiCardListTitle">Otevřené karty</string>
     <string name="uiCardListWorking">Člen posádky pracuje</string>
     <string name="uiCardMaximize">Maximalizovat kartu</string>
     <string name="uiCardNextQuestion">Další otázka</string>

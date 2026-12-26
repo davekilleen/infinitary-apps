@@ -82,11 +82,12 @@
     <string name="accountsConnectCopyAddress">نسخ العنوان</string>
     <string name="accountsConnectCrewOnly">للطاقم فقط</string>
     <string name="accountsConnectCustomApi">API مخصصة</string>
+    <string name="accountsConnectDeviceCode">تسجيل الدخول برمز جهاز</string>
     <string name="accountsConnectHow">كيف تريد ربط %1$s؟</string>
     <string name="accountsConnectInstallClaudeThere">ثبّت Claude Code هناك أولًا</string>
     <string name="accountsConnectKeyWhere">انسخ مفتاحك من %2$s بعد اشتراكك في %1$s.</string>
     <string name="accountsConnectNoBrowser">لم يُفتح أي متصفح. انسخ عنوان تسجيل الدخول أدناه وافتحه في متصفح.</string>
-    <string name="accountsConnectNoBrowserCodex">لم يُفتح أي متصفح. انسخ عنوان تسجيل الدخول أدناه وافتحه في متصفح، أو ألغِ واختر Device code login (headless).</string>
+    <string name="accountsConnectNoBrowserCodex">لم يُفتح أي متصفح. انسخ عنوان تسجيل الدخول أدناه وافتحه في متصفح، أو ألغِ واختر «تسجيل الدخول برمز جهاز».</string>
     <string name="accountsConnectNotSignedIn">لم يُسجَّل الدخول</string>
     <string name="accountsConnectNotSignedInYet">لم يُسجَّل الدخول إلى %2$s على %1$s بعد.</string>
     <string name="accountsConnectOpenFailed">تعذّر فتح متصفح لهذا الرابط.</string>
@@ -2000,8 +2001,8 @@
     <string name="commandCallMuteWords">ميكروفون, كتم, صمت, هدوء, صوت</string>
     <string name="commandCallToggle">الاتصال بنائب القبطان أو إنهاء المكالمة</string>
     <string name="commandCallToggleWords">صوت, تحدث, هاتف, كلام, إنهاء المكالمة</string>
-    <string name="commandCancel">إلغاء</string>
-    <string name="commandCancelWords">هروب, إغلاق, رجوع</string>
+    <string name="commandCancel">الإغلاق أو الرجوع</string>
+    <string name="commandCancelWords">إلغاء, هروب</string>
     <string name="commandCardsChoice1">ضغط الخيار الموصى به</string>
     <string name="commandCardsChoice1Words">بطاقة, زر, افتراضي, أول</string>
     <string name="commandCardsChoice2">ضغط الخيار الثاني</string>
@@ -12275,10 +12276,10 @@
         <item quantity="many">%1$s بطاقة</item>
         <item quantity="other">%1$s بطاقة</item>
     </plurals>
-    <string name="uiCardListLabel">بطاقات تنتظرك</string>
+    <string name="uiCardListLabel">البطاقات المفتوحة</string>
     <string name="uiCardListShow">القائمة</string>
     <string name="uiCardListStack">الكومة</string>
-    <string name="uiCardListTitle">بانتظارك</string>
+    <string name="uiCardListTitle">البطاقات المفتوحة</string>
     <string name="uiCardListWorking">فرد الطاقم يعمل</string>
     <string name="uiCardMaximize">تكبير البطاقة</string>
     <string name="uiCardNextQuestion">السؤال التالي</string>

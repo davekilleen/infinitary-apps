@@ -32,10 +32,10 @@
     "one": "{count} Karte",
     "other": "{count} Karten"
   },
-  "uiCardListLabel": "Karten, die auf dich warten",
+  "uiCardListLabel": "Offene Karten",
   "uiCardListShow": "Liste",
   "uiCardListStack": "Stapel",
-  "uiCardListTitle": "Wartet auf dich",
+  "uiCardListTitle": "Offene Karten",
   "uiCardListWorking": "Crewmitglied arbeitet",
   "uiCardMaximize": "Karte maximieren",
   "uiCardNextQuestion": "Nächste Frage",

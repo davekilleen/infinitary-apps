@@ -79,11 +79,12 @@
 "accountsConnectCopyAddress" = "複製網址";
 "accountsConnectCrewOnly" = "僅限船員";
 "accountsConnectCustomApi" = "自訂 API";
+"accountsConnectDeviceCode" = "用裝置代碼登入";
 "accountsConnectHow" = "你想用什麼方式連結 %1$@？";
 "accountsConnectInstallClaudeThere" = "請先在那裡安裝 Claude Code";
 "accountsConnectKeyWhere" = "訂閱 %1$@ 後，從 %2$@ 複製你的金鑰。";
 "accountsConnectNoBrowser" = "未開啟瀏覽器。請複製下方的登入網址並在瀏覽器中開啟。";
-"accountsConnectNoBrowserCodex" = "未開啟瀏覽器。請複製下方的登入網址並在瀏覽器中開啟，或取消並選擇 Device code login (headless)。";
+"accountsConnectNoBrowserCodex" = "未開啟瀏覽器。請複製下方的登入網址並在瀏覽器中開啟，或取消並選擇「用裝置代碼登入」。";
 "accountsConnectNotSignedIn" = "未登入";
 "accountsConnectNotSignedInYet" = "%2$@ 還沒在 %1$@ 上登入。";
 "accountsConnectOpenFailed" = "無法在瀏覽器中開啟此連結。";
@@ -1333,8 +1334,8 @@
 "commandCallMuteWords" = "麥克風, 話筒, 安靜, 無聲, 語音";
 "commandCallToggle" = "呼叫你的大副或結束通話";
 "commandCallToggleWords" = "語音, 說話, 電話, 講話, 掛斷";
-"commandCancel" = "取消";
-"commandCancelWords" = "跳出, 關閉, 返回";
+"commandCancel" = "關閉或返回";
+"commandCancelWords" = "取消, 跳出";
 "commandCardsChoice1" = "按下建議的選項";
 "commandCardsChoice1Words" = "卡片, 按鈕, 預設, 第一個";
 "commandCardsChoice2" = "按下第二個選項";
@@ -9504,10 +9505,10 @@
 "uiCardKindEnded" = "已結束";
 "uiCardKindNote" = "筆記";
 "uiCardKindTask" = "任務";
-"uiCardListLabel" = "等你處理的卡片";
+"uiCardListLabel" = "開啟的卡片";
 "uiCardListShow" = "清單";
 "uiCardListStack" = "卡片堆";
-"uiCardListTitle" = "等你處理";
+"uiCardListTitle" = "開啟的卡片";
 "uiCardListWorking" = "船員正在工作";
 "uiCardMaximize" = "放大卡片";
 "uiCardNextQuestion" = "下一個問題";

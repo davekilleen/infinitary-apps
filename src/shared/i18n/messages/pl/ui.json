@@ -36,10 +36,10 @@
     "many": "{count} kart",
     "other": "{count} karty"
   },
-  "uiCardListLabel": "Karty, które czekają na ciebie",
+  "uiCardListLabel": "Otwarte karty",
   "uiCardListShow": "Lista",
   "uiCardListStack": "Stos",
-  "uiCardListTitle": "Czeka na ciebie",
+  "uiCardListTitle": "Otwarte karty",
   "uiCardListWorking": "Członek załogi pracuje",
   "uiCardMaximize": "Powiększ kartę",
   "uiCardNextQuestion": "Następne pytanie",

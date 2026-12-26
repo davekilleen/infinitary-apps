@@ -924,8 +924,27 @@ ${FRAME_FORM_SCRIPT}
   var lastReported = "";
   var resizeQueued = false;
   var liveChange = false;
-  function reading(height, width) {
-    return height + ":" + width + ":" + initialized + ":" + (hold !== null);
+  function reading(height, width, line) {
+    return height + ":" + width + ":" + line + ":" + initialized + ":" + (hold !== null);
+  }
+  // The width a card's facts take on one line, their page's own edges with
+  // them, so the window can tell whether every fact fits beside the buttons.
+  // Laid out at that width for the moment of the reading: a state cut by an
+  // ellipsis or wrapped to a second line reads whole. None for facts that say
+  // why something needs the captain, which take lines of their own.
+  function factsLine() {
+    var strip = document.querySelector("body > .inf-facts:only-child");
+    if (!strip || !strip.querySelector(".inf-foot-line")) return undefined;
+    if (strip.querySelector(".inf-foot-line ~ *")) return undefined;
+    var edges = document.documentElement.clientWidth - strip.getBoundingClientRect().width;
+    var kept = strip.style.width;
+    strip.style.width = "max-content";
+    var line = Math.ceil(strip.getBoundingClientRect().width + edges);
+    strip.style.width = kept;
+    if (!strip.getAttribute("style")) strip.removeAttribute("style");
+    // The reading's own two edits are no change of the page.
+    sizeWatch.takeRecords();
+    return line;
   }
   function resize() {
     if (resizeQueued) return;
@@ -937,10 +956,12 @@ ${FRAME_FORM_SCRIPT}
       refreshSteps();
       var height = document.body.getBoundingClientRect().height;
       var width = document.documentElement.clientWidth;
-      var read = reading(height, width);
+      var line = factsLine();
+      var read = reading(height, width, line);
       if (read === lastReported) return;
       lastReported = read;
       var message = { type: "resize", height: height, width: width, initialized: initialized, live: liveChange };
+      if (line !== undefined) message.line = line;
       // A held page's drawing: prepared, its own behavior not started.
       if (hold) message.held = true;
       post(message);
@@ -960,9 +981,12 @@ ${FRAME_FORM_SCRIPT}
     sizeWatch.takeRecords();
     var height = document.body.getBoundingClientRect().height;
     var width = document.documentElement.clientWidth;
-    lastReported = reading(height, width);
+    var line = factsLine();
+    lastReported = reading(height, width, line);
     liveChange = false;
-    post({ type: "resize", height: height, width: width, initialized: true, live: false });
+    var message = { type: "resize", height: height, width: width, initialized: true, live: false };
+    if (line !== undefined) message.line = line;
+    post(message);
   }
   // From the first drawing on, for a host that asked for the rebuild.
   var rebuildsFills = false;
@@ -1049,4 +1073,4 @@ ${FRAME_KEYBOARD_SCRIPT}
  * to the script moves it: re-pin it in the same change, or
  * frameBridgeHash.test.ts fails and every frame's CSP blocks the script.
  */
-export const FRAME_BRIDGE_SHA256 = "sha256-XxB2Eb0g42gLj3bfG9+CwjlkkeysdjAQCxr7NpouCzk=";
+export const FRAME_BRIDGE_SHA256 = "sha256-qcvED66GsCT+dtoYBdCRNvJHKL5EQJV85+56mPEODlU=";

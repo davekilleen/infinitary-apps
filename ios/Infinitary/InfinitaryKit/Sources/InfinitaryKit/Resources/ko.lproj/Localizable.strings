@@ -79,11 +79,12 @@
 "accountsConnectCopyAddress" = "주소 복사";
 "accountsConnectCrewOnly" = "선원 전용";
 "accountsConnectCustomApi" = "사용자 지정 API";
+"accountsConnectDeviceCode" = "기기 코드로 로그인";
 "accountsConnectHow" = "%1$@을(를) 어떻게 연결할까요?";
 "accountsConnectInstallClaudeThere" = "먼저 그곳에 Claude Code 설치 필요";
 "accountsConnectKeyWhere" = "%1$@을(를) 구독한 뒤 %2$@에서 키를 복사하세요.";
 "accountsConnectNoBrowser" = "브라우저가 열리지 않았습니다. 아래 로그인 주소를 복사해 브라우저에서 여세요.";
-"accountsConnectNoBrowserCodex" = "브라우저가 열리지 않았습니다. 아래 로그인 주소를 복사해 브라우저에서 열거나 취소하고 Device code login (headless)을 선택하세요.";
+"accountsConnectNoBrowserCodex" = "브라우저가 열리지 않았습니다. 아래 로그인 주소를 복사해 브라우저에서 열거나 취소하고 ‘기기 코드로 로그인’을 선택하세요.";
 "accountsConnectNotSignedIn" = "로그인 안 됨";
 "accountsConnectNotSignedInYet" = "%1$@에서 아직 %2$@에 로그인하지 않았어요.";
 "accountsConnectOpenFailed" = "이 링크를 브라우저에서 열 수 없습니다.";
@@ -1333,8 +1334,8 @@
 "commandCallMuteWords" = "마이크, 조용히, 무음, 소리, 음성";
 "commandCallToggle" = "일등항해사에게 전화하거나 통화 끝내기";
 "commandCallToggleWords" = "음성, 대화, 전화, 말하기, 끊기";
-"commandCancel" = "취소";
-"commandCancelWords" = "나가기, 닫기, 뒤로";
+"commandCancel" = "닫기 또는 뒤로";
+"commandCancelWords" = "취소, 나가기";
 "commandCardsChoice1" = "추천 선택지 누르기";
 "commandCardsChoice1Words" = "카드, 버튼, 기본, 첫째";
 "commandCardsChoice2" = "두 번째 선택지 누르기";
@@ -9506,10 +9507,10 @@
 "uiCardKindEnded" = "끝남";
 "uiCardKindNote" = "알림";
 "uiCardKindTask" = "작업";
-"uiCardListLabel" = "기다리는 카드";
+"uiCardListLabel" = "열린 카드";
 "uiCardListShow" = "목록";
 "uiCardListStack" = "스택";
-"uiCardListTitle" = "선장님을 기다림";
+"uiCardListTitle" = "열린 카드";
 "uiCardListWorking" = "선원이 작업 중";
 "uiCardMaximize" = "카드 최대화";
 "uiCardNextQuestion" = "다음 질문";

@@ -79,11 +79,12 @@
 "accountsConnectCopyAddress" = "アドレスをコピー";
 "accountsConnectCrewOnly" = "乗組員のみ";
 "accountsConnectCustomApi" = "カスタム API";
+"accountsConnectDeviceCode" = "デバイスコードでサインイン";
 "accountsConnectHow" = "%1$@ にどの方法で接続しますか？";
 "accountsConnectInstallClaudeThere" = "先にそちらに Claude Code をインストールしてください";
 "accountsConnectKeyWhere" = "%1$@ を購読したあと、%2$@ からキーをコピーしてください。";
 "accountsConnectNoBrowser" = "ブラウザーが開きませんでした。下のサインインアドレスをコピーしてブラウザーで開いてください。";
-"accountsConnectNoBrowserCodex" = "ブラウザーが開きませんでした。下のサインインアドレスをコピーしてブラウザーで開くか、キャンセルして Device code login (headless) を選んでください。";
+"accountsConnectNoBrowserCodex" = "ブラウザーが開きませんでした。下のサインインアドレスをコピーしてブラウザーで開くか、キャンセルして「デバイスコードでサインイン」を選んでください。";
 "accountsConnectNotSignedIn" = "未サインイン";
 "accountsConnectNotSignedInYet" = "%1$@ ではまだ %2$@ にサインインしていません。";
 "accountsConnectOpenFailed" = "このリンクをブラウザーで開けませんでした。";
@@ -1333,8 +1334,8 @@
 "commandCallMuteWords" = "マイク, 消音, 静か, 無音, 音声";
 "commandCallToggle" = "一等航海士に電話をかける、または通話を終了";
 "commandCallToggleWords" = "音声, 話す, 電話, しゃべる, 切る";
-"commandCancel" = "キャンセル";
-"commandCancelWords" = "エスケープ, 閉じる, 戻る";
+"commandCancel" = "閉じる、または戻る";
+"commandCancelWords" = "キャンセル, エスケープ";
 "commandCardsChoice1" = "推奨の選択肢を押す";
 "commandCardsChoice1Words" = "カード, ボタン, 既定, 最初";
 "commandCardsChoice2" = "2番目の選択肢を押す";
@@ -9504,10 +9505,10 @@
 "uiCardKindEnded" = "終了";
 "uiCardKindNote" = "お知らせ";
 "uiCardKindTask" = "タスク";
-"uiCardListLabel" = "対応を待つカード";
+"uiCardListLabel" = "開いているカード";
 "uiCardListShow" = "リスト";
 "uiCardListStack" = "スタック";
-"uiCardListTitle" = "あなた待ち";
+"uiCardListTitle" = "開いているカード";
 "uiCardListWorking" = "乗組員が作業中";
 "uiCardMaximize" = "カードを最大化";
 "uiCardNextQuestion" = "次の質問";

@@ -335,7 +335,8 @@ export const HomePrompt = memo(function HomePrompt({
             position: "absolute",
             left: 0,
             right: 0,
-            bottom: "100%",
+            // On the input's foot while the first launch hides the input (./firstRunGate.css).
+            bottom: "var(--last-turn-foot, 100%)",
             pointerEvents: "none",
           }}
         >

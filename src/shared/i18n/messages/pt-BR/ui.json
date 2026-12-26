@@ -34,10 +34,10 @@
     "many": "{count} cartões",
     "other": "{count} cartões"
   },
-  "uiCardListLabel": "Cartões esperando por você",
+  "uiCardListLabel": "Cartões abertos",
   "uiCardListShow": "Lista",
   "uiCardListStack": "Pilha",
-  "uiCardListTitle": "Aguardando você",
+  "uiCardListTitle": "Cartões abertos",
   "uiCardListWorking": "Tripulante trabalhando",
   "uiCardMaximize": "Maximizar o cartão",
   "uiCardNextQuestion": "Próxima pergunta",

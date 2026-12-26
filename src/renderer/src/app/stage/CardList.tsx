@@ -75,7 +75,6 @@ function heldHeading(entry: StackEntry): Omit<RowFacts, "chip" | "projects"> {
   const of = (heading: string, id: string | undefined) => ({
     key: task(id)?.key ?? "",
     title: heading,
-    task: task(id)?.title ?? "",
     about: task(id),
   });
   if (entry.recordTaskId) return of(m.uiCardTaskRecord(), entry.recordTaskId);
@@ -347,14 +346,13 @@ type RowFacts = {
   /** A first mate card's projects' keys, read before its key (#311). */
   projects?: readonly string[];
   title: string;
-  task: string;
   /** The task it shows, for its priority mark; none for a card about no task. */
   about?: { priority: number; status: string } | undefined;
 };
 
 /**
  * What a card's row says: its kind, its task's key or the first mate after
- * the projects it is about, its title and its task's.
+ * the projects it is about, and its own title.
  */
 function useCardRow(card: Card): RowFacts {
   const task = useCardTask(card);
@@ -366,7 +364,6 @@ function useCardRow(card: Card): RowFacts {
       ? { projects: card.projects.map((project) => project.key) }
       : {}),
     title: card.title,
-    task: task?.title ?? "",
     about: firstmate ? undefined : (task ?? undefined),
   };
 }
@@ -631,12 +628,6 @@ function ListRow({
         >
           {facts.title}
         </span>
-        {facts.task && (
-          <span style={{ color: "var(--fg-3)" }}>
-            {"  "}
-            {facts.task}
-          </span>
-        )}
       </span>
       <span
         style={{
@@ -750,7 +741,6 @@ function AsideRow({
       </span>
       <span style={{ ...ellipsis, fontSize: "var(--text-sm)", color: "var(--fg-2)" }}>
         {row.title}
-        {row.task && <span style={{ color: "var(--fg-3)" }}>{`  ${row.task}`}</span>}
       </span>
       <span
         style={{

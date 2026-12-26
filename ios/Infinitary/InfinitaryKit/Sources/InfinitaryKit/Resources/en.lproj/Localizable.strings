@@ -79,11 +79,12 @@
 "accountsConnectCopyAddress" = "Copy address";
 "accountsConnectCrewOnly" = "crew only";
 "accountsConnectCustomApi" = "Custom API";
+"accountsConnectDeviceCode" = "Sign in with a device code";
 "accountsConnectHow" = "How do you want to connect %1$@?";
 "accountsConnectInstallClaudeThere" = "install Claude Code there first";
 "accountsConnectKeyWhere" = "Copy your key from the %2$@ after you subscribe to %1$@.";
 "accountsConnectNoBrowser" = "No browser opened. Copy the sign-in address below and open it in a browser.";
-"accountsConnectNoBrowserCodex" = "No browser opened. Copy the sign-in address below and open it in a browser, or cancel and choose Device code login (headless).";
+"accountsConnectNoBrowserCodex" = "No browser opened. Copy the sign-in address below and open it in a browser, or cancel and choose Sign in with a device code.";
 "accountsConnectNotSignedIn" = "not signed in";
 "accountsConnectNotSignedInYet" = "%2$@ is not signed in on %1$@ yet.";
 "accountsConnectOpenFailed" = "Could not open a browser for this link.";
@@ -1333,8 +1334,8 @@
 "commandCallMuteWords" = "microphone, mic, silence, quiet, voice";
 "commandCallToggle" = "Call your first mate or end the call";
 "commandCallToggleWords" = "voice, talk, phone, speak, hang up";
-"commandCancel" = "Cancel";
-"commandCancelWords" = "escape, esc, close, back";
+"commandCancel" = "Close or go back";
+"commandCancelWords" = "cancel, escape, esc";
 "commandCardsChoice1" = "Press the recommended choice";
 "commandCardsChoice1Words" = "card, button, default, first";
 "commandCardsChoice2" = "Press the second choice";
@@ -9504,10 +9505,10 @@
 "uiCardKindEnded" = "Ended";
 "uiCardKindNote" = "Note";
 "uiCardKindTask" = "Task";
-"uiCardListLabel" = "Cards waiting on you";
+"uiCardListLabel" = "Open cards";
 "uiCardListShow" = "List";
 "uiCardListStack" = "Stack";
-"uiCardListTitle" = "Waiting on you";
+"uiCardListTitle" = "Open cards";
 "uiCardListWorking" = "Crewmate working";
 "uiCardMaximize" = "Maximize card";
 "uiCardNextQuestion" = "Next question";

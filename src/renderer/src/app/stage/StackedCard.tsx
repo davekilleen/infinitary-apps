@@ -13,6 +13,7 @@ import {
   cardTakesReplies,
   firstmateOwnCard,
   MERGE_CLOSES_MARK,
+  mergeEffectOf,
   splitMergeClosesLine,
 } from "@shared/cards";
 import { carriedWithChoiceWords } from "@shared/choiceCarried";
@@ -330,14 +331,17 @@ export function StackedCard({
   // draw key names the same body (`drawnBody`).
   const split = useMemo(() => factStripOf(card), [card]);
   const body = split?.body ?? card.body;
-  // The strip's merge line stands at the start of the buttons row, beside
-  // the buttons it describes; the strip's frame draws the rest, the card's
-  // full width above them.
+  // The strip's merge line is the window's to say, with the buttons it
+  // describes; the strip's frame draws the rest.
   const foot = useMemo(
     () => (split && card.actions.length > 0 ? splitMergeClosesLine(split.facts) : undefined),
     [split, card.actions.length],
   );
   const strip = foot ? foot.strip : split?.facts;
+  const [factsLine, setFactsLine] = useState<number>();
+  // That the merge closes the task, the usual end, waits on the merge
+  // button's rest; only a merge that leaves it open says so in the open.
+  const closesWords = foot?.closes ? foot.words : undefined;
   // A card the app wrote itself is titled in the window's language (docs/i18n.md).
   const shownTitle = wordedTitle(card.title, card.body);
   // A merge card's risk chart is chrome at its top right (docs/card-authoring.md
@@ -576,6 +580,7 @@ export function StackedCard({
                   : (actionOff ??
                     (lit ? m.uiCallArmed() : undefined) ??
                     (filesFirst ? pendingReplyWords : thereWords(action)) ??
+                    (mergeEffectOf(action) ? closesWords : undefined) ??
                     // Where in Settings it opens, named before the press.
                     settingsPlaceWords(action))
               }
@@ -794,7 +799,7 @@ export function StackedCard({
   const footer =
     card.actions.length > 0 || chat || noteDone || notesFirst ? (
       <>
-        {!confirming && foot?.words && (
+        {!confirming && foot?.words && !foot.closes && (
           <span
             {...{ [MERGE_CLOSES_MARK]: "" }}
             style={{
@@ -982,10 +987,12 @@ export function StackedCard({
             </>
           ) : undefined
         }
+        factsLine={factsLine}
         facts={
           strip && !bare ? (
             <CardFactsFrame
               facts={strip}
+              onLine={setFactsLine}
               theme={theme}
               title={card.title}
               width={size}

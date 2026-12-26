@@ -40,10 +40,10 @@
     "many": "{count} بطاقة",
     "other": "{count} بطاقة"
   },
-  "uiCardListLabel": "بطاقات تنتظرك",
+  "uiCardListLabel": "البطاقات المفتوحة",
   "uiCardListShow": "القائمة",
   "uiCardListStack": "الكومة",
-  "uiCardListTitle": "بانتظارك",
+  "uiCardListTitle": "البطاقات المفتوحة",
   "uiCardListWorking": "فرد الطاقم يعمل",
   "uiCardMaximize": "تكبير البطاقة",
   "uiCardNextQuestion": "السؤال التالي",

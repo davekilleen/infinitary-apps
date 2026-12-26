@@ -122,28 +122,33 @@ function SearchPanel({
   useSyncExternalStore(taskKeyIndex.subscribe, taskKeyIndex.version, taskKeyIndex.version);
   const placed = useCardPlaces(open && includeCards, shell.cards);
 
+  // Before any words it opens on what can run now; typing finds the rest, each with its reason.
+  const offered = <Row extends { refusal: string | null }>(found: Row[]) =>
+    typed ? found : found.filter((row) => row.refusal === null);
   const commands = only
     ? []
-    : commandRows(
-        query,
-        (id) => windowCommandRefusal(id, { ...shell, commandSearchOpen: false }),
-        bindings,
-        {
-          devices: shell.devicesShown,
-          secrets: shell.secretsShown,
-          secretsTab: shell.secretsShown || shell.secretsSitesOnly,
-          calls: shell.callsShown,
-          browserDisabled: shell.browserDisabled,
-        },
-        panels,
-        thisDesktop().keys,
-        // The crew's pages are project groups while the crew animation is grouped by project.
-        crewOrbit().byProject
-          ? {
-              "computers.previous": m.crewPreviousProjects(),
-              "computers.next": m.crewNextProjects(),
-            }
-          : {},
+    : offered(
+        commandRows(
+          query,
+          (id) => windowCommandRefusal(id, { ...shell, commandSearchOpen: false }),
+          bindings,
+          {
+            devices: shell.devicesShown,
+            secrets: shell.secretsShown,
+            secretsTab: shell.secretsShown || shell.secretsSitesOnly,
+            calls: shell.callsShown,
+            browserDisabled: shell.browserDisabled,
+          },
+          panels,
+          thisDesktop().keys,
+          // The crew's pages are project groups while the crew animation is grouped by project.
+          crewOrbit().byProject
+            ? {
+                "computers.previous": m.crewPreviousProjects(),
+                "computers.next": m.crewNextProjects(),
+              }
+            : {},
+        ),
       );
   const cards = includeCards
     ? cardSearchRows(
@@ -164,7 +169,7 @@ function SearchPanel({
       )
     : [];
   // Each kept first mate by its computer's name, after the window's commands.
-  const firstMates = only ? [] : firstMateSearchRows(shell.firstMates, query);
+  const firstMates = only ? [] : offered(firstMateSearchRows(shell.firstMates, query));
   const settings = includeSettings
     ? settingSearchRows(query, {
         thisMac: shell.thisMac,

@@ -9338,6 +9338,41 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Custom API`;
   }
+  function accountsConnectDeviceCode() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تسجيل الدخول برمز جهاز`;
+      case "cs":
+        return `Přihlásit se kódem zařízení`;
+      case "de":
+        return `Mit einem Gerätecode anmelden`;
+      case "es":
+        return `Iniciar sesión con un código de dispositivo`;
+      case "fr":
+        return `Se connecter avec un code d’appareil`;
+      case "ja":
+        return `デバイスコードでサインイン`;
+      case "ko":
+        return `기기 코드로 로그인`;
+      case "pl":
+        return `Zaloguj się kodem urządzenia`;
+      case "pt-BR":
+        return `Fazer login com um código de dispositivo`;
+      case "ru":
+        return `Войти по коду устройства`;
+      case "vi":
+        return `Đăng nhập bằng mã thiết bị`;
+      case "zh-Hans":
+        return `用设备代码登录`;
+      case "zh-Hant":
+        return `用裝置代碼登入`;
+      case "en-XA":
+        return `[Šîĝñ îñ ŵîţĥ á ðéṽîçé çöðé ~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Sign in with a device code‬`;
+    }
+    return `Sign in with a device code`;
+  }
   function accountsConnectHow(input2) {
     const provider = input2.provider;
     switch (currentLanguage()) {
@@ -9484,37 +9519,37 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   function accountsConnectNoBrowserCodex() {
     switch (currentLanguage()) {
       case "ar":
-        return `لم يُفتح أي متصفح. انسخ عنوان تسجيل الدخول أدناه وافتحه في متصفح، أو ألغِ واختر Device code login (headless).`;
+        return `لم يُفتح أي متصفح. انسخ عنوان تسجيل الدخول أدناه وافتحه في متصفح، أو ألغِ واختر «تسجيل الدخول برمز جهاز».`;
       case "cs":
-        return `Žádný prohlížeč se neotevřel. Zkopírujte přihlašovací adresu níže a otevřete ji v prohlížeči, nebo přihlášení zrušte a zvolte „Device code login (headless)“.`;
+        return `Žádný prohlížeč se neotevřel. Zkopírujte přihlašovací adresu níže a otevřete ji v prohlížeči, nebo přihlášení zrušte a zvolte „Přihlásit se kódem zařízení“.`;
       case "de":
-        return `Es wurde kein Browser geöffnet. Kopiere die Anmeldeadresse unten und öffne sie in einem Browser, oder brich ab und wähle Device code login (headless).`;
+        return `Es wurde kein Browser geöffnet. Kopiere die Anmeldeadresse unten und öffne sie in einem Browser, oder brich ab und wähle „Mit einem Gerätecode anmelden“.`;
       case "es":
-        return `No se abrió ningún navegador. Copia la dirección de inicio de sesión de abajo y ábrela en un navegador, o cancela y elige Device code login (headless).`;
+        return `No se abrió ningún navegador. Copia la dirección de inicio de sesión de abajo y ábrela en un navegador, o cancela y elige «Iniciar sesión con un código de dispositivo».`;
       case "fr":
-        return `Aucun navigateur ne s’est ouvert. Copiez l’adresse de connexion ci-dessous et ouvrez-la dans un navigateur, ou annulez et choisissez Device code login (headless).`;
+        return `Aucun navigateur ne s’est ouvert. Copiez l’adresse de connexion ci-dessous et ouvrez-la dans un navigateur, ou annulez et choisissez « Se connecter avec un code d’appareil ».`;
       case "ja":
-        return `ブラウザーが開きませんでした。下のサインインアドレスをコピーしてブラウザーで開くか、キャンセルして Device code login (headless) を選んでください。`;
+        return `ブラウザーが開きませんでした。下のサインインアドレスをコピーしてブラウザーで開くか、キャンセルして「デバイスコードでサインイン」を選んでください。`;
       case "ko":
-        return `브라우저가 열리지 않았습니다. 아래 로그인 주소를 복사해 브라우저에서 열거나 취소하고 Device code login (headless)을 선택하세요.`;
+        return `브라우저가 열리지 않았습니다. 아래 로그인 주소를 복사해 브라우저에서 열거나 취소하고 ‘기기 코드로 로그인’을 선택하세요.`;
       case "pl":
-        return `Nie otwarto przeglądarki. Skopiuj poniższy adres logowania i otwórz go w przeglądarce albo anuluj i wybierz „Logowanie kodem urządzenia (bez przeglądarki)”.`;
+        return `Nie otwarto przeglądarki. Skopiuj poniższy adres logowania i otwórz go w przeglądarce albo anuluj i wybierz „Zaloguj się kodem urządzenia”.`;
       case "pt-BR":
-        return `Nenhum navegador foi aberto. Copie o endereço de login abaixo e abra-o em um navegador, ou cancele e escolha Device code login (headless).`;
+        return `Nenhum navegador foi aberto. Copie o endereço de login abaixo e abra-o em um navegador, ou cancele e escolha Fazer login com um código de dispositivo.`;
       case "ru":
-        return `Браузер не открылся. Скопируйте адрес входа ниже и откройте его в браузере или отмените и выберите Device code login (headless).`;
+        return `Браузер не открылся. Скопируйте адрес входа ниже и откройте его в браузере или отмените и выберите «Войти по коду устройства».`;
       case "vi":
-        return `Không có trình duyệt nào được mở. Hãy sao chép địa chỉ đăng nhập bên dưới và mở nó trong trình duyệt, hoặc hủy và chọn Device code login (headless).`;
+        return `Không có trình duyệt nào được mở. Hãy sao chép địa chỉ đăng nhập bên dưới và mở nó trong trình duyệt, hoặc hủy và chọn Đăng nhập bằng mã thiết bị.`;
       case "zh-Hans":
-        return `未打开浏览器。请复制下方的登录地址并在浏览器中打开，或取消并选择 Device code login (headless)。`;
+        return `未打开浏览器。请复制下方的登录地址并在浏览器中打开，或取消并选择“用设备代码登录”。`;
       case "zh-Hant":
-        return `未開啟瀏覽器。請複製下方的登入網址並在瀏覽器中開啟，或取消並選擇 Device code login (headless)。`;
+        return `未開啟瀏覽器。請複製下方的登入網址並在瀏覽器中開啟，或取消並選擇「用裝置代碼登入」。`;
       case "en-XA":
-        return `[Ñö ƀŕöŵšéŕ öþéñéð. Çöþý ţĥé šîĝñ-îñ áððŕéšš ƀéļöŵ áñð öþéñ îţ îñ á ƀŕöŵšéŕ, öŕ çáñçéļ áñð çĥööšé Ðéṽîçé çöðé ļöĝîñ (ĥéáðļéšš). ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+        return `[Ñö ƀŕöŵšéŕ öþéñéð. Çöþý ţĥé šîĝñ-îñ áððŕéšš ƀéļöŵ áñð öþéñ îţ îñ á ƀŕöŵšéŕ, öŕ çáñçéļ áñð çĥööšé Šîĝñ îñ ŵîţĥ á ðéṽîçé çöðé. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `‮No browser opened. Copy the sign-in address below and open it in a browser, or cancel and choose Device code login (headless).‬`;
+        return `‮No browser opened. Copy the sign-in address below and open it in a browser, or cancel and choose Sign in with a device code.‬`;
     }
-    return `No browser opened. Copy the sign-in address below and open it in a browser, or cancel and choose Device code login (headless).`;
+    return `No browser opened. Copy the sign-in address below and open it in a browser, or cancel and choose Sign in with a device code.`;
   }
   function accountsConnectNotSignedIn() {
     switch (currentLanguage()) {
@@ -56253,72 +56288,72 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   function commandCancel() {
     switch (currentLanguage()) {
       case "ar":
-        return `إلغاء`;
+        return `الإغلاق أو الرجوع`;
       case "cs":
-        return `Zrušit`;
+        return `Zavřít nebo zpět`;
       case "de":
-        return `Abbrechen`;
+        return `Schließen oder zurück`;
       case "es":
-        return `Cancelar`;
+        return `Cerrar o volver`;
       case "fr":
-        return `Annuler`;
+        return `Fermer ou revenir`;
       case "ja":
-        return `キャンセル`;
+        return `閉じる、または戻る`;
       case "ko":
-        return `취소`;
+        return `닫기 또는 뒤로`;
       case "pl":
-        return `Anuluj`;
+        return `Zamknij lub wróć`;
       case "pt-BR":
-        return `Cancelar`;
+        return `Fechar ou voltar`;
       case "ru":
-        return `Отменить`;
+        return `Закрыть или вернуться`;
       case "vi":
-        return `Hủy`;
+        return `Đóng hoặc quay lại`;
       case "zh-Hans":
-        return `取消`;
+        return `关闭或返回`;
       case "zh-Hant":
-        return `取消`;
+        return `關閉或返回`;
       case "en-XA":
-        return `[Çáñçéļ ~~]`;
+        return `[Çļöšé öŕ ĝö ƀáçķ ~~~~~~]`;
       case "ar-XB":
-        return `‮Cancel‬`;
+        return `‮Close or go back‬`;
     }
-    return `Cancel`;
+    return `Close or go back`;
   }
   function commandCancelWords() {
     switch (currentLanguage()) {
       case "ar":
-        return `هروب, إغلاق, رجوع`;
+        return `إلغاء, هروب`;
       case "cs":
-        return `escape, esc, zavřít, zpět`;
+        return `zrušit, escape, esc`;
       case "de":
-        return `Esc, schließen, zurück, abbrechen`;
+        return `abbrechen, Esc`;
       case "es":
-        return `escape, cerrar, volver, atrás`;
+        return `cancelar, escape, atrás`;
       case "fr":
-        return `échap, fermer, retour`;
+        return `annuler, échap, retour`;
       case "ja":
-        return `エスケープ, 閉じる, 戻る`;
+        return `キャンセル, エスケープ`;
       case "ko":
-        return `나가기, 닫기, 뒤로`;
+        return `취소, 나가기`;
       case "pl":
-        return `escape, esc, zamknij, wróć`;
+        return `anuluj, escape, esc`;
       case "pt-BR":
-        return `sair, fechar, voltar`;
+        return `cancelar, sair`;
       case "ru":
-        return `escape, esc, закрыть, назад`;
+        return `отменить, escape, esc, назад`;
       case "vi":
-        return `escape, esc, đóng, quay lại`;
+        return `hủy, escape, esc`;
       case "zh-Hans":
-        return `退出, 关闭, 返回`;
+        return `取消, 退出`;
       case "zh-Hant":
-        return `跳出, 關閉, 返回`;
+        return `取消, 跳出`;
       case "en-XA":
-        return `[éšçáþé, éšç, çļöšé, ƀáçķ ~~~~~~~~]`;
+        return `[çáñçéļ, éšçáþé, éšç ~~~~~~~]`;
       case "ar-XB":
-        return `‮escape, esc, close, back‬`;
+        return `‮cancel, escape, esc‬`;
     }
-    return `escape, esc, close, back`;
+    return `cancel, escape, esc`;
   }
   function commandCardsChoice1() {
     switch (currentLanguage()) {
@@ -331548,37 +331583,37 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   function uiCardListLabel() {
     switch (currentLanguage()) {
       case "ar":
-        return `بطاقات تنتظرك`;
+        return `البطاقات المفتوحة`;
       case "cs":
-        return `Karty, které čekají na vás`;
+        return `Otevřené karty`;
       case "de":
-        return `Karten, die auf dich warten`;
+        return `Offene Karten`;
       case "es":
-        return `Tarjetas que te esperan`;
+        return `Tarjetas abiertas`;
       case "fr":
-        return `Cartes qui vous attendent`;
+        return `Cartes ouvertes`;
       case "ja":
-        return `対応を待つカード`;
+        return `開いているカード`;
       case "ko":
-        return `기다리는 카드`;
+        return `열린 카드`;
       case "pl":
-        return `Karty, które czekają na ciebie`;
+        return `Otwarte karty`;
       case "pt-BR":
-        return `Cartões esperando por você`;
+        return `Cartões abertos`;
       case "ru":
-        return `Карточки, которые ждут вас`;
+        return `Открытые карточки`;
       case "vi":
-        return `Các thẻ đang chờ bạn`;
+        return `Các thẻ đang mở`;
       case "zh-Hans":
-        return `等你处理的卡片`;
+        return `打开的卡片`;
       case "zh-Hant":
-        return `等你處理的卡片`;
+        return `開啟的卡片`;
       case "en-XA":
-        return `[Çáŕðš ŵáîţîñĝ öñ ýöû ~~~~~~~]`;
+        return `[Öþéñ çáŕðš ~~~~]`;
       case "ar-XB":
-        return `‮Cards waiting on you‬`;
+        return `‮Open cards‬`;
     }
-    return `Cards waiting on you`;
+    return `Open cards`;
   }
   function uiCardListShow() {
     switch (currentLanguage()) {
@@ -331653,37 +331688,37 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   function uiCardListTitle() {
     switch (currentLanguage()) {
       case "ar":
-        return `بانتظارك`;
+        return `البطاقات المفتوحة`;
       case "cs":
-        return `Čeká na vás`;
+        return `Otevřené karty`;
       case "de":
-        return `Wartet auf dich`;
+        return `Offene Karten`;
       case "es":
-        return `Esperándote`;
+        return `Tarjetas abiertas`;
       case "fr":
-        return `En attente de vous`;
+        return `Cartes ouvertes`;
       case "ja":
-        return `あなた待ち`;
+        return `開いているカード`;
       case "ko":
-        return `선장님을 기다림`;
+        return `열린 카드`;
       case "pl":
-        return `Czeka na ciebie`;
+        return `Otwarte karty`;
       case "pt-BR":
-        return `Aguardando você`;
+        return `Cartões abertos`;
       case "ru":
-        return `Ждут вас`;
+        return `Открытые карточки`;
       case "vi":
-        return `Đang chờ bạn`;
+        return `Các thẻ đang mở`;
       case "zh-Hans":
-        return `等你处理`;
+        return `打开的卡片`;
       case "zh-Hant":
-        return `等你處理`;
+        return `開啟的卡片`;
       case "en-XA":
-        return `[Ŵáîţîñĝ öñ ýöû ~~~~~]`;
+        return `[Öþéñ çáŕðš ~~~~]`;
       case "ar-XB":
-        return `‮Waiting on you‬`;
+        return `‮Open cards‬`;
     }
-    return `Waiting on you`;
+    return `Open cards`;
   }
   function uiCardListWorking() {
     switch (currentLanguage()) {
@@ -346910,6 +346945,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     accountsConnectCopyAddress,
     accountsConnectCrewOnly,
     accountsConnectCustomApi,
+    accountsConnectDeviceCode,
     accountsConnectHow,
     accountsConnectInstallClaudeThere,
     accountsConnectKeyWhere,
@@ -355741,6 +355777,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "accountsConnectCopyAddress": [],
     "accountsConnectCrewOnly": [],
     "accountsConnectCustomApi": [],
+    "accountsConnectDeviceCode": [],
     "accountsConnectHow": ["provider"],
     "accountsConnectInstallClaudeThere": [],
     "accountsConnectKeyWhere": ["provider", "site"],
@@ -367402,7 +367439,9 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       initialized: boolean().optional(),
       live: boolean().optional(),
       /** A held page's drawing: its scripts and animations wait for `activate`. */
-      held: boolean().optional()
+      held: boolean().optional(),
+      /** The width a card's facts take on one line; absent for facts that need lines of their own. */
+      line: number().finite().nonnegative().optional()
     }),
     object({
       fm: fmMarker,
@@ -372203,8 +372242,27 @@ ${FRAME_FORM_SCRIPT}
   var lastReported = "";
   var resizeQueued = false;
   var liveChange = false;
-  function reading(height, width) {
-    return height + ":" + width + ":" + initialized + ":" + (hold !== null);
+  function reading(height, width, line) {
+    return height + ":" + width + ":" + line + ":" + initialized + ":" + (hold !== null);
+  }
+  // The width a card's facts take on one line, their page's own edges with
+  // them, so the window can tell whether every fact fits beside the buttons.
+  // Laid out at that width for the moment of the reading: a state cut by an
+  // ellipsis or wrapped to a second line reads whole. None for facts that say
+  // why something needs the captain, which take lines of their own.
+  function factsLine() {
+    var strip = document.querySelector("body > .inf-facts:only-child");
+    if (!strip || !strip.querySelector(".inf-foot-line")) return undefined;
+    if (strip.querySelector(".inf-foot-line ~ *")) return undefined;
+    var edges = document.documentElement.clientWidth - strip.getBoundingClientRect().width;
+    var kept = strip.style.width;
+    strip.style.width = "max-content";
+    var line = Math.ceil(strip.getBoundingClientRect().width + edges);
+    strip.style.width = kept;
+    if (!strip.getAttribute("style")) strip.removeAttribute("style");
+    // The reading's own two edits are no change of the page.
+    sizeWatch.takeRecords();
+    return line;
   }
   function resize() {
     if (resizeQueued) return;
@@ -372216,10 +372274,12 @@ ${FRAME_FORM_SCRIPT}
       refreshSteps();
       var height = document.body.getBoundingClientRect().height;
       var width = document.documentElement.clientWidth;
-      var read = reading(height, width);
+      var line = factsLine();
+      var read = reading(height, width, line);
       if (read === lastReported) return;
       lastReported = read;
       var message = { type: "resize", height: height, width: width, initialized: initialized, live: liveChange };
+      if (line !== undefined) message.line = line;
       // A held page's drawing: prepared, its own behavior not started.
       if (hold) message.held = true;
       post(message);
@@ -372239,9 +372299,12 @@ ${FRAME_FORM_SCRIPT}
     sizeWatch.takeRecords();
     var height = document.body.getBoundingClientRect().height;
     var width = document.documentElement.clientWidth;
-    lastReported = reading(height, width);
+    var line = factsLine();
+    lastReported = reading(height, width, line);
     liveChange = false;
-    post({ type: "resize", height: height, width: width, initialized: true, live: false });
+    var message = { type: "resize", height: height, width: width, initialized: true, live: false };
+    if (line !== undefined) message.line = line;
+    post(message);
   }
   // From the first drawing on, for a host that asked for the rebuild.
   var rebuildsFills = false;
@@ -372322,7 +372385,7 @@ ${FRAME_KEYBOARD_SCRIPT}
   window.addEventListener("keydown", framePressed, true);
   post({ type: "ready", reuseReads: true });
 })();`;
-  const FRAME_BRIDGE_SHA256 = "sha256-XxB2Eb0g42gLj3bfG9+CwjlkkeysdjAQCxr7NpouCzk=";
+  const FRAME_BRIDGE_SHA256 = "sha256-qcvED66GsCT+dtoYBdCRNvJHKL5EQJV85+56mPEODlU=";
   const VOTE_QUESTIONS_MAX = 200;
   const VOTE_OPTIONS_MAX = 64;
   const VOTE_WORD_MAX = 200;

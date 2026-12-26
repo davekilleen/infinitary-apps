@@ -121,6 +121,8 @@ export type FrameMountSpec = {
   onAction: (actionId: string, value: unknown, frame?: DOMRect) => unknown;
   /** The page's height, measured at a width: a reading at width 0 is never passed on. */
   onResize?: (height: number) => void;
+  /** Beside each `onResize`: the width a card's facts take on one line, or none when they need more lines. */
+  onFactsLine?: (width: number | undefined) => void;
   /**
    * Initialized, positive drawing at the reported viewport width, not
    * document birth. `held` when the page drew held (a card's page before it
@@ -890,7 +892,10 @@ export class FrameController {
         // and taking it flashes a scrollbar that narrows the card and moves
         // every frame's width under its drawing (INF-4619). The page
         // reports again once it has its width.
-        if (message.width !== 0) this.spec.onResize?.(message.height);
+        if (message.width !== 0) {
+          this.spec.onResize?.(message.height);
+          this.spec.onFactsLine?.(message.line);
+        }
         if (
           message.initialized &&
           message.height > 0 &&

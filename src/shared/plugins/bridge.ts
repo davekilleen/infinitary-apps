@@ -509,6 +509,8 @@ export const frameMessageSchema = z.discriminatedUnion("type", [
     live: z.boolean().optional(),
     /** A held page's drawing: its scripts and animations wait for `activate`. */
     held: z.boolean().optional(),
+    /** The width a card's facts take on one line; absent for facts that need lines of their own. */
+    line: z.number().finite().nonnegative().optional(),
   }),
   z.object({
     fm: fmMarker,

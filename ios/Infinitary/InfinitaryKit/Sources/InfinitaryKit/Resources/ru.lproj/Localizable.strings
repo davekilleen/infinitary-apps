@@ -79,11 +79,12 @@
 "accountsConnectCopyAddress" = "Скопировать адрес";
 "accountsConnectCrewOnly" = "только для экипажа";
 "accountsConnectCustomApi" = "Свой API";
+"accountsConnectDeviceCode" = "Войти по коду устройства";
 "accountsConnectHow" = "Как вы хотите подключить %1$@?";
 "accountsConnectInstallClaudeThere" = "сначала установите там Claude Code";
 "accountsConnectKeyWhere" = "Оформите подписку на %1$@, затем скопируйте ключ в %2$@.";
 "accountsConnectNoBrowser" = "Браузер не открылся. Скопируйте адрес входа ниже и откройте его в браузере.";
-"accountsConnectNoBrowserCodex" = "Браузер не открылся. Скопируйте адрес входа ниже и откройте его в браузере или отмените и выберите Device code login (headless).";
+"accountsConnectNoBrowserCodex" = "Браузер не открылся. Скопируйте адрес входа ниже и откройте его в браузере или отмените и выберите «Войти по коду устройства».";
 "accountsConnectNotSignedIn" = "вход не выполнен";
 "accountsConnectNotSignedInYet" = "На %1$@ ещё не выполнен вход в %2$@.";
 "accountsConnectOpenFailed" = "Не удалось открыть браузер для этой ссылки.";
@@ -1333,8 +1334,8 @@
 "commandCallMuteWords" = "микрофон, без звука, тишина, тихо, голос";
 "commandCallToggle" = "Позвонить старпому или завершить звонок";
 "commandCallToggleWords" = "голос, говорить, телефон, разговор, положить трубку";
-"commandCancel" = "Отменить";
-"commandCancelWords" = "escape, esc, закрыть, назад";
+"commandCancel" = "Закрыть или вернуться";
+"commandCancelWords" = "отменить, escape, esc, назад";
 "commandCardsChoice1" = "Нажать рекомендуемый вариант";
 "commandCardsChoice1Words" = "карточка, кнопка, по умолчанию, первый";
 "commandCardsChoice2" = "Нажать второй вариант";
@@ -9504,10 +9505,10 @@
 "uiCardKindEnded" = "Завершена";
 "uiCardKindNote" = "Заметка";
 "uiCardKindTask" = "Задача";
-"uiCardListLabel" = "Карточки, которые ждут вас";
+"uiCardListLabel" = "Открытые карточки";
 "uiCardListShow" = "Список";
 "uiCardListStack" = "Стопка";
-"uiCardListTitle" = "Ждут вас";
+"uiCardListTitle" = "Открытые карточки";
 "uiCardListWorking" = "Член экипажа работает";
 "uiCardMaximize" = "Развернуть карточку";
 "uiCardNextQuestion" = "Следующий вопрос";

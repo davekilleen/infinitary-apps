@@ -79,11 +79,12 @@
 "accountsConnectCopyAddress" = "Kopiuj adres";
 "accountsConnectCrewOnly" = "tylko załoga";
 "accountsConnectCustomApi" = "Własne API";
+"accountsConnectDeviceCode" = "Zaloguj się kodem urządzenia";
 "accountsConnectHow" = "Jak chcesz połączyć %1$@?";
 "accountsConnectInstallClaudeThere" = "najpierw zainstaluj tam Claude Code";
 "accountsConnectKeyWhere" = "Po wykupieniu subskrypcji %1$@ skopiuj swój klucz ze strony %2$@.";
 "accountsConnectNoBrowser" = "Nie otwarto przeglądarki. Skopiuj poniższy adres logowania i otwórz go w przeglądarce.";
-"accountsConnectNoBrowserCodex" = "Nie otwarto przeglądarki. Skopiuj poniższy adres logowania i otwórz go w przeglądarce albo anuluj i wybierz „Logowanie kodem urządzenia (bez przeglądarki)”.";
+"accountsConnectNoBrowserCodex" = "Nie otwarto przeglądarki. Skopiuj poniższy adres logowania i otwórz go w przeglądarce albo anuluj i wybierz „Zaloguj się kodem urządzenia”.";
 "accountsConnectNotSignedIn" = "nie zalogowano";
 "accountsConnectNotSignedInYet" = "%2$@ nie ma jeszcze logowania na %1$@.";
 "accountsConnectOpenFailed" = "Nie udało się otworzyć przeglądarki dla tego linku.";
@@ -1333,8 +1334,8 @@
 "commandCallMuteWords" = "mikrofon, wycisz, cisza, cicho, głos";
 "commandCallToggle" = "Zadzwoń do swojego pierwszego oficera lub zakończ połączenie";
 "commandCallToggleWords" = "głos, rozmowa, telefon, mów, rozłącz się";
-"commandCancel" = "Anuluj";
-"commandCancelWords" = "escape, esc, zamknij, wróć";
+"commandCancel" = "Zamknij lub wróć";
+"commandCancelWords" = "anuluj, escape, esc";
 "commandCardsChoice1" = "Naciśnij polecaną opcję";
 "commandCardsChoice1Words" = "karta, przycisk, domyślna, pierwsza";
 "commandCardsChoice2" = "Naciśnij drugą opcję";
@@ -9504,10 +9505,10 @@
 "uiCardKindEnded" = "Zakończona";
 "uiCardKindNote" = "Notatka";
 "uiCardKindTask" = "Zadanie";
-"uiCardListLabel" = "Karty, które czekają na ciebie";
+"uiCardListLabel" = "Otwarte karty";
 "uiCardListShow" = "Lista";
 "uiCardListStack" = "Stos";
-"uiCardListTitle" = "Czeka na ciebie";
+"uiCardListTitle" = "Otwarte karty";
 "uiCardListWorking" = "Członek załogi pracuje";
 "uiCardMaximize" = "Powiększ kartę";
 "uiCardNextQuestion" = "Następne pytanie";

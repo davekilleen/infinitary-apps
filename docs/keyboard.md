@@ -214,7 +214,8 @@ A header button shows the key of its panel's command that does the same: the one
 A panel's own page reads its commands' keys too (`PanelProps.keys`; `panelKeys` and `usePanelKeys` in `src/renderer/src/app/keyHints.ts`): each of its commands that has a key now, by its id in the manifest, drawn as this computer draws it, with its `aria-keyshortcuts` where one press makes it.
 The window pushes them into the page's frame with its view state, again whenever a key changes, so a control in the page that does what a command does names that command's key; a crewmate's draft panel gets none, as its commands reach nothing.
 A command that presses a button or asks the panel refuses while its panel is hidden or has nothing to show (for a panel whose own code decides, while it says it does not show, in the words it gave `rail.show` when it gave some); one that puts up a card refuses only while a recording runs, beside what holds every key.
-A panel's page may also say one of its commands cannot run now, and why (`rail.refuse`), whatever the command does; command search keeps it listed with those words until the page takes them back.
+A panel's page may also say one of its commands cannot run now, and why (`rail.refuse`), whatever the command does; command search lists it with those words, once typed words find it,
+until the page takes them back.
 A button that presses is pressed as the captain's key (`via: "key"`), its own click as `click`, so a panel may tell them apart: the Tasks panel's search opens and closes on its click, and its key always opens it.
 
 ### The Tasks panel's commands
@@ -532,7 +533,9 @@ On a maximized card a view key or a segment's press restores the card first, as 
 
 ## Moving by a key of your own
 
-Move left, down, up and right, Move to the start and the end, Move up and down a page, and Cancel (`move.*` and `cancel` in `src/shared/keyboardCommands.ts`, `MOVE_KEYS` in `src/shared/keyboard.ts`) let a person move with keys of their own, such as Emacs's or Vim's, everywhere the arrows, Home, End, the page keys and Escape work today: the Tasks list, the task board, Settings' tabs, a card while it is read, a card's question options, command search's rows and the Tasks search's.
+Move left, down, up and right, Move to the start and the end, Move up and down a page, and Close or go back (`move.*` and `cancel` in `src/shared/keyboardCommands.ts`,
+`MOVE_KEYS` in `src/shared/keyboard.ts`) let a person move with keys of their own, such as Emacs's or Vim's, everywhere the arrows, Home, End, the page keys and Escape work today: the Tasks list,
+the task board, Settings' tabs, a card while it is read, a card's question options, command search's rows and the Tasks search's.
 They have no keys in Legacy, so nothing changes until a person gives them some.
 
 The main process runs them, because only it knows which document holds focus (`pressMoveKey` in `src/main/keyboard.ts`):
@@ -870,7 +873,9 @@ Dictation writes into the field that has focus - the main message, a card's repl
 ## Command search
 
 `commands.search` (⌘K) opens command search over the whole window, home or Settings, from wherever focus is (`CommandSearch.tsx`; the design skill's `components/core/CommandSearch.prompt.md` owns its look).
-It lists every window command but itself, in the catalog's order, each with its first key, and with the reason beside any that cannot run now, read as the window would stand once search closes.
+It opens on every window command but itself that can run now, in the catalog's order, each with its first key, and typed words find the rest too, each with the reason it cannot run,
+read as the window would stand once search closes.
+A kept first mate that cannot be shown now waits for typed words the same way.
 Typed words narrow the list to the commands whose words hold every one, its label's and the other words it is found by (`commandMatches`); ↑ and ↓ choose, Enter runs the chosen command when it can run, Escape or ⌘K closes it.
 With any words typed, **Search commands, cards and settings** lists matching open cards under **Cards**, after the window's and panels' commands.
 A typed word counts for a card when it starts a word, or shares its first four letters with one, in the card's title, its task's title, its task key, its project or its author, so disconnecting finds a card about disconnect; in Chinese, Japanese and Thai, written without spaces, it counts anywhere inside a word (`cardSearchRows.ts`).

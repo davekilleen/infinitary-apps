@@ -82,11 +82,12 @@
     <string name="accountsConnectCopyAddress">アドレスをコピー</string>
     <string name="accountsConnectCrewOnly">乗組員のみ</string>
     <string name="accountsConnectCustomApi">カスタム API</string>
+    <string name="accountsConnectDeviceCode">デバイスコードでサインイン</string>
     <string name="accountsConnectHow">%1$s にどの方法で接続しますか？</string>
     <string name="accountsConnectInstallClaudeThere">先にそちらに Claude Code をインストールしてください</string>
     <string name="accountsConnectKeyWhere">%1$s を購読したあと、%2$s からキーをコピーしてください。</string>
     <string name="accountsConnectNoBrowser">ブラウザーが開きませんでした。下のサインインアドレスをコピーしてブラウザーで開いてください。</string>
-    <string name="accountsConnectNoBrowserCodex">ブラウザーが開きませんでした。下のサインインアドレスをコピーしてブラウザーで開くか、キャンセルして Device code login (headless) を選んでください。</string>
+    <string name="accountsConnectNoBrowserCodex">ブラウザーが開きませんでした。下のサインインアドレスをコピーしてブラウザーで開くか、キャンセルして「デバイスコードでサインイン」を選んでください。</string>
     <string name="accountsConnectNotSignedIn">未サインイン</string>
     <string name="accountsConnectNotSignedInYet">%1$s ではまだ %2$s にサインインしていません。</string>
     <string name="accountsConnectOpenFailed">このリンクをブラウザーで開けませんでした。</string>
@@ -1585,8 +1586,8 @@
     <string name="commandCallMuteWords">マイク, 消音, 静か, 無音, 音声</string>
     <string name="commandCallToggle">一等航海士に電話をかける、または通話を終了</string>
     <string name="commandCallToggleWords">音声, 話す, 電話, しゃべる, 切る</string>
-    <string name="commandCancel">キャンセル</string>
-    <string name="commandCancelWords">エスケープ, 閉じる, 戻る</string>
+    <string name="commandCancel">閉じる、または戻る</string>
+    <string name="commandCancelWords">キャンセル, エスケープ</string>
     <string name="commandCardsChoice1">推奨の選択肢を押す</string>
     <string name="commandCardsChoice1Words">カード, ボタン, 既定, 最初</string>
     <string name="commandCardsChoice2">2番目の選択肢を押す</string>
@@ -10545,10 +10546,10 @@
     <plurals name="uiCardListCount">
         <item quantity="other">%1$s枚のカード</item>
     </plurals>
-    <string name="uiCardListLabel">対応を待つカード</string>
+    <string name="uiCardListLabel">開いているカード</string>
     <string name="uiCardListShow">リスト</string>
     <string name="uiCardListStack">スタック</string>
-    <string name="uiCardListTitle">あなた待ち</string>
+    <string name="uiCardListTitle">開いているカード</string>
     <string name="uiCardListWorking">乗組員が作業中</string>
     <string name="uiCardMaximize">カードを最大化</string>
     <string name="uiCardNextQuestion">次の質問</string>

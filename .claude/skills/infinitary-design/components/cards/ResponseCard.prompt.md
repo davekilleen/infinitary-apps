@@ -156,12 +156,15 @@ The button opens the viewer playing the recording; the poster, as a picture woul
 Nothing in the body moves: the recording plays only in the viewer, and only on that press.
 A GIF demo, the fallback when no MP4 could be made, shows the same poster and the same Play button; the GIF itself never loads in the body.
 A card carrying a settle effect or a validated review shows the host-rendered `.inf-facts` strip that the body never repeats: the card's foot (INF-3709's plan, after the captain found eleven equal cells beside the buttons too much, with no arrangement).
-The foot is at most three parts, each the card's full width: the status line, what needs the captain, and the buttons row.
+The foot is at most three parts: the status line, what needs the captain, and the buttons row.
+The status line starts the buttons' row when all of it fits there on one line beside every button, so the facts sit with the choice they are about (INF-17677).
+Whether it fits is measured, never guessed from the words: the strip's frame reports the width its facts take on one line, and the row breaks when that and the buttons do not both fit.
+Otherwise, and always when something needs the captain, each part takes the card's full width.
 The status line holds one state per fact the task has - Checks, each requested run, Batch check, Review, Override - each a `StatusDot`-language mark, its label and its words on one line, in `--text-sm`.
 The states are sorted failing, warning, running or waiting, passed, so what needs the captain reads first; a failing or warning state is `--fg-1` at medium weight, and the rest are `--fg-2`.
 A state says one word in the open (`passed`, `failed`, `running for 15m`, `findings`), with how long ago finished checks finished in `--fg-3` (`· 5m ago`); words that say the whole state stand without a label (`No checks`).
 Check counts, how long the checks took, when they started and were read, a review's version and risk, and the batch's words while nothing is wrong wait for rest: the pointer's rest shows them, and a state with such words is a Tab stop that draws the focus ring and shows the same words on a `--text-xs` `--fg-3` line under the states while it holds focus.
-At the line's far end stands the reference in quiet mono (`--font-mono`, `--text-xs`, `--fg-3`): the project, the pull request link, the change's lines as `+316 −13`, and the rigor level only when it is not Default (`Careful care`).
+At the line's far end, or right after the states beside the buttons, stands the reference in quiet mono (`--font-mono`, `--text-xs`, `--fg-3`): the project, the pull request link, the change's lines as `+316 −13`, and the rigor level only when it is not Default (`Careful care`).
 The reference wraps under the states as a whole when the card is narrow.
 The foot names no model and no computer: the card's top line shows both.
 What needs the captain stands under the status line in body color, and only under a state that is not passing.
@@ -175,8 +178,9 @@ Each requested run the app watches for the version on offer, such as a phone che
 The batch check gets no verdict row, and no Merge anyway stands beside a failed batch check, since no checks override passes a batch.
 Its states carry the same state dot and words as the task's own fact strip on its record and its crew summary (`../now/NowPanel.prompt.md`, Shared task facts), and its pull request link is every pull request link's: `--accent`, underlined only while the pointer rests on it (`TaskRecord.prompt.md`, "Pull request links").
 A batched change has no pull request of its own; its branch's name links its compare page where the project lives the same way (INF-4196).
-The strip draws in a frame of its own across the card's foot, above the buttons, so it stays in view however long the body is; its hairline shows only where it follows a body, on a past card.
-The buttons row starts with the line on what the merge does to the task, "Merging closes this task" or "The task continues after this merge", in `--text-sm` `--fg-2` at its left end, beside the buttons it describes; it takes a line above them when the row is too narrow, and on a past card and the phone it is the strip's last line.
+The strip draws in a frame of its own in the card's foot, so it stays in view however long the body is; its hairline shows only where it follows a body, on a past card.
+What the merge does to the task is said with the buttons: "Merging closes this task", the usual end, is the merge button's words on rest and its accessible description, and "The task continues after this merge" stands in the open before the buttons, in `--text-sm` `--fg-2`, on a line above them when the row is too narrow.
+On a past card and the phone either line is the strip's last line.
 The merge card's merge says what a click does and follows its actual check hold (captain INF-1555 F12).
 It reads "Merge the pull request" when its checks pass ("Merge in the next batch" on a batched project, where the click puts the change in line for its next batch, INF-4196), "Merge when checks pass" while its checks are pending or unreadable, and "Merge after fixing errors" when its checks fail (captain INF-1555 F20).
 The merge offer itself expresses the crew's judgment that the work is ready; its separate captain click authorizes the merge and can keep that approval while checks hold it.

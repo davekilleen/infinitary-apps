@@ -82,11 +82,12 @@
     <string name="accountsConnectCopyAddress">Adresse kopieren</string>
     <string name="accountsConnectCrewOnly">nur für die Crew</string>
     <string name="accountsConnectCustomApi">Eigene API</string>
+    <string name="accountsConnectDeviceCode">Mit einem Gerätecode anmelden</string>
     <string name="accountsConnectHow">Wie möchtest du %1$s verbinden?</string>
     <string name="accountsConnectInstallClaudeThere">dort zuerst Claude Code installieren</string>
     <string name="accountsConnectKeyWhere">Kopiere deinen Schlüssel aus der %2$s, nachdem du %1$s abonniert hast.</string>
     <string name="accountsConnectNoBrowser">Es wurde kein Browser geöffnet. Kopiere die Anmeldeadresse unten und öffne sie in einem Browser.</string>
-    <string name="accountsConnectNoBrowserCodex">Es wurde kein Browser geöffnet. Kopiere die Anmeldeadresse unten und öffne sie in einem Browser, oder brich ab und wähle Device code login (headless).</string>
+    <string name="accountsConnectNoBrowserCodex">Es wurde kein Browser geöffnet. Kopiere die Anmeldeadresse unten und öffne sie in einem Browser, oder brich ab und wähle „Mit einem Gerätecode anmelden“.</string>
     <string name="accountsConnectNotSignedIn">nicht angemeldet</string>
     <string name="accountsConnectNotSignedInYet">%2$s ist auf %1$s noch nicht angemeldet.</string>
     <string name="accountsConnectOpenFailed">Für diesen Link konnte kein Browser geöffnet werden.</string>
@@ -1668,8 +1669,8 @@
     <string name="commandCallMuteWords">Mikrofon, stumm, Stille, leise, Stimme</string>
     <string name="commandCallToggle">Deinen ersten Offizier anrufen oder den Anruf beenden</string>
     <string name="commandCallToggleWords">Stimme, sprechen, Telefon, reden, auflegen</string>
-    <string name="commandCancel">Abbrechen</string>
-    <string name="commandCancelWords">Esc, schließen, zurück, abbrechen</string>
+    <string name="commandCancel">Schließen oder zurück</string>
+    <string name="commandCancelWords">abbrechen, Esc</string>
     <string name="commandCardsChoice1">Die empfohlene Wahl drücken</string>
     <string name="commandCardsChoice1Words">Karte, Taste, Schaltfläche, Standard, erste</string>
     <string name="commandCardsChoice2">Die zweite Wahl drücken</string>
@@ -10891,10 +10892,10 @@
         <item quantity="one">%1$s Karte</item>
         <item quantity="other">%1$s Karten</item>
     </plurals>
-    <string name="uiCardListLabel">Karten, die auf dich warten</string>
+    <string name="uiCardListLabel">Offene Karten</string>
     <string name="uiCardListShow">Liste</string>
     <string name="uiCardListStack">Stapel</string>
-    <string name="uiCardListTitle">Wartet auf dich</string>
+    <string name="uiCardListTitle">Offene Karten</string>
     <string name="uiCardListWorking">Crewmitglied arbeitet</string>
     <string name="uiCardMaximize">Karte maximieren</string>
     <string name="uiCardNextQuestion">Nächste Frage</string>

@@ -82,11 +82,12 @@
     <string name="accountsConnectCopyAddress">Sao chép địa chỉ</string>
     <string name="accountsConnectCrewOnly">chỉ dành cho thủy thủ đoàn</string>
     <string name="accountsConnectCustomApi">API tùy chỉnh</string>
+    <string name="accountsConnectDeviceCode">Đăng nhập bằng mã thiết bị</string>
     <string name="accountsConnectHow">Bạn muốn kết nối %1$s theo cách nào?</string>
     <string name="accountsConnectInstallClaudeThere">hãy cài đặt Claude Code ở đó trước</string>
     <string name="accountsConnectKeyWhere">Sao chép khóa của bạn từ %2$s sau khi đăng ký %1$s.</string>
     <string name="accountsConnectNoBrowser">Không có trình duyệt nào được mở. Hãy sao chép địa chỉ đăng nhập bên dưới và mở nó trong trình duyệt.</string>
-    <string name="accountsConnectNoBrowserCodex">Không có trình duyệt nào được mở. Hãy sao chép địa chỉ đăng nhập bên dưới và mở nó trong trình duyệt, hoặc hủy và chọn Device code login (headless).</string>
+    <string name="accountsConnectNoBrowserCodex">Không có trình duyệt nào được mở. Hãy sao chép địa chỉ đăng nhập bên dưới và mở nó trong trình duyệt, hoặc hủy và chọn Đăng nhập bằng mã thiết bị.</string>
     <string name="accountsConnectNotSignedIn">chưa đăng nhập</string>
     <string name="accountsConnectNotSignedInYet">%2$s chưa đăng nhập trên %1$s.</string>
     <string name="accountsConnectOpenFailed">Không thể mở trình duyệt cho liên kết này.</string>
@@ -1585,8 +1586,8 @@
     <string name="commandCallMuteWords">micro, im lặng, yên lặng, tắt tiếng, giọng nói</string>
     <string name="commandCallToggle">Gọi thuyền phó hoặc kết thúc cuộc gọi</string>
     <string name="commandCallToggleWords">giọng nói, nói chuyện, điện thoại, nói, cúp máy</string>
-    <string name="commandCancel">Hủy</string>
-    <string name="commandCancelWords">escape, esc, đóng, quay lại</string>
+    <string name="commandCancel">Đóng hoặc quay lại</string>
+    <string name="commandCancelWords">hủy, escape, esc</string>
     <string name="commandCardsChoice1">Nhấn lựa chọn được khuyên dùng</string>
     <string name="commandCardsChoice1Words">thẻ, nút, mặc định, đầu tiên</string>
     <string name="commandCardsChoice2">Nhấn lựa chọn thứ hai</string>
@@ -10545,10 +10546,10 @@
     <plurals name="uiCardListCount">
         <item quantity="other">%1$s thẻ</item>
     </plurals>
-    <string name="uiCardListLabel">Các thẻ đang chờ bạn</string>
+    <string name="uiCardListLabel">Các thẻ đang mở</string>
     <string name="uiCardListShow">Danh sách</string>
     <string name="uiCardListStack">Xếp chồng</string>
-    <string name="uiCardListTitle">Đang chờ bạn</string>
+    <string name="uiCardListTitle">Các thẻ đang mở</string>
     <string name="uiCardListWorking">Thủy thủ đang làm việc</string>
     <string name="uiCardMaximize">Phóng to thẻ</string>
     <string name="uiCardNextQuestion">Câu hỏi tiếp theo</string>

@@ -82,11 +82,12 @@
     <string name="accountsConnectCopyAddress">Скопировать адрес</string>
     <string name="accountsConnectCrewOnly">только для экипажа</string>
     <string name="accountsConnectCustomApi">Свой API</string>
+    <string name="accountsConnectDeviceCode">Войти по коду устройства</string>
     <string name="accountsConnectHow">Как вы хотите подключить %1$s?</string>
     <string name="accountsConnectInstallClaudeThere">сначала установите там Claude Code</string>
     <string name="accountsConnectKeyWhere">Оформите подписку на %1$s, затем скопируйте ключ в %2$s.</string>
     <string name="accountsConnectNoBrowser">Браузер не открылся. Скопируйте адрес входа ниже и откройте его в браузере.</string>
-    <string name="accountsConnectNoBrowserCodex">Браузер не открылся. Скопируйте адрес входа ниже и откройте его в браузере или отмените и выберите Device code login (headless).</string>
+    <string name="accountsConnectNoBrowserCodex">Браузер не открылся. Скопируйте адрес входа ниже и откройте его в браузере или отмените и выберите «Войти по коду устройства».</string>
     <string name="accountsConnectNotSignedIn">вход не выполнен</string>
     <string name="accountsConnectNotSignedInYet">На %1$s ещё не выполнен вход в %2$s.</string>
     <string name="accountsConnectOpenFailed">Не удалось открыть браузер для этой ссылки.</string>
@@ -1834,8 +1835,8 @@
     <string name="commandCallMuteWords">микрофон, без звука, тишина, тихо, голос</string>
     <string name="commandCallToggle">Позвонить старпому или завершить звонок</string>
     <string name="commandCallToggleWords">голос, говорить, телефон, разговор, положить трубку</string>
-    <string name="commandCancel">Отменить</string>
-    <string name="commandCancelWords">escape, esc, закрыть, назад</string>
+    <string name="commandCancel">Закрыть или вернуться</string>
+    <string name="commandCancelWords">отменить, escape, esc, назад</string>
     <string name="commandCardsChoice1">Нажать рекомендуемый вариант</string>
     <string name="commandCardsChoice1Words">карточка, кнопка, по умолчанию, первый</string>
     <string name="commandCardsChoice2">Нажать второй вариант</string>
@@ -11583,10 +11584,10 @@
         <item quantity="many">%1$s карточек</item>
         <item quantity="other">%1$s карточки</item>
     </plurals>
-    <string name="uiCardListLabel">Карточки, которые ждут вас</string>
+    <string name="uiCardListLabel">Открытые карточки</string>
     <string name="uiCardListShow">Список</string>
     <string name="uiCardListStack">Стопка</string>
-    <string name="uiCardListTitle">Ждут вас</string>
+    <string name="uiCardListTitle">Открытые карточки</string>
     <string name="uiCardListWorking">Член экипажа работает</string>
     <string name="uiCardMaximize">Развернуть карточку</string>
     <string name="uiCardNextQuestion">Следующий вопрос</string>
