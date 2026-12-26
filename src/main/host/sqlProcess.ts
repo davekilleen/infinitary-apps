@@ -1,6 +1,6 @@
-import { join } from "node:path";
 import type { HostChildProcess, HostChildSpawner } from "@core/host";
 import { hostEnv } from "@core/hostEnv";
+import { loadBinProgram } from "@core/loadBin";
 import { app, utilityProcess } from "electron";
 import { stopsWithoutWaiting } from "./stopWithoutWaiting";
 
@@ -33,9 +33,8 @@ export function createGitHelperSpawner(entryPath: string): HostChildSpawner {
   // i18n-exempt: the process's own name in the system's list, as the others are named
   const spawner = utilitySpawner(entryPath, "Infinitary Git", () => ({
     args: [
-      join(
-        app.isPackaged ? process.resourcesPath : join(app.getAppPath(), "vendor"),
-        "load-bin",
+      loadBinProgram(
+        { packaged: app.isPackaged, resourcesDir: process.resourcesPath, appDir: app.getAppPath() },
         "infinitary-git-start-gate",
       ),
     ],
