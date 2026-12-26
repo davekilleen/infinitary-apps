@@ -21,7 +21,7 @@ export class ModelHeld extends Error {
   readonly offering: string;
 
   constructor(
-    machine: string,
+    readonly machine: string,
     model: PiModelRef,
     readonly said: Said,
     readonly retryEligible = false,

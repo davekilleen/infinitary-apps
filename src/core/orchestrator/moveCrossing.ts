@@ -541,8 +541,8 @@ export const MOVE_CROSSING = {
 export type CrossingStore = keyof typeof MOVE_CROSSING;
 
 /**
- * Record fields that are not about a task's stay on a computer: they mean
- * the same wherever it runs, so a move leaves them as they are.
+ * Record fields a move does not handle: they mean the same wherever the task runs,
+ * or they clear before a started task can move.
  */
 // i18n-exempt: reasons for the build and its readers, never shown to a person
 export const NOT_ABOUT_A_STAY = {
@@ -552,6 +552,7 @@ export const NOT_ABOUT_A_STAY = {
   placement_fallback_accepted: "a start's accepted fallback, read before the task starts",
   placement_wait: "a start's wait, read before the task starts",
   start_wait_since: "a start's wait, read before the task starts",
+  held_start_copy: "the brief commit clears it before a started task can move",
   start_at_approval: "a start's moment, read before the task starts",
   needs_merge: "what the task waits on before it starts",
   side_effect: "a side-effect task acts where its parent's work ends, not where it ran",

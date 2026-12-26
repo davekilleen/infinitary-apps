@@ -30,9 +30,10 @@ import type { FakeSessionOptions } from "../../../tests/helpers/fakeSession";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { PI_CONTROL_PROFILE } from "../pi/controlProfile";
 import type { CrewMachines } from "../placed/crewMachines";
-import type { SessionSpec } from "../session/session";
+import { LOCAL_MACHINE_ID, type SessionSpec } from "../session/session";
 import { FIRSTMATE_RECIPIENT, InboxStore } from "../storage/inboxStore";
 import { carryOnWords, RESTART_RESUMED_WORDS } from "../tasks/recordActivity";
+import { failedStartOf } from "../tasks/roomRetry";
 import { seedTask } from "../tasks/seedTask";
 import { TaskService } from "../tasks/taskService";
 import type { WorkspaceService } from "../workspace/workspaceService";
@@ -122,7 +123,7 @@ describe("CrewSupervisor", () => {
     "explains startup with %s without opening an account-less session",
     async (scenario) => {
       const model = { provider: "openai-codex", id: "gpt-5.5" };
-      const { supervisor, sessionSpecs, ops } = setup(fakeCrewmate(), {
+      const { supervisor, sessionSpecs, ops, tasks } = setup(fakeCrewmate(), {
         realRouter: (db) => catalogLessRouter(db, scenario === "empty-pool" ? [] : [model]),
         accountlessServes: () => false,
         accounts: {
@@ -146,6 +147,10 @@ describe("CrewSupervisor", () => {
             : "No eligible account can serve the selected model now. Check your accounts and their allowance in Settings → Intelligence.",
         ),
       ]);
+      if (scenario === "account-disappeared") {
+        const record = tasks.get(handle.taskId);
+        expect(record && failedStartOf(record)?.room).toMatchObject({ device: LOCAL_MACHINE_ID });
+      }
       expect(sessionSpecs).toHaveLength(0);
     },
   );
