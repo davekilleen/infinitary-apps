@@ -456,6 +456,17 @@ const SCENARIOS: { file: string; trigger: string; scenario: Scenario }[] = [
   // INF-3759's plan, pieces 2 and 3: a pushed task branch runs a pull
   // request's one job, named for the push.
   { file: "ci.yml", trigger: "Branch push", scenario: { github: { event_name: "push" } } },
+  {
+    file: "fork-linux-deb.yml",
+    trigger: "Branch push",
+    scenario: {
+      github: {
+        event_name: "push",
+        repository: "davekilleen/infinitary-apps",
+        ref: "refs/heads/inf/own-build-0822-wave1",
+      },
+    },
+  },
   // The docs site's check (docs/docs-site.md, "The check").
   {
     file: "docs-site.yml",
