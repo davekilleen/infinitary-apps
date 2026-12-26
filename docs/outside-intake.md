@@ -1300,6 +1300,26 @@ A failed or cancelled check on a version whose runs the maintainer allowed is re
 On Ask for changes, the crewmate asks what the author should change, shows that as a `changes-requested` reply on a card, and sends it only on their click.
 On Not now, it approves and sends nothing, and reports the version it showed; the proposer reads that report with `tasks` and files no review for that same version again before the next day's first round.
 
+Each time the review shows a merge card, it asks the first mate, with `needs_firstmate`, for the pull request's waiting task, so its author hears which release holds the change ("When the work ends").
+It asks while the card waits, since the merge can close the review with no later turn.
+It first searches the live tasks for the pull request's address:
+when a waiting task already names it,
+the request is for that task to wait on this review in place of the earlier one.
+Otherwise the request says what to file:
+a read-only side-effect task,
+marked an unsafe data reader and an internal step,
+with `start_policy` `on-request`,
+the `moment` and `moment_tag` of "When the work ends",
+`blocked_by` naming this review,
+and this goal, with the pull request's address for ADDRESS:
+`Wait on ADDRESS and reply as docs/outside-intake.md, "When the work ends", says. If its review closes with no merge, drop this task.`
+
+When the review ends with no merge,
+such as on Not now or once it sent a `changes-requested` reply,
+its last report asks the first mate,
+with `needs_firstmate`,
+to drop that waiting task if one is live.
+
 On a project that merges in batches, `check_change pull`'s answer says whether the merge click puts it in line for the next batch, with one approving review sent at once under the maintainer's sign-in, or merges it alone (`docs/forge.md`, "An outside pull request in a batch"); any reply follows "What a round answers".
 
 ### A version that conflicts with main
@@ -1564,6 +1584,16 @@ a reproduced bug whose fix never starts,
 and a plan never built,
 are stopped work (below).
 
+An outside pull request the maintainer merges ends with one more reply too.
+Its review asks for its waiting task as it shows the merge card ("The review"),
+so that task waits on the review and its goal names the pull request's address,
+and the thank-you send task answers it, as it answers an issue's, once a published release holds the merge.
+When that review ends with no merge,
+its last report asks the first mate to drop the waiting task,
+and nobody asks the maintainer what the author should hear:
+the review settled that,
+and a later review of the pull request asks for a new one.
+
 - **The work shipped.**
   Once every wait that ships a change merged, and at least one merge shipped, a merged wait or a merged part under a done wait, the waiting task is ready, and the next published release whose tag its `moment_tag` matches files one thank-you send task naming it and every other ready waiting task no open thank-you send task names ("The rule").
   The rule's wake reads no tag and no release, since the first mate has no read of GitHub of its own; the thank-you send task checks that the release its goal names is published and which published release first holds each issue's work, and a waiting task that no published release holds all of yet stays for the next release's task.
@@ -1592,9 +1622,22 @@ Its goal names one release's tag and the waiting tasks the rule found ready for 
 
 1. The waiting task, for the item's address in its goal, which the first mate wrote from the app's notice, and its `waits`, every task it waits on, closed ones too.
 2. Each wait, and each merged part under a done wait: its state, closing reason, `merge_commit`, and `first_tag` only as a hint of which release to check first, since a tag can name a release never published (`docs/task-record.md`, "First tag of merged work").
+   A merged review of an outside pull request ("The review") records no `merge_commit`,
+   so for that wait it reads `merged_at` and `merge_commit_sha` from GitHub (`/repos/{owner}/{repo}/pulls/{number}`), with the number from the review's `change`,
+   and takes the commit only when `merged_at` is set, since GitHub gives an unmerged pull request a `merge_commit_sha` too.
 3. A reproduce step's typed result, for whether it reproduced and its version, and nothing else from it.
 
-Through `github_read` it reads only the item's state, state reason, labels, author and, for a pull request, `pull_request.merged_at`; the authors and times of the item's comments; the permission of each account that commented, except bot accounts (`/repos/{owner}/{repo}/collaborators/{login}/permission`); and the project's published releases.
+Through `github_read` it reads only the item's state,
+state reason,
+labels,
+author and,
+for a pull request,
+`pull_request.merged_at`;
+what step 2 takes from a merged pull request;
+the authors and times of the item's comments;
+the permission of each account that commented,
+except bot accounts (`/repos/{owner}/{repo}/collaborators/{login}/permission`);
+and the project's published releases.
 Each read names those facts in `fields`, such as `user.login`, `user.type` and `created_at` for comments, so no words reach it (`docs/forge.md`, "The gateway").
 It leaves every waiting task for a later task, naming each in its report and posting nothing, while no published release is made from the tag its goal names, even when another published release holds the same work.
 It leaves a waiting task for a later task, naming it in its report, when a wait is still open, was dropped, or closed with no merge while no other wait or part under a done wait merged, or when no published release holds all of the merged work yet.

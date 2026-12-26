@@ -76,6 +76,7 @@ So from the click on, the batch's checks run it on the project's own machines wi
 6. **The captain approves it into the next batch.**
    Only the captain's click approves the contributor's pull request; no standing rule that lets a change merge on its own covers an outside one.
    The click sends one approving review under the captain's sign-in and puts the approved version in line; the batch carries it unchanged, and its pull request reads merged when the batch merges.
+   Once a published release holds the merge, its author gets one reply naming that release, with no click ("When the work ends" in `docs/outside-intake.md`).
    A batch its code fails sends it back, and the captain chooses whether the crew's reply asking its author for changes goes out.
    An author's later push needs a new review and a new click; the crew's own update after the click keeps it, once the crew declares that the update changed nothing reviewed.
 
