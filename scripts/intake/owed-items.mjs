@@ -17,7 +17,7 @@ import { HANDOFF_LABELS, isRegistryItem, PR_WELCOME, REGISTRY_BRANCH } from "../
 import { readMethodTemplates } from "./draft-check.mjs";
 import { inFlightFrom, readTaskAnswers } from "./in-flight.mjs";
 import { isAutomation, isBotCrewReply, loginOf, WORKFLOW_BOT, WRITES } from "./outside.mjs";
-import { GITHUB_SENDS, LOCAL_AFTER, windowOf } from "./sending.mjs";
+import { GITHUB_HANDS_OVER, LOCAL_AFTER, windowOf } from "./sending.mjs";
 import { newestFirst } from "./shadow/newest-artifact.mjs";
 
 export const BATCH_SIZE = 20;
@@ -78,9 +78,9 @@ const issueOf = (comment) => Number(String(comment.issue_url ?? comment.issue ??
  *
  * A comment marked `crewReply` is a reply GitHub's side posted, and counts as the crew's. `local`
  * is given by a local round alone, which shares the open issues with GitHub's side: `now`; `sends`,
- * whether GitHub's side posts; `news`, items a finished step has something to say on, with when;
+ * whether GitHub's side hands over; `news`, items a finished step has something to say on, with when;
  * and `waiting`, items a live waiting task carries. Then an issue GitHub handed over is listed
- * until a waiting task carries it and again on news, and, while GitHub posts, an unlabeled one only
+ * until a waiting task carries it and again on news, and, while GitHub hands over, an unlabeled one only
  * once GitHub left it for `LOCAL_AFTER`; one labeled `pr-welcome`, which GitHub never takes, at once.
  */
 export function owedItems({
@@ -534,7 +534,7 @@ function main() {
       mkdirSync(values.dir, { recursive: true });
       const refused = [];
       const saved = readSaved(values.dir, refused);
-      const reads = readsToSave(saved, { repo: values.repo, since: windowOf(since), now, handoff: GITHUB_SENDS });
+      const reads = readsToSave(saved, { repo: values.repo, since: windowOf(since), now, handoff: GITHUB_HANDS_OVER });
       for (const { reason } of refused) console.log(`${reason.replace(/: read it again.*$/, "")}, so it counts as not saved.`);
       if (reads.length) {
         for (const read of reads) console.log(readCommand(read, values.dir));
@@ -551,7 +551,7 @@ function main() {
     }
     const since = sinceOf(values.since);
     const flight = inFlightFrom(readTaskAnswers(values.dir), recordScope(since, saved, now));
-    const unsaved = readsToSave(saved, { repo: "OWNER/REPO", since: windowOf(since), now, handoff: GITHUB_SENDS });
+    const unsaved = readsToSave(saved, { repo: "OWNER/REPO", since: windowOf(since), now, handoff: GITHUB_HANDS_OVER });
     const missing = [];
     if (flight.reads.length) {
       missing.push(
@@ -568,7 +568,7 @@ function main() {
     const inFlight = [...flight.items, ...byHand];
     const batchSize = Number(values["batch-size"]);
     const { run, artifact, index, lab } = saved.handoff;
-    const local = { now, sends: GITHUB_SENDS, news: [...flight.news, ...labNews(index)], waiting: flight.waiting };
+    const local = { now, sends: GITHUB_HANDS_OVER, news: [...flight.news, ...labNews(index)], waiting: flight.waiting };
     const result = splitDigests(owedItems({ ...saved, since: windowOf(since), inFlight, local, batchSize }), index ? { run, artifact, items: index } : null, batchSize);
     if (values.json) {
       console.log(JSON.stringify(result));

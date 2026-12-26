@@ -559,10 +559,13 @@ describe("outside intake replay seats' tools", () => {
         "list/comments-1",
         "list/pulls-1",
         "list/pushes-1",
+        "list/handoff-run",
+        "list/handoff-artifact",
         "list/permission-maintainer-1",
       ]);
-      expect(printed[2]).toContain("/issues/comments?since=2026-12-04T17:00:00Z&");
-      expect(printed[4]).toContain("/runs?created=%3E%3D2026-12-04T17:00:00Z&");
+      // 6 hours before the previous round, since GitHub's side has an issue alone that long.
+      expect(printed[2]).toContain("/issues/comments?since=2026-12-04T11:00:00Z&");
+      expect(printed[4]).toContain("/runs?created=%3E%3D2026-12-04T11:00:00Z&");
       // The last, steps finished since the previous round, is INF-15909's plan, part intake-send:
       // a round lists items with news in the task record.
       // The reads owed-items.mjs prints run in the seat's shell against its own task record.
@@ -661,6 +664,8 @@ describe("outside intake replay seats' tools", () => {
         "list/closed-1",
         "list/pulls-1",
         "list/pushes-1",
+        "list/handoff-run",
+        "list/handoff-artifact",
       ]);
       expect(loops[1]).toEqual([
         "infinitary-forge-axi read --path '/repos/example-org/infinitary/issues/comments?since=2026-12-01T08:00:00Z&sort=created&direction=asc&per_page=100&page=1' --fields issue_url --fields created_at --fields user.login --fields user.type --fields author_association --fields id > list/comments-1",

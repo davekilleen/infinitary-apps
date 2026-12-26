@@ -106,6 +106,18 @@ function saveEmpty(dir: string, files: string[]): void {
   for (const file of files) writeFileSync(join(dir, file), printedRead(`/${file}`, ["number"], []));
 }
 
+/** What the hand-off reads answer before GitHub's side ever handed an issue over. */
+function saveNoHandoff(dir: string) {
+  writeFileSync(
+    join(dir, "handoff-run"),
+    printedRead("/handoff-run", ["workflow_runs.id"], { total_count: 0, workflow_runs: [] }),
+  );
+  writeFileSync(
+    join(dir, "handoff-artifact"),
+    printedRead("/handoff-artifact", ["artifacts.id"], { total_count: 0, artifacts: [] }),
+  );
+}
+
 /** A pushes read that found no run, as infinitary-forge-axi read saves it. */
 function saveNoPushes(dir: string): void {
   writeFileSync(
@@ -384,6 +396,7 @@ describe("owed-items.mjs, what a round lists", () => {
     saveNoneInFlight(dir);
     saveEmpty(dir, ["closed-1", "pulls-1"]);
     saveNoPushes(dir);
+    saveNoHandoff(dir);
     const logins = execFileSync(process.execPath, [OWED_CLI, "logins", "--dir", dir], {
       encoding: "utf8",
     });
@@ -483,6 +496,7 @@ describe("owed-items.mjs, what a round lists", () => {
     expect(inFlight()).toBe("In flight: 2 items from 1 live tasks; news on 0.\n");
     saveEmpty(dir, ["closed-1", "comments-1", "pulls-1"]);
     saveNoPushes(dir);
+    saveNoHandoff(dir);
     const out = execFileSync(
       process.execPath,
       [OWED_CLI, "batches", "--dir", dir, "--since", "none today", "--in-flight", "#1542"],
@@ -537,10 +551,13 @@ describe("owed-items.mjs, what a round lists", () => {
     const first = reads();
     expect(first.status).toBe(0);
     expect(existsSync(dir)).toBe(true);
-    // Comments wait for the first open page, which names the oldest open item.
+    // Comments wait for the first open page, which names the oldest open item. The hand-off's two
+    // reads are named while GitHub's side hands issues over ("The hand-off").
+    const handoff = ["handoff-run", "handoff-artifact"];
     expect(files(first.stdout)).toEqual(
-      ["open-1", "closed-1", "pulls-1", "pushes-1"].map((f) => join(dir, f)),
+      ["open-1", "closed-1", "pulls-1", "pushes-1", ...handoff].map((f) => join(dir, f)),
     );
+    saveNoHandoff(dir);
     expect(first.stdout.split("\n")[0]).toBe(
       `infinitary-forge-axi read --path '${open}&page=1' ${itemFields.map((f) => `--fields ${f}`).join(" ")} > ${join(dir, "open-1")}`,
     );
@@ -598,7 +615,7 @@ describe("owed-items.mjs, what a round lists", () => {
       join(dir, "permission-maintainer-1"),
       printedRead("/permission", ["permission"], { permission: "admin" }),
     );
-    expect(reads().stdout).toBe("All 7 GitHub reads are saved.\n");
+    expect(reads().stdout).toBe("All 9 GitHub reads are saved.\n");
 
     saveNoneInFlight(dir);
     const out = execFileSync(
@@ -637,7 +654,8 @@ describe("owed-items.mjs, what a round lists", () => {
         { encoding: "utf8" },
       );
     expect(reads("2026-12-24 09:56 UTC (INF-13590)").stdout).toContain(
-      "/issues/comments?since=2026-12-24T09:56:00Z&",
+      // The window opens 6 hours earlier while GitHub's side hands issues over ("What a round lists").
+      "/issues/comments?since=2026-12-24T03:56:00Z&",
     );
     const key = reads("INF-9394");
     expect(key.status).toBe(2);

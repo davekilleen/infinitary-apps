@@ -1,4 +1,8 @@
-export const GITHUB_SENDS: boolean;
+export const SETTING_FILE: string;
+export type Setting = { handsOver: boolean; replies: boolean };
+export function readSetting(text: string): Setting;
+export const GITHUB_HANDS_OVER: boolean;
+export const GITHUB_REPLIES: boolean;
 export const LOCAL_AFTER: number;
 export const POST_MARGIN: number;
 export function localFrom(iso: string): number;

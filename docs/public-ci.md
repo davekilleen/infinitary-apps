@@ -192,7 +192,7 @@ GitHub sorts each new outside issue and pull request with no model, and a mainta
 - **Intake on GitHub.**
   `intake-shadow.yml` runs outside intake's reading,
   drafting and checking on GitHub,
-  and posts nothing while `GITHUB_SENDS` in `scripts/intake/sending.mjs` is false (`docs/outside-intake.md`,
+  and writes nothing while `GITHUB_HANDS_OVER` in `scripts/intake/sending.mjs` is false (`docs/outside-intake.md`,
   "On GitHub").
   It starts on a new issue, a new comment, every 30 minutes and by hand, never on a pull request event, and checks out only the default branch.
   A list with no model reads metadata;
@@ -208,15 +208,17 @@ GitHub sorts each new outside issue and pull request with no model, and a mainta
   and a batch whose read failed is neither drafted,
   judged nor checked,
   and is read once more by a later run that day.
-  While `GITHUB_SENDS` is true,
-  a job with no model on `main` posts each first reply the gate passed,
-  as the workflow's bot,
-  applies its mark itself,
-  since a bot's comment starts no workflow,
-  and labels the other issues `needs reproduce` or `needs maintainer`,
+  While `GITHUB_HANDS_OVER` is true,
+  a job with no model on `main` labels the issues the local rounds answer `needs reproduce` or `needs maintainer`,
   except one labeled `pr-welcome`,
-  which it leaves alone;
-  another job then starts `intake-handoff.yml`,
+  which it leaves alone.
+  While `GITHUB_REPLIES` is true too,
+  it first posts each bug reply the gate passed that leaves the issue open,
+  as the workflow's bot,
+  and applies its mark itself,
+  since a bot's comment starts no workflow.
+  It reads both settings on `main` just before its first write.
+  Another job then starts `intake-handoff.yml`,
   which lists the labeled issues in one artifact.
   The posting job alone holds an issue write and only the two jobs that start the hand-off an Actions write; none of them holds the plan's token, and every other job's token only reads.
   Every job runs on GitHub's hosted Ubuntu with no cache, and a run starts at most 25 batches of 20, and a day 60 (`tests/intake-shadow-workflow.test.ts`).

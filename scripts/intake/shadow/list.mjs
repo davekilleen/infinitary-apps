@@ -12,7 +12,7 @@ import { HANDOFF_LABELS, PR_WELCOME } from "../../intake-labels.mjs";
 import { readMethodTemplates } from "../draft-check.mjs";
 import { isBotCrewReply } from "../outside.mjs";
 import { loginsToRead, owedItems } from "../owed-items.mjs";
-import { GITHUB_SENDS, postsUntil } from "../sending.mjs";
+import { GITHUB_HANDS_OVER, postsUntil } from "../sending.mjs";
 import { dropAlreadyRead, sinceFrom } from "./cursor.mjs";
 import { DAY_ZONE, dayOf } from "./day.mjs";
 import { gitHubReader } from "./github.mjs";
@@ -99,7 +99,7 @@ export function recount(ledger, started, { now, as }) {
 }
 
 /**
- * What GitHub's side takes of a listing while it posts: an open issue with no crew reply, no
+ * What GitHub's side takes of a listing while it hands over: an open issue with no crew reply, no
  * hand-off label and time left to post. `handOver` names each open issue owed a later reply, which
  * only the local round gives, so it is labeled with no agent run. Pull requests, closed items and
  * older issues are the local round's with no word from GitHub. So is an issue labeled `pr-welcome`:
@@ -186,7 +186,7 @@ async function main() {
     const since = sinceFrom(cursor, now);
     const saved = await readListMetadata(gh, { since, now });
     const owed = owedItems({ ...saved, since });
-    listing = dropAlreadyRead(GITHUB_SENDS ? githubTakes(owed, { open: saved.open, now }) : owed, cursor, { now });
+    listing = dropAlreadyRead(GITHUB_HANDS_OVER ? githubTakes(owed, { open: saved.open, now }) : owed, cursor, { now });
   }
   const ledger = recount(readJson(values.ledger), started, { now, as: `${run}/${attempt}` });
   const capped = capBatches(listing.batches, { ledger, now });
@@ -197,7 +197,7 @@ async function main() {
   const inputs = { cursor, now, listedMetadata: !manual, waiting: capped.waiting, started: capped.start.flat(), acts: listing.acts };
   writeFileSync(join(values.out, "cursor-inputs.json"), `${JSON.stringify(inputs)}\n`);
   const matrix = capped.start.map((batch, i) => ({ index: i + 1, items: batch.join(",") }));
-  const posts = GITHUB_SENDS && (matrix.length > 0 || (listing.handOver ?? []).length > 0);
+  const posts = GITHUB_HANDS_OVER && (matrix.length > 0 || (listing.handOver ?? []).length > 0);
   if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `batches=${JSON.stringify(matrix)}\nposts=${posts}\n`);
   const s = listing.skipped;
   console.log(

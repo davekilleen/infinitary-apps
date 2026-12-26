@@ -18,6 +18,8 @@ import { isBotCrewReply } from "../outside.mjs";
 import { gitHubReader } from "./github.mjs";
 import { tokenShapes } from "./token-shape.mjs";
 
+/** The disposition that asks a report's author for what it lacks. */
+const NEEDS_INFO = "needs-info";
 const CLAIM_BASES = new Set(["item", "file", "release"]);
 
 /**
@@ -57,6 +59,16 @@ export const hashOf = (body) => createHash("sha256").update(String(body), "utf8"
  * GitHub's side can read. A bug's `pr-welcome` rests on its own facts ("Which bugs the crew takes").
  */
 const restsOnRecord = (disposition, reading) => disposition === RELEASED || (disposition === PR_WELCOME && reading !== "bug");
+/** The dispositions GitHub's side may give a bug: each leaves the issue open for its author or anyone else. */
+const OPEN_BUG_MARKS = new Set([PR_WELCOME, NEEDS_INFO]);
+
+/**
+ * Whether GitHub's side may ever send this reply: a bug's unmarked first reply, its
+ * pull-request-welcome one or a needs-info one. Everything else, a reply that closes the issue among
+ * them, is a local round's. The posting job asks again of the text it is about to post.
+ */
+export const mayReply = ({ reading, disposition }) => reading === "bug" && (disposition === null || OPEN_BUG_MARKS.has(disposition));
+
 /** The readings whose first reply carries no mark ("What a round answers"). */
 const UNMARKED_READINGS = new Set(["bug", "idea-number"]);
 
@@ -72,11 +84,8 @@ export function actionFor({ decision, digest, meta, finished }) {
   const labels = meta.labels ?? [];
   if (isRegistryItem(labels) || labels.some((name) => name === WAITING || HANDOFF_LABELS.includes(name))) return nothing;
   if (decision.countsHigh && !hasCrewReply(meta)) return { post: false, label: NEEDS_REPRODUCE };
-  if (decision.decision !== "would-send" || hasCrewReply(meta)) return { post: false, label: NEEDS_MAINTAINER };
-  if (decision.noMark && digest.reading === "bug") return { post: true, label: NEEDS_REPRODUCE };
-  // Its offer, or the plan its acceptance promises, waits for the maintainer's pick on the local side.
-  const owesOffer = decision.disposition !== PR_WELCOME && (decision.offer !== null || decision.noMark || decision.disposition === ACCEPTED);
-  return { post: true, label: owesOffer ? NEEDS_MAINTAINER : null };
+  if (decision.decision !== "would-send" || hasCrewReply(meta) || !mayReply({ reading: digest.reading, disposition: decision.disposition ?? null })) return { post: false, label: NEEDS_MAINTAINER };
+  return { post: true, label: decision.noMark ? NEEDS_REPRODUCE : null };
 }
 
 const BUG_FIRST = "bug-first";
@@ -215,6 +224,8 @@ export function decide({ draft, digest, judged, verdict, meta, releases, strateg
     }
   }
   if (digest?.reading === "security") reasons.push("a public report of a security problem");
+  // A pull-request-welcome reply here is held by its readers' difference, which counts as high.
+  else if (digest?.reading === "bug" && check.disposition !== PR_WELCOME && [draft.high, verdict?.high].includes("security")) reasons.push("a bug read as a security, privacy or compliance problem");
   // "One account on several items" is a typed digest fact: alone it holds nothing, beside any other
   // sign it holds ("Standing answers", "What is odd"). Every written sign holds.
   const odd = [...(digest?.odd ?? []), ...(draft.odd ?? []), ...(judged ?? []).flatMap((reading) => reading.odd ?? []), ...(verdict?.odd ?? [])];
@@ -255,7 +266,7 @@ export function gateBatch({ batch, digest, drafts, answers, verdicts, metas, rel
     } else if (draft) {
       const result = decide({ draft, digest, judged: judgedBy.get(number), verdict: verdictsBy.get(number), meta: metas[number], releases, strategyFile, pagePath });
       const passed = result.decision === "would-send" ? { passed: hashOf(draft.body) } : {};
-      record(number, { number, actAt, kind: draft.kind, noMark: Boolean(draft.noMark), offer: draft.offer ?? null, ...result, ...passed, ...(result.decision === "refused" ? {} : { body: draft.body }) });
+      record(number, { number, actAt, kind: draft.kind, reading: digest.reading, noMark: Boolean(draft.noMark), offer: draft.offer ?? null, ...result, ...passed, ...(result.decision === "refused" ? {} : { body: draft.body }) });
     } else {
       const skip = skipped.get(number);
       record(number, { number, actAt, decision: "skip", reasons: [skip ? `${skip.reason}: ${skip.note ?? ""}`.trim() : "the drafter returned nothing for it"] });

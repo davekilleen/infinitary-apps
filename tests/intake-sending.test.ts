@@ -4,10 +4,12 @@
  * job post as the workflow's bot; GitHub answers only an issue with no crew reply yet; a bug with
  * steps gets the unmarked first reply and `needs reproduce`, every other issue it leaves gets
  * `needs maintainer`; and, by machine check, no reply posts unless the gate passed that exact text,
- * a labeled issue gets no bot reply, and two writers never answer one act.
+ * a labeled issue gets no bot reply, and two writers never answer one act. INF-18782's goal narrows
+ * it: only a bug's three replies that leave it open post, main's setting is read just before the
+ * first write, and with replies off the same bugs are handed over with no reply.
  */
 
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -17,6 +19,12 @@ import {
   renderBugWelcome,
 } from "../scripts/intake/draft-check.mjs";
 import { owedItems } from "../scripts/intake/owed-items.mjs";
+import {
+  GITHUB_HANDS_OVER,
+  GITHUB_REPLIES,
+  readSetting,
+  SETTING_FILE,
+} from "../scripts/intake/sending.mjs";
 import { sinceFrom } from "../scripts/intake/shadow/cursor.mjs";
 import { dateDigest } from "../scripts/intake/shadow/digest.mjs";
 import { fetchItems } from "../scripts/intake/shadow/fetch-items.mjs";
@@ -38,7 +46,12 @@ import {
 } from "../scripts/intake/shadow/handoff.mjs";
 import { githubTakes } from "../scripts/intake/shadow/list.mjs";
 import { isOwnRun } from "../scripts/intake/shadow/newest-artifact.mjs";
-import { type Decided, postReplies, readDecisions } from "../scripts/intake/shadow/post.mjs";
+import {
+  type Decided,
+  postReplies,
+  readDecisions,
+  settingOnMain,
+} from "../scripts/intake/shadow/post.mjs";
 import {
   LISTING_REPORT,
   NEEDS_MAINTAINER,
@@ -46,7 +59,7 @@ import {
   NEEDS_TRIAGE,
   WAITING,
 } from "../scripts/intake-labels.mjs";
-import { applyMark, readMark } from "../scripts/triage-mark.mjs";
+import { applyMark, DISPOSITIONS, readMark } from "../scripts/triage-mark.mjs";
 import { OUTSIDE_RUN, OWN_RUN } from "./helpers/intakeArtifacts";
 
 const CREWMATE = readMethodTemplates().crewmateLine;
@@ -195,6 +208,15 @@ const KINDS = {
     disposition: "pr-welcome",
     high: "no",
   },
+  asks: {
+    reading: "bug",
+    steps: [],
+    offer: null,
+    odd: [],
+    text: body("Which version did you see this on, and what did you do just before?", "needs-info"),
+    disposition: "needs-info",
+    high: "stopped",
+  },
   idea: {
     reading: "idea",
     steps: [],
@@ -219,6 +241,7 @@ const FITS = {
   answered: "answered",
   bug: "bug-first",
   welcome: "pr-welcome",
+  asks: "needs-info",
   idea: "accepted",
   odd: "answered",
 } as const;
@@ -289,19 +312,38 @@ async function gated(kind: Kind, gh: Gh, read?: Awaited<ReturnType<typeof readIt
   return decisions;
 }
 
-const post = (api: ReturnType<typeof fakeGitHub>, decisions: Decided[], now = FILED + HOUR) =>
+/** Main's setting with both halves on, and with bug replies off. */
+const BOTH_ON = { handsOver: true, replies: true };
+const HANDS_OVER_ONLY = { handsOver: true, replies: false };
+
+const post = (
+  api: ReturnType<typeof fakeGitHub>,
+  decisions: Decided[],
+  now = FILED + HOUR,
+  setting = BOTH_ON,
+) =>
   postReplies({
     github: api.github,
     gh: api.gh,
     ...project,
     decisions,
+    mainSetting: async () => setting,
     now: () => now,
     pause: async () => {},
   });
 
 describe("what GitHub's side does with an issue the gate decided", () => {
   it.each([
-    ["answered", { labels: ["from-app"], state: "closed", posted: true, owed: false }],
+    // The approved plan: every idea, question and closing reply goes to `needs maintainer`.
+    [
+      "answered",
+      {
+        labels: ["from-app", NEEDS_MAINTAINER, NEEDS_TRIAGE],
+        state: "open",
+        posted: false,
+        owed: true,
+      },
+    ],
     [
       "bug",
       {
@@ -312,12 +354,13 @@ describe("what GitHub's side does with an issue the gate decided", () => {
       },
     ],
     ["welcome", { labels: ["from-app", "pr-welcome"], state: "open", posted: true, owed: false }],
+    ["asks", { labels: ["from-app", WAITING], state: "open", posted: true, owed: false }],
     [
       "idea",
       {
-        labels: ["accepted", "from-app", NEEDS_MAINTAINER],
+        labels: ["from-app", NEEDS_MAINTAINER, NEEDS_TRIAGE],
         state: "open",
-        posted: true,
+        posted: false,
         owed: true,
       },
     ],
@@ -349,6 +392,21 @@ describe("what GitHub's side does with an issue the gate decided", () => {
     },
   );
 
+  // The answer bar's hand-over half: with replies off the same issues reach the local rounds unanswered.
+  it.each([
+    ["bug", NEEDS_REPRODUCE],
+    ["welcome", NEEDS_MAINTAINER],
+    ["asks", NEEDS_MAINTAINER],
+    ["idea", NEEDS_MAINTAINER],
+    ["odd", NEEDS_MAINTAINER],
+  ] as const)("only labels %s while bug replies are off", async (kind, label) => {
+    const issue = untouched();
+    const api = fakeGitHub(issue);
+    const { owed } = await post(api, await gated(kind, api.gh), FILED + HOUR, HANDS_OVER_ONLY);
+    expect(api.writes).toEqual([`+${label}`]);
+    expect(owed).toBe(true);
+  });
+
   it("puts the hand-off label on before the reply, so a stopped job leaves no answered bug unlisted", async () => {
     const api = fakeGitHub(untouched());
     await post(api, await gated("bug", api.gh));
@@ -365,7 +423,7 @@ describe("what GitHub's side does with an issue the gate decided", () => {
         throw Object.assign(new Error("Bad gateway"), { status: 502 });
       },
     });
-    const { outcomes, owed } = await post(api, await gated("answered", api.gh));
+    const { outcomes, owed } = await post(api, await gated("welcome", api.gh));
     expect(comments).toBe(1);
     expect(owed).toBe(true);
     expect([...issue.labels]).toContain(NEEDS_MAINTAINER);
@@ -434,7 +492,7 @@ describe("what GitHub's side does with an issue the gate decided", () => {
     pull: true,
     repo: "infinitary-labs/infinitary-apps",
   };
-  it.each(["answered", "bug", "idea"] as const)(
+  it.each(["welcome", "bug", "asks"] as const)(
     "hands over %s with no reply when an open pull request names it, before the gate or after",
     async (kind) => {
       for (const when of ["before", "after"]) {
@@ -459,8 +517,8 @@ describe("what GitHub's side does with an issue the gate decided", () => {
       { ...naming, repo: "octo-reporter/fork" },
     ];
     const api = fakeGitHub(issue);
-    await post(api, await gated("answered", api.gh));
-    expect(issue.comments.map((c) => c.body)).toEqual([KINDS.answered.text]);
+    await post(api, await gated("welcome", api.gh));
+    expect(issue.comments.map((c) => c.body)).toEqual([KINDS.welcome.text]);
   });
 
   it("leaves alone what no agent finished, a pull request and an issue that waits on its author", async () => {
@@ -693,7 +751,8 @@ describe("Rule: no reply posts unless the gate passed that exact text", () => {
               const issue = untouched();
               const api = fakeGitHub(issue);
               const [decision] = await gated(kind, api.gh);
-              const passed = decision!.decision === "would-send";
+              const passed =
+                decision!.decision === "would-send" && ["bug", "welcome", "asks"].includes(kind);
               const text = change(KINDS[kind].text);
               await post(api, [
                 {
@@ -722,9 +781,221 @@ describe("Rule: no reply posts unless the gate passed that exact text", () => {
               cases++;
               posted += issue.comments.length;
             }
-    expect(cases).toBe(540);
-    // The four kinds the gate passes, unforced and forced.
-    expect(posted).toBe(8);
+    expect(cases).toBe(648);
+    // The three kinds GitHub's side sends, unforced and forced.
+    expect(posted).toBe(6);
+  });
+});
+
+/**
+ * Formal verification, bounded check. The rule, from the approved plan (INF-18717) and INF-18782's
+ * goal: GitHub's side posts only the three bug replies that leave the issue open, the unmarked first
+ * one, `pr-welcome` and `needs-info`, and never answers a security report. Every reading the reader
+ * can give, with every answer a reply can carry, steps or none, and every pair of priorities the
+ * drafter and the checker can give, runs on the real gate, posting code and triage mark, with every
+ * agent agreeing on the reply; then once more with the gate's word forged, so the posting job alone
+ * must refuse. The expected replies are typed from the rule.
+ */
+describe("Rule: GitHub's side posts only a bug's three replies that leave the issue open", () => {
+  const READINGS = ["bug", "idea", "idea-number", "question", "security", "pull"];
+  const MARKS = [null, ...Object.keys(DISPOSITIONS)];
+  const PRIORITIES = ["no", "stopped", "security", "holding-up"];
+  const OPEN_REPLIES = [null, "pr-welcome", "needs-info"];
+
+  it("holds for every reading, reply, steps and pair of priorities, with the gate's word and without", async () => {
+    let cases = 0;
+    const posted = new Set<string>();
+    const forged = new Set<string>();
+    for (const reading of READINGS)
+      for (const mark of MARKS)
+        for (const steps of [[], ["Open the task list"]])
+          for (const drafter of PRIORITIES)
+            for (const checker of PRIORITIES)
+              for (const forge of [false, true]) {
+                const issue = untouched();
+                const api = fakeGitHub(issue);
+                const text =
+                  mark === "pr-welcome"
+                    ? renderBugWelcome({ author: "octo-reporter" })
+                    : body("The maintainer's crew read it.", mark ?? undefined);
+                const answer = mark ?? (reading === "bug" ? "bug-first" : "measure-first");
+                const fits = [{ answer, why: "it fits", where: "docs/tasks.md:12" }];
+                const claim = { text: "it says so", restsOn: "item", ref: "#412" };
+                const [decision]: Decided[] = gateBatch({
+                  batch: [412],
+                  digest: {
+                    items: [{ ...digestOf("bug"), reading, steps, actAt: iso(FILED) }],
+                  },
+                  drafts: {
+                    drafts: [
+                      {
+                        number: 412,
+                        kind: "issue",
+                        author: "octo-reporter",
+                        body: text,
+                        noMark: mark === null,
+                        disposition: mark,
+                        offer: reading === "idea-number" ? "plan" : null,
+                        odd: [],
+                        fits,
+                        high: drafter,
+                        claims: [claim],
+                        release: null,
+                      },
+                    ],
+                  },
+                  answers: {
+                    items: Array.from({ length: JUDGES }, () => ({
+                      number: 412,
+                      answers: fits,
+                      looked: ["docs/tasks.md"],
+                      odd: [],
+                    })),
+                  },
+                  verdicts: {
+                    verdicts: [
+                      {
+                        number: 412,
+                        odd: [],
+                        high: checker,
+                        claims: [{ index: 0, text: claim.text, verdict: "holds", where: "#412" }],
+                      },
+                    ],
+                  },
+                  metas: await readMetas(api.gh, [412], { pulls: true }),
+                  releases: [],
+                  strategyFile: STRATEGY,
+                });
+                const handed = forge
+                  ? {
+                      ...decision!,
+                      decision: "would-send",
+                      passed: hashOf(text),
+                      action: { post: true, label: null },
+                    }
+                  : decision!;
+                await post(api, [handed]);
+                const label = JSON.stringify({ reading, mark, steps, drafter, checker, forge });
+                cases++;
+                if (!issue.comments.length) {
+                  const owed = [NEEDS_MAINTAINER, NEEDS_REPRODUCE].some((l) => issue.labels.has(l));
+                  expect(owed, label).toBe(true);
+                  continue;
+                }
+                expect(reading, label).toBe("bug");
+                expect(OPEN_REPLIES, label).toContain(readMark(issue.comments[0]!.body));
+                expect(issue.state, label).toBe("open");
+                (forge ? forged : posted).add(String(mark));
+                if (forge) continue;
+                // A report either reader finds a security problem is a person's to answer.
+                expect([drafter, checker], label).not.toContain("security");
+              }
+    // 6 readings, 9 replies, steps or none, 16 pairs of priorities, twice.
+    expect(cases).toBe(6 * 9 * 2 * 16 * 2);
+    expect([...posted].sort()).toEqual(["needs-info", "null", "pr-welcome"]);
+    expect([...forged].sort()).toEqual(["needs-info", "null", "pr-welcome"]);
+  });
+});
+
+/**
+ * Formal verification, bounded check. The rule, from INF-18782's goal: the posting job does only
+ * what main's setting allows at its first write, so an old run started again with the setting off
+ * posts nothing. Every kind of decision, every state of the two settings on main, a setting main no
+ * longer holds or GitHub does not hand over, and both states of the run's own reply setting run on
+ * the real reading, settling and posting code.
+ */
+describe("Rule: the posting job writes only what main's setting allows at its first write", () => {
+  const source = readFileSync(SETTING_FILE, "utf8");
+  const withSetting = (handsOver: boolean, replies: boolean) =>
+    source
+      .replace(/(GITHUB_HANDS_OVER) = \w+;/, `$1 = ${handsOver};`)
+      .replace(/(GITHUB_REPLIES) = \w+;/, `$1 = ${replies};`);
+  const MAIN = [
+    ...[true, false].flatMap((handsOver) =>
+      [true, false].map((replies) => ({
+        name: `hands over ${handsOver}, replies ${replies}`,
+        text: withSetting(handsOver, replies),
+        handsOver,
+        replies: handsOver && replies,
+      })),
+    ),
+    {
+      name: "a version with no such setting",
+      text: "export const GITHUB_SENDS = true;",
+      handsOver: false,
+      replies: false,
+    },
+    { name: "not handed over", text: null, handsOver: false, replies: false },
+  ];
+
+  it("reads the settings this version holds as this version does", () => {
+    expect(readSetting(source)).toEqual({ handsOver: GITHUB_HANDS_OVER, replies: GITHUB_REPLIES });
+  });
+
+  it("reads replies as on only while the local rounds are handed the rest", () => {
+    expect(readSetting(withSetting(false, true))).toEqual({ handsOver: false, replies: false });
+    expect(readSetting(withSetting(true, true))).toEqual({ handsOver: true, replies: true });
+  });
+
+  it("holds for every kind of decision, every state of main's setting and of the run's own", async () => {
+    let cases = 0;
+    let replied = 0;
+    for (const main of MAIN)
+      for (const own of [true, false])
+        for (const kind of [
+          ...(Object.keys(KINDS) as Kind[]),
+          "handed over by the list",
+        ] as const) {
+          const issue = untouched();
+          const order: string[] = [];
+          const api = fakeGitHub(issue, { before: async (write) => void order.push(write) });
+          const decisions: Decided[] =
+            kind === "handed over by the list"
+              ? [
+                  {
+                    number: 412,
+                    actAt: iso(FILED),
+                    decision: "hand-over",
+                    action: { post: false, label: NEEDS_MAINTAINER },
+                  },
+                ]
+              : await gated(kind, api.gh);
+          const read = async (path: string) => {
+            expect(path).toBe("/{repo}/contents/scripts/intake/sending.mjs?ref=main");
+            order.push("main's setting");
+            if (main.text === null) throw new Error("GitHub answered 502");
+            return { content: Buffer.from(main.text).toString("base64") };
+          };
+          const { outcomes } = await postReplies({
+            github: api.github,
+            gh: api.gh,
+            ...project,
+            // Two items, so a setting that could not be read is seen to stop the second as well.
+            decisions: [...decisions, { ...decisions[0]!, number: 413 }],
+            mainSetting: () => settingOnMain({ read } as unknown as GitHubReader, { replies: own }),
+            now: () => FILED + HOUR,
+            pause: async () => {},
+          });
+          const label = JSON.stringify({ main: main.name, own, kind });
+          expect(order[0], label).toBe("main's setting");
+          expect(
+            order.filter((step) => step === "main's setting"),
+            label,
+          ).toHaveLength(1);
+          if (!main.handsOver) expect(api.writes, label).toEqual([]);
+          else expect(api.writes.length, label).toBeGreaterThan(0);
+          if (!(main.replies && own)) expect(issue.comments, label).toEqual([]);
+          expect(
+            outcomes.some((each) => each.failed),
+            label,
+          ).toBe(main.text === null);
+          cases++;
+          replied += issue.comments.length;
+        }
+    // 6 states on main, 2 of the run's own setting, 7 kinds of decision.
+    expect(cases).toBe(6 * 2 * 7);
+    // Both on: the three bug replies.
+    expect(replied).toBe(3);
   });
 });
 
@@ -871,6 +1142,7 @@ describe("Rule: a labeled issue gets no bot reply, two writers never answer one 
       gh: api.gh,
       ...project,
       decisions,
+      mainSetting: async () => BOTH_ON,
       now,
       pause: async () => {},
     });
@@ -936,7 +1208,7 @@ describe("Rule: a labeled issue gets no bot reply, two writers never answer one 
       expect(cases).toBe(33 * 41 * 21);
       // The cases reach both writers, and words the agents never read.
       expect(unread).toBeGreaterThan(0);
-      expect(bot > 0).toBe(kind !== "odd");
+      expect(bot > 0).toBe(["bug", "welcome", "asks"].includes(kind));
       expect(local).toBeGreaterThan(0);
     },
   );

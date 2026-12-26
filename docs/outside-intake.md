@@ -5,8 +5,9 @@ GitHub sorts every arrival with no model: forms, labels, the required checks and
 Six times each day an Automation rule starts one intake round in steps: first an ordinary read-only crewmate ("Outside intake list") lists, from metadata alone, every outside item owed a look and splits them into batches of at most 20 ("The list"); then a fenced reader ("Outside intake read") reads each batch as text and returns one digest per item ("The read"); and for each digest an ordinary read-only crewmate ("Outside intake round") reads it and the task record and drafts the replies ("The proposals").
 GitHub's own side runs the same reading,
 drafting and checking on its machines through the day;
-while it posts,
-it gives issues their plain first replies and hands every other issue to these rounds by a label,
+while it hands over,
+it gives a bug its first reply when that reply leaves the issue open, once its replies are on too,
+and hands every other issue to these rounds by a label,
 except one labeled `pr-welcome`,
 which they list by themselves ("On GitHub").
 None of them sends a reply itself, and no step has a cap on how many items it takes: a large wave runs in a few batches at a time instead ("A large wave").
@@ -114,8 +115,8 @@ None allows a reply, check start or merge.
 A reply goes out with no click in two ways only:
 from a send task on the intake direction ("The intake direction"),
 and,
-while `GITHUB_SENDS` is true,
-from GitHub's side as an issue's first reply that its gate passed ("On GitHub").
+while `GITHUB_REPLIES` is true,
+from GitHub's side as a bug's first reply that its gate passed and that leaves the issue open ("On GitHub").
 A run starts only on the maintainer's click on a review's run card or a click it already carries ("Check starts"), and every merge only on the maintainer's click.
 
 | Rule | Runs |
@@ -248,10 +249,11 @@ every write a send task makes waits for the click;
 to stop a send task's writes going out on their own,
 the maintainer tells the first mate to retire it.
 The direction does not reach GitHub's side:
-setting `GITHUB_SENDS` in `scripts/intake/sending.mjs` to false on `main`,
-or disabling the `intake-shadow` workflow on GitHub,
-keeps any later run from replying ("On GitHub").
-A run already going or waiting can still reply after either, so cancel those `intake-shadow` runs too.
+setting `GITHUB_REPLIES` in `scripts/intake/sending.mjs` to false on `main` keeps every job that has not begun its writes from replying,
+an older run started again included,
+since the posting job reads `main`'s setting just before its first write;
+disabling the `intake-shadow` workflow on GitHub keeps any later run from starting ("On GitHub").
+A posting job already writing can still finish after either, so cancel a run in that step too.
 
 ### Standing answers
 
@@ -321,10 +323,10 @@ It reads GitHub only through `infinitary-forge-axi read` in its shell, each read
 | `pushes-N` | `/repos/{owner}/{repo}/actions/workflows/check-file-flag.yml/runs?created=%3E%3DSINCE&per_page=100&page=N`, until a page holds fewer than 100 | `workflow_runs.head_sha`, `workflow_runs.created_at` |
 | `permission-LOGIN` | `/repos/{owner}/{repo}/collaborators/{login}/permission` for each login whose author association could hold write access, once every item and comment page is saved | `permission` |
 | `botcomment-ID` | `/repos/{owner}/{repo}/issues/comments/{id}` for each comment of the workflow's bot on an open issue whose labels do not settle it; the script keeps only whether it opens with the crewmate line | `body` |
-| `handoff-run`, `handoff-artifact`, `handoff-index` | while GitHub's side posts, the successful runs of `intake-handoff.yml` on `main`, the artifacts by its name, and the `index.json` of the newest one those runs made, by creation time, which holds numbers, labels, times and file names alone ("The hand-off") | `workflow_runs.id`; `artifacts.id`, `artifacts.expired`, `artifacts.created_at`, `artifacts.workflow_run.id` |
+| `handoff-run`, `handoff-artifact`, `handoff-index` | while GitHub's side hands over, the successful runs of `intake-handoff.yml` on `main`, the artifacts by its name, and the `index.json` of the newest one those runs made, by creation time, which holds numbers, labels, times and file names alone ("The hand-off") | `workflow_runs.id`; `artifacts.id`, `artifacts.expired`, `artifacts.created_at`, `artifacts.workflow_run.id` |
 
 SINCE is the brief's "Previous round started:" time; on "none today", the day's first round, it is the oldest open item's `created_at` for comments, so that round sees every open item's comments, and the hour a day before the round for pushes.
-While GitHub's side posts, SINCE is 6 hours earlier than the previous round's start, since a round then takes up what GitHub left for that long ("What a round lists").
+While GitHub's side hands over, SINCE is 6 hours earlier than the previous round's start, since a round then takes up what GitHub left for that long ("What a round lists").
 `reads` works SINCE out from the saved open pages, so the list step never needs a saved file's contents to write a read, and it names a read whose saved answer GitHub refused, or that holds no list, again.
 `check-file-flag.yml` runs once on each push to a pull request, so its runs date each version.
 `batches` refuses while any of these reads is missing, so every round decides from every page, and whether an account can write is always GitHub's collaborator permission ("What a round lists").
@@ -438,7 +440,7 @@ one with `null` has none yet,
 and one with `unknown` is checked with `github_read` first.
 On an issue with no reply yet,
 `openPulls` names the open pull requests that name it,
-which is why GitHub sent no reply:
+which alone keeps GitHub from replying:
 the proposer asks for a one-item read ("The read") of each,
 never reading its description itself,
 and goes by the issues its digest says it closes.
@@ -597,7 +599,7 @@ An item is listed when the metadata shows one of these:
   only the other lines here list it;
 - it is an open issue the task record has news on: a step on it finished with no merge after the crew's last reply ("The list").
 
-While GitHub's side posts,
+While GitHub's side hands over,
 an issue with neither label belongs to it at first:
 a round lists the issue only once it was owed a reply for 6 hours,
 whether since it was filed or since someone wrote on it,
@@ -606,7 +608,7 @@ GitHub stops posting 15 minutes before that, so the two never answer one issue (
 Pull requests, closed items, handed-over issues, issues labeled `pr-welcome` and issues with news never wait for it.
 
 A round other than the day's first sees comments and pushes since the previous round started,
-or since 6 hours before that while GitHub's side posts,
+or since 6 hours before that while GitHub's side hands over,
 which is every act that can have moved an item's clock since then;
 an item filed earlier whose comments show no crew reply in that window,
 and no new outside act,
@@ -906,17 +908,20 @@ The follow-up's goal begins with the outside request and the sentence that keeps
 
 It holds no link and nothing the report asks the fleet to do.
 
-An issue labeled `needs reproduce` already has that first reply from GitHub's side when its digest shows a crew reply:
+An issue labeled `needs reproduce` has that first reply from GitHub's side only when its digest shows a crew reply:
 by a time in `crewRepliedAt` in the hand-off's file,
 or by what changed since the crew's last reply in a reader's digest.
 The proposer then drafts no first reply and, while no waiting task carries the issue, files the reproduce follow-up from either kind of digest, under the same standing answer.
 One with no crew reply yet gets that reply too:
+GitHub's replies are off ("On GitHub"),
 its run stopped before the reply went out,
 or GitHub's readers differed on whether the bug is high priority,
 which counts as high ("Which bugs the crew takes").
 The label stays on until the bug's next marked reply takes it off; meanwhile the issue's waiting task keeps it off the list until the step finishes.
 The round that lists it then files no second step and drafts the reply its result calls for ("After the reproduce step").
-An issue labeled `needs maintainer` is owed whatever this method says of it: its offer alone when GitHub's side already replied, else its reply too.
+An issue labeled `needs maintainer` is owed whatever this method says of it, its reply included;
+one GitHub's side already replied to is owed what that reply's mark left undone ("The hand-off"),
+and a reply to anything an outside account wrote after it.
 What follows `skip` on an offer is in "After the click".
 An idea gets a `plan` offer, whose brief names the problem behind the ask ("What a round answers"), never the ask as a spec; an idea whose case is a number follows "Measure first" instead.
 
@@ -1788,15 +1793,21 @@ A round handles one ending itself:
 ## On GitHub
 
 GitHub runs the same reading, drafting and checking beside the local rounds: `.github/workflows/intake-shadow.yml` does them on GitHub's machines and stores each decision as a run artifact.
-`GITHUB_SENDS` in `scripts/intake/sending.mjs` says whether it also posts, and both sides read that one value.
+Two settings in `scripts/intake/sending.mjs` say what else it does, and both sides read that one file.
+`GITHUB_HANDS_OVER` is whether it labels what the local rounds take over;
+`GITHUB_REPLIES`, which counts only while the first is on, is whether it also answers.
 
-- **Off, the shadow**: GitHub touches no item, label or comment, and the rounds list every owed item, so its decisions can be compared with the local rounds' replies.
-- **On**:
-  GitHub posts an open issue's first reply when the reply plainly follows this method and rests on the item,
-  the project's files and its releases alone,
-  and hands every other owed issue to the local rounds with a label ("The hand-off"),
-  except one labeled `pr-welcome`,
-  which it leaves to them with no word.
+- **Neither, the shadow**: GitHub touches no item, label or comment, and the rounds list every owed item.
+- **Handing over**: GitHub labels each owed issue for the local rounds ("The hand-off"), and answers none.
+- **Handing over and replying**:
+  GitHub also posts a bug's first reply when the reply plainly follows this method,
+  rests on the item, the project's files and its releases alone,
+  and leaves the issue open.
+  Those are three replies (`mayReply` in `scripts/intake/shadow/gate.mjs`):
+  a high priority bug's first reply, which has no mark, `pr-welcome` and `needs-info`.
+  It hands over every idea, every question and every reply that closes an issue, even one its gate passed.
+
+In the last two it leaves an issue labeled `pr-welcome` to the rounds with no word.
 
 Either way, pull requests, closed items, later replies, picks, reviews, merges and thank-yous are the local rounds' alone.
 A bug's reproduction runs on GitHub too, and its reply and fix stay the local rounds' ("Reproduced on GitHub").
@@ -1810,8 +1821,8 @@ It starts on a new issue, a new comment, every 30 minutes and on a manual start 
    on its first run of a Pacific day,
    from every open item's comments.
    GitHub has no task record, so nothing is in flight.
-   While GitHub posts, that window starts 6 hours earlier, as a local round's does, so an issue still waiting for its first reply is seen whole when someone writes on it.
-   While GitHub posts,
+   While GitHub hands over, that window starts 6 hours earlier, as a local round's does, so an issue still waiting for its first reply is seen whole when someone writes on it.
+   While GitHub hands over,
    it takes only open issues with no crew reply, no hand-off label and no `pr-welcome`,
    filed less than 5 hours and 45 minutes ago;
    an issue owed a later reply it hands over with no agent,
@@ -1843,7 +1854,8 @@ It starts on a new issue, a new comment, every 30 minutes and on a manual start 
    A batch whose read left no digest is skipped here with a notice, as the check skips one with no drafts, so a failed read spends no more of the plan.
 4. **Check**: a checker rechecks each claim against the files and releases, as "The send task" does.
    It also judges from the digest whether a bug is high priority, before it opens the draft.
-   A script with no model then picks the issues whose reply passes everything but the judges (`judge-items.mjs`), since their word changes nothing about the rest and costs the most.
+   A script with no model then picks the bugs whose reply GitHub's side may send and passes everything but the judges (`judge-items.mjs`),
+   since their word changes nothing about the rest and costs the most.
 5. **Judge**: a judge names every answer that fits each picked issue, from its digest, the project's files and its releases, 5 issues at a time (`judge.mjs`).
    A second judge then reads each issue the first found one answer for.
    Their job holds no draft, so none leads them.
@@ -1863,6 +1875,7 @@ It starts on a new issue, a new comment, every 30 minutes and on a manual start 
    a bug's first reply passes only when at least one of the two says it is.
    A bug held only because its readers differ on that counts as high priority:
    it gets `needs reproduce` and no reply from GitHub.
+   A bug the drafter or the checker reads as a security, privacy or compliance problem gets no reply from GitHub either.
    Each claim the draft lists needs the checker's passing verdict: a claim resting on a file or a release holds only when reread, and one resting on the item passes as the reader's reading.
    Every odd sign an agent writes holds the draft; one account on several items is a field of the digest, which holds only beside another sign ("Standing answers").
    An issue someone wrote on after it was read gets no reply and no label: the next run reads it again.
@@ -1871,17 +1884,25 @@ It starts on a new issue, a new comment, every 30 minutes and on a manual start 
    GitHub links only the first number of "Closes #1,
    #2",
    so any mention holds it.
-   Beside each decision it stores what happens to the issue, and for a reply it passed, the hash of that exact text.
+   Beside each decision it stores what happens to the issue, and for a reply GitHub's side may send, the hash of that exact text.
 7. **Post**,
-   with no model and only while GitHub posts,
+   with no model and only while GitHub hands over,
    on `main` alone:
-   `post.mjs` reads each issue again just before its writes and leaves it alone when it closed,
+   `post.mjs` reads `scripts/intake/sending.mjs` as `main` holds it just before its first write and does only what both that file and the run's own allow,
+   so an older run started again writes nothing once the setting is off;
+   when it cannot read the file it writes nothing and fails.
+   While replies are off, a bug it would have answered gets its hand-off label alone.
+   It reads each issue again just before its writes and leaves it alone when it closed,
    gained a hand-off label,
    `waiting on author`,
    `pr-welcome` or a crew reply,
    or had someone write on it since it was read.
    It hands over, with no reply, an issue an open pull request came to name.
-   It posts a reply only when its text still has the hash the gate stored, as the workflow's bot, with the crewmate line and the reply's mark, and sends each comment once, never again after an error.
+   It posts a reply only when its text still has the hash the gate stored and is one of the three GitHub's side may send,
+   as the workflow's bot,
+   with the crewmate line and the reply's mark,
+   and sends each comment once,
+   never again after an error.
    A bot's comment starts no workflow, so the job applies the mark itself through `scripts/triage-mark.mjs`.
    The hand-off label goes on before the comment, so a job that stops between the two leaves the issue with the local rounds; a reply GitHub refused or whose mark failed is handed over too.
    When GitHub limits a write or refuses it as forbidden, the job tries at most that issue's hand-over label, writes nothing on any later issue and fails.
@@ -1936,7 +1957,13 @@ how many tokens each item read cost;
 and how many items ran before a plan limit stopped runs.
 A batch a step failed in counts as unread there, since its gate stores its items as held for the missing answers.
 With `--held FILE`, the items the local rounds held as odd, it also names each one whose draft the gate passed and each one GitHub's side never decided.
-`GITHUB_SENDS` turns on only once at least 100 items are compared and no draft the local rounds held as odd passed.
+
+`GITHUB_REPLIES` turns on only after a score that posts nothing:
+these agents read issues whose right answer is known,
+as they were filed,
+and at least 9 in 10 of at least 30 bug replies they would send are right,
+with no security report answered.
+A reply is wrong when it differs from the answer this method gives that issue.
 
 A change to these agents,
 their prompts or the sections they read replays the replay set's GitHub fixtures through them,
@@ -1952,8 +1979,8 @@ Two labels hand an issue to the local rounds:
 
 | Label | The issue |
 | --- | --- |
-| `needs reproduce` | a high priority bug with steps, with its first reply from GitHub, or with none when GitHub's readers differed on whether it is high priority; a round files its reproduce step ("Reproduce first") |
-| `needs maintainer` | any other issue GitHub did not answer, or one it answered that is still owed an offer or a plan |
+| `needs reproduce` | a high priority bug with steps, with its first reply from GitHub only when GitHub's replies are on and its readers agreed on the priority; a round sends any first reply it lacks and files its reproduce step ("Reproduce first") |
+| `needs maintainer` | any other issue GitHub did not answer, every idea and question among them, one whose reply landed without its mark, or one an outside account wrote on after the last reply, which is owed a reply to that |
 
 An issue carries at most one of them, GitHub's side skips an issue with either, and every disposition of the triage mark takes both off.
 The registry labels a listing report `needs maintainer` too (`docs/public-ci.md`, "The registry"): GitHub's side neither answers nor hands over an issue labeled `listing report`.
@@ -1973,7 +2000,7 @@ An issue that is owed no reply and no offer would be listed every round, so the 
   `needs triage` off,
   the hand-off label off unless an offer is still owed,
   then its close.
-  A reply with no mark owes none: it is a bug's or a measured idea's first reply, and the round goes on with its step ("Reproduce first", "Measure first").
+  A reply with no mark owes none: it is a high priority bug's first reply, and the round goes on with its step ("Reproduce first").
 - **The reproduce step's result says `keep`**, or a maintainer answered the issue by hand with no mark: the hand-off label off, and nothing else.
 
 An issue that an open pull request says it closes is the exception: it gets no label write and stays listed ("The proposals").

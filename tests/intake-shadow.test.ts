@@ -105,7 +105,9 @@ describe("the list's caps", () => {
   it("reads every open item's comments on the day's first run, and since the kept window after", () => {
     const now = Date.parse("2026-12-19T22:00:00Z");
     const kept = { day: "2026-12-19", since: "2026-12-19T21:30:00Z", read: {} };
-    expect(sinceFrom(kept, now)).toBe("2026-12-19T21:30:00Z");
+    // 6 hours earlier while GitHub's side hands issues over, so an unanswered one is seen whole.
+    expect(sinceFrom(kept, now, true)).toBe("2026-12-19T15:30:00.000Z");
+    expect(sinceFrom(kept, now, false)).toBe("2026-12-19T21:30:00Z");
     expect(sinceFrom({ ...kept, day: "2026-12-18" }, now)).toBeNull();
     expect(sinceFrom(null, now)).toBeNull();
   });
@@ -1418,7 +1420,9 @@ describe("Rule: no bug is welcomed unless both readings say it is not high prior
                     expect(post, at).toBe(bothNo && agree("pr-welcome") && clear);
                   else {
                     const said = [drafter, checker].every((r) => r === "no" || isHigh(r));
-                    expect(post, at).toBe(said && !bothNo && agree("bug-first"));
+                    // Bug replies turn on only if no security report is ever answered.
+                    const security = [drafter, checker].includes("security");
+                    expect(post, at).toBe(said && !bothNo && !security && agree("bug-first"));
                   }
                   // Only a bug some agent read as high priority is handed on for its reproduce step.
                   if (label === "needs reproduce") {
@@ -1434,8 +1438,8 @@ describe("Rule: no bug is welcomed unless both readings say it is not high prior
     expect(seen.cases).toBe(2 * 36 * 27 * 3);
     // One welcome: both "no", every list the welcome alone, no label against it.
     expect(seen.welcomed).toBe(1);
-    // Two valid readings of which one is high, 15 pairs, whatever the three sets of labels.
-    expect(seen.first).toBe(15 * 3);
+    // Two valid readings, one of them high and neither security, 8 pairs, whatever the labels.
+    expect(seen.first).toBe(8 * 3);
     expect(seen.countedHigh).toBeGreaterThan(0);
   });
 
@@ -1485,26 +1489,36 @@ describe("Rule: no bug is welcomed unless both readings say it is not high prior
 });
 
 // INF-17917: a judge costs more of the plan than the other agents together, so it reads only the
-// issues its word can still change, and every one of those.
+// issues its word can still change, and every one of those. INF-18782: GitHub's side sends only a
+// bug's replies that leave it open, so its word changes nothing about any other.
 describe("the issues the judge reads", () => {
   const actAt = "2026-12-19T09:10:00Z";
+  const bug = { labels: ["bug", "needs triage"], reading: "bug", steps: ["Open the task list"] };
+  const welcome = {
+    ...plainDraft(),
+    body: renderBugWelcome({ author: "octo-reporter" }),
+    disposition: "pr-welcome",
+    high: "no",
+    fits: [{ answer: "pr-welcome", why: "a slow list", where: "#412" }],
+  };
   const input = (numbers: number[], change: Record<number, Record<string, unknown>> = {}) => ({
-    digest: { items: numbers.map((number) => digestItem({ number, actAt })) },
-    drafts: {
-      drafts: numbers.map((number) => ({ ...plainDraft(), number, ...change[number] })),
-    },
-    verdicts: { verdicts: numbers.map((number) => ({ ...holdsVerdict(), number })) },
+    digest: { items: numbers.map((number) => digestItem({ number, actAt, ...bug })) },
+    drafts: { drafts: numbers.map((number) => ({ ...welcome, number, ...change[number] })) },
+    verdicts: { verdicts: numbers.map((number) => ({ ...holdsVerdict(), number, high: "no" })) },
     releases: [],
     strategyFile: STRATEGY,
   });
   const numbersOf = (groups: { number: number }[][]) => groups.map((g) => g.map((i) => i.number));
 
-  it("are those whose reply passes every other check, never one held for another reason or a pull request", () => {
-    const two = [...plainDraft().fits, { answer: "accepted", why: "the ask", where: "#414" }];
+  it("are those whose reply passes every other check, never one held for another reason, a pull request or a question", () => {
+    const two = [...welcome.fits, { answer: "accepted", why: "the ask", where: "#414" }];
     const change = { 413: { odd: ["The author disputes a reply."] }, 414: { fits: two } };
     const given = input([412, 413, 414, 415], change);
     given.digest.items.push(digestItem({ number: 416, kind: "pull", actAt }));
-    given.drafts.drafts.push({ ...plainDraft(), number: 416, kind: "pull" });
+    given.drafts.drafts.push({ ...welcome, number: 416, kind: "pull" });
+    given.digest.items.push(digestItem({ number: 417, actAt }));
+    given.drafts.drafts.push({ ...welcome, ...plainDraft(), number: 417 });
+    given.verdicts.verdicts.push({ ...holdsVerdict(), number: 417, high: "no" });
     expect(numbersOf(issuesToJudge(given))).toEqual([[412, 415]]);
   });
 
@@ -1656,7 +1670,7 @@ describe("the comparison with the local rounds", () => {
     expect(both.held).toEqual({ items: 1, posted: [412], undecided: [] });
   });
 
-  // INF-16041: at least 100 items are compared before sending turns on.
+  // INF-16041: the report counts compared items, not answered acts, so a busy issue weighs once.
   it("counts an item once toward the comparison, however many of its acts were answered", () => {
     const acts = ["2026-12-19T09:10:00Z", "2026-12-19T12:00:00Z"];
     const report = compareShadow({
