@@ -33,6 +33,7 @@ import { resetStoreLeasesForTest } from "../claude/claudeStoreLease";
 import { createClaudeSessionFactory } from "../claude/session";
 import { ownAccountFacts } from "../computers/accountFacts";
 import { type HomeConnection, startConnection } from "../connection/connection";
+import { CONTRACT_CHANGES } from "../connection/contractChanges";
 import { DeviceSignIns } from "../devices/deviceSignIns";
 import { DevicePairing } from "../devices/pairing";
 import type { CoreDispatch } from "../dispatcher";
@@ -464,7 +465,7 @@ const API_ACCOUNT = "studio-claude-api";
 const FABLE = "claude-fable-5-2";
 
 /** This Mac and its joined Mac mini with its own Claude subscription. */
-async function world(options: { api?: boolean } = {}) {
+async function world(options: { api?: boolean; workerChanges?: readonly string[] } = {}) {
   const clock = sharedClock();
   const claude = scriptedClaude();
   const api = await startStubApi(() => true);
@@ -616,6 +617,7 @@ async function world(options: { api?: boolean } = {}) {
     dataDir,
     say: () => {},
     retryMs: [20],
+    ...(options.workerChanges ? { changes: options.workerChanges } : {}),
     // Its real SignInHost answers the home from this vault.
     signIns: (start) =>
       startSignIns({
@@ -1071,6 +1073,83 @@ describe("a start on another Mac whose account holds its models as used up", () 
     expect(at.home.tasks.get("t1")?.status).toBe("open");
     expect(at.claude.turns).toEqual([]);
   });
+
+  // INA-123: without a worker-side allowance check, none of its starts is safe.
+  it("waits for an older worker instead of opening on its unreported hold", async () => {
+    const at = await world({
+      workerChanges: [...CONTRACT_CHANGES.names].filter((name) => name !== "model-hold-at-open"),
+    });
+    const open = vi.spyOn(SessionHost.prototype, "answer");
+    const release = at.reportsLate();
+    try {
+      for (const model of CLAUDE_MODELS) {
+        at.computerVault.modelHolds.hold(at.computerAccount, model.id, {
+          resetsAt: at.clock.now() + 160 * MINUTE,
+          limit: "Models",
+        });
+      }
+      await at.dispatch("t1", "website footer", "Fix the footer.");
+      expect(at.home.heldThere(at.deviceId)).toEqual([]);
+      expect(open.mock.calls.map(([channel]) => channel)).not.toContain("inf:session:open");
+      expect(at.home.tasks.get("t1")).toMatchObject({ status: "open", deviceId: at.deviceId });
+      expect(at.home.supervisor.updates.waitsForUpdateThere("t1")).toBe(true);
+      expect(at.claude.turns).toEqual([]);
+    } finally {
+      release();
+      open.mockRestore();
+    }
+  }, 90_000);
+
+  // INA-123: an updated worker can tell the home it held the model even when
+  // its sign-in report has not arrived and a refresh cannot bring it back.
+  it("reroutes after the worker alone refuses with a stale home report", async () => {
+    const at = await world();
+    let first = "";
+    const open = vi.spyOn(SessionHost.prototype, "answer");
+    const refresh = vi.spyOn(DeviceSignIns.prototype, "refresh").mockResolvedValue(false);
+    const prepare = PlacedSessions.prototype.prepare;
+    const preparing = vi
+      .spyOn(PlacedSessions.prototype, "prepare")
+      .mockImplementationOnce(async function (this: PlacedSessions, ...args) {
+        const prepared = await prepare.apply(this, args);
+        first = at.home.routedTo("t1").at(-1) ?? "";
+        expect(first).not.toBe("");
+        at.computerVault.modelHolds.hold(at.computerAccount, first, {
+          resetsAt: at.clock.now() + 160 * MINUTE,
+          limit: "Models",
+        });
+        return prepared;
+      });
+    const release = at.reportsLate();
+    try {
+      await at.dispatch("t1", "website footer", "Fix the footer.");
+      expect(at.home.heldThere(at.deviceId)).not.toContain(first);
+      const chosen = at.home.routedTo("t1");
+      expect(chosen).toHaveLength(2);
+      expect(chosen[0]).toBe(first);
+      expect(chosen[1]).not.toBe(first);
+      expect(at.claude.turns).toHaveLength(1);
+      expect(at.home.tasks.get("t1")?.model).toBe(`${CLAUDE_PROVIDER_ID}/${chosen[1]}`);
+      const answers = await Promise.all(
+        open.mock.calls.flatMap(([channel], index) =>
+          channel === "inf:session:open" ? [open.mock.results[index]?.value] : [],
+        ),
+      );
+      expect(answers).toEqual([
+        { notOpened: expect.any(String), modelHeld: true },
+        expect.objectContaining({
+          state: expect.objectContaining({
+            model: { provider: CLAUDE_PROVIDER_ID, id: chosen[1] },
+          }),
+        }),
+      ]);
+    } finally {
+      release();
+      preparing.mockRestore();
+      refresh.mockRestore();
+      open.mockRestore();
+    }
+  }, 90_000);
 
   it("chooses again when that Mac holds the model after the start chose it", async () => {
     const at = await world();
