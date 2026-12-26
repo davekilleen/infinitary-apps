@@ -146,6 +146,7 @@ export type PlacementRecord = {
   shape?: {
     kind?: string;
     runs_on_ask?: string;
+    held_start_copy?: object;
     in_place?: object;
     unsafe_data_reader?: boolean;
   } | null;

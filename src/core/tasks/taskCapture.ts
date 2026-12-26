@@ -425,16 +425,21 @@ export class TaskCapture {
    * captain's start, by message or by its Start, clears a mark the host set
    * from an automation's origin, so its answer is theirs again (INF-7712
    * part 1); the first mate's own declaration stays, and the run stays kept.
-   * A brief that never enters the inbox leaves the row as it was.
+   * A brief that never enters the inbox leaves the row as it was, including
+   * ownership of a copy kept after a model refusal.
    */
   commitBrief<T>(id: string, captainStart: boolean, enqueue: (crewAnswer: boolean) => T): T {
     return this.writer.write(() => {
       const record = this.writer.store.get(id);
       const marked = record?.shape?.internal_step === true;
       const clear = captainStart && marked && this.hostMarked(id);
-      if (clear && record?.shape)
-        this.writer.patch(id, { shape: withShapeKey(record.shape, "internal_step", undefined) });
-      return enqueue(marked && !clear);
+      const shape = record?.shape;
+      const audience = clear && shape ? withShapeKey(shape, "internal_step", undefined) : shape;
+      if (clear && audience) this.writer.patch(id, { shape: audience });
+      const result = enqueue(marked && !clear);
+      if (audience?.held_start_copy)
+        this.writer.patch(id, { shape: withShapeKey(audience, "held_start_copy", undefined) });
+      return result;
     })();
   }
 

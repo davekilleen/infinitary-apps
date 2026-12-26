@@ -404,6 +404,7 @@ export class TaskPlacement {
    * start now (`runsOnFor`). Null is this Mac.
    */
   placementOf(record: PlacementRecord): string | null {
+    if (record.shape?.held_start_copy) return record.deviceId ?? null;
     if (record.placement) return record.placement.snapshot.computerId;
     if (record.deviceId) return record.deviceId;
     const target = this.runsOnFor(record);
