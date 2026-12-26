@@ -350,6 +350,7 @@ describe("every workflow", () => {
       }
     }
     expect(packaging.sort()).toEqual([
+      "fork-linux-deb.yml:deb",
       "linux-packages.yml:build",
       "linux-packages.yml:build-arm64",
       "mac-installer.yml:build",
