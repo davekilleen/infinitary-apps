@@ -68,10 +68,13 @@ export function runGitDirectly(
   options: GitRun & {
     signal?: AbortSignal;
     onStart?: (pid: number, ownGroup: boolean) => void;
-    gate?: { file: string; register: (pid: number, ownGroup: boolean, permit: () => void) => void };
+    launchGate?: {
+      file: string;
+      register: (pid: number, ownGroup: boolean, permit: () => void) => void;
+    };
   },
 ): Promise<string> {
-  const { gate, maxBuffer, timeoutMs, signal } = options;
+  const { launchGate, maxBuffer, timeoutMs, signal } = options;
   const cmd = commandLine(file, args);
   const ownGroup =
     (options.ownGroup || Boolean(timeoutMs) || signal !== undefined) && hostPlatform() !== "win32";
@@ -80,10 +83,10 @@ export function runGitDirectly(
       reject(Object.assign(abortError(signal), { cmd, stdout: "", stderr: "" }));
       return;
     }
-    const stdio: StdioPipe[] = gate
+    const stdio: StdioPipe[] = launchGate
       ? ["pipe", "pipe", "pipe", "pipe", "pipe"]
       : ["pipe", "pipe", "pipe"];
-    const child = spawn(gate?.file ?? file, gate ? [file, ...args] : args, {
+    const child = spawn(launchGate?.file ?? file, launchGate ? [file, ...args] : args, {
       env: options.env,
       detached: ownGroup,
       stdio,
@@ -117,7 +120,7 @@ export function runGitDirectly(
     const startExecutionTimer = () => {
       if (timeoutMs && timer === undefined) timer = setTimeout(() => stop(), timeoutMs);
     };
-    if (!gate) startExecutionTimer();
+    if (!launchGate) startExecutionTimer();
     const onAbort = () => stop(signal ? abortError(signal) : undefined);
     signal?.addEventListener("abort", onAbort, { once: true });
     const settle = (code: number | null, ended: NodeJS.Signals | null): void => {
@@ -182,13 +185,13 @@ export function runGitDirectly(
     }
     if (child.pid === undefined) return;
     try {
-      if (gate && permit instanceof Writable) {
+      if (launchGate && permit instanceof Writable) {
         // A late acknowledgement can write into a pipe that a dying gate has closed.
         // Its real exit, signal or exec error is more useful than that write error.
         permit.on("error", (error) => {
           permitFailure = error;
         });
-        gate.register(child.pid, ownGroup, () => {
+        launchGate.register(child.pid, ownGroup, () => {
           if (killed || settled) return;
           startExecutionTimer();
           permit.end("1");

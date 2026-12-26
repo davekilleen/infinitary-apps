@@ -266,7 +266,7 @@ describe.skipIf(process.platform !== "linux")("a Git launch waiting for registra
     try {
       const run = runGitDirectly("git", ["-C", repo, "rev-parse", "--git-dir"], {
         ...limits({ timeoutMs }),
-        gate: { file: gate, register: (_pid, _ownGroup, permit) => admitted.resolve(permit) },
+        launchGate: { file: gate, register: (_pid, _ownGroup, permit) => admitted.resolve(permit) },
       });
       const owned = run.then(
         (stdout) => ({ stdout }),
@@ -290,7 +290,7 @@ describe.skipIf(process.platform !== "linux")("a Git launch waiting for registra
     const admitted = deferred<{ pid: number; permit: () => void }>();
     const run = runGitDirectly("git", [closedPipe], {
       ...limits(),
-      gate: {
+      launchGate: {
         file: fixture,
         register: (pid, _ownGroup, permit) => admitted.resolve({ pid, permit }),
       },
