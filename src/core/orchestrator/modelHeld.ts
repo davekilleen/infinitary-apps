@@ -1,8 +1,12 @@
 import { type Said, said } from "@shared/i18n/said";
 import { offeringKey } from "@shared/modelSlots";
+import { isHostAssessment } from "@shared/planCritique";
 import { accountKeyOn } from "../placed/accountKeys";
 import type { PiModelRef } from "../routing/routingEngine";
+import { TaskService } from "../tasks/taskService";
 import type { CrewCore } from "./crewCore";
+import { StartFailure } from "./startSettle";
+import type { CrewStarts } from "./starts";
 import { spentHoldPart } from "./switchLines";
 
 /**
@@ -60,4 +64,57 @@ export function stopHeldModel(
     model,
     spentHoldPart({ provider, ...hold }, core.now()),
   );
+}
+
+// i18n-exempt: intake classifies this saved failure reason; the card renders the typed result.
+export const HOST_ASSESSMENT_NO_MODEL = "no model can take it now";
+
+/**
+ * Starts a record born active, such as a review, on the model routed for
+ * it. Stopped on a model its account holds, it goes on as the queued row it
+ * went back to: a queued start chooses again under every rule of its own.
+ * A host assessment (plan critique or repair assessment) never waits in the
+ * queue: when its retry opens no session, the row is discarded and fails.
+ */
+export async function startRecordedWithHoldRetry(
+  core: CrewCore,
+  starts: Pick<CrewStarts, "startTask" | "dispatchQueuedTask">,
+  spec: Parameters<CrewStarts["startTask"]>[0],
+): Promise<{ taskId: string; crewmate: string }> {
+  const { taskId, attachments = [], messageFiles: files = [] } = spec;
+  const assessment = isHostAssessment(core.options.tasks.get(taskId)?.shape);
+  const start = await starts.startTask(spec);
+  if (!start.stopped) {
+    if (assessment && !core.tasks.has(taskId)) {
+      discardUnstartedAssessment(core, taskId);
+      throw new StartFailure(HOST_ASSESSMENT_NO_MODEL);
+    }
+    return start;
+  }
+  try {
+    await starts.dispatchQueuedTask(taskId, {
+      message: { attachments, files },
+      stopped: new Set([start.stopped]),
+    });
+  } catch (caught) {
+    if (assessment) {
+      discardUnstartedAssessment(core, taskId);
+      if (caught instanceof StartFailure && caught.cause instanceof ModelHeld)
+        throw new StartFailure(HOST_ASSESSMENT_NO_MODEL, { cause: caught });
+    }
+    throw caught;
+  }
+  const running = core.tasks.get(taskId);
+  if (assessment && !running) {
+    discardUnstartedAssessment(core, taskId);
+    throw new StartFailure(HOST_ASSESSMENT_NO_MODEL);
+  }
+  return { taskId, crewmate: running?.crewmate ?? start.crewmate };
+}
+
+function discardUnstartedAssessment(core: CrewCore, taskId: string): void {
+  const left = core.options.tasks.get(taskId);
+  if (left && !TaskService.isClosed(left)) core.options.tasks.archive.discardFailedSpawn(taskId);
+  core.cards.scheduleBroadcast();
+  core.facts.broadcastCrewCounts();
 }

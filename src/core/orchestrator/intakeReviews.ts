@@ -20,6 +20,7 @@ import { briefCarriesPictures } from "./crewBrief";
 import type { CrewSupervisorOptions } from "./crewSupervisorOptions";
 import type { TaskIntakeHost } from "./intake";
 import { renderReviewBrief, type SpawnConstraint, type SpawnIntent } from "./intentBrief";
+import { HOST_ASSESSMENT_NO_MODEL } from "./modelHeld";
 import { critiqueFacts } from "./planCritiqueFacts";
 import {
   nameRunningModel,
@@ -468,7 +469,7 @@ export class IntakeReviews {
       // i18n-exempt: an English why the record keeps; the card's line words it from notRun
       const why =
         notRun === "no-model"
-          ? "no model can take it now"
+          ? HOST_ASSESSMENT_NO_MODEL
           : "another critique of this plan started first";
       recordCritiqueRun(this.options.tasks, planner.id, {
         ...kept,
@@ -522,7 +523,7 @@ export class IntakeReviews {
       const current = planCritiqueOf(this.options.tasks.get(planner.id))?.run;
       if (current?.state === "running" && current.reviewId === taskId) {
         const reason = startFailureReason(caught);
-        const noModel = reason === "no model can take it now";
+        const noModel = reason === HOST_ASSESSMENT_NO_MODEL;
         recordCritiqueRun(this.options.tasks, planner.id, {
           cardId: shown.cardId,
           version: shown.version,

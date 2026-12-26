@@ -479,6 +479,7 @@ export class CrewRenewals {
             task: { id: task.id, title: task.title },
             crewmate: task.crewmate,
             error: capWithOverflow(
+              // i18n-exempt: the first mate reads this wake; the task note uses the catalog.
               `the Antigravity sign-in changed, and a new conversation could not open: ${message}`,
               "turn-error",
             ),

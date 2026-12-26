@@ -55,7 +55,7 @@ import {
 } from "./intentBrief";
 import { unnamedBackgroundWork } from "./jobWakes";
 import { lostComputer, lostStartLine, lostTwiceReason, type StartStep } from "./lostStarts";
-import { ModelHeld, noAccountServes, stopHeldModel } from "./modelHeld";
+import { ModelHeld, noAccountServes, startRecordedWithHoldRetry, stopHeldModel } from "./modelHeld";
 import { namedModelDiffers, namedModelServed } from "./namedModel";
 import { heldForPremium, PremiumUnasked, stopUnaskedPremium } from "./premiumHold";
 import { heldForGo, keepAskedGo } from "./readyGo";
@@ -1095,53 +1095,8 @@ export class CrewStarts {
     return { taskId, crewmate };
   }
 
-  /**
-   * Starts a record born active, such as a review, on the model routed for
-   * it. Stopped on a model its account holds, it goes on as the queued row it
-   * went back to: a queued start chooses again under every rule of its own.
-   * A host assessment (plan critique or repair assessment) never waits in the
-   * queue: when its retry opens no session, the row is discarded and fails.
-   */
-  async startRecorded(
-    spec: Parameters<CrewStarts["startTask"]>[0],
-  ): Promise<{ taskId: string; crewmate: string }> {
-    const { taskId, attachments = [], messageFiles: files = [] } = spec;
-    const assessment = isHostAssessment(this.core.options.tasks.get(taskId)?.shape);
-    const start = await this.startTask(spec);
-    if (!start.stopped) {
-      if (assessment && !this.core.tasks.has(taskId)) {
-        this.discardUnstartedAssessment(taskId);
-        throw new StartFailure("no model can take it now");
-      }
-      return start;
-    }
-    try {
-      await this.dispatchQueuedTask(taskId, {
-        message: { attachments, files },
-        stopped: new Set([start.stopped]),
-      });
-    } catch (caught) {
-      if (assessment) {
-        this.discardUnstartedAssessment(taskId);
-        if (caught instanceof StartFailure && caught.cause instanceof ModelHeld)
-          throw new StartFailure("no model can take it now", { cause: caught });
-      }
-      throw caught;
-    }
-    const running = this.core.tasks.get(taskId);
-    if (assessment && !running) {
-      this.discardUnstartedAssessment(taskId);
-      throw new StartFailure("no model can take it now");
-    }
-    return { taskId, crewmate: running?.crewmate ?? start.crewmate };
-  }
-
-  private discardUnstartedAssessment(taskId: string): void {
-    const left = this.core.options.tasks.get(taskId);
-    if (left && !TaskService.isClosed(left))
-      this.core.options.tasks.archive.discardFailedSpawn(taskId);
-    this.core.cards.scheduleBroadcast();
-    this.core.facts.broadcastCrewCounts();
+  startRecorded(spec: Parameters<CrewStarts["startTask"]>[0]) {
+    return startRecordedWithHoldRetry(this.core, this, spec);
   }
 
   /**
