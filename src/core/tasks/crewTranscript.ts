@@ -30,6 +30,7 @@ import { bridgedToolFromShellCommand } from "../axi/appToolRegistry";
 import { APP_COMMAND_TOOL_NAME, runsTaskCommand, taskCommandShown } from "../axi/names";
 import { redactObserveText } from "../observe/redact";
 import { CAPTAIN_MESSAGE_OPENINGS, CAPTAIN_WORDS_HEAD } from "../orchestrator/captainWakes";
+import { shortCallId } from "../session/shortCallId";
 import { withoutOutsideWords } from "../storage/outsideDataScrub";
 import { spanWords, steerFiles, steerTyped } from "../storage/sentFiles";
 import { steerPictures } from "../storage/sentPictureRead";
@@ -656,7 +657,7 @@ export function transcriptLines(
             lines.push(block);
             return;
           }
-          const line = callLine(part.name, args, callId, at, worktree);
+          const line = callLine(part.name, args, shortCallId(callId), at, worktree);
           calls.set(callId, line);
           lines.push(line);
         });

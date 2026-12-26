@@ -443,7 +443,22 @@ On Chat, a LiteLLM-style gateway in front of Claude sends Claude's thinking as `
 Pi's Chat adapter, as this project patches it (`patches/@earendil-works__pi-ai@1.10.0.patch`), reads those blocks, streamed one entry per delta or whole in one entry, into the thinking block's saved signature, and sends them back unchanged as `thinking_blocks` on that assistant message, beside the `reasoning_content` replay.
 It merges streamed entries as LiteLLM's own stream builder does: text until a signature ends a block, a redacted block whole, thinking never signed dropped and the stream-only `index` not kept.
 Only an assistant message whose reply carried `thinking_blocks` sends them, so a server that never sends them sees no new field; a saved session keeps them, so a reopened session's next tool turn sends them too.
-The wrapper retains paired-history checks, safe names, checked input/output limits and all pictures in the current uncompacted conversation without rewriting the saved transcript.
+The wrapper retains paired-history checks,
+safe tool names,
+the tool call id rule below,
+checked input/output limits and all pictures in the current uncompacted conversation without rewriting the saved transcript.
+A tool call id is the server's own text (`isCustomCallId` in `src/core/pi/customApiProtocol.ts`):
+the check,
+every turn and saved history accept any printable ASCII up to 524,288 characters,
+such as `functions.read:0`,
+and send it back unchanged on the call and its result while the conversation stays on its model.
+An id past that size,
+an empty one,
+and one holding a control character or a character outside ASCII are refused as an incompatible protocol,
+and so is a second use of one id later in the same conversation.
+On Responses, Pi joins the call's id and its item's id with `|`, so an id holding a `|` of its own is refused there: only the part before it would return.
+A request carries an id twice, so two ids of the largest size fill the 1 MiB every request may use.
+A conversation moved to another model has its earlier ids rewritten by Pi where the new protocol's own rule is narrower.
 A tool call the app quit in the middle of reaches the paired-history check already answered as unknown, because the session answers it when the record reopens (`docs/architecture.md`, "Sessions").
 Chat requests usage and a terminal finish reason; Responses keeps the checked output cap.
 A narrow payload policy enforces storage consent and refuses remote continuation, background requests and service-tier changes.
@@ -661,5 +676,13 @@ Public/loopback HTTPS desktop fixtures emulate a normally trusted HTTPS peer at 
 Private desktop TLS and packaged CA fixtures retain actual verification.
 No production policy is loosened or test seam exposed by the UI.
 
-A LiteLLM proxy in front of Vertex AI writes the model's signed thinking into each tool call id, as `<name>__thought__<base64>` whose signature grows with the conversation (about 700 characters in a check, over 6,600 in a long crewmate session).
-The check and the session accept such an id and send it back unchanged.
+A LiteLLM proxy in front of Vertex AI writes the model's signed thinking into each tool call id,
+as `<name>__thought__<base64>` whose signature grows with the conversation and with one turn's reasoning (about 700 characters in a check,
+over 6,600 in a long crewmate session,
+and past 65,536 reported for one long reasoning turn).
+The check and the session accept such an id and send it back unchanged, under the id rule in "Protocol and storage profile".
+No screen shows an id:
+the Crewmate tab's lines and Observe's live rows carry one longer than 256 characters as its first 128,
+a colon and a SHA-256 (`shortCallId` in `src/core/session/shortCallId.ts`),
+as the audit stream does,
+and the phones' Crewmate tab reads the same lines.

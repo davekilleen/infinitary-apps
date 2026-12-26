@@ -876,6 +876,9 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
   "src/core/pi/customApiFileSource.ts": {
     MAX_FILE_BYTES: physical("the row says the file cannot be read and the last good reading stands; split or trim the file"),
   },
+  "src/core/pi/customApiProtocol.ts": {
+    CUSTOM_CALL_ID_MAX: physical("the check or turn fails in words; two ids this long fill a request's fixed 1 MiB, so choose another model or a proxy that shortens ids"),
+  },
   "src/core/pi/customApiTransport.ts": {
     MAX_BYTES: physical("a big request is refused as overflow so Pi compacts; big replies fail"),
     LIST_LIMITS: physical("fails in words (too slow, too large); models can be typed by hand"),

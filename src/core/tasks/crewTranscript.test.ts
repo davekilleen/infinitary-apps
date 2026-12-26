@@ -256,6 +256,38 @@ describe("the Crewmate tab's transcript", () => {
     expect(ofKind(lines, "tool")[0]?.result?.preview).toBe("export const a = 1;");
   });
 
+  it("gives a window a short id for a call whose gateway signed 100,000 characters into it, with its result (#1781)", () => {
+    const { dir, transcripts } = setup();
+    const signed = `call_1__thought__${"A".repeat(100_000)}`;
+    const message = (seconds: number, body: Line): Line => ({
+      type: "message",
+      id: `e${seconds}`,
+      timestamp: iso(seconds),
+      message: body,
+    });
+    writeFileSync(
+      join(dir, "2026-10-09_pi.jsonl"),
+      jsonl([
+        { type: "session", id: "pi-session", timestamp: iso(0) },
+        message(1, { role: "user", content: [{ type: "text", text: BRIEF }] }),
+        message(2, {
+          role: "assistant",
+          content: [{ type: "toolCall", id: signed, name: "read", arguments: { path: "a.ts" } }],
+        }),
+        message(3, {
+          role: "toolResult",
+          toolCallId: signed,
+          toolName: "read",
+          content: [{ type: "text", text: "export const a = 1;" }],
+          isError: false,
+        }),
+      ]),
+    );
+    const [call] = ofKind(transcripts.of(task(), [], false).lines, "tool");
+    expect(call?.id.length).toBeLessThanOrEqual(256);
+    expect(call?.result?.preview).toBe("export const a = 1;");
+  });
+
   it("tells who sent each line from the record, and keeps the captain's typed line queued until the session holds it", () => {
     const { dir, transcripts } = setup();
     const file = join(dir, `${SESSION}.jsonl`);
