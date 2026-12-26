@@ -180,6 +180,37 @@ describe("pushedProviderViews", () => {
     ]);
   });
 
+  // INA-121: a cached zero before Antigravity's five-hour reset cannot block the next cycle.
+  it("stops counting a spent reading at its five-hour reset", () => {
+    const [row] = pushedProviderViews(
+      [
+        {
+          accountId: "acct_gemini",
+          accountLabel: "Personal",
+          quotaId: "antigravity",
+          providerLabel: "Antigravity",
+        },
+      ],
+      () => [
+        { windowId: "model:gemini:5h", utilization: 1, at: NOW - 60_000, resetsAt: NOW },
+        {
+          windowId: "model:gemini:7d",
+          utilization: 0.25,
+          at: NOW - 60_000,
+          resetsAt: NOW + 86_400_000,
+        },
+      ],
+      NOW - 60_000,
+    );
+    for (const [at, left] of [
+      [NOW - 1, 0],
+      [NOW, 75],
+      [NOW + 1, 75],
+    ] as const) {
+      expect(effectiveFromProvider(row, at, "gemini-4-neon").effectivePercentRemaining).toBe(left);
+    }
+  });
+
   it("names a window it has never seen before rather than dropping it", () => {
     const [row] = pushedProviderViews(
       accounts,

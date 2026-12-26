@@ -69,6 +69,7 @@ import { CrewStops } from "./crewStops";
 import type { ResumeAccount } from "./crewSupervisorOptions";
 import { CrewTurn } from "./crewTurn";
 import { customConnectionGone } from "./customConnection";
+import { noAccountServes } from "./modelHeld";
 import { notePersonalRead } from "./personalRead";
 import { premiumWaitAt } from "./premiumHold";
 import { keptOn, reopenedOn } from "./reopenedOn";
@@ -323,7 +324,20 @@ export class CrewSessions {
       spec.shell = await this.core.toolHooks.homeShell(task.id, spec, commitName);
     if (this.core.disposed()) throw new Error("This computer is stopping.");
     beforeOpen?.(spec.model, binding.accountId);
-    const session = await factory.open(spec);
+    if (beforeOpen && crewmate.machineId !== LOCAL_MACHINE_ID) spec.checkModelHold = true;
+    const session = await factory.open(spec).catch(async (error: unknown) => {
+      if (
+        spec.checkModelHold &&
+        spec.model &&
+        error instanceof NothingOpenedThere &&
+        error.modelHeld
+      ) {
+        // The worker may know more than the report the router just used.
+        await this.core.options.machines?.served(crewmate.machineId, true, task.id).catch(() => {});
+        throw noAccountServes(crewmate.machineId, spec.model);
+      }
+      throw error;
+    });
     if (spec.personalResources)
       await notePersonalRead(this.core, task.id, crewmate.machineId, !spec.noClaudePluginSkills);
     // Unopenable: the backend could not take the recorded conversation, or
@@ -721,7 +735,7 @@ export class CrewSessions {
     return this.withStandingNow(taskId, leading);
   }
 
-  async cleanupFailedSpawn(task: TaskRuntime): Promise<void> {
+  async cleanupFailedSpawn(task: TaskRuntime, { keepWorkspace = false } = {}): Promise<void> {
     await task.unsubscribe?.();
     task.session?.dispose();
     this.core.tasks.delete(task.id);
@@ -729,7 +743,7 @@ export class CrewSessions {
     if (this.core.options.tasks.get(task.id)) {
       this.core.options.tasks.archive.discardFailedSpawn(task.id);
     }
-    if (task.workspace) {
+    if (task.workspace && !keepWorkspace) {
       await this.core.options.workspace.removeTaskWorktree(task.workspace).catch(() => {});
     }
     this.core.cards.scheduleBroadcast();

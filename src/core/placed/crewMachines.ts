@@ -89,7 +89,11 @@ export class NeedsNewConversation extends Error {
 export class NothingOpenedThere extends Error {
   /** Use on left the task's project no account there (`UseOnLeftOut`). */
   readonly leftOut: boolean;
-  constructor(why: string, leftOut?: true) {
+  constructor(
+    why: string,
+    leftOut?: true,
+    readonly modelHeld?: true,
+  ) {
     super(why);
     this.name = "NothingOpenedThere";
     this.leftOut = leftOut === true;

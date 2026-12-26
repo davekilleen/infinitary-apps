@@ -927,9 +927,10 @@ export class CrewStarts {
       }
       // Its account holds the model it chose, or none serves it: it chooses
       // again once, and stopped there a second time it fails.
+      const modelRefusal = caught instanceof ModelHeld ? caught : undefined;
       const heldModel =
-        current && caught instanceof ModelHeld && !spec.stopped?.has(caught.offering)
-          ? caught
+        current && modelRefusal && !spec.stopped?.has(modelRefusal.offering)
+          ? modelRefusal
           : undefined;
       // A start that lost a computer it needs - the one it runs on, or the
       // one its brief reads from - goes back in line and waits for that
@@ -1002,8 +1003,12 @@ export class CrewStarts {
         caught instanceof SourceNotHome ||
         heldModel !== undefined;
       const keep = !forge && !held && (spec.asked || spec.backlog);
+      // A refusal does not establish that the copy is new or unchanged, even if rerouting fails.
+      const keepModelRetryWorkspace = modelRefusal !== undefined || (spec.stopped?.size ?? 0) > 0;
       if (spec.fresh && !forge && !keep && !backInLine && !held && !updateFirst) {
-        await this.core.sessions.cleanupFailedSpawn(task);
+        await this.core.sessions.cleanupFailedSpawn(task, {
+          keepWorkspace: keepModelRetryWorkspace,
+        });
         this.spent.failed(taskId, caught); // Asks the captain, as a queued start does; nothing is listed.
         throw new StartFailure(message, { cause: caught });
       }
@@ -1011,7 +1016,7 @@ export class CrewStarts {
       task.session?.dispose();
       this.core.tasks.delete(taskId);
       this.core.cards.deleteRowsForTask(taskId);
-      if (task.workspace && !keep)
+      if (task.workspace && !keep && !keepModelRetryWorkspace)
         await this.core.options.workspace.removeTaskWorktree(task.workspace).catch(() => {});
       if (heldModel) {
         // Automatic compares its computers again, since the one it chose may

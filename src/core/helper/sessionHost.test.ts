@@ -10,6 +10,7 @@ import { join } from "node:path";
 import { UseOnLeftOut } from "@shared/accountUseOn";
 import { PROTOCOL_VERSION } from "@shared/ipc";
 import { fenceClosing, fenceOpening } from "@shared/outsideData";
+import { CLAUDE_PROVIDER_ID } from "@shared/providers";
 import {
   type PlacedSpec,
   placedTaskFolders,
@@ -17,6 +18,7 @@ import {
   workRequests,
 } from "@shared/work";
 import { describe, expect, it, vi } from "vitest";
+import { seedAccountRegistry, seedAccountStore } from "../../../tests/e2e/accountFixtures";
 import { expectBytesEqual } from "../../../tests/helpers/expectBytes";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { scriptedClaudeWorld } from "../../../tests/helpers/scriptedClaudeContract";
@@ -31,11 +33,13 @@ import {
   TASK,
 } from "../../../tests/helpers/sessionHostWorld";
 import { CONTRACT_CHANGES } from "../connection/contractChanges";
+import { AccountVault } from "../pi/accountVault";
 import type { SecretsCommand } from "../secrets/requests";
 import { answersDir, savedAnswerText } from "../session/answerFiles";
 import { compactionNow, SESSION_COMPACTION } from "../session/compaction";
 import type { ConversationFacts } from "../session/conversationRules";
 import type { SessionEvent, SessionSpec } from "../session/session";
+import { ownAccounts } from "./conversations";
 import { PlacedTasks } from "./placedTasks";
 import type { SessionHostOptions } from "./sessionHostOptions";
 import { PLACED_REQUEST_WAIT_MS } from "./toolWait";
@@ -683,6 +687,67 @@ describe("a conversation held on a computer that runs work", () => {
     expect(answer).toEqual({ notOpened: new UseOnLeftOut().message, leftOut: true });
     expect(at.opened).toEqual([]);
   });
+
+  // INA-121: a new start must read the worker's bound account, not the home's pick.
+  it.each(["model", "account", "other model"] as const)(
+    "checks %s allowance on the account the worker actually binds",
+    async (scope) => {
+      const claude = await scriptedClaudeWorld();
+      const home = scratchDir("worker-allowance-");
+      const actual = claude.binding.accountId;
+      if (!actual) throw new Error("The scripted client needs its own account.");
+      const now = Date.parse("2026-12-03T13:00:00Z");
+      seedAccountStore(home, CLAUDE_PROVIDER_ID, actual);
+      seedAccountRegistry(home, [
+        {
+          id: actual,
+          providerId: CLAUDE_PROVIDER_ID,
+          kind: "subscription_oauth",
+          label: "Work subscription",
+          enabled: true,
+          createdAt: now,
+        },
+      ]);
+      const vault = AccountVault.create(
+        { accountsDir: join(home, "accounts") },
+        { now: () => now },
+      );
+      const at = await placed({
+        claude,
+        accounts: ownAccounts(
+          async () => ({ vault, noteCutOff: () => {} }),
+          () => {},
+        ),
+      });
+      vault.noteCutOff(actual, {
+        class: "no_headroom",
+        resetsAt: now + 3600_000,
+        ...(scope === "account"
+          ? {}
+          : { model: scope === "model" ? claude.model.id : "claude-sonnet-5-5" }),
+      });
+      const answer = await at.order("inf:session:open", [
+        {
+          orderId: "open:allowance",
+          task: TASK,
+          spec: {
+            ...at.spec,
+            binding: { backend: "claude", accountId: "acct_removed_there" },
+            model: claude.model,
+            notOpened: true,
+            checkModelHold: true,
+          },
+        },
+      ]);
+      if (scope === "other model") {
+        expect(answer.state).toBeDefined();
+        expect(at.opened.map(({ binding }) => binding.accountId)).toEqual([actual]);
+      } else {
+        expect(answer).toMatchObject({ notOpened: expect.any(String), modelHeld: true });
+        expect(at.opened).toEqual([]);
+      }
+    },
+  );
 
   // docs/helper.md, "Its working copies": the conversation works in the task's own working copy
   // there, so an open before that copy is made starts none.
