@@ -102,7 +102,9 @@ file, a file in a place closed to the files command, a file over 1 GB, a PDF ove
 own first bytes are not a PDF, an MP4, MOV, M4V or WebM video, a PNG, JPEG, WebP or GIF, or
 an MP3, M4A or WAV; its name never decides. Keeping the same bytes again keeps one copy. A
 panel keeps at most 2 GB, and a keep past it lets its oldest files go first, so keep what the
-captain will look at, not an archive. The copies go when the panel is removed.
+captain will look at, not an archive. The copies go when the panel is removed, and, in a panel
+that read words from outside, with those words' days ("Services outside the captain's
+projects").
 
 ```ts
 // server.ts
@@ -146,7 +148,9 @@ spend no task's allowance.
 `on(name, event, listener)` hears an event the manifest names (`"events": [...]`): the app
 looks on that event's own cadence and hands over what arrived since, `{ id, summary }[]`; the
 same items wait in the store under `integrations:<name>/<event>`. Words from a kind the app
-keeps only for a while leave the panel's store with that kind's days, so rewrite what you keep.
+keeps only for a while leave the panel's store with that kind's days, so rewrite what you keep;
+its kept files leave with them, so keep again a file the panel still shows, and draw calmly
+when `files.show` answers `false`.
 
 ## The app's own data, tasks and cards
 

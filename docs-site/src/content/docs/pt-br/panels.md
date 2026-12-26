@@ -124,6 +124,7 @@ Passe as páginas e dê zoom em um PDF com as setas e + ou -, reproduza um víde
 **Salvar** copia o arquivo para a sua pasta Downloads.
 O painel guarda sua própria cópia de cada arquivo, até 2 GB, e descarta as mais antigas primeiro.
 As cópias vão embora quando você remove o painel.
+Se o painel leu seu conteúdo do Google ou do X, cada cópia também vai embora 30 dias depois que o painel a guardou pela última vez, ou assim que você exclui esse conteúdo em Ajustes → **Integrações**.
 No seu iPhone ou iPad, o arquivo abre no visualizador do seu celular, como [os arquivos de um cartão](/pt-br/iphone-and-ipad/#open-a-cards-files).
 
 ## O que um painel pode ler {#what-a-panel-can-read}

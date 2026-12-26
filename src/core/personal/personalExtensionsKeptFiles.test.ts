@@ -34,6 +34,8 @@ describe("PersonalExtensions and a panel's kept files", () => {
   // draft left behind, and with the Settings purge.
   const REPORT = realpathSync("tests/fixtures/pdf/boiler-service-report.pdf");
   const REPORT_SHA = createHash("sha256").update(readFileSync(REPORT)).digest("hex");
+  /** All a folder holds once its panel kept the report: the copy, its index and its time. */
+  const KEPT_REPORT = [`${REPORT_SHA}.file`, "kept-at.json", "kept.json"];
   const KEEPER = [
     'import type { ServerContext } from "@infinitary/contracts";',
     "export const actions = {",
@@ -105,7 +107,7 @@ describe("PersonalExtensions and a panel's kept files", () => {
     const service = await PersonalExtensions.start({ ...h, watch: false, keptFiles: kept });
     try {
       expect(held(root, "left%23draft")).toEqual([]);
-      expect(held(root, "left")).toEqual([`${REPORT_SHA}.file`, "kept.json"]);
+      expect(held(root, "left")).toEqual(KEPT_REPORT);
 
       h.write("clock/panel.tsx", PANEL);
       h.write("clock/server.ts", KEEPER);
@@ -118,11 +120,11 @@ describe("PersonalExtensions and a panel's kept files", () => {
       expect(await service.invoke("clock", "keep", REPORT, { draft: true })).toMatchObject({
         ok: true,
       });
-      expect(held(root, "clock%23draft")).toEqual([`${REPORT_SHA}.file`, "kept.json"]);
+      expect(held(root, "clock%23draft")).toEqual(KEPT_REPORT);
 
       await service.commitTurn("t-live", "The clock keeps a report.");
       await until(() => held(root, "clock%23draft").length === 0);
-      expect(held(root, "left")).toEqual([`${REPORT_SHA}.file`, "kept.json"]);
+      expect(held(root, "left")).toEqual(KEPT_REPORT);
     } finally {
       service.dispose();
     }

@@ -73,7 +73,7 @@ import type { TypedWake } from "./orchestrator/wakes";
 import { initOverflowDir } from "./overflow";
 import { appPathsFor } from "./paths";
 import { watchHomeLaunch } from "./personal/homeLaunchWatch";
-import { startHomePersonal } from "./personal/homePersonal";
+import { homePanelFiles, startHomePersonal } from "./personal/homePersonal";
 import { PanelOutsideData } from "./personal/panelOutsideData";
 import { PersonalStore } from "./personal/personalStore";
 import { standInCatalog } from "./pi/modelRuntime";
@@ -663,7 +663,8 @@ async function buildServices(
   });
   // The panels' own saved data (one plugin vehicle, Phase A) and how long each holds outside words.
   const personalStore = new PersonalStore(db);
-  const panelOutside = new PanelOutsideData(paths.integrationsDir, personalStore);
+  const panelFiles = homePanelFiles(host, paths);
+  const panelOutside = new PanelOutsideData(paths.integrationsDir, personalStore, panelFiles);
   // The app's own task commands, the inbox's among them (docs/axi-commands.md).
   const axiBinDir = host.app.packaged
     ? join(host.app.resourcesDir, "axi-bin")
@@ -719,6 +720,7 @@ async function buildServices(
     db,
     settings,
     store: personalStore,
+    keptFiles: panelFiles,
     repos,
     knowledge,
     skillsSourceDir: selfSourceDir,

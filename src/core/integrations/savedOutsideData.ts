@@ -140,13 +140,14 @@ export type SavedOutsideDataOptions = {
   /** The first mate's messages no turn was handed yet, rewritten by their one writer. */
   inbox: { rewrite: (scrub: (payload: unknown) => Scrubbed<unknown>) => number };
   /**
-   * Panels' stores that hold words from outside (`PanelOutsideData`): each
-   * sweep drops their keys past the cutoff of a kind they read, and the
-   * captain's delete empties them. Absent, no panel reads a kept kind.
+   * Panels' stores and kept files that hold words from outside
+   * (`PanelOutsideData`): each sweep drops those past the cutoff of a kind
+   * their panel read, and the captain's delete drops them all. Absent, no
+   * panel reads a kept kind.
    */
   panels?: {
-    sweep: (cutoffs: ReadonlyMap<string, number>) => number;
-    deleteAll: () => number;
+    sweep: (cutoffs: ReadonlyMap<string, number>) => Promise<void>;
+    deleteAll: () => Promise<void>;
   };
   /** Absent, nothing was ever set aside. */
   setAside?: SetAsideOutside;
@@ -188,9 +189,9 @@ export class SavedOutsideData {
    * set-aside copy changed counts as one deleted from, once.
    */
   async deleteNow(label?: string): Promise<OutsideDataDeleted> {
-    const { readers, visits, aside } = await this.queue(async () => {
+    const { readers, visits, aside, panels } = await this.queue(async () => {
       this.options.reads.setDeleteBefore(this.options.now(), label);
-      this.panelsDo(() =>
+      const panels = this.panelsDo(async () =>
         label === undefined
           ? this.options.panels?.deleteAll()
           : this.options.panels?.sweep(this.cutoffs()),
@@ -203,9 +204,14 @@ export class SavedOutsideData {
       // Listed after the tasks, so one a move left while they were visited is deleted from too.
       const left = this.followLeft();
       const copyVisits = await this.visitAll([...left.keys()], { full: true });
-      return { ...withCopyVisits({ readers, visits }, [...left.values()], copyVisits), aside };
+      return {
+        ...withCopyVisits({ readers, visits }, [...left.values()], copyVisits),
+        aside,
+        panels,
+      };
     });
     const changed = new Set(await aside);
+    await panels;
     const later = new Map<string, Later & { conversations: number }>();
     for (const [index, visit] of visits.entries()) {
       const reader = readers[index] ?? "";
@@ -229,24 +235,29 @@ export class SavedOutsideData {
   async sweep(): Promise<void> {
     const due = this.due();
     const aside = due && this.options.setAside?.sweep(due);
+    const panels = this.panelsDo(async () => this.options.panels?.sweep(this.cutoffs()));
     await this.queue(async () => {
       const cutoff = this.cutoff();
       if (cutoff === undefined) return;
       this.followLeft();
-      this.panelsDo(() => this.options.panels?.sweep(this.cutoffs()));
       const readers = this.options.reads.due(cutoff, this.cutoffs());
       if (readers.length) await this.visitAll(readers, { full: false });
     });
     await aside;
+    await panels;
   }
 
-  /** A panel's store that could not be cleaned is said, and the conversations still go. */
-  private panelsDo(run: () => unknown): void {
+  /**
+   * What a panel keeps that could not be cleaned is said, and the
+   * conversations still go: it runs beside their queue, since a kept file's
+   * removal waits for a copy its panel is making.
+   */
+  private async panelsDo(run: () => Promise<void>): Promise<void> {
     try {
-      run();
+      await run();
     } catch (error) {
       this.options.log(
-        `[outside] panels' stores not cleaned: ${error instanceof Error ? error.message : String(error)}`,
+        `[outside] panels' stores or kept files not cleaned: ${error instanceof Error ? error.message : String(error)}`,
       );
     }
   }

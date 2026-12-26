@@ -124,6 +124,7 @@ Blättere und zoome in einem PDF mit den Pfeiltasten und + oder -, spiel ein Vid
 **Sichern** kopiert die Datei in deinen Ordner Downloads.
 Das Panel behält von jeder Datei eine eigene Kopie, bis zu 2 GB, und gibt die ältesten zuerst ab.
 Seine Kopien verschwinden, wenn du das Panel entfernst.
+Hat das Panel deine Google- oder X-Inhalte gelesen, verschwindet jede Kopie auch 30 Tage, nachdem das Panel sie zuletzt behalten hat, oder sobald du diese Inhalte in Einstellungen → **Integrationen** löschst.
 Auf deinem iPhone oder iPad öffnet sich die Datei stattdessen in der Vorschau deines Telefons, wie [die Dateien einer Karte](/de/iphone-and-ipad/#open-a-cards-files).
 
 ## Was ein Panel lesen kann {#what-a-panel-can-read}

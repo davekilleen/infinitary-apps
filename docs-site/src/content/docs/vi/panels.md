@@ -124,6 +124,7 @@ Lật trang và phóng to một tệp PDF bằng các phím mũi tên và + ho�
 **Lưu** sao chép tệp vào thư mục Tải về của bạn.
 Bảng giữ bản sao riêng của từng tệp, tối đa 2 GB, và bỏ những bản cũ nhất trước.
 Các bản sao của nó biến mất khi bạn gỡ bỏ bảng.
+Nếu bảng đã đọc nội dung Google hoặc X của bạn, mỗi bản sao cũng biến mất sau 30 ngày kể từ lần cuối bảng giữ nó, hoặc ngay khi bạn xóa nội dung đó trong Cài đặt → **Tích hợp**.
 Trên iPhone hoặc iPad, tệp mở trong trình xem của điện thoại, giống như [tệp của thẻ](/vi/iphone-and-ipad/#open-a-cards-files).
 
 ## Những gì một bảng có thể đọc {#what-a-panel-can-read}

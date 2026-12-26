@@ -124,6 +124,7 @@ Pasa las páginas y haz zoom en un PDF con las flechas y + o -, reproduce un vid
 **Guardar** copia el archivo en tu carpeta Descargas.
 El panel guarda su propia copia de cada archivo, hasta 2 GB, y suelta primero las más antiguas.
 Sus copias se van cuando quitas el panel.
+Si el panel leyó tu contenido de Google o de X, cada copia también se va 30 días después de que el panel la guardó por última vez, o en cuanto eliminas ese contenido en Configuración → **Integraciones**.
 En tu iPhone o iPad, el archivo se abre en el visor de tu teléfono, como [los archivos de una tarjeta](/es/iphone-and-ipad/#open-a-cards-files).
 
 ## Lo que un panel puede leer {#what-a-panel-can-read}

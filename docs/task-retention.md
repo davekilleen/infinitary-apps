@@ -527,18 +527,18 @@ and in its `firstmate.db` the rules' runs and every message still there,
 one its last turn was handed too,
 since nothing there marks that message waiting again (`rewriteSetAsideRecord`,
 `src/core/storage/setAsideRecordWords.ts`).
-There it also removes what panels saved in their stores (`plugin_kv`),
+There it also removes what panels saved in their stores (`plugin_kv`) and the files they kept (`panel-files/`),
 by the rule the live record's panels are held to (`docs/integrations.md`,
 "How a panel reaches them"):
 which kinds each panel read is in that record's own `integrations/panel-reads.json`,
-and an entry goes once one of those kinds is past its days,
+and an entry or a file goes once one of those kinds is past its days,
 or deleted by the captain,
-since the entry was written.
-A draft's store goes by its panel's reads,
-since no start comes there to clear it.
-An entry that went counts as no conversation in a delete's answer,
+since the entry was written or the file was kept.
+A draft's go by its panel's reads,
+since no start comes there to clear them.
+An entry or a file that went counts as no conversation in a delete's answer,
 as in the live app.
-A `panel-reads.json` the pass could not read leaves the stores for the next pass and holds up nothing else.
+A `panel-reads.json` the pass could not read leaves the stores and the files for the next pass, as a file it could not remove stays for it, and neither holds up anything else.
 That database is read on the database thread as the version that left it wrote it,
 never migrated,
 and the freed bytes of what was replaced or removed are zeroed.
@@ -561,7 +561,7 @@ its files' count,
 size and newest change and when the earliest words left in it,
 or in the client's files for it,
 were read,
-or a panel's entry left there was written (`SetAsideWords`,
+or a panel's entry left there was written or its file kept (`SetAsideWords`,
 `src/core/homeMove/outsideWordsSetAside.ts`).
 A later pass reads only a folder that changed, holds words now due, or held something the last one could not finish, such as a file it could not read.
 That file holds none of the words, and it stays beside the moves' folders, never in one, so it neither changes a move's folder nor brings back one that was removed.
@@ -608,7 +608,8 @@ A computer that runs work reads every file of a conversation at each visit, sinc
 `src/core/homeMove/setAsideRecords.bounded.test.ts` holds it over a first mate's record set aside and the Claude client's files left beside it,
 on both kinds of computer,
 in every place such words are kept,
-and `src/core/homeMove/setAsidePanels.bounded.test.ts` holds it over what panels saved in that record.
+and `src/core/homeMove/setAsidePanels.bounded.test.ts` holds it over what panels saved and kept in that record.
+`src/core/personal/panelLeftovers.bounded.test.ts` holds it over the live record's panels: a draft's store and the files a panel and its draft kept.
 
 ## Notes moved from AGENTS.md
 

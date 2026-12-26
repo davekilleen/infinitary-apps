@@ -2862,7 +2862,7 @@
     {
       "from": "homeMove",
       "to": "personal",
-      "why": "tells which entries panels saved in a record set aside are due to go"
+      "why": "tells which entries panels saved in a record set aside are due to go, and removes the files they kept"
     },
     {
       "from": "homeMove",
