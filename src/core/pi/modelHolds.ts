@@ -22,6 +22,12 @@ export type ModelHold = {
   creditsLeft?: number;
   /** Percent; absent on a hold from an older build, or with no such window read yet. */
   modelLeft?: number;
+  /**
+   * Count of early releases on a model-room rise that were refused again before
+   * the old `resetsAt`. Each false release raises the rise needed next time so
+   * small creeping readings do not flap while a real early reset still ends it.
+   */
+  falseReleases?: number;
   limit?: string;
 };
 
@@ -30,6 +36,10 @@ export type ModelHold = {
  * after one is not yet proof of room on a hold with nothing to compare it to.
  */
 const READING_SETTLES_MS = 10 * 60_000;
+const FALSE_RELEASE_RISE_STEP = 10;
+const FALSE_RELEASE_RISE_CAP = 25;
+
+type EarlyRelease = { since: number; resetsAt: number; falseReleases: number };
 
 type Row = { modelHolds?: Record<string, ModelHold> };
 
@@ -47,6 +57,7 @@ function holdModel(
   model: string,
   hold: NewHold,
   now: number,
+  resumed?: EarlyRelease,
 ): { began: boolean; changed: boolean } {
   const standing = row.modelHolds?.[model];
   if (standing && standing.resetsAt > now) {
@@ -65,7 +76,8 @@ function holdModel(
   row.modelHolds = {
     ...row.modelHolds,
     [model]: {
-      since: now,
+      since: resumed ? resumed.since : now,
+      ...(resumed ? { refusedAt: now, falseReleases: resumed.falseReleases + 1 } : {}),
       resetsAt: hold.resetsAt,
       ...(hold.creditsLeft !== undefined ? { creditsLeft: hold.creditsLeft } : {}),
       ...(hold.modelLeft !== undefined ? { modelLeft: hold.modelLeft } : {}),
@@ -138,7 +150,10 @@ function modelRoomRose(
     if (left === undefined) continue;
     const settled = now - (hold.refusedAt ?? hold.since) >= READING_SETTLES_MS;
     const against = hold.modelLeft ?? (settled ? 0 : left);
-    if (left > against) {
+    const minRise = hold.falseReleases
+      ? Math.min(FALSE_RELEASE_RISE_CAP, hold.falseReleases * FALSE_RELEASE_RISE_STEP)
+      : 0;
+    if (minRise > 0 ? left >= against + minRise : left > against) {
       ended.push(model);
     } else if (hold.modelLeft === undefined || left < hold.modelLeft) {
       row.modelHolds = { ...row.modelHolds, [model]: { ...hold, modelLeft: left } };
@@ -180,13 +195,35 @@ export type ModelHoldRows = {
 
 /** The vault's model holds, over its rows. */
 export class ModelHoldBook {
+  private readonly earlyReleases = new Map<string, EarlyRelease>();
+
   constructor(private readonly rows: ModelHoldRows) {}
+
+  private releaseKey(accountId: string, model: string): string {
+    return `${accountId}\0${model}`;
+  }
+
+  private clearEarlyReleases(accountId: string, models?: readonly string[]): void {
+    if (models) {
+      for (const model of models) this.earlyReleases.delete(this.releaseKey(accountId, model));
+      return;
+    }
+    const prefix = `${accountId}\0`;
+    for (const key of this.earlyReleases.keys()) {
+      if (key.startsWith(prefix)) this.earlyReleases.delete(key);
+    }
+  }
 
   /** Hold `model` on the account until `resetsAt` (`holdModel`). */
   hold(accountId: string, model: string, hold: NewHold): void {
     const row = this.rows.row(accountId);
     if (!row) return;
-    const held = holdModel(row, model, hold, this.rows.now());
+    const now = this.rows.now();
+    const key = this.releaseKey(accountId, model);
+    const prior = this.earlyReleases.get(key);
+    this.earlyReleases.delete(key);
+    const resumed = prior && prior.resetsAt > now ? prior : undefined;
+    const held = holdModel(row, model, hold, now, resumed);
     if (held.changed) this.rows.save();
     if (held.began) this.rows.changed(accountId);
   }
@@ -221,6 +258,7 @@ export class ModelHoldBook {
     const row = this.rows.row(accountId);
     if (!row) return false;
     const rose = creditsRose(row, creditsLeft);
+    if (rose.ended.length > 0) this.clearEarlyReleases(accountId, rose.ended);
     if (rose.changed) this.rows.save();
     if (rose.ended.length > 0) this.rows.changed(accountId);
     return rose.ended.length > 0;
@@ -231,18 +269,33 @@ export class ModelHoldBook {
     const row = this.rows.row(accountId);
     if (!row) return;
     const rose = modelRoomRose(row, leftOf, this.rows.now());
-    if (rose.ended.length > 0) this.end(accountId, rose.ended);
-    else if (rose.changed) this.rows.save();
+    if (rose.ended.length === 0) {
+      if (rose.changed) this.rows.save();
+      return;
+    }
+    const released = rose.ended
+      .map((model) => [model, row.modelHolds?.[model]] as const)
+      .filter((pair): pair is readonly [string, ModelHold] => pair[1] !== undefined);
+    this.end(accountId, rose.ended);
+    for (const [model, h] of released) {
+      this.earlyReleases.set(this.releaseKey(accountId, model), {
+        since: h.since,
+        resetsAt: h.resetsAt,
+        falseReleases: h.falseReleases ?? 0,
+      });
+    }
   }
 
   /** A turn begun at `startedAt` was served on `model` (`servedSince`). */
   noteServed(accountId: string, model: string, startedAt: number): void {
+    this.earlyReleases.delete(this.releaseKey(accountId, model));
     const row = this.rows.row(accountId);
     if (row && servedSince(row, model, startedAt)) this.end(accountId, [model]);
   }
 
   /** End the named holds on the account, or every one. */
   end(accountId: string, models?: readonly string[]): void {
+    this.clearEarlyReleases(accountId, models);
     const row = this.rows.row(accountId);
     if (!row || !endHolds(row, models)) return;
     this.rows.save();

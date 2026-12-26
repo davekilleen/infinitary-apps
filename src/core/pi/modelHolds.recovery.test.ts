@@ -40,6 +40,7 @@ function book() {
       clock.now = REFUSED + minutes * MINUTE;
     },
     held: () => holds.held(ACCOUNT, FABLE) !== undefined,
+    hold: () => holds.held(ACCOUNT, FABLE),
   };
 }
 
@@ -83,6 +84,42 @@ describe("a hold on one model, by that model's own readings", () => {
     expect(at.held()).toBe(true);
     at.read(605, 79);
     expect(at.held()).toBe(false);
+  });
+
+  it("keeps the same outage and resists repeated small rises after a false early release, while a real reset or served turn still ends it", () => {
+    const at = book();
+    at.refuse(0);
+    // First small rise releases early; provider still refuses before the old reset.
+    at.read(5, 1);
+    expect(at.held()).toBe(false);
+    at.at(6);
+    at.refuse(1);
+    expect(at.hold()?.since).toBe(REFUSED);
+
+    // Further small rises keep the hold instead of flapping every 5 minutes.
+    for (const [minutes, percent] of [
+      [11, 2],
+      [16, 4],
+      [21, 9],
+      [26, 10],
+    ] as const) {
+      at.read(minutes, percent);
+      expect(at.held()).toBe(true);
+    }
+
+    // A real early reset still ends the hold on the next reading.
+    at.read(31, 79);
+    expect(at.held()).toBe(false);
+
+    // A served turn begun after a false-release refusal still ends it immediately.
+    const second = book();
+    second.refuse(0);
+    second.read(5, 1);
+    second.at(6);
+    second.refuse(1);
+    expect(second.hold()?.since).toBe(REFUSED);
+    second.serve(7);
+    expect(second.held()).toBe(false);
   });
 });
 
