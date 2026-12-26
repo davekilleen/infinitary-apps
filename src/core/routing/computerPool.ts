@@ -1,14 +1,15 @@
-import { type AccountView, standingCutOff } from "@shared/accounts";
+import { type AccountView, standingCutOff, standingModelHolds } from "@shared/accounts";
 import { OPENROUTER_PROVIDER_ID } from "@shared/budgetProviders";
 import { type CrewSpeed, SPEED_FRESH_MS } from "@shared/crewSpeed";
 import { isCustomApiProvider } from "@shared/customApi";
 import type { ReasoningCapabilities } from "@shared/modelSlots";
 import { type QuotaProviderView, type QuotaWindowView, servedModelKey } from "@shared/quota";
+import { heldModelWindow } from "@shared/quotaSignals";
 import { type ComputerSignIns, type DeviceSignIns, signInPlace } from "@shared/signIns";
 import { withheldModelsOf } from "../computers/accountChoice";
 import { readingNow } from "../computers/accountFacts";
 import type { QuotaCatalogModel } from "../quota/auth";
-import { allowanceRowProviderOf, buildModelsCatalog } from "../quota/catalog";
+import { allowanceRowProviderOf, buildModelsCatalog, routingRow } from "../quota/catalog";
 import type { RoutingPool } from "./router";
 
 /**
@@ -276,11 +277,7 @@ export function computerPool(
   }
   const offered = [...listed.filter((model) => accounts.has(model.provider)), ...extra];
   const quota = readingNow(signIns?.quota, nowMs);
-  const readings = heldReadings(
-    quota?.providers ?? [],
-    serving.filter((account) => !choice.serves(account)),
-    nowMs,
-  );
+  const readings = heldReadings(quota?.providers ?? [], serving, nowMs);
   const catalog = buildModelsCatalog(
     offered,
     readings,
@@ -293,7 +290,7 @@ export function computerPool(
   return {
     available: offered.map((model) => ({ provider: model.provider, id: model.id })),
     catalog,
-    ...(quota ? { readings } : {}),
+    ...(quota || readings.length > 0 ? { readings } : {}),
     accounts,
     place: who,
     note: `${who}'s own sign-ins (${providers.length > 0 ? providers.join(", ") : "none"}): ${count}`,
@@ -386,48 +383,52 @@ export function actualComputerPool(
 }
 
 /**
- * A computer's readings with each held account's laid at no room until its
- * hold's reset: the computer carries a spent allowance on the account's row
- * (`AccountView.cutOff`) while its own reading of that account can still show
- * room, and this Mac lays the same refusal over its own meter (`noteCutOff`).
- * An account with no reading of its own gets one, so its allowance reads
- * spent, never unknown.
+ * A computer's readings with what its accounts hold as used up laid at no
+ * room until each hold's reset: a spent allowance on the whole account
+ * (`AccountView.cutOff`), and one on a single model (`AccountView.modelHolds`),
+ * which bounds that model alone (`heldModelWindow`). The computer carries both
+ * on the account's row while its own reading can still show room, and this
+ * Mac lays the same refusal over its own meter (`noteCutOff`). An account with
+ * no reading of its own gets one, so what it holds reads spent, never unknown.
  */
 export function heldReadings(
   readings: readonly QuotaProviderView[],
-  held: readonly AccountView[],
+  accounts: readonly AccountView[],
   nowMs: number,
 ): QuotaProviderView[] {
-  const holds = new Map<string, number | undefined>();
-  for (const account of held) {
+  const holds = new Map<string, { whole: boolean; windows: QuotaWindowView[] }>();
+  for (const account of accounts) {
     const cutOff = standingCutOff(account, nowMs);
-    if (cutOff?.class === "no_headroom") holds.set(account.id, cutOff.resetsAt);
+    const whole = cutOff?.class === "no_headroom";
+    const windows = [
+      ...(whole ? [spentWindow(HELD_SPENT_WINDOW, cutOff.resetsAt)] : []),
+      ...standingModelHolds(account, nowMs).map((hold) =>
+        spentWindow(heldModelWindow(hold.model), hold.resetsAt),
+      ),
+    ];
+    if (windows.length > 0) holds.set(account.id, { whole, windows });
   }
   if (holds.size === 0) return [...readings];
-  const window = (resetsAt: number | undefined): QuotaWindowView => ({
-    id: HELD_SPENT_WINDOW,
-    label: HELD_SPENT_WINDOW,
-    percentRemaining: 0,
-    ...(resetsAt !== undefined ? { resetsAtMs: resetsAt } : {}),
-  });
   const laid = readings.map((row): QuotaProviderView => {
-    if (!row.accountId || !holds.has(row.accountId)) return row;
-    // A held account never serves, on credits or otherwise, until the hold
-    // ends, as it never did while it was left out of the pool; a reading
-    // that is stale or failed bounds nothing, so only the hold does.
-    const { keepGoingOnCredits: _credits, ...rest } = row;
-    const read = row.status === "ok" && !row.stale ? row.windows : [];
+    const held = row.accountId ? holds.get(row.accountId) : undefined;
+    if (!held) return row;
+    // A stale or failed reading bounds nothing, so only the holds do; the
+    // last reading of a rejected Claude sign-in still ranks (`routingRow`).
+    const read = routingRow(row, nowMs);
+    // An account held whole never serves, on credits or otherwise, until the
+    // hold ends, as it never did while it was left out of the pool.
+    const { keepGoingOnCredits: _credits, ...spent } = row;
     return {
-      ...rest,
-      status: "ok",
-      stale: false,
-      windows: [...read, window(holds.get(row.accountId))],
+      ...(held.whole ? spent : row),
+      ...(held.whole || !read ? { status: "ok" as const, stale: false } : {}),
+      windows: [...(read?.windows ?? []), ...held.windows],
     };
   });
   const read = new Set(readings.flatMap((row) => (row.accountId ? [row.accountId] : [])));
-  for (const account of held) {
+  for (const account of accounts) {
+    const held = holds.get(account.id);
     const quotaId = allowanceRowProviderOf(account.providerId);
-    if (!holds.has(account.id) || read.has(account.id) || !quotaId) continue;
+    if (!held || read.has(account.id) || !quotaId) continue;
     laid.push({
       provider: quotaId,
       label: account.label,
@@ -435,7 +436,7 @@ export function heldReadings(
       accountLabel: account.label,
       status: "ok",
       stale: false,
-      windows: [window(holds.get(account.id))],
+      windows: held.windows,
     });
   }
   return laid;
@@ -443,3 +444,12 @@ export function heldReadings(
 
 /** The window a held account's laid reading adds; never shown, read only by routing. */
 const HELD_SPENT_WINDOW = "held-spent";
+
+function spentWindow(id: string, resetsAt: number | undefined): QuotaWindowView {
+  return {
+    id,
+    label: id,
+    percentRemaining: 0,
+    ...(resetsAt !== undefined ? { resetsAtMs: resetsAt } : {}),
+  };
+}

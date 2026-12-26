@@ -141,8 +141,12 @@ Each account keeps its own hold and wait, the home and every computer that runs 
 ## Allowances read while work runs and on a press
 
 Antigravity's allowance has no sensor: the program's own usage report is read every five minutes for the active account alone while a turn runs on it, for every enabled signed-in Antigravity account sequentially when the person opens Settings → Intelligence (`inf:quota:opened`, which reads only such allowances) or presses Recheck allowance (`demand`) or finishes a sign-in, and once for other enabled signed-in accounts when the active account runs out (`no_headroom`) so the switch card can name one with room, never while an account is signed out (`AntigravityAllowance`, `docs/antigravity-client.md` "The allowance"), and once for a turn's account when the program ends that turn as a failed one, which holds the turn's model and its group's other models only when the report shows a limit of that model's own group spent ("A hold on one model" below, `docs/antigravity-client.md`, "A reached limit").
-Each model group's weekly limit is kept as its own `model:<families>:7d` pushed reading, such as `model:gemini:7d` and `model:claude+gpt:7d`, which bounds only that group's models; a new reading replaces the account's earlier ones whole (`PushedQuotaStore.replace`).
-They are drawn like Claude's pushed windows (`pushedProviderViews`), one meter a group, marked stale with its age; an account with no reading shows no meter, since unknown is never zero.
+Each model group's weekly and five-hour limits are kept as pushed readings of their own,
+such as `model:gemini:7d`,
+`model:gemini:5h` and `model:claude+gpt:7d`,
+which bound only that group's models;
+a new reading replaces the account's earlier ones whole (`PushedQuotaStore.replace`).
+They are drawn like Claude's pushed windows (`pushedProviderViews`), one meter a limit of each group, marked stale with its age; an account with no reading shows no meter, since unknown is never zero.
 The first mate's allowance line lists each group's room for such an account, since it has no account-wide number (`modelGroupRooms`).
 
 ## One active account per provider
@@ -348,10 +352,24 @@ The fact lives on the account's registry row (`cutOff`, additive: a row an older
   Every other way a hold ends keeps its own way with the readings: a reset ends each at its own reset, a reading with more left ends them, credits serve past them, and another login forgets them.
 - **A hold on one model.**
   A cut-off that names a model while the sensor's latest reading shows room in the plan's account-wide windows (`roomOf`, `spentAllowanceHold`; a model's own weekly does not count) holds only that model on the account (`AccountVault.modelHolds`, kept on the registry row as `modelHolds`, additive), never the account: the account's other models, and the crewmates on them, serve on, and the plan's window is not laid at 0% for it.
+  Routing reads the hold as no room for that model until its reset,
+  on this Mac and on a computer that runs work alike (`heldReadings` lays a window for it over the account's reading,
+  or over none),
+  so a new start is never routed to it.
+  A start asks again when its conversation is about to open,
+  on the account it opens on (`stopHeldModel`),
+  and chooses again when a hold began meanwhile (`docs/routing.md`,
+  "A start whose model is held before it opens").
   Crewmates on the held model wait without turns and go on when it ends, as on a held account (`docs/inbox.md`, "A lane on a withheld account"); a computer that runs work reports its own holds on its account rows (`AccountView.modelHolds`), so a crewmate there on the held model waits the same way (`docs/helper.md`, "Its own sign-ins").
   With no room on the plan, or no reading, the cut-off holds the account as above.
   A cut-off that also names a model group's own spent limit (`CutOff.limit`, the group's name, from an Antigravity usage report read when the turn failed) holds that model whatever room the account's other groups have, and the account holds every other model it offers in that group too (`AntigravityHome`); a spent limit of one group never holds another group's model, so the account's other group serves on.
-  Such a hold keeps its group's name (`AccountView.modelHolds[].limit`), the first mate hears the group's limit rather than usage credits, and a later usage report ends it early once every limit of that group has room.
+  Such a hold keeps its group's name (`AccountView.modelHolds[].limit`) and which limits the report showed spent (`CutOff.spent`,
+  on the registry row alone),
+  and the first mate hears the group's limit rather than usage credits.
+  A later usage report ends it early only when it names each of those limits and shows room in every limit of that group it names (`showsRoom`):
+  one that names only the weekly limit says nothing of a spent five-hour one,
+  so the hold stands until its reset.
+  An account held whole on such a report keeps its spent limits too, and a report that leaves one out is no reading of that hold.
   The hold keeps the extra usage left the reading showed, and ends at its reset, when a later reading shows more extra usage left (so Recheck allowance ends it once extra usage has room again), when the store names another login, or on the captain's "Try <provider> again".
   The first mate's seat pauses while its own model is held (`Flagship.pause`), and its card offers to move it to another model of the same provider (`docs/architecture.md` §16.8).
 - **Clearing, only when a fact changes** (owner Q1 a: never an automatic attempt).
@@ -409,8 +427,9 @@ Only the home picks, on this Mac and for every computer, so a computer that runs
   Any other pick,
   such as a start or a switch to a named model,
   prefers an account that does not hold the model;
-  when none has room it binds one that does,
-  and the task waits there for the hold's reset.
+  when none has room it binds one that does:
+  a reopened or moved task waits there for the hold's reset,
+  and a start stops before it opens and chooses again (`docs/routing.md`, "A start whose model is held before it opens").
 - Allowance is read through `effectiveFromProvider` against the home's clock, on every computer.
 - A task uses only the accounts whose Use on allows its project, on every computer (`AccountSelector.allows`, `usedOn`; `docs/subscriptions-tab.md`, "Use on"): this Mac's from its vault, a computer that runs work's from its rows (`AccountPool.limitedToSync`).
   Work tied to no project, and the first mate's own moves, use only accounts on All projects.

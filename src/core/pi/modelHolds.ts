@@ -8,28 +8,75 @@
  * A hold ends at `resetsAt`, when the store names another login, on the
  * captain's Try again (`AccountVault.tryPastSpent`), or when a reading shows
  * more usage credits left than `creditsLeft`, the least the sensor read
- * since it was held (`creditsRose`). The functions edit the row in place and
- * answer whether it changed, so the vault saves and announces it.
+ * since it was held (`creditsRose`), or when a usage report names every limit
+ * in `spent`, whose spending the hold is for, with room again (`showsRoom`);
+ * a hold saved before `spent` was kept has none and waits for its reset until
+ * a repeat refusal records them. The functions edit the row
+ * in place and answer whether it changed, so the vault saves and announces it.
  */
-export type ModelHold = { since: number; resetsAt: number; creditsLeft?: number; limit?: string };
+export type ModelHold = {
+  since: number;
+  resetsAt: number;
+  creditsLeft?: number;
+  limit?: string;
+  spent?: string[];
+};
+
+type NewHold = Omit<ModelHold, "since">;
 
 type Row = { modelHolds?: Record<string, ModelHold> };
 
 /**
+ * Combine the spent limit names a standing hold already knows with those a
+ * repeat refusal at the same reset names, keeping order and dropping
+ * duplicates. Answers undefined when nothing changed.
+ */
+export function mergeSpent(
+  standing: readonly string[] | undefined,
+  incoming: readonly string[] | undefined,
+): string[] | undefined {
+  if (!incoming || incoming.length === 0) return undefined;
+  const merged = [...(standing ?? [])];
+  let added = false;
+  for (const name of incoming) {
+    if (!merged.includes(name)) {
+      merged.push(name);
+      added = true;
+    }
+  }
+  return added ? merged : undefined;
+}
+
+/**
  * Hold `model` until `resetsAt`. The same model refused again keeps the
- * hold it has, learning a new reset. Answers whether a new hold began, and
- * whether the row changed at all.
+ * hold it has, learning a new reset and what is spent until it. Answers
+ * whether a new hold began, and whether the row changed at all.
  */
 function holdModel(
   row: Row,
   model: string,
-  hold: { resetsAt: number; creditsLeft?: number; limit?: string },
+  hold: NewHold,
   now: number,
 ): { began: boolean; changed: boolean } {
   const standing = row.modelHolds?.[model];
   if (standing && standing.resetsAt > now) {
-    if (standing.resetsAt === hold.resetsAt) return { began: false, changed: false };
-    row.modelHolds = { ...row.modelHolds, [model]: { ...standing, resetsAt: hold.resetsAt } };
+    if (standing.resetsAt === hold.resetsAt) {
+      const spent = mergeSpent(standing.spent, hold.spent);
+      if (!spent) return { began: false, changed: false };
+      row.modelHolds = {
+        ...row.modelHolds,
+        [model]: { ...standing, spent },
+      };
+      return { began: false, changed: true };
+    }
+    row.modelHolds = {
+      ...row.modelHolds,
+      [model]: {
+        ...standing,
+        resetsAt: hold.resetsAt,
+        ...(hold.spent?.length ? { spent: [...hold.spent] } : {}),
+      },
+    };
     return { began: false, changed: true };
   }
   row.modelHolds = {
@@ -39,6 +86,7 @@ function holdModel(
       resetsAt: hold.resetsAt,
       ...(hold.creditsLeft !== undefined ? { creditsLeft: hold.creditsLeft } : {}),
       ...(hold.limit !== undefined ? { limit: hold.limit } : {}),
+      ...(hold.spent?.length ? { spent: [...hold.spent] } : {}),
     },
   };
   return { began: true, changed: true };
@@ -111,11 +159,7 @@ export class ModelHoldBook {
   constructor(private readonly rows: ModelHoldRows) {}
 
   /** Hold `model` on the account until `resetsAt` (`holdModel`). */
-  hold(
-    accountId: string,
-    model: string,
-    hold: { resetsAt: number; creditsLeft?: number; limit?: string },
-  ): void {
+  hold(accountId: string, model: string, hold: NewHold): void {
     const row = this.rows.row(accountId);
     if (!row) return;
     const held = holdModel(row, model, hold, this.rows.now());

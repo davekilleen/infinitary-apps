@@ -391,6 +391,41 @@ describe("computerPool", () => {
     expect(grok?.effectivePercentRemaining).toBeUndefined();
   });
 
+  // Intent: a new start never opens on a model its account holds as used up.
+  it("routes past the models an account there holds as used up, with or without a reading there", () => {
+    const holding = account("acct_claude", "anthropic-claude", {
+      modelHolds: [
+        { model: "claude-opus-5-5", since: NOW - 60_000, resetsAt: NOW + 7_200_000 },
+        { model: "claude-sonnet-5-5", since: NOW - 7_200_000, resetsAt: NOW },
+      ],
+    });
+    const read: ComputerSignIns["quota"] = {
+      generatedAt: new Date(NOW).toISOString(),
+      fetchedAt: NOW,
+      providers: [
+        {
+          provider: "claude",
+          label: "Claude",
+          accountId: "acct_claude",
+          status: "ok",
+          stale: false,
+          windows: [{ id: "five_hour", label: "session", percentRemaining: 60 }],
+        },
+      ],
+    };
+    for (const [quota, sonnet] of [
+      [null, undefined],
+      [read, 60],
+    ] as const) {
+      const pool = computerPool("Mac mini", said([holding], quota), CATALOG, NOW);
+      const left = new Map(
+        pool.catalog.map((model) => [model.id, model.effectivePercentRemaining]),
+      );
+      expect(left.get("claude-opus-5-5")).toBe(0);
+      expect(left.get("claude-sonnet-5-5")).toBe(sonnet);
+    }
+  });
+
   // INF-5438 round 9 finding 8: the account a computer bound must have its
   // own allowance left there, not only list the model.
   it("reads a bound account whose allowance there is spent as serving nothing now", () => {

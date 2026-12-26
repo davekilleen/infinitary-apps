@@ -57,6 +57,15 @@ export async function startedOnGrok(
     opened.push(crewmate);
     return crewmate as ModelSession;
   });
+  // A start opens nothing on a spent account, so the account holds what
+  // `serveability` says only from the task's first conversation on.
+  const held = extras.serveability;
+  const serveability: AccountServeability | undefined = held && {
+    ...held,
+    cutOff: (accountId) => (opened.length > 0 ? held.cutOff(accountId) : undefined),
+    modelHeld: (accountId, model) =>
+      opened.length > 0 ? held.modelHeld?.(accountId, model) : undefined,
+  };
   const h = setup(fakeCrewmate(), {
     realRouter: (db) => levelPoolRouter(db, left),
     open,
@@ -71,7 +80,7 @@ export async function startedOnGrok(
       ...(extras.runOutTarget ? { runOutTarget: extras.runOutTarget } : {}),
       ...(extras.allowsTask ? { allowsTask: extras.allowsTask } : {}),
     },
-    ...(extras.serveability ? { serveability: extras.serveability } : {}),
+    ...(serveability ? { serveability } : {}),
   });
   const { taskId } = await h.supervisor.intake.commission({
     title: "Build the meter",

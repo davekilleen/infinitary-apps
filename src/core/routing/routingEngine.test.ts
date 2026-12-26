@@ -152,6 +152,22 @@ describe("route", () => {
     expect(decision.reasons.join(" ")).not.toContain("pinned");
   });
 
+  // Intent: a saved pin is a preference, so it gives way like a chosen model
+  // does; only a model the task names waits (namedSpentPlacement.test.ts).
+  it("skips a saved pin whose allowance is spent, saying so", () => {
+    const decision = route({
+      catalog,
+      available,
+      slotted,
+      pins: [{ provider: "openrouter", id: "kimi-k2" }],
+      bucket: "high",
+    });
+    expect(decision.choice).toEqual({ provider: "xai", id: "grok-4.5" });
+    expect(decision.reasons).toContain(
+      "skipped the pinned openrouter/kimi-k2: its allowance is spent",
+    );
+  });
+
   it("filters exhausted scopes and models Pi cannot serve", () => {
     const decision = route({
       catalog,

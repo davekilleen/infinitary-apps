@@ -1,12 +1,21 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { familyOf, groupOf, parseUsageGroups, parseUsageReport, spentHold } from "./usageReport";
+import {
+  familyOf,
+  groupOf,
+  namesEach,
+  parseUsageGroups,
+  parseUsageReport,
+  showsRoom,
+  spentHold,
+} from "./usageReport";
 
 /**
  * Intent: INF-3776's approved plan and #982's (INF-11388, part 1) - the
  * Antigravity allowance shows each model group's weekly limit from the
  * program's own usage report as its own meter, and a report it cannot read
- * shows no reading rather than a wrong one.
+ * shows no reading rather than a wrong one. A paid plan's five-hour limit
+ * shows beside the weekly one (docs/antigravity-client.md).
  * The fixture is the program's real answer to
  * `agy -p /usage --output-format json`, with its conversation id replaced.
  */
@@ -36,17 +45,53 @@ describe("the Antigravity usage report", () => {
     ]);
   });
 
+  it("reads a group's five-hour limit as a window of its own beside the weekly one", () => {
+    // A paid plan's report names it `5h`, with the id `gemini-5h`, as the
+    // published parsers of the same report read it; the capture is a free plan's.
+    const paid = JSON.parse(REPORT);
+    const [weekly] = paid.command.data.groups[0].buckets;
+    paid.command.data.groups[0].buckets = [
+      weekly,
+      {
+        ...weekly,
+        id: "gemini-5h",
+        window: "5h",
+        remaining_fraction: 0.25,
+        reset_time: "2026-11-12T08:20:00Z",
+      },
+    ];
+
+    expect(parseUsageReport(JSON.stringify(paid), NOW)?.slice(0, 2)).toEqual([
+      expect.objectContaining({ windowId: "model:gemini:7d", status: "allowed" }),
+      {
+        windowId: "model:gemini:5h",
+        status: "allowed",
+        utilization: 0.75,
+        resetsAt: Date.parse("2026-11-12T08:20:00Z"),
+        at: NOW,
+      },
+    ]);
+  });
+
   it("reads which families each group names, from its name and its list of models", () => {
     expect(parseUsageGroups(REPORT)).toEqual([
       {
         name: "Gemini Models",
         families: ["gemini"],
-        limits: [{ leftPercent: 97.83080220222473, resetsAt: Date.parse("2026-11-19T02:32:13Z") }],
+        limits: [
+          {
+            name: "gemini-weekly",
+            leftPercent: 97.83080220222473,
+            resetsAt: Date.parse("2026-11-19T02:32:13Z"),
+          },
+        ],
       },
       {
         name: "Claude and GPT models",
         families: ["claude", "gpt"],
-        limits: [{ leftPercent: 100, resetsAt: Date.parse("2026-11-19T05:53:45Z") }],
+        limits: [
+          { name: "3p-weekly", leftPercent: 100, resetsAt: Date.parse("2026-11-19T05:53:45Z") },
+        ],
       },
     ]);
   });
@@ -89,7 +134,7 @@ describe("the Antigravity usage report", () => {
   });
 
   it("leaves out a window whose name it does not know, even one an object carries itself", () => {
-    // A window id goes to the quota store as text; only "weekly" is known.
+    // A window id goes to the quota store as text.
     const unknown = JSON.parse(REPORT);
     for (const group of unknown.command.data.groups) {
       group.buckets = ["constructor", "toString", "five_hour"].map((window) => ({
@@ -108,7 +153,8 @@ describe("the Antigravity usage report", () => {
  * whatever the limit's window is called; and a spent limit in one model
  * group never holds a model of another group. A model a group names is held
  * on its own group's limits alone, with that group's name; a model no group
- * names is held on the account, on every group's limits.
+ * names is held on the account, on every group's limits. The hold names the
+ * limits it is for, since only a report that names them ends it early.
  *
  * A bounded check over the program's real capture: every report in which
  * one group holds up to two limits and the other up to one, either way
@@ -138,9 +184,9 @@ describe("what a spent Antigravity limit holds", () => {
     { id: "llama-5", group: undefined },
   ];
 
-  function bucket(limit: Limit) {
+  function bucket(limit: Limit, id: string) {
     return {
-      id: "bucket",
+      id,
       name: "Limit Remaining",
       window: limit.window,
       ...(limit.left !== undefined ? { remaining_fraction: limit.left } : {}),
@@ -157,22 +203,34 @@ describe("what a spent Antigravity limit holds", () => {
 
   function report(groups: [Limit[], Limit[]]) {
     const value = JSON.parse(REPORT);
-    value.command.data.groups[0].buckets = groups[0].map(bucket);
-    value.command.data.groups[1].buckets = groups[1].map(bucket);
+    for (const [at, limits] of groups.entries()) {
+      value.command.data.groups[at].buckets = limits.map((limit, index) =>
+        bucket(limit, `${at}-${index}`),
+      );
+    }
     return JSON.stringify(value);
   }
 
-  /** The latest reset, worked out from the case's own values: a numeric left at or below zero, a time reset after now. */
-  function latest(limits: readonly Limit[]): number | undefined {
-    const resets = limits.flatMap((limit) =>
-      typeof limit.left === "number" &&
-      limit.left <= 0 &&
-      typeof limit.reset === "number" &&
-      limit.reset > NOW
-        ? [limit.reset]
-        : [],
+  /**
+   * What is spent of the groups a model is held on, worked out from the case's
+   * own values: a numeric left at or below zero with a time reset after now.
+   */
+  function spentIn(groups: [Limit[], Limit[]], of: readonly number[]) {
+    const found = of.flatMap((at) =>
+      (groups[at] ?? []).flatMap((limit, index) =>
+        typeof limit.left === "number" &&
+        limit.left <= 0 &&
+        typeof limit.reset === "number" &&
+        limit.reset > NOW
+          ? [{ reset: limit.reset, name: `${at}-${index}` }]
+          : [],
+      ),
     );
-    return resets.length > 0 ? Math.max(...resets) : undefined;
+    if (found.length === 0) return undefined;
+    return {
+      resetsAt: Math.max(...found.map((each) => each.reset)),
+      spent: found.map((each) => each.name),
+    };
   }
 
   const NAMES = ["Gemini Models", "Claude and GPT models"];
@@ -192,14 +250,8 @@ describe("what a spent Antigravity limit holds", () => {
           for (const model of MODELS) {
             const answer = spentHold(read, { id: model.id }, NOW);
             const own = model.group;
-            const resetsAt =
-              own === undefined ? latest([...groups[0], ...groups[1]]) : latest(groups[own]);
-            const want =
-              resetsAt === undefined
-                ? undefined
-                : own === undefined
-                  ? { resetsAt }
-                  : { resetsAt, limit: NAMES[own] };
+            const held = spentIn(groups, own === undefined ? [0, 1] : [own]);
+            const want = held && own !== undefined ? { ...held, limit: NAMES[own] } : held;
             if (JSON.stringify(answer) !== JSON.stringify(want)) {
               throw new Error(
                 `${JSON.stringify({ groups, model })} answered ${JSON.stringify(answer)}`,
@@ -211,5 +263,33 @@ describe("what a spent Antigravity limit holds", () => {
       }
     }
     expect(cases).toBe(2 * UP_TO_TWO.length * UP_TO_ONE.length * MODELS.length);
+  });
+});
+
+/**
+ * Intent: a hold ends early only when a report names the spent limit and shows
+ * room in it (docs/quota.md). The reports are a paid plan's two limits, by the
+ * ids the program gives them.
+ */
+describe("a report that shows a held allowance has room again", () => {
+  const weekly = (leftPercent: number) => ({ name: "gemini-weekly", leftPercent });
+  const fiveHour = (leftPercent: number) => ({ name: "gemini-5h", leftPercent });
+
+  it("names every spent limit, with room in each limit it names", () => {
+    const spent = ["gemini-5h"];
+    expect(showsRoom([weekly(98), fiveHour(100)], spent)).toBe(true);
+    expect(showsRoom([weekly(98)], spent)).toBe(false);
+    expect(showsRoom([weekly(98), fiveHour(0)], spent)).toBe(false);
+    expect(showsRoom([weekly(0), fiveHour(100)], spent)).toBe(false);
+    expect(showsRoom([fiveHour(100)], ["gemini-weekly", "gemini-5h"])).toBe(false);
+  });
+
+  it("does not lift a hold saved without its spent limits' names", () => {
+    expect(showsRoom([weekly(98)], undefined)).toBe(false);
+    expect(showsRoom([weekly(98)], [])).toBe(false);
+    expect(showsRoom([weekly(0)], undefined)).toBe(false);
+    expect(showsRoom([], undefined)).toBe(false);
+    expect(namesEach([weekly(98)], undefined)).toBe(false);
+    expect(namesEach([weekly(98)], [])).toBe(false);
   });
 });

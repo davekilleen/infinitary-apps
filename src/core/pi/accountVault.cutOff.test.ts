@@ -1016,4 +1016,51 @@ describe("a typed cut-off on the account", () => {
     expect(vault.cutOff(id)).toBeUndefined();
     expect(world.open().cutOff(id)).toBeUndefined();
   });
+
+  // Intent: a standing hold at the same reset learns which limits ran out when
+  // saved without `spent` and adds a second limit reaching zero at the same
+  // reset, for both model holds and account-wide holds.
+  it("updates spent limits on a standing hold with the same reset time", async () => {
+    const world = claudeWorld();
+    const { vault, id } = await signedInClaude(world);
+    const resetsAt = world.facts.now + 60 * 60 * 1000;
+
+    // Account-wide hold saved without `spent`, then refused again at the same reset.
+    vault.noteCutOff(id, { class: "no_headroom", resetsAt });
+    expect(vault.cutOff(id)?.spent).toBeUndefined();
+
+    vault.noteCutOff(id, { class: "no_headroom", resetsAt, spent: ["gemini-5h"] });
+    expect(world.open().cutOff(id)?.spent).toEqual(["gemini-5h"]);
+
+    // A second limit reaching zero with the same reset is added without duplicates.
+    vault.noteCutOff(id, {
+      class: "no_headroom",
+      resetsAt,
+      spent: ["gemini-5h", "gemini-weekly"],
+    });
+    expect(world.open().cutOff(id)?.spent).toEqual(["gemini-5h", "gemini-weekly"]);
+
+    // Model hold saved without `spent`, then refused again at the same reset.
+    const model = "gemini-4-hydrogen";
+    vault.noteCutOff(id, { class: "no_headroom", resetsAt, model, limit: "Gemini Models" });
+    expect(vault.modelHolds.held(id, model)?.spent).toBeUndefined();
+
+    vault.noteCutOff(id, {
+      class: "no_headroom",
+      resetsAt,
+      model,
+      limit: "Gemini Models",
+      spent: ["gemini-5h"],
+    });
+    expect(world.open().modelHolds.held(id, model)?.spent).toEqual(["gemini-5h"]);
+
+    vault.noteCutOff(id, {
+      class: "no_headroom",
+      resetsAt,
+      model,
+      limit: "Gemini Models",
+      spent: ["gemini-weekly"],
+    });
+    expect(world.open().modelHolds.held(id, model)?.spent).toEqual(["gemini-5h", "gemini-weekly"]);
+  });
 });

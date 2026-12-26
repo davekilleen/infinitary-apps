@@ -268,7 +268,7 @@ export function endCritiqueAway(tasks: Tasks, card: Pick<Card, "id" | "taskId">)
   recordCritiqueRun(tasks, record.id, rest);
 }
 
-/** A critique routed to no model names the one its session opened on, while it still runs. */
+/** A critique names the model its session opened on, while it still runs. */
 export function nameRunningModel(
   tasks: Tasks,
   cards: Pick<CardService, "get" | "put">,
@@ -277,7 +277,8 @@ export function nameRunningModel(
   model: string | undefined,
 ): void {
   const run = planCritiqueOf(tasks.get(plannerId))?.run;
-  if (!model || run?.state !== "running" || run.reviewId !== critiqueId || run.model) return;
+  if (!model || run?.state !== "running" || run.reviewId !== critiqueId || run.model === model)
+    return;
   recordCritiqueRun(tasks, plannerId, { ...run, model });
   refreshPlanCard(tasks, cards, plannerId);
 }
@@ -492,11 +493,10 @@ export class PlanCritiques {
             .length,
         };
         const told = ours.toldAt === undefined;
-        // A critique started with no model routed names the one its session ran on.
-        const served = ours.model ? undefined : task.session?.modelRef();
+        const served = task.session?.modelRef();
         const model = served
           ? (this.core.options.router?.modelLabel(served) ?? served.id)
-          : undefined;
+          : ours.model;
         recordCritiqueRun(this.tasks, plannerId, {
           ...ours,
           ...(model ? { model } : {}),

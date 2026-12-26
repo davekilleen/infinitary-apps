@@ -6,6 +6,7 @@ import { COMPUTER, HERE } from "@shared/deviceNames";
 import { type Said, said, saidLine, saidPart } from "@shared/i18n/said";
 import { levelModel, levelModels, levelName } from "@shared/levelWords";
 import { placementNamedModelWait, UNCOMPARED_WAIT } from "@shared/placement";
+import { isHostAssessment } from "@shared/planCritique";
 import type { TASK_CARD_VIA } from "@shared/provenance";
 import { catalogEntry } from "@shared/providers";
 import { opensPullRequest } from "@shared/repos";
@@ -54,6 +55,7 @@ import {
 } from "./intentBrief";
 import { unnamedBackgroundWork } from "./jobWakes";
 import { lostComputer, lostStartLine, lostTwiceReason, type StartStep } from "./lostStarts";
+import { ModelHeld, noAccountServes, stopHeldModel } from "./modelHeld";
 import { namedModelDiffers, namedModelServed } from "./namedModel";
 import { heldForPremium, PremiumUnasked, stopUnaskedPremium } from "./premiumHold";
 import { heldForGo, keepAskedGo } from "./readyGo";
@@ -170,6 +172,8 @@ export type DispatchOptions = {
     backlog?: boolean;
   };
   message?: { attachments: readonly AttachmentRef[]; files: readonly MessageFile[] };
+  /** The models this dispatch already stopped on (`ModelHeld.offering`): it chooses again once for each. */
+  stopped?: ReadonlySet<string>;
 };
 
 /**
@@ -429,7 +433,9 @@ export class CrewStarts {
     attachments?: readonly AttachmentRef[];
     /** A start the captain asked for: its brief makes a mark the host set theirs (`captainStarts`). */
     captainStart?: boolean;
-  }): Promise<{ taskId: string; crewmate: string }> {
+    /** The models this start already stopped on (`DispatchOptions.stopped`). */
+    stopped?: ReadonlySet<string>;
+  }): Promise<{ taskId: string; crewmate: string; stopped?: string }> {
     const { taskId, title, brief } = spec;
     if (spec.repoId) await this.core.hostOps.projectChange?.inspect(spec.repoId);
     const repoDir = spec.repoId ? this.core.options.repos.get(spec.repoId)?.path : undefined;
@@ -705,9 +711,7 @@ export class CrewStarts {
         !accountId &&
         this.core.options.accountlessServes?.(routedModel) !== true
       ) {
-        throw new Error(
-          "No eligible account can serve the selected model now. Check your accounts and their allowance in Settings → Intelligence.",
-        );
+        throw noAccountServes(machine, routedModel);
       }
       if (accountId) task.accountId = accountId;
       // Care must be stamped before opening the session: its first request
@@ -748,9 +752,13 @@ export class CrewStarts {
         accountId,
         undefined,
         undefined,
-        // The captain may have placed the part's model at premium while its
-        // working copy, account and session were prepared: read last, at the open.
-        (model) => stopUnaskedPremium(this.core, taskId, model),
+        // While its working copy, account and session were prepared, the
+        // captain may have placed the part's model at premium, or other work
+        // may have spent the model's limit: read last, at the open.
+        (model, opensOn) => {
+          stopUnaskedPremium(this.core, taskId, model);
+          stopHeldModel(this.core, taskId, opensOn, model);
+        },
       );
       task.session = session;
       // An effort named after the start read it waits for this first turn's end.
@@ -917,6 +925,12 @@ export class CrewStarts {
         this.core.facts.broadcastCrewCounts();
         return { taskId, crewmate: "queued" };
       }
+      // Its account holds the model it chose, or none serves it: it chooses
+      // again once, and stopped there a second time it fails.
+      const heldModel =
+        current && caught instanceof ModelHeld && !spec.stopped?.has(caught.offering)
+          ? caught
+          : undefined;
       // A start that lost a computer it needs - the one it runs on, or the
       // one its brief reads from - goes back in line and waits for that
       // computer, once per step: lost again at the same step, it could not
@@ -931,7 +945,8 @@ export class CrewStarts {
         needs === undefined &&
         record?.placement !== undefined &&
         caught instanceof PreparationUnknown;
-      if (current && !reconciling) {
+      // Choosing again carries what an earlier loss recorded too.
+      if (current && !reconciling && !heldModel) {
         if (needs !== undefined && !lostAgain)
           this.lostAt.set(taskId, {
             step,
@@ -982,7 +997,10 @@ export class CrewStarts {
       const forge = caught instanceof ForgeAuthRequiredError;
       // Its answer named the task, or the captain started it from the
       // backlog: the working copy stays for the start that tries again.
-      const held = caught instanceof PremiumUnasked || caught instanceof SourceNotHome;
+      const held =
+        caught instanceof PremiumUnasked ||
+        caught instanceof SourceNotHome ||
+        heldModel !== undefined;
       const keep = !forge && !held && (spec.asked || spec.backlog);
       if (spec.fresh && !forge && !keep && !backInLine && !held && !updateFirst) {
         await this.core.sessions.cleanupFailedSpawn(task);
@@ -995,6 +1013,20 @@ export class CrewStarts {
       this.core.cards.deleteRowsForTask(taskId);
       if (task.workspace && !keep)
         await this.core.options.workspace.removeTaskWorktree(task.workspace).catch(() => {});
+      if (heldModel) {
+        // Automatic compares its computers again, since the one it chose may
+        // have no other model for this task.
+        if (record?.placement && this.core.placement.automaticFor(record))
+          this.core.options.tasks.placement.clearPlacement(
+            taskId,
+            record.placement.snapshot.orderId,
+          );
+        this.core.options.tasks.starts.returnStart(taskId, {
+          kind: "retry",
+          ...saidLine(heldModel.said),
+        });
+        return { taskId, crewmate: "queued", stopped: heldModel.offering };
+      }
       if (held) {
         // Nothing began: it goes back in line, its reservation let go above, and waits.
         this.core.options.tasks.starts.returnStart(taskId, {
@@ -1061,6 +1093,55 @@ export class CrewStarts {
     this.core.facts.broadcastCrewCounts();
     void this.core.turns.prepareFirstTurn(task, minted, [briefRowId], pictures.images);
     return { taskId, crewmate };
+  }
+
+  /**
+   * Starts a record born active, such as a review, on the model routed for
+   * it. Stopped on a model its account holds, it goes on as the queued row it
+   * went back to: a queued start chooses again under every rule of its own.
+   * A host assessment (plan critique or repair assessment) never waits in the
+   * queue: when its retry opens no session, the row is discarded and fails.
+   */
+  async startRecorded(
+    spec: Parameters<CrewStarts["startTask"]>[0],
+  ): Promise<{ taskId: string; crewmate: string }> {
+    const { taskId, attachments = [], messageFiles: files = [] } = spec;
+    const assessment = isHostAssessment(this.core.options.tasks.get(taskId)?.shape);
+    const start = await this.startTask(spec);
+    if (!start.stopped) {
+      if (assessment && !this.core.tasks.has(taskId)) {
+        this.discardUnstartedAssessment(taskId);
+        throw new StartFailure("no model can take it now");
+      }
+      return start;
+    }
+    try {
+      await this.dispatchQueuedTask(taskId, {
+        message: { attachments, files },
+        stopped: new Set([start.stopped]),
+      });
+    } catch (caught) {
+      if (assessment) {
+        this.discardUnstartedAssessment(taskId);
+        if (caught instanceof StartFailure && caught.cause instanceof ModelHeld)
+          throw new StartFailure("no model can take it now", { cause: caught });
+      }
+      throw caught;
+    }
+    const running = this.core.tasks.get(taskId);
+    if (assessment && !running) {
+      this.discardUnstartedAssessment(taskId);
+      throw new StartFailure("no model can take it now");
+    }
+    return { taskId, crewmate: running?.crewmate ?? start.crewmate };
+  }
+
+  private discardUnstartedAssessment(taskId: string): void {
+    const left = this.core.options.tasks.get(taskId);
+    if (left && !TaskService.isClosed(left))
+      this.core.options.tasks.archive.discardFailedSpawn(taskId);
+    this.core.cards.scheduleBroadcast();
+    this.core.facts.broadcastCrewCounts();
   }
 
   /**
@@ -1149,8 +1230,9 @@ export class CrewStarts {
    * delivery tools and so must not be told to ship.
    */
   private queuedBrief(record: TaskRecord, shape: WorkShape): string {
-    // A review keeps the host's brief at its assigned head, through a retry.
-    if (shape.escalation || this.core.reviewBuilderOf(record)) return record.prompt;
+    // A review or host assessment keeps the host's brief through a retry.
+    if (shape.escalation || isHostAssessment(shape) || this.core.reviewBuilderOf(record))
+      return record.prompt;
     // A folder repair is rendered again from its facts as they stand now: a
     // later refusal may have moved the version the folder must reach.
     const repo = record.repoId ? this.core.options.repos.get(record.repoId) : undefined;
@@ -1297,9 +1379,11 @@ export class CrewStarts {
           this.core.placement.startPlace(now) !== startsAt
         );
       };
+      const assessment = isHostAssessment(shape);
       // A task that waits for its computer chooses its model once that
-      // computer is back, among its own subscriptions.
-      const automatic = this.core.placement.automaticFor(record);
+      // computer is back, among its own subscriptions. A host assessment stays
+      // on its parent's computer and never waits in Automatic.
+      const automatic = !assessment && this.core.placement.automaticFor(record);
       if (!automatic) this.core.options.tasks.placement.setPlacementWait(taskId, null);
       // A Start past a reasoning wait that lost its computer is still past it.
       const ignoreAsk =
@@ -1318,6 +1402,9 @@ export class CrewStarts {
         shape,
         options.message?.attachments,
       );
+      // A review that went back in line still prefers another provider than its builder's.
+      const builder = shape.kind === "review" ? shape.basis : undefined;
+      const avoidProvider = builder ? this.core.options.router?.servedProvider(builder) : undefined;
       const choice =
         automatic && repo
           ? await this.core.options.automaticPlacement?.choose(
@@ -1406,11 +1493,13 @@ export class CrewStarts {
       // serves: known before routing once that computer said so, and after
       // routing found nothing there to take it.
       const signInWait = () =>
+        !assessment &&
         !selected &&
         target !== null &&
         ready &&
         !this.core.tasks.has(taskId) &&
         this.core.placement.waitsForSignIn(taskId, target);
+      if (assessment && !ready) return;
       if (signInWait()) return;
       // One with no sign-in at all, or none for where its project lives,
       // tries nothing until that computer reports one.
@@ -1418,6 +1507,7 @@ export class CrewStarts {
         const waitFor = await this.core.placement.placedWaitFor(target, record.repoId);
         if (moved()) return this.dispatchOnce(taskId, options);
         if (waitFor) {
+          if (assessment) return;
           this.core.placement.waitForSetup(taskId, target, waitFor);
           this.core.facts.broadcastCrewCounts();
           return;
@@ -1426,7 +1516,10 @@ export class CrewStarts {
       const routed =
         selected?.routed ??
         (ready
-          ? await this.core.placement.routeTask(taskId, record.prompt, shape, target, { images })
+          ? await this.core.placement.routeTask(taskId, record.prompt, shape, target, {
+              ...(avoidProvider ? { avoidProvider } : {}),
+              images,
+            })
           : undefined);
       // From here to the claim nothing waits; a quit that came meanwhile starts nothing.
       if (this.core.disposed()) return;
@@ -1435,6 +1528,7 @@ export class CrewStarts {
       // A named model runs only where served, never silently as another; the first mate hears once.
       const named = shape.override_model_id?.trim();
       if (routed && named && !this.core.placement.servesNamed(named, target, routed)) {
+        if (assessment) return;
         if (heldForUseOn(this.core, record, routed, ignoreAsk)) return;
         const wait = placementNamedModelWait(named);
         this.core.options.tasks.placement.waitForPlacement(taskId, ignoreAsk, wait);
@@ -1455,11 +1549,13 @@ export class CrewStarts {
         this.core.facts.broadcastCrewCounts();
         return;
       }
-      if (heldWithNoModel(this.core, record, routed, ignoreAsk)) return;
+      if (assessment && !this.core.placement.startFindsModel(target, routed)) return;
+      if (!assessment && heldWithNoModel(this.core, record, routed, ignoreAsk)) return;
       // The same sign-in wait here, read only once routing found nothing: a
       // model this computer serves with no account of its own never waits
       // on one.
       if (
+        !assessment &&
         routed &&
         !routed.choice &&
         !selected &&
@@ -1487,7 +1583,9 @@ export class CrewStarts {
       // or let go (`releaseUpdate`).
       if (this.core.updates.updatingHere()) return;
       // It runs on a computer that is out of reach: it waits, and never starts here instead.
-      if (this.core.placement.placeForStart(taskId)) return;
+      if (assessment) {
+        if (target !== null && this.core.options.machines?.ready(target, taskId) !== true) return;
+      } else if (this.core.placement.placeForStart(taskId)) return;
       // Checked again as the record stands now: a wait added or an expression
       // changed while it routed holds it, and the tag watcher's look starts it
       // again once a matching tag holds its merged work.
@@ -1521,7 +1619,13 @@ export class CrewStarts {
           ? { attachments: options.message.attachments }
           : {}),
         ...(options.message?.files.length ? { messageFiles: options.message.files } : {}),
+        ...(options.stopped ? { stopped: options.stopped } : {}),
       });
+      if (start.stopped)
+        return this.dispatchOnce(taskId, {
+          ...options,
+          stopped: new Set([...(options.stopped ?? []), start.stopped]),
+        });
       if (start.crewmate === "queued") {
         // Its next start carries this one's routing authorization.
         const back = this.lostAt.get(taskId);
@@ -1536,7 +1640,7 @@ export class CrewStarts {
         : blockers.length > 0
           ? `${blockers.map((blocker) => `"${blocker.title}" (${blocker.key})`).join(" and ")} finished`
           : undefined;
-      if (!options.requested?.spawned)
+      if (!options.requested?.spawned && !assessment)
         this.core.options.broadcastEvent({
           type: "firstmate_note",
           text: `Starting "${record.title}"${because ? ` - ${because}` : ""}.`,
@@ -1597,6 +1701,7 @@ export class CrewStarts {
       // A close took this attempt; there is no failed start to settle or tell.
       const after = this.core.options.tasks.get(taskId);
       if (after && TaskService.isClosed(after)) return;
+      if (record && isHostAssessment(record.shape)) throw caught;
       const message = caught instanceof Error ? caught.message : String(caught);
       this.settle.settleOutsideStart(taskId, caught, asked, !options.requested);
       const current = this.core.options.tasks.get(taskId);
