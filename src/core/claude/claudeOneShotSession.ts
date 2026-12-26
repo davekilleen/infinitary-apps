@@ -7,6 +7,7 @@ import { readClaudeWorkSettings } from "./claudeAccess";
 import { resolveClaudeExecutable } from "./claudeCli";
 import { ClaudeClientExit } from "./claudeClientProcess";
 import type { ClaudeNormalizeResult, ClaudeTurnFailure } from "./claudeEvents";
+import { canonicalClaudeModelId } from "./claudeModelCatalog";
 import { claudeModelName } from "./claudeModels";
 import { withoutProxyAddresses } from "./claudeNetwork";
 import { claudeRequestedMode } from "./claudePermissionMode";
@@ -44,6 +45,7 @@ export class ClaudeOneShotSession extends ClaudeQueryCore<SessionEvent> implemen
   private flags: HandedSettings | undefined;
   private asked = false;
   private askedAt = 0;
+  private fallbackModel?: string;
   /** A result arrived: the client exits on its own once its input ends. */
   private answered = false;
   private readonly request: RequestReading = {};
@@ -203,6 +205,9 @@ export class ClaudeOneShotSession extends ClaudeQueryCore<SessionEvent> implemen
   }
 
   protected observe(message: unknown, result: ClaudeNormalizeResult): void {
+    if (result.fallback?.scope === "session") {
+      this.fallbackModel = canonicalClaudeModelId({ value: result.fallback.to });
+    }
     if (result.rateLimit) this.deps.onRateLimit?.(this.accountId, result.rateLimit);
     if (result.failure?.limitRefused) this.deps.onLimitRefused?.(this.accountId);
     if (result.failure?.loginMissing) this.deps.onLoginMissing?.(this.accountId);
@@ -253,7 +258,7 @@ export class ClaudeOneShotSession extends ClaudeQueryCore<SessionEvent> implemen
 
   protected resultClean(result: ClaudeNormalizeResult): void {
     this.deps.onServed?.(this.accountId, {
-      model: this.modelRef()?.id,
+      model: this.fallbackModel ?? this.modelRef()?.id,
       startedAt: this.askedAt,
     });
     this.answer(result, result.finalText?.trim() || undefined);

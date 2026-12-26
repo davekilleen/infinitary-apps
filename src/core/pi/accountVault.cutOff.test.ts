@@ -191,19 +191,22 @@ describe("a typed cut-off on the account", () => {
 
   // Issue 1552: a served turn proves room only if it began after the latest refusal.
   it.each(["rolling", "one"] as const)(
-    "ends Fable's hold on a served %s turn only if it began after the repeat refusal",
+    "ends Fable's hold only when a %s turn starts after the latest refusal and Fable answers",
     async (turns) => {
       const world = claudeWorld();
       const { vault, id } = await signedInClaude(world);
       const model = "claude-fable-5-2";
+      const opus = "claude-opus-5-5";
       const refusal = {
         class: "no_headroom",
         model,
         resetsAt: world.facts.now + 3_600_000,
       } as const;
       vault.noteCutOff(id, refusal, { modelLeft: 0 });
+      vault.noteCutOff(id, { ...refusal, model: opus }, { modelLeft: 0 });
       world.facts.now += 60_000;
       let repeatRefusal = true;
+      let answerOn = model;
       const { factory } = scriptedClaudeQuery({
         onInput: answering(() => {
           if (repeatRefusal) {
@@ -211,7 +214,21 @@ describe("a typed cut-off on the account", () => {
             vault.noteCutOff(id, refusal, { modelLeft: 0 });
           }
           world.facts.now += 60_000;
-          return [result({ cost: 0.01, input: 10, output: 2 }, "yes")];
+          const reply = result({ cost: 0.01, input: 10, output: 2 }, "yes");
+          return [
+            ...(answerOn === opus
+              ? [
+                  {
+                    type: "system",
+                    subtype: "model_refusal_fallback",
+                    scope: "session",
+                    original_model: model,
+                    fallback_model: opus,
+                  },
+                ]
+              : []),
+            { ...reply, modelUsage: { [answerOn]: reply.modelUsage[opus] } },
+          ];
         }),
       });
       const cwd = scratchDir("fm-served-hold-");
@@ -241,6 +258,12 @@ describe("a typed cut-off on the account", () => {
       expect(vault.acceptedMark(id)).toBe(accepted + 1);
       expect(vault.modelHolds.held(id, model)).toBeDefined();
       repeatRefusal = false;
+      answerOn = opus;
+      await ask();
+      expect(vault.modelHolds.held(id, model)).toBeDefined();
+      expect(vault.modelHolds.held(id, opus)).toBeUndefined();
+
+      answerOn = model;
       await ask();
       expect(vault.modelHolds.held(id, model)).toBeUndefined();
     },

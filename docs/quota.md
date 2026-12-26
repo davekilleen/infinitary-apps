@@ -387,6 +387,7 @@ The fact lives on the account's registry row (`cutOff`, additive: a row an older
   from the Claude session's `onServed`),
   only when the turn began after the latest refusal:
   a request already in flight at the refusal can still answer.
+  A session-wide fallback proves room only for the model that answers, in a rolling session or a one-shot question.
   The first mate's seat pauses while its own model is held (`Flagship.pause`), and its card offers to move it to another model of the same provider (`docs/architecture.md` §16.8).
 - **Clearing, only when a fact changes** (owner Q1 a: never an automatic attempt).
   Each fact carries the stamp it was seen under (`CredentialStamp`): which login the store holds (a digest of the account and organisation the client's config names), when the credential was last written (the plain-file store's modification time, else the Keychain item's), and the client's version, projected from the shared store result by `claudeCredentialStamp` and never carrying a token.
