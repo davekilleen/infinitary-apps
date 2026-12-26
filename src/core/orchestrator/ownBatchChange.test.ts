@@ -1445,6 +1445,7 @@ describe("the merge of a change that joins a batch", () => {
       });
 
       at.forge.pushed = project.repaired;
+      at.forge.mainHead = project.base;
       at.forge.states = ["pending"];
       const answer = await at.service.checkTool.checkForCrew(TASK, {
         conflictRepair: {

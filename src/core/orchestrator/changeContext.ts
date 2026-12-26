@@ -670,6 +670,25 @@ export class ChangeContext {
   }
 
   /**
+   * Where `commit` leaves the branch `into`, read from that branch's tip where
+   * the project lives now: `commit` itself when the branch holds it, undefined
+   * when they share no history. Throws when that cannot be read.
+   */
+  async forkPoint(
+    dir: string,
+    task: TaskRecord | undefined,
+    forge: Forge,
+    into: string,
+    commit: string,
+  ): Promise<string | undefined> {
+    return this.defaultRangeBase(dir, task, forge, commit, into).catch((caught: unknown) => {
+      // `git merge-base` ends with 1 for a commit that shares no history with the branch.
+      if ((caught as { code?: unknown }).code === 1) return undefined;
+      throw caught;
+    });
+  }
+
+  /**
    * Where a change's commit range starts: its merge base with the branch it
    * goes onto - the branch it names (`onto`), else the task's own, else the
    * project's working branch, else the host default. Read the name and tip

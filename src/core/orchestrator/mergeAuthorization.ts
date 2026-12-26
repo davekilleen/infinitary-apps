@@ -895,8 +895,11 @@ export function declareMergeGuidance(
   };
 }
 
-/** What `declareMergeRepair` needs read from git: closed facts only. */
-export type LineageFacts =
+/** What `declareMergeRepair` needs read: closed facts only. */
+export type LineageFacts = {
+  /** Why the approval may not move onto the declared base (`repairBaseRefusal`); absent when it may. */
+  baseRefusal?: string;
+} & (
   | { known: false; why: string }
   | {
       known: true;
@@ -914,7 +917,8 @@ export type LineageFacts =
       approvedReading?: string | null;
       /** The repaired head's change reading, when this computer could read it. */
       repairedReading?: string | null;
-    };
+    }
+);
 
 /** The git questions a declaration asks; `CheckChangeTool` answers them. */
 export type LineageQuestion = {
@@ -1295,6 +1299,12 @@ export function declareMergeRepair(
       text: `Repair declaration refused: ${step.newBase} is not in ${step.toHead}. newBase is the commit of the branch work goes into that the repaired change sits on, or the newest approved version of the task it was built on: name that one, or bring the change up to date with ${step.newBase} first.`,
     };
   }
+  if (facts.baseRefusal)
+    return {
+      read: false,
+      // i18n-exempt: a declaration refusal served to the crewmate
+      text: `Repair declaration refused: ${facts.baseRefusal}`,
+    };
   // The lineage holds, and the crewmate cannot tell what the repair did:
   // the host keeps the paths of both changes for the assessment to judge.
   if (step.impact === "unknown") {

@@ -281,6 +281,7 @@ describe("a repair of a change approved on another task's version no record name
     const repaired = run(repo, "rev-parse", "HEAD");
     const more = commit(repo, "legend.ts", "export const legend = 1;\n", "feat: add a legend");
     const at = home({ dir: repo, head: approved });
+    at.forge.mainHead = base;
     insertTask(at.tasks, { id: "export01", repoId: REPO, branch: "inf/csv-export" });
     const { target } = standingApproval();
     const kept = (branch: string, head: string) =>

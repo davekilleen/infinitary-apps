@@ -91,7 +91,8 @@ async function holds(repoDir: string, head: string, ancestor: string): Promise<b
  * them (docs/delivery-rigor.md, "Repairs"): the version of the part it was
  * built on that it started on and that part's pushed versions, merged or
  * not, and each batch or practice version its change was rebuilt on
- * (`builtOnVersions`). A repair's new base is checked against these.
+ * (`builtOnVersions`). Whether an approval may move onto one of them is
+ * `repairBaseRefusal`'s to say (`./repairBase`).
  */
 export function changeBaseCandidates(
   tasks: TaskService,
@@ -132,35 +133,49 @@ export function approvedBaseCandidates(
 }
 
 /**
- * The versions of other tasks an approved head holds that `newBase` does
- * not, whether or not the change's own record names one: a crewmate may move
- * its branch onto another task's version by itself (INF-17102). Only a
- * version of work that goes in by itself counts (`goesInByItself`), since
- * any other work under the approved head goes in with it, and never one that
- * carries an earlier version of this change, whose files it would hide. None
- * when git cannot read the range: the approved change is then read from the
- * recorded candidates alone, which asks for more paths, never fewer.
+ * The versions of other tasks an approved head holds that `newBase` does not
+ * (`otherVersionsUnder`). None when git cannot read the range: the approved
+ * change is then read from the recorded candidates alone, which asks for more
+ * paths, never fewer.
  */
 export async function stackedOnVersions(
   tasks: TaskService,
-  record: TaskRecord,
+  { id, repoId }: TaskRecord,
   repoDir: string,
   approvedHead: string,
   newBase: string,
 ): Promise<string[]> {
-  if (!record.repoId) return [];
-  const listed = await git(repoDir, ["rev-list", `${approvedHead}^@`, `^${newBase}`]).catch(
-    () => "",
-  );
+  if (!repoId) return [];
+  return otherVersionsUnder(tasks, { id, repoId }, repoDir, approvedHead, newBase).catch(() => []);
+}
+
+/**
+ * The versions of other tasks in this project that `head`, a version of
+ * `record`'s change, holds and `beyond` does not, whether or not its own
+ * record names one: a crewmate may move its branch onto another task's
+ * version by itself (INF-17102). Only a version of work that goes in by
+ * itself counts (`goesInByItself`), since any other work under the head goes
+ * in with it, and never one that carries an earlier version of this change,
+ * whose files it would hide. It throws where git cannot read the range, since
+ * to a caller that asks an approval of each version found, none found means
+ * none to ask (`repairBaseRefusal`, `./repairBase`).
+ */
+export async function otherVersionsUnder(
+  tasks: TaskService,
+  record: Pick<TaskRecord, "id"> & { repoId: string },
+  repoDir: string,
+  head: string,
+  beyond: string,
+): Promise<string[]> {
+  const listed = await git(repoDir, ["rev-list", `${head}^@`, `^${beyond}`]);
   const commits = listed.split("\n").filter(Boolean);
   const under = new Set(commits);
   const own = (tasks.changeFor(record.id)?.versions ?? []).filter(({ head }) => under.has(head));
   const versions = new Set<string>();
-  for (const { taskId, head } of tasks.changesAt(record.repoId, commits)) {
-    if (taskId === record.id || versions.has(head) || !goesInByItself(tasks, taskId, head))
-      continue;
-    const carried = await Promise.all(own.map((version) => holds(repoDir, head, version.head)));
-    if (!carried.includes(true)) versions.add(head);
+  for (const { taskId, head: at } of tasks.changesAt(record.repoId, commits)) {
+    if (taskId === record.id || versions.has(at) || !goesInByItself(tasks, taskId, at)) continue;
+    const carried = await Promise.all(own.map((version) => holds(repoDir, at, version.head)));
+    if (!carried.includes(true)) versions.add(at);
   }
   return [...versions];
 }

@@ -79,11 +79,12 @@ export const repair = (
   impact: "none" | "changed-work" | "unknown",
   fromHead = APPROVED,
   changedPaths: string[] = [],
+  newBase = NEW_BASE,
 ): CheckChangeInput => ({
   conflictRepair: {
     fromHead,
     toHead: REPAIRED,
-    newBase: NEW_BASE,
+    newBase,
     impact,
     changedPaths,
     evidence: "git range-diff shows the approved commit unchanged on the newer base",
@@ -143,6 +144,11 @@ export class KeptForge implements Forge {
   }
   async defaultBranch() {
     return "main";
+  }
+  /** The newest commit of the branch work goes into, which a repair sits on. */
+  mainHead = NEW_BASE;
+  async branchHead(branch: string) {
+    return branch === "main" ? this.mainHead : this.headSha;
   }
   async openChange(input: { branch: string }): Promise<ForgeChange> {
     return this.change(input.branch);

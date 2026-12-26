@@ -2,13 +2,13 @@ import { repairTrialOf } from "@shared/batches";
 import type { CheckChangeInput, MergeRepairDeclaration } from "@shared/checkRepair";
 import { checksThatRan } from "@shared/checkSnapshot";
 import { said } from "@shared/i18n/said";
-import { deliveryForRecord, opensPullRequest, type RepoView } from "@shared/repos";
+import { deliveryForRecord, opensPullRequest } from "@shared/repos";
 import { branchWorkGoesInto } from "@shared/workingBranch";
 import { appTool } from "../axi/appToolWords";
 import { type BatchPassedRefusal, NO_DECLARED_FIX_REFUSAL } from "../batches/batches";
 import { keepsHeldVersion } from "../batches/line";
 import { type Forge, type ForgeChange, isSignInForgeFailure } from "../forge";
-import type { CarefulApproval, MergeAuthorization, TaskRecord } from "../storage/taskRecords";
+import type { TaskRecord } from "../storage/taskRecords";
 import { readChangeReading } from "../workspace/changeReading";
 import { git } from "../workspace/git";
 import { landingBranch } from "../workspace/localLand";
@@ -52,8 +52,8 @@ import {
 } from "./mergeAuthorization";
 import type { MergeReviews } from "./mergeReviews";
 import { publicationRepo, savedRequestAtRepo } from "./publicationRepo";
+import { repairBaseRefusal } from "./repairBase";
 import { taskChangeReader } from "./reviewCarry";
-import { approvedWhere } from "./stackApproval";
 
 /** What check_change answers a declaration about the project's held batch. */
 export const BATCH_DECLARATION_WORDS = {
@@ -410,7 +410,6 @@ export class CheckChangeTool {
       const careful = currentCarefulApproval(record);
       const approvedHead = keptBefore?.approvedHead ?? careful?.head;
       const builtOn = approvedBaseCandidates(this.options.tasks, record, this.options.repos);
-      const newBases = changeBaseCandidates(this.options.tasks, record, this.options.repos);
       const stackedOn =
         approvedHead && dir
           ? await stackedOnVersions(
@@ -443,6 +442,15 @@ export class CheckChangeTool {
                 why: caught instanceof Error ? caught.message : String(caught),
               }),
             );
+      const baseRefusal = approvedHead
+        ? await repairBaseRefusal(
+            this.context,
+            { ...located, record },
+            conflictRepair.newBase.trim(),
+            keptBefore,
+            careful?.target,
+          )
+        : undefined;
       const atTarget = Boolean(
         careful &&
           repo &&
@@ -450,12 +458,7 @@ export class CheckChangeTool {
           (await repairHeadIsCurrent(forge, careful.target, conflictRepair.toHead.trim()).catch(
             () => false,
           )) &&
-          (newBases.includes(conflictRepair.newBase.trim()) ||
-            (await this.baseAtTarget(
-              { record, repo, forge },
-              careful.target,
-              conflictRepair.newBase.trim(),
-            ).catch(() => false))),
+          !baseRefusal,
       );
       // Only a check that asked this change's story for the record holds the
       // repair on it; a project whose check files merely name the record lets
@@ -472,7 +475,7 @@ export class CheckChangeTool {
       const sameCareful = currentCarefulApproval(currentRecord)?.offerId === careful?.offerId;
       if (careful && sameCareful && !atTarget && conflictRepair.impact !== "changed-work")
         // i18n-exempt: tool refusal served only to the crewmate
-        return "Repair declaration refused: the host could not verify the repaired head and its base at the approved destination. toHead must be the head pushed there, and newBase the newest commit of the branch it merges into, a version this change's record names, or a version of another task that its own merge approval covers for that branch.";
+        return `Repair declaration refused: the host could not verify the repaired head and its base at the approved destination: ${baseRefusal ?? "toHead must be the head pushed there."}`;
       if (careful && sameCareful && requiresAttestation) {
         requireRepairAttestation(
           this.options.tasks,
@@ -511,7 +514,7 @@ export class CheckChangeTool {
         this.options.tasks,
         record.id,
         conflictRepair,
-        facts,
+        { ...facts, ...(baseRefusal ? { baseRefusal } : {}) },
         this.context.now(),
         target ? this.options.repos.get(target.repoId)?.batch : undefined,
         atTarget && sameCareful,
@@ -788,61 +791,6 @@ export class CheckChangeTool {
     return batch.fix === true
       ? BATCH_DECLARATION_WORDS.fixAndSentBack(changes.length)
       : BATCH_DECLARATION_WORDS.sentBack(changes.length);
-  }
-
-  /**
-   * Whether `newBase`, which the change's record does not name, is where a
-   * repair may sit at its approval's destination: the newest commit of the
-   * branch it merges into, or another task's version that a merge approval
-   * puts into that same branch, since a crewmate may move its branch onto one
-   * by itself (INF-18671). A repair's paths are read from its new base, so
-   * work under it that nobody approved there would go in unnamed.
-   */
-  private async baseAtTarget(
-    at: { record: TaskRecord; repo: RepoView; forge: Forge },
-    target: CarefulApproval["target"],
-    newBase: string,
-  ): Promise<boolean> {
-    const { record, repo, forge } = at;
-    const into = target.base ?? (await this.context.workBranch(repo, forge, record));
-    const place = publicationRepo(record, repo);
-    for (const { task, approval } of this.options.tasks.graph.approvedBy(
-      { id: record.id, repoId: target.repoId },
-      newBase,
-    ))
-      if (
-        approvedWhere(approval, place) === true &&
-        (await this.approvedInto(task, approval, repo, forge)) === into
-      )
-        return true;
-    return (await forge.branchHead?.(into)) === newBase;
-  }
-
-  /**
-   * The branch a task's merge approval puts its work into: the reviewed
-   * request's own base, else that of the change the approval names by branch
-   * and number. A branch's row follows its newest request, and an earlier one
-   * keeps a row of its own only once it merged (`ChangeStore.keepEarlier`), so
-   * a row under another number says nothing about this approval. Undefined
-   * when no record says.
-   */
-  private async approvedInto(
-    task: TaskRecord,
-    approval: MergeAuthorization,
-    repo: RepoView,
-    forge: Forge,
-  ): Promise<string | undefined> {
-    if (approval.review) return approval.review.base;
-    const { repoId, branch, prNumber } = approval.target;
-    const change = this.options.tasks
-      .changesFor(task.id)
-      .find(
-        (item) =>
-          item.repoId === repoId && item.head.branch === branch && item.handle?.number === prNumber,
-      );
-    if (!change || change.base) return change?.base ?? undefined;
-    // A pushed branch with no request of its own goes where the task's work goes.
-    return prNumber === undefined ? this.context.workBranch(repo, forge, task) : undefined;
   }
 
   private recordDetachedRepair(
