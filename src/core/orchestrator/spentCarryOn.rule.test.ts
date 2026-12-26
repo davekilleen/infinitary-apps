@@ -32,8 +32,11 @@ import {
   intentOf,
   tick,
 } from "../../../tests/helpers/crewHarness";
-import { grok, slotsOf, sol, sonnet } from "../../../tests/helpers/levelPool";
+import { grok, mini, slotsOf, sol, sonnet } from "../../../tests/helpers/levelPool";
 import { startedOnGrok } from "../../../tests/helpers/startedOnGrok";
+import { LOCAL_MACHINE_ID } from "../session/session";
+import { seedTask } from "../tasks/seedTask";
+import { retryOfferingKey } from "./modelHeld";
 
 fakeCrewTimersEachTest();
 
@@ -188,8 +191,34 @@ describe("unstick move and a spent allowance's wake, over every mix of holds and
 describe("a model the only account serving it holds, outside a carry-on", () => {
   const room = { lane: "free", otherAccount: "none", sonnetRoom: true } as const;
 
-  it("opens no conversation for a task routed to it", async () => {
-    const h = await held({ ...room, hold: "spent-model", solAt: "room" });
+  it("opens no conversation when the chosen model is held and no fallback has room", async () => {
+    const h = await held({ ...room, hold: "spent-model", solAt: "none", sonnetRoom: false });
+    h.left.set(offeringKey(mini), 0);
+    const taskId = "print-meter";
+    const notice = "No eligible account can serve the selected model";
+    seedTask(h.tasks, { id: taskId, title: "Print the meter", status: "running" });
+    // A stale choice can reach the final account check even on a retry.
+    await expect(
+      h.supervisor.starts.startRecorded({
+        taskId,
+        title: "Print the meter",
+        brief: "Print the meter.",
+        repoId: null,
+        routed: { choice: grok, bucket: "high", rule: "R8" },
+        fresh: false,
+        stopped: new Map([[retryOfferingKey(LOCAL_MACHINE_ID, grok), false]]),
+      }),
+    ).rejects.toThrow(notice);
+    expect(h.tasks.get(taskId)).toMatchObject({
+      status: "open",
+      startNotice: expect.stringContaining(notice),
+    });
+    expect(h.opened).toHaveLength(1);
+  });
+
+  it("opens an unpinned start only on the fallback with room", async () => {
+    const h = await held({ ...room, hold: "spent-model", solAt: "room", sonnetRoom: false });
+    h.left.set(offeringKey(mini), 0);
     const { taskId } = await h.supervisor.intake.commission({
       title: "Print the meter",
       intent: intentOf("print the meter"),
@@ -197,11 +226,15 @@ describe("a model the only account serving it holds, outside a carry-on", () => 
     });
     await vi.waitFor(() =>
       expect(h.tasks.get(taskId)).toMatchObject({
-        status: "open",
-        startNotice: expect.stringContaining("No eligible account can serve the selected model"),
+        status: "active",
+        model: offeringKey(sol),
+        accountId: "acct-sol",
       }),
     );
-    expect(h.opened).toHaveLength(1);
+    expect(h.opens.map(({ model }) => model && offeringKey(model))).toEqual([
+      offeringKey(grok),
+      offeringKey(sol),
+    ]);
   });
 
   it("still takes a started task the captain switches to it by name, on that account", async () => {
