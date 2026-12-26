@@ -5,7 +5,9 @@ whole (`cutOff`) or on one model (`modelHolds`),
 may keep an optional `spent`:
 the names of the limits a usage report showed with nothing left (`docs/quota.md`,
 "A hold on one model").
-A hold saved without it ends on any later report that shows room in every limit it names.
-A build before it ignores the field, so there a report that leaves the spent limit out can end the hold early.
+A hold saved without it waits until its reset,
+unless a repeat refusal at the same reset records the spent limits,
+after which a report naming each of them with room can end it early.
+An older build ignores the field, so there a report that leaves the spent limit out can still end the hold early.
 Nothing is rewritten or deleted.
 The format revision stays at 1.
