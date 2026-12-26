@@ -81,7 +81,7 @@ port.listen((message) => {
     ...(message.abortable ? { signal: controller.signal } : {}),
     ...(gate
       ? {
-          gate: {
+          launchGate: {
             file: gate,
             register: (pid, ownGroup, permit) => {
               permits.set(id, permit);

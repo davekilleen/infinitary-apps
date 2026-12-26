@@ -79,7 +79,7 @@ export class GitTookTooLong extends SaidError {
  * Such a git starts on the calling thread, since a number sent from another
  * thread would come after the app had gone on.
  *
- * `gate` holds git back until `register`'s `permit` is called, so the app
+ * `launchGate` holds git back until `register`'s `permit` is called, so the app
  * can record the process before git runs at all (scripts/git-start-gate.c).
  * The time limit is git's own, so it starts with the permission.
  */
@@ -89,13 +89,13 @@ export async function runGitDirectly(
   options: GitRun & {
     signal?: AbortSignal;
     onStart?: (pid: number, ownGroup: boolean) => void;
-    gate?: {
+    launchGate?: {
       file: string;
       register: (pid: number, ownGroup: boolean, permit: () => void) => void;
     };
   },
 ): Promise<string> {
-  const { env, maxBuffer, timeoutMs, limitMs, input, signal, onStart, gate } = options;
+  const { env, maxBuffer, timeoutMs, limitMs, input, signal, onStart, launchGate } = options;
   const cmd = commandLine(file, args);
   if (signal?.aborted)
     throw Object.assign(abortError(signal), { cmd: withoutSignIns(cmd), stdout: "", stderr: "" });
@@ -112,8 +112,8 @@ export async function runGitDirectly(
     ...(limitMs ? { limitMs } : {}),
   };
   const here =
-    onStart || gate
-      ? startProgramInline(gate ? { ...program, gate: gate.file } : program)
+    onStart || launchGate
+      ? startProgramInline(launchGate ? { ...program, gate: launchGate.file } : program)
       : undefined;
   const run = here ?? startProgram(program);
   // One on the programs' thread needs no mark: that thread says what it runs (`programsRunning`).
@@ -130,13 +130,13 @@ export async function runGitDirectly(
   const startTimeLimit = () => {
     if (timeoutMs) timer = setTimeout(() => stop(), timeoutMs);
   };
-  if (!gate) startTimeLimit();
+  if (!launchGate) startTimeLimit();
   const onAbort = () => stop(signal && abortError(signal));
   signal?.addEventListener("abort", onAbort, { once: true });
   try {
     if (here?.pid !== undefined) {
-      if (gate)
-        gate.register(here.pid, ownGroup, () => {
+      if (launchGate)
+        launchGate.register(here.pid, ownGroup, () => {
           if (here.permit()) startTimeLimit();
         });
       else onStart?.(here.pid, ownGroup);
