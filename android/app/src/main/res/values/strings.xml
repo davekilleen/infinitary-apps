@@ -2557,7 +2557,11 @@
     <string name="devicesTerminalControlOnly">It can control your first mate from Infinitary opened on %1$s, and takes no work.</string>
     <string name="devicesTerminalJoinNotSaved">%1$s could not save what that command gave it, and the command is used now. Make a new one on %2$s.</string>
     <string name="devicesTerminalJoinedControlOnly">Joined. %1$s takes no work for %2$s.</string>
+    <string name="devicesTerminalStartHeld">Windows has not started it yet. To use Infinitary now, open its window.</string>
+    <string name="devicesTerminalWorkHeld">Windows has not started its work for %1$s yet. Infinitary keeps trying while you are signed in.</string>
+    <string name="devicesTerminalWorkHeldNext">If it stays that way, restart this computer and sign in again.</string>
     <string name="devicesTerminalWorkOnly">It takes work only and cannot control your first mate.</string>
+    <string name="devicesTerminalWorkStarting">Its work for %1$s is starting. Devices there says when it is in reach.</string>
     <string name="devicesUpdateApp">Update app</string>
     <string name="devicesUpdateAppNamed">Update the app on %1$s</string>
     <string name="devicesUpdateLater">Update later</string>
@@ -7928,6 +7932,8 @@
     <string name="settingsDevicesWorkNewerWork">Its work cannot start: a newer Infinitary saved its work on %1$s. Install that newer Infinitary there.</string>
     <string name="settingsDevicesWorkNoBackground">Its work cannot start: %1$s has no way to run Infinitary in the background.</string>
     <string name="settingsDevicesWorkNotReached">Its work runs on %1$s, but it has not reached this computer.</string>
+    <string name="settingsDevicesWorkNotRunning">The work on %1$s has not started yet. Press Fix it to try again, or restart %1$s and sign in there.</string>
+    <string name="settingsDevicesWorkNotStarted">Windows on %1$s has not started its work. Press Fix it to try again, or restart %1$s and sign in there.</string>
     <string name="settingsDevicesWorkOffAsk">Stop giving %1$s work? Tasks already there finish there. No new task starts there.</string>
     <string name="settingsDevicesWorkOffProjects">New tasks for %2$s start on %1$s instead.</string>
     <string name="settingsDevicesWorkOtherEntry">Its work cannot start: %1$s already runs this work as another computer on this list. Remove that one, then press Fix it.</string>
@@ -11259,6 +11265,8 @@
     <string name="viewWorkNoBackground">This computer cannot run work for %1$s: it has no way to run Infinitary in the background.</string>
     <string name="viewWorkNotNow">Not now</string>
     <string name="viewWorkNotReached">This window reaches %1$s, but the work this computer runs for it in the background has not reached it.</string>
+    <string name="viewWorkNotRunning">This computer does not run work for %1$s yet: that work has not started. Try again, or restart this computer and sign in.</string>
+    <string name="viewWorkNotStarted">This computer does not run work for %1$s yet: Windows has not started it. Try again, or restart this computer and sign in.</string>
     <string name="viewWorkOtherEntry">This computer cannot run work for %1$s: it already runs that work as another computer on its Devices list. Remove that one there, then try again.</string>
     <string name="viewWorkOtherHome">This computer cannot run work for %1$s: it already runs another first mate\'s work.</string>
     <string name="viewWorkRemovalUnfinished">This computer cannot run work for %1$s yet: an earlier removal here has not finished.</string>

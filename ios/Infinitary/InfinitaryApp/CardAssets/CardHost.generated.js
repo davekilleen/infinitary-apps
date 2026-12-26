@@ -87647,6 +87647,112 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Joined. ${here} takes no work for ${home}.`;
   }
+  function devicesTerminalStartHeld() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لم يبدأه Windows بعد. لاستخدام Infinitary الآن، افتح نافذته.`;
+      case "cs":
+        return `Windows to zatím nespustil. Pokud chcete Infinitary použít hned, otevřete jeho okno.`;
+      case "de":
+        return `Windows hat es noch nicht gestartet. Um Infinitary jetzt zu nutzen, öffne sein Fenster.`;
+      case "es":
+        return `Windows aún no lo ha iniciado. Para usar Infinitary ahora, abre su ventana.`;
+      case "fr":
+        return `Windows ne l’a pas encore démarré. Pour utiliser Infinitary maintenant, ouvrez sa fenêtre.`;
+      case "ja":
+        return `Windows はまだ開始していません。今すぐ Infinitary を使うには、ウィンドウを開いてください。`;
+      case "ko":
+        return `Windows가 아직 시작하지 않았어요. 지금 Infinitary를 쓰려면 창을 여세요.`;
+      case "pl":
+        return `Windows jeszcze tego nie uruchomił. Aby użyć Infinitary teraz, otwórz jego okno.`;
+      case "pt-BR":
+        return `O Windows ainda não o iniciou. Para usar o Infinitary agora, abra a janela dele.`;
+      case "ru":
+        return `Windows ещё не запустила его. Чтобы использовать Infinitary сейчас, откройте его окно.`;
+      case "vi":
+        return `Windows chưa khởi chạy. Để dùng Infinitary ngay, hãy mở cửa sổ của nó.`;
+      case "zh-Hans":
+        return `Windows 还没有启动它。要现在使用 Infinitary，请打开它的窗口。`;
+      case "zh-Hant":
+        return `Windows 還沒有啟動它。要現在使用 Infinitary，請打開它的視窗。`;
+      case "en-XA":
+        return `[Ŵîñðöŵš ĥáš ñöţ šţáŕţéð îţ ýéţ. Ţö ûšé Îñƒîñîţáŕý ñöŵ, öþéñ îţš ŵîñðöŵ. ~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Windows has not started it yet. To use Infinitary now, open its window.‬`;
+    }
+    return `Windows has not started it yet. To use Infinitary now, open its window.`;
+  }
+  function devicesTerminalWorkHeld(input2) {
+    const home = input2.home;
+    switch (currentLanguage()) {
+      case "ar":
+        return `لم يبدأ Windows عمله لـ ${home} بعد. يواصل Infinitary المحاولة ما دمت مسجّل الدخول.`;
+      case "cs":
+        return `Windows zatím nespustil jeho práci pro počítač ${home}. Infinitary to zkouší dál, dokud jste přihlášeni.`;
+      case "de":
+        return `Windows hat seine Arbeit für ${home} noch nicht gestartet. Infinitary versucht es weiter, solange du angemeldet bist.`;
+      case "es":
+        return `Windows aún no ha iniciado su trabajo para ${home}. Infinitary lo sigue intentando mientras tengas la sesión iniciada.`;
+      case "fr":
+        return `Windows n’a pas encore démarré son travail pour ${home}. Infinitary continue d’essayer tant que votre session est ouverte.`;
+      case "ja":
+        return `Windows はまだ ${home} の作業を開始していません。サインインしている間、Infinitary は試行を続けます。`;
+      case "ko":
+        return `Windows가 아직 ${home}의 작업을 시작하지 않았어요. 로그인해 있는 동안 Infinitary가 계속 시도해요.`;
+      case "pl":
+        return `Windows nie uruchomił jeszcze jego pracy dla komputera ${home}. Infinitary próbuje dalej, dopóki trwa twoja sesja.`;
+      case "pt-BR":
+        return `O Windows ainda não iniciou o trabalho dele para ${home}. O Infinitary continua tentando enquanto sua sessão estiver aberta.`;
+      case "ru":
+        return `Windows ещё не запустила его работу для ${home}. Infinitary продолжает попытки, пока вы в системе.`;
+      case "vi":
+        return `Windows chưa khởi chạy công việc của máy này cho ${home}. Infinitary tiếp tục thử khi bạn còn đăng nhập.`;
+      case "zh-Hans":
+        return `Windows 还没有启动它为 ${home} 做的工作。只要你保持登录，Infinitary 就会继续尝试。`;
+      case "zh-Hant":
+        return `Windows 還沒有啟動它為 ${home} 做的工作。只要你保持登入，Infinitary 就會繼續嘗試。`;
+      case "en-XA":
+        return `[Ŵîñðöŵš ĥáš ñöţ šţáŕţéð îţš ŵöŕķ ƒöŕ ${home} ýéţ. Îñƒîñîţáŕý ķééþš ţŕýîñĝ ŵĥîļé ýöû áŕé šîĝñéð îñ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Windows has not started its work for ‬${home}‮ yet. Infinitary keeps trying while you are signed in.‬`;
+    }
+    return `Windows has not started its work for ${home} yet. Infinitary keeps trying while you are signed in.`;
+  }
+  function devicesTerminalWorkHeldNext() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `إذا بقي الأمر كذلك، فأعد تشغيل هذا الحاسوب وسجّل الدخول مجددًا.`;
+      case "cs":
+        return `Pokud to tak zůstane, restartujte tento počítač a znovu se přihlaste.`;
+      case "de":
+        return `Wenn es dabei bleibt, starte diesen Computer neu und melde dich wieder an.`;
+      case "es":
+        return `Si sigue así, reinicia esta computadora y vuelve a iniciar sesión.`;
+      case "fr":
+        return `Si cela ne change pas, redémarrez cet ordinateur et rouvrez votre session.`;
+      case "ja":
+        return `変わらない場合は、このコンピューターを再起動してもう一度サインインしてください。`;
+      case "ko":
+        return `계속 그대로면 이 컴퓨터를 다시 시작하고 다시 로그인하세요.`;
+      case "pl":
+        return `Jeśli tak zostanie, uruchom ten komputer ponownie i zaloguj się jeszcze raz.`;
+      case "pt-BR":
+        return `Se continuar assim, reinicie este computador e entre de novo.`;
+      case "ru":
+        return `Если ничего не изменится, перезагрузите этот компьютер и войдите снова.`;
+      case "vi":
+        return `Nếu vẫn như vậy, hãy khởi động lại máy tính này rồi đăng nhập lại.`;
+      case "zh-Hans":
+        return `如果一直这样，请重启这台电脑并重新登录。`;
+      case "zh-Hant":
+        return `如果一直這樣，請重新啟動這台電腦並再次登入。`;
+      case "en-XA":
+        return `[Îƒ îţ šţáýš ţĥáţ ŵáý, ŕéšţáŕţ ţĥîš çöɱþûţéŕ áñð šîĝñ îñ áĝáîñ. ~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮If it stays that way, restart this computer and sign in again.‬`;
+    }
+    return `If it stays that way, restart this computer and sign in again.`;
+  }
   function devicesTerminalWorkOnly() {
     switch (currentLanguage()) {
       case "ar":
@@ -87681,6 +87787,42 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮It takes work only and cannot control your first mate.‬`;
     }
     return `It takes work only and cannot control your first mate.`;
+  }
+  function devicesTerminalWorkStarting(input2) {
+    const home = input2.home;
+    switch (currentLanguage()) {
+      case "ar":
+        return `عمله لـ ${home} قيد البدء. تُظهر الأجهزة هناك متى يصبح متاحًا.`;
+      case "cs":
+        return `Jeho práce pro počítač ${home} se spouští. Zařízení tam ukážou, až bude v dosahu.`;
+      case "de":
+        return `Seine Arbeit für ${home} startet. Geräte zeigt dort, wann er erreichbar ist.`;
+      case "es":
+        return `Su trabajo para ${home} está empezando. Dispositivos allí dice cuándo está al alcance.`;
+      case "fr":
+        return `Son travail pour ${home} démarre. Appareils y indique quand il est joignable.`;
+      case "ja":
+        return `${home} の作業を開始しています。接続できるようになると、そこの「デバイス」に表示されます。`;
+      case "ko":
+        return `${home}의 작업을 시작하고 있어요. 연결되면 그곳의 기기에 표시돼요.`;
+      case "pl":
+        return `Jego praca dla komputera ${home} się uruchamia. Urządzenia pokażą tam, kiedy będzie w zasięgu.`;
+      case "pt-BR":
+        return `O trabalho dele para ${home} está começando. Dispositivos lá mostra quando ele está ao alcance.`;
+      case "ru":
+        return `Его работа для ${home} запускается. Когда он станет доступен, это покажут «Устройства» там.`;
+      case "vi":
+        return `Công việc của máy này cho ${home} đang khởi chạy. Mục Thiết bị ở đó cho biết khi nào kết nối được.`;
+      case "zh-Hans":
+        return `它为 ${home} 做的工作正在启动。连上后，那里的“设备”会显示。`;
+      case "zh-Hant":
+        return `它為 ${home} 做的工作正在啟動。連上後，那裡的「裝置」會顯示。`;
+      case "en-XA":
+        return `[Îţš ŵöŕķ ƒöŕ ${home} îš šţáŕţîñĝ. Ðéṽîçéš ţĥéŕé šáýš ŵĥéñ îţ îš îñ ŕéáçĥ. ~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Its work for ‬${home}‮ is starting. Devices there says when it is in reach.‬`;
+    }
+    return `Its work for ${home} is starting. Devices there says when it is in reach.`;
   }
   function devicesUpdateApp() {
     switch (currentLanguage()) {
@@ -227549,6 +227691,78 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Its work runs on ${device}, but it has not reached this computer.`;
   }
+  function settingsDevicesWorkNotRunning(input2) {
+    const device = input2.device;
+    switch (currentLanguage()) {
+      case "ar":
+        return `لم يبدأ العمل على ${device} بعد. اضغط إصلاح للمحاولة مجددًا، أو أعد تشغيل ${device} وسجّل الدخول هناك.`;
+      case "cs":
+        return `Práce na počítači ${device} se zatím nespustila. Zkuste to znovu tlačítkem „Opravit“, nebo počítač ${device} restartujte a přihlaste se tam.`;
+      case "de":
+        return `Die Arbeit auf ${device} ist noch nicht gestartet. Klicke auf Beheben, um es erneut zu versuchen, oder starte ${device} neu und melde dich dort an.`;
+      case "es":
+        return `El trabajo en ${device} aún no se ha iniciado. Presiona Arreglar para volver a intentarlo, o reinicia ${device} e inicia sesión allí.`;
+      case "fr":
+        return `Le travail sur ${device} n’a pas encore démarré. Appuyez sur Réparer pour réessayer, ou redémarrez ${device} et ouvrez-y une session.`;
+      case "ja":
+        return `${device} での作業はまだ開始していません。「修正」を押して再試行するか、${device} を再起動してサインインしてください。`;
+      case "ko":
+        return `${device}의 작업이 아직 시작되지 않았어요. 고치기를 눌러 다시 시도하거나, ${device}를 다시 시작하고 그곳에서 로그인하세요.`;
+      case "pl":
+        return `Praca na komputerze ${device} jeszcze się nie uruchomiła. Naciśnij „Napraw”, aby spróbować ponownie, albo uruchom komputer ${device} ponownie i zaloguj się tam.`;
+      case "pt-BR":
+        return `O trabalho em ${device} ainda não começou. Toque em Corrigir para tentar de novo, ou reinicie ${device} e entre na conta lá.`;
+      case "ru":
+        return `Работа на компьютере ${device} ещё не запустилась. Нажмите «Исправить», чтобы попробовать снова, или перезагрузите компьютер ${device} и войдите там в систему.`;
+      case "vi":
+        return `Công việc trên ${device} chưa bắt đầu chạy. Nhấn Sửa lại để thử lại, hoặc khởi động lại ${device} rồi đăng nhập ở đó.`;
+      case "zh-Hans":
+        return `${device} 上的工作还没有启动。请点击“修复”重试，或重启 ${device} 并在那里登录。`;
+      case "zh-Hant":
+        return `${device} 上的工作還沒有啟動。請按「修正」再試一次，或重新啟動 ${device} 並在那裡登入。`;
+      case "en-XA":
+        return `[Ţĥé ŵöŕķ öñ ${device} ĥáš ñöţ šţáŕţéð ýéţ. Þŕéšš Ƒîẋ îţ ţö ţŕý áĝáîñ, öŕ ŕéšţáŕţ ${device} áñð šîĝñ îñ ţĥéŕé. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮The work on ‬${device}‮ has not started yet. Press Fix it to try again, or restart ‬${device}‮ and sign in there.‬`;
+    }
+    return `The work on ${device} has not started yet. Press Fix it to try again, or restart ${device} and sign in there.`;
+  }
+  function settingsDevicesWorkNotStarted(input2) {
+    const device = input2.device;
+    switch (currentLanguage()) {
+      case "ar":
+        return `لم يبدأ Windows على ${device} عمله. اضغط إصلاح للمحاولة مجددًا، أو أعد تشغيل ${device} وسجّل الدخول هناك.`;
+      case "cs":
+        return `Windows na počítači ${device} jeho práci nespustil. Zkuste to znovu tlačítkem „Opravit“, nebo počítač ${device} restartujte a přihlaste se tam.`;
+      case "de":
+        return `Windows auf ${device} hat seine Arbeit nicht gestartet. Klicke auf Beheben, um es erneut zu versuchen, oder starte ${device} neu und melde dich dort an.`;
+      case "es":
+        return `Windows en ${device} no ha iniciado su trabajo. Presiona Arreglar para volver a intentarlo, o reinicia ${device} e inicia sesión allí.`;
+      case "fr":
+        return `Windows sur ${device} n’a pas démarré son travail. Appuyez sur Réparer pour réessayer, ou redémarrez ${device} et ouvrez-y une session.`;
+      case "ja":
+        return `${device} の Windows が作業を開始していません。「修正」を押して再試行するか、${device} を再起動してサインインしてください。`;
+      case "ko":
+        return `${device}의 Windows가 작업을 시작하지 않았어요. 고치기를 눌러 다시 시도하거나, ${device}를 다시 시작하고 그곳에서 로그인하세요.`;
+      case "pl":
+        return `Windows na komputerze ${device} nie uruchomił jego pracy. Naciśnij „Napraw”, aby spróbować ponownie, albo uruchom komputer ${device} ponownie i zaloguj się tam.`;
+      case "pt-BR":
+        return `O Windows em ${device} não iniciou o trabalho dele. Toque em Corrigir para tentar de novo, ou reinicie ${device} e entre na conta lá.`;
+      case "ru":
+        return `Windows на компьютере ${device} не запустила его работу. Нажмите «Исправить», чтобы попробовать снова, или перезагрузите компьютер ${device} и войдите там в систему.`;
+      case "vi":
+        return `Windows trên ${device} chưa khởi chạy công việc. Nhấn Sửa lại để thử lại, hoặc khởi động lại ${device} rồi đăng nhập ở đó.`;
+      case "zh-Hans":
+        return `${device} 上的 Windows 还没有启动它的工作。请点击“修复”重试，或重启 ${device} 并在那里登录。`;
+      case "zh-Hant":
+        return `${device} 上的 Windows 還沒有啟動它的工作。請按「修正」再試一次，或重新啟動 ${device} 並在那裡登入。`;
+      case "en-XA":
+        return `[Ŵîñðöŵš öñ ${device} ĥáš ñöţ šţáŕţéð îţš ŵöŕķ. Þŕéšš Ƒîẋ îţ ţö ţŕý áĝáîñ, öŕ ŕéšţáŕţ ${device} áñð šîĝñ îñ ţĥéŕé. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Windows on ‬${device}‮ has not started its work. Press Fix it to try again, or restart ‬${device}‮ and sign in there.‬`;
+    }
+    return `Windows on ${device} has not started its work. Press Fix it to try again, or restart ${device} and sign in there.`;
+  }
   function settingsDevicesWorkOffAsk(input2) {
     const device = input2.device;
     switch (currentLanguage()) {
@@ -344478,6 +344692,78 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `This window reaches ${home}, but the work this computer runs for it in the background has not reached it.`;
   }
+  function viewWorkNotRunning(input2) {
+    const home = input2.home;
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا يشغّل هذا الحاسوب العمل لـ${home} بعد: لم يبدأ ذلك العمل. حاول مجددًا، أو أعد تشغيل هذا الحاسوب وسجّل الدخول.`;
+      case "cs":
+        return `Tento počítač zatím nepracuje pro počítač ${home}: tato práce se nespustila. Zkuste to znovu, nebo tento počítač restartujte a přihlaste se.`;
+      case "de":
+        return `Dieser Computer führt noch keine Arbeit für ${home} aus: Sie ist nicht gestartet. Versuche es erneut oder starte diesen Computer neu und melde dich an.`;
+      case "es":
+        return `Esta computadora aún no hace trabajo para ${home}: ese trabajo no se ha iniciado. Vuelve a intentarlo, o reinicia esta computadora e inicia sesión.`;
+      case "fr":
+        return `Cet ordinateur ne fait pas encore de travail pour ${home} : ce travail n’a pas démarré. Réessayez, ou redémarrez cet ordinateur et ouvrez une session.`;
+      case "ja":
+        return `このコンピューターはまだ ${home} の作業を実行していません。作業が開始していません。再試行するか、このコンピューターを再起動してサインインしてください。`;
+      case "ko":
+        return `이 컴퓨터는 아직 ${home}의 작업을 실행하지 않아요. 작업이 시작되지 않았어요. 다시 시도하거나, 이 컴퓨터를 다시 시작하고 로그인하세요.`;
+      case "pl":
+        return `Ten komputer nie wykonuje jeszcze pracy dla komputera ${home}: ta praca się nie uruchomiła. Spróbuj ponownie albo uruchom ten komputer ponownie i zaloguj się.`;
+      case "pt-BR":
+        return `Este computador ainda não faz trabalho para ${home}: esse trabalho não começou. Tente de novo, ou reinicie este computador e entre na sua conta.`;
+      case "ru":
+        return `Этот компьютер пока не выполняет работу для компьютера ${home}: она не запустилась. Попробуйте снова или перезагрузите этот компьютер и войдите в систему.`;
+      case "vi":
+        return `Máy tính này chưa chạy công việc cho ${home}: công việc đó chưa bắt đầu chạy. Hãy thử lại, hoặc khởi động lại máy tính này rồi đăng nhập.`;
+      case "zh-Hans":
+        return `这台电脑还没有为 ${home} 运行工作：该工作还没有启动。请重试，或重启这台电脑并登录。`;
+      case "zh-Hant":
+        return `這台電腦還沒有為 ${home} 執行工作：該工作還沒有啟動。請再試一次，或重新啟動這台電腦並登入。`;
+      case "en-XA":
+        return `[Ţĥîš çöɱþûţéŕ ðöéš ñöţ ŕûñ ŵöŕķ ƒöŕ ${home} ýéţ: ţĥáţ ŵöŕķ ĥáš ñöţ šţáŕţéð. Ţŕý áĝáîñ, öŕ ŕéšţáŕţ ţĥîš çöɱþûţéŕ áñð šîĝñ îñ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This computer does not run work for ‬${home}‮ yet: that work has not started. Try again, or restart this computer and sign in.‬`;
+    }
+    return `This computer does not run work for ${home} yet: that work has not started. Try again, or restart this computer and sign in.`;
+  }
+  function viewWorkNotStarted(input2) {
+    const home = input2.home;
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا يشغّل هذا الحاسوب العمل لـ${home} بعد: لم يبدأه Windows. حاول مجددًا، أو أعد تشغيل هذا الحاسوب وسجّل الدخول.`;
+      case "cs":
+        return `Tento počítač zatím nepracuje pro počítač ${home}: Windows tuto práci nespustil. Zkuste to znovu, nebo tento počítač restartujte a přihlaste se.`;
+      case "de":
+        return `Dieser Computer führt noch keine Arbeit für ${home} aus: Windows hat sie nicht gestartet. Versuche es erneut oder starte diesen Computer neu und melde dich an.`;
+      case "es":
+        return `Esta computadora aún no hace trabajo para ${home}: Windows no lo ha iniciado. Vuelve a intentarlo, o reinicia esta computadora e inicia sesión.`;
+      case "fr":
+        return `Cet ordinateur ne fait pas encore de travail pour ${home} : Windows ne l’a pas démarré. Réessayez, ou redémarrez cet ordinateur et ouvrez une session.`;
+      case "ja":
+        return `このコンピューターはまだ ${home} の作業を実行していません。Windows が作業を開始していません。再試行するか、このコンピューターを再起動してサインインしてください。`;
+      case "ko":
+        return `이 컴퓨터는 아직 ${home}의 작업을 실행하지 않아요. Windows가 작업을 시작하지 않았어요. 다시 시도하거나, 이 컴퓨터를 다시 시작하고 로그인하세요.`;
+      case "pl":
+        return `Ten komputer nie wykonuje jeszcze pracy dla komputera ${home}: Windows jej nie uruchomił. Spróbuj ponownie albo uruchom ten komputer ponownie i zaloguj się.`;
+      case "pt-BR":
+        return `Este computador ainda não faz trabalho para ${home}: o Windows não o iniciou. Tente de novo, ou reinicie este computador e entre na sua conta.`;
+      case "ru":
+        return `Этот компьютер пока не выполняет работу для компьютера ${home}: Windows её не запустила. Попробуйте снова или перезагрузите этот компьютер и войдите в систему.`;
+      case "vi":
+        return `Máy tính này chưa chạy công việc cho ${home}: Windows chưa khởi chạy công việc đó. Hãy thử lại, hoặc khởi động lại máy tính này rồi đăng nhập.`;
+      case "zh-Hans":
+        return `这台电脑还没有为 ${home} 运行工作：Windows 还没有启动它。请重试，或重启这台电脑并登录。`;
+      case "zh-Hant":
+        return `這台電腦還沒有為 ${home} 執行工作：Windows 還沒有啟動它。請再試一次，或重新啟動這台電腦並登入。`;
+      case "en-XA":
+        return `[Ţĥîš çöɱþûţéŕ ðöéš ñöţ ŕûñ ŵöŕķ ƒöŕ ${home} ýéţ: Ŵîñðöŵš ĥáš ñöţ šţáŕţéð îţ. Ţŕý áĝáîñ, öŕ ŕéšţáŕţ ţĥîš çöɱþûţéŕ áñð šîĝñ îñ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This computer does not run work for ‬${home}‮ yet: Windows has not started it. Try again, or restart this computer and sign in.‬`;
+    }
+    return `This computer does not run work for ${home} yet: Windows has not started it. Try again, or restart this computer and sign in.`;
+  }
   function viewWorkOtherEntry(input2) {
     const home = input2.home;
     switch (currentLanguage()) {
@@ -349420,7 +349706,11 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     devicesTerminalControlOnly,
     devicesTerminalJoinNotSaved,
     devicesTerminalJoinedControlOnly,
+    devicesTerminalStartHeld,
+    devicesTerminalWorkHeld,
+    devicesTerminalWorkHeldNext,
     devicesTerminalWorkOnly,
+    devicesTerminalWorkStarting,
     devicesUpdateApp,
     devicesUpdateAppNamed,
     devicesUpdateLater,
@@ -353046,6 +353336,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsDevicesWorkNewerWork,
     settingsDevicesWorkNoBackground,
     settingsDevicesWorkNotReached,
+    settingsDevicesWorkNotRunning,
+    settingsDevicesWorkNotStarted,
     settingsDevicesWorkOffAsk,
     settingsDevicesWorkOffProjects,
     settingsDevicesWorkOtherEntry,
@@ -356092,6 +356384,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     viewWorkNoBackground,
     viewWorkNotNow,
     viewWorkNotReached,
+    viewWorkNotRunning,
+    viewWorkNotStarted,
     viewWorkOtherEntry,
     viewWorkOtherHome,
     viewWorkRemovalUnfinished,
@@ -358265,7 +358559,11 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "devicesTerminalControlOnly": ["here"],
     "devicesTerminalJoinNotSaved": ["here", "home"],
     "devicesTerminalJoinedControlOnly": ["here", "home"],
+    "devicesTerminalStartHeld": [],
+    "devicesTerminalWorkHeld": ["home"],
+    "devicesTerminalWorkHeldNext": [],
     "devicesTerminalWorkOnly": [],
+    "devicesTerminalWorkStarting": ["home"],
     "devicesUpdateApp": [],
     "devicesUpdateAppNamed": ["device"],
     "devicesUpdateLater": [],
@@ -361891,6 +362189,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsDevicesWorkNewerWork": ["device"],
     "settingsDevicesWorkNoBackground": ["device"],
     "settingsDevicesWorkNotReached": ["device"],
+    "settingsDevicesWorkNotRunning": ["device"],
+    "settingsDevicesWorkNotStarted": ["device"],
     "settingsDevicesWorkOffAsk": ["device"],
     "settingsDevicesWorkOffProjects": ["home", "projects"],
     "settingsDevicesWorkOtherEntry": ["device"],
@@ -364937,6 +365237,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "viewWorkNoBackground": ["home"],
     "viewWorkNotNow": [],
     "viewWorkNotReached": ["home"],
+    "viewWorkNotRunning": ["home"],
+    "viewWorkNotStarted": ["home"],
     "viewWorkOtherEntry": ["home"],
     "viewWorkOtherHome": ["home"],
     "viewWorkRemovalUnfinished": ["home"],
@@ -381326,6 +381628,8 @@ ${startersHtml()}`;
     "background-off",
     "no-background",
     "newer-work",
+    "not-started",
+    "not-running",
     "local-network",
     "not-reached"
   ]);

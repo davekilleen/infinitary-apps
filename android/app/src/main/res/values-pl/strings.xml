@@ -2745,7 +2745,11 @@
     <string name="devicesTerminalControlOnly">Może sterować twoim pierwszym oficerem z Infinitary otwartego na komputerze %1$s i nie przyjmuje pracy.</string>
     <string name="devicesTerminalJoinNotSaved">Komputer %1$s nie mógł zapisać tego, co dało mu to polecenie, a polecenie zostało już użyte. Utwórz nowe na komputerze %2$s.</string>
     <string name="devicesTerminalJoinedControlOnly">Połączono. Komputer %1$s nie przyjmuje pracy dla komputera %2$s.</string>
+    <string name="devicesTerminalStartHeld">Windows jeszcze tego nie uruchomił. Aby użyć Infinitary teraz, otwórz jego okno.</string>
+    <string name="devicesTerminalWorkHeld">Windows nie uruchomił jeszcze jego pracy dla komputera %1$s. Infinitary próbuje dalej, dopóki trwa twoja sesja.</string>
+    <string name="devicesTerminalWorkHeldNext">Jeśli tak zostanie, uruchom ten komputer ponownie i zaloguj się jeszcze raz.</string>
     <string name="devicesTerminalWorkOnly">Tylko przyjmuje pracę i nie może sterować twoim pierwszym oficerem.</string>
+    <string name="devicesTerminalWorkStarting">Jego praca dla komputera %1$s się uruchamia. Urządzenia pokażą tam, kiedy będzie w zasięgu.</string>
     <string name="devicesUpdateApp">Zaktualizuj aplikację</string>
     <string name="devicesUpdateAppNamed">Zaktualizuj aplikację na urządzeniu %1$s</string>
     <string name="devicesUpdateLater">Zaktualizuj później</string>
@@ -8458,6 +8462,8 @@
     <string name="settingsDevicesWorkNewerWork">Jego praca nie może się uruchomić: jego pracę na komputerze %1$s zapisała nowsza wersja Infinitary. Zainstaluj tam tę nowszą wersję Infinitary.</string>
     <string name="settingsDevicesWorkNoBackground">Jego praca nie może się uruchomić: na komputerze %1$s nie da się uruchomić Infinitary w tle.</string>
     <string name="settingsDevicesWorkNotReached">Jego praca działa na komputerze %1$s, ale nie połączyła się jeszcze z tym komputerem.</string>
+    <string name="settingsDevicesWorkNotRunning">Praca na komputerze %1$s jeszcze się nie uruchomiła. Naciśnij „Napraw”, aby spróbować ponownie, albo uruchom komputer %1$s ponownie i zaloguj się tam.</string>
+    <string name="settingsDevicesWorkNotStarted">Windows na komputerze %1$s nie uruchomił jego pracy. Naciśnij „Napraw”, aby spróbować ponownie, albo uruchom komputer %1$s ponownie i zaloguj się tam.</string>
     <string name="settingsDevicesWorkOffAsk">Przestać przydzielać pracę komputerowi %1$s? Zadania, które już tam są, zostaną tam dokończone. Żadne nowe zadanie się tam nie uruchomi.</string>
     <string name="settingsDevicesWorkOffProjects">Nowe zadania projektów %2$s będą uruchamiane na komputerze %1$s.</string>
     <string name="settingsDevicesWorkOtherEntry">Jego praca nie może się uruchomić: komputer %1$s wykonuje już tę pracę jako inny komputer z tej listy. Usuń tamten, a potem naciśnij „Napraw”.</string>
@@ -11979,6 +11985,8 @@
     <string name="viewWorkNoBackground">Ten komputer nie może wykonywać pracy dla komputera %1$s: nie ma jak uruchamiać Infinitary w tle.</string>
     <string name="viewWorkNotNow">Nie teraz</string>
     <string name="viewWorkNotReached">To okno łączy się z komputerem %1$s, ale praca, którą ten komputer wykonuje dla niego w tle, do niego nie dotarła.</string>
+    <string name="viewWorkNotRunning">Ten komputer nie wykonuje jeszcze pracy dla komputera %1$s: ta praca się nie uruchomiła. Spróbuj ponownie albo uruchom ten komputer ponownie i zaloguj się.</string>
+    <string name="viewWorkNotStarted">Ten komputer nie wykonuje jeszcze pracy dla komputera %1$s: Windows jej nie uruchomił. Spróbuj ponownie albo uruchom ten komputer ponownie i zaloguj się.</string>
     <string name="viewWorkOtherEntry">Ten komputer nie może wykonywać pracy dla komputera %1$s: wykonuje już tę pracę jako inny komputer na jego liście Urządzeń. Usuń tam tamten komputer, a potem spróbuj ponownie.</string>
     <string name="viewWorkOtherHome">Ten komputer nie może wykonywać pracy dla komputera %1$s: wykonuje już pracę innego pierwszego oficera.</string>
     <string name="viewWorkRemovalUnfinished">Ten komputer nie może jeszcze wykonywać pracy dla komputera %1$s: wcześniejsze usuwanie jeszcze się tu nie zakończyło.</string>

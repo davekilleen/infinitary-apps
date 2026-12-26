@@ -4,7 +4,7 @@ import { dirname, join } from "node:path";
 import { inspect } from "node:util";
 import { runCli } from "@core/helper/cli";
 import { buildIdentityOf } from "@core/helper/sourceBuild";
-import { watchRunStop } from "@core/helper/windowsTask";
+import { watchWorkRunStop } from "@core/helper/windowsTask";
 import { helperWords } from "@core/helper/words";
 import type { HostKeychain } from "@core/host";
 import { hostEnv } from "@core/hostEnv";
@@ -232,7 +232,7 @@ export function runWorkMode(args: readonly string[], mainDir: string): void {
   // so its Task Scheduler entry's removal and pause ask through the folder
   // instead (`requestRunStop`, @core/helper/windowsTask), as `<app> run` is asked.
   if (hostPlatform() === "win32" && args[0] === "run")
-    watchRunStop(place.dataDir, new Date(), () => stop());
+    watchWorkRunStop(place.dataDir, new Date(), () => stop());
 
   if (args[0] === "run") keepServerUnpaused(app.whenReady());
 

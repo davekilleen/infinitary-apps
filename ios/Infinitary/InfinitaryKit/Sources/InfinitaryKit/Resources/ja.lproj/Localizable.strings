@@ -2178,7 +2178,11 @@
 "devicesTerminalControlOnly" = "%1$@ で開いた Infinitary から一等航海士を操作でき、作業は引き受けません。";
 "devicesTerminalJoinNotSaved" = "%1$@ はそのコマンドで受け取った内容を保存できませんでした。コマンドはもう使われています。%2$@ で新しく作成してください。";
 "devicesTerminalJoinedControlOnly" = "参加しました。%1$@ は %2$@ の作業を引き受けません。";
+"devicesTerminalStartHeld" = "Windows はまだ開始していません。今すぐ Infinitary を使うには、ウィンドウを開いてください。";
+"devicesTerminalWorkHeld" = "Windows はまだ %1$@ の作業を開始していません。サインインしている間、Infinitary は試行を続けます。";
+"devicesTerminalWorkHeldNext" = "変わらない場合は、このコンピューターを再起動してもう一度サインインしてください。";
 "devicesTerminalWorkOnly" = "作業を引き受けるだけで、一等航海士は操作できません。";
+"devicesTerminalWorkStarting" = "%1$@ の作業を開始しています。接続できるようになると、そこの「デバイス」に表示されます。";
 "devicesUpdateApp" = "アプリをアップデート";
 "devicesUpdateAppNamed" = "%1$@ のアプリをアップデート";
 "devicesUpdateLater" = "後でアップデート";
@@ -6865,6 +6869,8 @@
 "settingsDevicesWorkNewerWork" = "作業を開始できません。%1$@ の作業は新しいバージョンの Infinitary が保存しました。その新しい Infinitary をそこにインストールしてください。";
 "settingsDevicesWorkNoBackground" = "作業を開始できません。%1$@ には Infinitary をバックグラウンドで実行する方法がありません。";
 "settingsDevicesWorkNotReached" = "%1$@ で作業は実行中ですが、このコンピューターに届いていません。";
+"settingsDevicesWorkNotRunning" = "%1$@ での作業はまだ開始していません。「修正」を押して再試行するか、%1$@ を再起動してサインインしてください。";
+"settingsDevicesWorkNotStarted" = "%1$@ の Windows が作業を開始していません。「修正」を押して再試行するか、%1$@ を再起動してサインインしてください。";
 "settingsDevicesWorkOffAsk" = "%1$@ に作業を渡すのをやめますか？すでにあるタスクはそこで完了します。新しいタスクはそこで開始しません。";
 "settingsDevicesWorkOffProjects" = "%2$@ の新しいタスクは代わりに %1$@ で開始されます。";
 "settingsDevicesWorkOtherEntry" = "作業を開始できません。%1$@ はすでにこの一覧の別のコンピューターとしてこの作業を実行しています。それを削除してから「修正」を押してください。";
@@ -9816,6 +9822,8 @@
 "viewWorkNoBackground" = "このコンピューターは %1$@ の作業を実行できません。Infinitary をバックグラウンドで実行する方法がありません。";
 "viewWorkNotNow" = "今はしない";
 "viewWorkNotReached" = "このウインドウは %1$@ に届いていますが、このコンピューターがバックグラウンドで実行している作業は届いていません。";
+"viewWorkNotRunning" = "このコンピューターはまだ %1$@ の作業を実行していません。作業が開始していません。再試行するか、このコンピューターを再起動してサインインしてください。";
+"viewWorkNotStarted" = "このコンピューターはまだ %1$@ の作業を実行していません。Windows が作業を開始していません。再試行するか、このコンピューターを再起動してサインインしてください。";
 "viewWorkOtherEntry" = "このコンピューターは %1$@ の作業を実行できません。すでにそちらのデバイス一覧の別のコンピューターとしてその作業を実行しています。そちらでそれを削除してから再試行してください。";
 "viewWorkOtherHome" = "このコンピューターは %1$@ の作業を実行できません。すでに別の一等航海士の作業を実行しています。";
 "viewWorkRemovalUnfinished" = "このコンピューターはまだ %1$@ の作業を実行できません。以前の削除がここで完了していません。";

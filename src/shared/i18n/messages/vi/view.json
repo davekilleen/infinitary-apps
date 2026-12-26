@@ -54,6 +54,8 @@
   "viewWorkNoBackground": "Máy tính này không thể chạy công việc cho {home}: máy không có cách để chạy Infinitary ở chế độ nền.",
   "viewWorkNotNow": "Để sau",
   "viewWorkNotReached": "Cửa sổ này liên lạc được với {home}, nhưng công việc mà máy tính này chạy ở chế độ nền chưa liên lạc được với máy đó.",
+  "viewWorkNotRunning": "Máy tính này chưa chạy công việc cho {home}: công việc đó chưa bắt đầu chạy. Hãy thử lại, hoặc khởi động lại máy tính này rồi đăng nhập.",
+  "viewWorkNotStarted": "Máy tính này chưa chạy công việc cho {home}: Windows chưa khởi chạy công việc đó. Hãy thử lại, hoặc khởi động lại máy tính này rồi đăng nhập.",
   "viewWorkOtherEntry": "Máy tính này không thể chạy công việc cho {home}: máy đang chạy công việc đó dưới tên một máy tính khác trong danh sách Thiết bị. Hãy gỡ bỏ mục kia ở đó rồi thử lại.",
   "viewWorkOtherHome": "Máy tính này không thể chạy công việc cho {home}: máy đã đang chạy công việc của một thuyền phó khác.",
   "viewWorkRemovalUnfinished": "Máy tính này chưa thể chạy công việc cho {home}: một lần gỡ bỏ trước đó ở đây vẫn chưa hoàn tất.",

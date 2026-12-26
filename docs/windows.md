@@ -182,6 +182,7 @@ It takes the built-in task browser's pictures in a real Electron, one after anot
 It runs `src/main/host/panelCapture.windows.integration.test.ts` too ([personal panels](personal-panels.md), "Build, live").
 It photographs a docked personal panel in both themes in a real Electron, beside the app's window shown and minimized.
 It runs `src/main/crashFile.windows.integration.test.ts` too, where a run in a real Electron lets go of its crash files and Windows deletes the folder they are in (`docs/crash-file.md`).
+It runs `src/core/helper/windowsHeldTask.windows.integration.test.ts` too, the PowerShell that starts a PC's work while Windows holds the start back (`docs/helper/a-start-windows-holds-back.md`).
 It runs `src/core/placed/loadCancel.windows.integration.test.ts` too, which cancels a heavy run of a native program and one of a Git Bash script by its id through the real launcher under Git Bash and expects each to exit 143 with the ended line ([heavy runs](heavy-runs.md), "Cancelling a run").
 Every job first unpacks Git for Windows' portable build, pinned by its SHA-256, and put it first on their own steps' search path, so the job's bash, git and curl are that release's: the places' own Git 2.45.2 has a curl that refuses a plain download (exit 43), and the fresh machine has no Git.
 Each job's checkout then waits while GitHub refuses the job's token and checks out once more, as every checkout a release reaches does (`docs/testing.md`, "GitHub refusing a job's token"); the wait runs in that Git Bash, in the PowerShell job too.

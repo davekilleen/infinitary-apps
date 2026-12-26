@@ -2463,7 +2463,11 @@
     <string name="devicesTerminalControlOnly">它可以在 %1$s 上打开的 Infinitary 中控制你的大副，不接工作。</string>
     <string name="devicesTerminalJoinNotSaved">%1$s 无法保存该命令提供的内容，且该命令已被使用。请在 %2$s 上生成一个新的。</string>
     <string name="devicesTerminalJoinedControlOnly">已加入。%1$s 不为 %2$s 接工作。</string>
+    <string name="devicesTerminalStartHeld">Windows 还没有启动它。要现在使用 Infinitary，请打开它的窗口。</string>
+    <string name="devicesTerminalWorkHeld">Windows 还没有启动它为 %1$s 做的工作。只要你保持登录，Infinitary 就会继续尝试。</string>
+    <string name="devicesTerminalWorkHeldNext">如果一直这样，请重启这台电脑并重新登录。</string>
     <string name="devicesTerminalWorkOnly">它只接工作，无法控制你的大副。</string>
+    <string name="devicesTerminalWorkStarting">它为 %1$s 做的工作正在启动。连上后，那里的“设备”会显示。</string>
     <string name="devicesUpdateApp">更新应用</string>
     <string name="devicesUpdateAppNamed">更新 %1$s 上的应用</string>
     <string name="devicesUpdateLater">稍后更新</string>
@@ -7663,6 +7667,8 @@
     <string name="settingsDevicesWorkNewerWork">它的工作无法开始：%1$s 上的工作由更新版本的 Infinitary 保存。请在那里安装那个更新的 Infinitary。</string>
     <string name="settingsDevicesWorkNoBackground">它的工作无法开始：%1$s 没有办法在后台运行 Infinitary。</string>
     <string name="settingsDevicesWorkNotReached">它的工作正在 %1$s 上运行，但还没有连上这台电脑。</string>
+    <string name="settingsDevicesWorkNotRunning">%1$s 上的工作还没有启动。请点击“修复”重试，或重启 %1$s 并在那里登录。</string>
+    <string name="settingsDevicesWorkNotStarted">%1$s 上的 Windows 还没有启动它的工作。请点击“修复”重试，或重启 %1$s 并在那里登录。</string>
     <string name="settingsDevicesWorkOffAsk">不再给 %1$s 工作？已在那里的任务会在那里完成。不会有新任务在那里开始。</string>
     <string name="settingsDevicesWorkOffProjects">%2$s 的新任务改为在 %1$s 上开始。</string>
     <string name="settingsDevicesWorkOtherEntry">它的工作无法开始：%1$s 已经以这个列表上的另一台电脑运行这项工作。请移除那一台，然后点击“修复”。</string>
@@ -10899,6 +10905,8 @@
     <string name="viewWorkNoBackground">这台电脑无法为 %1$s 运行工作：它没有办法在后台运行 Infinitary。</string>
     <string name="viewWorkNotNow">暂不</string>
     <string name="viewWorkNotReached">这个窗口已连上 %1$s，但这台电脑在后台为它运行的工作还没有连上。</string>
+    <string name="viewWorkNotRunning">这台电脑还没有为 %1$s 运行工作：该工作还没有启动。请重试，或重启这台电脑并登录。</string>
+    <string name="viewWorkNotStarted">这台电脑还没有为 %1$s 运行工作：Windows 还没有启动它。请重试，或重启这台电脑并登录。</string>
     <string name="viewWorkOtherEntry">这台电脑无法为 %1$s 运行工作：它已经以那边设备列表上的另一台电脑运行这项工作。请在那边移除那一台，然后重试。</string>
     <string name="viewWorkOtherHome">这台电脑无法为 %1$s 运行工作：它已经在运行另一位大副的工作。</string>
     <string name="viewWorkRemovalUnfinished">这台电脑暂时无法为 %1$s 运行工作：这里之前的一次移除还没有完成。</string>

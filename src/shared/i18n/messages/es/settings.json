@@ -1129,6 +1129,8 @@
   "settingsDevicesWorkNewerWork": "Su trabajo no puede empezar: una versión más nueva de Infinitary guardó su trabajo en {device}. Instala allí esa versión más nueva de Infinitary.",
   "settingsDevicesWorkNoBackground": "Su trabajo no puede empezar: {device} no tiene forma de ejecutar Infinitary en segundo plano.",
   "settingsDevicesWorkNotReached": "Su trabajo está en marcha en {device}, pero no ha llegado a esta computadora.",
+  "settingsDevicesWorkNotRunning": "El trabajo en {device} aún no se ha iniciado. Presiona Arreglar para volver a intentarlo, o reinicia {device} e inicia sesión allí.",
+  "settingsDevicesWorkNotStarted": "Windows en {device} no ha iniciado su trabajo. Presiona Arreglar para volver a intentarlo, o reinicia {device} e inicia sesión allí.",
   "settingsDevicesWorkOffAsk": "¿Dejar de darle trabajo a {device}? Las tareas que ya están allí terminan allí. No empieza ninguna tarea nueva allí.",
   "settingsDevicesWorkOffProjects": "Las tareas nuevas de {projects} empiezan en {home} en su lugar.",
   "settingsDevicesWorkOtherEntry": "Su trabajo no puede empezar: {device} ya hace este trabajo como otra computadora de esta lista. Quita esa y luego presiona Arreglar.",

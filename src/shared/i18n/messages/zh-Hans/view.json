@@ -54,6 +54,8 @@
   "viewWorkNoBackground": "这台电脑无法为 {home} 运行工作：它没有办法在后台运行 Infinitary。",
   "viewWorkNotNow": "暂不",
   "viewWorkNotReached": "这个窗口已连上 {home}，但这台电脑在后台为它运行的工作还没有连上。",
+  "viewWorkNotRunning": "这台电脑还没有为 {home} 运行工作：该工作还没有启动。请重试，或重启这台电脑并登录。",
+  "viewWorkNotStarted": "这台电脑还没有为 {home} 运行工作：Windows 还没有启动它。请重试，或重启这台电脑并登录。",
   "viewWorkOtherEntry": "这台电脑无法为 {home} 运行工作：它已经以那边设备列表上的另一台电脑运行这项工作。请在那边移除那一台，然后重试。",
   "viewWorkOtherHome": "这台电脑无法为 {home} 运行工作：它已经在运行另一位大副的工作。",
   "viewWorkRemovalUnfinished": "这台电脑暂时无法为 {home} 运行工作：这里之前的一次移除还没有完成。",

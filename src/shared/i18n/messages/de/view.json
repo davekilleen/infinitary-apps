@@ -54,6 +54,8 @@
   "viewWorkNoBackground": "Dieser Computer kann keine Arbeit für {home} ausführen: Er kann Infinitary nicht im Hintergrund ausführen.",
   "viewWorkNotNow": "Nicht jetzt",
   "viewWorkNotReached": "Dieses Fenster erreicht {home}, die Arbeit, die dieser Computer dafür im Hintergrund ausführt, aber nicht.",
+  "viewWorkNotRunning": "Dieser Computer führt noch keine Arbeit für {home} aus: Sie ist nicht gestartet. Versuche es erneut oder starte diesen Computer neu und melde dich an.",
+  "viewWorkNotStarted": "Dieser Computer führt noch keine Arbeit für {home} aus: Windows hat sie nicht gestartet. Versuche es erneut oder starte diesen Computer neu und melde dich an.",
   "viewWorkOtherEntry": "Dieser Computer kann keine Arbeit für {home} ausführen: Er führt diese Arbeit bereits als anderer Computer in dessen Geräteliste aus. Entferne ihn dort und versuche es dann erneut.",
   "viewWorkOtherHome": "Dieser Computer kann keine Arbeit für {home} ausführen: Er führt bereits die Arbeit eines anderen ersten Offiziers aus.",
   "viewWorkRemovalUnfinished": "Dieser Computer kann noch keine Arbeit für {home} ausführen: Eine frühere Entfernung hier ist nicht abgeschlossen.",

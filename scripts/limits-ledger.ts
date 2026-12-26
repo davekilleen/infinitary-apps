@@ -32,6 +32,13 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
       "a folder still being read is left out and named in the answer, which says macOS is most likely asking on that Mac's screen; someone answers there, on Screen Sharing or with Full Disk Access, and the first mate asks again",
     ),
   },
+  // Windows' process service can hang, and a run that let the work folder go
+  // waits for it (docs/helper/a-start-windows-holds-back.md).
+  "src/core/helper/windowsCopy.ts": {
+    OUTSIDE_TASK_LIMIT_MS: outside(
+      "the launcher is ended and the caller goes on: a run that ends does end, and the task's repeat starts the work within a minute; a start Windows holds back reads held, with Try again",
+    ),
+  },
   // A voice pass on a graphics card takes seconds; one on Microsoft's software
   // adapter outlasted 20 minutes, and one that never ended held every later
   // request behind it (#1517, #1686).

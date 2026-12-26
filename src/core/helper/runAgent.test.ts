@@ -987,6 +987,16 @@ describe("the command the window starts, on Windows", () => {
     expect(asked.map((args) => args[0])).toEqual(["/Create"]);
   });
 
+  // Outside request #2404: Task Scheduler answered success and kept the task Queued.
+  it("says a run Windows holds back never ran, and ends the waiting start so no second run opens later", async () => {
+    const { context, asked } = windows();
+    Object.assign((context as { schtasks: object }).schtasks, {
+      held: { read: async () => "held", keep: async () => true, letGo: async () => {} },
+    });
+    expect(await startRunAgent(context)).toBe("never-ran");
+    expect(asked.map((args) => args[0])).toEqual(["/Create", "/Run", "/End"]);
+  });
+
   it("asks the run to stop itself rather than ending it, and with forget takes the task away", async () => {
     const { context, asked } = windows();
     await startRunAgent(context);

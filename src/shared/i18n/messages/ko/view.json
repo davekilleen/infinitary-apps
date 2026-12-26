@@ -54,6 +54,8 @@
   "viewWorkNoBackground": "이 컴퓨터는 {home}의 작업을 실행할 수 없어요. Infinitary를 백그라운드에서 실행할 방법이 없어요.",
   "viewWorkNotNow": "나중에",
   "viewWorkNotReached": "이 창은 {home}에 연결되어 있지만, 이 컴퓨터가 백그라운드에서 실행하는 작업은 연결되지 않았어요.",
+  "viewWorkNotRunning": "이 컴퓨터는 아직 {home}의 작업을 실행하지 않아요. 작업이 시작되지 않았어요. 다시 시도하거나, 이 컴퓨터를 다시 시작하고 로그인하세요.",
+  "viewWorkNotStarted": "이 컴퓨터는 아직 {home}의 작업을 실행하지 않아요. Windows가 작업을 시작하지 않았어요. 다시 시도하거나, 이 컴퓨터를 다시 시작하고 로그인하세요.",
   "viewWorkOtherEntry": "이 컴퓨터는 {home}의 작업을 실행할 수 없어요. 이미 그쪽 기기 목록의 다른 컴퓨터로 그 작업을 실행하고 있어요. 그쪽에서 그 항목을 제거한 다음 다시 시도하세요.",
   "viewWorkOtherHome": "이 컴퓨터는 {home}의 작업을 실행할 수 없어요. 이미 다른 일등항해사의 작업을 실행하고 있어요.",
   "viewWorkRemovalUnfinished": "이 컴퓨터는 아직 {home}의 작업을 실행할 수 없어요. 여기서 이전 제거가 끝나지 않았어요.",

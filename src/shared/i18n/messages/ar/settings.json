@@ -1195,6 +1195,8 @@
   "settingsDevicesWorkNewerWork": "لا يمكن أن يبدأ عمله: حفظ إصدار أحدث من Infinitary عمله على {device}. ثبّت هناك ذلك الإصدار الأحدث من Infinitary.",
   "settingsDevicesWorkNoBackground": "لا يمكن أن يبدأ عمله: لا توجد لدى {device} طريقة لتشغيل Infinitary في الخلفية.",
   "settingsDevicesWorkNotReached": "عمله يعمل على {device}، لكنه لم يصل إلى هذا الحاسوب.",
+  "settingsDevicesWorkNotRunning": "لم يبدأ العمل على {device} بعد. اضغط إصلاح للمحاولة مجددًا، أو أعد تشغيل {device} وسجّل الدخول هناك.",
+  "settingsDevicesWorkNotStarted": "لم يبدأ Windows على {device} عمله. اضغط إصلاح للمحاولة مجددًا، أو أعد تشغيل {device} وسجّل الدخول هناك.",
   "settingsDevicesWorkOffAsk": "التوقف عن إعطاء {device} عملًا؟ المهام الموجودة هناك تنتهي هناك. لا تبدأ أي مهمة جديدة هناك.",
   "settingsDevicesWorkOffProjects": "تبدأ المهام الجديدة لـ {projects} على {home} بدلًا من ذلك.",
   "settingsDevicesWorkOtherEntry": "لا يمكن أن يبدأ عمله: يشغّل {device} هذا العمل بالفعل كحاسوب آخر في هذه القائمة. أزل ذلك الحاسوب، ثم اضغط إصلاح.",

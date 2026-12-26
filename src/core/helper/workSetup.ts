@@ -162,7 +162,11 @@ export async function setUpWork(options: WorkSetupOptions): Promise<WorkSetupRep
       return { state: "blocked", reason: "no-background" };
     case "none":
       return null;
+    // Windows keeps the start waiting, and nothing the app did started the work.
+    case "held":
+      return { state: "blocked", reason: "not-started", ...gone };
     case "at-login":
+    case "starting":
       return { state: "starting", ...gone };
     default:
       break;

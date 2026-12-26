@@ -2557,7 +2557,11 @@
     <string name="devicesTerminalControlOnly">Er kann deinen ersten Offizier über das auf %1$s geöffnete Infinitary steuern und übernimmt keine Arbeit.</string>
     <string name="devicesTerminalJoinNotSaved">%1$s konnte nicht speichern, was dieser Befehl ihm gegeben hat, und der Befehl ist jetzt verbraucht. Erstell einen neuen auf %2$s.</string>
     <string name="devicesTerminalJoinedControlOnly">Beigetreten. %1$s übernimmt keine Arbeit für %2$s.</string>
+    <string name="devicesTerminalStartHeld">Windows hat es noch nicht gestartet. Um Infinitary jetzt zu nutzen, öffne sein Fenster.</string>
+    <string name="devicesTerminalWorkHeld">Windows hat seine Arbeit für %1$s noch nicht gestartet. Infinitary versucht es weiter, solange du angemeldet bist.</string>
+    <string name="devicesTerminalWorkHeldNext">Wenn es dabei bleibt, starte diesen Computer neu und melde dich wieder an.</string>
     <string name="devicesTerminalWorkOnly">Er übernimmt nur Arbeit und kann deinen ersten Offizier nicht steuern.</string>
+    <string name="devicesTerminalWorkStarting">Seine Arbeit für %1$s startet. Geräte zeigt dort, wann er erreichbar ist.</string>
     <string name="devicesUpdateApp">App aktualisieren</string>
     <string name="devicesUpdateAppNamed">Die App auf %1$s aktualisieren</string>
     <string name="devicesUpdateLater">Später aktualisieren</string>
@@ -7928,6 +7932,8 @@
     <string name="settingsDevicesWorkNewerWork">Seine Arbeit kann nicht starten: Eine neuere Infinitary-Version hat seine Arbeit auf %1$s gespeichert. Installiere dort diese neuere Infinitary-Version.</string>
     <string name="settingsDevicesWorkNoBackground">Seine Arbeit kann nicht starten: %1$s kann Infinitary nicht im Hintergrund ausführen.</string>
     <string name="settingsDevicesWorkNotReached">Seine Arbeit läuft auf %1$s, hat diesen Computer aber nicht erreicht.</string>
+    <string name="settingsDevicesWorkNotRunning">Die Arbeit auf %1$s ist noch nicht gestartet. Klicke auf Beheben, um es erneut zu versuchen, oder starte %1$s neu und melde dich dort an.</string>
+    <string name="settingsDevicesWorkNotStarted">Windows auf %1$s hat seine Arbeit nicht gestartet. Klicke auf Beheben, um es erneut zu versuchen, oder starte %1$s neu und melde dich dort an.</string>
     <string name="settingsDevicesWorkOffAsk">%1$s keine Arbeit mehr geben? Aufgaben, die schon dort sind, enden dort. Keine neue Aufgabe startet dort.</string>
     <string name="settingsDevicesWorkOffProjects">Neue Aufgaben für %2$s starten stattdessen auf %1$s.</string>
     <string name="settingsDevicesWorkOtherEntry">Seine Arbeit kann nicht starten: %1$s führt diese Arbeit bereits als anderer Computer in dieser Liste aus. Entferne ihn und klicke dann auf Beheben.</string>
@@ -11259,6 +11265,8 @@
     <string name="viewWorkNoBackground">Dieser Computer kann keine Arbeit für %1$s ausführen: Er kann Infinitary nicht im Hintergrund ausführen.</string>
     <string name="viewWorkNotNow">Nicht jetzt</string>
     <string name="viewWorkNotReached">Dieses Fenster erreicht %1$s, die Arbeit, die dieser Computer dafür im Hintergrund ausführt, aber nicht.</string>
+    <string name="viewWorkNotRunning">Dieser Computer führt noch keine Arbeit für %1$s aus: Sie ist nicht gestartet. Versuche es erneut oder starte diesen Computer neu und melde dich an.</string>
+    <string name="viewWorkNotStarted">Dieser Computer führt noch keine Arbeit für %1$s aus: Windows hat sie nicht gestartet. Versuche es erneut oder starte diesen Computer neu und melde dich an.</string>
     <string name="viewWorkOtherEntry">Dieser Computer kann keine Arbeit für %1$s ausführen: Er führt diese Arbeit bereits als anderer Computer in dessen Geräteliste aus. Entferne ihn dort und versuche es dann erneut.</string>
     <string name="viewWorkOtherHome">Dieser Computer kann keine Arbeit für %1$s ausführen: Er führt bereits die Arbeit eines anderen ersten Offiziers aus.</string>
     <string name="viewWorkRemovalUnfinished">Dieser Computer kann noch keine Arbeit für %1$s ausführen: Eine frühere Entfernung hier ist nicht abgeschlossen.</string>

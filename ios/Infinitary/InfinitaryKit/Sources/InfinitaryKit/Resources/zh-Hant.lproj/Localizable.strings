@@ -2178,7 +2178,11 @@
 "devicesTerminalControlOnly" = "它可以在 %1$@ 上開啟的 Infinitary 中控制你的大副，不接工作。";
 "devicesTerminalJoinNotSaved" = "%1$@ 無法儲存該指令提供的內容，且該指令已被使用。請在 %2$@ 上產生一個新的。";
 "devicesTerminalJoinedControlOnly" = "已加入。%1$@ 不為 %2$@ 接工作。";
+"devicesTerminalStartHeld" = "Windows 還沒有啟動它。要現在使用 Infinitary，請打開它的視窗。";
+"devicesTerminalWorkHeld" = "Windows 還沒有啟動它為 %1$@ 做的工作。只要你保持登入，Infinitary 就會繼續嘗試。";
+"devicesTerminalWorkHeldNext" = "如果一直這樣，請重新啟動這台電腦並再次登入。";
 "devicesTerminalWorkOnly" = "它只接工作，無法控制你的大副。";
+"devicesTerminalWorkStarting" = "它為 %1$@ 做的工作正在啟動。連上後，那裡的「裝置」會顯示。";
 "devicesUpdateApp" = "更新應用程式";
 "devicesUpdateAppNamed" = "更新 %1$@ 上的應用程式";
 "devicesUpdateLater" = "稍後更新";
@@ -6865,6 +6869,8 @@
 "settingsDevicesWorkNewerWork" = "它的工作無法開始：%1$@ 上的工作由較新版本的 Infinitary 儲存。請在那裡安裝那個較新的 Infinitary。";
 "settingsDevicesWorkNoBackground" = "它的工作無法開始：%1$@ 沒有辦法在背景執行 Infinitary。";
 "settingsDevicesWorkNotReached" = "它的工作正在 %1$@ 上執行，但還沒有連上這台電腦。";
+"settingsDevicesWorkNotRunning" = "%1$@ 上的工作還沒有啟動。請按「修正」再試一次，或重新啟動 %1$@ 並在那裡登入。";
+"settingsDevicesWorkNotStarted" = "%1$@ 上的 Windows 還沒有啟動它的工作。請按「修正」再試一次，或重新啟動 %1$@ 並在那裡登入。";
 "settingsDevicesWorkOffAsk" = "不再給 %1$@ 工作？已在那裡的任務會在那裡完成。不會有新任務在那裡開始。";
 "settingsDevicesWorkOffProjects" = "%2$@ 的新任務改為在 %1$@ 上開始。";
 "settingsDevicesWorkOtherEntry" = "它的工作無法開始：%1$@ 已經以這個列表上的另一台電腦執行這項工作。請移除那一台，然後按「修正」。";
@@ -9816,6 +9822,8 @@
 "viewWorkNoBackground" = "這台電腦無法為 %1$@ 執行工作：它沒有辦法在背景執行 Infinitary。";
 "viewWorkNotNow" = "暫時不要";
 "viewWorkNotReached" = "這個視窗已連上 %1$@，但這台電腦在背景為它執行的工作還沒有連上。";
+"viewWorkNotRunning" = "這台電腦還沒有為 %1$@ 執行工作：該工作還沒有啟動。請再試一次，或重新啟動這台電腦並登入。";
+"viewWorkNotStarted" = "這台電腦還沒有為 %1$@ 執行工作：Windows 還沒有啟動它。請再試一次，或重新啟動這台電腦並登入。";
 "viewWorkOtherEntry" = "這台電腦無法為 %1$@ 執行工作：它已經以那邊裝置列表上的另一台電腦執行這項工作。請在那邊移除那一台，然後再試一次。";
 "viewWorkOtherHome" = "這台電腦無法為 %1$@ 執行工作：它已經在執行另一位大副的工作。";
 "viewWorkRemovalUnfinished" = "這台電腦暫時無法為 %1$@ 執行工作：這裡先前的一次移除還沒有完成。";

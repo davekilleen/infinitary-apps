@@ -360,12 +360,17 @@ export type ViewBackendOptions = ViewNetworkOptions & {
 const WORK_SETUP = contractChange("work-setup");
 /** Newer saved work and a copy that was gone, in a work report (`work-setup-newer-work.md`). */
 const WORK_SETUP_NEWER = contractChange("work-setup-newer-work");
+/** Work Windows has not started, in a work report (`work-setup-not-started.md`). */
+const WORK_SETUP_NOT_STARTED = contractChange("work-setup-not-started");
 
-/** A work report as a home reads it: one from before hears neither newer saved work nor a copy that was gone. */
+/** A work report as a home reads it: one from before hears neither newer saved work, a copy that was gone, nor work Windows has not started. */
 function toldHome(
   report: WorkSetupReport,
   changes: Parameters<typeof listsChange>[0],
 ): WorkSetupReport {
+  // The nearest it knows: its line for a start the system refused says the work cannot start.
+  if (report.reason === "not-started" && !listsChange(changes, WORK_SETUP_NOT_STARTED))
+    return toldHome({ ...report, reason: "background-off" }, changes);
   if (listsChange(changes, WORK_SETUP_NEWER)) return report;
   const { copyGone: _gone, ...before } = report;
   return before.reason === "newer-work" ? { ...before, reason: "not-reached" } : before;

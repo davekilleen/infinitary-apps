@@ -1107,6 +1107,8 @@
   "settingsDevicesWorkNewerWork": "Seine Arbeit kann nicht starten: Eine neuere Infinitary-Version hat seine Arbeit auf {device} gespeichert. Installiere dort diese neuere Infinitary-Version.",
   "settingsDevicesWorkNoBackground": "Seine Arbeit kann nicht starten: {device} kann Infinitary nicht im Hintergrund ausführen.",
   "settingsDevicesWorkNotReached": "Seine Arbeit läuft auf {device}, hat diesen Computer aber nicht erreicht.",
+  "settingsDevicesWorkNotRunning": "Die Arbeit auf {device} ist noch nicht gestartet. Klicke auf Beheben, um es erneut zu versuchen, oder starte {device} neu und melde dich dort an.",
+  "settingsDevicesWorkNotStarted": "Windows auf {device} hat seine Arbeit nicht gestartet. Klicke auf Beheben, um es erneut zu versuchen, oder starte {device} neu und melde dich dort an.",
   "settingsDevicesWorkOffAsk": "{device} keine Arbeit mehr geben? Aufgaben, die schon dort sind, enden dort. Keine neue Aufgabe startet dort.",
   "settingsDevicesWorkOffProjects": "Neue Aufgaben für {projects} starten stattdessen auf {home}.",
   "settingsDevicesWorkOtherEntry": "Seine Arbeit kann nicht starten: {device} führt diese Arbeit bereits als anderer Computer in dieser Liste aus. Entferne ihn und klicke dann auf Beheben.",

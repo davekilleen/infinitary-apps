@@ -2178,7 +2178,11 @@
 "devicesTerminalControlOnly" = "Może sterować twoim pierwszym oficerem z Infinitary otwartego na komputerze %1$@ i nie przyjmuje pracy.";
 "devicesTerminalJoinNotSaved" = "Komputer %1$@ nie mógł zapisać tego, co dało mu to polecenie, a polecenie zostało już użyte. Utwórz nowe na komputerze %2$@.";
 "devicesTerminalJoinedControlOnly" = "Połączono. Komputer %1$@ nie przyjmuje pracy dla komputera %2$@.";
+"devicesTerminalStartHeld" = "Windows jeszcze tego nie uruchomił. Aby użyć Infinitary teraz, otwórz jego okno.";
+"devicesTerminalWorkHeld" = "Windows nie uruchomił jeszcze jego pracy dla komputera %1$@. Infinitary próbuje dalej, dopóki trwa twoja sesja.";
+"devicesTerminalWorkHeldNext" = "Jeśli tak zostanie, uruchom ten komputer ponownie i zaloguj się jeszcze raz.";
 "devicesTerminalWorkOnly" = "Tylko przyjmuje pracę i nie może sterować twoim pierwszym oficerem.";
+"devicesTerminalWorkStarting" = "Jego praca dla komputera %1$@ się uruchamia. Urządzenia pokażą tam, kiedy będzie w zasięgu.";
 "devicesUpdateApp" = "Zaktualizuj aplikację";
 "devicesUpdateAppNamed" = "Zaktualizuj aplikację na urządzeniu %1$@";
 "devicesUpdateLater" = "Zaktualizuj później";
@@ -6865,6 +6869,8 @@
 "settingsDevicesWorkNewerWork" = "Jego praca nie może się uruchomić: jego pracę na komputerze %1$@ zapisała nowsza wersja Infinitary. Zainstaluj tam tę nowszą wersję Infinitary.";
 "settingsDevicesWorkNoBackground" = "Jego praca nie może się uruchomić: na komputerze %1$@ nie da się uruchomić Infinitary w tle.";
 "settingsDevicesWorkNotReached" = "Jego praca działa na komputerze %1$@, ale nie połączyła się jeszcze z tym komputerem.";
+"settingsDevicesWorkNotRunning" = "Praca na komputerze %1$@ jeszcze się nie uruchomiła. Naciśnij „Napraw”, aby spróbować ponownie, albo uruchom komputer %1$@ ponownie i zaloguj się tam.";
+"settingsDevicesWorkNotStarted" = "Windows na komputerze %1$@ nie uruchomił jego pracy. Naciśnij „Napraw”, aby spróbować ponownie, albo uruchom komputer %1$@ ponownie i zaloguj się tam.";
 "settingsDevicesWorkOffAsk" = "Przestać przydzielać pracę komputerowi %1$@? Zadania, które już tam są, zostaną tam dokończone. Żadne nowe zadanie się tam nie uruchomi.";
 "settingsDevicesWorkOffProjects" = "Nowe zadania projektów %2$@ będą uruchamiane na komputerze %1$@.";
 "settingsDevicesWorkOtherEntry" = "Jego praca nie może się uruchomić: komputer %1$@ wykonuje już tę pracę jako inny komputer z tej listy. Usuń tamten, a potem naciśnij „Napraw”.";
@@ -9816,6 +9822,8 @@
 "viewWorkNoBackground" = "Ten komputer nie może wykonywać pracy dla komputera %1$@: nie ma jak uruchamiać Infinitary w tle.";
 "viewWorkNotNow" = "Nie teraz";
 "viewWorkNotReached" = "To okno łączy się z komputerem %1$@, ale praca, którą ten komputer wykonuje dla niego w tle, do niego nie dotarła.";
+"viewWorkNotRunning" = "Ten komputer nie wykonuje jeszcze pracy dla komputera %1$@: ta praca się nie uruchomiła. Spróbuj ponownie albo uruchom ten komputer ponownie i zaloguj się.";
+"viewWorkNotStarted" = "Ten komputer nie wykonuje jeszcze pracy dla komputera %1$@: Windows jej nie uruchomił. Spróbuj ponownie albo uruchom ten komputer ponownie i zaloguj się.";
 "viewWorkOtherEntry" = "Ten komputer nie może wykonywać pracy dla komputera %1$@: wykonuje już tę pracę jako inny komputer na jego liście Urządzeń. Usuń tam tamten komputer, a potem spróbuj ponownie.";
 "viewWorkOtherHome" = "Ten komputer nie może wykonywać pracy dla komputera %1$@: wykonuje już pracę innego pierwszego oficera.";
 "viewWorkRemovalUnfinished" = "Ten komputer nie może jeszcze wykonywać pracy dla komputera %1$@: wcześniejsze usuwanie jeszcze się tu nie zakończyło.";

@@ -2745,7 +2745,11 @@
     <string name="devicesTerminalControlOnly">Může ovládat vašeho prvního důstojníka z aplikace Infinitary otevřené na %1$s a nepřijímá práci.</string>
     <string name="devicesTerminalJoinNotSaved">%1$s nemohl uložit to, co mu ten příkaz předal, a příkaz je už použitý. Vytvořte nový na počítači %2$s.</string>
     <string name="devicesTerminalJoinedControlOnly">Připojeno. %1$s nepřijímá práci pro počítač %2$s.</string>
+    <string name="devicesTerminalStartHeld">Windows to zatím nespustil. Pokud chcete Infinitary použít hned, otevřete jeho okno.</string>
+    <string name="devicesTerminalWorkHeld">Windows zatím nespustil jeho práci pro počítač %1$s. Infinitary to zkouší dál, dokud jste přihlášeni.</string>
+    <string name="devicesTerminalWorkHeldNext">Pokud to tak zůstane, restartujte tento počítač a znovu se přihlaste.</string>
     <string name="devicesTerminalWorkOnly">Přijímá jen práci a nemůže ovládat vašeho prvního důstojníka.</string>
+    <string name="devicesTerminalWorkStarting">Jeho práce pro počítač %1$s se spouští. Zařízení tam ukážou, až bude v dosahu.</string>
     <string name="devicesUpdateApp">Aktualizovat aplikaci</string>
     <string name="devicesUpdateAppNamed">Aktualizovat aplikaci na zařízení %1$s</string>
     <string name="devicesUpdateLater">Aktualizovat později</string>
@@ -8458,6 +8462,8 @@
     <string name="settingsDevicesWorkNewerWork">Jeho práce se nemůže spustit: novější verze aplikace Infinitary uložila jeho práci na počítači %1$s. Nainstalujte tam tuto novější verzi.</string>
     <string name="settingsDevicesWorkNoBackground">Jeho práce se nemůže spustit: počítač %1$s nemá jak spouštět aplikaci Infinitary na pozadí.</string>
     <string name="settingsDevicesWorkNotReached">Jeho práce běží na počítači %1$s, ale s tímto počítačem se zatím nespojil.</string>
+    <string name="settingsDevicesWorkNotRunning">Práce na počítači %1$s se zatím nespustila. Zkuste to znovu tlačítkem „Opravit“, nebo počítač %1$s restartujte a přihlaste se tam.</string>
+    <string name="settingsDevicesWorkNotStarted">Windows na počítači %1$s jeho práci nespustil. Zkuste to znovu tlačítkem „Opravit“, nebo počítač %1$s restartujte a přihlaste se tam.</string>
     <string name="settingsDevicesWorkOffAsk">Přestat přidělovat práci počítači %1$s? Úkoly, které tam už jsou, se tam dokončí. Žádný nový úkol se tam nespustí.</string>
     <string name="settingsDevicesWorkOffProjects">Nové úkoly pro %2$s se místo toho spustí na počítači %1$s.</string>
     <string name="settingsDevicesWorkOtherEntry">Jeho práce se nemůže spustit: počítač %1$s už tuto práci spouští jako jiný počítač v tomto seznamu. Ten odeberte a pak stiskněte „Opravit“.</string>
@@ -11979,6 +11985,8 @@
     <string name="viewWorkNoBackground">Tento počítač nemůže pracovat pro počítač %1$s: nemá jak spouštět Infinitary na pozadí.</string>
     <string name="viewWorkNotNow">Teď ne</string>
     <string name="viewWorkNotReached">Toto okno se k počítači %1$s dostane, ale práce, kterou pro něj tento počítač spouští na pozadí, se k němu nedostala.</string>
+    <string name="viewWorkNotRunning">Tento počítač zatím nepracuje pro počítač %1$s: tato práce se nespustila. Zkuste to znovu, nebo tento počítač restartujte a přihlaste se.</string>
+    <string name="viewWorkNotStarted">Tento počítač zatím nepracuje pro počítač %1$s: Windows tuto práci nespustil. Zkuste to znovu, nebo tento počítač restartujte a přihlaste se.</string>
     <string name="viewWorkOtherEntry">Tento počítač nemůže pracovat pro počítač %1$s: tuto práci už provádí jako jiný počítač v jeho seznamu Zařízení. Odeberte ho tam a zkuste to znovu.</string>
     <string name="viewWorkOtherHome">Tento počítač nemůže pracovat pro počítač %1$s: už provádí práci jiného prvního důstojníka.</string>
     <string name="viewWorkRemovalUnfinished">Tento počítač zatím nemůže pracovat pro počítač %1$s: dřívější odebrání tady ještě neskončilo.</string>

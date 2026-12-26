@@ -54,6 +54,8 @@
   "viewWorkNoBackground": "Cet ordinateur ne peut pas faire de travail pour {home} : il n’a aucun moyen de faire fonctionner Infinitary en arrière-plan.",
   "viewWorkNotNow": "Pas maintenant",
   "viewWorkNotReached": "Cette fenêtre joint {home}, mais le travail que cet ordinateur fait tourner en arrière-plan ne l’a pas joint.",
+  "viewWorkNotRunning": "Cet ordinateur ne fait pas encore de travail pour {home} : ce travail n’a pas démarré. Réessayez, ou redémarrez cet ordinateur et ouvrez une session.",
+  "viewWorkNotStarted": "Cet ordinateur ne fait pas encore de travail pour {home} : Windows ne l’a pas démarré. Réessayez, ou redémarrez cet ordinateur et ouvrez une session.",
   "viewWorkOtherEntry": "Cet ordinateur ne peut pas faire de travail pour {home} : il fait déjà ce travail comme un autre ordinateur de sa liste d’appareils. Retirez celui-là là-bas, puis réessayez.",
   "viewWorkOtherHome": "Cet ordinateur ne peut pas faire de travail pour {home} : il fait déjà le travail d’un autre second.",
   "viewWorkRemovalUnfinished": "Cet ordinateur ne peut pas encore faire de travail pour {home} : un retrait précédent ici n’est pas terminé.",

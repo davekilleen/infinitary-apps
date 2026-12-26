@@ -1151,6 +1151,8 @@
   "settingsDevicesWorkNewerWork": "Jeho práce se nemůže spustit: novější verze aplikace Infinitary uložila jeho práci na počítači {device}. Nainstalujte tam tuto novější verzi.",
   "settingsDevicesWorkNoBackground": "Jeho práce se nemůže spustit: počítač {device} nemá jak spouštět aplikaci Infinitary na pozadí.",
   "settingsDevicesWorkNotReached": "Jeho práce běží na počítači {device}, ale s tímto počítačem se zatím nespojil.",
+  "settingsDevicesWorkNotRunning": "Práce na počítači {device} se zatím nespustila. Zkuste to znovu tlačítkem „Opravit“, nebo počítač {device} restartujte a přihlaste se tam.",
+  "settingsDevicesWorkNotStarted": "Windows na počítači {device} jeho práci nespustil. Zkuste to znovu tlačítkem „Opravit“, nebo počítač {device} restartujte a přihlaste se tam.",
   "settingsDevicesWorkOffAsk": "Přestat přidělovat práci počítači {device}? Úkoly, které tam už jsou, se tam dokončí. Žádný nový úkol se tam nespustí.",
   "settingsDevicesWorkOffProjects": "Nové úkoly pro {projects} se místo toho spustí na počítači {home}.",
   "settingsDevicesWorkOtherEntry": "Jeho práce se nemůže spustit: počítač {device} už tuto práci spouští jako jiný počítač v tomto seznamu. Ten odeberte a pak stiskněte „Opravit“.",

@@ -2651,7 +2651,11 @@
     <string name="devicesTerminalControlOnly">Ele pode controlar seu imediato pelo Infinitary aberto em %1$s e não aceita trabalho.</string>
     <string name="devicesTerminalJoinNotSaved">%1$s não conseguiu salvar o que esse comando deu a ele, e o comando já foi usado. Crie um novo em %2$s.</string>
     <string name="devicesTerminalJoinedControlOnly">Entrou. %1$s não aceita trabalho para %2$s.</string>
+    <string name="devicesTerminalStartHeld">O Windows ainda não o iniciou. Para usar o Infinitary agora, abra a janela dele.</string>
+    <string name="devicesTerminalWorkHeld">O Windows ainda não iniciou o trabalho dele para %1$s. O Infinitary continua tentando enquanto sua sessão estiver aberta.</string>
+    <string name="devicesTerminalWorkHeldNext">Se continuar assim, reinicie este computador e entre de novo.</string>
     <string name="devicesTerminalWorkOnly">Ele só aceita trabalho e não pode controlar seu imediato.</string>
+    <string name="devicesTerminalWorkStarting">O trabalho dele para %1$s está começando. Dispositivos lá mostra quando ele está ao alcance.</string>
     <string name="devicesUpdateApp">Atualizar app</string>
     <string name="devicesUpdateAppNamed">Atualizar o app em %1$s</string>
     <string name="devicesUpdateLater">Atualizar mais tarde</string>
@@ -8193,6 +8197,8 @@
     <string name="settingsDevicesWorkNewerWork">O trabalho dele não pode começar: uma versão mais nova do Infinitary salvou o trabalho dele em %1$s. Instale lá essa versão mais nova do Infinitary.</string>
     <string name="settingsDevicesWorkNoBackground">O trabalho dele não pode começar: %1$s não tem como rodar o Infinitary em segundo plano.</string>
     <string name="settingsDevicesWorkNotReached">O trabalho dele está rodando em %1$s, mas não alcançou este computador.</string>
+    <string name="settingsDevicesWorkNotRunning">O trabalho em %1$s ainda não começou. Toque em Corrigir para tentar de novo, ou reinicie %1$s e entre na conta lá.</string>
+    <string name="settingsDevicesWorkNotStarted">O Windows em %1$s não iniciou o trabalho dele. Toque em Corrigir para tentar de novo, ou reinicie %1$s e entre na conta lá.</string>
     <string name="settingsDevicesWorkOffAsk">Parar de dar trabalho a %1$s? As tarefas que já estão lá terminam lá. Nenhuma tarefa nova começa lá.</string>
     <string name="settingsDevicesWorkOffProjects">Novas tarefas de %2$s começam em %1$s no lugar.</string>
     <string name="settingsDevicesWorkOtherEntry">O trabalho dele não pode começar: %1$s já faz este trabalho como outro computador desta lista. Remova esse outro e toque em Corrigir.</string>
@@ -11619,6 +11625,8 @@
     <string name="viewWorkNoBackground">Este computador não pode fazer trabalho para %1$s: ele não tem como rodar o Infinitary em segundo plano.</string>
     <string name="viewWorkNotNow">Agora não</string>
     <string name="viewWorkNotReached">Esta janela alcança %1$s, mas o trabalho que este computador roda em segundo plano não o alcançou.</string>
+    <string name="viewWorkNotRunning">Este computador ainda não faz trabalho para %1$s: esse trabalho não começou. Tente de novo, ou reinicie este computador e entre na sua conta.</string>
+    <string name="viewWorkNotStarted">Este computador ainda não faz trabalho para %1$s: o Windows não o iniciou. Tente de novo, ou reinicie este computador e entre na sua conta.</string>
     <string name="viewWorkOtherEntry">Este computador não pode fazer trabalho para %1$s: ele já faz esse trabalho como outro computador da lista de dispositivos de lá. Remova esse outro lá e tente de novo.</string>
     <string name="viewWorkOtherHome">Este computador não pode fazer trabalho para %1$s: ele já faz o trabalho de outro imediato.</string>
     <string name="viewWorkRemovalUnfinished">Este computador ainda não pode fazer trabalho para %1$s: uma remoção anterior aqui não terminou.</string>

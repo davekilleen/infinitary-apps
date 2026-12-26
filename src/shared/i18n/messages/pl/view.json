@@ -54,6 +54,8 @@
   "viewWorkNoBackground": "Ten komputer nie może wykonywać pracy dla komputera {home}: nie ma jak uruchamiać Infinitary w tle.",
   "viewWorkNotNow": "Nie teraz",
   "viewWorkNotReached": "To okno łączy się z komputerem {home}, ale praca, którą ten komputer wykonuje dla niego w tle, do niego nie dotarła.",
+  "viewWorkNotRunning": "Ten komputer nie wykonuje jeszcze pracy dla komputera {home}: ta praca się nie uruchomiła. Spróbuj ponownie albo uruchom ten komputer ponownie i zaloguj się.",
+  "viewWorkNotStarted": "Ten komputer nie wykonuje jeszcze pracy dla komputera {home}: Windows jej nie uruchomił. Spróbuj ponownie albo uruchom ten komputer ponownie i zaloguj się.",
   "viewWorkOtherEntry": "Ten komputer nie może wykonywać pracy dla komputera {home}: wykonuje już tę pracę jako inny komputer na jego liście Urządzeń. Usuń tam tamten komputer, a potem spróbuj ponownie.",
   "viewWorkOtherHome": "Ten komputer nie może wykonywać pracy dla komputera {home}: wykonuje już pracę innego pierwszego oficera.",
   "viewWorkRemovalUnfinished": "Ten komputer nie może jeszcze wykonywać pracy dla komputera {home}: wcześniejsze usuwanie jeszcze się tu nie zakończyło.",

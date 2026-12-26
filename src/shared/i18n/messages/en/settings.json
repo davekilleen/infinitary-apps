@@ -1107,6 +1107,8 @@
   "settingsDevicesWorkNewerWork": "Its work cannot start: a newer Infinitary saved its work on {device}. Install that newer Infinitary there.",
   "settingsDevicesWorkNoBackground": "Its work cannot start: {device} has no way to run Infinitary in the background.",
   "settingsDevicesWorkNotReached": "Its work runs on {device}, but it has not reached this computer.",
+  "settingsDevicesWorkNotRunning": "The work on {device} has not started yet. Press Fix it to try again, or restart {device} and sign in there.",
+  "settingsDevicesWorkNotStarted": "Windows on {device} has not started its work. Press Fix it to try again, or restart {device} and sign in there.",
   "settingsDevicesWorkOffAsk": "Stop giving {device} work? Tasks already there finish there. No new task starts there.",
   "settingsDevicesWorkOffProjects": "New tasks for {projects} start on {home} instead.",
   "settingsDevicesWorkOtherEntry": "Its work cannot start: {device} already runs this work as another computer on this list. Remove that one, then press Fix it.",

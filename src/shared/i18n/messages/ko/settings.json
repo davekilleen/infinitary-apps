@@ -1085,6 +1085,8 @@
   "settingsDevicesWorkNewerWork": "작업을 시작할 수 없어요. {device}의 작업은 더 새로운 Infinitary가 저장했어요. 그곳에 그 새로운 Infinitary를 설치하세요.",
   "settingsDevicesWorkNoBackground": "작업을 시작할 수 없어요. {device}에는 Infinitary를 백그라운드에서 실행할 방법이 없어요.",
   "settingsDevicesWorkNotReached": "{device}에서 작업은 실행 중이지만 이 컴퓨터에 연결되지 않았어요.",
+  "settingsDevicesWorkNotRunning": "{device}의 작업이 아직 시작되지 않았어요. 고치기를 눌러 다시 시도하거나, {device}를 다시 시작하고 그곳에서 로그인하세요.",
+  "settingsDevicesWorkNotStarted": "{device}의 Windows가 작업을 시작하지 않았어요. 고치기를 눌러 다시 시도하거나, {device}를 다시 시작하고 그곳에서 로그인하세요.",
   "settingsDevicesWorkOffAsk": "{device} 컴퓨터에 작업 주기를 멈출까요? 이미 있는 작업은 그곳에서 끝나요. 새 작업은 그곳에서 시작하지 않아요.",
   "settingsDevicesWorkOffProjects": "{projects}의 새 작업은 대신 {home}에서 시작돼요.",
   "settingsDevicesWorkOtherEntry": "작업을 시작할 수 없어요. {device}는 이미 이 목록의 다른 컴퓨터로 이 작업을 실행하고 있어요. 그 항목을 제거한 다음 고치기를 누르세요.",

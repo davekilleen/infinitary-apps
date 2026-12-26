@@ -194,6 +194,22 @@ function registerWindowsTask(
   });
 }
 
+/**
+ * Asks Task Scheduler for the run: `never-ran` where it took the start and
+ * holds it back (./windowsHeldTask.ts), as launchd's. The waiting start is
+ * ended then, so it opens no second run beside the first mate the window
+ * runs itself next.
+ */
+async function startWindowsTask(
+  context: RunAgentContext & TaskScheduler,
+): Promise<"running" | "failed" | "never-ran"> {
+  const { schtasks, label } = context;
+  if (!(await startRunTask(schtasks, label))) return "failed";
+  if ((await schtasks.held?.read(label)) !== "held") return "running";
+  await schtasks(["/End", "/TN", label]);
+  return "never-ran";
+}
+
 /** The `--settings` file a unit's command names, as `bootUnit` quotes it, if any. */
 function unitSettings(text: string): string | undefined {
   const quoted = /"--settings" "((?:[^"\\]|\\.)*)"/.exec(text)?.[1];
@@ -247,10 +263,11 @@ export async function refreshRunAgentUnit(context: RunAgentContext): Promise<boo
  * Sets the agent up and starts the run now: `running` once the service
  * manager took it, `at-login` with no login session to give it to, and
  * `failed`, `unavailable` or `unknown` when it cannot start here, or on a
- * Mac `never-ran` where launchd took it and never started it (`loadAgent`),
- * where the window runs its first mate itself instead. A Mac's file is
- * written anew where it is, so it starts the program this window is,
- * keeping the settings file and log `start-at-boot` gave it.
+ * Mac or Windows `never-ran` where launchd (`loadAgent`) or Task Scheduler
+ * (`startWindowsTask`) took it and never started it, where the window runs
+ * its first mate itself instead. A Mac's file is written anew where it is, so
+ * it starts the program this window is, keeping the settings file and log
+ * `start-at-boot` gave it.
  */
 export async function startRunAgent(context: RunAgentContext): Promise<MacLoad> {
   if ("schtasks" in context) {
@@ -259,7 +276,7 @@ export async function startRunAgent(context: RunAgentContext): Promise<MacLoad> 
     const kept = readRunTask(runTaskFile(context.dataDir));
     if (!(await registerWindowsTask(context, kept?.atLogin ?? false, kept?.settings)))
       return "failed";
-    return (await startRunTask(context.schtasks, context.label)) ? "running" : "failed";
+    return startWindowsTask(context);
   }
   if ("launchctl" in context) {
     const atLogin = existsSync(loginAgentFile(context));
@@ -424,7 +441,8 @@ export async function restartRunAgent(
   // here; one gone on its own is started again as well.
   if (ended === "withdrawn") return "failed";
   if ("schtasks" in context) {
-    if (await startRunTask(context.schtasks, context.label)) return "restarted";
+    const started = await startWindowsTask(context);
+    if (started !== "failed") return started === "running" ? "restarted" : "failed";
     return (await startRunAgent(context)) === "running" ? "restarted" : "failed";
   }
   const started =

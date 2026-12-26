@@ -2271,7 +2271,11 @@ devicesTakesNoWork	device
 devicesTerminalControlOnly	here	
 devicesTerminalJoinNotSaved	here,home	
 devicesTerminalJoinedControlOnly	here,home	
+devicesTerminalStartHeld		
+devicesTerminalWorkHeld	home	
+devicesTerminalWorkHeldNext		
 devicesTerminalWorkOnly		
+devicesTerminalWorkStarting	home	
 devicesUpdateApp		
 devicesUpdateAppNamed	device	
 devicesUpdateLater		
@@ -7129,6 +7133,8 @@ settingsDevicesWorkJoinFailed
 settingsDevicesWorkNewerWork	device	
 settingsDevicesWorkNoBackground	device	
 settingsDevicesWorkNotReached	device	
+settingsDevicesWorkNotRunning	device	
+settingsDevicesWorkNotStarted	device	
 settingsDevicesWorkOffAsk	device	
 settingsDevicesWorkOffProjects	home,projects	
 settingsDevicesWorkOtherEntry	device	
@@ -10175,6 +10181,8 @@ viewWorkNewerWork	home
 viewWorkNoBackground	home	
 viewWorkNotNow		
 viewWorkNotReached	home	
+viewWorkNotRunning	home	
+viewWorkNotStarted	home	
 viewWorkOtherEntry	home	
 viewWorkOtherHome	home	
 viewWorkRemovalUnfinished	home	

@@ -2933,7 +2933,11 @@
     <string name="devicesTerminalControlOnly">يمكنه التحكم في نائب القبطان من Infinitary المفتوح على %1$s، ولا يأخذ أي عمل.</string>
     <string name="devicesTerminalJoinNotSaved">تعذّر على %1$s حفظ ما قدّمه ذلك الأمر، وقد استُخدم الأمر الآن. أنشئ أمرًا جديدًا على %2$s.</string>
     <string name="devicesTerminalJoinedControlOnly">تم الانضمام. لا يأخذ %1$s أي عمل لـ %2$s.</string>
+    <string name="devicesTerminalStartHeld">لم يبدأه Windows بعد. لاستخدام Infinitary الآن، افتح نافذته.</string>
+    <string name="devicesTerminalWorkHeld">لم يبدأ Windows عمله لـ %1$s بعد. يواصل Infinitary المحاولة ما دمت مسجّل الدخول.</string>
+    <string name="devicesTerminalWorkHeldNext">إذا بقي الأمر كذلك، فأعد تشغيل هذا الحاسوب وسجّل الدخول مجددًا.</string>
     <string name="devicesTerminalWorkOnly">يأخذ العمل فقط، ولا يمكنه التحكم في نائب القبطان.</string>
+    <string name="devicesTerminalWorkStarting">عمله لـ %1$s قيد البدء. تُظهر الأجهزة هناك متى يصبح متاحًا.</string>
     <string name="devicesUpdateApp">تحديث التطبيق</string>
     <string name="devicesUpdateAppNamed">تحديث التطبيق على %1$s</string>
     <string name="devicesUpdateLater">التحديث لاحقًا</string>
@@ -8988,6 +8992,8 @@
     <string name="settingsDevicesWorkNewerWork">لا يمكن أن يبدأ عمله: حفظ إصدار أحدث من Infinitary عمله على %1$s. ثبّت هناك ذلك الإصدار الأحدث من Infinitary.</string>
     <string name="settingsDevicesWorkNoBackground">لا يمكن أن يبدأ عمله: لا توجد لدى %1$s طريقة لتشغيل Infinitary في الخلفية.</string>
     <string name="settingsDevicesWorkNotReached">عمله يعمل على %1$s، لكنه لم يصل إلى هذا الحاسوب.</string>
+    <string name="settingsDevicesWorkNotRunning">لم يبدأ العمل على %1$s بعد. اضغط إصلاح للمحاولة مجددًا، أو أعد تشغيل %1$s وسجّل الدخول هناك.</string>
+    <string name="settingsDevicesWorkNotStarted">لم يبدأ Windows على %1$s عمله. اضغط إصلاح للمحاولة مجددًا، أو أعد تشغيل %1$s وسجّل الدخول هناك.</string>
     <string name="settingsDevicesWorkOffAsk">التوقف عن إعطاء %1$s عملًا؟ المهام الموجودة هناك تنتهي هناك. لا تبدأ أي مهمة جديدة هناك.</string>
     <string name="settingsDevicesWorkOffProjects">تبدأ المهام الجديدة لـ %2$s على %1$s بدلًا من ذلك.</string>
     <string name="settingsDevicesWorkOtherEntry">لا يمكن أن يبدأ عمله: يشغّل %1$s هذا العمل بالفعل كحاسوب آخر في هذه القائمة. أزل ذلك الحاسوب، ثم اضغط إصلاح.</string>
@@ -12699,6 +12705,8 @@
     <string name="viewWorkNoBackground">لا يستطيع هذا الحاسوب تشغيل العمل لـ%1$s: لا توجد لديه طريقة لتشغيل Infinitary في الخلفية.</string>
     <string name="viewWorkNotNow">ليس الآن</string>
     <string name="viewWorkNotReached">هذه النافذة تصل إلى %1$s، لكن العمل الذي يشغّله هذا الحاسوب في الخلفية لم يصل إليه.</string>
+    <string name="viewWorkNotRunning">لا يشغّل هذا الحاسوب العمل لـ%1$s بعد: لم يبدأ ذلك العمل. حاول مجددًا، أو أعد تشغيل هذا الحاسوب وسجّل الدخول.</string>
+    <string name="viewWorkNotStarted">لا يشغّل هذا الحاسوب العمل لـ%1$s بعد: لم يبدأه Windows. حاول مجددًا، أو أعد تشغيل هذا الحاسوب وسجّل الدخول.</string>
     <string name="viewWorkOtherEntry">لا يستطيع هذا الحاسوب تشغيل العمل لـ%1$s: فهو يشغّل هذا العمل بالفعل كحاسوب آخر في قائمة أجهزته هناك. أزل ذلك الحاسوب هناك، ثم حاول مجددًا.</string>
     <string name="viewWorkOtherHome">لا يستطيع هذا الحاسوب تشغيل العمل لـ%1$s: فهو يشغّل بالفعل عمل نائب قبطان آخر.</string>
     <string name="viewWorkRemovalUnfinished">لا يستطيع هذا الحاسوب تشغيل العمل لـ%1$s بعد: لم تنتهِ إزالة سابقة هنا.</string>

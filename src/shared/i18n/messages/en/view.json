@@ -54,6 +54,8 @@
   "viewWorkNoBackground": "This computer cannot run work for {home}: it has no way to run Infinitary in the background.",
   "viewWorkNotNow": "Not now",
   "viewWorkNotReached": "This window reaches {home}, but the work this computer runs for it in the background has not reached it.",
+  "viewWorkNotRunning": "This computer does not run work for {home} yet: that work has not started. Try again, or restart this computer and sign in.",
+  "viewWorkNotStarted": "This computer does not run work for {home} yet: Windows has not started it. Try again, or restart this computer and sign in.",
   "viewWorkOtherEntry": "This computer cannot run work for {home}: it already runs that work as another computer on its Devices list. Remove that one there, then try again.",
   "viewWorkOtherHome": "This computer cannot run work for {home}: it already runs another first mate's work.",
   "viewWorkRemovalUnfinished": "This computer cannot run work for {home} yet: an earlier removal here has not finished.",

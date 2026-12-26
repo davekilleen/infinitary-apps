@@ -54,6 +54,7 @@ import {
   readInstalled,
   resumeInBackground,
   type ServiceManager,
+  startAgainAfter,
   startInBackground,
   stopUnjoinedTask,
 } from "./background";
@@ -62,6 +63,7 @@ import { connectFromHome } from "./connect";
 import { findTools } from "./found";
 import {
   askUpdateFromHome,
+  backgroundAnswer,
   removeFromHome,
   restartFromHome,
   restartInstalled,
@@ -82,6 +84,7 @@ import {
 } from "./runAgent";
 import { type Launcher, userUnitsDir } from "./serviceLifecycle";
 import { runsSourceBuild } from "./sourceBuild";
+import { startsBesideTask, waitBesideHeldStart } from "./windowsHeldTask";
 import { markLegacyWorkTask } from "./windowsTask";
 import { helperWords } from "./words";
 
@@ -434,7 +437,12 @@ export async function runCli(args: readonly string[], context: CliContext): Prom
       }
       const runPolicy = owner.remoteAccessSignal(workKinds());
       code = await runCommand(["run"], wrapped, owner);
-      if (!runPolicy.aborted) return code;
+      if (!runPolicy.aborted) {
+        // The folder may be busy, as with a run the app started while Windows held this task back.
+        if (code === 1 && manager && "schtasks" in manager)
+          await waitBesideHeldStart(context.place.dataDir, stop);
+        return code;
+      }
     }
   } finally {
     owner.stop();
@@ -566,7 +574,7 @@ async function runCommand(
           outcome.ok
             ? {
                 firstmate: "joined",
-                background: outcome.background,
+                background: backgroundAnswer(outcome.background),
                 ...(outcome.left ? { left: outcome.left } : {}),
               }
             : { firstmate: "refused", reason: outcome.reason },
@@ -845,9 +853,13 @@ async function runCommand(
         if (started.reason === "newer" && inBackground) await pauseNewerWork(inBackground);
         return 1;
       }
+      // Windows held the work's task back when this run was started: what starts it again is there.
+      if (inBackground && (await startsBesideTask(dataDir))) void startAgainAfter(inBackground);
       // Updated by its home, the run ends and the background starts the
       // version kept here again (docs/helper.md, "Updated by its home").
       const how = await Promise.race([started.run.ended, context.stopSignal()]);
+      if (inBackground && (how === "restarted" || how === "updated"))
+        await startAgainAfter(inBackground, process.pid);
       // Restarted by its home: its end may be the part that hung, so it is
       // not waited for again, and the run exits with "try again"
       // (`EX_TEMPFAIL`), which every service manager here starts again on

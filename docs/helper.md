@@ -327,7 +327,10 @@ It needs no administrator.").
 It starts at their sign-in, and the join runs it at once (`schtasks /Run`).
 Task Scheduler's own restart on failure does not start a program that ended again, so the task also repeats every minute with no end (`WORK_TASK_AGAIN`), and Task Scheduler starts nothing while its run still goes (`IgnoreNew`): a run that crashed, or ended with 75 for an update, starts again within a minute, and only while that user is signed in, since its session is the task's only one.
 Nothing on Windows signals the run, so a stop is asked by writing `run-stop.json` in the data folder, which the run reads as soon as the system tells it of the file and every ten seconds besides, since a Mac can drop a change without a word, or once a second where it cannot (`requestRunStop`, `watchRunStop`): taking the task away deletes it (`schtasks /Delete`) and then asks the run to stop, and a pause turns the task off before it asks, so its next minute starts nothing.
-Whether it runs is whether Task Scheduler still holds the task (`schtasks /Query`).
+Whether it runs is whether a run holds the work folder,
+never that Task Scheduler took a start or lists the task,
+which it answers the same for a start it holds back;
+the app then starts the work itself until Windows does again (`docs/helper/a-start-windows-holds-back.md`).
 The repeat starts the run whatever the folder holds, where launchd starts it only while `home.json` is there and systemd only while its condition holds, so a run that finds no home joined and no removal to finish takes the task away itself (`stopUnjoinedTask`), as after a removal whose `schtasks /Delete` failed.
 Before the work mode does anything, it gives its data folder the owner-only access list the window gives its own (`keepDataFolderPrivate`, `docs/windows-private-files.md`), and refuses a folder that cannot be kept private, and it uses the Git for Windows the window chose, whose `git.exe` it finds and whose Git Bash runs a crewmate's commands and a task's stops (`configureWindowsGit`, `docs/windows.md`, "Git for Windows").
 Electron's main process on Windows ends its standard input at once, so the work mode reads what a person types or pipes, such as the join's typed yes, from the input handle itself (`windowsStdin`, `src/main/windowsStdin.ts`): off the main thread and only while a reader asks for more, since a read at a console waits for the person's next Enter.
@@ -591,7 +594,19 @@ With no background here it answers `{ restarts: false }` and goes on, since noth
 Asked while an update, a download or a source build runs here, it answers `{ busy }` and nothing ends.
 
 A home that reaches this computer over its own SSH starts the copy kept here as `work restart --from-home --home <pin> --device <id>` instead, which needs nothing of the run, so it works when the run is stuck (`restartFromHome`, `src/core/helper/fromHome.ts`).
-It checks the folder runs work for that home as that computer (`not-joined`, `other-home`), then has the background restart the run (`restartInBackground`, `src/core/helper/background.ts`): launchd boots the agent out, which stops the run and forces a stop that hangs, and bootstraps it again once it let the label go; systemd restarts the unit, whose `TimeoutStopSec` forces a stop that hangs; on Windows the run is asked to stop and the task's repeat starts it again.
+It checks the folder runs work for that home as that computer (`not-joined`,
+`other-home`),
+then has the background restart the run (`restartInBackground`,
+`src/core/helper/background.ts`):
+launchd boots the agent out,
+which stops the run and forces a stop that hangs,
+and bootstraps it again once it let the label go;
+systemd restarts the unit,
+whose `TimeoutStopSec` forces a stop that hangs;
+on Windows the run is asked to stop,
+and a keeper,
+or else the task's repeat,
+starts it again (`docs/helper/a-start-windows-holds-back.md`).
 It answers `restarted`, or refuses `not-set-up` with no background here, `not-logged-in` when nobody is logged in as this user, or `failed` when the service manager refused.
 A copy from before the restart prints its usage and exits 2, which the home reads as one to update instead.
 
@@ -675,7 +690,15 @@ A copy under the other name whose work moves into the other spelling's data fold
 A route whose background starts only at the next login, or not at all, keeps no trial either: the new copy could not reach the home within the wait, so the trial and what was set aside go and the new copy stays.
 A Windows PC's own copy keeps a trial as the other routes do, with its Task Scheduler entry's XML file and `installed.json` set aside (above, "A Windows PC's own copy").
 Task Scheduler gives no session of its own to a program its task started, so its watcher is a Windows PowerShell script started through `Win32_Process.Create`, outside the task, after the old run ended (`startOutsideTask`, `windowsWatcherScript`).
-Going back turns the entry off, asks the new run to stop (`run-stop.json`), stops what still runs from the new copy's folder, puts the XML file and `installed.json` back, registers and runs the entry again (`schtasks /Create /XML /F`, then `/Run`), and takes the new copy's folder away; the run started then says `failedUpdate`.
+Going back turns the entry off,
+asks the new run to stop (`run-stop.json`),
+stops what still runs from the new copy's folder,
+puts the XML file and `installed.json` back,
+registers and runs the entry again (`schtasks /Create /XML /F`,
+then `/Run`),
+and takes the new copy's folder away;
+the run started then says `failedUpdate`,
+unless Windows never started the new copy (`docs/helper/a-start-windows-holds-back.md`).
 
 ### A kept copy that loses its sandbox
 

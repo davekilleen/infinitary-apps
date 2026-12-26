@@ -2178,7 +2178,11 @@
 "devicesTerminalControlOnly" = "Máy này có thể điều khiển thuyền phó của bạn từ Infinitary mở trên %1$@, và không nhận công việc.";
 "devicesTerminalJoinNotSaved" = "%1$@ không thể lưu những gì lệnh đó cung cấp, và lệnh đã được dùng. Hãy tạo một lệnh mới trên %2$@.";
 "devicesTerminalJoinedControlOnly" = "Đã tham gia. %1$@ không nhận công việc cho %2$@.";
+"devicesTerminalStartHeld" = "Windows chưa khởi chạy. Để dùng Infinitary ngay, hãy mở cửa sổ của nó.";
+"devicesTerminalWorkHeld" = "Windows chưa khởi chạy công việc của máy này cho %1$@. Infinitary tiếp tục thử khi bạn còn đăng nhập.";
+"devicesTerminalWorkHeldNext" = "Nếu vẫn như vậy, hãy khởi động lại máy tính này rồi đăng nhập lại.";
 "devicesTerminalWorkOnly" = "Máy này chỉ nhận công việc và không thể điều khiển thuyền phó của bạn.";
+"devicesTerminalWorkStarting" = "Công việc của máy này cho %1$@ đang khởi chạy. Mục Thiết bị ở đó cho biết khi nào kết nối được.";
 "devicesUpdateApp" = "Cập nhật ứng dụng";
 "devicesUpdateAppNamed" = "Cập nhật ứng dụng trên %1$@";
 "devicesUpdateLater" = "Cập nhật sau";
@@ -6865,6 +6869,8 @@
 "settingsDevicesWorkNewerWork" = "Không thể khởi chạy công việc: một phiên bản Infinitary mới hơn đã lưu công việc trên %1$@. Hãy cài phiên bản Infinitary mới hơn đó ở đó.";
 "settingsDevicesWorkNoBackground" = "Không thể khởi chạy công việc: %1$@ không có cách chạy Infinitary ở chế độ nền.";
 "settingsDevicesWorkNotReached" = "Công việc đang chạy trên %1$@, nhưng chưa liên lạc được với máy tính này.";
+"settingsDevicesWorkNotRunning" = "Công việc trên %1$@ chưa bắt đầu chạy. Nhấn Sửa lại để thử lại, hoặc khởi động lại %1$@ rồi đăng nhập ở đó.";
+"settingsDevicesWorkNotStarted" = "Windows trên %1$@ chưa khởi chạy công việc. Nhấn Sửa lại để thử lại, hoặc khởi động lại %1$@ rồi đăng nhập ở đó.";
 "settingsDevicesWorkOffAsk" = "Ngừng giao việc cho %1$@? Các tác vụ đã ở đó sẽ hoàn tất ở đó. Không tác vụ mới nào bắt đầu ở đó.";
 "settingsDevicesWorkOffProjects" = "Các tác vụ mới của %2$@ sẽ bắt đầu trên %1$@ thay vào đó.";
 "settingsDevicesWorkOtherEntry" = "Không thể khởi chạy công việc: %1$@ đã chạy công việc này với tư cách một máy tính khác trong danh sách. Hãy gỡ bỏ máy kia rồi nhấn Sửa lại.";
@@ -9816,6 +9822,8 @@
 "viewWorkNoBackground" = "Máy tính này không thể chạy công việc cho %1$@: máy không có cách để chạy Infinitary ở chế độ nền.";
 "viewWorkNotNow" = "Để sau";
 "viewWorkNotReached" = "Cửa sổ này liên lạc được với %1$@, nhưng công việc mà máy tính này chạy ở chế độ nền chưa liên lạc được với máy đó.";
+"viewWorkNotRunning" = "Máy tính này chưa chạy công việc cho %1$@: công việc đó chưa bắt đầu chạy. Hãy thử lại, hoặc khởi động lại máy tính này rồi đăng nhập.";
+"viewWorkNotStarted" = "Máy tính này chưa chạy công việc cho %1$@: Windows chưa khởi chạy công việc đó. Hãy thử lại, hoặc khởi động lại máy tính này rồi đăng nhập.";
 "viewWorkOtherEntry" = "Máy tính này không thể chạy công việc cho %1$@: máy đang chạy công việc đó dưới tên một máy tính khác trong danh sách Thiết bị. Hãy gỡ bỏ mục kia ở đó rồi thử lại.";
 "viewWorkOtherHome" = "Máy tính này không thể chạy công việc cho %1$@: máy đã đang chạy công việc của một thuyền phó khác.";
 "viewWorkRemovalUnfinished" = "Máy tính này chưa thể chạy công việc cho %1$@: một lần gỡ bỏ trước đó ở đây vẫn chưa hoàn tất.";

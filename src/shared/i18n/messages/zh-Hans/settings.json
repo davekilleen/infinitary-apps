@@ -1085,6 +1085,8 @@
   "settingsDevicesWorkNewerWork": "它的工作无法开始：{device} 上的工作由更新版本的 Infinitary 保存。请在那里安装那个更新的 Infinitary。",
   "settingsDevicesWorkNoBackground": "它的工作无法开始：{device} 没有办法在后台运行 Infinitary。",
   "settingsDevicesWorkNotReached": "它的工作正在 {device} 上运行，但还没有连上这台电脑。",
+  "settingsDevicesWorkNotRunning": "{device} 上的工作还没有启动。请点击“修复”重试，或重启 {device} 并在那里登录。",
+  "settingsDevicesWorkNotStarted": "{device} 上的 Windows 还没有启动它的工作。请点击“修复”重试，或重启 {device} 并在那里登录。",
   "settingsDevicesWorkOffAsk": "不再给 {device} 工作？已在那里的任务会在那里完成。不会有新任务在那里开始。",
   "settingsDevicesWorkOffProjects": "{projects} 的新任务改为在 {home} 上开始。",
   "settingsDevicesWorkOtherEntry": "它的工作无法开始：{device} 已经以这个列表上的另一台电脑运行这项工作。请移除那一台，然后点击“修复”。",

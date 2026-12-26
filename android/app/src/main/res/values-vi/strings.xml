@@ -2463,7 +2463,11 @@
     <string name="devicesTerminalControlOnly">Máy này có thể điều khiển thuyền phó của bạn từ Infinitary mở trên %1$s, và không nhận công việc.</string>
     <string name="devicesTerminalJoinNotSaved">%1$s không thể lưu những gì lệnh đó cung cấp, và lệnh đã được dùng. Hãy tạo một lệnh mới trên %2$s.</string>
     <string name="devicesTerminalJoinedControlOnly">Đã tham gia. %1$s không nhận công việc cho %2$s.</string>
+    <string name="devicesTerminalStartHeld">Windows chưa khởi chạy. Để dùng Infinitary ngay, hãy mở cửa sổ của nó.</string>
+    <string name="devicesTerminalWorkHeld">Windows chưa khởi chạy công việc của máy này cho %1$s. Infinitary tiếp tục thử khi bạn còn đăng nhập.</string>
+    <string name="devicesTerminalWorkHeldNext">Nếu vẫn như vậy, hãy khởi động lại máy tính này rồi đăng nhập lại.</string>
     <string name="devicesTerminalWorkOnly">Máy này chỉ nhận công việc và không thể điều khiển thuyền phó của bạn.</string>
+    <string name="devicesTerminalWorkStarting">Công việc của máy này cho %1$s đang khởi chạy. Mục Thiết bị ở đó cho biết khi nào kết nối được.</string>
     <string name="devicesUpdateApp">Cập nhật ứng dụng</string>
     <string name="devicesUpdateAppNamed">Cập nhật ứng dụng trên %1$s</string>
     <string name="devicesUpdateLater">Cập nhật sau</string>
@@ -7663,6 +7667,8 @@
     <string name="settingsDevicesWorkNewerWork">Không thể khởi chạy công việc: một phiên bản Infinitary mới hơn đã lưu công việc trên %1$s. Hãy cài phiên bản Infinitary mới hơn đó ở đó.</string>
     <string name="settingsDevicesWorkNoBackground">Không thể khởi chạy công việc: %1$s không có cách chạy Infinitary ở chế độ nền.</string>
     <string name="settingsDevicesWorkNotReached">Công việc đang chạy trên %1$s, nhưng chưa liên lạc được với máy tính này.</string>
+    <string name="settingsDevicesWorkNotRunning">Công việc trên %1$s chưa bắt đầu chạy. Nhấn Sửa lại để thử lại, hoặc khởi động lại %1$s rồi đăng nhập ở đó.</string>
+    <string name="settingsDevicesWorkNotStarted">Windows trên %1$s chưa khởi chạy công việc. Nhấn Sửa lại để thử lại, hoặc khởi động lại %1$s rồi đăng nhập ở đó.</string>
     <string name="settingsDevicesWorkOffAsk">Ngừng giao việc cho %1$s? Các tác vụ đã ở đó sẽ hoàn tất ở đó. Không tác vụ mới nào bắt đầu ở đó.</string>
     <string name="settingsDevicesWorkOffProjects">Các tác vụ mới của %2$s sẽ bắt đầu trên %1$s thay vào đó.</string>
     <string name="settingsDevicesWorkOtherEntry">Không thể khởi chạy công việc: %1$s đã chạy công việc này với tư cách một máy tính khác trong danh sách. Hãy gỡ bỏ máy kia rồi nhấn Sửa lại.</string>
@@ -10899,6 +10905,8 @@
     <string name="viewWorkNoBackground">Máy tính này không thể chạy công việc cho %1$s: máy không có cách để chạy Infinitary ở chế độ nền.</string>
     <string name="viewWorkNotNow">Để sau</string>
     <string name="viewWorkNotReached">Cửa sổ này liên lạc được với %1$s, nhưng công việc mà máy tính này chạy ở chế độ nền chưa liên lạc được với máy đó.</string>
+    <string name="viewWorkNotRunning">Máy tính này chưa chạy công việc cho %1$s: công việc đó chưa bắt đầu chạy. Hãy thử lại, hoặc khởi động lại máy tính này rồi đăng nhập.</string>
+    <string name="viewWorkNotStarted">Máy tính này chưa chạy công việc cho %1$s: Windows chưa khởi chạy công việc đó. Hãy thử lại, hoặc khởi động lại máy tính này rồi đăng nhập.</string>
     <string name="viewWorkOtherEntry">Máy tính này không thể chạy công việc cho %1$s: máy đang chạy công việc đó dưới tên một máy tính khác trong danh sách Thiết bị. Hãy gỡ bỏ mục kia ở đó rồi thử lại.</string>
     <string name="viewWorkOtherHome">Máy tính này không thể chạy công việc cho %1$s: máy đã đang chạy công việc của một thuyền phó khác.</string>
     <string name="viewWorkRemovalUnfinished">Máy tính này chưa thể chạy công việc cho %1$s: một lần gỡ bỏ trước đó ở đây vẫn chưa hoàn tất.</string>

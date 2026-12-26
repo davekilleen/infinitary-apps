@@ -1085,6 +1085,8 @@
   "settingsDevicesWorkNewerWork": "作業を開始できません。{device} の作業は新しいバージョンの Infinitary が保存しました。その新しい Infinitary をそこにインストールしてください。",
   "settingsDevicesWorkNoBackground": "作業を開始できません。{device} には Infinitary をバックグラウンドで実行する方法がありません。",
   "settingsDevicesWorkNotReached": "{device} で作業は実行中ですが、このコンピューターに届いていません。",
+  "settingsDevicesWorkNotRunning": "{device} での作業はまだ開始していません。「修正」を押して再試行するか、{device} を再起動してサインインしてください。",
+  "settingsDevicesWorkNotStarted": "{device} の Windows が作業を開始していません。「修正」を押して再試行するか、{device} を再起動してサインインしてください。",
   "settingsDevicesWorkOffAsk": "{device} に作業を渡すのをやめますか？すでにあるタスクはそこで完了します。新しいタスクはそこで開始しません。",
   "settingsDevicesWorkOffProjects": "{projects} の新しいタスクは代わりに {home} で開始されます。",
   "settingsDevicesWorkOtherEntry": "作業を開始できません。{device} はすでにこの一覧の別のコンピューターとしてこの作業を実行しています。それを削除してから「修正」を押してください。",

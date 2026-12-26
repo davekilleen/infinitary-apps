@@ -218,7 +218,7 @@ A Mac that joined with its window also runs its work in the background, and its 
 While its window is connected and its work cannot start, its row adds one strip naming why, such as "Its work cannot start: Infinitary on iMac is not allowed to run in the background.
 On a Mac, turn it on there in System Settings › General › Login Items.", with a small secondary "Fix it".
 Fix it asks that Mac's window to check its work again now; nothing else changes on the row until the window says what it found.
-The reasons are another first mate's work there, this first mate's work under another entry on the list, an earlier removal there not finished, the app opened from a disk image or its download folder, the background refused, no background to use, and a run that has not reached this computer.
+The reasons are another first mate's work there, this first mate's work under another entry on the list, an earlier removal there not finished, the app opened from a disk image or its download folder, the background refused, no background to use, a start Windows holds back ("Windows on WINPC has not started its work.", then Fix it or a restart there), a Windows PC's start that brought no run in time, whose cause this computer cannot tell ("The work on WINPC has not started yet.", with the same way on), and a run that has not reached this computer.
 Held on the local network keeps its own strip beneath instead of a second one saying the same.
 While its work is starting the strip reads "Its work on iMac is starting.", the status reads "setting up" in `--fg-2`, and there is no Fix it.
 Once its work is in reach the line and the button go.

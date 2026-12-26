@@ -650,7 +650,9 @@ describe("a Mac's --off when launchd refuses the stop", () => {
 });
 
 /** This user's Task Scheduler as it answers: whether it takes the task and whether it starts it now. */
-function taskScheduler(options: { creates?: boolean; runs?: boolean; removes?: boolean } = {}) {
+function taskScheduler(
+  options: { creates?: boolean; runs?: boolean; removes?: boolean; holds?: boolean } = {},
+) {
   const calls: string[] = [];
   const schtasks: Launchctl = async (args) => {
     calls.push(`schtasks ${args.join(" ")}`);
@@ -662,10 +664,17 @@ function taskScheduler(options: { creates?: boolean; runs?: boolean; removes?: b
   };
   // Task Scheduler's own answer for the task: still there where it would not take it away.
   const lookup = async () => (options.removes === false ? ("there" as const) : ("gone" as const));
-  return { calls, schtasks: Object.assign(schtasks, { lookup }) };
+  const held = {
+    read: async () => (options.holds ? ("held" as const) : ("clear" as const)),
+    keep: async () => true,
+    letGo: async () => {},
+  };
+  return { calls, schtasks: Object.assign(schtasks, { lookup, held }) };
 }
 
-function windows(options: { creates?: boolean; runs?: boolean; removes?: boolean } = {}) {
+function windows(
+  options: { creates?: boolean; runs?: boolean; removes?: boolean; holds?: boolean } = {},
+) {
   const fake = taskScheduler(options);
   const { root, context: c } = context("on", {
     platform: "win32",
@@ -719,6 +728,16 @@ describe("starting at sign-in on Windows", () => {
     const { context: c } = windows({ runs: false });
     const result = await runStartAtBoot({ off: false }, c);
     expect(lines(result.out).at(-1)).toBe(BOOT_WORDS.windowsNextSignIn("ada"));
+  });
+
+  // Outside request #2404: Task Scheduler answered success and kept the task Queued.
+  it("says Windows has not started it where Task Scheduler took the start and keeps it waiting", async () => {
+    const { context: c } = windows({ holds: true });
+    const result = await runStartAtBoot({ off: false }, c);
+    expect(result.code).toBe(0);
+    expect(lines(result.out).at(-1)).toBe(
+      "Windows has not started it yet. To use Infinitary now, open its window.",
+    );
   });
 
   it("fails and keeps no task file where Task Scheduler refuses the task", async () => {

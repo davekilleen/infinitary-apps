@@ -735,6 +735,7 @@
         "!src/core/helper/windowsCopyTrial.test.ts",
         "!src/core/helper/updateTrialOrders.test.ts",
         "!src/core/helper/updateTrial.windows.integration.test.ts",
+        "!src/core/helper/windowsHeldTask.windows.integration.test.ts",
         "!src/main/windowsPowerShell.integration.test.ts",
         "!src/core/devices/farSystems.test.ts",
         "!src/core/devices/farHome.test.ts",

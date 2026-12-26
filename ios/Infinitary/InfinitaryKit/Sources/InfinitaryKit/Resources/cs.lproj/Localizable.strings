@@ -2178,7 +2178,11 @@
 "devicesTerminalControlOnly" = "Může ovládat vašeho prvního důstojníka z aplikace Infinitary otevřené na %1$@ a nepřijímá práci.";
 "devicesTerminalJoinNotSaved" = "%1$@ nemohl uložit to, co mu ten příkaz předal, a příkaz je už použitý. Vytvořte nový na počítači %2$@.";
 "devicesTerminalJoinedControlOnly" = "Připojeno. %1$@ nepřijímá práci pro počítač %2$@.";
+"devicesTerminalStartHeld" = "Windows to zatím nespustil. Pokud chcete Infinitary použít hned, otevřete jeho okno.";
+"devicesTerminalWorkHeld" = "Windows zatím nespustil jeho práci pro počítač %1$@. Infinitary to zkouší dál, dokud jste přihlášeni.";
+"devicesTerminalWorkHeldNext" = "Pokud to tak zůstane, restartujte tento počítač a znovu se přihlaste.";
 "devicesTerminalWorkOnly" = "Přijímá jen práci a nemůže ovládat vašeho prvního důstojníka.";
+"devicesTerminalWorkStarting" = "Jeho práce pro počítač %1$@ se spouští. Zařízení tam ukážou, až bude v dosahu.";
 "devicesUpdateApp" = "Aktualizovat aplikaci";
 "devicesUpdateAppNamed" = "Aktualizovat aplikaci na zařízení %1$@";
 "devicesUpdateLater" = "Aktualizovat později";
@@ -6865,6 +6869,8 @@
 "settingsDevicesWorkNewerWork" = "Jeho práce se nemůže spustit: novější verze aplikace Infinitary uložila jeho práci na počítači %1$@. Nainstalujte tam tuto novější verzi.";
 "settingsDevicesWorkNoBackground" = "Jeho práce se nemůže spustit: počítač %1$@ nemá jak spouštět aplikaci Infinitary na pozadí.";
 "settingsDevicesWorkNotReached" = "Jeho práce běží na počítači %1$@, ale s tímto počítačem se zatím nespojil.";
+"settingsDevicesWorkNotRunning" = "Práce na počítači %1$@ se zatím nespustila. Zkuste to znovu tlačítkem „Opravit“, nebo počítač %1$@ restartujte a přihlaste se tam.";
+"settingsDevicesWorkNotStarted" = "Windows na počítači %1$@ jeho práci nespustil. Zkuste to znovu tlačítkem „Opravit“, nebo počítač %1$@ restartujte a přihlaste se tam.";
 "settingsDevicesWorkOffAsk" = "Přestat přidělovat práci počítači %1$@? Úkoly, které tam už jsou, se tam dokončí. Žádný nový úkol se tam nespustí.";
 "settingsDevicesWorkOffProjects" = "Nové úkoly pro %2$@ se místo toho spustí na počítači %1$@.";
 "settingsDevicesWorkOtherEntry" = "Jeho práce se nemůže spustit: počítač %1$@ už tuto práci spouští jako jiný počítač v tomto seznamu. Ten odeberte a pak stiskněte „Opravit“.";
@@ -9816,6 +9822,8 @@
 "viewWorkNoBackground" = "Tento počítač nemůže pracovat pro počítač %1$@: nemá jak spouštět Infinitary na pozadí.";
 "viewWorkNotNow" = "Teď ne";
 "viewWorkNotReached" = "Toto okno se k počítači %1$@ dostane, ale práce, kterou pro něj tento počítač spouští na pozadí, se k němu nedostala.";
+"viewWorkNotRunning" = "Tento počítač zatím nepracuje pro počítač %1$@: tato práce se nespustila. Zkuste to znovu, nebo tento počítač restartujte a přihlaste se.";
+"viewWorkNotStarted" = "Tento počítač zatím nepracuje pro počítač %1$@: Windows tuto práci nespustil. Zkuste to znovu, nebo tento počítač restartujte a přihlaste se.";
 "viewWorkOtherEntry" = "Tento počítač nemůže pracovat pro počítač %1$@: tuto práci už provádí jako jiný počítač v jeho seznamu Zařízení. Odeberte ho tam a zkuste to znovu.";
 "viewWorkOtherHome" = "Tento počítač nemůže pracovat pro počítač %1$@: už provádí práci jiného prvního důstojníka.";
 "viewWorkRemovalUnfinished" = "Tento počítač zatím nemůže pracovat pro počítač %1$@: dřívější odebrání tady ještě neskončilo.";

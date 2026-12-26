@@ -1085,6 +1085,8 @@
   "settingsDevicesWorkNewerWork": "Không thể khởi chạy công việc: một phiên bản Infinitary mới hơn đã lưu công việc trên {device}. Hãy cài phiên bản Infinitary mới hơn đó ở đó.",
   "settingsDevicesWorkNoBackground": "Không thể khởi chạy công việc: {device} không có cách chạy Infinitary ở chế độ nền.",
   "settingsDevicesWorkNotReached": "Công việc đang chạy trên {device}, nhưng chưa liên lạc được với máy tính này.",
+  "settingsDevicesWorkNotRunning": "Công việc trên {device} chưa bắt đầu chạy. Nhấn Sửa lại để thử lại, hoặc khởi động lại {device} rồi đăng nhập ở đó.",
+  "settingsDevicesWorkNotStarted": "Windows trên {device} chưa khởi chạy công việc. Nhấn Sửa lại để thử lại, hoặc khởi động lại {device} rồi đăng nhập ở đó.",
   "settingsDevicesWorkOffAsk": "Ngừng giao việc cho {device}? Các tác vụ đã ở đó sẽ hoàn tất ở đó. Không tác vụ mới nào bắt đầu ở đó.",
   "settingsDevicesWorkOffProjects": "Các tác vụ mới của {projects} sẽ bắt đầu trên {home} thay vào đó.",
   "settingsDevicesWorkOtherEntry": "Không thể khởi chạy công việc: {device} đã chạy công việc này với tư cách một máy tính khác trong danh sách. Hãy gỡ bỏ máy kia rồi nhấn Sửa lại.",

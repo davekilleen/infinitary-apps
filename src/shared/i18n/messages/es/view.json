@@ -54,6 +54,8 @@
   "viewWorkNoBackground": "Esta computadora no puede hacer trabajo para {home}: no tiene forma de ejecutar Infinitary en segundo plano.",
   "viewWorkNotNow": "Ahora no",
   "viewWorkNotReached": "Esta ventana llega a {home}, pero el trabajo que esta computadora ejecuta en segundo plano no ha llegado.",
+  "viewWorkNotRunning": "Esta computadora aún no hace trabajo para {home}: ese trabajo no se ha iniciado. Vuelve a intentarlo, o reinicia esta computadora e inicia sesión.",
+  "viewWorkNotStarted": "Esta computadora aún no hace trabajo para {home}: Windows no lo ha iniciado. Vuelve a intentarlo, o reinicia esta computadora e inicia sesión.",
   "viewWorkOtherEntry": "Esta computadora no puede hacer trabajo para {home}: ya hace ese trabajo como otra computadora de su lista de dispositivos. Quita esa allí y vuelve a intentarlo.",
   "viewWorkOtherHome": "Esta computadora no puede hacer trabajo para {home}: ya hace el trabajo de otro primer oficial.",
   "viewWorkRemovalUnfinished": "Esta computadora todavía no puede hacer trabajo para {home}: una eliminación anterior aquí no ha terminado.",

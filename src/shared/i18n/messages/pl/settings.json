@@ -1151,6 +1151,8 @@
   "settingsDevicesWorkNewerWork": "Jego praca nie może się uruchomić: jego pracę na komputerze {device} zapisała nowsza wersja Infinitary. Zainstaluj tam tę nowszą wersję Infinitary.",
   "settingsDevicesWorkNoBackground": "Jego praca nie może się uruchomić: na komputerze {device} nie da się uruchomić Infinitary w tle.",
   "settingsDevicesWorkNotReached": "Jego praca działa na komputerze {device}, ale nie połączyła się jeszcze z tym komputerem.",
+  "settingsDevicesWorkNotRunning": "Praca na komputerze {device} jeszcze się nie uruchomiła. Naciśnij „Napraw”, aby spróbować ponownie, albo uruchom komputer {device} ponownie i zaloguj się tam.",
+  "settingsDevicesWorkNotStarted": "Windows na komputerze {device} nie uruchomił jego pracy. Naciśnij „Napraw”, aby spróbować ponownie, albo uruchom komputer {device} ponownie i zaloguj się tam.",
   "settingsDevicesWorkOffAsk": "Przestać przydzielać pracę komputerowi {device}? Zadania, które już tam są, zostaną tam dokończone. Żadne nowe zadanie się tam nie uruchomi.",
   "settingsDevicesWorkOffProjects": "Nowe zadania projektów {projects} będą uruchamiane na komputerze {home}.",
   "settingsDevicesWorkOtherEntry": "Jego praca nie może się uruchomić: komputer {device} wykonuje już tę pracę jako inny komputer z tej listy. Usuń tamten, a potem naciśnij „Napraw”.",

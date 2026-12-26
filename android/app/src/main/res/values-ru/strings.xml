@@ -2745,7 +2745,11 @@
     <string name="devicesTerminalControlOnly">Из Infinitary здесь можно будет управлять старпомом, а %1$s не будет брать работу.</string>
     <string name="devicesTerminalJoinNotSaved">%1$s: не удалось сохранить то, что дала эта команда, и она уже использована. Создайте новую на %2$s.</string>
     <string name="devicesTerminalJoinedControlOnly">Подключено. %1$s не берёт работу для %2$s.</string>
+    <string name="devicesTerminalStartHeld">Windows ещё не запустила его. Чтобы использовать Infinitary сейчас, откройте его окно.</string>
+    <string name="devicesTerminalWorkHeld">Windows ещё не запустила его работу для %1$s. Infinitary продолжает попытки, пока вы в системе.</string>
+    <string name="devicesTerminalWorkHeldNext">Если ничего не изменится, перезагрузите этот компьютер и войдите снова.</string>
     <string name="devicesTerminalWorkOnly">Он только берёт работу и не может управлять старпомом.</string>
+    <string name="devicesTerminalWorkStarting">Его работа для %1$s запускается. Когда он станет доступен, это покажут «Устройства» там.</string>
     <string name="devicesUpdateApp">Обновить приложение</string>
     <string name="devicesUpdateAppNamed">Обновить приложение на устройстве %1$s</string>
     <string name="devicesUpdateLater">Обновить позже</string>
@@ -8458,6 +8462,8 @@
     <string name="settingsDevicesWorkNewerWork">Работа не может начаться: более новая версия Infinitary сохранила свою работу на компьютере %1$s. Установите там эту более новую версию Infinitary.</string>
     <string name="settingsDevicesWorkNoBackground">Работа не может начаться: на компьютере %1$s нет способа запускать Infinitary в фоне.</string>
     <string name="settingsDevicesWorkNotReached">Работа на компьютере %1$s запущена, но пока не связалась с этим компьютером.</string>
+    <string name="settingsDevicesWorkNotRunning">Работа на компьютере %1$s ещё не запустилась. Нажмите «Исправить», чтобы попробовать снова, или перезагрузите компьютер %1$s и войдите там в систему.</string>
+    <string name="settingsDevicesWorkNotStarted">Windows на компьютере %1$s не запустила его работу. Нажмите «Исправить», чтобы попробовать снова, или перезагрузите компьютер %1$s и войдите там в систему.</string>
     <string name="settingsDevicesWorkOffAsk">Больше не давать задачи компьютеру %1$s? Задачи, которые уже там, там и завершатся. Новые задачи там не начнутся.</string>
     <string name="settingsDevicesWorkOffProjects">Новые задачи проектов %2$s будут начинаться на компьютере %1$s.</string>
     <string name="settingsDevicesWorkOtherEntry">Работа не может начаться: компьютер %1$s уже выполняет эту работу как другой компьютер из этого списка. Удалите тот, затем нажмите «Исправить».</string>
@@ -11979,6 +11985,8 @@
     <string name="viewWorkNoBackground">Этот компьютер не может выполнять работу для компьютера %1$s: на нём нельзя запустить Infinitary в фоновом режиме.</string>
     <string name="viewWorkNotNow">Не сейчас</string>
     <string name="viewWorkNotReached">Это окно связано с компьютером %1$s, но работа, которую этот компьютер выполняет для него в фоновом режиме, пока с ним не связалась.</string>
+    <string name="viewWorkNotRunning">Этот компьютер пока не выполняет работу для компьютера %1$s: она не запустилась. Попробуйте снова или перезагрузите этот компьютер и войдите в систему.</string>
+    <string name="viewWorkNotStarted">Этот компьютер пока не выполняет работу для компьютера %1$s: Windows её не запустила. Попробуйте снова или перезагрузите этот компьютер и войдите в систему.</string>
     <string name="viewWorkOtherEntry">Этот компьютер не может выполнять работу для компьютера %1$s: он уже выполняет эту работу как другой компьютер из списка «Устройства». Удалите тот компьютер там и попробуйте снова.</string>
     <string name="viewWorkOtherHome">Этот компьютер не может выполнять работу для компьютера %1$s: он уже выполняет работу другого старпома.</string>
     <string name="viewWorkRemovalUnfinished">Этот компьютер пока не может выполнять работу для компьютера %1$s: прежнее удаление здесь ещё не завершилось.</string>

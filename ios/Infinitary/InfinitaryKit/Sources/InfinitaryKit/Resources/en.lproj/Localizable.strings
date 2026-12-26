@@ -2178,7 +2178,11 @@
 "devicesTerminalControlOnly" = "It can control your first mate from Infinitary opened on %1$@, and takes no work.";
 "devicesTerminalJoinNotSaved" = "%1$@ could not save what that command gave it, and the command is used now. Make a new one on %2$@.";
 "devicesTerminalJoinedControlOnly" = "Joined. %1$@ takes no work for %2$@.";
+"devicesTerminalStartHeld" = "Windows has not started it yet. To use Infinitary now, open its window.";
+"devicesTerminalWorkHeld" = "Windows has not started its work for %1$@ yet. Infinitary keeps trying while you are signed in.";
+"devicesTerminalWorkHeldNext" = "If it stays that way, restart this computer and sign in again.";
 "devicesTerminalWorkOnly" = "It takes work only and cannot control your first mate.";
+"devicesTerminalWorkStarting" = "Its work for %1$@ is starting. Devices there says when it is in reach.";
 "devicesUpdateApp" = "Update app";
 "devicesUpdateAppNamed" = "Update the app on %1$@";
 "devicesUpdateLater" = "Update later";
@@ -6865,6 +6869,8 @@
 "settingsDevicesWorkNewerWork" = "Its work cannot start: a newer Infinitary saved its work on %1$@. Install that newer Infinitary there.";
 "settingsDevicesWorkNoBackground" = "Its work cannot start: %1$@ has no way to run Infinitary in the background.";
 "settingsDevicesWorkNotReached" = "Its work runs on %1$@, but it has not reached this computer.";
+"settingsDevicesWorkNotRunning" = "The work on %1$@ has not started yet. Press Fix it to try again, or restart %1$@ and sign in there.";
+"settingsDevicesWorkNotStarted" = "Windows on %1$@ has not started its work. Press Fix it to try again, or restart %1$@ and sign in there.";
 "settingsDevicesWorkOffAsk" = "Stop giving %1$@ work? Tasks already there finish there. No new task starts there.";
 "settingsDevicesWorkOffProjects" = "New tasks for %2$@ start on %1$@ instead.";
 "settingsDevicesWorkOtherEntry" = "Its work cannot start: %1$@ already runs this work as another computer on this list. Remove that one, then press Fix it.";
@@ -9816,6 +9822,8 @@
 "viewWorkNoBackground" = "This computer cannot run work for %1$@: it has no way to run Infinitary in the background.";
 "viewWorkNotNow" = "Not now";
 "viewWorkNotReached" = "This window reaches %1$@, but the work this computer runs for it in the background has not reached it.";
+"viewWorkNotRunning" = "This computer does not run work for %1$@ yet: that work has not started. Try again, or restart this computer and sign in.";
+"viewWorkNotStarted" = "This computer does not run work for %1$@ yet: Windows has not started it. Try again, or restart this computer and sign in.";
 "viewWorkOtherEntry" = "This computer cannot run work for %1$@: it already runs that work as another computer on its Devices list. Remove that one there, then try again.";
 "viewWorkOtherHome" = "This computer cannot run work for %1$@: it already runs another first mate's work.";
 "viewWorkRemovalUnfinished" = "This computer cannot run work for %1$@ yet: an earlier removal here has not finished.";

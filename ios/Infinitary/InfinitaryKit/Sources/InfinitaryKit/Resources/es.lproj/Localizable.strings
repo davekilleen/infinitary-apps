@@ -2178,7 +2178,11 @@
 "devicesTerminalControlOnly" = "Puede controlar a tu primer oficial desde Infinitary abierto en %1$@ y no acepta trabajo.";
 "devicesTerminalJoinNotSaved" = "%1$@ no pudo guardar lo que le dio ese comando, y el comando ya está usado. Crea uno nuevo en %2$@.";
 "devicesTerminalJoinedControlOnly" = "Se unió. %1$@ no acepta trabajo para %2$@.";
+"devicesTerminalStartHeld" = "Windows aún no lo ha iniciado. Para usar Infinitary ahora, abre su ventana.";
+"devicesTerminalWorkHeld" = "Windows aún no ha iniciado su trabajo para %1$@. Infinitary lo sigue intentando mientras tengas la sesión iniciada.";
+"devicesTerminalWorkHeldNext" = "Si sigue así, reinicia esta computadora y vuelve a iniciar sesión.";
 "devicesTerminalWorkOnly" = "Solo acepta trabajo y no puede controlar a tu primer oficial.";
+"devicesTerminalWorkStarting" = "Su trabajo para %1$@ está empezando. Dispositivos allí dice cuándo está al alcance.";
 "devicesUpdateApp" = "Actualizar app";
 "devicesUpdateAppNamed" = "Actualizar la app en %1$@";
 "devicesUpdateLater" = "Actualizar más tarde";
@@ -6865,6 +6869,8 @@
 "settingsDevicesWorkNewerWork" = "Su trabajo no puede empezar: una versión más nueva de Infinitary guardó su trabajo en %1$@. Instala allí esa versión más nueva de Infinitary.";
 "settingsDevicesWorkNoBackground" = "Su trabajo no puede empezar: %1$@ no tiene forma de ejecutar Infinitary en segundo plano.";
 "settingsDevicesWorkNotReached" = "Su trabajo está en marcha en %1$@, pero no ha llegado a esta computadora.";
+"settingsDevicesWorkNotRunning" = "El trabajo en %1$@ aún no se ha iniciado. Presiona Arreglar para volver a intentarlo, o reinicia %1$@ e inicia sesión allí.";
+"settingsDevicesWorkNotStarted" = "Windows en %1$@ no ha iniciado su trabajo. Presiona Arreglar para volver a intentarlo, o reinicia %1$@ e inicia sesión allí.";
 "settingsDevicesWorkOffAsk" = "¿Dejar de darle trabajo a %1$@? Las tareas que ya están allí terminan allí. No empieza ninguna tarea nueva allí.";
 "settingsDevicesWorkOffProjects" = "Las tareas nuevas de %2$@ empiezan en %1$@ en su lugar.";
 "settingsDevicesWorkOtherEntry" = "Su trabajo no puede empezar: %1$@ ya hace este trabajo como otra computadora de esta lista. Quita esa y luego presiona Arreglar.";
@@ -9816,6 +9822,8 @@
 "viewWorkNoBackground" = "Esta computadora no puede hacer trabajo para %1$@: no tiene forma de ejecutar Infinitary en segundo plano.";
 "viewWorkNotNow" = "Ahora no";
 "viewWorkNotReached" = "Esta ventana llega a %1$@, pero el trabajo que esta computadora ejecuta en segundo plano no ha llegado.";
+"viewWorkNotRunning" = "Esta computadora aún no hace trabajo para %1$@: ese trabajo no se ha iniciado. Vuelve a intentarlo, o reinicia esta computadora e inicia sesión.";
+"viewWorkNotStarted" = "Esta computadora aún no hace trabajo para %1$@: Windows no lo ha iniciado. Vuelve a intentarlo, o reinicia esta computadora e inicia sesión.";
 "viewWorkOtherEntry" = "Esta computadora no puede hacer trabajo para %1$@: ya hace ese trabajo como otra computadora de su lista de dispositivos. Quita esa allí y vuelve a intentarlo.";
 "viewWorkOtherHome" = "Esta computadora no puede hacer trabajo para %1$@: ya hace el trabajo de otro primer oficial.";
 "viewWorkRemovalUnfinished" = "Esta computadora todavía no puede hacer trabajo para %1$@: una eliminación anterior aquí no ha terminado.";

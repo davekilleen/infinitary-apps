@@ -1129,6 +1129,8 @@
   "settingsDevicesWorkNewerWork": "Son travail ne peut pas démarrer : une version plus récente d’Infinitary a enregistré son travail sur {device}. Installez-y cette version plus récente d’Infinitary.",
   "settingsDevicesWorkNoBackground": "Son travail ne peut pas démarrer : {device} n’a aucun moyen de faire fonctionner Infinitary en arrière-plan.",
   "settingsDevicesWorkNotReached": "Son travail tourne sur {device}, mais il n’a pas joint cet ordinateur.",
+  "settingsDevicesWorkNotRunning": "Le travail sur {device} n’a pas encore démarré. Appuyez sur Réparer pour réessayer, ou redémarrez {device} et ouvrez-y une session.",
+  "settingsDevicesWorkNotStarted": "Windows sur {device} n’a pas démarré son travail. Appuyez sur Réparer pour réessayer, ou redémarrez {device} et ouvrez-y une session.",
   "settingsDevicesWorkOffAsk": "Ne plus donner de travail à {device} ? Les tâches déjà là-bas s’y terminent. Aucune nouvelle tâche n’y démarre.",
   "settingsDevicesWorkOffProjects": "Les nouvelles tâches de {projects} démarrent plutôt sur {home}.",
   "settingsDevicesWorkOtherEntry": "Son travail ne peut pas démarrer : {device} fait déjà ce travail comme un autre ordinateur de cette liste. Retirez celui-là, puis appuyez sur Réparer.",

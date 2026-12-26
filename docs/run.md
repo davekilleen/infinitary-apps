@@ -253,7 +253,11 @@ The window asks this account's own service manager, as a computer that runs work
   The agent runs `<app> run` at once, at the priority of an app the person started, starts it again after a failed exit and never after a clean one, and writes what the run says to `run.log` in the data folder (`runAgentPlist`).
   Its file is `run-agent.plist` in the data folder, which launchd never reads by itself, so the agent lasts until the person logs out.
 - **On Linux** it starts the same user service `<app> start-at-boot` writes, writing it first where none is ("Starting at boot" below), with `systemctl --user restart`, so a run going under an earlier service stops first, as a Mac's load lets its job go first.
-- **On Windows** it registers the same Task Scheduler task `<app> start-at-boot` registers, with its sign-in trigger off until Start at login turns it on, and asks Task Scheduler to run it now ("On Windows" below).
+- **On Windows** it registers the same Task Scheduler task `<app> start-at-boot` registers,
+  with its sign-in trigger off until Start at login turns it on,
+  and asks Task Scheduler to run it now ("On Windows" below);
+  where Windows takes that start and holds it back,
+  the window runs its first mate itself (`docs/helper/a-start-windows-holds-back.md`).
 
 Each start writes the Mac agent's file anew, so it starts the program this window is, keeping the settings file and log a `start-at-boot` agent names (`macAgentKept`).
 On Linux each start writes the service again wherever it differs from the one this window would write, such as a moved program or another data folder's settings, keeping the settings file a `start-at-boot` service names.

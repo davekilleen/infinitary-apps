@@ -130,6 +130,8 @@ export const BOOT_WORDS = {
   ],
   /** Windows' task, not started now: Task Scheduler refused to start it. */
   windowsNextSignIn: (user: string) => `It starts the next time ${user} signs in.`,
+  /** Windows' task, whose start Task Scheduler took and keeps waiting. */
+  windowsHeld: () => m.devicesTerminalStartHeld(),
   /** Windows' task, taken away while a run it started may still be going. */
   windowsOff: (user: string) => [
     `Infinitary no longer starts when ${user} signs in.`,
@@ -501,7 +503,12 @@ async function windowsStartAtBoot(asked: BootAsked, context: BootContext): Promi
   const holder = lockHolder(context.dataDir, context.platform);
   const open = holder === undefined || (holder !== null && (context.alive ?? processAlive)(holder));
   if (open) lines.push(...BOOT_WORDS.openNow);
-  else if (await startRunTask(schtasks, context.label)) lines.push(BOOT_WORDS.startedNow);
+  else if (await startRunTask(schtasks, context.label))
+    lines.push(
+      (await schtasks.held?.read(context.label)) === "held"
+        ? BOOT_WORDS.windowsHeld()
+        : BOOT_WORDS.startedNow,
+    );
   else lines.push(BOOT_WORDS.windowsNextSignIn(context.user));
   return { code: 0, out: said(lines), error: "" };
 }
