@@ -59,14 +59,16 @@ const GROUPS: { parts: readonly string[]; files: readonly string[] }[] = [
     // INF-5408: how far and after what rest a finger went on the card row and the deck (PhoneCardRow.swift).
     "ios/Infinitary/InfinitaryKit/Sources/InfinitaryKit/PhoneTouchTrail.swift",
     "ios/Infinitary/InfinitaryApp/PhoneCardDeck.swift",
-    // The Maximize card control in every card head beside a side panel (PhoneCards.swift).
+    // The Maximize card control in every card head beside a side panel (PhoneCardHead.swift).
     "ios/Infinitary/InfinitaryApp/PhoneCardSize.swift",
     // Report in every card head and on every part's strip reply, its sheet, and what it asks the computer through the
-    // session (PhoneCards.swift, MessageComposer.swift).
+    // session (PhoneCardHead.swift, MessageComposer.swift).
     "ios/Infinitary/InfinitaryApp/PhoneReportSheet.swift",
     "ios/Infinitary/InfinitaryKit/Sources/InfinitaryKit/PhoneReport.swift",
     "ios/Infinitary/InfinitaryApp/PhoneCardWords.generated.swift",
     "ios/Infinitary/InfinitaryApp/PhoneCards.swift",
+    "ios/Infinitary/InfinitaryApp/PhoneCardPane.swift",
+    "ios/Infinitary/InfinitaryApp/PhoneCardHead.swift",
     "ios/Infinitary/InfinitaryApp/PhoneCardDesk.swift",
     // The timed run's readings, which only its own switch starts (InfinitaryApp.swift).
     "ios/Infinitary/InfinitaryApp/PhoneHoldProbe.swift",

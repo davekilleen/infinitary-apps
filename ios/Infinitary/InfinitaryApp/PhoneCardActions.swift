@@ -2,7 +2,7 @@ import InfinitaryKit
 import SwiftUI
 
 /// What the card pane does on a press: secret fields, choosing, replying, notes, putting aside and connecting the host.
-/// Split from PhoneCards.swift; the pane's state stays there.
+/// The pane's state stays in PhoneCardPane.swift.
 
 extension PhoneCardPane {
     /// INF-4239 piece 4: one masked field per secret an ask names, as the Mac's SecretAskFields draws them: each under

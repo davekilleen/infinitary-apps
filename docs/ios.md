@@ -458,7 +458,9 @@ Its photos and queued notes go with a choice or a note's own button too, in the 
 Against a computer without that change, the choices and the note's button wait while a photo or note waits, with the Mac's words ("Send the notes as a reply first", or for photos alone "Send the file as a reply first"), so nothing is lost.
 While the reply holds the keyboard and holds words or a photo, the choices and the note's Done or Got it draw quiet in the same place, and a tap on one only puts the keyboard down, nothing sent or chosen, so the next tap chooses (INF-5448, `PhoneCardPane.replyTyping`); with a hardware keyboard and no software keyboard up they stay lit.
 A footer press collects a fresh form reading through the computer’s shared bridge, including question definitions and staged settings, and sends the mounted offer and lifecycle with its own interaction id.
-The phone lists `card-answer-skipped` in its hello, and a press or reply leaves each answer's skip mark out when the home's welcome does not list it, so an older home reads a skipped question as its default kept as proposed (`PhoneCards.sendable`).
+The phone lists `card-answer-skipped` in its hello,
+and a press or reply leaves each answer's skip mark out when the home's welcome does not list it,
+so an older home reads a skipped question as its default kept as proposed (`PhoneCardPane.sendable`).
 If the body has already failed, a later deliberate press may use its last observed draft, marked `fallback` with `no-fresh-reading` rather than fresh question evidence.
 A timeout on the current press still refuses it; a body that never supplied a reading keeps choices unavailable rather than inventing answers.
 The default choice waits for every required question; other choices carry the current answers.
@@ -475,7 +477,7 @@ named "Crewmate working,
 show its conversation";
 a tap or Return opens the task record's Crewmate tab,
 and the row's room goes when the turn ends (INF-16612;
-`workingRow` in `PhoneCards.swift`,
+`workingRow` in `PhoneCardFoot.swift`,
 `PhoneCard.workingBeforeThread` in the kit,
 `docs/card-threads.md` "Working before a thread").
 A tap on the line, or Command-backslash, turns the card over about its upright axis in `--dur-med` (`PhoneTheme.surfaceMove`), a cut under Reduce Motion; Card at the back's head, or Command-backslash again, turns it back.
@@ -518,7 +520,21 @@ and Allow for this task when the home's `formats` lists the task kind and every 
 a card that gives a secret to a connection shows its one Allow instead of both;
 the phone signs each allow with Face ID and sends Not now itself (`docs/secrets.md`,
 "Remote decisions").
-An ask to keep a secret draws one masked field per secret above its buttons (`PhoneSecretAsk`, `PhoneCards.swift`), each under its name with its place and, for a replacement, the version it replaces, then one line saying where the values go, as the Mac draws them: Return moves to the next field and, in the last, saves; Save secret sends the values with its pass in their own request (`inf:secrets:keep`), never as a choice, the values stay only in the card's state and are cleared once kept, and Don't save is sent like any other choice (`docs/secrets.md`, "Asking to keep a secret").
+An ask to keep a secret draws one masked field per secret above its buttons (`PhoneSecretAsk`,
+`PhoneCardActions.swift`),
+each under its name with its place and,
+for a replacement,
+the version it replaces,
+then one line saying where the values go,
+as the Mac draws them:
+Return moves to the next field and,
+in the last,
+saves;
+Save secret sends the values with its pass in their own request (`inf:secrets:keep`),
+never as a choice,
+the values stay only in the card's state and are cleared once kept,
+and Don't save is sent like any other choice (`docs/secrets.md`,
+"Asking to keep a secret").
 A bring from another tool draws one tick row per secret between the body and the buttons (`PhoneSecretBring`, `PhoneCardBring.swift`), each with its name, its place and why a row is unticked or cannot be ticked, then one line saying what the crewmate gets, as the Mac draws them: Bring into Secrets waits for a tick and sends only its pass and the ticked rows' ids in their own request (`inf:secrets:bring`), and a Bring the computer cannot finish says why beside the buttons; a bring that hands kept keys to its program adds a line under the rows saying Bring asks for Face ID, as Only this time does, and its Bring carries the phone's signed Allow, or, on a phone not set up to approve, says where to turn that on and sends nothing; while the computer cannot confirm the person, that line and a Bring name the devices set up to approve there instead, and with none the line is left out; on an iPad's keyboard Tab reaches the rows, the arrows move between them, Space ticks and Return brings (`docs/secrets.md`, "Bringing secrets from another tool").
 The host’s saved-sign-in choice needs no local browser page and is sent like any other choice.
 A card its author ended after the captain had seen it stays on Home as the Mac draws it (INF-3071): its chip reads Ended, its thread carries the computer's app line among the messages by when it ended, worded in the phone's language from the fact saved beside it (`PhoneCard.endedLine`), and its one button and the minus both read Close, which the computer sends as the note's button and the card's close.

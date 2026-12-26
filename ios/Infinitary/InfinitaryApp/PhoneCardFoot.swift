@@ -2,7 +2,7 @@ import InfinitaryKit
 import SwiftUI
 
 /// The card pane's pinned footer: the Mac's footer order, the choice row, the question stepper, the reply field and the
-/// approval foot. Split from PhoneCards.swift; the pane's state stays there.
+/// approval foot. The pane's state stays in PhoneCardPane.swift.
 
 extension PhoneCardPane {
     /// INF-944 item 5 with the captain's INF-945 pick: the Mac's row, pinned under a hairline while the body runs on beneath.
