@@ -1,3 +1,4 @@
+import type { Parts } from "../turnParts";
 import type { AppDatabase } from "./db";
 import { feedGroups } from "./feedProjection";
 import type { GuardNoteKey } from "./guardNotes";
@@ -150,6 +151,13 @@ function attributionOf(row: AttributionRow): AskAttribution {
     requests: requestIdsOf(row.requests),
   };
 }
+
+/**
+ * How many events `listForParts` reads between two rests. A task's rows lie
+ * all over a file of gigabytes, so where the disk still holds them each is a
+ * read of its own: 200 of them took 203 ms on a busy computer.
+ */
+const EVENTS_PAGE = 32;
 
 function fromRow(row: Row): TaskEvent {
   let data: Record<string, unknown> | null = null;
@@ -1203,6 +1211,26 @@ export class TaskEventStore {
       "SELECT * FROM task_events WHERE task_id = ? ORDER BY at, id",
     ).all(taskId) as Row[];
     return rows.map(fromRow);
+  }
+
+  /** `listFor` a page at a time, resting between pages: a task weeks old holds thousands of events. */
+  *listForParts(taskId: string): Parts<TaskEvent[]> {
+    const page = prepared(
+      this.db,
+      // i18n-exempt: SQL, never shown to a person
+      `SELECT * FROM task_events WHERE task_id = ? AND (at, id) > (?, ?) ORDER BY at, id LIMIT ${EVENTS_PAGE}`,
+    );
+    const events: TaskEvent[] = [];
+    let at = Number.MIN_SAFE_INTEGER;
+    let id = 0;
+    for (;;) {
+      const rows = page.all(taskId, at, id) as Row[];
+      for (const row of rows) events.push(fromRow(row));
+      const last = rows.at(-1);
+      if (!last || rows.length < EVENTS_PAGE) return events;
+      ({ at, id } = last);
+      yield;
+    }
   }
 
   /**

@@ -379193,6 +379193,29 @@ ${FRAME_KEYBOARD_SCRIPT}
     const shown = typeof href === "string" ? href.slice(0, 2048) : JSON.stringify(href ?? null);
     noteFrameLink(shown, `not opened, ${why}`);
   }
+  const steppedByView = /* @__PURE__ */ new WeakMap();
+  function tasksStepped(view) {
+    let stepped = steppedByView.get(view);
+    if (!stepped) {
+      const found = /* @__PURE__ */ new Set();
+      for (const { leftOut, open: open2 } of view.repos) {
+        for (const entry2 of [...leftOut, ...open2?.repair ? [open2.repair] : []]) {
+          found.add(entry2.taskId);
+          if (entry2.review) found.add(entry2.review.taskId);
+        }
+      }
+      stepped = found;
+      steppedByView.set(view, stepped);
+    }
+    return stepped;
+  }
+  function taskMovesBatches(event, held) {
+    if (event.type === "task_event") return event.kind === "moved";
+    if (event.type !== "task_changed") return false;
+    if (!held) return true;
+    const stepped = tasksStepped(held);
+    return stepped.has(event.taskId) || event.reviewOf != null && stepped.has(event.reviewOf);
+  }
   en().localeError;
   const planItemStateSchema = _enum(["done", "current", "next", "skipped"]);
   const planItemSchema = strictObject({
@@ -389932,6 +389955,12 @@ ${FRAME_KEYBOARD_SCRIPT}
   taskViewSchema.extend({
     cost: taskCostViewSchema.optional(),
     /**
+     * The key of the task it is part of (`parentId`), so its page names that
+     * task without reading its whole record. Absent on a task that is part of
+     * none, and from an older home.
+     */
+    parentKey: string().optional(),
+    /**
      * Its parts, each as its Tasks row reads it, in the order they were filed
      * (INF-6805's plan, item 1). Absent on a task with none, and from an
      * older home.
@@ -390156,6 +390185,15 @@ ${FRAME_KEYBOARD_SCRIPT}
     ) || [...delta.links.added, ...delta.links.removed].some(
       (link) => link.fromId === id2 || link.toId === id2
     );
+  }
+  function cardsMoveRecord(cards, before, id2, held) {
+    if (!held || !before) return true;
+    const listed = new Set(held.cards.map((card) => card.id));
+    const own2 = (all) => JSON.stringify(all.filter((card) => card.taskId === id2 || listed.has(card.id)));
+    return own2(cards) !== own2(before);
+  }
+  function threadMovesRecord(thread, held) {
+    return !held || held.cards.some((card) => card.id === thread.cardId);
   }
   function responseMovesRecord(taskId2, id2, held) {
     if (!held || taskId2 === id2) return true;
@@ -390586,16 +390624,17 @@ ${FRAME_KEYBOARD_SCRIPT}
     // going or changing how its changes go moves which projects are listed.
     // A left-out change's next step moves with a task record - a review
     // opening or closing, an approval carried to a new version - and a task's
-    // key and title come with it.
+    // key and title come with it; most task changes are of other tasks, or of
+    // changes that wait on nothing of their task's (`taskMovesBatches`).
     "batches.list": entry({
       channel: "inf:batches:list",
       args: noArgs,
       toRequest: () => [],
       invalidate: {
-        events: (event) => event.type === "repo_batch" || event.type === "batch_checks" || event.type === "repo_setup" || event.type === "repo_configured" || event.type === "repo_unregistered" || event.type === "task_changed",
+        events: (event, _args, held) => event.type === "repo_batch" || event.type === "batch_checks" || event.type === "repo_setup" || event.type === "repo_configured" || event.type === "repo_unregistered" || taskMovesBatches(event, held),
         // A finished batch leaves Last day a day after it ended, with no event.
         pollMs: 6e4,
-        // Most task changes move nothing the panel shows.
+        // A left-out change's task mostly moves nothing the panel says of it.
         sameValue: (current, next) => JSON.stringify(current) === JSON.stringify(next)
       },
       // i18n-exempt: served only to the first mate, as the read's description (src/core/pi/appReads.ts).
@@ -390779,11 +390818,25 @@ ${FRAME_KEYBOARD_SCRIPT}
       shared: true,
       invalidate: {
         presentation: true,
-        // A card closing or leaving changes the record's Cards row too.
-        pushes: ["inf:tasks", "inf:cards"],
+        pushes: ["inf:tasks"],
         // Most board changes are other tasks'; a record re-reads on those
-        // that touch a row it names (`boardDeltaMovesRecord`).
+        // that touch a row it names (`boardDeltaMovesRecord`). A card closing
+        // or leaving changes the record's Cards row too, and its thread the
+        // replies its timeline lists, for the record's own cards.
         pushesWhen: [
+          {
+            channel: "inf:cards",
+            moves: (cards, args, held, before) => cardsMoveRecord(
+              cards,
+              before,
+              args.id,
+              held
+            )
+          },
+          {
+            channel: "inf:cards:thread",
+            moves: (thread, _args, held) => threadMovesRecord(thread, held)
+          },
           {
             channel: "inf:tasks:delta",
             moves: (delta, args, held) => boardDeltaMovesRecord(delta, args.id, held)
@@ -391091,11 +391144,14 @@ ${FRAME_KEYBOARD_SCRIPT}
       let retry = false;
       let resynced = false;
       let timer;
+      let delivered = 0;
       let epoch = 0;
+      let passedOver = [];
       let current;
       let hasValue = false;
       let heldUnfit = false;
       const deliver = (value) => {
+        delivered += 1;
         epoch += 1;
         current = value;
         hasValue = true;
@@ -391116,7 +391172,8 @@ ${FRAME_KEYBOARD_SCRIPT}
         const forResync = resynced;
         resynced = false;
         inFlightLesser = narrows !== void 0 && wholeReaders.size === 0;
-        const started = epoch;
+        passedOver = [];
+        const started = delivered;
         const held = entry2.held && hasValue && !heldUnfit ? entry2.held.of(current) : void 0;
         heldUnfit = false;
         const input2 = readArgs();
@@ -391126,7 +391183,7 @@ ${FRAME_KEYBOARD_SCRIPT}
         const result = round ? round.ask(entry2.channel, entry2.toRequest(input2, grant, held), read) : read();
         result.then((value) => {
           if (disposed) return;
-          if (started !== epoch) {
+          if (started !== delivered) {
             if (forResync) resynced = true;
             if (failed || forResync || wantsWhole()) dirty = true;
             return;
@@ -391143,6 +391200,7 @@ ${FRAME_KEYBOARD_SCRIPT}
           }
           if (hasValue && !failed && sameValue?.(current, next)) return;
           deliver(next);
+          if (passedOver.some((moves) => moves(next))) dirty = true;
         }).catch((caught) => {
           if (!disposed) {
             failed = true;
@@ -391155,6 +391213,7 @@ ${FRAME_KEYBOARD_SCRIPT}
           }
         }).finally(() => {
           inFlight = false;
+          passedOver = [];
           if (dirty && !disposed) {
             dirty = false;
             schedule();
@@ -391168,6 +391227,10 @@ ${FRAME_KEYBOARD_SCRIPT}
       const refresh = () => {
         welcome = void 0;
         schedule();
+      };
+      const heard = (moves) => {
+        if (moves(hasValue ? current : void 0)) refresh();
+        else if (inFlight) passedOver.push(moves);
       };
       const wantsWhole = () => narrows !== void 0 && wholeReaders.size > 0 && hasValue && narrows.lesser(current);
       const detach = [];
@@ -391184,19 +391247,18 @@ ${FRAME_KEYBOARD_SCRIPT}
       }
       if (invalidate.events) {
         const accepts = invalidate.events;
-        detach.push(
-          this.api.onEvent((event) => {
-            if (accepts(event, args, hasValue ? current : void 0)) refresh();
-          })
-        );
+        detach.push(this.api.onEvent((event) => heard((held) => accepts(event, args, held))));
       }
       for (const channel of invalidate.pushes ?? []) {
         detach.push(this.api.onPush(channel, refresh));
       }
       for (const { channel, moves } of invalidate.pushesWhen ?? []) {
+        let last;
         detach.push(
           this.api.onPush(channel, (payload) => {
-            if (moves(payload, args, hasValue ? current : void 0)) refresh();
+            const before = last;
+            last = payload;
+            heard((held) => moves(payload, args, held, before));
           })
         );
       }

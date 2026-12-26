@@ -66,6 +66,7 @@ import {
   selectTasks,
   type TaskSelectionInput,
 } from "../storage/taskSelection";
+import type { Parts } from "../turnParts";
 import { isLean, wholeRows } from "./boardRecords";
 import { compactBrief, expandBrief, reportHash } from "./briefReceipt";
 import { admitUnderParent, type ContainerLoop, reopenHeldContainers } from "./containerParents";
@@ -803,6 +804,11 @@ export class TaskService {
       ({ at, data }) =>
         at >= since && (data?.status === "done" || data?.status === "dropped") && !!data.reason,
     );
+  }
+
+  /** The same events, read a page at a time with a rest between pages. */
+  timelineParts(id: string): Parts<TaskEvent[]> {
+    return this.writer.events.listForParts(id);
   }
 
   /** The task's events of `kind` dated inside [since, until], decoding no other. */

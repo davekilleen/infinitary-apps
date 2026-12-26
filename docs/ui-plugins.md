@@ -192,9 +192,31 @@ An answer finished after the document that asked was replaced (`expectDocument`,
 
 `src/shared/reads.ts` - beside the protocol, never in a plugin-only namespace.
 Eight names, frozen: `observe.sessions`, `observe.session`, `observe.live`, `quota.snapshot`, `feed.recent`, `crew.counts`, `repos.list`, `update.status`.
-Task-system P3 (2026-09-09) added three, frozen the same way: `tasks.board` (re-reads on the `inf:tasks` push, never per task event), `tasks.detail` (re-reads on a `task_changed` / `task_event` for its own id, the whole-board push, a board delta that moves a row it names (`boardDeltaMovesRecord`), a model response of a task in its family (`responseMovesRecord`) and a card push, and repaints on presentation-only changes) and `projects.list` - over `inf:tasks:board`, `inf:tasks:detail`, `inf:projects:list` (`src/shared/tasks.ts` carries the shapes, contract 1.2.0).
+Task-system P3 (2026-09-09) added three,
+frozen the same way:
+`tasks.board` (re-reads on the `inf:tasks` push,
+never per task event),
+`tasks.detail` (re-reads on a `task_changed` / `task_event` for its own id,
+the whole-board push,
+a board delta that moves a row it names (`boardDeltaMovesRecord`),
+a model response of a task in its family (`responseMovesRecord`),
+a card push in which one of its own cards came,
+changed or left (`cardsMoveRecord`) and a line on one of its cards' threads (`threadMovesRecord`),
+and repaints on presentation-only changes) and `projects.list` - over `inf:tasks:board`,
+`inf:tasks:detail`,
+`inf:projects:list` (`src/shared/tasks.ts` carries the shapes,
+contract 1.2.0).
 Git integration PR 1.2 (contract 1.28.0) added `forge.changes` over `inf:forges:changes`: the captain's open proposed changes, read with the captain's in-app sign-in, re-read on the `inf:forges` push and every five minutes.
-The Batches panel added `batches.list` over `inf:batches:list`: each project on batched pull requests with its line, open batch and checks reading, changes left out and the batches that ended in the last day, re-read on `repo_batch`, `batch_checks` and a project's setup, configuration or removal, and every minute (`docs/forge.md`, "The Batches panel").
+The Batches panel added `batches.list` over `inf:batches:list`:
+each project on batched pull requests with its line,
+open batch and checks reading,
+changes left out and the batches that ended in the last day,
+re-read on `repo_batch`,
+`batch_checks`,
+a project's setup,
+configuration or removal and a change to a task whose record says a next step it shows (`taskMovesBatches`),
+and every minute (`docs/forge.md`,
+"The Batches panel").
 The Knowledge browser reads collections, graphs, concepts, findings, entries and standing directions in every build over its `views` channels, from the first mate's computer and from a computer that controls it, re-reading on `knowledge_changed` and project changes (`docs/knowledge.md`, "The browser").
 The task card's Crewmate tab (contract 2.14.0; `docs/task-card-tabs.md`, "The Crewmate tab") added two: `tasks.crewmate`, a task's crewmate's sessions as a transcript, re-read on its task's events, its calls and each second while subscribed, delivered only when its `revision` moves, and `tasks.crewmate.live`, what that crewmate is writing in its running turn, re-read on its stream - over `inf:tasks:crewmate` and `inf:tasks:crewmate:live`; no panel declares them.
 A panel read that takes arguments has its listener third (`reads.subscribe(name, args, listener)`), in either realm, whatever its name.

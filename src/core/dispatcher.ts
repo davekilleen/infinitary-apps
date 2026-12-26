@@ -1060,7 +1060,8 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
 
     "inf:tasks:board": (read) => services.taskProtocol.boardRead(read),
 
-    "inf:tasks:detail": (taskId, read) => namedFor(read, services.taskProtocol.detail(taskId)),
+    "inf:tasks:detail": async (taskId, read) =>
+      namedFor(read, await services.taskProtocol.detailRead(taskId)),
 
     // The task card's Crewmate tab (docs/task-card-tabs.md, "The Crewmate tab").
     // The window on this computer applies a tail itself; a paired view or phone only once its hello lists it.

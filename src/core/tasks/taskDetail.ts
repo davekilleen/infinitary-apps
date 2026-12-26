@@ -19,6 +19,7 @@ import { askReceipt } from "../storage/askStore";
 import { currentChange, taskPullRequestsOf } from "../storage/changeProjection";
 import type { TaskEvent } from "../storage/taskEventStore";
 import type { TaskRecord } from "../storage/taskRecords";
+import type { Parts } from "../turnParts";
 import { deliveryViewOf } from "./deliveryView";
 import { standingDependencyWaits } from "./dependencyWaits";
 import { openWorkUnderFinished, settlePartsStatus } from "./partsStatus";
@@ -35,13 +36,18 @@ import { crewFilingOrigin, graphFor, type LiveFacts, tiersOf, viewOf } from "./t
  * concern it, its cards, asks, plan, closing, problem and hold. Read from
  * SQLite and the live host facts at each read, from the graph around the
  * record and the rows it names, never the whole history (INF-939).
+ *
+ * It rests between its parts (`turnParts.ts`): a record weeks old holds
+ * thousands of rows, more than one turn of the main thread may take. A task
+ * may change at a rest, so a reader that takes them reads again when one did
+ * (`TaskProtocol.detailRead`).
  */
 
-export function taskDetailOf(
+export function* taskDetailParts(
   options: TaskProtocolOptions,
   id: string,
   liveFacts: (record: TaskRecord) => LiveFacts,
-): TaskDetail {
+): Parts<TaskDetail> {
   const { tasks } = options;
   const record = tasks.get(id);
   if (!record) throw new Error(`Unknown task "${id}".`);
@@ -61,6 +67,7 @@ export function taskDetailOf(
     ? options.cards.snapshot().find((card) => card.id === gateRef)?.taskId
     : undefined;
   if (gateTask) named.add(gateTask);
+  yield;
   // Its parts, in filing order: the record lists each as its Tasks row
   // reads it (INF-6805's plan, item 1).
   const partRows = tasks.graph.children(id);
@@ -91,25 +98,31 @@ export function taskDetailOf(
     }
   }
   const kept = deeper.filter((row) => !TaskService.isClosed(row) || onTheWay.has(row.id));
+  yield;
   for (const each of seen) named.delete(each);
   const graph = graphFor(options, [record, ...partRows, ...kept, ...tasks.getMany([...named])]);
+  yield;
   const own = viewOf(options, record, graph, tiersOf(options, [record]), liveFacts(record));
   const viewsOf = (rows: TaskRecord[]) => {
     const rowTiers = tiersOf(options, rows);
     return rows.map((row) => viewOf(options, row, graph, rowTiers, liveFacts(row)));
   };
+  yield;
   const read = viewsOf(partRows);
+  yield;
   const under = new Map([own, ...read, ...viewsOf(kept)].map((each) => [each.id, each] as const));
   const moved = settlePartsStatus(under);
   const view = moved.get(id) ?? own;
   const parts = read.map((part) => moved.get(part.id) ?? part);
   const partsUnderFinished = openWorkUnderFinished(parts, under);
+  yield;
   const origin = crewFilingOrigin(record, graph);
-  const timeline = tasks.timeline(id);
+  const timeline = yield* tasks.timelineParts(id);
   const why = timeline.find((event) => typeof event.data?.why === "string")?.data?.why;
-  const events: TaskEventView[] = timeline
-    .filter((event) => !isProvenanceOnly(event))
-    .map((event) => ({
+  const events: TaskEventView[] = [];
+  for (const event of timeline) {
+    if (isProvenanceOnly(event)) continue;
+    events.push({
       id: event.id,
       at: event.at,
       actor: event.actor,
@@ -119,7 +132,9 @@ export function taskDetailOf(
       data: viewData(event.data),
       ref: event.ref,
       feed: event.feed,
-    }));
+    });
+    yield;
+  }
   // One read names each model once: the lookup reads the Settings rows.
   const names = new Map<string, string>();
   const modelLabel = (model: string) => {
@@ -140,12 +155,21 @@ export function taskDetailOf(
   const personal = personalReadOf(timeline);
   const reasoning = reasoningOf(record, timeline);
   const browser = options.browser?.(id);
+  yield;
   const cost = options.cost?.(record);
+  yield;
   // One read of the task's card evidence serves its time, timeline and Cards row (#2092).
-  const evidence = options.cards.observationsForTask?.(id);
+  const evidence = options.cards.observationsForTask
+    ? yield* options.cards.observationsForTask(id)
+    : undefined;
+  yield;
   const time = options.time?.(record, timeline, evidence);
+  yield;
   const hold = holdOf(record);
-  const cards = options.cards.forTask?.(id, cardIdsOf(timeline), evidence) ?? [];
+  const cards = options.cards.forTask
+    ? yield* options.cards.forTask(id, cardIdsOf(timeline), evidence)
+    : [];
+  yield;
   const cardTitle = (cardId: string) => cards.find((card) => card.id === cardId)?.title;
   // Other tasks' events that concern this one, each naming the task that
   // wrote it (docs/task-record.md, "Whom an event concerns").
@@ -199,16 +223,36 @@ export function taskDetailOf(
     sameFilesOf(record.delivery),
   );
   if (proof && options.validationEvidence) {
-    for (const row of proof.rows) row.evidence = options.validationEvidence(id, row.evidence);
+    for (const row of proof.rows) {
+      yield;
+      row.evidence = options.validationEvidence(id, row.evidence);
+    }
   }
+  yield;
   // Every pull request on the task, from the changes its record keeps,
   // listed only on the record's read (INF-2490).
   const pullRequests = taskPullRequestsOf(tasks.changesFor(id), finishingChange(options, record));
   // The record keeps a reader's words marked for the agents that read it; the person reads them bare.
   // The row leaves the goal and most of the delivery to this read (`board-rows-slim`).
   const delivery = deliveryViewOf(record.delivery);
-  return withoutReaderMarksIn({
+  yield;
+  const history = options.timeline
+    ? yield* options.timeline.historyParts(id, evidence, { own: timeline, concerning })
+    : undefined;
+  yield;
+  const activityLog = condenseActivity(events, modelLabel, {
+    cardTitle,
+    concerned,
+    keyOf,
+    actions: options.actions?.(record) ?? [],
+  });
+  yield;
+  const said = options.said?.(record) ?? null;
+  yield;
+  const parentKey = record.parentId ? rowOf(record.parentId)?.key : undefined;
+  const detail: TaskDetail = {
     ...view,
+    ...(parentKey ? { parentKey } : {}),
     goal: record.goal,
     delivery: delivery && pullRequests.length > 0 ? { ...delivery, pullRequests } : delivery,
     ...(origin
@@ -251,17 +295,10 @@ export function taskDetailOf(
     ...(reasoning ? { reasoning } : {}),
     cards,
     events,
-    ...(options.timeline
-      ? { timeline: options.timeline.history(id, evidence, { own: timeline, concerning }) }
-      : {}),
+    ...(history ? { timeline: history } : {}),
     ...(time ? { time } : {}),
-    activityLog: condenseActivity(events, modelLabel, {
-      cardTitle,
-      concerned,
-      keyOf,
-      actions: options.actions?.(record) ?? [],
-    }),
-    said: options.said?.(record) ?? null,
+    activityLog,
+    said,
     plan: planOf(timeline),
     closing: closingOf(record, events, tasks.graph.carriedOn(id)),
     problem: problemOf(events, record),
@@ -284,7 +321,28 @@ export function taskDetailOf(
     ...(isUnstartedWork(record) ? { dropEffects: tasks.dropEffects(id) } : {}),
     ...(browser ? { browser } : {}),
     ...(options.browserDisabled?.(id) ? { browserDisabled: true as const } : {}),
-  });
+  };
+  yield;
+  return yield* readerMarksOut(detail);
+}
+
+/** How many of a list's items lose their marks between two rests. */
+const MARKS_BATCH = 100;
+
+/** `withoutReaderMarksIn` over the detail, resting between its fields and within its long lists. */
+function* readerMarksOut(detail: TaskDetail): Parts<TaskDetail> {
+  const shown: Record<string, unknown> = {};
+  for (const [field, value] of Object.entries(detail)) {
+    if (Array.isArray(value)) {
+      const items: unknown[] = [];
+      for (let at = 0; at < value.length; at += MARKS_BATCH) {
+        items.push(...withoutReaderMarksIn(value.slice(at, at + MARKS_BATCH)));
+        yield;
+      }
+      shown[field] = items;
+    } else shown[field] = withoutReaderMarksIn(value);
+  }
+  return shown as TaskDetail;
 }
 
 /**

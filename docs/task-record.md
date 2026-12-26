@@ -338,7 +338,11 @@ reads the turns on its main thread instead,
 4 MB at a time with other work between the steps,
 and a failed read of the rows costs only that wait.
 The row reads the task's history once for all its fields.
-The record's Timeline tab and the totals kept at a close still read the sessions on the main thread, and find a file kept when either way read it as it stands.
+A record a window or a phone opens,
+and the totals kept at a close,
+still read the sessions on the main thread,
+a slice per turn (`CrewTurnSpans.readAhead`),
+and find a file kept when either way read it as it stands.
 
 ### A finished task's time, kept
 
@@ -659,6 +663,12 @@ The standalone projects read uses the current board's project counts, so it does
 `tasks.detail` re-reads on the whole-board push and on a board delta that adds or changes a row it shows or names - its own, its parts and the rows directly under them, its parent, blockers, the tasks it blocks, its wait, its basis, its replacement, the build a review reads and each task that wrote a line of its Activity - that adds or removes one of its links, or that takes any row off the board (`boardDeltaMovesRecord`), as well as its own events; project readers refresh too.
 It re-reads on a model response - a turn's end, or a call carrying its own usage - of its own task or a part it lists, and of any task while open work sits under it, since its family spend counts it and every task under it (`responseMovesRecord`).
 A busy computer moves the board about once a second and ends a turn at each crewmate's model request, almost always for other tasks, and a long record takes tens of milliseconds of the home's main thread to build, so a change that touches none of its rows or its family leaves the record alone.
+It re-reads on a card push in which one of its own cards - filed under its task,
+or named by its timeline - came,
+changed or left since the push before (`cardsMoveRecord`),
+and on a line on one of its cards' threads (`threadMovesRecord`):
+a push carries the whole stack,
+almost always for another task's card.
 
 The renderer immediately overlays local card availability on board/detail and project waiting counts when it hides a reply, or restores a refused one.
 The read executor retains raw data as its delta base; local presentation does not change seq.
@@ -877,7 +887,10 @@ The task export carries each event's concerns on its line (`concerns`), and an i
 Every other task's key the record shows is a link to that task (FI3-1271; the design skill's core rule "Task keys"): resting on it opens that task's summary beside the record, and a click or Enter opens its record in front.
 That holds for the Waiting on box, the Info tab's Part of, Waits on and Holds up rows, the Now line, Activity's lines and the texts they open to, the goal, the captain's words and a refused drop; the record's own key keeps its number as text and links only its project part, whose rest opens the project's summary (`RecordTaskKey`); Cards tab titles, an Activity line's toggle and Drop task's question stay text.
 The window finds which keys name tasks from the record's own read (`recordWords` in `RecordCard.tsx`, then `useTaskLinks`), and the record's frame links them where its text writes them, as a card's body does (`docs/card-authoring.md`, "Task keys").
-Part of names the parent's key, never its id: the frame reads the parent's own record when the board does not list it.
+Part of names the parent's key,
+never its id:
+the part's own record carries it (`parentKey`),
+and the window reads the parent's record for it only from a home whose records do not (`useParentKey` in `RecordCard.tsx`).
 
 ## Pull requests in the record
 
@@ -1031,6 +1044,17 @@ Moved verbatim from `AGENTS.md` on 2026-09-24; `docs/README.md` lists this page.
   `taskProtocol.push.test.ts`).
   Such a read of a board already built is answered on a turn of its own too, past the next due timers and once any push built before it is sent, since an answer built and written on the turn of the work that ran before it was heard made one stall of the two (`docs/freeze-recorder.md`, `taskProtocol.push.test.ts`).
   A record's `tasks.detail` reads the same way: the record, the rows its concerning events, standing waits and gate's card name, its parts and every row beneath them, of which it views only the open work and the finished rows on the way to it, since a finished row at any depth passes up the open work under it (INF-13436), the rows at the other ends of their links, and one row on its own for any other task its Activity names, never the whole history, since each open of the Info tab reads it several times (INF-939).
+  A window's or a phone's read of a record (`inf:tasks:detail`,
+  `TaskProtocol.detailRead`) runs over the main thread's turns,
+  giving each back after about 8 ms (`src/core/turnParts.ts`),
+  since a long record's first read after a start took up to 1.5 seconds on one turn:
+  its session files are read first,
+  then the record.
+  A task that changes meanwhile leaves an answer part from before it and part from after,
+  so the record is read again,
+  and a third time that this happens it is read at once,
+  from what is by then in memory;
+  every answer is the record at one moment (`src/core/tasks/detailRead.bounded.test.ts`).
   Each of those reads runs through a statement compiled once per database (`prepared`, `src/core/storage/statements.ts`), as the ready sweep's open-work queries do (`TaskStore.listReady`, `listAwaitingApproval` and `listDeadBlocked`): every open record, panel and phone reads `tasks.detail` again at each board push that moves a row it names, and compiling its statements again took a fifth to three fifths of each read (outside issue #2091, `src/core/core.repeatReads.test.ts`).
   The one exception is the Tasks filter: typed text also asks `inf:tasks:search` / `tasks.search` (`TaskProtocol.search`) for closed work older than the window, for dropped work, and for questions, decisions and operations closed within the window (the panel never lists those), matched on key, title and goal only, newest closed first, at most 50, empty text finding nothing, with the graph read around the found rows alone; the panel paints them as an `earlier` group and a row opens the record through `tasks.detail` like any row.
   That search finds its matches in the read-only record process below (`selectClosedTasks`), which returns only their ids, and the main process composes views for those rows alone; a key a panel looks up is one such search, so a burst of lookups never walks the closed history on the main thread, where it would stall the window (`docs/freeze-recorder.md`).

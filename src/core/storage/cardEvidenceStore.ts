@@ -10,6 +10,7 @@ import {
   cardObservationPayloadSchemas,
 } from "@shared/cards";
 import { cardWrittenText } from "@shared/cardWrittenText";
+import { atOnce, type Parts } from "../turnParts";
 import type { AppDatabase } from "./db";
 import { prepared } from "./statements";
 
@@ -319,6 +320,14 @@ export class CardEvidenceStore {
    * never change them.
    */
   observationsForTask(taskId: string, upTo = Number.MAX_SAFE_INTEGER): CardObservation[] {
+    return atOnce(this.observationsForTaskParts(taskId, upTo));
+  }
+
+  /** The same observations, resting between them: one not read before is parsed and checked whole. */
+  *observationsForTaskParts(
+    taskId: string,
+    upTo = Number.MAX_SAFE_INTEGER,
+  ): Parts<CardObservation[]> {
     const rows = prepared(this.db, TASK_OBSERVATIONS).all(taskId, upTo) as ObservationRow[];
     const held = this.converted.get(taskId);
     // This read's rows replace what the task kept, so a row gone since goes too.
@@ -329,15 +338,18 @@ export class CardEvidenceStore {
       const oldest = this.converted.keys().next().value;
       if (oldest !== undefined) this.converted.delete(oldest);
     }
-    return rows.flatMap((row) => {
+    const observations: CardObservation[] = [];
+    for (const row of rows) {
       const prior = held?.get(row.seq);
       const converted =
         prior?.kind === row.kind && prior.json === row.payload_json
           ? prior
           : { kind: row.kind, json: row.payload_json, payload: payloadOf(row) ?? null };
       kept.set(row.seq, converted);
-      return converted.payload ? [observationWith(row, converted.payload)] : [];
-    });
+      if (converted.payload) observations.push(observationWith(row, converted.payload));
+      yield;
+    }
+    return observations;
   }
 
   /** One observation by its id; undefined when it is gone or its payload no longer reads. */

@@ -286,7 +286,21 @@ There a long stall keeps the JavaScript names, the `waited` and `late` marks and
 
 Most recorded stalls began in the seconds right after the once-a-minute pass over open tasks, and their call paths were spread over hundreds of places, so the record could not say which step of the pass crossed the line (INF-4076).
 The recorder now times each step and tags each stall with the step that was running (`src/core/freeze/passSteps.ts`, `PassSteps`).
-A step is one pass the ticker runs (`src/core/orchestrator/ticker.ts`), named as it registered, such as `idle-ladder`, `gate-sweep` or `check-watch`, and four pieces of work the passes set off that run in turns of their own: `sweep-release`, which lets the held board and presentation updates go, `board-push`, which builds the task board's push, `board-send`, which writes and sends that board on a later turn, and `presentation-refresh`, each row's posture and place.
+A step is one pass the ticker runs (`src/core/orchestrator/ticker.ts`),
+named as it registered,
+such as `idle-ladder`,
+`gate-sweep` or `check-watch`,
+and five pieces of work that run in turns of their own:
+`sweep-release`,
+which lets the held board and presentation updates go,
+`board-push`,
+which builds the task board's push,
+`board-send`,
+which writes and sends that board on a later turn,
+`presentation-refresh`,
+each row's posture and place,
+and `task-detail`,
+each turn of a task record's read for a window or a phone (`TaskProtocol.detailRead`).
 A pass that starts async work returns its promise to the ticker, which awaits nothing; only the steps follow it, to see when it settles.
 With no recorder, which is every build but an alpha, a step only runs; with one, the step's result, its thrown error and a rejection left unhandled are the same as before.
 

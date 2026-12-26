@@ -492,6 +492,9 @@ describe("the task protocol (task-system P3)", () => {
     const alone = taskDetailSchema.parse(f.protocol.detail("alone"));
     expect(alone.parts).toBeUndefined();
     expect(alone.waits?.map((wait) => wait.kind)).toContain("backlog");
+    // INF-17245: a part's page names its parent without the parent's whole record.
+    expect(taskDetailSchema.parse(f.protocol.detail("last")).parentKey).toBe(parent.key);
+    expect(alone.parentKey).toBeUndefined();
     f.protocol.dispose();
     f.db.close();
   });

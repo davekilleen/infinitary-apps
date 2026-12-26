@@ -301,7 +301,27 @@ A view whose home lists `held-answers` keeps each read's newest answer, by chann
 It keeps only reads (`effect: "read"`), answers of at least `HELD_MIN_BYTES` (256 bytes), and at most `HELD_LIMITS`, 128 answers and 8 MiB of their text, dropping the least recently asked first.
 It never keeps the board (`inf:tasks:board`), which carries the moment it was read, so no two answers have the same digest (`NEVER_HELD`).
 Asking a read it holds an answer to, its `invoke` names that digest as `held`.
-The home builds the answer as it always does, for that view, and when the digest of the value it would send is `held`, it sends `{"t":"result","id":…,"ok":true,"held":true}` with no value (`resultText`); otherwise it sends the whole answer, which replaces the one the view kept.
+The home builds the answer as it always does,
+for that view,
+and when the digest of the value it would send is `held`,
+it sends `{"t":"result","id":…,"ok":true,"held":true}` with no value (`resultParts`);
+otherwise it sends the whole answer,
+which replaces the one the view kept.
+An answer is written as JSON once,
+in pieces (`answerPieces`;
+the board is one piece,
+from the row texts kept between its reads),
+and the digest,
+the frame and the reload weight read those pieces;
+one is walked for a terminal step its view cannot read (`terminalStepFor`) only when its text holds such a step's mark (`carriesTerminalStep`).
+A task's record,
+which can run to megabytes,
+is written and digested over the main thread's turns (`OVER_TURNS`,
+`src/core/connection/deviceRequest.ts`),
+so a push may leave ahead of it,
+and its reader asks what it heard meanwhile again of the answer ([live reads](../primitives/live-reads.md));
+every other answer is written and sent on the turn that made it,
+so nothing pushed after it was read goes ahead of it.
 The view hands back the answer it held, parsed again from its kept text, so a held answer is exactly the value a whole one would have carried.
 The home's reload weights still count the whole answer's bytes.
 A home without the change reads no `held` field and answers whole; the phone names no digest.

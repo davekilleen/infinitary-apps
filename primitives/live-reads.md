@@ -33,8 +33,21 @@ No other file writes a view's SQL, and a plugin's query reaches those names and 
 ## Operations and lifecycle
 
 Each catalog entry maps one name onto a `surface: "core"` channel of [`../src/shared/ipc.ts`](../src/shared/ipc.ts), a strict args schema (a subscriber chooses a parameter, never composes a query), a `toRequest`, and a declared invalidation.
-An invalidation is any of: an `inf:event` predicate (`events`), a push channel (`pushes`), a push whose payload is the value (`valueFromPush`), a push carrying a change folded onto the held value (`deltaFromPush`), a presentation overlay (`presentation`), or a poll (`pollMs`); `sameValue` keeps a re-run that says the same thing from being delivered twice.
+An invalidation is any of:
+an `inf:event` predicate (`events`),
+a push channel (`pushes`),
+a push whose payload may move the held value (`pushesWhen`),
+a push whose payload is the value (`valueFromPush`),
+a push carrying a change folded onto the held value (`deltaFromPush`),
+a presentation overlay (`presentation`),
+or a poll (`pollMs`);
+`sameValue` keeps a re-run that says the same thing from being delivered twice.
 `ReadExecutor.subscribe(name, args, listener, grant)` validates the name and args synchronously, reads, and re-reads on each declared invalidation, coalescing bursts to one read per `COALESCE_MS` with exactly one follow-up for an invalidation that lands mid-read.
+A predicate is asked of the value held (`events`,
+`pushesWhen`),
+so an entry re-reads only on what may move it;
+one that says no while a read is under way is asked again of the value that read brings,
+which may name what the held one did not.
 A read that started before a pushed value landed is dropped as stale; a delta that cannot apply (a gap, no value yet) falls back to a full read.
 A pushed read (`valueFromPush` or `deltaFromPush`) runs once however many subscribe to the same request: they share one read and one held value, and a subscriber that arrives while it runs is handed that value with no read of its own.
 An entry may declare `narrows`: arguments that ask for less of the same value (`tasks.board` with `{ closed: false }`).

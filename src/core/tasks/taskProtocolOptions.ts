@@ -21,6 +21,7 @@ import type { CoreEventSink } from "../events";
 import type { TaskEvent } from "../storage/taskEventStore";
 import type { TaskRecord } from "../storage/taskRecords";
 import type { ClosedTaskSearch, ClosedTaskSearchInput } from "../storage/taskSelection";
+import type { Parts, TurnOptions } from "../turnParts";
 import type { TaskService } from "./taskService";
 import type { TaskTimeline } from "./taskTimeline";
 import type { TaskWaitFacts } from "./taskWaits";
@@ -32,7 +33,7 @@ import type { TaskWaitFacts } from "./taskWaits";
  */
 export type TaskProtocolOptions = {
   tasks: TaskService;
-  timeline?: Pick<TaskTimeline, "history">;
+  timeline?: Pick<TaskTimeline, "historyParts">;
   validationEvidence?: (taskId: string, evidence: ValidationEvidence[]) => ValidationEvidence[];
   /** Repo facts the views denormalize; absent repos read as none. */
   repos: {
@@ -55,12 +56,12 @@ export type TaskProtocolOptions = {
       taskId: string,
       extraIds: readonly string[],
       evidence?: readonly CardObservation[],
-    ): TaskCardRow[];
+    ): Parts<TaskCardRow[]>;
     /**
      * The task's card observations, oldest first: a record's read takes them once and hands
      * them to its time, timeline and Cards row, which would each read them again (#2092).
      */
-    observationsForTask?(taskId: string): readonly CardObservation[];
+    observationsForTask?(taskId: string): Parts<readonly CardObservation[]>;
   };
   /** Live host presentation, independent of the persisted turn activity. */
   workPosture?: (record: TaskRecord) => WorkPosture;
@@ -69,6 +70,12 @@ export type TaskProtocolOptions = {
   /** The task's own browser on this Mac, as the captain reads it (docs/task-browser.md). */
   browserDisabled?: (taskId: string) => boolean;
   browser?: (taskId: string) => TaskBrowserFact | undefined;
+  /**
+   * Reads the task's kept sessions as far as they go, a slice per turn,
+   * before the record's read asks what they hold (`actions`, `said`, `time`
+   * and the timeline's), so a long session is never read whole on one turn.
+   */
+  sessionsAhead?: (record: TaskRecord, turns: TurnOptions) => Promise<void>;
   /**
    * What the task's crewmate did, oldest first, read from its kept session
    * at each read (`CrewActions`; docs/task-record.md, "A crewmate's actions").

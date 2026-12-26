@@ -771,6 +771,20 @@ function wholeLinesOf(bytes: Buffer): WholeLines {
   return end === 0 ? NO_LINES : { text: bytes.toString("utf8", 0, end), bytes: end };
 }
 
+/**
+ * The next whole lines of a session read up to `from`, `AHEAD_SLICE` of it at
+ * a time, for a reader that keeps its own place in the file and rests between
+ * them (`CrewActions`); none when no whole line is left before `size`.
+ */
+export function nextLines(path: string, from: number, size: number): WholeLines {
+  for (let span = AHEAD_SLICE; from < size; span *= 2) {
+    const to = Math.min(size, from + span);
+    const lines = wholeLinesBetween(path, from, to);
+    if (lines.bytes > 0 || to === size) return lines;
+  }
+  return NO_LINES;
+}
+
 /** The whole lines between byte `from` and `to`. */
 function wholeLinesBetween(path: string, from: number, to: number): WholeLines {
   let fd: number;

@@ -395,8 +395,8 @@ async function sample(large: boolean, closed: number) {
     cards: {
       listOpen: () => cardStore.listOpen(),
       snapshot: () => supervisor.cards.snapshot(),
-      forTask: (taskId, extraIds, evidence) => cardStore.forTask(taskId, extraIds, evidence),
-      observationsForTask: (taskId) => cardStore.observationsForTask(taskId),
+      forTask: (taskId, extraIds, evidence) => cardStore.forTaskParts(taskId, extraIds, evidence),
+      observationsForTask: (taskId) => cardStore.observationsForTaskParts(taskId),
     },
     workPosture: (record) => supervisor.postures.workPosture(record),
     place: (record) => supervisor.placement.taskPlace(record),

@@ -2711,7 +2711,25 @@ and the next practice tells it.
 The record keeps each batch that merged or closed as `BatchRecord.finished` - its number, link, members, when it formed and ended, its outcome and how many times it held (`finishedWith`, `src/core/batches/line.ts`) - and the view lists only those that ended in the last day (`FINISHED_BATCH_KEPT_MS`, `finishedWithin`).
 A batch that closed also names the changes sent back from it, by the title each send-back keeps (`BatchSendBack.title`), so one that closed once every change was sent back still lists them.
 An older entry stays saved until the next batch ends, which drops it.
-`batches.list` is read again on each change to a batch record (`repo_batch`), each new checks reading (`batch_checks`), a project set up, configured or removed, each change to a task record (`task_changed`), which moves a left-out change's next step, and once a minute, so a batch leaves Last day a day after it ended; an answer the same as the last is not delivered.
+`batches.list` is read again on each change to a batch record (`repo_batch`),
+each new checks reading (`batch_checks`),
+a project set up,
+configured or removed,
+and once a minute,
+so a batch leaves Last day a day after it ended;
+an answer the same as the last is not delivered.
+A change to a task record reads it again only when it may move the answer held (`taskMovesBatches`,
+`src/shared/batchMoves.ts`):
+one to a left-out change's task,
+to the task repairing the open batch,
+or to the open review of either,
+whose title and next step the answer takes from the task record,
+and a task's move to another project,
+which gives it another key.
+Every other task the answer names is a change the project's own record titles,
+so a line on its timeline asks for nothing:
+a busy computer changes tasks about 50 times a minute,
+and each answer reads every project (`src/core/batches/viewMoves.bounded.test.ts`).
 
 Collapsed, the panel's header says the open batch's state and how long it has held it ("checking 49m"; "merging 35m" once its checks passed with nothing holding it, counted from then ("A batch whose checks passed"); "waits for" and a task's key while it is ready to merge and that task's crewmate owes an answer to the captain's newer words, "Words to a change's crewmate"; for a hold, who has it: "repairing 5m", "rerun passed", "needs you 5m" or "held 5m", and "checking fix 12m" from the run's push while the crew has it and the early run with its fix still has checks running) and how many changes wait and are left out.
 Its first words are bright unless the crew has the hold, and its left-out count is bright while a left-out change needs the captain or no one, as every panel marks what needs the captain.

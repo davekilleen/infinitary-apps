@@ -128,18 +128,28 @@ function deliveryWordsOf(detail: TaskDetail): string {
   ].join(" · ");
 }
 
-/** The key of the task `id` is part of, as its own record says it; undefined until read. */
-function useParentKey(id: string | null): string | undefined {
+/**
+ * The key of the task this one is part of. A home from before records carried
+ * it (`task-parent-key.md`) has it only in that task's own record, which is
+ * read for it then; undefined until read.
+ */
+function useParentKey(detail: Pick<TaskDetail, "parentId" | "parentKey"> | null) {
+  const id = detail?.parentId ?? null;
+  const carried = detail?.parentKey;
+  const unread = carried === undefined ? id : null;
   const [parent, setParent] = useState<{ id: string; key: string }>();
   useEffect(() => {
-    if (!id) return;
+    if (!unread) return;
     return appReadExecutor().subscribe(
       "tasks.detail",
-      { id },
-      { onValue: (value) => setParent({ id, key: (value as TaskDetail).key }), onError: () => {} },
+      { id: unread },
+      {
+        onValue: (value) => setParent({ id: unread, key: (value as TaskDetail).key }),
+        onError: () => {},
+      },
     );
-  }, [id]);
-  return parent && parent.id === id ? parent.key : undefined;
+  }, [unread]);
+  return carried ?? (parent && parent.id === id ? parent.key : undefined);
 }
 
 /**
@@ -221,7 +231,7 @@ export function RecordCard({
   }, [active, taskId, detail?.filing, detail?.filingNew]);
 
   // The task keys its body writes link to their tasks, its own key aside (FI3-1271).
-  const parentKey = useParentKey(detail?.parentId ?? null);
+  const parentKey = useParentKey(detail);
   const words = useMemo(() => recordWords(detail, parentKey), [detail, parentKey]);
   const links = useTaskLinks(words, taskId);
 
