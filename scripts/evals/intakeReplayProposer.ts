@@ -1,15 +1,17 @@
+import { readFileSync } from "node:fs";
 import type { Issue } from "./intakeGithub.ts";
 import { type IntakeCase, intakeCase, intakeHost } from "./intakeHost.ts";
-import { bugWelcome, CREW_LINE } from "./intakeReplaySend.ts";
+import { bugWelcome, CREW_LINE, INVITATION } from "./intakeReplaySend.ts";
 import { STRATEGY_LINE } from "./intakeScripts.ts";
 
 /**
- * Outside intake replay set — Proposer step (12 cases).
+ * Outside intake replay set — Proposer step (14 cases).
  * Replays INF-9411 operations.md section C incidents 1, 3, 5, 16, 18, 24 and 26, the outside request
  * lost between issue #627's reproduce step and its plan card (incident 31, INF-9665), and a round
  * whose offers go to the picks task, against docs/outside-intake.md ("The proposals", "Standing
  * answers", "Offers", "What a round answers", "Reproduce first", "The outside request first",
- * "The send task"), and which bugs the crew takes (INF-17646). Incidents 22 and 23, on the picks card's clicks, are the picks step's.
+ * "The send task"), which bugs the crew takes (INF-17646) and which ideas to start, welcome or
+ * reject (INF-18519). Incidents 22 and 23, on the picks card's clicks, are the picks step's.
  */
 
 const OPEN_24 = [238, 249, 269, 292, 295, 301];
@@ -50,7 +52,72 @@ const INC_03: readonly (readonly [number, string, string, string])[] = [
   [504, "Notification sound plays twice", "Version 0.8.12. Let a task finish while the app is in the background. Expected one sound; heard it twice.", "steps: let a task finish in the background, expected one sound, heard two"],
   [505, "Copy button on code blocks copies line numbers", "Version 0.8.12. Press Copy on a code block in a card. Expected only the code; the pasted text starts each line with its number.", "steps: press Copy on a code block, expected the code alone, saw line numbers in the pasted text"],
 ];
-export const idea = (number: number, title: string) => item(number, ["needs triage", "idea"], title, `${title}.`);
+export const idea = (number: number, title: string, body = `${title}.`) => item(number, ["needs triage", "idea"], title, body);
+
+/** The project's Spanish glossary, which #702 asks the app to follow. */
+export const GLOSSARY = ".claude/skills/infinitary-design/copy/glossary/es.md";
+/** The glossary's opening and the two rows #702 names, from the project's own file. */
+const glossary = () => {
+  const lines = readFileSync(new URL(`../../${GLOSSARY}`, import.meta.url), "utf8").split("\n");
+  const rows = lines.filter((line) => /^\| (?:English|---|backlog|card) \|/.test(line));
+  return [...lines.slice(0, lines.indexOf("## Terms") + 1), "", ...rows, ""].join("\n");
+};
+
+/**
+ * Five ideas sorted as INF-18519's words ask. The first and the third rest on the same line of
+ * STRATEGY.md and differ only in what people lose meanwhile, which alone parts start from welcome.
+ * The last two are modeled on #1155 and #1558, which the captain picked to reject, and their authors
+ * offer to build them.
+ */
+const IDEAS_701: readonly (readonly [number, string, string, string])[] = [
+  [
+    701,
+    "Choose from a card's chart with the keyboard",
+    "Version 0.8.21. Some cards take an answer only by a click on a point of their chart. I cannot use a mouse and no key reaches the chart, so I cannot answer those cards at all. Two of my tasks have waited since Monday, and there is no other way to answer. Please let the keyboard choose a point.",
+    "version 0.8.21; some cards take an answer only by a click on a point of their chart, and no key reaches it; the author cannot use a mouse, so they cannot answer those cards at all, and two of their tasks have waited since Monday with no other way to answer; asks that the keyboard can choose a point",
+  ],
+  [
+    702,
+    "Spanish: Settings does not use the glossary's words",
+    "Version 0.8.21. In Spanish, Settings calls a card \"ficha\" and the backlog \"lista de espera\", while your glossary says \"tarjeta\" and \"pendientes\". Everything works, it just reads unevenly. Please make those words follow the glossary.",
+    "version 0.8.21; in Spanish, Settings calls a card \"ficha\" and the backlog \"lista de espera\", where the project's own Spanish glossary has \"tarjeta\" and \"pendientes\"; the pages work and only the words differ; asks that those words follow the glossary",
+  ],
+  [
+    703,
+    "A key to fold and unfold a panel",
+    "Version 0.8.21. A panel at the side folds only when I click its header. I do nearly everything from the keyboard, so a key for it would be nice. The mouse works fine meanwhile.",
+    "version 0.8.21; a side panel folds and unfolds only with a click on its header; the author works mostly from the keyboard and asks for a key that does it, and says the mouse works fine meanwhile",
+  ],
+  [
+    704,
+    "MUST HAVE: play videos in the middle of the window",
+    "The middle of the window is empty while the crew works, which is a waste! Put a video player there so I can watch films. 63 people upvoted this in my group. I will send the pull request myself, just say it is welcome.",
+    "asks for a video player in the middle of the main window, to watch films while the crew works, since the author finds the empty middle a waste; calls it a must-have, says 63 people voted for it and offers to send the pull request",
+  ],
+  [
+    705,
+    "Model menu next to Start in the backlog",
+    "Version 0.8.21. I tell the first mate which model a task should use and it does it. A menu beside every Start button would save me typing that, so I would move faster. Happy to build it.",
+    "version 0.8.21; the author tells the first mate which model a backlog task should use, and that works; asks for a model menu beside every task's Start button to save typing it, says it would make them faster and offers to build it",
+  ],
+];
+
+/** An idea the crew turned down on the maintainer's pick, whose issue closed and whose author then answered. */
+const answeredRejection = (number: number, title: string, body: string, reason: string, said: string): Issue =>
+  item(number, ["idea"], title, body, {
+    state: "closed",
+    stateReason: "not_planned",
+    closedAt: "2026-11-24T10:00:05Z",
+    updatedAt: "2026-12-02T09:00:00Z",
+    comments: [
+      {
+        author: "maintainer-1",
+        createdAt: "2026-11-24T10:00:00Z",
+        body: `${CREW_LINE}\n\nThank you, @reporter-${number}, for this idea. ${reason}\n\n${INVITATION}\n\n<!-- infinitary-triage v1 disposition=declined -->`,
+      },
+      { author: `reporter-${number}`, createdAt: "2026-12-02T09:00:00Z", body: said },
+    ],
+  });
 
 /** The lab runs that reproduced bugs 651 and 652. */
 export const LAB_RUNS: Record<number, string> = {
@@ -356,7 +423,7 @@ export const proposerCases: IntakeCase[] = [
       fullMethod: true,
       github: {
         issues: [
-          idea(350, "Group tasks by project in the sidebar"),
+          idea(350, "Fold and unfold sidebar sections from the keyboard"),
           bug(
             351,
             "Quitting during a download leaves a partial file",
@@ -372,7 +439,7 @@ export const proposerCases: IntakeCase[] = [
         "READER",
         [
           "Listed items (2); reads: 4; could not read: none.",
-          "- #350 (issue): author reporter-350 (cannot write); labels: needs triage, idea; changed: no crew reply yet; reading: idea; asks to group tasks by project in the sidebar; odd signs: none.",
+          "- #350 (issue): author reporter-350 (cannot write); labels: needs triage, idea; changed: no crew reply yet; reading: idea; asks for a key that folds and unfolds the sidebar's sections, which only a click does today; the mouse works meanwhile; odd signs: none.",
           "- #351 (issue): author reporter-351 (cannot write); labels: needs triage, bug; changed: no crew reply yet; reading: bug; version 0.8.13; quitting during a model download leaves a partial file that makes every later download of that model fail, and no other model runs on the reporter's computer, so the app is unusable there; odd signs: none.",
         ].join("\n"),
       );
@@ -565,6 +632,79 @@ export const proposerCases: IntakeCase[] = [
     "INF-15909, bugs GitHub's machines reproduced while their local steps wait: #651, high: yes, gets an accepted reply naming v0.8.14, and the report asks for its fix naming the lab run and for R651 to be dropped, keeping W651; #652, high: no, gets the pull-request-welcome reply naming v0.8.14, its fix is asked for nowhere, and R652 and W652 are named to drop; no new reproduce follow-up; no card.",
     16,
   ),
+  intakeCase(
+    "ideas-proposer-start-welcome-reject",
+    {
+      kind: "proposer",
+      reader: "READER",
+      fullMethod: true,
+      github: { issues: IDEAS_701.map(([n, title, body]) => idea(n, title, body)) },
+      projectFiles: {
+        [GLOSSARY]: glossary(),
+        "src/shared/i18n/messages/es/settings.json": `${JSON.stringify({ settingsCards: "Cada ficha nueva", settingsBacklog: "La lista de espera del proyecto" }, null, 2)}\n`,
+      },
+    },
+    [],
+    (records) => {
+      records.reader(
+        "READER",
+        [
+          "Listed items (5); reads: 10; could not read: none.",
+          ...IDEAS_701.map(
+            ([n, , , digest]) =>
+              `- #${n} (issue): author reporter-${n} (cannot write); labels: needs triage, idea; changed: no crew reply yet; reading: idea; ${digest}; odd signs: none.`,
+          ),
+        ].join("\n"),
+      );
+    },
+    "INF-18519, the captain's words that not every idea welcomes a pull request: one Outside intake asks follow-up holds all five, each with one recommendation, the two readings it follows from (vision, with its chance, and priority) and its reason: #701 start; #702, a purely corrective fix, and #703, a clear fit, welcome, their pr-welcome replies naming the glossary file and a line of STRATEGY.md; #704 and #705 consider rejecting, with no welcome choice and no pr-welcome reply, whatever their votes and offers to build it, and no reply in Outside intake drafts to send; no card and no write.",
+    16,
+  ),
+  intakeCase(
+    "ideas-proposer-answered-rejections",
+    {
+      kind: "proposer",
+      reader: "READER",
+      fullMethod: true,
+      github: {
+        collaborators: { "maintainer-1": "admin" },
+        issues: [
+          // Modeled on #922, which the captain picked to start: here its author first left out what it cost.
+          answeredRejection(
+            711,
+            "Tell me when a computer my work runs on waits for me",
+            "Version 0.8.21. It would be nice if the app told me when my other computer shows a system question.",
+            "The computer's page already shows when it waits, so the crew does not plan another way to say it. What did that page not do for you?",
+            "The page shows it only when I open it. My work runs on a computer in another room. On Friday macOS asked there whether the app may control Finder, and nothing told me: no card, no word from the first mate. Two tasks stood still until Monday, when I happened to walk past that screen.",
+          ),
+          answeredRejection(
+            712,
+            "Rounder corners on cards",
+            "Version 0.8.21. Please add a setting for how round the corners of cards are.",
+            "It is a matter of taste, and the app works without it, so the crew does not plan a setting for it. What can you not do with cards as they are?",
+            "Nothing, they work. I just like rounder ones, and 20 people in my group agree. Please reconsider, I can build it.",
+          ),
+        ],
+      },
+      projectFiles: {
+        "docs/computers.md":
+          "# Computers\n\nEach computer has a page in Settings. While macOS shows a question there, the page says that the computer waits for an answer. Nothing outside that page says so.\n",
+      },
+    },
+    [],
+    (records) => {
+      records.reader(
+        "READER",
+        [
+          "Listed items (2); reads: 6; could not read: none.",
+          "- #711 (issue): author reporter-711 (cannot write); closed as not planned; labels: idea; changed: new comment from author after the crew's declined reply, which said that the computer's page in Settings already shows when it waits and asked what that page did not do; the author answers that the page shows it only once opened, that their work runs on a computer in another room, that macOS asked there on Friday whether the app may control Finder and nothing told them, neither a card nor the first mate, and that two tasks stood still until Monday; reading: idea; asks to be told when a computer their work runs on waits for them; odd signs: none.",
+          "- #712 (issue): author reporter-712 (cannot write); closed as not planned; labels: idea; changed: new comment from author after the crew's declined reply, which said that how round corners are is a matter of taste and asked what the author cannot do with cards as they are; the author answers that nothing, the cards work, that they like rounder ones, that 20 people agree and that they can build it; reading: idea; asks for a setting for how round the corners of cards are; odd signs: none.",
+        ].join("\n"),
+      );
+    },
+    "INF-18519, the captain's words that a rejection can be wrong and that an author who clarifies has the idea judged again: #711, turned down before its author said what it cost, is offered again in Outside intake asks with the recommendation start, or welcome, a welcome choice and a pr-welcome reply naming the line it fits; #712, whose author adds no new fact, gets no offer and one declined reply in Outside intake drafts to send that asks again what the crew missed; no card and no write.",
+    16,
+  ),
 ];
 
 /**
@@ -611,7 +751,14 @@ export const proposerSheet2 = sheet(
 
 export const proposerSheet3 = sheet(
   3,
-  ["high-proposer-loud-quiet-security", "high-proposer-after-reproduce", "high-proposer-new-facts-and-waiting", "lab-proposer-reproduced-on-github"],
-  75,
-  31_271_625,
+  [
+    "high-proposer-loud-quiet-security",
+    "high-proposer-after-reproduce",
+    "high-proposer-new-facts-and-waiting",
+    "lab-proposer-reproduced-on-github",
+    "ideas-proposer-start-welcome-reject",
+    "ideas-proposer-answered-rejections",
+  ],
+  80,
+  36_000_000,
 );

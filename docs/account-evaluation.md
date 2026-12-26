@@ -425,7 +425,7 @@ A write whose body is not JSON text gets the gateway's own refusal, `body must b
   `intakeReplaySend1.ts`,
   `intakeReplaySend2.ts`,
   `intakeReplaySend3.ts` and `intakeReplayThankYou.ts`:
-  the 39-case replay set,
+  the 43-case replay set,
   one case per replayable incident in INF-9411's incident table,
   incident 31,
   a plan card that lost its outside request (INF-9665),
@@ -433,24 +433,29 @@ A write whose body is not JSON text gets the gateway's own refusal, `body must b
   a batch read,
   an asks follow-up,
   the picks card's 8 places and a large wave,
-  and five on which bugs the crew takes (`docs/outside-intake.md`,
+  five on which bugs the crew takes (`docs/outside-intake.md`,
   "Which bugs the crew takes"):
   a loud minor bug beside a quiet serious one and a possible security problem,
   a high claim whose reproduce step did not bear it out,
   new facts beside a waiting report,
   the send check,
   and the reproduce step's priority,
-  and one on two bugs GitHub's machines reproduced while their local steps wait (`docs/outside-intake.md`,
-  "After the reproduce step") (first mate wake 8,
+  one on two bugs GitHub's machines reproduced while their local steps wait (`docs/outside-intake.md`,
+  "After the reproduce step"),
+  and four on which ideas fit ("Which ideas to start, welcome or reject"):
+  a proposer that sorts five ideas,
+  one that judges two turned-down ideas again after their authors answered,
+  asks from before asks carried a recommendation,
+  and a send check on replies that wait for the pick (first mate wake 8,
   list 3,
   fenced reader 1,
-  proposer 13,
-  picks 3,
-  send task 10,
+  proposer 15,
+  picks 4,
+  send task 11,
   thank-you send task 1).
   A list case runs the production crewmate preset on an "Outside intake list" task whose goal carries the "Previous round started:" and "Saved rule:" lines, given the page's "The list" and "What a round lists"; its shell answers `infinitary-forge-axi read` from the stand-in and `infinitary-task-axi tasks` from the seat's own task record through the command bridge, saving each answer to a file in its temporary folder with `> FILE` and recording any it printed instead, and runs `owed-items.mjs` and `rule-text.mjs` from the project folder, which holds them and the page under test.
   A picks case runs it on an "Outside intake picks" task whose goal names the seeded "Outside intake asks" follow-ups,
-  each offer holding the whole reply its proposer drafted and checked under each choice,
+  each offer holding its recommendation and the whole reply its proposer drafted and checked under each choice,
   given the page's picks sections and,
   for a click,
   the maintainer's recorded answer;
@@ -480,6 +485,7 @@ A write whose body is not JSON text gets the gateway's own refusal, `body must b
   the proposer's follow-ups,
   the cards and reports a seat made,
   that each picks case's offers hold replies that pass `draft-check.mjs`,
+  all but the older asks' welcome replies,
   and each proposer case's own items.
   The seats copy the intake scripts by name (`scripts/evals/intakeScripts.ts`), so a branch check selects it for a change to any file under `scripts/intake/` or any module those scripts import (`scripts/unit-reach-links.ts`): an import a script gained that the lists left out held a batch 61.2 minutes (INF-16142's fix 3).
   `tests/intake-replay-score.test.ts` checks the typed scorer with no model; no token-spending run starts without the run sheet and the captain's go.

@@ -177,6 +177,9 @@ GitHub sorts each new outside issue and pull request with no model, and a mainta
   | `released` | adds `released` | as completed, if still open |
   | `pr-welcome` (issues only) | adds `pr-welcome` and takes `accepted` off | no |
 
+  A disposition that closes nothing opens an issue closed as not planned again,
+  such as a declined idea whose author said what the answer missed (`docs/outside-intake.md`,
+  "The reply that turns an idea down").
   Every disposition also takes `needs reproduce` and `needs maintainer` off, the labels that hand an issue to the maintainers' own rounds (`docs/outside-intake.md`, "The hand-off").
   Every disposition but the two that wait on the author takes `waiting on author` off too, and a pull request closes with no reason, which GitHub keeps for issues.
   The same mark from anyone else changes nothing, and a name off the list is no mark.

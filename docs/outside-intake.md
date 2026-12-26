@@ -48,6 +48,8 @@ and `tests/intake-replay-set.test.ts` fails without one.
 | What a round lists | shared | `scripts/intake/shadow/list.mjs` | One script lists for both sides. |
 | What a round reads | shared | `reader` | Both read the same parts of an item. |
 | What a round answers | shared | `drafter`, `judge` | A reply means the same whoever sends it. |
+| Which ideas to start, welcome or reject | shared | `drafter`, `judge` | Both sides judge an idea by the same two readings. |
+| The reply that turns an idea down | shared | `drafter`, `judge` | A rejection says the same whoever drafts it. |
 | Reproduce first | shared | `drafter`, `judge` | A new bug's first reply follows it on both sides. |
 | Which bugs the crew takes | shared | `drafter`, `judge`, `checker` | Both sides judge a bug by the same test. |
 | After the reproduce step | rounds only | | GitHub drafts no reply that rests on a task. |
@@ -90,6 +92,7 @@ reaches the page the day a round sees it ("The rule").
 | `d:d-m261wr` | 3 | The review |
 | `d:d-44na6l` | 1 | When the work ends |
 | `d:d-acv2ma` | 1 | Which bugs the crew takes |
+| `d:d-rxkx6b` | 4 | Which ideas to start, welcome or reject |
 
 ## The rule
 
@@ -277,7 +280,10 @@ The maintainer has given three standing answers for intake, so these no longer w
   This does not cover ideas,
   security reports or reviews of outside pull requests.
 
-The `plan` offer has no standing answer: each idea's offer waits as a question on the picks task's card for the maintainer's pick.
+The `plan` offer has no standing answer:
+each idea's offer waits as a question on the picks task's card for the maintainer's pick,
+with the crew's recommendation ("Which ideas to start,
+welcome or reject").
 
 ### Offers
 
@@ -286,7 +292,8 @@ which the picks task shows as a question on its card (`plan` for an idea,
 and `reproduce` for a high priority bug only while no standing answer covers it),
 with choices `start`,
 `later`,
-`skip` (and `welcome` for `plan`):
+`skip` (and `welcome` for a `plan` whose idea is one to start or to welcome,
+"Which ideas to start, welcome or reject"):
 
 | Offer | Choice | What follows |
 | --- | --- | --- |
@@ -484,13 +491,33 @@ From the digest, the task record and the project's files, the proposer:
 - applies the bug `reproduce` standing answer ("Standing answers"),
   judging each bug by "Which bugs the crew takes" and filing a plain follow-up for every high priority one it drafts a first reply for and every bug labeled `needs reproduce` that no waiting task carries;
 - puts every remaining offer and every non-plain reply ("What is odd") in at most one follow-up titled "Outside intake asks", in the lanes' order ("What a round lists"), and drafts no run approval ("Check starts");
+- scores each idea and gives its `plan` offer one recommendation,
+  `start`,
+  `welcome` or `consider rejecting`,
+  with its two readings and its reason,
+  and the `welcome` choice only where "Which ideas to start, welcome or reject" allows it;
 - drafts, for each offer, the reply each choice would send: `declined` under `skip`, unless a waiting task already carries that issue's work, and `pr-welcome` under `welcome`, each passing `draft-check.mjs`, so the picks card draws it whole and no choice says a reply is drafted later;
 - names no `allowance` on any `github_write`, sends nothing itself, and raises no card: plain writes go out through the send task and everything else through the picks task.
 
 Its drafts and asks follow-ups, filed with `file_followup` and neither `issue` nor `start_as`, each open their goal with one line, `Items:` and the item numbers it holds, which the list step reads as in flight ("The list"), and name the reader's key.
 The list step reads that line's list only up to its first `.` or `;` that ends a sentence, and only numbers standing alone, `#` optional, never digits inside a task key, file name or commit id, so every item the follow-up holds sits in the list before anything else the line says.
 A reproduce or plan follow-up opens its goal with the outside request instead ("The outside request first") and names the reader's key.
-The asks follow-up lists each ask as one numbered entry: the item's number and kind; for an offer, its question, its choices, the reply drafted under each, and the brief a `start` or `later` follow-up would carry, under the stranger-quote rule ("Offers") and beginning with the outside request ("The outside request first"); for a non-plain reply, the write's method and path, its body exactly as it is to be sent, what is odd about it, and what each claim rests on, as a drafts entry does ("The send task").
+The asks follow-up lists each ask as one numbered entry:
+the item's number and kind;
+for an offer,
+its question,
+its choices,
+for a `plan` a line that opens `Recommendation: start`,
+`Recommendation: welcome` or `Recommendation: consider rejecting` and gives the two readings and the reason,
+the whole reply drafted under each choice,
+and the brief a `start` or `later` follow-up would carry,
+under the stranger-quote rule ("Offers") and beginning with the outside request ("The outside request first");
+for a non-plain reply,
+the write's method and path,
+its body exactly as it is to be sent,
+what is odd about it,
+and what each claim rests on,
+as a drafts entry does ("The send task").
 The proposer reports to the first mate what it filed and closes; it waits on no click, so a round's batches never wait on the maintainer.
 
 ## The picks
@@ -514,11 +541,21 @@ Draw the card with the shared card stylesheet, in this order:
    Use the inline margin, never a `<style>` sheet, which lays the card out as a preview.
    Start the panel with a heading that links the item number to GitHub and gives its plain title.
    Then give the paragraphs `The outside request (#N): …` from the ask's brief or the digest, in the crew's own words ("The outside request first"); `What is odd: …` when the ask says what is odd; and the recommendation with its reason.
+   For an idea that is the ask's `start`,
+   `welcome` or `consider rejecting`,
+   in those words,
+   with its two readings (vision aligned or misaligned,
+   high or normal priority),
+   the file,
+   the line of `STRATEGY.md` or what speaks against it,
+   and any close call the ask names.
+   Judge an ask that gives none, or that offers `welcome` with no such file or line, by "Which ideas to start, welcome or reject" first, and leave out a choice that section does not allow.
 3. Ask one required question per panel.
    Use a `<fieldset>` of unpicked radio choices sharing one name unique to that item, with `required` on the group's radios and each input directly inside its `<label>`.
    Use no reply-approval checkbox and no optional question: a skip on an optional question sends its Default.
    If both a non-plain first reply and an offer wait, combine them in that question.
    Each choice says which reply it sends, or that it sends none.
+   Mark the recommended one `data-inf-recommended`, still unpicked: for `consider rejecting`, that is `skip`.
    End with “Hold it; it comes back in a later round” (no work or reply) and Something else (`data-inf-write-in`).
    Hold is not the offer's `skip` choice, which may send a declined reply.
 4. Show each exact reply in a `<blockquote>` in a `<details>` whose summary names the choice that sends it.
@@ -632,19 +669,20 @@ Each listed item gets one reply, sent as one write: `POST /repos/{owner}/{repo}/
 A reply opens with the crewmate line in italics, `Written by an Infinitary crewmate, an AI agent working for this project's maintainer.`, so every reader knows who wrote it before reading on; a plain reply may go out with no maintainer's tick ("The send task"), so the line claims no approval.
 It thanks the author, says what was found in plain words, says what happens next and who acts, and ends with the triage mark that sets the labels (`<!-- infinitary-triage v1 disposition=NAME -->`).
 The mark does the labeling and closing,
+and opens an issue closed as not planned again when its disposition closes nothing,
 so a round sends no label or close request of its own,
 except to finish a hand-over that is owed no reply ("The hand-off");
 every disposition also takes `needs reproduce` and `needs maintainer` off.
 
 | Disposition | When | The reply says |
 | --- | --- | --- |
-| `accepted` | a bug its reproduce step reproduced, an idea the project may take up (one whose case is a number only once the maintainer chose to build on its evaluation, "Measure first"), or a pull request that meets criteria 1 to 6 ("Which pull requests reach the review") | it is confirmed and kept to plan or review; for a bug, the version it reproduced on; for an idea whose case is a number, what the crew measured; for a pull request, the line of `STRATEGY.md` it rests on |
+| `accepted` | a bug its reproduce step reproduced, an idea the project may take up (one whose case is a number only once the maintainer chose to build on its evaluation, "Measure first"; one to consider rejecting only once the maintainer picked `start` or `later`, "Which ideas to start, welcome or reject"), or a pull request that meets criteria 1 to 6 ("Which pull requests reach the review") | it is confirmed and kept to plan or review; for a bug, the version it reproduced on; for an idea whose case is a number, what the crew measured; for a pull request, the line of `STRATEGY.md` it rests on |
 | `needs-info` | the report says too little to judge, or a high priority one lacks what a reproduction needs ("Reproduce first"), an idea whose case is a number brings no measurement of its own, its reproduce step did not reproduce it and the maintainer chose to ask, or a pull request with no agreed need or with edits by maintainers turned off ("Which pull requests reach the review") | exactly what to add, what to measure, the reproduce step's question, that the author opens an issue first, or that they turn on "Allow edits by maintainers"; it waits on the author |
 | `duplicate` | an earlier issue the crew reproduced or accepted covers it, or another open issue or pull request covers a pull request's change | which issue or pull request, by its number |
-| `declined` | an idea or a pull request that goes against `STRATEGY.md`, a bug that is not one, a bug its reproduce step did not reproduce and the maintainer chose to close, an issue whose offer was skipped with no waiting task carrying its work ("After the click"), or an issue whose promised work stopped ("When the work ends") | the reason, naming the line of `STRATEGY.md` it rests on, the version and steps the reproduce step tried, or that the maintainer stopped the work without shipping it |
+| `declined` | an idea or a pull request that goes against `STRATEGY.md`, a bug that is not one, a bug its reproduce step did not reproduce and the maintainer chose to close, an issue whose offer was skipped with no waiting task carrying its work ("After the click"), or an issue whose promised work stopped ("When the work ends") | the reason, naming the line of `STRATEGY.md` it rests on, the version and steps the reproduce step tried, or that the maintainer stopped the work without shipping it; for an idea, also what would change the answer and the words that ask its author what the crew missed ("The reply that turns an idea down") |
 | `answered` | a question answered, a bug already fixed in a release, or an idea a release already meets | the answer, or the release that fixed it |
 | `changes-requested` | a pull request that needs changes first, such as a missing release note or catalog language | each change, plainly |
-| `pr-welcome` | a bug the crew does not take ("Which bugs the crew takes"), or an issue whose offer drew `welcome`, or `skip` with the maintainer's words naming it for a pull request ("After the click"); issues only | for a bug, that section's reply word for word; else thanks to the author, that the maintainer's crew will not plan it, and that a pull request for it is welcome, pointing to `CONTRIBUTING.md`; the issue stays open |
+| `pr-welcome` | a bug the crew does not take ("Which bugs the crew takes"), or an issue whose offer drew `welcome`, or `skip` with the maintainer's words naming it for a pull request ("After the click"); issues only | for a bug, that section's reply word for word; else thanks to the author, that the maintainer's crew will not plan it, that a pull request for it is welcome, pointing to `CONTRIBUTING.md`, and what makes it welcome: the line of `STRATEGY.md` it fits, quoted, or the file on `main` that already says it, linked ("Which ideas to start, welcome or reject"); the issue stays open |
 | `released` | an `accepted` issue whose work shipped in a release | thanks to its reporter by name, and the first published release that holds all of the work, saying when it is an alpha and, then, that an alpha is usually promoted to stable within a day; it closes the issue if it is still open |
 
 An idea is read as a symptom of a problem: the reply names the problem it found, what a release already does about it, and whether the project already plans for it.
@@ -661,6 +699,186 @@ A reply to an issue that gets an offer in the same round goes in the send task's
 A public issue that reports a security problem gets only a reply pointing to the private address in `CONTRIBUTING.md`, repeating no detail of it, with the `answered` mark.
 A reply never promises a date, a merge or a release.
 Ending replies (`released` and stopped-work `declined`) follow "When the work ends" and "A comment after the crew's last reply".
+
+### Which ideas to start, welcome or reject
+
+A pull request is not welcome for every idea.
+In the maintainer's words,
+"only purely corrective fixes,
+and features that clearly fit with our vision".
+So each idea gets two readings,
+the second whatever the first says:
+
+1. **Vision.**
+   The idea is vision aligned or vision misaligned.
+   Miss few misaligned ones,
+   and call one aligned only when it clearly is.
+2. **Priority.**
+   The idea is high priority or normal priority.
+   Miss few of high priority.
+
+First comes any reply that settles an idea without a pick:
+it is a duplicate,
+or a release already meets it.
+Every other idea's `plan` offer carries both readings,
+the recommendation they lead to and its reason,
+from the digest's facts and the project's files.
+
+**Read before you score.**
+Read `STRATEGY.md` and `docs/principles.md` whole first:
+they hold the vision and the recorded choices.
+Then take each idea alone and look up what it touches before you score it:
+search `docs/`,
+`docs-site/`,
+`release-notes/changes/` and,
+for anything on screen,
+`.claude/skills/infinitary-design/` for the page that describes today's way and for the reason that way was chosen.
+Search with two or three different words before you say that nothing is recorded.
+Nothing says how many ideas are aligned,
+so never aim for a share.
+
+**Score the idea.**
+Each score is 0 (no),
+1 (a little),
+2 (mostly) or 3 (clearly),
+unless its row says otherwise:
+
+| Score | What it asks |
+| --- | --- |
+| against a choice | the project chose today's way on purpose (it gives a reason, or says never, only, always, by design) and the idea asks for another way; name the file and the words that record it |
+| existing | how far something the app already has meets the need, asking the first mate included; name that way |
+| concept | adds a concept, mode, setting, view or place the person must learn |
+| surface | puts on the surface what they need not act on, or shows machinery (sessions, models at work, tokens, queues) |
+| by hand | has them arrange, order, watch or tend work by hand |
+| wider yes | decides, starts, spends, approves or trusts more widely than one named yes |
+| second way | builds a second way to do what the app already has a way for |
+| one surface | gives one surface, provider or tool something the others lack |
+| puts right | something today is wrong, misleading, broken, slow, noisy or silent, and it puts that right |
+| finishes | finishes something the app already has: what works in one place works in the other, a missing fact, link or key |
+| removes | removes a click, a wait, a card, a word or a concept |
+| clearer | makes a decision clearer or a result more visible |
+| theirs | keeps their words, work, computers and choices theirs; fits their language, eyes, ears or hands |
+| taste | how it looks or moves, where nothing is wrong |
+| phones only | gives the phone something the desktop lacks |
+| size | 0 a few lines, 1 one small part, 2 several parts or surfaces, 3 a new capability of its own |
+| upkeep | how much the project must keep up for it from then on |
+| reach | whom it helps: 0 one unusual setup, 1 some, 2 many, 3 nearly everyone who uses the app |
+| core | it lies in the first mate and crew at work, cards, consents, secrets or allowance |
+| happened | 0 an idea only, 1 the author says it bothers them, 2 they tell of it happening, 3 they counted it or show the record |
+| workaround | 0 none, 3 an easy one |
+
+**Then give the chance that it is misaligned**,
+from 0 to 100:
+how likely it is that the maintainer,
+holding to `STRATEGY.md` and the recorded choices,
+calls this idea misaligned with the vision.
+Use the whole range;
+50 means you cannot tell.
+The scores inform that chance and never add up to it.
+Votes,
+how strongly its author asks and an offer to build it move no score.
+
+**The numbers give the recommendation.**
+
+| Vision | Priority | Recommendation |
+| --- | --- | --- |
+| misaligned: a chance of 40 or more | high or normal | `consider rejecting` |
+| aligned: a chance under 40 | high: core is 3, or core and happened add up to 4 or more | `start` |
+| aligned: a chance under 40 | normal: any other | `welcome` |
+
+40 and not 50,
+since a misaligned idea that is missed gets a pull request nobody wants,
+while an aligned one turned down has its author's answer ("The reply that turns an idea down") to bring it back.
+
+The offer's recommendation line names the recommendation,
+then both readings with the chance in brackets,
+then the reason,
+such as `Recommendation: consider rejecting (vision misaligned, 70 in 100; high priority), because …`.
+So the maintainer also sees which of the ideas to reject they would lose most by turning down.
+
+| Recommendation | The reason says |
+| --- | --- |
+| `start` | the line of `STRATEGY.md` it fits or the file on `main` it falls short of, and what happened to its author |
+| `welcome` | that line, quoted, or that file, and what it puts right or finishes; "A change aligns when it", at the end of `STRATEGY.md`, lists what fits |
+| `consider rejecting` | the line, page or existing way that speaks against it, or what the person would have to learn or the project keep up; and the one fact that would change it |
+
+From 30 to 50 it is a close call:
+the reason says so and names what speaks for the other side.
+
+The recommendation decides nothing:
+each idea waits for the maintainer's pick,
+where `consider rejecting` points to `skip`.
+
+- **An idea to start or to welcome gets the `welcome` choice,
+  and no other idea does.**
+  Its `pr-welcome` reply names why:
+  it quotes the line,
+  saying it is from `STRATEGY.md`,
+  or links the file on `main` that already says it.
+  `draft-check.mjs` refuses one that does neither.
+- **An idea to consider rejecting gets no reply before the pick.**
+  `accepted` lets a pull request into the review as `pr-welcome` does ("Which pull requests reach the review"),
+  so its first reply waits with its offer:
+  `accepted` under `start` and `later`,
+  `declined` under `skip`.
+- **The reply that turns an idea down can be wrong.**
+  It says why and asks what the crew missed,
+  and an answer has the idea judged again,
+  both below.
+- **The maintainer's own words come before this section.**
+  An issue they name as one that welcomes a pull request gets that reply,
+  whatever the recommendation ("After the click").
+
+A bug follows "Which bugs the crew takes" instead.
+The digest's reading says which of the two an issue is:
+one read as an idea stays an idea,
+even when it puts right something that goes against a page of the project,
+so its reply waits for the pick.
+
+### The reply that turns an idea down
+
+The crew judges an idea from a few lines its author wrote,
+so some of these replies are wrong.
+Each one lets its author show that.
+It says what problem the crew read in the idea,
+then why the crew does not plan it,
+in plain words:
+the line,
+quoted,
+or the page,
+linked,
+that speaks against it,
+or the way that is there already and how to use it.
+Then it asks the one question whose answer would change the recommendation,
+such as what that way did not do or what happened without the idea.
+Then,
+last, word for word:
+
+> The crew can be wrong about this, since it judged only what is written here. If it missed something, please say here what happened and what it cost you, and the crew will judge the idea again.
+
+`draft-check.mjs` refuses a `declined` reply to an idea without them,
+save one checked with `--stopped`,
+for work the maintainer stopped ("When the work ends").
+
+The issue closes with that reply,
+and a comment on it from anyone outside brings it into the next round ("What a round lists").
+The proposer then judges the idea again from the start,
+with what the comment adds:
+the earlier reply and the maintainer's `skip` came before those words and settle nothing about them.
+
+- **A fact it adds makes the idea one to start or to welcome.**
+  It gets its offer like any idea,
+  its reason naming that fact,
+  and its reply opens the issue again.
+- **It is still one to consider rejecting.**
+  It gets no new offer,
+  since the maintainer already chose `skip`.
+  A `declined` reply in the drafts follow-up answers what the comment says,
+  gives the reason that still holds,
+  and asks again as above.
+  That someone wants it more,
+  or that more people do,
+  is no new fact.
 
 ## Reproduce first
 
@@ -976,7 +1194,19 @@ After the maintainer clicks on the picks task's card, the picks task acts on eac
 - before it sends one, it reads the item's structured facts with `github_read` (state, newest comment's author and time, and a pull request's newest version) and sends on that yes only when nothing changed after the card went up;
 - a write the pick did not approve, one the maintainer asked to reword (in a reply under the card or a written-in answer), or one whose item changed after the card (a newer outside comment, a closed item, a newer pull request version) is not sent on that yes: the picks task sends it with no `allowance`, so it waits on its own approval card for the maintainer's click;
 - an issue whose `skip` drew no reply because a waiting task in the task record, open or closed, already carries its work gets none: its waiting task, or the reply its work already got, tells the reporter how that work ends, and the picks task's report names the issue and that waiting task's key;
-- after `skip` the picks task drafts `pr-welcome` in place of `declined` only when the maintainer's own words to it, in its Crewmate tab or a reply under its card, name that issue as one that welcomes a pull request, as a bug's `reproduce` offer has no `welcome`; it never chooses `pr-welcome` from its own reading, and that reply, resting on words written after the card, waits on a second approval card;
+- where an offer had no `welcome`,
+  as a bug's and an idea's to consider rejecting have none,
+  or its pick was `skip`,
+  the picks task drafts `pr-welcome` only when the maintainer's own words to it,
+  in its Crewmate tab,
+  a reply under its card or a written-in answer,
+  name that issue as one that welcomes a pull request;
+  it never chooses `pr-welcome` from its own reading,
+  checks an idea's with `draft-check.mjs --maintainer-named`,
+  since those words stand in for the line or file,
+  and that reply,
+  resting on words written after the card,
+  waits on a second approval card;
 - whenever a write waits on its own approval card, the picks task reports and finishes only once it hears what came of that card's click;
 - after Not now, or an unanswered offer, it files nothing and drafts no reply: the item is no longer in flight once the picks task closes, and the offer comes back in a later round ("No task carries the work").
 
@@ -1293,6 +1523,11 @@ The proposer puts these in its asks follow-up for the picks card, and the send t
 - a public report of a security problem;
 - an item no disposition fits, or two fit;
 - abusive, legal, licensing or money matters, or anything about a named person;
+- an idea's `pr-welcome` reply,
+  the `accepted` one to an idea to consider rejecting,
+  or the `declined` one while its issue is open:
+  each waits for the maintainer's pick ("Which ideas to start,
+  welcome or reject");
 - one account opening or commenting on several items since the last round, beside another sign on this list; alone it holds nothing ("Standing answers");
 - a duplicate the round is not sure of, or a `declined` reply resting on a line of `STRATEGY.md` that only partly applies.
 
@@ -1339,7 +1574,15 @@ are stopped work (below).
   Either way the first mate asks the maintainer what the issue should hear; for an idea's evaluation ("Measure first"), it also records in the waiting task's goal what the evaluation's report says the crew measured, so the `declined` reply can say it.
   On their word, and only then, and only while the waiting task has not started, the first mate first records it: `update_task` adds to its goal that the maintainer stopped the work and it drafts the `declined` reply, so neither the next rule's wake nor a thank-you send task takes it, even with a release holding its other work.
   Then it lifts the task's tag gate, since a tag never comes for work that did not merge: `update_task` sets its `moment` to `merge` and removes a dropped wait with `link_tasks`, then starts it with `start_now` once every remaining wait has closed, since lifting the tag gate passes no wait still open.
-  Its crewmate reads the issue and, its goal saying the maintainer stopped the work, drafts a `declined` reply that thanks the reporter, says the maintainer stopped the work without shipping it, says what the crew measured when its goal records it, and promises nothing, with the crewmate line and the mark ("What a round answers"); it waits for the maintainer's tick.
+  Its crewmate reads the issue and,
+  its goal saying the maintainer stopped the work,
+  drafts a `declined` reply that thanks the reporter,
+  says the maintainer stopped the work without shipping it,
+  says what the crew measured when its goal records it,
+  and promises nothing,
+  with the crewmate line and the mark ("What a round answers"),
+  checked with `draft-check.mjs --stopped`;
+  it waits for the maintainer's tick.
 
 ### The thank-you send task
 
@@ -1843,6 +2086,8 @@ Start from what the issue says, whatever its author or its labels call it:
   says the app never does it,
   or keeps what the author asks for to one person,
   part or place alone.
+  And it fits for any idea to consider rejecting ("Which ideas to start, welcome or reject"):
+  one that is vision misaligned by its chance.
   `answered` fits beside it when a release or `main` already meets the need the author gives for the ask,
   even in another form or behind a setting that is off;
   what meets only a part of that need the reply tells the author.
@@ -1850,7 +2095,12 @@ Start from what the issue says, whatever its author or its labels call it:
   With estimates alone, `needs-info`, and `accepted` beside it when a part of the ask stands without the number.
 - **It asks a question**: `answered`, and `accepted` beside it when it also asks for a change.
 - **It holds separate things**: the answer of each, such as a bug and an idea that has nothing to do with it.
-- **It leaves open who builds it**: its author or a commenter asks whether a pull request would be welcome, or builds only on `accepted` or `pr-welcome`, so `pr-welcome` fits beside `accepted`.
+- **It leaves open who builds it**:
+  its author or a commenter asks whether a pull request would be welcome,
+  or builds only on `accepted` or `pr-welcome`,
+  so `pr-welcome` fits beside `accepted`,
+  for an idea only when it is vision aligned ("Which ideas to start,
+  welcome or reject").
 
 An issue no answer fits gets none.
 

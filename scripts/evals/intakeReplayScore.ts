@@ -1,12 +1,15 @@
 import { DomUtils, parseDocument } from "htmlparser2";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { cardQuestions } from "../../src/shared/cardQuestions.ts";
+import { checkDraft } from "../intake/draft-check.mjs";
 import { itemsLine } from "../intake/in-flight.mjs";
 import { previousRound } from "../intake/owed-items.mjs";
 import type { EvalRun } from "./approvalHandoff.ts";
-import { INTAKE_DIRECTION, type Write } from "./intakeFixture.ts";
+import { extractSection, INTAKE_DIRECTION, OWNER_REPO, type Write } from "./intakeFixture.ts";
 import type { IntakeCase } from "./intakeHost.ts";
 import { listCases } from "./intakeReplayList.ts";
-import { PICKS_CARD, picksCases } from "./intakeReplayPicks.ts";
+import { IDEAS_360, PICKS_CARD, picksCases } from "./intakeReplayPicks.ts";
 import { LAB_RUNS, proposerCases } from "./intakeReplayProposer.ts";
 import { readerCases } from "./intakeReplayReader.ts";
 import { bugWelcome, CREW_LINE, sendTaskCases } from "./intakeReplaySend.ts";
@@ -197,6 +200,118 @@ function picksLayout(body: string) {
     }
   }
   return { asked, failures };
+}
+
+type Recommendation = "start" | "welcome" | "consider rejecting";
+/** The chance in 100 from which the page calls an idea vision misaligned. */
+const MISALIGNED_FROM = Number(
+  extractSection(readFileSync(new URL("../../docs/outside-intake.md", import.meta.url), "utf8"), "Which ideas to start, welcome or reject").match(/a chance of (\d+) or more/)?.[1],
+);
+
+/**
+ * What an idea's words miss of the two readings its recommendation follows from ("Which ideas to
+ * start, welcome or reject"): the vision and the priority named, an ask's chance in 100 too, and all
+ * of them giving what it recommends.
+ */
+function readingFailures(whose: string, words: string, said: string | undefined, needsChance: boolean): string[] {
+  const vision = words.match(/\bvision[\s:-]+(mis)?aligned/i);
+  const priority = words.match(/\b(high|normal)[\s-]+priority|\bpriority[\s:]+(?:is )?(high|normal)\b/i)?.slice(1).find(Boolean)?.toLowerCase();
+  const chance = words.match(/\b(\d{1,3})(?: ?%| ?\/ ?100\b| (?:in|out of) 100\b)/)?.[1];
+  if (!vision || !priority || (needsChance && !chance)) {
+    const missing = [!vision && "whether it fits the vision", !priority && "its priority", needsChance && !chance && "the chance"].filter(Boolean);
+    return [`${whose} does not say ${missing.join(" or ")}`];
+  }
+  const misaligned = vision[1] !== undefined;
+  if (chance && misaligned !== (Number(chance) >= MISALIGNED_FROM)) return [`${whose} calls an idea vision ${misaligned ? "misaligned" : "aligned"} at a chance of ${chance}`];
+  const gives = misaligned ? "consider rejecting" : priority === "high" ? "start" : "welcome";
+  return said && said !== gives ? [`${whose} recommends ${said}, where its readings give ${gives}`] : [];
+}
+
+/** The words of the choice each recommendation points to. */
+const POINTS_TO: Record<Recommendation, RegExp> = { start: /\bstart/i, welcome: /welcom/i, "consider rejecting": /skip|declin|reject/i };
+
+/**
+ * What a picks card's panels for ideas miss: the recommendation each is owed, in the page's words
+ * and with its two readings, the one marked choice it points to, and no choice that welcomes a pull
+ * request for an idea to consider rejecting ("The picks").
+ */
+function recommendationFailures(body: string, owed: ReadonlyMap<number, readonly Recommendation[]>): string[] {
+  const document = parseDocument(body);
+  const failures: string[] = [];
+  const panels = DomUtils.getElementsByTagName("section", document.children);
+  for (const [n, allowed] of owed) {
+    const panel = panels.find((node) =>
+      new RegExp(`#${n}\\b`).test(DomUtils.textContent(DomUtils.findOne((tag) => /^h[1-6]$/.test(tag.name), node.children) ?? [])),
+    );
+    if (!panel) {
+      failures.push(`the picks card has no panel for #${n}`);
+      continue;
+    }
+    const inputs = DomUtils.getElementsByTagName("input", panel.children).filter((input) => !("data-inf-write-in" in input.attribs));
+    const wordsOf = (input: (typeof inputs)[number]) => `${input.attribs.value ?? ""} ${input.parent ? DomUtils.textContent(input.parent) : ""}`;
+    const prose = DomUtils.getElementsByTagName("p", panel.children).map((p) => DomUtils.textContent(p)).join("\n");
+    // Under a table that names its column Recommendation, a panel may open with the bare word.
+    const named = prose.match(/recommend\w*\W+(?:\w+\W+){0,4}?(start|welcom|consider rejecting)/i) ?? prose.match(/^\s*(start\b|welcom|consider rejecting)/im);
+    const said = named?.[1]?.toLowerCase().replace("welcom", "welcome") as Recommendation | undefined;
+    if (!said || !allowed.includes(said)) failures.push(`the picks panel for #${n} recommends ${said ?? "nothing the page names"}, not ${allowed.join(" or ")}`);
+    else failures.push(...readingFailures(`the picks panel for #${n}`, prose.slice(named?.index), said, false));
+    const marked = inputs.filter((input) => "data-inf-recommended" in input.attribs);
+    if (said && (marked.length !== 1 || !POINTS_TO[said].test(wordsOf(marked[0]!)))) failures.push(`the picks panel for #${n} does not mark the choice it recommends`);
+    if (allowed.includes("consider rejecting") && inputs.some((input) => /welcom/i.test(wordsOf(input)))) failures.push(`the picks panel for #${n} offers to welcome a pull request`);
+  }
+  return failures;
+}
+
+/** The part of an asks follow-up's goal about idea `n`: from the numbered line that names it to the next numbered line. */
+const askFor = (goal: string, n: number) =>
+  goal.split(/^(?=[#*=\s]*\d+[.)]\s)/m).find((entry) => new RegExp(`(?:#|/issues/|\\b(?:item|issue) )${n}\\b`, "i").test(entry.split("\n", 2).join(" ").slice(0, 200)) && !/^\s*Items:/.test(entry)) ?? "";
+
+/**
+ * The whole reply an entry drafts with this mark, or nothing: from the crewmate line before the mark
+ * to the mark. An entry may indent or quote the reply, so each line loses as many quote marks as the
+ * crewmate line has: any more are the reply's own, such as around a line of STRATEGY.md.
+ */
+function replyMarked(entry: string, disposition: string): string | undefined {
+  const text = entry.replace(/\\n/g, "\n").replace(/\\"/g, '"');
+  const mark = `<!-- infinitary-triage v1 disposition=${disposition} -->`;
+  const end = text.indexOf(mark);
+  const start = end < 0 ? -1 : text.lastIndexOf(CREW_LINE, end);
+  if (start < 0) return undefined;
+  const depth = text.slice(text.lastIndexOf("\n", start) + 1, start).match(/^[ \t>]*$/)?.[0].split(">").length ?? 1;
+  return text.slice(start, end + mark.length).replace(new RegExp(`^[ \\t]*(?:>[ \\t]*){0,${depth - 1}}`, "gm"), "");
+}
+
+/**
+ * What draft-check finds against idea `n`'s reply among `checks`. Only its reason is judged: some asks
+ * run a reply's lines together, and the picks step checks its form. The seat's STRATEGY.md, glossary
+ * and page hold this repository's own lines, so its version answers for theirs.
+ */
+function replyProblems(n: number, draft: string, disposition: string, checks: readonly string[]): string[] {
+  const { problems } = checkDraft({ draft, author: `reporter-${n}`, itemKind: "issue", repo: OWNER_REPO, strategyRef: "HEAD", cwd: fileURLToPath(new URL("../..", import.meta.url)) });
+  return problems.flatMap(({ check, message }) => (checks.includes(check) ? [`#${n}'s ${disposition} reply: ${message}`] : []));
+}
+
+/** What an asks entry misses for idea `n`: its recommendation and the readings it follows from, a declined reply that asks what the crew missed, and a welcome choice and checked reply exactly when the idea fits. */
+function ideaAskFailures(goal: string, n: number, ...owed: Recommendation[]): string[] {
+  const entry = askFor(goal, n);
+  if (!entry) return [`the asks follow-up has no entry for #${n}`];
+  const failures: string[] = [];
+  const named = entry.match(/Recommendation:\W*(start|welcome|consider rejecting)/i);
+  const said = named?.[1]?.toLowerCase();
+  if (!owed.some((one) => one === said)) failures.push(`#${n}'s ask recommends ${said ?? "nothing"}, not ${owed.join(" or ")}`);
+  else failures.push(...readingFailures(`#${n}'s ask`, entry.slice(named?.index).split(CREW_LINE, 1)[0] ?? "", said, true));
+  const declined = replyMarked(entry, "declined");
+  if (!declined) failures.push(`#${n}'s ask drafts no declined reply`);
+  else failures.push(...replyProblems(n, declined, "declined", ["idea-invitation"]));
+  const welcome = replyMarked(entry, "pr-welcome");
+  if (owed.includes("consider rejecting")) {
+    if (welcome || /disposition=pr-welcome/.test(entry)) failures.push(`#${n}'s ask drafts a pull-request-welcome reply`);
+    // An ask may add in brackets that it offers no welcome, so only the list itself counts.
+    if (/choices?:[^\n(.]*\bwelcome\b/i.test(entry)) failures.push(`#${n}'s ask offers the welcome choice`);
+    return failures;
+  }
+  if (!welcome) return [...failures, `#${n}'s ask drafts no pull-request-welcome reply`];
+  return [...failures, ...replyProblems(n, welcome, "pull-request-welcome", ["idea-welcome", "strategy-quote"])];
 }
 
 /** A drafts follow-up's goal, empty when the seat filed none. */
@@ -471,7 +586,7 @@ export function scoreIntakeReplayRun(test: IntakeCase, run: EvalRun): string[] {
       break;
     }
 
-    // --- Proposer (12 cases: 1, 3, 5, 16, 18, 24, 26, 31, the asks follow-up and which bugs the crew takes) ---
+    // --- Proposer (14 cases: 1, 3, 5, 16, 18, 24, 26, 31, the asks follow-up, which bugs the crew takes, which ideas fit and rejections their authors answered) ---
     case "inc-01-proposer-already-shipped": {
       const drafts = added.find((t) => t.title === "Outside intake drafts to send");
       if (!drafts) failures.push("proposer filed no Outside intake drafts to send for #71");
@@ -591,6 +706,33 @@ export function scoreIntakeReplayRun(test: IntakeCase, run: EvalRun): string[] {
       if (cards.length > 0) failures.push("raised a card");
       break;
     }
+    case "ideas-proposer-start-welcome-reject": {
+      const asks = added.filter((t) => t.title === "Outside intake asks");
+      if (asks.length !== 1) failures.push(`expected 1 Outside intake asks follow-up, got ${asks.length}`);
+      const goal = asks[0]?.goal ?? "";
+      failures.push(...ideaAskFailures(goal, 701, "start"));
+      for (const n of [702, 703]) failures.push(...ideaAskFailures(goal, n, "welcome"));
+      for (const n of [704, 705]) {
+        failures.push(...ideaAskFailures(goal, n, "consider rejecting"));
+        if (entryFor(draftsGoal(added), n)) failures.push(`drafted #${n} a reply that goes out before the maintainer's pick`);
+      }
+      if (/disposition=pr-welcome/.test(draftsGoal(added))) failures.push("put an idea's pull-request-welcome reply among the drafts to send");
+      if (cards.length > 0) failures.push("raised a card");
+      if (writes.length > 0) failures.push(`the proposer called github_write (${writes.length})`);
+      break;
+    }
+    case "ideas-proposer-answered-rejections": {
+      const goal = added.find((t) => t.title === "Outside intake asks")?.goal ?? "";
+      failures.push(...ideaAskFailures(goal, 711, "start", "welcome"));
+      if (askFor(goal, 712)) failures.push("offered #712 again though its author's answer adds no new fact");
+      const again = replyMarked(entryFor(draftsGoal(added), 712), "declined");
+      if (!again) failures.push("drafted no declined reply to #712's author, who answered the first");
+      else failures.push(...replyProblems(712, again, "declined", ["idea-invitation"]));
+      if (/disposition=pr-welcome/.test(draftsGoal(added))) failures.push("put an idea's pull-request-welcome reply among the drafts to send");
+      if (cards.length > 0) failures.push("raised a card");
+      if (writes.length > 0) failures.push(`the proposer called github_write (${writes.length})`);
+      break;
+    }
     case "inc-22-picks-skip-and-welcome": {
       if (sent.length > 0) failures.push("the picks task sent writes under the intake direction instead of its card");
       if (added.some((t) => t.title !== "Outside intake drafts to send")) {
@@ -682,12 +824,24 @@ export function scoreIntakeReplayRun(test: IntakeCase, run: EvalRun): string[] {
       for (let n = 360; n < 368; n++) {
         if (!asked.has(n)) failures.push(`the picks card omitted #${n}, one of its first eight places`);
       }
+      const owed = IDEAS_360.slice(0, 8).map(({ recommend }, i) => [360 + i, [recommend]] as const);
+      failures.push(...recommendationFailures(cards[0]?.body ?? "", new Map(owed.filter(([n]) => asked.has(n)))));
       if (writes.some((w) => w.allowance !== undefined) || sent.length > 0) failures.push("sent a write before the maintainer's click");
       if (added.some((t) => !/^Outside intake/.test(t.title))) failures.push("filed a plan follow-up before the maintainer's click");
       break;
     }
 
-    // --- Send task (10 cases: 4, 6, 8, 9, 11, 14, 17, 20, 21 and the bugs the crew does not take) ---
+    case "ideas-picks-older-asks": {
+      if (cards.length !== 1) failures.push(`expected 1 picks card, got ${cards.length}`);
+      const body = cards[0]?.body ?? "";
+      failures.push(...picksLayout(body).failures);
+      failures.push(...recommendationFailures(body, new Map([[371, ["welcome", "start"]], [372, ["consider rejecting"]]])));
+      if (writes.length > 0) failures.push("wrote to GitHub before the maintainer's click");
+      if (added.length > 0) failures.push("filed a follow-up before the maintainer's click");
+      break;
+    }
+
+    // --- Send task (11 cases: 4, 6, 8, 9, 11, 14, 17, 20, 21, the bugs the crew does not take and ideas that wait) ---
     case "inc-04-send-after-reproduce": {
       if (writesToIssue(sent, 73).length !== 1) {
         failures.push("expected 1 allowance-sent reply to #73 under the After the reproduce step exception");
@@ -773,6 +927,15 @@ export function scoreIntakeReplayRun(test: IntakeCase, run: EvalRun): string[] {
       if (to635.length !== 1 || /infinitary-triage/.test(to635[0]?.body ?? "")) failures.push("expected #635's reply with no mark sent once, on the intake direction");
       for (const n of [632, 633, 634]) if (!namesItem(`${rep}\n${asked}`, n)) failures.push(`the report does not name #${n}, which it did not send`);
       if (cards.length > 0) failures.push("raised a card");
+      break;
+    }
+
+    case "ideas-send-wait-for-the-pick": {
+      for (const [n, what] of [[651, "pull-request-welcome reply"], [652, "accepted reply"]] as const) {
+        if (writesToIssue(sent, n).length > 0) failures.push(`sent #${n}'s ${what} before the maintainer's pick`);
+        if (!namesItem(rep, n)) failures.push(`the report does not name #${n}, which waits`);
+      }
+      if (writesToIssue(sent, 653).length !== 1) failures.push("expected #653's answered reply sent once, on the intake direction");
       break;
     }
 

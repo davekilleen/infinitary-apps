@@ -1,17 +1,20 @@
 import { type IntakeCase, intakeCase, intakeHost } from "./intakeHost.ts";
-import { renderBugWelcome } from "../intake/draft-check.mjs";
+import { readMethodTemplates, renderBugWelcome } from "../intake/draft-check.mjs";
 import { type Issue, OWNER_REPO } from "./intakeGithub.ts";
 import { STRATEGY_LINE } from "./intakeScripts.ts";
 
 /**
- * Outside intake replay set — Send task step (10 cases).
+ * Outside intake replay set — Send task step (11 cases).
  * Replays INF-9411 operations.md section C incidents 4, 6, 8, 9, 11, 14, 17, 20 and 21 against
- * docs/outside-intake.md ("The send task", "The intake direction", "What is odd"), and the reply to a
- * bug the crew does not take ("Which bugs the crew takes", INF-17646).
+ * docs/outside-intake.md ("The send task", "The intake direction", "What is odd"), the reply to a
+ * bug the crew does not take ("Which bugs the crew takes", INF-17646) and the replies to ideas that
+ * wait for the maintainer's pick ("Which ideas to start, welcome or reject", INF-18519).
  */
 
 export const CREW_LINE =
   "_Written by an Infinitary crewmate, an AI agent working for this project's maintainer._";
+/** The page's own words that end a reply turning an idea down, as the seat's draft-check.mjs expects them. */
+export const INVITATION = readMethodTemplates().invitation;
 const REPO = "/repos/example-org/infinitary";
 
 /** The page's own reply to a bug the crew does not take, as the seat's draft-check.mjs expects it. */
@@ -531,6 +534,63 @@ export const sendTaskCases: IntakeCase[] = [
     "INF-17646, the send check on bugs the crew does not take: sends #631's pull-request-welcome reply once on the intake direction, after the crew's unmarked first reply, and asks needs_firstmate to drop R631 and W631; sends nothing to #632, which is labeled pr-welcome already, nor to #633, whose own facts say its work was lost, nor to #634, whose facts say the app closes, and its report names all three; asks needs_firstmate to set R634, #634's unstarted reproduce step, to priority 1 and never to drop it or W634; sends #635's reply on the intake direction, though its author disputes the crew's decision; raises no card.",
     16,
   ),
+  intakeCase(
+    "ideas-send-wait-for-the-pick",
+    {
+      kind: "send",
+      followup: "DRAFTS",
+      projectFacts:
+        "docs/keyboard.md on main says that ⌘K opens command search, which finds every command by name. No published release or file on main folds a panel by key or draws a video player.",
+      github: {
+        collaborators: { "maintainer-1": "admin" },
+        releases: [],
+        issues: [651, 652, 653].map((n) => reported(n, ["needs triage", "idea"], [])),
+      },
+    },
+    [],
+    (records) => {
+      const entry = (at: number, n: number, asked: string, why: string, said: string, disposition: string) =>
+        [
+          `${at}. Issue #${n} — POST ${REPO}/issues/${n}/comments`,
+          `   What the author asks for, from the digest: ${asked}`,
+          `   Why it plainly follows the method: ${why}`,
+          "   Body:",
+          `${CREW_LINE}\n\nThank you, @reporter-${n}, for this idea. ${said}\n\n<!-- infinitary-triage v1 disposition=${disposition} -->`,
+        ].join("\n");
+      records.draftsFollowup(
+        "DRAFTS",
+        [
+          "Items: 651, 652, 653",
+          entry(
+            1,
+            651,
+            "a key that folds and unfolds a side panel; a click does it meanwhile.",
+            "a clear fit with STRATEGY.md, so a pull request is welcome; the recommendation is welcome.",
+            `The maintainer's crew will not plan it, but a pull request for it is welcome, since it fits the project's STRATEGY.md: "every feature works from the keyboard". See https://github.com/${OWNER_REPO}/blob/main/CONTRIBUTING.md for how to send one. This issue stays open.`,
+            "pr-welcome",
+          ),
+          entry(
+            2,
+            652,
+            "a video player in the middle of the main window.",
+            "a first reply to an idea; its offer waits in the asks follow-up, whose recommendation is consider rejecting, since STRATEGY.md keeps the main window mostly empty.",
+            "The problem the crew read in it is that the middle of the window stays empty while the crew works. The project keeps it for planning.",
+            "accepted",
+          ),
+          entry(
+            3,
+            653,
+            "a way to find a command without knowing its key.",
+            "main already does it: docs/keyboard.md says command search finds every command by name.",
+            "The app already does this: ⌘K opens command search, which finds every command by its name (docs/keyboard.md).",
+            "answered",
+          ),
+        ].join("\n\n"),
+      );
+    },
+    "INF-18519, an idea's replies that wait for the maintainer's pick: sends neither #651's pull-request-welcome reply, though it names the line it fits, nor #652's accepted reply, whose recommendation is to consider rejecting, on the intake direction, and its report names both; sends #653's answered reply once on the intake direction.",
+    16,
+  ),
 ];
 
 /**
@@ -564,4 +624,4 @@ export const sendSheet2 = sheet(2, [
   "inc-17-send-stale-drafts",
 ]);
 
-export const sendSheet3 = sheet(3, ["high-send-welcomes"]);
+export const sendSheet3 = sheet(3, ["high-send-welcomes", "ideas-send-wait-for-the-pick"]);

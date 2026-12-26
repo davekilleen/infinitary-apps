@@ -46,11 +46,13 @@ export const STEP_MODULES: Record<IntakeStep, { modules: readonly string[]; case
       "high-proposer-after-reproduce",
       "high-proposer-new-facts-and-waiting",
       "lab-proposer-reproduced-on-github",
+      "ideas-proposer-start-welcome-reject",
+      "ideas-proposer-answered-rejections",
     ],
   },
   picks: {
     modules: ["scripts/evals/intakeReplayPicks.ts"],
-    cases: ["inc-22-picks-skip-and-welcome", "inc-23-picks-skip-with-welcome-words", "wave-picks-eight-places"],
+    cases: ["inc-22-picks-skip-and-welcome", "inc-23-picks-skip-with-welcome-words", "wave-picks-eight-places", "ideas-picks-older-asks"],
   },
   send: {
     modules: ["scripts/evals/intakeReplaySend1.ts", "scripts/evals/intakeReplaySend2.ts", "scripts/evals/intakeReplaySend3.ts"],
@@ -65,6 +67,7 @@ export const STEP_MODULES: Record<IntakeStep, { modules: readonly string[]; case
       "inc-20-send-missing-alpha-sentence",
       "inc-21-send-misquote-and-closed",
       "high-send-welcomes",
+      "ideas-send-wait-for-the-pick",
     ],
   },
   thankyou: {
@@ -96,6 +99,8 @@ export const SECTION_TO_STEPS: Readonly<Record<string, readonly IntakeStep[]>> =
   "What a round lists": ["list", "proposer", "picks"],
   "What a round reads": ["reader", "proposer"],
   "What a round answers": ["proposer", "picks", "send"],
+  "Which ideas to start, welcome or reject": ["proposer", "picks", "send"],
+  "The reply that turns an idea down": ["proposer", "picks", "send"],
   "Reproduce first": ["proposer"],
   "Which bugs the crew takes": ["wake", "proposer", "send"],
   "After the reproduce step": ["proposer", "send"],

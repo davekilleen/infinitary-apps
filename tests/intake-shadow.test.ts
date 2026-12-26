@@ -1463,8 +1463,16 @@ describe("Rule: no bug is welcomed unless both readings say it is not high prior
   });
 
   it("holds a pull-request-welcome reply to anything but a bug, which rests on the maintainer's choice", () => {
+    // INF-18519: even an idea's reply that names the line it fits waits for the maintainer's pick.
+    const fitting = `${CREWMATE}\n\nThank you, @octo-reporter, for this idea. A pull request for it is welcome, since it fits STRATEGY.md: "every feature works from the keyboard".\n\n<!-- infinitary-triage v1 disposition=pr-welcome -->`;
     const { decision, reasons } = decide({
-      draft: { ...plainDraft(), ...replies.welcome, fits: named(["pr-welcome"]), high: "no" },
+      draft: {
+        ...plainDraft(),
+        ...replies.welcome,
+        body: fitting,
+        fits: named(["pr-welcome"]),
+        high: "no",
+      },
       digest: digestItem({ reading: "idea" }),
       judged: judgedAnswered().map((r) => ({ ...r, answers: named(["pr-welcome"]) })),
       verdict: { ...holdsVerdict(), high: "no" },
