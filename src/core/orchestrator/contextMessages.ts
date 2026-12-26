@@ -107,6 +107,7 @@ export function openAskRows({
         .filter((ask) => ask.followed && ask.noticeCardId && shown.has(ask.noticeCardId))
         .map((ask) => ({
           ask,
+          // i18n-exempt: state in the first mate model's open-message context
           state: `unanswered: the app's notice ${ask.noticeCardId} is up`,
         })),
     ].sort((a, b) => b.ask.at - a.ask.at);
@@ -164,6 +165,7 @@ export function openAskRows({
         ? "every one, newest first; open_ask_lines gives how each one's words begin. A row leaves when its message ends."
         : `at most the newest ${OPEN_ASKS_LISTED}, by when each was sent; their words are in your conversation. A row leaves when its message ends or newer ones push it past the listed few.`
     } Each ends on its own accepted answering card; two messages about one task can end on the same card. ${seatTool("open_work")} reads every one, with its words.`,
+    // i18n-exempt: count wording in the first mate model's open-message context
     ...(more > 0 ? { unlisted: `${more} more, older, are not listed.` } : {}),
     rows,
   };
@@ -177,6 +179,7 @@ function threadWords(
 ): [state: string, running: string[]] {
   const state = ending.state(thread);
   const live = ending.listedWork(thread).filter((task) => !TaskService.isClosed(task));
+  // i18n-exempt: state words in the first mate model's open-message context
   return [
     state.kind === "working"
       ? "working"
