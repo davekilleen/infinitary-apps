@@ -58,6 +58,7 @@ type PhoneRule = {
   history: { runs: { prompt: string }[] };
 };
 type PhoneUsage = {
+  summary: string;
   empty?: unknown;
   readouts: { value: string }[];
   daily: { bars: unknown[] };
@@ -135,6 +136,7 @@ test("the phone's Settings pages say what the computer holds, in the computer's 
       return {
         books,
         rules,
+        usage,
         intelligence: page<PhoneIntelligence>("intelligence", {
           accounts: await read("inf:accounts:list"),
           snapshot: await read("inf:quota:snapshot"),
@@ -303,6 +305,14 @@ test("the phone's Settings pages say what the computer holds, in the computer's 
     });
     expect(review).toMatchObject({ id: PHONE_PROJECT_RUNBOOKS.review, enabled: false });
     expect(review).not.toHaveProperty("apply");
+
+    // INF-17593's goal: in Arabic the app's own lines read right to left even when they open with a
+    // Latin word. iOS gives a line the direction of its first letter, here the M of 19.00M, so the
+    // script leads the line with a right-to-left mark; a figure with no Arabic in it takes none.
+    vm.runInContext('PhoneSettingsWords.language("ar")', context);
+    const arabic = page<PhoneUsage>("usage", { summary: pages.usage, unit: "tokens", home: HOME });
+    expect(arabic.summary).toBe("\u200F19.00M رمز · آخر 30 يومًا");
+    expect(arabic.readouts[0]?.value).toBe("19.00M");
   } finally {
     await home.close();
     vi.unstubAllEnvs();
