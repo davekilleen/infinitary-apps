@@ -203,7 +203,7 @@ export function servedLabel(
   return served && (router?.modelLabel(served) ?? served.id);
 }
 
-/** A read routed to no model names the one its session opened on, while it still runs. */
+/** A read names the model its session opened on, while it still runs. */
 export function nameOpenedModel<Run extends SecondReadRun>(
   tasks: Tasks,
   cards: Cards,
@@ -213,7 +213,8 @@ export function nameOpenedModel<Run extends SecondReadRun>(
   model: string | undefined,
 ): void {
   const run = kind.run(tasks, at);
-  if (!model || run?.state !== "running" || run.reviewId !== taskId || run.model) return;
+  if (!model || run?.state !== "running" || run.reviewId !== taskId || run.model === model)
+    return;
   kind.write(tasks, at, { ...run, model });
   redrawSecondRead(tasks, cards, kind, at);
 }

@@ -10,23 +10,43 @@
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import type { CrewMachines } from "@core/placed/crewMachines";
+import { onStage } from "@shared/cards";
+import * as m from "@shared/i18n/messages.generated";
 import { AUTOMATIC_COMPUTER, placementSnapshotSchema } from "@shared/placement";
+import { isPlanCritique, PLAN_CRITIQUE_ACTION } from "@shared/planCritique";
 import { describe, expect, it, vi } from "vitest";
 import {
+  endTurn,
   fakeCrewmate,
   fakeCrewTimersEachTest,
+  intentOf,
   type SetupExtras,
   setup,
   tick,
 } from "../../../tests/helpers/crewHarness";
+import { noSurfaceProof } from "../../../tests/helpers/liveValidation";
+import { scratchDir } from "../../../tests/helpers/scratchDirs";
+import { HEAD, PR } from "../../../tests/helpers/settleHarness";
+import { seedDelivery } from "../../../tests/helpers/taskDelivery";
+import { initOverflowDir } from "../overflow";
+import type { CompletionOffer } from "../storage/taskRecords";
 import { seedTask } from "../tasks/seedTask";
 import { seedProject } from "../workspace/seedProject";
+import {
+  currentCarefulApproval,
+  detachedRepairAssessment,
+  recordCarefulApproval,
+  recordCarefulRepair,
+} from "./carefulRepair";
+import { PLAN_CRITIQUE_BRIEF_OPENING } from "./planCritiqueWords";
+import { REPAIR_ASSESSMENT_BRIEF_OPENING } from "./reviewBrief";
 
 vi.mock("../utilityQos", async (importOriginal) =>
   (await import("../../../tests/helpers/unclampedQos")).unclampedQos(importOriginal),
 );
 
 fakeCrewTimersEachTest();
+initOverflowDir(scratchDir("starts-model-held-overflow-"));
 
 const HELD = { provider: "google-antigravity", id: "gemini-4-hydrogen" };
 const OPEN = { provider: "anthropic-claude", id: "claude-opus-5-5" };
@@ -154,5 +174,317 @@ describe("a start whose account holds the model it chose", () => {
     expect(chosen).toEqual(["compared", "compared"]);
     expect(h.sessionSpecs.map((spec) => spec.model)).toEqual([OPEN]);
     expect(h.tasks.get("notes")?.placement?.snapshot.orderId).toBe("order-2");
+  });
+
+  it("reroutes a plan critique onto an open model with its critique brief and model label", async () => {
+    let calls = 0;
+    const critic = fakeCrewmate({ model: OPEN });
+    const planner = fakeCrewmate();
+    const extras: SetupExtras = {
+      ...holding,
+      crewmates: [critic],
+      routedModel: OPEN,
+      // First route is for the planner (`OPEN`), second is the critique (`HELD`), third is the retry (`OPEN`).
+      onRouteDecide: () => {
+        calls += 1;
+        extras.routeResult = { choice: calls === 2 ? HELD : OPEN, bucket: "high", rule: "R8" };
+      },
+    };
+    const h = setup(planner, extras);
+    seedProject(h.db, {
+      id: "meter",
+      name: "meter",
+      path: scratchDir("infinitary-meter-"),
+      origin: "https://github.com/meter-co/meter.git",
+      delivery: "direct-pr",
+    });
+    const { taskId } = await h.supervisor.intake.commission({
+      title: "Plan the meter's first paint",
+      intent: {
+        ...intentOf("plan reading the meter on its first paint"),
+        constraints: [{ kind: "read-only" }],
+      },
+      repoId: "meter",
+      shape: { kind: "plan" },
+    });
+    await tick();
+    await h.specs[0]?.onCard?.({
+      id: "meter-plan",
+      title: "Plan: read the meter on its first paint",
+      body: "<p>The plan reads the meter once on the first paint.</p>",
+      actions: [
+        { id: "build", label: "Build it", default: true },
+        { id: "later", label: "Save and defer" },
+      ],
+    } as never);
+    await endTurn(planner, taskId, "The plan is up.");
+    await tick();
+
+    const shown = () => h.supervisor.cards.snapshot().find((entry) => entry.taskId === taskId);
+    const planCard = shown();
+    if (!planCard) throw new Error("no plan card");
+    h.supervisor.cardActions.act(planCard.id, PLAN_CRITIQUE_ACTION, "chrome");
+    const deadline = process.hrtime.bigint() + 3_000_000_000n;
+    for (let round = 0, ticks = 0; critic.promptCalls.length === 0; round += 1) {
+      if (process.hrtime.bigint() > deadline) break;
+      await new Promise((resolve) => setImmediate(resolve));
+      if (round % 50 === 0 && ticks < 40) {
+        ticks += 1;
+        await tick();
+      }
+    }
+
+    expect(critic.promptCalls).toHaveLength(1);
+    expect(critic.promptCalls[0]).toContain(PLAN_CRITIQUE_BRIEF_OPENING);
+    expect(h.tasks.get(taskId)?.delivery?.planCritique?.run).toMatchObject({
+      state: "running",
+      model: OPEN.id,
+    });
+    expect(shown()?.body).toContain(OPEN.id);
+  });
+
+  it("settles a plan critique as not-run and returns the plan card when no model has room on retry", async () => {
+    let calls = 0;
+    const planner = fakeCrewmate();
+    const extras: SetupExtras = {
+      ...holding,
+      accountlessServes: () => false,
+      routedModel: OPEN,
+      onRouteDecide: () => {
+        calls += 1;
+        extras.routeResult =
+          calls === 1
+            ? { choice: OPEN, bucket: "high", rule: "R8" }
+            : calls === 2
+              ? { choice: HELD, bucket: "high", rule: "R8" }
+              : { bucket: "high", rule: "R8" };
+      },
+    };
+    const h = setup(planner, extras);
+    seedProject(h.db, {
+      id: "meter",
+      name: "meter",
+      path: scratchDir("infinitary-meter-"),
+      origin: "https://github.com/meter-co/meter.git",
+      delivery: "direct-pr",
+    });
+    const { taskId } = await h.supervisor.intake.commission({
+      title: "Plan the meter's first paint",
+      intent: {
+        ...intentOf("plan reading the meter on its first paint"),
+        constraints: [{ kind: "read-only" }],
+      },
+      repoId: "meter",
+      shape: { kind: "plan" },
+    });
+    await tick();
+    await h.specs[0]?.onCard?.({
+      id: "meter-plan",
+      title: "Plan: read the meter on its first paint",
+      body: "<p>The plan reads the meter once on the first paint.</p>",
+      actions: [
+        { id: "build", label: "Build it", default: true },
+        { id: "later", label: "Save and defer" },
+      ],
+    } as never);
+    await endTurn(planner, taskId, "The plan is up.");
+    await tick();
+
+    const shown = () => h.supervisor.cards.snapshot().find((entry) => entry.taskId === taskId);
+    const planCard = shown();
+    if (!planCard) throw new Error("no plan card");
+    h.supervisor.cardActions.act(planCard.id, PLAN_CRITIQUE_ACTION, "chrome");
+    const deadline = process.hrtime.bigint() + 1_500_000_000n;
+    for (
+      let round = 0, ticks = 0;
+      h.tasks.get(taskId)?.delivery?.planCritique?.run?.state === "running";
+      round += 1
+    ) {
+      if (process.hrtime.bigint() > deadline) break;
+      await new Promise((resolve) => setImmediate(resolve));
+      if (round % 50 === 0 && ticks < 40) {
+        ticks += 1;
+        await tick();
+      }
+    }
+
+    expect(h.tasks.graph.children(taskId).filter((child) => isPlanCritique(child.shape))).toEqual(
+      [],
+    );
+    expect(h.tasks.get(taskId)?.delivery?.planCritique?.run).toMatchObject({
+      state: "not-run",
+      notRun: "no-model",
+    });
+    const card = shown();
+    expect(card && onStage(card)).toBe(true);
+    expect(card?.body).toContain(m.cardPlanCritiqueNoModel());
+    expect(card?.actions.filter((action) => action.critique)).toHaveLength(1);
+  });
+
+  it("reroutes a repair assessment with its repair brief, and fails immediately when retry finds no model", async () => {
+    const nextHead = "7b6f749c811c430d21066f170643eba803be21ea";
+    const baseHead = "1fa47f8f13a0022c4dc4e0dd65b5c1c09a082032";
+    const offer: CompletionOffer = {
+      cardId: "card-done",
+      offerId: "offer-1",
+      headSha: HEAD,
+      prNumber: PR,
+      destination: {
+        repoId: "meter",
+        origin: "https://github.com/meter-co/meter.git",
+        branch: "fm/task-meter",
+      },
+      at: 20,
+    };
+
+    // 1. Rerouted onto OPEN: keeps the repair assessment brief.
+    let calls = 0;
+    const assessor = fakeCrewmate({ model: OPEN });
+    const rerouteExtras: SetupExtras = {
+      ...holding,
+      routedModel: OPEN,
+      onRouteDecide: () => {
+        calls += 1;
+        rerouteExtras.routeResult = {
+          choice: calls === 1 ? HELD : OPEN,
+          bucket: "high",
+          rule: "R8",
+        };
+      },
+    };
+    const rerouted = setup(assessor, rerouteExtras);
+    seedProject(rerouted.db, {
+      id: "meter",
+      name: "meter",
+      path: scratchDir("infinitary-meter-"),
+      origin: "https://github.com/meter-co/meter.git",
+      delivery: "direct-pr",
+    });
+    seedTask(rerouted.tasks, {
+      id: "builder",
+      title: "Clarify the meter manual",
+      status: "idle",
+      repoId: "meter",
+      branch: "fm/task-meter",
+      shape: { kind: "fix", rigor_ask: "reviewed" },
+    });
+    seedDelivery(rerouted.tasks, "builder", {
+      prNumber: PR,
+      prBase: "main",
+      reviewSha: HEAD,
+      reviewVerdict: "pass",
+      completionOffers: [offer],
+      liveValidation: noSurfaceProof(HEAD, "docs-review", "No running surface changed."),
+    });
+    const reroutedBuilder = rerouted.tasks.get("builder");
+    if (!reroutedBuilder) throw new Error("no builder");
+    recordCarefulApproval(rerouted.tasks, reroutedBuilder, offer, 21);
+    const approvedBuilder = rerouted.tasks.get("builder");
+    const reroutedApproval = currentCarefulApproval(approvedBuilder);
+    if (!approvedBuilder || !reroutedApproval) throw new Error("no careful approval");
+    recordCarefulRepair(
+      rerouted.tasks,
+      approvedBuilder,
+      reroutedApproval,
+      {
+        fromHead: HEAD,
+        toHead: nextHead,
+        newBase: baseHead,
+        impact: "unknown",
+        changedPaths: [],
+        evidence: "The revised wording might change the example.",
+        validation: "Read the example against the manual.",
+        generation: 0,
+        at: 30,
+      },
+      true,
+    );
+
+    await rerouted.supervisor.settling.kept.runMergeAuthorization("builder");
+    const deadline1 = process.hrtime.bigint() + 10_000_000_000n;
+    while (assessor.promptCalls.length === 0 && process.hrtime.bigint() < deadline1) {
+      await new Promise((resolve) => setImmediate(resolve));
+      await tick();
+    }
+    expect(assessor.promptCalls).toHaveLength(1);
+    expect(assessor.promptCalls[0]).toContain(REPAIR_ASSESSMENT_BRIEF_OPENING);
+    expect(rerouted.sessionSpecs.map((spec) => spec.model)).toEqual([OPEN]);
+
+    // 2. Unserved retry: discards the assessor row and settles the repair as failed immediately.
+    let unservedCalls = 0;
+    const unservedAssessor = fakeCrewmate();
+    const unservedExtras: SetupExtras = {
+      ...holding,
+      accountlessServes: () => false,
+      routedModel: HELD,
+      onRouteDecide: () => {
+        unservedCalls += 1;
+        unservedExtras.routeResult =
+          unservedCalls === 1
+            ? { choice: HELD, bucket: "high", rule: "R8" }
+            : { bucket: "high", rule: "R8" };
+      },
+    };
+    const unserved = setup(unservedAssessor, unservedExtras);
+    seedProject(unserved.db, {
+      id: "meter",
+      name: "meter",
+      path: scratchDir("infinitary-meter-"),
+      origin: "https://github.com/meter-co/meter.git",
+      delivery: "direct-pr",
+    });
+    seedTask(unserved.tasks, {
+      id: "builder",
+      title: "Clarify the meter manual",
+      status: "idle",
+      repoId: "meter",
+      branch: "fm/task-meter",
+      shape: { kind: "fix", rigor_ask: "reviewed" },
+    });
+    seedDelivery(unserved.tasks, "builder", {
+      prNumber: PR,
+      prBase: "main",
+      reviewSha: HEAD,
+      reviewVerdict: "pass",
+      completionOffers: [offer],
+      liveValidation: noSurfaceProof(HEAD, "docs-review", "No running surface changed."),
+    });
+    const unservedBuilder = unserved.tasks.get("builder");
+    if (!unservedBuilder) throw new Error("no builder");
+    recordCarefulApproval(unserved.tasks, unservedBuilder, offer, 21);
+    const approvedUnserved = unserved.tasks.get("builder");
+    const unservedApproval = currentCarefulApproval(approvedUnserved);
+    if (!approvedUnserved || !unservedApproval) throw new Error("no careful approval");
+    recordCarefulRepair(
+      unserved.tasks,
+      approvedUnserved,
+      unservedApproval,
+      {
+        fromHead: HEAD,
+        toHead: nextHead,
+        newBase: baseHead,
+        impact: "unknown",
+        changedPaths: [],
+        evidence: "The revised wording might change the example.",
+        validation: "Read the example against the manual.",
+        generation: 0,
+        at: 30,
+      },
+      true,
+    );
+
+    await unserved.supervisor.settling.kept.runMergeAuthorization("builder");
+    const deadline2 = process.hrtime.bigint() + 1_500_000_000n;
+    while (
+      detachedRepairAssessment(unserved.tasks.get("builder")) !== undefined &&
+      process.hrtime.bigint() < deadline2
+    ) {
+      await new Promise((resolve) => setImmediate(resolve));
+      await tick();
+    }
+    expect(unserved.sessionSpecs).toEqual([]);
+    expect(unserved.tasks.graph.children("builder")).toEqual([]);
+    expect(detachedRepairAssessment(unserved.tasks.get("builder"))).toBeUndefined();
+    expect(currentCarefulApproval(unserved.tasks.get("builder"))).toBeUndefined();
   });
 });

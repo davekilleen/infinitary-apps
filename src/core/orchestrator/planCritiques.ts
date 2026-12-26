@@ -371,8 +371,7 @@ export class PlanCritiques {
             .length,
         };
         const told = ours.toldAt === undefined;
-        // A critique started with no model routed names the one its session ran on.
-        const model = ours.model ? undefined : servedLabel(this.core.options.router, task);
+        const model = servedLabel(this.core.options.router, task) ?? ours.model;
         recordCritiqueRun(this.tasks, plannerId, {
           ...ours,
           ...(model ? { model } : {}),
