@@ -1379,9 +1379,11 @@ export class CrewStarts {
           this.core.placement.startPlace(now) !== startsAt
         );
       };
+      const assessment = isHostAssessment(shape);
       // A task that waits for its computer chooses its model once that
-      // computer is back, among its own subscriptions.
-      const automatic = this.core.placement.automaticFor(record);
+      // computer is back, among its own subscriptions. A host assessment stays
+      // on its parent's computer and never waits in Automatic.
+      const automatic = !assessment && this.core.placement.automaticFor(record);
       if (!automatic) this.core.options.tasks.placement.setPlacementWait(taskId, null);
       // A Start past a reasoning wait that lost its computer is still past it.
       const ignoreAsk =
@@ -1491,12 +1493,12 @@ export class CrewStarts {
       // serves: known before routing once that computer said so, and after
       // routing found nothing there to take it.
       const signInWait = () =>
+        !assessment &&
         !selected &&
         target !== null &&
         ready &&
         !this.core.tasks.has(taskId) &&
         this.core.placement.waitsForSignIn(taskId, target);
-      const assessment = isHostAssessment(shape);
       if (assessment && !ready) return;
       if (signInWait()) return;
       // One with no sign-in at all, or none for where its project lives,
@@ -1548,11 +1550,12 @@ export class CrewStarts {
         return;
       }
       if (assessment && !this.core.placement.startFindsModel(target, routed)) return;
-      if (heldWithNoModel(this.core, record, routed, ignoreAsk)) return;
+      if (!assessment && heldWithNoModel(this.core, record, routed, ignoreAsk)) return;
       // The same sign-in wait here, read only once routing found nothing: a
       // model this computer serves with no account of its own never waits
       // on one.
       if (
+        !assessment &&
         routed &&
         !routed.choice &&
         !selected &&
@@ -1580,7 +1583,9 @@ export class CrewStarts {
       // or let go (`releaseUpdate`).
       if (this.core.updates.updatingHere()) return;
       // It runs on a computer that is out of reach: it waits, and never starts here instead.
-      if (this.core.placement.placeForStart(taskId)) return;
+      if (assessment) {
+        if (target !== null && this.core.options.machines?.ready(target, taskId) !== true) return;
+      } else if (this.core.placement.placeForStart(taskId)) return;
       // Checked again as the record stands now: a wait added or an expression
       // changed while it routed holds it, and the tag watcher's look starts it
       // again once a matching tag holds its merged work.
@@ -1635,7 +1640,7 @@ export class CrewStarts {
         : blockers.length > 0
           ? `${blockers.map((blocker) => `"${blocker.title}" (${blocker.key})`).join(" and ")} finished`
           : undefined;
-      if (!options.requested?.spawned)
+      if (!options.requested?.spawned && !assessment)
         this.core.options.broadcastEvent({
           type: "firstmate_note",
           text: `Starting "${record.title}"${because ? ` - ${because}` : ""}.`,

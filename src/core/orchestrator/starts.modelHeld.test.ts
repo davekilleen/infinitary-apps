@@ -487,4 +487,88 @@ describe("a start whose account holds the model it chose", () => {
     expect(detachedRepairAssessment(unserved.tasks.get("builder"))).toBeUndefined();
     expect(currentCarefulApproval(unserved.tasks.get("builder"))).toBeUndefined();
   });
+
+  it("keeps a plan critique retry on its planner's computer without calling Automatic placement or posting a Starting note", async () => {
+    let calls = 0;
+    const automaticChoose = vi.fn(async () => ({
+      wait: { kind: "automatic", words: "Waiting for a computer." },
+    }));
+    const critic = fakeCrewmate({ model: OPEN });
+    const planner = fakeCrewmate();
+    const extras: SetupExtras = {
+      ...holding,
+      crewmates: [critic],
+      machines: {
+        computers: () => [],
+        cutOffOf: () => undefined,
+        accountPlace: () => undefined,
+      } as unknown as CrewMachines,
+      automatic: {
+        choose: automaticChoose as unknown as NonNullable<SetupExtras["automatic"]>["choose"],
+      },
+      routedModel: OPEN,
+      onRouteDecide: () => {
+        calls += 1;
+        extras.routeResult = { choice: calls === 2 ? HELD : OPEN, bucket: "high", rule: "R8" };
+      },
+    };
+    const h = setup(planner, extras);
+    const repoPath = join(h.paths.fleetDir, "meter-auto");
+    mkdirSync(join(repoPath, ".git"), { recursive: true });
+    const repo = seedProject(h.db, {
+      id: "meter-auto",
+      name: "meter-auto",
+      path: repoPath,
+      setupKind: "init",
+    });
+    h.repos.configure(repo.id, { origin: "https://github.com/meter-co/meter.git" });
+    h.repos.setRunsOn(repo.id, null);
+    const { taskId } = await h.supervisor.intake.commission({
+      title: "Plan the meter's first paint",
+      intent: {
+        ...intentOf("plan reading the meter on its first paint"),
+        constraints: [{ kind: "read-only" }],
+      },
+      repoId: repo.id,
+      shape: { kind: "plan" },
+    });
+    await tick();
+    await h.specs[0]?.onCard?.({
+      id: "meter-plan",
+      title: "Plan: read the meter on its first paint",
+      body: "<p>The plan reads the meter once on the first paint.</p>",
+      actions: [
+        { id: "build", label: "Build it", default: true },
+        { id: "later", label: "Save and defer" },
+      ],
+    } as never);
+    await endTurn(planner, taskId, "The plan is up.");
+    await tick();
+    // Switch the project to Automatic after the planner is running on this computer.
+    h.repos.setRunsOn(repo.id, AUTOMATIC_COMPUTER);
+    h.events.length = 0;
+
+    const shown = () => h.supervisor.cards.snapshot().find((entry) => entry.taskId === taskId);
+    const planCard = shown();
+    if (!planCard) throw new Error("no plan card");
+    h.supervisor.cardActions.act(planCard.id, PLAN_CRITIQUE_ACTION, "chrome");
+    const deadline = process.hrtime.bigint() + 3_000_000_000n;
+    for (let round = 0, ticks = 0; critic.promptCalls.length === 0; round += 1) {
+      if (process.hrtime.bigint() > deadline) break;
+      await new Promise((resolve) => setImmediate(resolve));
+      if (round % 50 === 0 && ticks < 40) {
+        ticks += 1;
+        await tick();
+      }
+    }
+
+    expect(automaticChoose).not.toHaveBeenCalled();
+    expect(critic.promptCalls).toHaveLength(1);
+    expect(critic.promptCalls[0]).toContain(PLAN_CRITIQUE_BRIEF_OPENING);
+    expect(
+      h.events.filter(
+        (event) => event.type === "firstmate_note" && event.text.startsWith('Starting "Critique:'),
+      ),
+    ).toEqual([]);
+  });
 });
