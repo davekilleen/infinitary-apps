@@ -707,12 +707,22 @@ export class ReportIntake {
     const { inbox, tasks } = this.options;
     const parked = parkedCaptainAskIds(inbox);
     for (const requestId of tasks.capture.requestsForAsks(taskId, [...parked])) {
-      const target = inbox.responseRequest(requestId)?.card;
-      if (
-        target?.id === card.id &&
-        target.lifecycle === card.lifecycleId &&
-        target.messageId === card.messageId
-      ) {
+      const request = inbox.responseRequest(requestId);
+      if (!request) continue;
+      const target = request.card;
+      const matches =
+        (target?.id === card.id &&
+          target.lifecycle === card.lifecycleId &&
+          target.messageId === card.messageId) ||
+        tasks.capture
+          .requestAsks(taskId, requestId)
+          .some(
+            (ask) =>
+              parked.has(ask.id) &&
+              ask.typedUnder?.cardId === card.id &&
+              ask.typedUnder.line === card.messageId,
+          );
+      if (matches) {
         // i18n-exempt: refusal served only to the crewmate
         return `The message this steer asks you about is still waiting for its own step. Send the findings to your first mate in ${appTool("report")}'s responses instead; do not post them on the card.`;
       }

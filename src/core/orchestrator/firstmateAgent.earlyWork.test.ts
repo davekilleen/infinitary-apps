@@ -441,9 +441,13 @@ describe("work on a message read before its own step", () => {
     },
   );
 
-  it.each(["tracked reply", "ordinary reply", "shared revision", "author revision"] as const)(
-    "keeps an early steer's %s from answering its parked card message",
-    async (route) => {
+  it.each(
+    (["tracked reply", "ordinary reply", "shared revision", "author revision"] as const).flatMap(
+      (route) => (["explicit", "default"] as const).map((routing) => ({ route, routing })),
+    ),
+  )(
+    "keeps an early steer's $route from answering its parked card message ($routing routing)",
+    async ({ route, routing }) => {
       const f = await reportStep({
         seedTasks: [
           {
@@ -486,11 +490,15 @@ describe("work on a message read before its own step", () => {
         task_id: "invoices",
         message: "Check what pressing Export does.",
         ask_id: "invoice-reply",
-        response_context: { card_id: cardId, captain_message_id: line.id },
+        ...(routing === "explicit"
+          ? { response_context: { card_id: cardId, captain_message_id: line.id } }
+          : {}),
       });
       const [request] = inbox.pendingResponses("invoices");
       if (!request) throw new Error("Expected the early steer to ask for a response");
-      expect(request.card).toMatchObject({ id: cardId, messageId: line.id });
+      if (routing === "explicit")
+        expect(request.card).toMatchObject({ id: cardId, messageId: line.id });
+      else expect(request.card).toBeNull();
       const response = {
         requestId: request.id,
         responseId: "invoice-export-result",
