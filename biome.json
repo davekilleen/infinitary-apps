@@ -651,6 +651,7 @@
         "!src/core/placed/placedPersonal.test.ts",
         "!src/core/placed/placedAccounts.test.ts",
         "!src/core/placed/placedEarlierPlace.test.ts",
+        "!src/core/placed/placedLostPlace.test.ts",
         "!src/core/placed/placedStays.test.ts",
         "!src/core/placed/placedCutOff.test.ts",
         "!src/core/placed/placedUpdateSave.test.ts",

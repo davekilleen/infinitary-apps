@@ -994,6 +994,12 @@ export const placedRosterTaskSchema = z.object({
   running: z.object({ turn: z.number().int().positive(), orderId: workOrderIdSchema }).optional(),
   /** The newest event number it has written. */
   seq: z.number().int().nonnegative(),
+  /**
+   * The newest event number its home told it is kept for good: it has forgotten
+   * every event up to it (`roster-kept.md`). Absent while it has forgotten none,
+   * and from an older computer.
+   */
+  kept: z.number().int().nonnegative().optional(),
   state: placedStateSchema.optional(),
   /**
    * The computer's own account its conversation was last bound to there, also

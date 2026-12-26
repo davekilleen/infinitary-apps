@@ -606,6 +606,7 @@ export class SessionHost {
             ? { running: { turn: held.state.running.turn, orderId: held.state.running.orderId } }
             : {}),
           seq: held.state.seq,
+          ...(held.state.kept > 0 ? { kept: held.state.kept } : {}),
           ...stayOf(held),
           ...(state ? { state } : {}),
           ...(account ? { accountId: account } : {}),

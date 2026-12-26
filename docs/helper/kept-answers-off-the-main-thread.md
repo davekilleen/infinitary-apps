@@ -14,8 +14,10 @@ The home's place in the task's events (`state.json`) is saved there too, unsynce
 - **A place is written over the one before it.**
   One write, always of the same 64 bytes, covers the whole earlier place, so a stop leaves one or the other and never part of each.
   Making a new file and renaming it waits for a sync under way, as a write that makes a file longer does; writing over the file seldom does, so a crash seldom finds the older place.
+  A power cut can still find the older one, and the home then takes up what that computer has let go of (`place-the-home-lost.md`).
 - **A place is saved before it is told.**
   The other computer lets go of each event it is told is kept, so a batch of events is answered only once the place it reached is in the file (`PlacedRequests.events`).
+  A place that could not be saved is not told as kept, so the events stay there and go again after a restart here.
   A place taken up from that computer's count stays marked as one (`counted`) until it is in the file too.
 - **A folder set aside.**
   An answer or a place still waiting when its folder is set aside, or when its stay ends, goes where the folder went, never into what is kept at the old place next (`PlacedLedger.setAside`, `left`).

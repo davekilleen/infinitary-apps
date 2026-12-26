@@ -420,7 +420,7 @@ export class TaskService {
     new TaskRepetitionStore(this.writer.db).consume(id, event, enqueue);
   }
 
-  /** A stream's completions before `sequence` were lost on their way here (`TaskRepetitionStore.resume`). */
+  /** A stream's next completion is taken from `sequence`, whatever was counted of it here (`TaskRepetitionStore.resume`). */
   resumeObservations(id: string, stream: string, sequence: number): void {
     new TaskRepetitionStore(this.writer.db).resume(id, stream, sequence);
   }

@@ -335,16 +335,13 @@ export class PlacedRequests {
         // A continuation still needs its final tail, even when its client exited.
         if (type !== "continuation_ended") placed.record.cancelLive();
       }
-      if (type === "tool_observation" && placed.observationsLost)
+      if (type === "tool_observation" && placed.resumeObservations)
         this.options.tasks.resumeObservations(placed.task, event.stream, event.sequence);
       await session.take(event);
       placed.through = record.seq;
       if (placed.placeFrom === "count") placed.ledger.keepCounted(false);
       placed.placeFrom = "events";
-      if (type === "tool_observation" && placed.observationsLost) {
-        placed.observationsLost = false;
-        placed.ledger.keepObservationsLost(false);
-      }
+      if (type === "tool_observation") placed.resumeObservations = false;
       await this.reach.settleSaid(placed);
       if (type === "turn_ended" || type === "continuation_ended") this.reach.reopenIfOwed(placed);
       if (
@@ -356,12 +353,11 @@ export class PlacedRequests {
       )
         placed.record.duringTurn();
       if (type === "turn_end" || type === "turn_ended") {
-        placed.kept = placed.through;
         if (type === "turn_ended") {
           placed.ended = placed.through;
           placed.replays = [];
         }
-        await this.writeKept(placed);
+        await this.savePlace(placed);
       }
       for (const line of placed.replays.filter((replay) => replay.after === placed.through))
         await replayReport(session, line);
@@ -381,9 +377,16 @@ export class PlacedRequests {
     this.secretUses.get(taskId)?.gone({ id: deviceId, label: this.reach.nameOf(deviceId) });
   }
 
-  private async writeKept(placed: Placed): Promise<void> {
+  /**
+   * The place counts as kept only once it is in the file: that computer is told
+   * so and lets go of the events, which a restart here would then never hear.
+   * After a save that failed they stay there until a later one works.
+   */
+  private async savePlace(placed: Placed): Promise<void> {
+    const { through } = placed;
     try {
-      await placed.ledger.keepPlace(placed.kept, placed.ended);
+      await placed.ledger.keepPlace(through, placed.ended);
+      placed.kept = through;
     } catch (caught) {
       this.reach.log(`could not keep ${placed.task}'s place: ${errorText(caught)}`);
     }

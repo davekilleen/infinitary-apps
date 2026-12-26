@@ -295,20 +295,6 @@ export class PlacedLedger {
     return this.hasMark("counted");
   }
 
-  /**
-   * Marks, or clears, that the completions counted before the place was
-   * taken up from that computer's count were lost (`PlacedSessions.takeCount`):
-   * kept across this Mac's restarts until the next completion is taken.
-   */
-  keepObservationsLost(lost: boolean): void {
-    this.keepMark("observations-lost", lost ? "" : undefined);
-  }
-
-  /** Whether completions were lost before the next one taken (`keepObservationsLost`). */
-  observationsLost(): boolean {
-    return this.hasMark("observations-lost");
-  }
-
   /** A confirmed fresh shell sent without a browser; invalidated before dispatch can replace its grant. */
   keepBrowserlessGrant(device: string | undefined): void {
     const file = join(this.dir, "browserless-grant");

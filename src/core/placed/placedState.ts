@@ -77,11 +77,13 @@ export type Placed = {
    */
   placeFrom: "disk" | "count" | "events";
   /**
-   * Completions that conversation counted before the place was taken up from
-   * its count were lost with their events: the next one is taken as its
-   * stream's next (`PlacedLedger.keepObservationsLost`).
+   * The next completion is taken as its stream's next, whatever this Mac has
+   * counted of the stream: with nothing taken since a start here, a power cut
+   * may have lost that count, and since the place was taken up from that
+   * computer's (`PlacedSessions.takeCount`), the ones before it never came.
+   * Without it, one gap would refuse every later event of the conversation.
    */
-  observationsLost: boolean;
+  resumeObservations: boolean;
   /** The newest event kept for good, at a model turn's end. */
   kept: number;
   /** The newest turn's end kept. */
@@ -277,7 +279,7 @@ export function loadPlaced(
     stay,
     through: kept.kept,
     placeFrom: ledger.counted() ? "count" : "disk",
-    observationsLost: ledger.observationsLost(),
+    resumeObservations: true,
     kept: kept.kept,
     ended: kept.ended,
     session: undefined,
