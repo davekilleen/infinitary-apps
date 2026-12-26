@@ -213,6 +213,11 @@ export type EvaluationModule = {
    * grows never shortens a case below what its module states.
    */
   wholeAllowances?: boolean;
+  /**
+   * A refused or failed call ends only its own case. For a module whose right answer may be a call
+   * the runner holds, such as closing finished work, which would otherwise leave the rest unrun.
+   */
+  refusalsEndCase?: boolean;
   /** A module whose cases must not run again on a provider failure sets 0; at most 2. */
   providerReruns?: number;
   /** Whole-task cases: coding tools in a working copy, under these limits instead of byte reservations. */
@@ -1023,6 +1028,7 @@ export async function runEvaluation(
         const cut = (reason: string) => {
           bounded = reason;
           if (reason === "case call limit" || (workspace && CASE_CUTS.has(reason))) return;
+          if (evaluation.refusalsEndCase && reason === "tool refusal or failure") return;
           stop = reason;
         };
         /**

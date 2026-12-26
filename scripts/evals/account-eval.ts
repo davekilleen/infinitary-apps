@@ -9,7 +9,7 @@ import type * as Eval from "./runner.ts";
 const { values } = parseArgs({
   options: {
     module: { type: "string" },
-    case: { type: "string" },
+    case: { type: "string", multiple: true },
     "resume-provider-failures": { type: "string" },
     out: { type: "string", default: "test-results/account-eval" },
     "user-data": { type: "string" },
@@ -29,8 +29,8 @@ const { values } = parseArgs({
 if (values.help) {
   console.log(`Developer account evaluation: default mode writes a free run sheet, never calls a model.
   --out DIR --user-data DIR --module PATH (optional exported evaluation module)
-  --case ID
-    Prepare one named module case in a fresh output folder.
+  --case ID (repeatable)
+    Prepare only the named module cases in a fresh output folder.
   --resume-provider-failures PRIOR_DIR
     On a fresh sheet, include only module cases whose prior trial ended in provider failure.
   --firstmate-account ID --firstmate-provider PROVIDER --firstmate-model MODEL
@@ -101,9 +101,11 @@ Review responses.json independently, then use approval-handoff.ts --responses.`)
     }
     const prior = values["resume-provider-failures"];
     if (values.case !== undefined) {
-      const selected = evaluation?.cases.find(({ id }) => id === values.case);
-      if (!evaluation || !selected || prior) throw new Error("Name one module case without a resume");
-      evaluation = { ...evaluation, cases: [selected] };
+      const wanted = new Set(values.case);
+      const selected = evaluation?.cases.filter(({ id }) => wanted.has(id)) ?? [];
+      if (!evaluation || selected.length !== wanted.size || prior)
+        throw new Error("Name cases of one module without a resume");
+      evaluation = { ...evaluation, cases: selected };
     }
     if (prior) {
       const read = (file: string) => JSON.parse(readFileSync(join(prior, file), "utf8"));

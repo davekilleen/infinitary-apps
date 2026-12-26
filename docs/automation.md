@@ -122,6 +122,7 @@ INF-6664 piece 2: the built-in Heartbeat runbook (off by default; `docs/runbooks
 - The rule comes and goes as any brought rule ("Rules a runbook brings"), under the id `heartbeat` (`HEARTBEAT_RULE_ID`), named Heartbeat, every 55 minutes; a saved heartbeat rule from an earlier build is marked as the Heartbeat runbook's by migration, keeping its runs and state.
   A personal copy of Heartbeat from before its rule file, which still names the `heartbeat` wake, brings the built-in's rule.
 - A beat's prompt is the rule file's text, then the audit.
+- A stall the first mate missed becomes a replay case (`docs/account-evaluation.md`, "Replaying past stalls"), never a new kind of row.
 - Once its 55 minutes passed, each tick asks `heartbeatDue` (`src/core/orchestrator/heartbeat.ts`), and a beat goes out only when one of two reasons holds, the captain's choice on the plan:
   - the handoff audit has changed or due work, and 55 minutes passed since the last beat;
   - or the first mate's seat is known to keep its prompt cache for an hour (the Claude seat; any other seat gets only the first kind), from 50 to under 58 minutes passed since its last request ended, as the usage ledger records it when the request ends, inside the cache's hour (the window and the cold share a waiting crewmate's quiet look reads too, `cacheHour.ts`; `docs/report-sort.md`, "The quiet look"; once the cache's hour has ended, after a sleep, a resume or a start with nothing run since, no quiet beat goes), and the heartbeat is not resting.
