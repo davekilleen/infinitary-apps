@@ -3,6 +3,7 @@ import type { AttachmentRef } from "@shared/attachments";
 import { isClientIssueReason } from "@shared/claudeClient";
 import { preparedPublicationRemote } from "@shared/contributions";
 import { COMPUTER, HERE } from "@shared/deviceNames";
+import { recordNoteCrewAnotherComputer } from "@shared/i18n/messages.generated";
 import { type Said, said, saidLine, saidPart } from "@shared/i18n/said";
 import { levelModel, levelModels, levelName } from "@shared/levelWords";
 import { placementNamedModelWait, UNCOMPARED_WAIT } from "@shared/placement";
@@ -39,7 +40,7 @@ import { UNCONFIRMED_START_RETURNED } from "../tasks/taskStarts";
 import { ForgeAuthRequiredError } from "../workspace/forgeAuth";
 import { taskRemoteName } from "../workspace/git";
 import { type TaskBranchStem, taskBranchStem } from "../workspace/taskBranches";
-import type { DispatchBase, WorktreeAcquisition } from "../workspace/workspaceService";
+import type { WorktreeAcquisition } from "../workspace/workspaceService";
 import { briefCarriesPictures, type CrewBrief } from "./crewBrief";
 import type { CrewCore } from "./crewCore";
 import type { TaskRuntime } from "./crewRuntime";
@@ -64,8 +65,14 @@ import { ReasoningHolds } from "./reasoningHolds";
 import { RequestedStarts } from "./requestedStarts";
 import { readsVersion } from "./reviewCopy";
 import { RoomRetries } from "./roomRetries";
-import { sourceCommitHere } from "./sourceCommit";
-import { heldForSourceHome, SourceNotHome, stopForSourceHome } from "./sourceHomeHold";
+import {
+  branchFromBase,
+  checkMergeSources,
+  heldForSourceHome,
+  placedApprovedBase,
+  SourceNotHome,
+  stopForSourceHome,
+} from "./sourceHomeHold";
 import { noModelHere, noModelThere, SpentStarts } from "./spentStarts";
 import { StartFailure, StartSettle, startFailureReason } from "./startSettle";
 import { StartsBehind } from "./startsBehind";
@@ -76,7 +83,6 @@ import {
   branchFromSource,
   classifyShape,
   deliverableOf,
-  mergeFromSources,
   restartWork,
   withBasisVerdict,
   withDeliverable,
@@ -155,6 +161,10 @@ export function downgradeLine(
   if (isClientIssueReason(withheld.reason))
     return `${held}: ${name} cannot run on ${withheld.place ?? HERE.this}.`;
   return `${held} right now.`;
+}
+
+function unservedAssessment(cause?: StartFailure): StartFailure {
+  return new StartFailure("no model can take it now", cause ? { cause } : undefined);
 }
 
 /** How one queued row is dispatched (`CrewStarts.dispatchQueuedTask`). */
@@ -266,110 +276,6 @@ export class CrewStarts {
     this.rooms = new RoomRetries(core);
     this.startsBehind = new StartsBehind(core, this.settle, this.spent, this);
     this.requested = new RequestedStarts(core, this.settle, this.captainStarts, this);
-  }
-
-  /**
-   * The commit a branching task's working copy starts at, or undefined when
-   * it names none. A task with no project (`repoDir` undefined) branches in
-   * the default workspace, where its source's branch and kept ref live.
-   */
-  private async branchFromBase(
-    record: TaskRecord | undefined,
-    repoDir: string | undefined,
-    restartRef?: string,
-  ): Promise<{ base?: DispatchBase; fromSource: boolean }> {
-    if (!record) return { fromSource: false };
-    const repo = async () => repoDir ?? (await this.core.options.workspace.ensureDefaultRepo());
-    // The saved commit already contains any work the original task branched from.
-    if (restartRef)
-      return {
-        base: await this.core.options.workspace.baseAt(await repo(), restartRef),
-        fromSource: false,
-      };
-    // A part that starts at an earlier part's approval begins on the version
-    // the captain approved, before it merges (docs/task-graph.md).
-    const approved = this.core.options.tasks.graph.approvedBase(record);
-    if (approved) {
-      const base = await this.core.options.workspace.approvedBaseAt(
-        await repo(),
-        approved.head,
-        approved.branch,
-      );
-      this.core.options.tasks.placement.setBuiltOn(record.id, {
-        task: approved.task.key || approved.task.id,
-        branch: approved.branch,
-        head: approved.head,
-      });
-      return { base, fromSource: false };
-    }
-    // A part that combines others starts at the branch work goes into once
-    // each listed part's work is home; its brief names what to bring in.
-    if (record.shape?.merge_from?.length) {
-      this.checkMergeSources(record);
-      return { fromSource: false };
-    }
-    const ref = record.shape?.branch_from;
-    if (!ref) return { fromSource: false };
-    // A source closed with its work still on another computer waits for it, never fails.
-    stopForSourceHome(this.core, record);
-    const at = await repo();
-    const named = branchFromSource(this.core.options.tasks, ref, record.repoId, record.id);
-    if ("refused" in named) throw new Error(named.refused);
-    const source = await sourceCommitHere(
-      this.core.options.tasks,
-      (taskId) => this.core.settling.closing.workspaceRetired(taskId),
-      at,
-      named,
-      record,
-    );
-    if ("refused" in source) throw new Error(source.refused);
-    const base: DispatchBase = source.sha
-      ? { sha: source.sha, ref: source.ref, fetch: "none" }
-      : await this.core.options.workspace.baseAt(at, source.ref);
-    return { base, fromSource: true };
-  }
-
-  /**
-   * Stops the start of a part that combines others (`merge_from`) until
-   * each listed part's work is home, waiting for the first that is not
-   * (`stopForSourceHome`), and refuses it in words when a listed part is
-   * still open or cannot be combined (`mergeFromSources`).
-   */
-  private checkMergeSources(record: TaskRecord): void {
-    stopForSourceHome(this.core, record);
-    const read = mergeFromSources(
-      this.core.options.tasks,
-      record.shape?.merge_from ?? [],
-      record.repoId,
-      record.id,
-    );
-    if ("refused" in read) throw new Error(read.refused);
-  }
-
-  /**
-   * The approved commit a placed part starts on, in the working copy its
-   * approved base keeps on `machine` (docs/task-graph.md, "A part that
-   * starts at approval"), recorded as the part's `built_on`. Undefined when
-   * the part has no approved base; refused in words when that base's work
-   * is on another computer, where nothing here can reach it.
-   */
-  private placedApprovedBase(
-    record: TaskRecord,
-    machine: string,
-  ): { task: string; headSha: string } | undefined {
-    const approved = this.core.options.tasks.graph.approvedBase(record);
-    if (!approved) return undefined;
-    const key = approved.task.key || approved.task.id;
-    if (approved.task.deviceId !== machine)
-      throw new Error(
-        `This task starts on ${key}'s approved version, whose working copy is on another computer, so it starts only where ${key} runs: set its Runs on to that computer.`,
-      );
-    this.core.options.tasks.placement.setBuiltOn(record.id, {
-      task: key,
-      branch: approved.branch,
-      head: approved.head,
-    });
-    return { task: approved.task.id, headSha: approved.head };
   }
 
   /**
@@ -580,7 +486,7 @@ export class CrewStarts {
         // A part starting at an earlier part's approval begins on the approved
         // commit in that part's own working copy, so both run on one computer.
         const approved =
-          record && !reads && !restart ? this.placedApprovedBase(record, machine) : undefined;
+          record && !reads && !restart ? placedApprovedBase(this.core, record, machine) : undefined;
         // A task that branches from work kept here starts there all the
         // same: its brief carries that work across (INF-5142 part 5). One
         // whose source has nothing to branch from is refused as here. A
@@ -603,7 +509,7 @@ export class CrewStarts {
         // A part that combines others starts there at the branch work goes
         // into, and its brief carries each listed part's work across.
         if (!restart && record?.shape?.merge_from?.length && !reads && !approved) {
-          this.checkMergeSources(record);
+          checkMergeSources(this.core, record);
           if (!machines.sourceRef)
             throw new Error(
               `${machines.placeOf(machine).who ?? "That computer"} must be updated before it starts a task that combines others.`,
@@ -668,7 +574,7 @@ export class CrewStarts {
         // A task that branches from another starts at that task's last commit (INF-799).
         const branchFrom = headSha
           ? { fromSource: false }
-          : await this.branchFromBase(record, repoDir, restart?.ref);
+          : await branchFromBase(this.core, record, repoDir, restart?.ref);
         fromSource = branchFrom.fromSource;
         this.core.options.tasks.placement.beginPlacementPreparation(taskId);
         step = "working-copy";
@@ -1127,7 +1033,7 @@ export class CrewStarts {
     if (!start.stopped) {
       if (assessment && !this.core.tasks.has(taskId)) {
         this.discardUnstartedAssessment(taskId);
-        throw new StartFailure("no model can take it now");
+        throw unservedAssessment();
       }
       return start;
     }
@@ -1140,14 +1046,14 @@ export class CrewStarts {
       if (assessment) {
         this.discardUnstartedAssessment(taskId);
         if (caught instanceof StartFailure && caught.cause instanceof ModelHeld)
-          throw new StartFailure("no model can take it now", { cause: caught });
+          throw unservedAssessment(caught);
       }
       throw caught;
     }
     const running = this.core.tasks.get(taskId);
     if (assessment && !running) {
       this.discardUnstartedAssessment(taskId);
-      throw new StartFailure("no model can take it now");
+      throw unservedAssessment();
     }
     return { taskId, crewmate: running?.crewmate ?? start.crewmate };
   }
@@ -1850,7 +1756,7 @@ export class CrewStarts {
       command: unnamedBackgroundWork(
         machine === LOCAL_MACHINE_ID
           ? undefined
-          : (this.core.options.machines?.nameOf(machine) ?? `another ${COMPUTER.one}`),
+          : (this.core.options.machines?.nameOf(machine) ?? recordNoteCrewAnotherComputer()),
       ),
       startedAt: since,
     };
