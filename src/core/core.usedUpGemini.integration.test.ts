@@ -20,6 +20,8 @@ import type { AgyCommandScenario } from "../../tests/helpers/agyCommandStandIn";
 import type { AgyStep } from "../../tests/helpers/agyStandIn";
 import { fakeHost } from "../../tests/helpers/bootedCore";
 import { scratchDir } from "../../tests/helpers/scratchDirs";
+import { AntigravitySession } from "./antigravity/antigravitySession";
+import { ClaudeRollingSession } from "./claude/claudeRollingSession";
 import { type Core, startCore } from "./index";
 import { catalogRefreshesSettled } from "./pi/modelRuntime";
 import { git } from "./workspace/git";
@@ -75,6 +77,25 @@ let claudeUsage: Server;
 let agy: ReturnType<typeof standInAgy>;
 let resetsAt: number;
 
+const providerExits = new Set<Promise<void>>();
+
+function trackProviderExits(): void {
+  const disposeAgy = AntigravitySession.prototype.dispose;
+  const disposeClaude = ClaudeRollingSession.prototype.dispose;
+  vi.spyOn(AntigravitySession.prototype, "dispose").mockImplementation(function (
+    this: AntigravitySession,
+  ) {
+    providerExits.add(this.closed());
+    disposeAgy.call(this);
+  });
+  vi.spyOn(ClaudeRollingSession.prototype, "dispose").mockImplementation(function (
+    this: ClaudeRollingSession,
+  ) {
+    providerExits.add(this.closed());
+    disposeClaude.call(this);
+  });
+}
+
 const play = (fiveHourLeft: number, turns = [SPENT, SPENT]): AgyCommandScenario => {
   const stdout = usageReport({ left: fiveHourLeft, resetsAt });
   return {
@@ -95,6 +116,7 @@ const geminiTurns = () => agy.log().filter((entry) => entry.method === "session/
 
 /** Boots with Gemini's five-hour limit read as 30% left, then spent for every later turn and report. */
 async function bootUsedUp(initial = 0.3, resetAfter = 2 * HOUR): Promise<void> {
+  trackProviderExits();
   runAntigravityMultiAccount(false);
   resetsAt = ahead(resetAfter);
   const home = scratchDir("infinitary-used-up-gemini-");
@@ -205,6 +227,10 @@ const routedTo = (taskId: string) =>
 
 afterEach(async () => {
   await core?.dispose();
+  // A normal quit need not await idle clients. The runner still owns their child processes.
+  for (const exited of providerExits) await exited;
+  providerExits.clear();
+  vi.restoreAllMocks();
   await core?.services.workspace.poolSettled();
   await core?.services.workspace.deletionsSettled();
   await catalogRefreshesSettled();
