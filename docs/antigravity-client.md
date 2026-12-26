@@ -267,6 +267,7 @@ A stopped run that leads no job, or whose job Windows would not end, is ended wi
 A sign-in check that takes longer than fifteen seconds, or a report that takes longer than thirty, is stopped, and two seconds later it is killed and the read ends, even while a program it started still holds its output open.
 The program turns its update off only for `true`, never `1`, and a print-mode run with the update left on starts its updater, which replaces the person's installed program (its `acp` runs never start it); the account switch takes `true` too.
 Its JSON names each model group (`command.data.groups`) with its limits (`buckets`), each an `id`, a `window` ("weekly", and "5h" on paid Google AI plans), a `remaining_fraction` and a `reset_time`.
+After the five-hour reset, the previous cycle’s reading no longer constrains current allowance, even if no new report has arrived.
 Each group's weekly and five-hour limits become windows of their own in the pushed quota store,
 scoped to the model families the group names from its name and its list of models (`model:gemini:7d`,
 `model:gemini:5h`,

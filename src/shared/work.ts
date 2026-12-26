@@ -409,6 +409,8 @@ export const placedSpecSchema = z.object({
   reattach: z.boolean().optional(),
   /** An open that failed leaving no new conversation there answers `notOpened` (`open-not-opened.md`). */
   notOpened: z.boolean().optional(),
+  /** With `notOpened`, refuses a spent model on the worker’s bound account (`model-hold-at-open.md`). */
+  checkModelHold: z.literal(true).optional(),
   /**
    * A new conversation, never the one held there (`fresh-open.md`): an idle
    * one held is let go of and a new one opens; a turn still running there
@@ -1189,6 +1191,7 @@ export const workOrders = {
       needsOpen: z.literal(true).optional(),
       notOpened: z.string().optional(),
       leftOut: z.literal(true).optional(),
+      modelHeld: z.literal(true).optional(),
     }),
   },
   /**

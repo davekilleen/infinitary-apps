@@ -226572,6 +226572,10 @@
                     "notOpened": {
                       "type": "boolean"
                     },
+                    "checkModelHold": {
+                      "type": "boolean",
+                      "const": true
+                    },
                     "fresh": {
                       "type": "boolean"
                     }
@@ -226822,6 +226826,10 @@
               "type": "string"
             },
             "leftOut": {
+              "type": "boolean",
+              "const": true
+            },
+            "modelHeld": {
               "type": "boolean",
               "const": true
             }

@@ -367,7 +367,18 @@ export type ProviderScopeView = {
  */
 export function providerScopes(row: QuotaProviderView, nowMs: number): ProviderScopeView {
   if (row.status !== "ok" || row.stale) return { combined: false, scopes: [] };
-  const { combined, bounding, scoped } = classifyProviderWindows(row.provider, row.windows);
+  // A cached Antigravity session window is a reading of the cycle that just ended,
+  // not a bound on the new cycle. Keep the raw reading; drop it from current scope math.
+  const current = row.windows.filter(
+    (window) =>
+      !(
+        window.id.startsWith("model:") &&
+        window.id.endsWith(":5h") &&
+        window.resetsAtMs !== undefined &&
+        window.resetsAtMs <= nowMs
+      ),
+  );
+  const { combined, bounding, scoped } = classifyProviderWindows(row.provider, current);
   const allModels =
     combined && bounding.length > 0
       ? scopeSignals({ scope: "all_models", windows: bounding, nowMs })

@@ -158,6 +158,8 @@ A provider the catalog cannot name, such as a custom connection with an allowanc
 A provider spent by its spending budget carries that budget (`SpentAllowance.budgets`), so the served words say the allowance is a budget of so many US dollars a period, spent until the period ends, and the card says what it spent of the amount.
 On a computer that runs work, a sign-in held as spent there until its reset counts as spent the same way, even while that computer's own reading of it still shows room (`heldReadings`, docs/helper.md, "A task's model").
 On this Mac and on a computer that runs work, a hold on one model counts that model as spent and no other (docs/quota.md, "A hold on one model").
+When a start retries because its model is held, it keeps the working copy and branch already prepared.
+An updated computer checks the actual bound account before opening a new start and tells the home to choose again if it holds the model (`model-hold-at-open.md`).
 Any other cause keeps its words: a computer holding no sign-in that can take the work is still told to sign one in.
 A premium ask or an escalation still waits on its level's reset instead, with the first mate's `reasoning-wait` wake; an ordinary start never begins to wait silently.
 

@@ -55,6 +55,7 @@ export const PERSISTENT_REASONING = contractChange("persistent-reasoning");
 const WEB_SEARCH_LIST = contractChange("web-search-list");
 
 const BROWSER_POLICY = contractChange("task-browser-policy");
+const MODEL_HOLD_AT_OPEN = contractChange("model-hold-at-open");
 /** A computer that builds an unsafe data reader's fence (`fenced-reader.md`). */
 export const FENCED_READER = contractChange("fenced-reader");
 /** A computer that opens a crewmate under the crew's approval mode (`crew-approval.md`). */
@@ -331,7 +332,11 @@ export function askedSpec(backend: SessionBackend, spec: HeldSpec, there: OpenTh
     ...(spec.shape.record.reattach && takes.listsChange(deviceId, REATTACH_ONLY_OPEN)
       ? { reattach: true }
       : {}),
-    ...(takes.listsChange(deviceId, OPEN_NOT_OPENED) ? { notOpened: true } : {}),
+    ...(spec.checkModelHold && takes.listsChange(deviceId, MODEL_HOLD_AT_OPEN)
+      ? { notOpened: true, checkModelHold: true as const }
+      : takes.listsChange(deviceId, OPEN_NOT_OPENED)
+        ? { notOpened: true }
+        : {}),
     // A restart asks for a new conversation there, never the one it replaces (`fresh-open.md`).
     ...(spec.shape.record.fresh && takes.listsChange(deviceId, FRESH_OPEN) ? { fresh: true } : {}),
     ...(spec.bounds?.request?.retries !== undefined
@@ -407,7 +412,7 @@ export function sameModel(
 export type OpenOutcome<S> =
   | { state: S; browserlessReplacement?: string }
   | { needsOpen: true }
-  | { notOpened: string; leftOut?: true };
+  | { notOpened: string; leftOut?: true; modelHeld?: true };
 
 /**
  * Reads an open's answer as exactly one outcome: its state; `needsOpen`, only
@@ -422,16 +427,21 @@ export function openOutcome<S>(
     needsOpen?: true | undefined;
     notOpened?: string | undefined;
     leftOut?: true | undefined;
+    modelHeld?: true | undefined;
   },
-  asked: Pick<PlacedSpec, "reattach" | "notOpened">,
+  asked: Pick<PlacedSpec, "reattach" | "notOpened" | "checkModelHold">,
 ): OpenOutcome<S> {
-  const { state, needsOpen, notOpened, leftOut } = answer;
+  const { state, needsOpen, notOpened, leftOut, modelHeld } = answer;
   const given = [state !== undefined, needsOpen === true, notOpened !== undefined];
   if (given.filter(Boolean).length === 1) {
     if (state !== undefined) return { state };
     if (needsOpen && asked.reattach) return { needsOpen: true };
     if (notOpened !== undefined && asked.notOpened)
-      return { notOpened, ...(leftOut ? { leftOut } : {}) };
+      return {
+        notOpened,
+        ...(leftOut ? { leftOut } : {}),
+        ...(modelHeld && asked.checkModelHold ? { modelHeld } : {}),
+      };
   }
   // i18n-exempt: an internal failure the home catches; no person reads it.
   throw new Error("The computer's answer to an open said nothing sure about what opened there.");

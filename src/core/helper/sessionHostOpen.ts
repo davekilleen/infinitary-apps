@@ -53,6 +53,13 @@ const FORWARDED_TOOLS = new Set<string>(Object.keys(APP_TOOL_REQUESTS));
 /** The home answers what a bare task command shows (`task-command-facts.md`). */
 const TASK_COMMAND_FACTS = contractChange("task-command-facts");
 
+class HeldAtOpen extends Error {
+  constructor() {
+    // i18n-exempt: internal refusal, read by the home through modelHeld.
+    super("The worker's account holds this model as used up.");
+  }
+}
+
 /**
  * An open that failed leaving no new conversation here, once any it began
  * was let go (`open-not-opened.md`); `cause` is why it failed.
@@ -103,10 +110,13 @@ export class SessionHostOpen {
     } catch (caught) {
       // One that left no new conversation here says so, when asked, so
       // the home may pass its model over (`open-not-opened.md`).
-      if (spec.notOpened && caught instanceof NothingOpened)
-        return caught.cause instanceof UseOnLeftOut
-          ? { notOpened: caught.message, leftOut: true }
-          : { notOpened: caught.message };
+      if (spec.notOpened && caught instanceof NothingOpened) {
+        if (caught.cause instanceof UseOnLeftOut)
+          return { notOpened: caught.message, leftOut: true };
+        if (caught.cause instanceof HeldAtOpen)
+          return { notOpened: caught.message, modelHeld: true };
+        return { notOpened: caught.message };
+      }
       throw caught instanceof NothingOpened ? caught.cause : caught;
     }
   }
@@ -416,6 +426,12 @@ export class SessionHostOpen {
       held.skippedProjectFiles = undefined;
       let session: ModelSession;
       try {
+        const accounts = this.options.accounts;
+        if (spec.checkModelHold && sessionSpec.model && accounts) {
+          const account = accounts.of(binding);
+          if (account && (await accounts.holdsModel?.(account, sessionSpec.model.id)))
+            throw new HeldAtOpen();
+        }
         session = await factory.open(sessionSpec);
       } catch (caught) {
         personal?.release();
