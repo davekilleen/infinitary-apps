@@ -74,7 +74,15 @@ import {
 } from "./contextDelivery";
 import { ContextReadAhead, type OpenAskRows } from "./contextReadAhead";
 import type { FirstmateAgentOptions } from "./firstmateAgent";
-import { askLine, asksInTurn, cardLine, IN_TURN, lineText, openWorkHost, stateWords } from "./openWork";
+import {
+  askLine,
+  asksInTurn,
+  cardLine,
+  IN_TURN,
+  lineText,
+  openWorkHost,
+  stateWords,
+} from "./openWork";
 import type { ProjectFilter } from "./projectFilter";
 import {
   answersWithAuthorWordsMarked,
@@ -1344,7 +1352,13 @@ export class FirstmateContext {
           id: ask.id,
           value,
           ...(openWork
-            ? { line: askLine(openWork, ask, state === undefined && thread ? thread : (state ?? IN_TURN)) }
+            ? {
+                line: askLine(
+                  openWork,
+                  ask,
+                  state === undefined && thread ? thread : (state ?? IN_TURN),
+                ),
+              }
             : {}),
         });
       }
