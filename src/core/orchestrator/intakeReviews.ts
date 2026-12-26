@@ -36,6 +36,7 @@ import {
 } from "./reviewCarry";
 import { reviewPick, reviewPickSaid } from "./reviewPick";
 import { describeStatus } from "./settleService";
+import { startFailureReason } from "./startSettle";
 import { switchedShape } from "./switchLines";
 import { workspaceOf } from "./taskClose";
 import { limitWaitFor } from "./useOnHold";
@@ -510,7 +511,6 @@ export class IntakeReviews {
         repoId: planner.repoId,
         routed,
         fresh: true,
-        ...(input.behind ? { asked: true } : {}),
         messageFiles: files,
       });
     const opened = () => {
@@ -518,14 +518,40 @@ export class IntakeReviews {
       const label = served && (this.options.router?.modelLabel(served) ?? served.id);
       nameRunningModel(this.options.tasks, this.host.cards, planner.id, taskId, label);
     };
+    const failStart = (caught: unknown): never => {
+      const current = planCritiqueOf(this.options.tasks.get(planner.id))?.run;
+      if (current?.state === "running" && current.reviewId === taskId) {
+        const reason = startFailureReason(caught);
+        const noModel = reason === "no model can take it now";
+        recordCritiqueRun(this.options.tasks, planner.id, {
+          cardId: shown.cardId,
+          version: shown.version,
+          state: "not-run",
+          notRun: noModel ? "no-model" : "failed",
+          why: reason,
+          ...(input.words ? { words: input.words } : {}),
+          ...(current.awayAt !== undefined ? { awayAt: current.awayAt } : {}),
+          at: this.host.now(),
+        });
+        this.options.tasks.note(
+          planner.id,
+          said("recordNoteReviewPlanCritiqueNotRun", { why: reason }),
+          { news: true },
+        );
+        refreshPlanCard(this.options.tasks, this.host.cards, planner.id);
+      }
+      throw caught;
+    };
     if (input.behind) {
-      const started = this.host.startTaskBehind(taskId, title, start, input.named).then(opened);
+      const started = this.host
+        .startTaskBehind(taskId, title, () => start().catch(failStart), input.named)
+        .then(opened);
       return { taskId, crewmate: "starting", started };
     }
     return start().then((out) => {
       opened();
       return out;
-    });
+    }, failStart);
   }
 
   /**
