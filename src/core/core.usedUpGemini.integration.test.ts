@@ -18,6 +18,7 @@ import {
 } from "../../tests/e2e/mockClaudeClient";
 import type { AgyCommandScenario } from "../../tests/helpers/agyCommandStandIn";
 import type { AgyStep } from "../../tests/helpers/agyStandIn";
+import { answerText, startStubApi, type StubApi } from "../../tests/helpers/anthropicDialect";
 import { fakeHost } from "../../tests/helpers/bootedCore";
 import { scratchDir } from "../../tests/helpers/scratchDirs";
 import { AntigravitySession } from "./antigravity/antigravitySession";
@@ -74,24 +75,27 @@ function usageReport(fiveHour: { left: number; resetsAt: number }): string {
 
 let core: Core;
 let claudeUsage: Server;
+let claudeTurns: StubApi;
 let agy: ReturnType<typeof standInAgy>;
 let resetsAt: number;
 
-const providerExits = new Set<Promise<void>>();
+let providerExits: Map<Promise<void>, string>;
 
 function trackProviderExits(): void {
+  const exits = new Map<Promise<void>, string>();
+  providerExits = exits;
   const disposeAgy = AntigravitySession.prototype.dispose;
   const disposeClaude = ClaudeRollingSession.prototype.dispose;
   vi.spyOn(AntigravitySession.prototype, "dispose").mockImplementation(function (
     this: AntigravitySession,
   ) {
-    providerExits.add(this.closed());
+    exits.set(this.closed(), "Antigravity");
     disposeAgy.call(this);
   });
   vi.spyOn(ClaudeRollingSession.prototype, "dispose").mockImplementation(function (
     this: ClaudeRollingSession,
   ) {
-    providerExits.add(this.closed());
+    exits.set(this.closed(), "Claude");
     disposeClaude.call(this);
   });
 }
@@ -154,7 +158,13 @@ async function bootUsedUp(initial = 0.3, resetAfter = 2 * HOUR): Promise<void> {
     { value: "claude-sonnet-5-5", displayName: "Sonnet 5.5" },
     { value: "claude-haiku-5-5", displayName: "Haiku 5.5" },
   ]);
-  const client = writeMockClaudeClient(join(home, "claude-client"), { listModelsFile: listing });
+  claudeTurns = await startStubApi();
+  claudeTurns.answer((request, response) => answerText(request, response, "I read the note."));
+  // A redirected task gets a real turn; the catalog-only client never answers it.
+  const client = writeMockClaudeClient(home, {
+    listModelsFile: listing,
+    turns: { baseUrl: claudeTurns.url, credential: "subscription", maxRetries: 0 },
+  });
   claudeUsage = createServer((_request, response) => {
     response.setHeader("content-type", "application/json");
     response.end(
@@ -225,18 +235,45 @@ const routedTo = (taskId: string) =>
     .all(taskId)
     .map((row) => (row as { provider: string }).provider);
 
+async function waitForProviderExits(exits: Map<Promise<void>, string>): Promise<void> {
+  if (!exits.size) return;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const pending = new Map(exits);
+  try {
+    await Promise.race([
+      Promise.all([...pending.keys()].map((exit) => exit.then(() => pending.delete(exit)))),
+      new Promise<never>((_resolve, reject) => {
+        timer = setTimeout(() => {
+          reject(
+            new Error(
+              `Provider still open after fixture disposal: ${[...pending.values()].join(", ")}`,
+            ),
+          );
+        }, 5_000);
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 afterEach(async () => {
-  await core?.dispose();
-  // A normal quit need not await idle clients. The runner still owns their child processes.
-  for (const exited of providerExits) await exited;
-  providerExits.clear();
-  vi.restoreAllMocks();
-  await core?.services.workspace.poolSettled();
-  await core?.services.workspace.deletionsSettled();
-  await catalogRefreshesSettled();
-  await new Promise((resolve) => claudeUsage?.close(resolve));
-  vi.unstubAllEnvs();
-  runAntigravityMultiAccount(true);
+  try {
+    await core?.dispose();
+    // The app's quit is bounded; the test still owns every child it launched.
+    await waitForProviderExits(providerExits);
+    await core?.services.workspace.poolSettled();
+    await core?.services.workspace.deletionsSettled();
+    await catalogRefreshesSettled();
+  } finally {
+    vi.restoreAllMocks();
+    vi.unstubAllEnvs();
+    runAntigravityMultiAccount(true);
+    await Promise.all([
+      claudeTurns?.close(),
+      claudeUsage && new Promise((resolve) => claudeUsage.close(resolve)),
+    ]);
+  }
 });
 
 describe("new work after a turn found Gemini's five-hour limit spent", () => {
@@ -250,6 +287,9 @@ describe("new work after a turn found Gemini's five-hour limit spent", () => {
 
     expect(modelOf(taskId)).toMatch(/^anthropic-claude\//);
     expect(geminiTurns()).toBe(spent);
+    await vi.waitFor(() => expect(core.services.tasks.get(taskId)?.activity).toBe("idle"), WAIT);
+    expect(core.services.tasks.eventsOfKinds(taskId, ["failed"])).toEqual([]);
+    expect(claudeTurns.requests.some(({ raw }) => raw.includes("Read the second note"))).toBe(true);
   }, 90_000);
 
   // The start chose Gemini, then waited for its working copy while another
@@ -282,6 +322,8 @@ describe("new work after a turn found Gemini's five-hour limit spent", () => {
     expect(routedTo(late)).toEqual([ANTIGRAVITY_PROVIDER_ID, CLAUDE_PROVIDER_ID]);
     expect(core.services.tasks.eventsOfKinds(late, ["failed"])).toEqual([]);
     expect(geminiTurns()).toBe(spent);
+    await vi.waitFor(() => expect(core.services.tasks.get(late)?.activity).toBe("idle"), WAIT);
+    expect(claudeTurns.requests.some(({ raw }) => raw.includes("Read the late note"))).toBe(true);
   }, 90_000);
 
   // INA-121: an allowance retry must not discard a task's edits or local commits.
