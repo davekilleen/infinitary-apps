@@ -1378,7 +1378,7 @@ internal fun CardPage(
                             override fun notice(words: String) { session.say(words, card.id) }
                             override fun present(presentation: JsonElement) { opens(presentation) }
                             override fun sound(clip: JsonElement) {
-                                if (front && !card.isPast) CardSound.play(context, card.id, clip, CardBody.assets(context, session))
+                                if (front && !card.isPast) CardSound.play(context, card.id, clip, CardBody.assets(context, session)) { session.call.on }
                             }
                             override fun expand(place: PhoneCardPlace) { expands(place) }
                             override fun questioned(top: Double, height: Double) { showInBody(top, height) }

@@ -612,6 +612,7 @@ A press plays the clip in a native strip under the body (`CardSoundStrip`): the 
 The card's page passes on only a press on a clip its body names, and native code admits only a minted clip's name; the clip's bytes come through the pinned connection into memory, and the system player plays them from there, writing nothing to disk.
 One sound plays in the whole app (`CardSound`), so a new press replaces the one before.
 The press sets the sound session for playback, so the clip plays with the silent switch on, and the session ends when the clip pauses, ends or stops.
+While a call with the first mate is on, the call holds the session as play and record with its microphone, so the clip leaves it as it is and plays through it (`CardSoundCallTests`).
 The player and the session are used only on a queue of their own, never the main thread, because starting the sound can wait on the system's sound service (a test simulator held it for minutes); the strip's button stays held until the sound is playing.
 Leaving the app pauses the clip, and the strip goes, stopping it, when its card leaves the front: another card shows, it is answered, or it goes.
 Assets and drafts are memory-only and are cleared when their owner goes away; a draft is never written to the phone's saved connection file.
