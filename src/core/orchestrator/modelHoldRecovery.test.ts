@@ -274,4 +274,46 @@ describe("an idle task on a refused model, when its checks finish", () => {
     await task.settle();
     expect(task.checkWakes()).toBe(1);
   });
+
+  it("wakes the task on a real reset even after an earlier false release consumed provider-back", async () => {
+    const at = await claudeAccount(true);
+    const task = await idleOnChecks(at);
+    at.used.fable = 100;
+    at.clock.now += 6 * MINUTE;
+    await at.read();
+    at.refuse();
+    await task.settle();
+    expect(task.laneHold()).toEqual({ kind: "account", model: FABLE });
+
+    // Small rise releases early and consumes AccountHolds' provider-back for the first outage.
+    at.clock.now += 5 * MINUTE;
+    at.used.fable = 99;
+    await at.read();
+    await task.settle();
+    expect(task.laneHold()).toBeUndefined();
+
+    // Provider still refuses before the old reset; checks finish while re-held.
+    at.clock.now += MINUTE;
+    at.refuse();
+    await task.settle();
+    await task.finishChecks();
+    expect(task.laneHold()).toEqual({ kind: "account", model: FABLE });
+    expect(task.checkWakes()).toBe(0);
+
+    // Another small rise stays held instead of flapping.
+    at.clock.now += 5 * MINUTE;
+    at.used.fable = 95;
+    await at.read();
+    await task.settle();
+    expect(task.laneHold()).toEqual({ kind: "account", model: FABLE });
+    expect(task.checkWakes()).toBe(0);
+
+    // A real early reset ends the hold and AccountHolds delivers the kept wake.
+    at.clock.now += 5 * MINUTE;
+    at.used.fable = 21;
+    await at.read();
+    await task.settle();
+    expect(task.laneHold()).toBeUndefined();
+    expect(task.checkWakes()).toBe(1);
+  });
 });
