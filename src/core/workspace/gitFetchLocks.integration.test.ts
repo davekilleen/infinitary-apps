@@ -37,9 +37,9 @@ function byHand(dir: string, ...args: string[]): string {
 }
 
 /** A project cloned from its host with a `main` and a `gone` branch, and the host's folder. */
-function clonedProject(): { host: string; project: string } {
+function clonedProject(projectName = "project"): { host: string; project: string } {
   const root = realpathSync(scratchDir("infinitary-fetch-locks-"));
-  const [host, project] = [join(root, "host"), join(root, "project")];
+  const [host, project] = [join(root, "host"), join(root, projectName)];
   byHand(root, "init", "--quiet", "--initial-branch=main", host);
   byHand(host, "commit", "--quiet", "--allow-empty", "-m", "first");
   byHand(host, "branch", "gone");
@@ -70,6 +70,24 @@ it("fetches a branch that moved on its host, past an empty lock a stopped git le
   expect(byHand(project, "rev-parse", "refs/remotes/origin/main")).toBe(
     byHand(host, "rev-parse", "main"),
   );
+  expect(existsSync(lock)).toBe(false);
+});
+
+it("fetches past a stale lock with unusual branch and checkout names", async () => {
+  vi.spyOn(console, "warn").mockImplementation(() => {});
+  // Windows does not allow a newline in a directory name.
+  const { host, project } = clonedProject(
+    process.platform === "win32" ? "project" : "project\nfolder",
+  );
+  const branch = "with\u00a0space";
+  const ref = `refs/remotes/origin/${branch}`;
+  byHand(host, "checkout", "--quiet", "-b", branch);
+  byHand(host, "commit", "--quiet", "--allow-empty", "-m", "second");
+  const lock = leftOverLock(project, ref);
+  await git(project, ["fetch", "--quiet", "origin", `+refs/heads/${branch}:${ref}`], {
+    timeoutMs: 30_000,
+  });
+  expect(byHand(project, "rev-parse", ref)).toBe(byHand(host, "rev-parse", branch));
   expect(existsSync(lock)).toBe(false);
 });
 

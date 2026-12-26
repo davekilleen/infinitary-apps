@@ -17,7 +17,8 @@ export function fetchFailureKind(caught: unknown): FetchFailure["kind"] {
   if (
     failure?.code === 255 &&
     typeof failure.stderr === "string" &&
-    /^error: cannot lock ref '\S+': Unable to create '[^\r\n]+\.lock': File exists\.\r?$/m.test(
+    // Git puts literal path characters, including newlines, between the quotes.
+    /^error: cannot lock ref '([^ \t\r\n]+)': Unable to create '[\s\S]*?[/\\]\1\.lock': File exists\.\r?$/m.test(
       failure.stderr,
     )
   )

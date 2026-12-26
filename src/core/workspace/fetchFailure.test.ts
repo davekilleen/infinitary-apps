@@ -78,7 +78,11 @@ describe("the cause kept from a failed fetch", () => {
       kind: "ref-update",
       said: locked,
     });
-    expect(fetchFailure({ ...failed(`remote: ${locked}\n`), code: 255 }).kind).toBe("other");
+    const unusual = locked.replaceAll("main", "with\u00a0space").replace("my shop", "my\nshop");
+    expect(fetchFailure({ ...failed(`${unusual}\n`), code: 255 }).kind).toBe("ref-update");
+    expect(fetchFailure({ ...failed(`remote: ${unusual}\n`), code: 255 }).kind).toBe("other");
+    const unrelatedPath = unusual.replace("/with\u00a0space.lock", "/other.lock");
+    expect(fetchFailure({ ...failed(`${unrelatedPath}\n`), code: 255 }).kind).toBe("other");
     expect(
       fetchFailure({ ...failed("ssh: connect to host example.invalid failed\n"), code: 255 }).kind,
     ).toBe("other");
