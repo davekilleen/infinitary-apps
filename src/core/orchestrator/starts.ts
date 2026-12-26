@@ -699,9 +699,12 @@ export class CrewStarts {
         // While its working copy, account and session were prepared, the
         // captain may have placed the part's model at premium, or other work
         // may have spent the model's limit: read last, at the open.
-        (model, opensOn) => {
-          stopUnaskedPremium(this.core, taskId, model);
-          stopHeldModel(this.core, taskId, opensOn, model);
+        {
+          checkModelHold: true,
+          beforeOpen: (model, opensOn) => {
+            stopUnaskedPremium(this.core, taskId, model);
+            stopHeldModel(this.core, taskId, opensOn, model);
+          },
         },
       );
       task.session = session;

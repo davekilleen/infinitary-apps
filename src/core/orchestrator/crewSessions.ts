@@ -122,7 +122,10 @@ export const IDLE_CLIENT_MS = 60 * 1000;
  */
 export const IDLE_CLIENT_LOOK_MS = 15 * 1000;
 
-type BeforeOpen = (model: SessionSpec["model"], accountId: string | undefined) => void;
+type OpenCheck = {
+  beforeOpen(model: SessionSpec["model"], accountId: string | undefined): void;
+  checkModelHold?: true;
+};
 
 export class CrewSessions {
   /** Each task's conversation opening here now (`resumeTask`), which a plain resume joins. */
@@ -177,7 +180,7 @@ export class CrewSessions {
      * The start's last say, with the model the factory is about to receive and
      * the account that serves it there; it throws to open nothing.
      */
-    beforeOpen?: BeforeOpen,
+    check?: OpenCheck,
   ): Promise<ModelSession> {
     const binding =
       crewmate.machineId === LOCAL_MACHINE_ID
@@ -201,7 +204,7 @@ export class CrewSessions {
     }
     noteOpenedAt(task, crewmate, accountId);
     return openInWords(this.core.options, task, binding.backend, crewmate, (served) =>
-      this.openBound(task, served, binding, factory, movedTo, beforeOpen),
+      this.openBound(task, served, binding, factory, movedTo, check),
     );
   }
 
@@ -211,7 +214,7 @@ export class CrewSessions {
     binding: SessionBinding,
     factory: SessionFactory,
     movedTo: string | undefined,
-    beforeOpen: BeforeOpen | undefined,
+    check: OpenCheck | undefined,
   ): Promise<ModelSession> {
     // Provision before the prompt is served, so a new folder is the app's.
     // A temp directory that already holds files is left on the old policy.
@@ -330,25 +333,22 @@ export class CrewSessions {
       spec.shell = await this.core.toolHooks.homeShell(task.id, spec, commitName);
     if (this.core.disposed()) throw new Error("This computer is stopping.");
     spec.projectFilesSkipped = (files) => noteSkippedProjectFiles(this.core, task.id, files);
-    beforeOpen?.(spec.model, binding.accountId);
-    if (beforeOpen && crewmate.machineId !== LOCAL_MACHINE_ID) spec.checkModelHold = true;
-    const session = await factory.open(spec).catch(async (error: unknown) => {
-      if (
-        spec.checkModelHold &&
-        spec.model &&
-        error instanceof NothingOpenedThere &&
-        error.modelHeld
-      ) {
-        // The worker may know more than the report the router just used.
-        const pool = await this.core.options.machines
-          ?.served(crewmate.machineId, true, task.id)
-          .catch(() => undefined);
-        const model = spec.model;
-        const eligible = pool?.servesNow(pool.modelAccounts?.get(offeringKey(model)), model);
-        throw noAccountServes(crewmate.machineId, model, eligible);
-      }
-      throw error;
-    });
+    check?.beforeOpen(spec.model, binding.accountId);
+    if (check?.checkModelHold && crewmate.machineId !== LOCAL_MACHINE_ID)
+      spec.checkModelHold = true;
+    const opening = factory.open(spec);
+    const session = spec.checkModelHold
+      ? await opening.catch(async (error: unknown) => {
+          if (!(spec.model && error instanceof NothingOpenedThere && error.modelHeld)) throw error;
+          // The worker may know more than the report the router just used.
+          const pool = await this.core.options.machines
+            ?.served(crewmate.machineId, true, task.id)
+            .catch(() => undefined);
+          const model = spec.model;
+          const eligible = pool?.servesNow(pool.modelAccounts?.get(offeringKey(model)), model);
+          throw noAccountServes(crewmate.machineId, model, eligible);
+        })
+      : await opening;
     if (spec.personalResources)
       await notePersonalRead(this.core, task.id, crewmate.machineId, !spec.noClaudePluginSkills);
     // Unopenable: the backend could not take the recorded conversation, or
@@ -1136,9 +1136,11 @@ export class CrewSessions {
         // one on a part's named model now at premium without the ask waits
         // on its lane instead. Only a reattach to what is held there opens.
         creation
-          ? (model) => {
-              const wait = premiumWaitAt(this.core.options, record.id, model);
-              if (wait) throw new ModelWaitError(wait.words, wait.said);
+          ? {
+              beforeOpen: (model) => {
+                const wait = premiumWaitAt(this.core.options, record.id, model);
+                if (wait) throw new ModelWaitError(wait.words, wait.said);
+              },
             }
           : undefined,
       );
