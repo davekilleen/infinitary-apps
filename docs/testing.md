@@ -2032,7 +2032,13 @@ GitHub refuses an input the branch's own workflow file lacks, so a request on a 
 
 Urgent, high and low each have queues of their own beside the ordinary ones, since the placement service orders queues while GitHub picks the job inside one ("Each Mac job's kind and size").
 Waiting requests start urgent first, then high, normal and low, and inside one priority a phone check of one or two jobs starts before a bigger one.
-All of them wait behind releases, merge batches, main repairs, `main`'s own checks and Mac journeys; a low check has no longest wait, and no running job is ever stopped for a more urgent one.
+All of them wait behind releases,
+merge batches,
+main repairs,
+`main`'s own checks and Mac journeys;
+a low check has no longest wait,
+no running job is ever stopped for a more urgent one,
+and [a Windows 11 request can wait up to about 35 extra minutes before queueing](testing/windows-batch-priority.md).
 The phone release's call and a batch's or release's Windows check pass no priority and keep their own queues.
 A queue `MAC_QUEUES` does not name falls back to the ordinary one, so removing the priority kinds from the variable turns the order off.
 

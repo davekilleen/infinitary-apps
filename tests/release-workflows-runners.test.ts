@@ -647,6 +647,8 @@ it("sends every Linux job to LINUX_RUNNER, and hosted Ubuntu when it is unset, u
   // INF-5387's plan, piece 1: the phone request's chooser takes the journeys' chooser's fast line.
   const gate = ["journeys.yml:choose-journeys", "phone.yml:request"];
   const hostedAlways = [
+    // A request waiting on a batch takes no place on the project’s runners.
+    "windows.yml:wait-for-batch",
     "release.yml:resolve",
     "release.yml:notes",
     "release.yml:play",

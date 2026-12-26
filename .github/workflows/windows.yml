@@ -670,11 +670,48 @@ jobs:
           done
           exit "$failed"
 
+  wait-for-batch:
+    name: ${{ format('{0} · Wait for Windows 11 places (Linux)', (inputs.trigger || 'Manual request')) }}
+    needs: build
+    if: ${{ github.event_name == 'workflow_dispatch' && github.workflow == 'windows' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    continue-on-error: true
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - id: checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        continue-on-error: true
+        with: &wait-checkout
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            scripts/windows-batch-priority.mjs
+            scripts/batch-pull.mjs
+      - name: Wait until GitHub takes the job's token
+        if: ${{ !cancelled() && steps.checkout.outcome == 'failure' }}
+        env:
+          TOKEN: ${{ github.token }}
+        run: *wait-for-token
+      - name: Check out again once GitHub takes the token
+        if: ${{ !cancelled() && steps.checkout.outcome == 'failure' }}
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: *wait-checkout
+      - uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b
+        with:
+          script: |
+            const { pathToFileURL } = require('node:url');
+            const { waitForBatchWindows } = await import(pathToFileURL(`${process.env.GITHUB_WORKSPACE}/scripts/windows-batch-priority.mjs`).href);
+            await waitForBatchWindows({ github, context, core });
+
   check:
     name: ${{ format('{0} · {1} (fresh Windows 11{2})', (inputs.trigger || 'Manual request'), (matrix.journey == 'card-overlay-windows' && 'Show the card overlay over a game' || 'Install and run the Windows app'), (needs.build.outputs.round_count != '1' && format('; round {0} of {1}', matrix.round, needs.build.outputs.round_count) || '')) }}
-    needs: build
+    needs: [build, wait-for-batch]
+    # A skipped or failed wait must not suppress a check on a good installer.
     # The PC's clean machine never takes a hosted run's installer.
-    if: ${{ !inputs.hosted && !inputs.update_check }}
+    if: ${{ !cancelled() && needs.build.result == 'success' && !inputs.hosted && !inputs.update_check }}
     # One virtual machine per journey and round, side by side on the one
     # installer, so the installed app's journey and the card overlay's run at
     # once on the PC's two Windows 11 places rather than one after the other;
@@ -930,7 +967,7 @@ jobs:
 
   update:
     name: ${{ format('{0} · Update the Windows app on {1} (fresh Windows 11{2})', (inputs.trigger || 'Manual request'), matrix.channel, (strategy.job-total > 2 && format('; round {0}', matrix.round) || '')) }}
-    needs: build
+    needs: [build, wait-for-batch]
     # On request only (docs/windows.md, "The update check"): each channel's
     # older test version installed on its own fresh Windows 11 machine,
     # updated by the app itself from the machine's own feed. Each round is a
@@ -938,7 +975,7 @@ jobs:
     # jobs run one at a time, in order, and a failed round cancels every round
     # after it, none of which has started; one round runs both channels side
     # by side, each to its end.
-    if: ${{ !inputs.hosted && inputs.update_check }}
+    if: ${{ !cancelled() && needs.build.result == 'success' && !inputs.hosted && inputs.update_check }}
     # Reads the test installers from the run that keeps them, which may be
     # an earlier one (scripts/windows-update-builds.ts).
     permissions:
