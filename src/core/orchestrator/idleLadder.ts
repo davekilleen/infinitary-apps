@@ -496,7 +496,7 @@ export class IdleLadder {
         refusedAt = Math.min(refusedAt ?? event.at, event.at);
     }
     const since = refusedAt ?? child.updatedAt;
-    return { key: child.key || child.id, reason, waitedMs: Math.max(0, now - since) };
+    return { key: child.key || child.id, reason, since, waitedMs: Math.max(0, now - since) };
   }
 
   /**

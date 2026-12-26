@@ -92,9 +92,11 @@ describe("a started task moves to another computer (INF-1713, real git)", {
     const { text: line, said: leftBehindSaid } = staysOnMini(h.held);
     // The record offers the move, and the crew line says how it would go.
     expect(h.supervisor.moves.computerMoveFacts(record())).toEqual({ movable: true });
-    expect(h.supervisor.moves.awayFact(record())).toContain(
-      `On the captain's yes, move_task with leave_behind continues it`,
-    );
+    const away = h.supervisor.moves.awayFact(record());
+    expect(away).toContain(`On the captain's yes, move_task with leave_behind continues it`);
+    // A crew row names a time, never an age (docs/orchestrator-contract.md, "What a context
+    // carries"), so the row is not sent again as the hours pass.
+    expect(away).toContain(`brought here at ${new Date(h.broughtAt).toISOString()}.`);
     const options = await h.supervisor.moves.moveOptions(h.taskId);
     expect(options).toMatchObject({
       ok: true,
