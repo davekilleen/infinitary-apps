@@ -92,7 +92,14 @@ const UNFINISHED_START_RETURNED = "returned to the queue - the start did not fin
  *   stays.
  */
 export type StartReturn =
-  | { kind: "retry"; text: string; feed?: true; said?: Said; backlog?: true }
+  | {
+      kind: "retry";
+      text: string;
+      feed?: true;
+      said?: Said;
+      backlog?: true;
+      prepared?: DispatchInput["workspace"] & { fromSource: boolean };
+    }
   | { kind: "lost"; text: string; step: string; keepWorkspace: boolean }
   | { kind: "behind"; text: string; said: Said }
   | { kind: "held"; gate: TaskGate }
@@ -841,12 +848,17 @@ export class TaskStarts {
       // the task reads as never started: its Runs on can change and the next
       // start chooses afresh. Once preparation began, that computer may hold
       // work for this order, so the order stays for the start that tries again.
+      const prepared = outcome.kind === "retry" ? outcome.prepared : undefined;
+      const retained = Boolean(record.shape?.held_start_copy);
       const freesPlacement =
         backlog &&
+        !retained &&
+        !prepared &&
         !!record.placement &&
         !record.placement.preparationStarted &&
         !record.sessionFile;
       const keepsWorkspace =
+        retained ||
         outcome.kind === "retry" ||
         outcome.kind === "behind" ||
         (outcome.kind === "lost" && outcome.keepWorkspace);
@@ -856,9 +868,17 @@ export class TaskStarts {
         assignee: null,
         model: null,
         startedAt: null,
-        ...(keepsWorkspace
-          ? {}
-          : { repoDir: "", worktreeDir: "", branch: "", workspaceState: "none" as const }),
+        ...(prepared
+          ? {
+              ...workspaceFacts(prepared),
+              shape: {
+                ...(record.shape ?? { kind: "unclear" as const }),
+                held_start_copy: { fromSource: prepared.fromSource },
+              },
+            }
+          : keepsWorkspace
+            ? {}
+            : { repoDir: "", worktreeDir: "", branch: "", workspaceState: "none" as const }),
         ...unclaimed,
         ...(backlog ? { startPolicy: "on-request" as const } : {}),
         ...(freesPlacement ? { placement: null, deviceId: null } : {}),
@@ -1034,11 +1054,10 @@ export class TaskStarts {
         closedReason: null,
         closedAt: null,
         gate: null,
-        repoDir: input.workspace.repoDir,
-        worktreeDir: input.workspace.worktreeDir,
-        branch: input.workspace.branch,
-        workspaceState:
-          input.workspace.worktreeDir || input.workspace.elsewhere ? "present" : "none",
+        ...workspaceFacts(input.workspace),
+        ...(record.shape?.held_start_copy
+          ? { shape: { ...record.shape, held_start_copy: undefined } }
+          : {}),
         accountId: input.accountId,
         assignee: input.assignee,
         model,
@@ -1105,16 +1124,23 @@ export class TaskStarts {
   }
 }
 
+function workspaceFacts({ repoDir, worktreeDir, branch, elsewhere }: DispatchInput["workspace"]) {
+  return {
+    repoDir,
+    worktreeDir,
+    branch,
+    workspaceState: worktreeDir || elsewhere ? ("present" as const) : ("none" as const),
+  };
+}
+
 /**
- * A claimed start that has not begun: no conversation was recorded and, on
- * this Mac, no working copy written. A task on a computer that runs work has
- * no working copy here, and one that builds in place has none at all: its
- * start finished once its conversation was recorded.
+ * A claimed start with no recorded conversation. A held copy is recorded
+ * before dispatch, so it does not prove that a conversation opened.
  */
 function beganNothing(record: TaskRecord): boolean {
   return (
     record.status === "active" &&
     !record.sessionFile &&
-    (!record.worktreeDir || Boolean(record.deviceId))
+    (!record.worktreeDir || Boolean(record.deviceId) || Boolean(record.shape?.held_start_copy))
   );
 }

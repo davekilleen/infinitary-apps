@@ -96,7 +96,7 @@ describe("a start whose account holds the model it chose", () => {
         extras.routeResult = { choice: OPEN, bucket: "high", rule: "R8" };
       },
     };
-    const { supervisor, tasks, sessionSpecs } = setup(fakeCrewmate(), extras);
+    const { supervisor, tasks, sessionSpecs, workspace } = setup(fakeCrewmate(), extras);
     seedTask(tasks, { id: "builder", title: "Fix the footer", status: "running" });
     seedTask(tasks, {
       id: "review",
@@ -105,6 +105,8 @@ describe("a start whose account holds the model it chose", () => {
       status: "running",
       shape: { kind: "review", basis: "builder" },
     });
+
+    seedDelivery(tasks, "review", { headSha: HEAD });
 
     await supervisor.starts.startRecorded({
       taskId: "review",
@@ -117,13 +119,16 @@ describe("a start whose account holds the model it chose", () => {
     await tick();
 
     expect(asked).toEqual(["openai-codex"]);
+    expect(workspace.createTaskWorktree).toHaveBeenCalledTimes(1);
+    expect(workspace.createTaskWorktree.mock.calls[0]?.[2]).toEqual({ headSha: HEAD });
     expect(sessionSpecs.map((spec) => spec.model)).toEqual([OPEN]);
     expect(tasks.get("review")).toMatchObject({ status: "active" });
   });
 
-  it("compares the computers again for a task on Automatic", async () => {
+  it("reuses the prepared copy on its computer when Automatic retries a held model", async () => {
     const chosen: string[] = [];
     const h = setup(fakeCrewmate(), {
+      routedModel: OPEN,
       ...holding,
       // No other computer is set up, and every account is this one's.
       machines: {
@@ -171,9 +176,10 @@ describe("a start whose account holds the model it chose", () => {
     await h.supervisor.starts.startQueuedNow("notes");
     await tick();
 
-    expect(chosen).toEqual(["compared", "compared"]);
+    expect(chosen).toEqual(["compared"]);
+    expect(h.workspace.createTaskWorktree).toHaveBeenCalledTimes(1);
     expect(h.sessionSpecs.map((spec) => spec.model)).toEqual([OPEN]);
-    expect(h.tasks.get("notes")?.placement?.snapshot.orderId).toBe("order-2");
+    expect(h.tasks.get("notes")?.placement?.snapshot.orderId).toBe("order-1");
   });
 
   it("reroutes a plan critique onto an open model with its critique brief and model label", async () => {

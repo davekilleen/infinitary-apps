@@ -313,6 +313,66 @@ describe("new work after a turn found Gemini's five-hour limit spent", () => {
     90_000,
   );
 
+  // INA-123: after an allowance wait, an unrelated open failure cannot erase the task's unpublished work.
+  it("reuses a held copy after its wait and preserves ownership when open fails", async () => {
+    await bootUsedUp(0.3, 4 * 60_000);
+    const { workspace, supervisor, tasks } = core.services;
+    const make = workspace.createTaskWorktree.bind(workspace);
+    let made!: (copy: Awaited<ReturnType<typeof make>>) => void;
+    const prepared = new Promise<Awaited<ReturnType<typeof make>>>((resolve) => {
+      made = resolve;
+    });
+    let resume!: () => void;
+    const paused = new Promise<void>((resolve) => {
+      resume = resolve;
+    });
+    vi.spyOn(workspace, "createTaskWorktree").mockImplementationOnce(async (...args) => {
+      const copy = await make(...args);
+      made(copy);
+      await paused;
+      return copy;
+    });
+    const named = `${ANTIGRAVITY_PROVIDER_ID}/gemini-4-neon`;
+    const { taskId, started } = await commission("Read the prepared note", named);
+    const { cwd, branch, repoDir } = await prepared;
+    const file = join(cwd, "release-checklist.txt");
+    const unpublished = "Confirm the package version before publishing.\n";
+    const head = await git(cwd, ["rev-parse", "HEAD"]);
+    try {
+      writeFileSync(file, unpublished);
+      await refuseOnGemini();
+    } finally {
+      resume();
+    }
+    await started;
+    expect(tasks.get(taskId)).toMatchObject({
+      status: "open",
+      workspaceState: "present",
+      branch,
+      worktreeDir: cwd,
+    });
+    const reopen = vi
+      .spyOn(supervisor.sessions, "openCrewmate")
+      .mockRejectedValueOnce(new Error("The model client could not launch."));
+    const clock = vi.spyOn(Date, "now").mockReturnValue(resetsAt);
+    try {
+      await supervisor.starts.dispatchQueuedTask(taskId);
+      expect(reopen.mock.calls[0]?.[1].cwd).toBe(cwd);
+      expect(tasks.get(taskId)).toMatchObject({
+        status: "open",
+        workspaceState: "present",
+        branch,
+        worktreeDir: cwd,
+        startNotice: expect.stringContaining("The model client could not launch."),
+      });
+      expect(readFileSync(file, "utf8")).toBe(unpublished);
+      expect(await git(repoDir, ["rev-parse", `refs/heads/${branch}`])).toBe(head);
+    } finally {
+      clock.mockRestore();
+      reopen.mockRestore();
+    }
+  }, 90_000);
+
   // INA-123: a cached zero from the previous Antigravity cycle cannot block a named start.
   it("starts the named model after the clock alone reaches its five-hour reset", async () => {
     await bootUsedUp(0, 4 * 60_000);

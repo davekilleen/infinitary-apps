@@ -1,7 +1,10 @@
-import { type Said, said } from "@shared/i18n/said";
+import { type Said, said, saidLine } from "@shared/i18n/said";
 import { offeringKey } from "@shared/modelSlots";
+import { isHostAssessment } from "@shared/planCritique";
 import { accountKeyOn } from "../placed/accountKeys";
 import type { PiModelRef } from "../routing/routingEngine";
+import type { TaskRecord } from "../storage/taskRecords";
+import type { DispatchInput } from "../tasks/taskStarts";
 import type { CrewCore } from "./crewCore";
 import { spentHoldPart } from "./switchLines";
 
@@ -69,4 +72,22 @@ export function stopHeldModel(
     model,
     spentHoldPart({ provider, ...hold }, core.now()),
   );
+}
+
+export function returnHeldStart(
+  core: CrewCore,
+  taskId: string,
+  record: TaskRecord | undefined,
+  held: ModelHeld,
+  prepared: DispatchInput["workspace"] & { fromSource: boolean },
+): void {
+  const retained = Boolean(record?.shape?.held_start_copy);
+  core.options.tasks.starts.returnStart(taskId, {
+    kind: "retry",
+    ...saidLine(held.said),
+    ...(!retained && prepared.branch && !isHostAssessment(record?.shape) ? { prepared } : {}),
+  });
+  // Automatic may choose another computer only before the task owns a copy.
+  if (!prepared.branch && !retained && record?.placement && core.placement.automaticFor(record))
+    core.options.tasks.placement.clearPlacement(taskId, record.placement.snapshot.orderId);
 }
