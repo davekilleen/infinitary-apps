@@ -238,7 +238,8 @@ describe("recordCutOff", () => {
     seam.sensedRoom = () => roomOf(windows);
     recordCutOff(seam, "acct_claude", refusal, NOW);
     expect(lowestLeft(windows)).toBe(0);
-    expect(calls).toEqual([["hold", "acct_claude", refusal, { creditsLeft: 0 }]]);
+    // The model's own 0% rides the hold, so a later reading above it can end it (issue 991).
+    expect(calls).toEqual([["hold", "acct_claude", refusal, { creditsLeft: 0, modelLeft: 0 }]]);
   });
 
   // #1552: before any reading of the account a Claude refusal is held

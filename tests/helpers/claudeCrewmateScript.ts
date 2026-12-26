@@ -3,6 +3,7 @@ import type { ClaudeRateLimit } from "../../src/core/claude/claudeEvents";
 import {
   CLAUDE_MODEL_PROVIDER,
   type ClaudeQueryFactory,
+  type ClaudeSessionDeps,
 } from "../../src/core/claude/claudeQueryCore";
 import { CLAUDE_STEER_PRIORITY } from "../../src/core/claude/claudeSessionOptions";
 import { CREWMATE_TOOLS } from "../../src/core/pi/crewmateTaskTools";
@@ -22,7 +23,7 @@ export type CrewmateCase = CrewmateToolDelegate & {
   quick?: boolean;
   resumeToken?: string;
   onRateLimit?: (reading: ClaudeRateLimit) => void;
-  onServed?: (accountId: string) => void;
+  onServed?: ClaudeSessionDeps["onServed"];
   log?: (line: string) => void;
   onContinuationStart?: () => void;
   onContinuationEnd?: (error?: string, cutOff?: CutOff) => void;

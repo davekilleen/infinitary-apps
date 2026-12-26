@@ -6,25 +6,42 @@
  * account serves its other models.
  *
  * A hold ends at `resetsAt`, when the store names another login, on the
- * captain's Try again (`AccountVault.tryPastSpent`), or when a reading shows
+ * captain's Try again (`AccountVault.tryPastSpent`), when a reading shows
  * more usage credits left than `creditsLeft`, the least the sensor read
- * since it was held (`creditsRose`), or when a usage report names every limit
- * in `spent`, whose spending the hold is for, with room again (`showsRoom`);
- * a hold saved before `spent` was kept has none and waits for its reset until
- * a repeat refusal records them. The functions edit the row
- * in place and answer whether it changed, so the vault saves and announces it.
+ * since it was held (`creditsRose`), when the model's own allowance rises
+ * (`modelRoomRose`), when a turn begun after the latest refusal is served
+ * (`servedSince`), or when a usage report names every limit in `spent` with
+ * room again (`showsRoom`). A legacy hold without spent names cannot use
+ * `showsRoom` until a repeat refusal records them.
  */
 export type ModelHold = {
   since: number;
+  /** The provider's latest refusal, when it refused again after `since`. */
+  refusedAt?: number;
   resetsAt: number;
   creditsLeft?: number;
+  /** Percent; absent on a hold from an older build, or with no such window read yet. */
+  modelLeft?: number;
+  /** Each false early release raises the rise needed next time, to avoid flapping. */
+  falseReleases?: number;
   limit?: string;
   spent?: string[];
 };
 
-type NewHold = Omit<ModelHold, "since">;
+/**
+ * The provider's usage numbers can trail its refusal, so a reading this soon
+ * after one is not yet proof of room on a hold with nothing to compare it to.
+ */
+const READING_SETTLES_MS = 10 * 60_000;
+const FALSE_RELEASE_RISE_STEP = 10;
+const FALSE_RELEASE_RISE_CAP = 25;
+
+type EarlyRelease = { refusedAt: number; resetsAt: number; falseReleases: number };
 
 type Row = { modelHolds?: Record<string, ModelHold> };
+
+/** What a refusal holds a model with. */
+type NewHold = Pick<ModelHold, "resetsAt" | "creditsLeft" | "modelLeft" | "limit" | "spent">;
 
 /**
  * Combine the spent limit names a standing hold already knows with those a
@@ -49,32 +66,33 @@ export function mergeSpent(
 
 /**
  * Hold `model` until `resetsAt`. The same model refused again keeps the
- * hold it has, learning a new reset and what is spent until it. Answers
- * whether a new hold began, and whether the row changed at all.
+ * hold it has, recording the latest refusal, any lower model allowance, and
+ * the spent limits learned for the reset it names.
  */
 function holdModel(
   row: Row,
   model: string,
   hold: NewHold,
   now: number,
+  resumed?: EarlyRelease,
 ): { began: boolean; changed: boolean } {
   const standing = row.modelHolds?.[model];
   if (standing && standing.resetsAt > now) {
-    if (standing.resetsAt === hold.resetsAt) {
-      const spent = mergeSpent(standing.spent, hold.spent);
-      if (!spent) return { began: false, changed: false };
-      row.modelHolds = {
-        ...row.modelHolds,
-        [model]: { ...standing, spent },
-      };
-      return { began: false, changed: true };
-    }
+    const lefts = [standing.modelLeft, hold.modelLeft].filter((left) => left !== undefined);
+    const spent =
+      standing.resetsAt === hold.resetsAt
+        ? mergeSpent(standing.spent, hold.spent)
+        : hold.spent?.length
+          ? [...hold.spent]
+          : undefined;
     row.modelHolds = {
       ...row.modelHolds,
       [model]: {
         ...standing,
+        refusedAt: now,
         resetsAt: hold.resetsAt,
-        ...(hold.spent?.length ? { spent: [...hold.spent] } : {}),
+        ...(lefts.length > 0 ? { modelLeft: Math.min(...lefts) } : {}),
+        ...(spent ? { spent } : {}),
       },
     };
     return { began: false, changed: true };
@@ -83,8 +101,10 @@ function holdModel(
     ...row.modelHolds,
     [model]: {
       since: now,
+      ...(resumed ? { falseReleases: resumed.falseReleases + 1 } : {}),
       resetsAt: hold.resetsAt,
       ...(hold.creditsLeft !== undefined ? { creditsLeft: hold.creditsLeft } : {}),
+      ...(hold.modelLeft !== undefined ? { modelLeft: hold.modelLeft } : {}),
       ...(hold.limit !== undefined ? { limit: hold.limit } : {}),
       ...(hold.spent?.length ? { spent: [...hold.spent] } : {}),
     },
@@ -133,6 +153,50 @@ function creditsRose(row: Row, creditsLeft: number): { ended: string[]; changed:
   return { ended, changed };
 }
 
+/**
+ * A reading showed `leftOf(model)` percent of each model's own allowance
+ * left, undefined where it has no window of its own. A hold observed against
+ * less ends: the provider gave the model room back before the reset it named.
+ * A lower reading is the sensor catching up with the refusal, so the hold
+ * keeps it. A hold with nothing to compare to ends on any room once the
+ * provider's numbers have settled (`READING_SETTLES_MS`), and until then
+ * keeps what it reads. Answers the models whose hold ends, and whether the
+ * row changed.
+ */
+function modelRoomRose(
+  row: Row,
+  leftOf: (model: string) => number | undefined,
+  now: number,
+): { ended: string[]; changed: boolean } {
+  const ended: string[] = [];
+  let changed = false;
+  for (const [model, hold] of Object.entries(row.modelHolds ?? {})) {
+    const left = leftOf(model);
+    if (left === undefined) continue;
+    const settled = now - (hold.refusedAt ?? hold.since) >= READING_SETTLES_MS;
+    const against = hold.modelLeft ?? (settled ? 0 : left);
+    const minRise = hold.falseReleases
+      ? Math.min(FALSE_RELEASE_RISE_CAP, hold.falseReleases * FALSE_RELEASE_RISE_STEP)
+      : 0;
+    if (left > against && (minRise === 0 || left >= Math.min(100, against + minRise))) {
+      ended.push(model);
+    } else if (hold.modelLeft === undefined || left < hold.modelLeft) {
+      row.modelHolds = { ...row.modelHolds, [model]: { ...hold, modelLeft: left } };
+      changed = true;
+    }
+  }
+  return { ended, changed };
+}
+
+/**
+ * Whether a turn served on `model` proves it has room: only one begun after
+ * the last refusal, since a request already in flight then can still answer.
+ */
+function servedSince(row: Row, model: string, startedAt: number): boolean {
+  const hold = row.modelHolds?.[model];
+  return hold !== undefined && startedAt > (hold.refusedAt ?? hold.since);
+}
+
 /** End the named holds, or every one. Answers whether any ended. */
 function endHolds(row: Row, models?: readonly string[]): boolean {
   if (!row.modelHolds) return false;
@@ -156,13 +220,35 @@ export type ModelHoldRows = {
 
 /** The vault's model holds, over its rows. */
 export class ModelHoldBook {
+  private readonly earlyReleases = new Map<string, EarlyRelease>();
+
   constructor(private readonly rows: ModelHoldRows) {}
+
+  private releaseKey(accountId: string, model: string): string {
+    return `${accountId}\0${model}`;
+  }
+
+  private clearEarlyReleases(accountId: string, models?: readonly string[]): void {
+    if (models) {
+      for (const model of models) this.earlyReleases.delete(this.releaseKey(accountId, model));
+      return;
+    }
+    const prefix = `${accountId}\0`;
+    for (const key of this.earlyReleases.keys()) {
+      if (key.startsWith(prefix)) this.earlyReleases.delete(key);
+    }
+  }
 
   /** Hold `model` on the account until `resetsAt` (`holdModel`). */
   hold(accountId: string, model: string, hold: NewHold): void {
     const row = this.rows.row(accountId);
     if (!row) return;
-    const held = holdModel(row, model, hold, this.rows.now());
+    const now = this.rows.now();
+    const key = this.releaseKey(accountId, model);
+    const prior = this.earlyReleases.get(key);
+    this.earlyReleases.delete(key);
+    const resumed = prior && prior.resetsAt > now ? prior : undefined;
+    const held = holdModel(row, model, hold, now, resumed);
     if (held.changed) this.rows.save();
     if (held.began) this.rows.changed(accountId);
   }
@@ -197,13 +283,46 @@ export class ModelHoldBook {
     const row = this.rows.row(accountId);
     if (!row) return false;
     const rose = creditsRose(row, creditsLeft);
+    if (rose.ended.length > 0) this.clearEarlyReleases(accountId, rose.ended);
     if (rose.changed) this.rows.save();
     if (rose.ended.length > 0) this.rows.changed(accountId);
     return rose.ended.length > 0;
   }
 
+  /** A reading showed this much of each model's own allowance left (`modelRoomRose`). */
+  noteModelRoom(accountId: string, leftOf: (model: string) => number | undefined): void {
+    const row = this.rows.row(accountId);
+    if (!row) return;
+    const rose = modelRoomRose(row, leftOf, this.rows.now());
+    if (rose.ended.length === 0) {
+      if (rose.changed) this.rows.save();
+      return;
+    }
+    const released = rose.ended
+      .map((model) => [model, row.modelHolds?.[model]] as const)
+      .filter((pair): pair is readonly [string, ModelHold] => pair[1] !== undefined);
+    this.end(accountId, rose.ended);
+    for (const [model, h] of released) {
+      this.earlyReleases.set(this.releaseKey(accountId, model), {
+        refusedAt: h.refusedAt ?? h.since,
+        resetsAt: h.resetsAt,
+        falseReleases: h.falseReleases ?? 0,
+      });
+    }
+  }
+
+  /** A turn begun at `startedAt` was served on `model` (`servedSince`). */
+  noteServed(accountId: string, model: string, startedAt: number): void {
+    const key = this.releaseKey(accountId, model);
+    const prior = this.earlyReleases.get(key);
+    if (prior && startedAt > prior.refusedAt) this.earlyReleases.delete(key);
+    const row = this.rows.row(accountId);
+    if (row && servedSince(row, model, startedAt)) this.end(accountId, [model]);
+  }
+
   /** End the named holds on the account, or every one. */
   end(accountId: string, models?: readonly string[]): void {
+    this.clearEarlyReleases(accountId, models);
     const row = this.rows.row(accountId);
     if (!row || !endHolds(row, models)) return;
     this.rows.save();
