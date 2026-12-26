@@ -1585,6 +1585,11 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
       "the oldest events leave the reading; each was already told to its crewmate once",
     ),
   },
+  "src/core/pi/modelHolds.ts": {
+    FALSE_RELEASE_RISE_CAP: outside(
+      "a served turn begun after the refusal, usage credits rising, another login, Try again, or the reset time still ends the hold; a real early reset jumps well above 25 percentage points",
+    ),
+  },
   "src/core/placed/windowsProcesses.ts": {
     PORT_READS_MAX: physical(
       "messages past it wait on the crew job's port for the next look, five seconds later",

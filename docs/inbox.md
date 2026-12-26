@@ -394,7 +394,13 @@ The cut-off contract on crew lanes (W1 S8; `docs/quota.md`, "Typed cut-offs"): a
   The cut-offs already told are read back from their once-names (`InboxStore.wokenNames`), so a restart neither repeats the first nor loses the second.
   Both go out under no task ref, so a task closing never purges them.
   Each writes one `sort` row per task it names, with its facts (`rule:provider-cut-off`, `rule:provider-back`).
-  A hold on one model goes out the same way, once per held model, with `model` in both wakes' facts and the model beside the account in their once-names (`<account>#<model>`), naming only the tasks on that model; its end - at its reset, or before it as `docs/quota.md` ("A hold on one model") says, such as when a reading shows the model's own allowance has more room - makes those lanes' kept rows due and delivers them.
+  A hold on one model goes out the same way,
+  once per held model,
+  with `model` in both wakes' facts and the model beside the account in their once-names (`<account>#<model>`),
+  naming only the tasks on that model;
+  its end - at its reset,
+  or before it as `docs/quota.md` ("A hold on one model") says,
+  such as when a reading shows the model's own allowance has more room - makes those lanes' kept rows due and delivers them.
 - **When it runs.**
   On every tick, when a turn records a cut-off, when the vault records or clears one (`AccountVault.onCutOffChange`), and when a computer that runs work says anything new of its sign-ins (`DeviceSignIns`), so a held lane goes on the moment a fact changes rather than at the next tick.
 - **Nothing moves a crewmate to another model on its own.**
