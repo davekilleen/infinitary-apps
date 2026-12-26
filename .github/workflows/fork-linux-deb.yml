@@ -2,7 +2,7 @@ name: Fork Linux 0.8.22 package proof
 
 on:
   push:
-    branches: [inf/own-build-0822-wave1]
+    branches: [inf/own-build-0822-wave1, tmp/check-0822-reviewed]
 
 permissions:
   contents: read
@@ -39,19 +39,22 @@ jobs:
         run: |
           git merge-base --is-ancestor "$BASE" HEAD
           mapfile -t actual < <(git log --first-parent --merges --format='%P' "$BASE..HEAD" | awk '{print $2}' | tac)
-          expected=(c1268809c6 968695de6d 008fa1e1d1 5d672d81c5 5301c960ee 6c22a8eb7c b3e3fe983e4e34f9fd3fde0eead9134f332f212e)
+          expected=(a47e62fd6208f026442abfe4b21417ea63ef37e8 968695de6d9ccd030a6aa89e06a32af7df7ca313 008fa1e1d1e01d2473c407b678d69465f9f66f94 5d672d81c5def552ff21fd6a2a184dc3c09dd8eb ee8cd609e751f20c5e8201b78844057ae897d122 6c22a8eb7cf1433ded6a261fb5bf9c6b30c958f8 b3e3fe983e4e34f9fd3fde0eead9134f332f212e)
           test "${#actual[@]}" -eq "${#expected[@]}"
           for i in "${!expected[@]}"; do
             test "${actual[i]}" = "$(git rev-parse "${expected[i]}")"
             printf '%s\n' "${actual[i]}"
           done
-          git diff --exit-code "$OFFICIAL" HEAD -- src/core/storage/migrations.ts src/shared/protocolVersion.ts
+          correction=a39d6e443ffae7a16a15852bb54272d98868d89c
+          git merge-base --is-ancestor "$correction" HEAD
+          test "$(git show --format= "$correction" | git patch-id --stable | cut -d' ' -f1)" = 696c39607e8a9a8e8a7c371727ea93b3617186d7
+          git diff --exit-code "$OFFICIAL" HEAD -- src/core/storage/migrations.ts src/core/storage/savedDataCompatibility.ts src/shared/protocolVersion.ts
           node --input-type=module -e 'import assert from "node:assert/strict"; import {PROTOCOL_VERSION} from "./src/shared/protocolVersion.ts"; assert.equal(PROTOCOL_VERSION, "16.0.0"); console.log(`Protocol ${PROTOCOL_VERSION}`)'
       - name: Run the combined fixes and their hold and recovery checks
         id: combined
         run: |
           mapfile -t files < <(git diff --name-only --diff-filter=AM "$BASE" HEAD -- 'src/*.test.ts')
-          test "${#files[@]}" -eq 26
+          test "${#files[@]}" -eq 29
           printf '%s\n' "${files[@]}"
           for round in 1 2 3; do
             echo "Combined test round $round"
@@ -73,15 +76,19 @@ jobs:
       - name: Run the first mate replay gate
         run: pnpm replay:gate
       - name: Build exactly 0.8.22 from the integration head
+        if: github.ref == 'refs/heads/inf/own-build-0822-wave1'
         env:
           INFINITARY_RELEASE_VERSION: ${{ env.VERSION }}
         run: pnpm build
       - uses: ./.github/actions/electron-builder-tools
+        if: github.ref == 'refs/heads/inf/own-build-0822-wave1'
       - uses: actions/setup-go@0aaccfd150d50ccaeb58ebd88d36e91967a5f35b
+        if: github.ref == 'refs/heads/inf/own-build-0822-wave1'
         with:
           go-version-file: tailscale-helper/go.mod
           cache-dependency-path: tailscale-helper/go.sum
       - name: Build and package Linux amd64 without publishing
+        if: github.ref == 'refs/heads/inf/own-build-0822-wave1'
         run: |
           node scripts/build-tailscale.ts --target=linux-x64
           node .github/actions/electron-download/zips.mjs linux x64
@@ -89,11 +96,12 @@ jobs:
             -c.extraMetadata.version="$VERSION" \
             -c.electronDownload.cache="$electron_config_cache" -c.electronDownload.isVerifyChecksum=false
       - name: Keep electron-builder's tools
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && github.ref == 'refs/heads/inf/own-build-0822-wave1' }}
         uses: ./.github/actions/electron-builder-tools
         with:
           save: 'true'
       - name: Extract both debs and compare paths and policies without installing
+        if: github.ref == 'refs/heads/inf/own-build-0822-wave1'
         run: |
           filename="infinitary-$VERSION-linux-amd64.deb"
           curl --fail --silent --show-error --location --max-time 300 \
@@ -126,6 +134,7 @@ jobs:
           console.log(`Packaged self-map: ${version} at ${commit}`);
           JS
       - name: Open the packaged binaries on disposable data in both directions
+        if: github.ref == 'refs/heads/inf/own-build-0822-wave1'
         run: |
           # No dpkg install scripts run for extracted builds, so use the hosted VM's
           # user namespaces rather than loading the package's AppArmor profile.
@@ -135,6 +144,7 @@ jobs:
           export FORK_DEB_APP="$RUNNER_TEMP/fork/opt/infinitary/infinitary"
           xvfb-run -a pnpm exec playwright test -c playwright.packaged-rollback.config.ts --retries=0 --repeat-each=3
       - name: Check that a rollback that loses the fork's task is rejected
+        if: github.ref == 'refs/heads/inf/own-build-0822-wave1'
         run: |
           export OFFICIAL_DEB_APP="$RUNNER_TEMP/official/opt/infinitary/infinitary"
           export FORK_DEB_APP="$RUNNER_TEMP/fork/opt/infinitary/infinitary"
@@ -146,6 +156,7 @@ jobs:
           cat "$RUNNER_TEMP/rollback-negative.log"
           grep -F 'Fork-written task missing after rollback' "$RUNNER_TEMP/rollback-negative.log"
       - name: Hash the verified deb
+        if: github.ref == 'refs/heads/inf/own-build-0822-wave1'
         run: |
           mkdir verified-deb
           filename="infinitary-$VERSION-linux-amd64.deb"
@@ -153,6 +164,7 @@ jobs:
           cd verified-deb
           sha256sum *.deb | tee SHA256SUMS
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: github.ref == 'refs/heads/inf/own-build-0822-wave1'
         with:
           name: verified-infinitary-fork-linux-deb
           path: verified-deb/

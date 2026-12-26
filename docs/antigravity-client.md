@@ -335,7 +335,9 @@ While Antigravity keeps one account, the home refuses a second Antigravity accou
 After the terms, a new account signs directly into its own folder on the work computer: the Google link appears at the home and the pasted code goes back to the work computer (an existing folder account with a token file checks its folder first unless signing in with another Google account).
 Its tier, weekly allowance, and model offers are read on that computer.
 A crewmate there resumes on the same computer; a signed-out account cannot take new work until it is signed in again.
-When the work computer detects a Google account change before a turn, it leaves the prompt unsent and reports the restart on the turn's event stream, so the home reopens the task on that same computer.
+When the work computer detects a Google account change before a turn,
+it leaves the prompt unsent and reports the restart on the turn's event stream,
+so the home reopens the task on that same computer.
 Its row's menu offers "Sign in with another Google account" as the home's row does: `inf:accounts:sign-in` with `another` and that computer's `deviceId` reaches it as `inf:sign-ins:start` with `another` (`computer-sign-in-another`), which runs `agy acp --login` into that row's own folder there with no check and forgets the saved tier.
 Its line names that computer and says that computer's terminal Antigravity stays as it is.
 The home refuses it in words for a computer without the change, and a view refuses it in words for a home without it, rather than starting a sign-in that would use the one already there.
