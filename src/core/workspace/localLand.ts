@@ -3,8 +3,8 @@ import { setTimeout as delay } from "node:timers/promises";
 import * as m from "@shared/i18n/messages.generated";
 import { KeyedTurns } from "../keyedTurns";
 import { defaultBranchName, resolveCommit } from "./changeReading";
-import { git, gitFailure, gitFolderOf } from "./git";
-import { GIT_SAYS_ENGLISH, MergeUndo } from "./mergeUndo";
+import { GIT_SAYS_ENGLISH, git, gitFailure, gitFolderOf } from "./git";
+import { MergeUndo } from "./mergeUndo";
 import { MergeNotSigned, type MergeSigner } from "./signedMerge";
 
 /**

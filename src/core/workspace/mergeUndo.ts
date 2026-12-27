@@ -1,13 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { cp, lstat, mkdir, rm, rmdir, unlink } from "node:fs/promises";
 import { dirname, join } from "node:path";
-import { git, gitFailure } from "./git";
-
-/**
- * For a git whose failure is read: git and the system's own words untranslated.
- * Not `LC_ALL=C`, which a project's own filters would inherit and read text as ASCII under.
- */
-export const GIT_SAYS_ENGLISH = { LANGUAGE: "en" };
+import { GIT_SAYS_ENGLISH, git, gitFailure } from "./git";
 
 type Entry = { path: string; mode: string; sha: string };
 

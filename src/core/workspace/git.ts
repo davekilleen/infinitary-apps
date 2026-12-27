@@ -45,6 +45,13 @@ export const APP_GIT_IDENTITY = [
  */
 export const REMOTE_TIMEOUT_MS = 30 * 1000;
 
+/**
+ * For a git whose failure is read: git and the system's own words untranslated.
+ * Not `LC_ALL=C`, which the programs git starts, such as a project's filters, ssh and sign-in
+ * helpers, would inherit and read text as ASCII under.
+ */
+export const GIT_SAYS_ENGLISH = { LANGUAGE: "en" };
+
 /** Nearest recorded version the head builds on, excluding the head itself. */
 export async function nearestAncestor(
   repoDir: string,
@@ -97,7 +104,11 @@ export async function git(
   if (commandOf(args) !== "fetch") return runGit(repoDir, args, options);
   // Some versions need Git's diagnostic as well as its exit code to identify a ref lock.
   const fetch = () =>
-    runGit(repoDir, args, { ...options, env: { ...options.env, LC_ALL: "C" }, noCleanup: true });
+    runGit(repoDir, args, {
+      ...options,
+      env: { ...options.env, ...GIT_SAYS_ENGLISH },
+      noCleanup: true,
+    });
   const said = await fetch().catch(async (caught: unknown) => {
     // A transport failure cannot be fixed by removing locks, so only look after a failed ref update.
     if (fetchFailureKind(caught) !== "ref-update") throw caught;

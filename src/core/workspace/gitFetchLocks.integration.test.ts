@@ -22,6 +22,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 afterEach(() => {
   vi.restoreAllMocks();
+  vi.unstubAllEnvs();
 });
 
 /** Git as a person runs it, outside the app. */
@@ -110,6 +111,22 @@ it.each([
   ).rejects.toThrow();
   expect(readFileSync(lock, "utf8")).toBe(contents);
   expect(byHand(project, "rev-parse", ref)).toBe(previous);
+});
+
+// Review of this fix: ssh and sign-in helpers a fetch starts must not read text as ASCII.
+it("leaves the person's locale to the programs a fetch starts", async () => {
+  vi.stubEnv("LC_ALL", "de_DE.UTF-8");
+  const { host, project } = clonedProject();
+  byHand(host, "commit", "--quiet", "--allow-empty", "-m", "second");
+  const heard = join(project, ".git", "heard-locale");
+  byHand(
+    project,
+    "config",
+    "remote.origin.uploadpack",
+    `printf %s "$LC_ALL" > '${heard.replaceAll("\\", "/")}'; git-upload-pack`,
+  );
+  await git(project, ["fetch", "--quiet", "origin"], { timeoutMs: 30_000 });
+  expect(readFileSync(heard, "utf8")).toBe("de_DE.UTF-8");
 });
 
 it("prunes a branch deleted on its host, past an empty lock a stopped git left beside it", async () => {
