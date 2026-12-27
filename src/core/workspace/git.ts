@@ -501,11 +501,12 @@ function runGit(
   if (bundledGit()) return start([]);
   // Read as the command itself will read them: its folder, and its environment's settings.
   const env = () => ({ ...hostEnv({ GIT_CONFIG_PARAMETERS: undefined }), ...options.env });
-  const { signal } = options;
+  const { signal, timeoutMs } = options;
   return searchPathHooksOff(repoDir, {
     path: options.env?.PATH ?? hostPath(),
     env,
     ...(signal ? { signal } : {}),
+    ...(timeoutMs ? { timeoutMs } : {}),
   }).then(start);
 }
 

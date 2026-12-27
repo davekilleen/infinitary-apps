@@ -1286,6 +1286,9 @@ The owner's verdict: git is bundled with the app, the GitHub Desktop model, beca
   each configured hook is turned off by its name,
   read before the command.
   The app's own git must therefore stay at 2.55 or newer (`tests/release-contract.test.ts`); only a git from the search path is asked its version.
+  A version not given within ten seconds counts as unknown,
+  so the hooks are named there too;
+  reading which hooks are set has the time limit of the command it comes before.
   Four limits:
   git 2.55 and newer refuse a configuration that gives a hook an event's name (`[hook "pre-push"]` with an `event`),
   so most commands,

@@ -72,6 +72,9 @@ function namedHookOff(name: string): string {
  */
 const VERSION_STANDS_MS = 10 * 60 * 1000;
 
+/** A hung git must not hold every command that waits for the answer. */
+const VERSION_READ_MS = 10 * 1000;
+
 /** By search path, whether its git needs each hook named; a read that failed is not kept. */
 const byName = new Map<string, Promise<boolean>>();
 
@@ -79,7 +82,13 @@ function needsNames(path: string, env: () => NodeJS.ProcessEnv): Promise<boolean
   const known = byName.get(path);
   if (known) return known;
   const reading = gitStarts
-    .start(() => runGitProcess("git", ["--version"], { env: env(), maxBuffer: 64 * 1024 }))
+    .start(() =>
+      runGitProcess("git", ["--version"], {
+        env: env(),
+        maxBuffer: 64 * 1024,
+        timeoutMs: VERSION_READ_MS,
+      }),
+    )
     .then(
       (said) => {
         setTimeout(() => byName.delete(path), VERSION_STANDS_MS).unref();
@@ -99,25 +108,32 @@ function needsNames(path: string, env: () => NodeJS.ProcessEnv): Promise<boolean
 /**
  * The entries a git from the search path needs beside `HOOKS_OFF`: on 2.54,
  * one for each hook the configuration read from `repoDir` sets. Each read
- * waits its turn among the app's git starts, as the command itself does.
+ * waits its turn among the app's git starts, as the command itself does, and
+ * the list of hooks has the command's own time limit, to itself.
  */
 export async function searchPathHooksOff(
   repoDir: string,
-  options: { path: string; env: () => NodeJS.ProcessEnv; signal?: AbortSignal },
+  options: { path: string; env: () => NodeJS.ProcessEnv; signal?: AbortSignal; timeoutMs?: number },
 ): Promise<string[]> {
-  const { path, env, signal } = options;
+  const { path, env, signal, timeoutMs } = options;
   if (!(await needsNames(path, env))) return [];
   const listed = await gitStarts
     .start(() =>
       runGitProcess(
         "git",
         ["-C", repoDir, "config", "--null", "--name-only", "--get-regexp", "^hook\\..*\\.event$"],
-        { env: env(), maxBuffer: 1024 * 1024, ...(signal ? { signal } : {}) },
+        {
+          env: env(),
+          maxBuffer: 1024 * 1024,
+          ...(signal ? { signal } : {}),
+          ...(timeoutMs ? { timeoutMs } : {}),
+        },
       ),
     )
-    .catch((error: Error & { code?: unknown }) => {
-      // Git ends 1 when no hook is set. Any other failure fails the command, which would run the hooks.
-      if (error.code === 1) return "";
+    .catch((error: Error & { code?: unknown; killed?: boolean }) => {
+      // Git ends 1 when no hook is set, as one its limit stopped also can. Any other failure
+      // fails the command, which would run the hooks.
+      if (error.code === 1 && !error.killed) return "";
       throw error;
     });
   const names = listed

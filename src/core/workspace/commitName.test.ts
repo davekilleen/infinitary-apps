@@ -1,6 +1,14 @@
 import { execFileSync, spawnSync } from "node:child_process";
-import { appendFileSync, closeSync, constants, openSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import {
+  appendFileSync,
+  closeSync,
+  constants,
+  existsSync,
+  openSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
+import { delimiter, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { commitIdentityRevision, ForgeSignInStore } from "../forge/signIns";
@@ -364,6 +372,47 @@ describe("a crewmate session's commit name", () => {
           account: store.accountAddress(host),
         })),
       ).resolves.toEqual({ name: "Hub Example", email: "hub@example.invalid" });
+    });
+
+    // docs/forge.md gives each git behind the name its own limit, and on the search path's git 2.54
+    // that includes the two that say which hooks to turn off.
+    it.each([
+      { read: "git's version", asked: '"$1" = --version', starts: 2 },
+      { read: "the list of configured hooks", asked: '"$7" = "^hook\\..*\\.event$"', starts: 3 },
+    ])("opens though $read hangs the first time", async ({ asked, starts }) => {
+      const real = execFileSync("/bin/sh", ["-c", "command -v git"], { encoding: "utf8" }).trim();
+      const bin = scratchDir("infinitary-hanging-git-");
+      const [log, hanging] = [join(bin, "starts"), join(bin, "hanging")];
+      // It ends 1 when stopped, which from a list of settings otherwise means none.
+      writeFileSync(
+        join(bin, "git"),
+        `#!/bin/sh
+if [ ${asked} ]; then
+  echo start >> '${log}'
+  if [ ! -e '${hanging}' ]; then
+    trap 'exit 1' TERM
+    sleep 30 &
+    : > '${hanging}'
+    wait
+  fi
+fi
+[ "$1" = --version ] && { echo "git version 2.54.0"; exit; }
+exec '${real}' "$@"
+`,
+        { mode: 0o755 },
+      );
+      vi.stubEnv("PATH", [bin, process.env.PATH].join(delimiter));
+      const open = sessionCommitName(repo, { branch: "main" }, (host) => ({
+        commitsAs: store.commitIdentity(host),
+        account: store.accountAddress(host),
+      }));
+      while (!existsSync(hanging)) await new Promise((resolve) => setImmediate(resolve));
+      vi.advanceTimersByTime(RESOLVE_TIMEOUT_MS);
+
+      await expect(open).resolves.toEqual({ name: "Lab Example", email: "lab@example.invalid" });
+      // Two settings are read behind this name. A version that never came is asked for again by the
+      // second; a list that never came is asked for again by the first, then once by the second.
+      expect(readFileSync(log, "utf8").trim().split("\n")).toHaveLength(starts);
     });
 
     it("tries a git that never answers three times, then fails the open under no other name", async () => {
