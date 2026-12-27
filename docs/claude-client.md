@@ -287,7 +287,8 @@ and the conversation it opens hears first that the move ended it and where its o
 the move reopens the task only once the released client has said how each of its commands ended (`CrewSessions.releaseForMove`).
 A heavy run of the task still waiting keeps its place for 30 minutes (`docs/heavy-runs.md`, "A whole group's lifetime").
 What waited for the spent account's reset goes to the other account at once; a word the cut-off turn already put in the conversation it carries goes as the short retry line, never a second copy (`docs/inbox.md`, "The honest retry").
-The first mate's "Move waiting Claude work to …?" card lists only work the named account can take on its model and whose project it allows.
+The first mate's "Move waiting Claude work to …?" card lists only work whose project the named account allows and whose model it does not hold.
+Work on a model that account does not list is offered too, and the click routes it again.
 The card counts tasks whose lane holds a turn waiting to run separately from idle tasks that move along with the click.
 The click moves only listed tasks still idle on the spent account, and skips a task if the destination has since put its model on hold.
 An older saved card whose Move carries no task list moves nothing and says the offer is outdated.

@@ -23,6 +23,7 @@ it("does not open the saved conversation when its account becomes held during bi
   const accounts = {
     selectForSpawn: () => "acct_max",
     reselectForResume: () => ({ accountId: "acct_max", changed: false }),
+    labelOf: () => undefined,
   };
   const h = setup(original, { routedModel: model, accounts });
   const { taskId, started } = await h.supervisor.intake.commission({

@@ -525,7 +525,9 @@ export class AccountSelector {
    * The account of the provider that would take `project`'s work off
    * `fromAccountId` if the captain moved it (the switch card): past the pin,
    * since the captain's click is the move, never past Use on or a hold on
-   * the conversation's model. Records nothing.
+   * the conversation's model. An account whose list lacks that model still
+   * stands, since the click routes the work again there
+   * (`switchTaskAccount`). Records nothing.
    */
   roomElsewhere(
     piProviderId: string,
@@ -533,9 +535,14 @@ export class AccountSelector {
     project: string | null,
     model?: string,
   ): string | undefined {
-    const candidates = this.candidatesFor(piProviderId, model, undefined, project, "spent").filter(
-      (row) => fromAccountId === undefined || row.accountId !== fromAccountId,
-    );
+    const candidates = this.candidatesFor(
+      piProviderId,
+      model,
+      undefined,
+      project,
+      "spent",
+      "any",
+    ).filter((row) => fromAccountId === undefined || row.accountId !== fromAccountId);
     if (candidates.length === 0) return undefined;
     const flagship = this.options.flagshipAccountId();
     return selectAccount({
@@ -776,6 +783,8 @@ export class AccountSelector {
    * The provider's accounts as a pick weighs them for `model`. `heldModel`
    * says how an account that holds this one model reads: `spent`, as no room
    * left, for a choice that must not land on it, or `as-read`, by its reading.
+   * `listing` says which accounts stand: those `offering` the model, or `any`,
+   * for a move that can route the work to another model.
    */
   private candidatesFor(
     piProviderId: string,
@@ -783,6 +792,7 @@ export class AccountSelector {
     placed: PlacedWorkData | undefined,
     project: string | null,
     heldModel: "spent" | "as-read" = "as-read",
+    listing: "offering" | "any" = "offering",
   ): AccountCandidate[] {
     const snapshot = this.options.quota.latest();
     const rows = placed?.readings ?? snapshot?.providers;
@@ -797,7 +807,9 @@ export class AccountSelector {
     const accounts = this.options.pool
       .list(piProviderId)
       .filter((account) => this.allows(account.id, project));
-    return this.offering(accounts, piProviderId, model, lists).map((account) => {
+    const standing =
+      listing === "any" ? accounts : this.offering(accounts, piProviderId, model, lists);
+    return standing.map((account) => {
       const row = rows?.find(
         (provider) => provider.accountId === account.id && provider.provider === quotaId,
       );

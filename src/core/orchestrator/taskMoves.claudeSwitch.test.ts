@@ -216,6 +216,7 @@ describe("the Claude switch card's Move", () => {
           ...(accountId ? { accountId } : {}),
           changed: false,
         }),
+        labelOf: () => undefined,
       },
       serveability: {
         cutOff: () => undefined,
