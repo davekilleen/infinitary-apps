@@ -33,6 +33,15 @@ export class StartFailure extends Error {
   }
 }
 
+/** The reason of a start no model has room for, which a second read tells from any other failure. */
+// i18n-exempt: an English why the record keeps; a card's line words it from notRun
+export const NO_MODEL_NOW = "no model can take it now";
+
+/** A host assessment that found no model with room. */
+export function unservedAssessment(cause?: StartFailure): StartFailure {
+  return new StartFailure(NO_MODEL_NOW, cause ? { cause } : undefined);
+}
+
 /**
  * What a failed start says went wrong where you read it - the record's
  * Could not start, its Activity line and the reply - and in the wake about

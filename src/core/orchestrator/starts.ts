@@ -81,7 +81,7 @@ import {
   stopForSourceHome,
 } from "./sourceHomeHold";
 import { NoModel, noModelHere, noModelThere, SpentStarts } from "./spentStarts";
-import { StartFailure, StartSettle, startFailureReason } from "./startSettle";
+import { StartFailure, StartSettle, startFailureReason, unservedAssessment } from "./startSettle";
 import { StartsBehind } from "./startsBehind";
 import { computerLeftOutWake, namedModelWaitWake, systemWaitWake } from "./startWakes";
 import { heldForUseOn, heldWithNoModel } from "./useOnHold";
@@ -168,10 +168,6 @@ export function downgradeLine(
   if (isClientIssueReason(withheld.reason))
     return `${held}: ${name} cannot run on ${withheld.place ?? HERE.this}.`;
   return `${held} right now.`;
-}
-
-function unservedAssessment(cause?: StartFailure): StartFailure {
-  return new StartFailure("no model can take it now", cause ? { cause } : undefined);
 }
 
 /** How one queued row is dispatched (`CrewStarts.dispatchQueuedTask`). */
@@ -1046,8 +1042,8 @@ export class CrewStarts {
    * Starts a record born active, such as a review, on the model routed for
    * it. Stopped on a model its account holds, it goes on as the queued row it
    * went back to: a queued start chooses again under every rule of its own.
-   * A host assessment (plan critique or repair assessment) never waits in the
-   * queue: when its retry opens no session, the row is discarded and fails.
+   * A host assessment (`isHostAssessment`) never waits in the queue: when its
+   * retry opens no session, the row is discarded and fails.
    */
   async startRecorded(
     spec: Parameters<CrewStarts["startTask"]>[0],

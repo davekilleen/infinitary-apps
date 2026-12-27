@@ -16,6 +16,7 @@ import type { CardService } from "./cardService";
 import type { CrewCore } from "./crewCore";
 import { SUPERVISOR_STEER, type TaskRuntime } from "./crewRuntime";
 import type { PickTarget } from "./reviewModelMenu";
+import { NO_MODEL_NOW, startFailureReason } from "./startSettle";
 
 /**
  * The life of a second read, from the press to its close: another model's
@@ -238,6 +239,24 @@ export function endNotRun<Run extends SecondReadRun>(
   });
   host.tasks.note(at.ownerId, kind.words.notRun(why), { news: true });
   redrawSecondRead(host.tasks, host.cards, kind, at);
+}
+
+/**
+ * Settle a read whose start failed after its run named its task, which the
+ * press no longer settles (`pressSecondRead`).
+ */
+export function endFailedStart<Run extends SecondReadRun>(
+  host: Parameters<typeof endNotRun>[0],
+  kind: SecondRead<Run>,
+  at: SecondReadAt,
+  taskId: string,
+  caught: unknown,
+): void {
+  const open = kind.run(host.tasks, at);
+  if (open?.state !== "running" || open.reviewId !== taskId) return;
+  const why = startFailureReason(caught);
+  const notRun = why === NO_MODEL_NOW ? "no-model" : "failed";
+  endNotRun(host, kind, at, { ...open, reviewId: undefined, model: undefined }, { notRun, why });
 }
 
 /**

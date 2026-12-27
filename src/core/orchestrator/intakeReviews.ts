@@ -31,9 +31,9 @@ import {
   taskChangeReader,
 } from "./reviewCarry";
 import { reviewPick, reviewPickSaid } from "./reviewPick";
-import { nameOpenedModel, servedLabel } from "./secondReads";
+import { endFailedStart, nameOpenedModel, servedLabel } from "./secondReads";
 import { describeStatus } from "./settleService";
-import { startFailureReason } from "./startSettle";
+import { NO_MODEL_NOW } from "./startSettle";
 import { switchedShape } from "./switchLines";
 import { workspaceOf } from "./taskClose";
 import { limitWaitFor } from "./useOnHold";
@@ -462,9 +462,7 @@ export class IntakeReviews {
       const notRun = unserved(routed) ? "no-model" : "failed";
       // i18n-exempt: an English why the record keeps; the card's line words it from notRun
       const why =
-        notRun === "no-model"
-          ? "no model can take it now"
-          : "another critique of this plan started first";
+        notRun === "no-model" ? NO_MODEL_NOW : "another critique of this plan started first";
       recordCritiqueRun(this.options.tasks, planner.id, {
         ...kept,
         cardId: shown.cardId,
@@ -508,33 +506,18 @@ export class IntakeReviews {
         fresh: true,
         messageFiles: files,
       });
+    const at = { ownerId: planner.id, cardId: shown.cardId };
     const opened = () => {
       const label = servedLabel(this.options.router, this.host.runtime(taskId));
-      const at = { ownerId: planner.id, cardId: shown.cardId };
       nameOpenedModel(this.options.tasks, this.host.cards, PLAN_CRITIQUE, at, taskId, label);
     };
     const failStart = (caught: unknown): never => {
-      const current = planCritiqueOf(this.options.tasks.get(planner.id))?.run;
-      if (current?.state === "running" && current.reviewId === taskId) {
-        const reason = startFailureReason(caught);
-        const noModel = reason === "no model can take it now";
-        recordCritiqueRun(this.options.tasks, planner.id, {
-          cardId: shown.cardId,
-          version: shown.version,
-          state: "not-run",
-          notRun: noModel ? "no-model" : "failed",
-          why: reason,
-          ...(input.words ? { words: input.words } : {}),
-          ...(current.awayAt !== undefined ? { awayAt: current.awayAt } : {}),
-          at: this.host.now(),
-        });
-        this.options.tasks.note(
-          planner.id,
-          said("recordNoteReviewPlanCritiqueNotRun", { why: reason }),
-          { news: true },
-        );
-        refreshPlanCard(this.options.tasks, this.host.cards, planner.id);
-      }
+      const host = {
+        tasks: this.options.tasks,
+        cards: this.host.cards,
+        now: () => this.host.now(),
+      };
+      endFailedStart(host, PLAN_CRITIQUE, at, taskId, caught);
       throw caught;
     };
     if (input.behind) {

@@ -27,8 +27,14 @@ import { type ReviewAdviceFacts, renderReviewAdviceBrief } from "./reviewAdviceW
 import { reviewAvoids } from "./reviewAvoids";
 import { reviewedTaskOf } from "./reviewCard";
 import { reviewPick, reviewPickSaid } from "./reviewPick";
-import { endNotRun, nameOpenedModel, redrawSecondRead, servedLabel } from "./secondReads";
-import { startFailureReason } from "./startSettle";
+import {
+  endFailedStart,
+  endNotRun,
+  nameOpenedModel,
+  redrawSecondRead,
+  servedLabel,
+} from "./secondReads";
+import { NO_MODEL_NOW } from "./startSettle";
 import { switchedShape } from "./switchLines";
 import { withBasisVerdict } from "./workShape";
 
@@ -178,9 +184,7 @@ export class IntakeAdvice {
     if (!stillAsked()) return;
     const host = { tasks, cards: this.host.cards, now: () => this.host.now() };
     if (!tasks.get(taskId)) {
-      // i18n-exempt: an English why the record keeps; the card's line words it from notRun
-      const why = "no model can take it now";
-      endNotRun(host, REVIEW_ADVICE, at, run, { notRun: "no-model", why });
+      endNotRun(host, REVIEW_ADVICE, at, run, { notRun: "no-model", why: NO_MODEL_NOW });
       return;
     }
     const model =
@@ -206,14 +210,7 @@ export class IntakeAdvice {
         messageFiles: files,
       });
     } catch (caught) {
-      // The run already names its task, so the press no longer settles it.
-      const open = REVIEW_ADVICE.run(tasks, at);
-      if (open?.state === "running" && open.reviewId === taskId) {
-        const why = startFailureReason(caught);
-        const notRun = why === "no model can take it now" ? "no-model" : "failed";
-        const unopened = { ...open, reviewId: undefined, model: undefined };
-        endNotRun(host, REVIEW_ADVICE, at, unopened, { notRun, why });
-      }
+      endFailedStart(host, REVIEW_ADVICE, at, taskId, caught);
       throw caught;
     }
     const label = servedLabel(this.options.router, this.host.runtime(taskId));
