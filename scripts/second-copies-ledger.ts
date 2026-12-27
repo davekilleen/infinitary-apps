@@ -431,6 +431,9 @@ export const LEDGER: Ledger = {
       stands("older", "the video tool reaches a computer only where its contract has the change that adds it, and there the switch is asked of the home before each video", 2),
     ],
     "src/core/orchestrator/crewWebSearch.ts": [stands("older", "the routed web search reaches a computer only where its contract has the change that adds it", 4)],
+    "src/core/orchestrator/homeInbox.ts": [
+      stands("one record", "each computer saves the turns that run on it, so a start at the home settles and resets only its own turns", 2),
+    ],
     "src/core/orchestrator/keptApproval.ts": [stands("one record", BRANCH_HOME, 1)],
     "src/core/orchestrator/modelReroutes.ts": [stands("link", MOVES, 7)],
     "src/core/orchestrator/personalRead.ts": [stands("owns", "the personal workspace's version is read on the computer that holds it", 2)],

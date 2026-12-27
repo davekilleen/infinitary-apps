@@ -39,18 +39,16 @@ export function recoverHomeInbox(
   runNote: Pick<RunNote, "endedUnexpectedly">,
 ): void {
   const active = tasks.listActive();
+  // A lane whose turn runs on a computer that runs work stays in flight:
+  // that turn went on without this process (docs/helper.md).
+  const elsewhere = active.filter((record) => record.deviceId).map((record) => record.id);
   // Before the rows go back: a turn asked to stop stays stopped, so what it had read goes.
-  for (const { id, deviceId } of active) {
-    const held = deviceId ? [] : inbox.inFlight(id);
+  for (const { id } of active) {
+    const held = elsewhere.includes(id) ? [] : inbox.inFlight(id);
     const stop = held.length > 0 ? tasks.turns.latestStop(id) : undefined;
     if (stop) inbox.ack(held.filter((row) => stop.carried.includes(row.id)).map((row) => row.id));
   }
-  // A lane whose turn runs on a computer that runs work stays in flight:
-  // that turn went on without this process (docs/helper.md).
-  inbox.holds.resetInFlight(
-    active.filter((record) => record.deviceId).map((record) => record.id),
-    { unexpected: runNote.endedUnexpectedly },
-  );
+  inbox.holds.resetInFlight(elsewhere, { unexpected: runNote.endedUnexpectedly });
   // Retire only the obsolete typed composition request, not prose or other work.
   inbox.retireTypedWakes(FIRSTMATE_RECIPIENT, ["welcome"]);
 }
