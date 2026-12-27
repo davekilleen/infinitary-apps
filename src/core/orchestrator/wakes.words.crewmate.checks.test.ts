@@ -366,6 +366,43 @@ const CASES: WordsCases<CrewmateChecksWakeKind> = {
       words:
         "journeys (run 19022431877) passed. Carry on from where you stopped. This is a run outcome, not a pull request check reading or merge approval.",
     },
+    // The reported case: a workflow named "Unit tests" succeeded with only its
+    // lint job run, and the wake said the unit tests passed.
+    {
+      name: "a success with most jobs not run",
+      wake: {
+        facts: {
+          kind: "run-watch",
+          outcome: "passed",
+          runId: 19_022_431_877,
+          name: "Unit tests",
+          attempt: 1,
+          partial: {
+            ran: ["Lint"],
+            notRun: ["Typecheck", "Unit tests shard ${{ matrix.shard }}"],
+          },
+        },
+      },
+      words:
+        "Unit tests (run 19022431877, attempt 1) ended as a success, but most of its jobs did not run: 1 of the 3 jobs ran. Ran: Lint. Did not run: Typecheck; Unit tests shard ${{ matrix.shard }}. Do not report what did not run as passed. Carry on from where you stopped. This is a run outcome, not a pull request check reading or merge approval.",
+    },
+    {
+      name: "a success with no job run and more names than a wake lists",
+      wake: {
+        facts: {
+          kind: "run-watch",
+          outcome: "passed",
+          runId: 19_022_431_877,
+          name: "journeys",
+          complete: false,
+          partial: {
+            ran: [],
+            notRun: Array.from({ length: 32 }, (_, i) => `linux-e2e (${i + 1})`),
+          },
+        },
+      },
+      words: `journeys (run 19022431877) ended as a success, but most of its jobs did not run: 0 of the 32 jobs read ran. Ran: none. Did not run: ${Array.from({ length: 30 }, (_, i) => `linux-e2e (${i + 1})`).join("; ")}; and 2 more. The job list is incomplete; read the run for the remaining jobs. Do not report what did not run as passed. Carry on from where you stopped. This is a run outcome, not a pull request check reading or merge approval.`,
+    },
     {
       name: "failed with jobs and a state",
       wake: {

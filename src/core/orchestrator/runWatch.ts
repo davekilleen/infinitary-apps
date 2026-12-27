@@ -47,6 +47,20 @@ export function failedRunJobs(list: WorkflowJobList): WorkflowJobLine[] {
   );
 }
 
+/**
+ * The jobs of a run by name, when more of them did not run than ran: the
+ * host still calls such a run a success, though its workflow's name, such as
+ * "Unit tests", can name work no job did. A job with no conclusion in a
+ * finished run was never started, such as GitLab's manual jobs.
+ */
+function mostlyNotRun(list: WorkflowJobList): { ran: string[]; notRun: string[] } | undefined {
+  const ran: string[] = [];
+  const notRun: string[] = [];
+  for (const job of list.jobs)
+    (job.conclusion === null || job.conclusion === "skipped" ? notRun : ran).push(job.name);
+  return notRun.length > ran.length ? { ran, notRun } : undefined;
+}
+
 /** A run's state for the checks cell: running until it ends, then by its conclusion. */
 function runChecksState(run: WorkflowRun): RunChecks["state"] {
   if (!runFinished(run)) return "running";
@@ -408,8 +422,10 @@ export class RunWatcher {
       if (finished || timedOut || firstFailure) this.record(taskId, observed());
       if (finished) {
         const conclusion = read.run.conclusion;
+        const partial = conclusion === "success" ? mostlyNotRun(read.list) : undefined;
         await this.end(inTurn, taskId, current, {
           ...facts,
+          ...(partial ? { partial } : {}),
           outcome: conclusion === "success" ? "passed" : cancelled ? "cancelled" : "failed",
           state: conclusion ?? read.run.status,
         });

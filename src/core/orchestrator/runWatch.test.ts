@@ -509,3 +509,91 @@ describe("RunWatcher once a newer run replaced its run", () => {
     expect(watches()).toEqual([]);
   });
 });
+
+// A workflow can succeed with most of its jobs skipped, so its name, such as
+// "Unit tests", must not be all its wake says. The job list is one real run's
+// shape: a lint job that ran beside jobs the host skipped.
+describe("RunWatcher on a success with jobs that did not run", () => {
+  const skipped = [
+    "Typecheck",
+    "Unit tests (affected)",
+    "Unit tests affected shard ${{ matrix.shard }}",
+    "Unit tests shard ${{ matrix.shard }}",
+    "Unit tests",
+  ];
+  const job = (name: string, conclusion: string | null, id: number) => ({
+    id,
+    name,
+    status: conclusion === null ? "manual" : "completed",
+    conclusion,
+    failedAt: null,
+  });
+
+  async function wakeFor(conclusions: [name: string, conclusion: string | null][]) {
+    const start = Date.parse("2026-11-01T05:54:00Z");
+    const tasks = new TaskService({
+      db: openInMemoryDatabase(),
+      strict: true,
+      now: () => start,
+    });
+    seedTask(tasks, { id: "t1", title: "Fix the setup screen", status: "running" });
+    seedDelivery(tasks, "t1", {
+      runWatches: [
+        {
+          runId: 19_022_431_877,
+          name: "Unit tests",
+          attempt: 1,
+          since: start - 6 * 60_000,
+          nextAt: start,
+          failureSeen: false,
+        },
+      ],
+    });
+    const steers: TypedWake[] = [];
+    const jobs = conclusions.map(([name, conclusion], at) => job(name, conclusion, at + 1));
+    await new RunWatcher({
+      tasks,
+      inbox: { woken: () => false },
+      read: async () => ({
+        run: {
+          id: 19_022_431_877,
+          name: "Unit tests",
+          headSha: "c342747a2d8f3e8b1c6e4f0a9b7d5e3c1a2b4d6f",
+          branch: "fm/task-t1",
+          attempt: 1,
+          status: "completed",
+          conclusion: "success",
+          url: "https://github.com/example/app/actions/runs/19022431877",
+        },
+        list: { jobs, total: jobs.length, complete: true },
+      }),
+      steer: async (_taskId, wake) => {
+        steers.push(wake);
+      },
+    }).poll(start);
+    expect(steers).toHaveLength(1);
+    return steers[0]?.facts;
+  }
+
+  it("names what ran and what did not when most jobs were skipped or never started", async () => {
+    expect(
+      await wakeFor([
+        ["Lint", "success"],
+        ...skipped.map((name): [string, string] => [name, "skipped"]),
+        ["deploy", null],
+      ]),
+    ).toMatchObject({
+      outcome: "passed",
+      partial: { ran: ["Lint"], notRun: [...skipped, "deploy"] },
+    });
+  });
+
+  it("says only passed when as many jobs ran as did not", async () => {
+    const facts = await wakeFor([
+      ["Lint", "success"],
+      ["Typecheck", "skipped"],
+    ]);
+    expect(facts).toMatchObject({ outcome: "passed" });
+    expect(facts).not.toHaveProperty("partial");
+  });
+});

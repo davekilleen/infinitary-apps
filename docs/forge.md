@@ -3582,6 +3582,11 @@ If the first failure reading also sees the run ended, only the end wake goes.
 GitLab jobs marked `allow_failure` do not send an early wake; GitHub exposes no such flag in its jobs API, and a continue-on-error job reported successful is not a failure.
 The watch never guesses allowed failure from a job's name.
 The end names passed, failed or cancelled; a run still going at three hours (not counting time held in its CI's queue) or 24 hours after its first read, a gone run or an unreadable run sends an end wake too.
+A run that ends as a success with more jobs not run (skipped,
+or never started) than ran is not told as passed:
+the wake counts the jobs that ran and names both sets,
+up to 30 names each,
+since a workflow's name can promise work no job did.
 A typed transient host failure reads again within the bound; a sign-in or other permission refusal ends the watch immediately.
 A refusal for the host's rate limit,
 a spent hourly allowance or GitHub's secondary limit,

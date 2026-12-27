@@ -495,6 +495,8 @@ export type DeliveryFacts =
       name: string;
       attempt?: number;
       jobs?: { id: number; name: string; failedAt: string | null }[];
+      /** A passed run most of whose jobs did not run: every job's name, by whether it ran. */
+      partial?: { ran: string[]; notRun: string[] };
       complete?: boolean;
       state?: string;
       problem?: string;
@@ -819,6 +821,16 @@ export function replacedRunWords(runId: number): string {
   return `watched in place of run ${runId}, which was cancelled after a newer run of its workflow started on its branch`;
 }
 
+/** How many job names a wake lists on each side before it counts the rest. */
+const NAMED_JOBS = 30;
+
+/** Job names may hold commas, so each is set apart by a semicolon. */
+function jobNames(names: readonly string[]): string {
+  const more = names.length - NAMED_JOBS;
+  // i18n-exempt: served to the crewmate's model
+  return `${names.slice(0, NAMED_JOBS).join("; ") || "none"}${more > 0 ? `; and ${more} more` : ""}`;
+}
+
 function renderRunWatch(facts: Extract<WakeFacts, { kind: "run-watch" }>): string {
   const from = facts.replaced === undefined ? "" : `, ${replacedRunWords(facts.replaced)}`;
   const run = `${facts.name} (run ${facts.runId}${facts.attempt ? `, attempt ${facts.attempt}` : ""}${from})`;
@@ -837,6 +849,12 @@ function renderRunWatch(facts: Extract<WakeFacts, { kind: "run-watch" }>): strin
         return `The first failed job in ${run} was seen while the run is still going: ${jobs}.${incomplete} ${runBatchOwnerWords(batch)} The app wakes you again when the run ends; end your turn instead of sleeping or looping on reads.`;
       return `The first failed job in ${run} was seen while the run is still going: ${jobs}.${incomplete} Read its log with ${appTool("read_workflow")} and diagnose it. The app wakes you again when the run ends; end your turn instead of sleeping or looping on reads.`;
     case "passed":
+      if (facts.partial) {
+        const { ran, notRun } = facts.partial;
+        const read = facts.complete === false ? " read" : "";
+        // i18n-exempt: served to the crewmate's model
+        return `${run} ended as a success, but most of its jobs did not run: ${ran.length} of the ${ran.length + notRun.length} jobs${read} ran. Ran: ${jobNames(ran)}. Did not run: ${jobNames(notRun)}.${incomplete} Do not report what did not run as passed. Carry on from where you stopped. This is a run outcome, not a pull request check reading or merge approval.`;
+      }
       return `${run} passed. Carry on from where you stopped. This is a run outcome, not a pull request check reading or merge approval.`;
     case "failed":
       if (batch)

@@ -1,0 +1,15 @@
+{
+  "entries": [
+    {
+      "id": "run-success-with-skipped-jobs",
+      "kind": "fix",
+      "area": "crewmates",
+      "title": "A crewmate is told when most of a passing run did not run",
+      "body": "When a run you have a crewmate watching succeeds with most of its jobs skipped or never started, the crewmate is now told how many ran and the names of both sets. Before, it heard only that the run passed under its name, such as Unit tests passed when only lint had run.",
+      "noPicture": "Only the message the app sends a crewmate changes.",
+      "noDocsSite": "No page describes what a crewmate is told when a watched run ends.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}
