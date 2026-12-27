@@ -371,6 +371,14 @@ describe("a crewmate session's commit name", () => {
       execFileSync("mkfifo", [pipe]);
       let hangs = false;
       let ended = false;
+      // Counted by their starts: other clocks can be pending beside a read's limit.
+      let started = 0;
+      const run = gitProcess.runGitProcess;
+      const reads = vi.spyOn(gitProcess, "runGitProcess").mockImplementation((...args) => {
+        const reading = run(...args);
+        if (hangs && args[2].timeoutMs === RESOLVE_TIMEOUT_MS) started++;
+        return reading;
+      });
       const open = sessionCommitName(repo, { branch: "main" }, () => {
         // From here git reads this repository's settings through a named pipe
         // nothing writes to, so the read of Git's saved name, the one read
@@ -389,7 +397,7 @@ describe("a crewmate session's commit name", () => {
       let stopped = 0;
       try {
         for (;;) {
-          while (!ended && !(hangs && vi.getTimerCount() > 0))
+          while (!ended && started === stopped)
             await new Promise((resolve) => setImmediate(resolve));
           // Ten is past any number of tries, so a read that never gives up ends here.
           if (ended || stopped === 10) break;
@@ -399,6 +407,7 @@ describe("a crewmate session's commit name", () => {
       } finally {
         // A writer lets go any git a failure here left waiting on the pipe.
         closeSync(openSync(pipe, constants.O_RDWR | constants.O_NONBLOCK));
+        reads.mockRestore();
       }
 
       expect(stopped).toBe(3);
