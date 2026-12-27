@@ -1,34 +1,57 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { scratchDir } from "../../../tests/helpers/scratchDirs";
-import { git } from "./git";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { hostEnv } from "../hostEnv";
+import * as programThread from "../programThread";
+import { runGitProcess } from "./gitProcess";
 
-// This file is not about the utility-QoS clamp, so its git runs at this
-// run's own priority (tests/helpers/unclampedQos.ts).
-vi.mock("../utilityQos", async (importOriginal) =>
-  (await import("../../../tests/helpers/unclampedQos")).unclampedQos(importOriginal),
-);
-
-describe("a git its time limit stopped", () => {
-  /** Any time limit: the test's own clock reaches it. */
+describe("a Git read at its deadline", () => {
   const timeoutMs = 5_000;
+  const version = () =>
+    runGitProcess("git", ["--version"], { env: hostEnv(), maxBuffer: 64 * 1024, timeoutMs });
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  });
 
   afterEach(() => {
+    vi.restoreAllMocks();
     vi.useRealTimers();
   });
 
-  // The bug this guards: the limit's stop cuts a git's output off, and one
-  // that had ended cleanly before a busy main thread reached its limit then
-  // read as a git that said nothing. A crew conversation's commit-name read
-  // takes "none saved" from an empty answer, and must never name another.
-  it("is never read as an answer, though it had ended cleanly by then", async () => {
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-    const run = git(scratchDir("infinitary-repo-"), ["version"], { timeoutMs });
-    run.catch(() => {});
-    while (vi.getTimerCount() === 0) await new Promise((resolve) => setImmediate(resolve));
-    // The main thread is busy while git ends, so it reaches the limit before git's end.
-    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 500);
-    vi.advanceTimersByTime(timeoutMs);
+  // The program thread can collect all the output even if the caller's deadline runs first.
+  it("keeps the full answer when Git finished before the stop reached it", async () => {
+    const start = programThread.startProgram;
+    let stopRequested = false;
+    vi.spyOn(programThread, "startProgram").mockImplementation((program) => {
+      const run = start(program);
+      return {
+        ended: run.ended.then((end) => {
+          vi.advanceTimersByTime(timeoutMs);
+          return end;
+        }),
+        stop: () => {
+          stopRequested = true;
+          run.stop();
+        },
+      };
+    });
 
-    await expect(run).rejects.toMatchObject({ killed: true });
+    await expect(version()).resolves.toMatch(/^git version \S+\s*$/);
+    expect(stopRequested).toBe(true);
+  });
+
+  // An empty answer would tell the commit-name reader that there was no saved setting.
+  it("rejects a stopped read even if Git exits successfully after the stop", async () => {
+    const end = Promise.withResolvers<programThread.ProgramEnd>();
+    vi.spyOn(programThread, "startProgram").mockReturnValue({
+      ended: end.promise,
+      stop: () => {
+        end.resolve({ stdout: "", stderr: "", code: 0, signal: null, stopped: true });
+      },
+    });
+
+    const read = version();
+    const rejected = expect(read).rejects.toMatchObject({ killed: true, code: 0 });
+    vi.advanceTimersByTime(timeoutMs);
+    await rejected;
   });
 });
