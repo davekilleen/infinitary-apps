@@ -14,6 +14,7 @@ import { onStage } from "@shared/cards";
 import * as m from "@shared/i18n/messages.generated";
 import { AUTOMATIC_COMPUTER, placementSnapshotSchema } from "@shared/placement";
 import { isPlanCritique, PLAN_CRITIQUE_ACTION } from "@shared/planCritique";
+import { isReviewAdvice } from "@shared/reviewAdvice";
 import { describe, expect, it, vi } from "vitest";
 import {
   endTurn,
@@ -24,6 +25,7 @@ import {
   setup,
   tick,
 } from "../../../tests/helpers/crewHarness";
+import { FINDING_HEAD, reviewedFinding } from "../../../tests/helpers/findingBench";
 import { noSurfaceProof } from "../../../tests/helpers/liveValidation";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { HEAD, PR } from "../../../tests/helpers/settleHarness";
@@ -577,5 +579,85 @@ describe("a start whose account holds the model it chose", () => {
         (event) => event.type === "firstmate_note" && event.text.startsWith('Starting "Critique:'),
       ),
     ).toEqual([]);
+  });
+
+  // The approved Advise plan: advice prefers a provider other than the
+  // reviewer's and the builder's, and reads the builder's version where it is.
+  it("reroutes advice on findings away from both providers, at the version it reads and on its builder's computer", async () => {
+    const asked: { avoidProvider?: string; avoidAlso?: string }[] = [];
+    const extras: SetupExtras = {
+      ...holding,
+      machines: {
+        computers: () => [],
+        cutOffOf: () => undefined,
+        accountPlace: () => undefined,
+        ready: () => false,
+        nameOf: () => "Mac mini",
+      } as unknown as CrewMachines,
+      routedModel: OPEN,
+      onRouteDecide: ({ shape, avoidProvider, avoidAlso }) => {
+        if (!isReviewAdvice(shape)) return;
+        asked.push({ avoidProvider, avoidAlso });
+        extras.routeResult = {
+          choice: asked.length === 1 ? HELD : OPEN,
+          bucket: "high",
+          rule: "R8",
+        };
+      },
+    };
+    const advisor = fakeCrewmate({ model: OPEN });
+    const h = await reviewedFinding({ advisors: [advisor], extras });
+    extras.servedProvider = (taskId) => (taskId === h.reviewId ? "xai" : "openai-codex");
+    // The project's new work goes elsewhere once the builder runs on this computer.
+    h.repos.setRunsOn("harbor", "mini");
+    vi.mocked(h.workspace.createTaskWorktree).mockClear();
+
+    h.press();
+    expect(await h.briefed()).toContain(`a fresh copy of the builder's change at ${FINDING_HEAD}`);
+
+    expect(asked).toEqual([
+      { avoidProvider: "xai", avoidAlso: "openai-codex" },
+      { avoidProvider: "xai", avoidAlso: "openai-codex" },
+    ]);
+    expect(vi.mocked(h.workspace.createTaskWorktree).mock.calls.map((call) => call[2])).toEqual([
+      { headSha: FINDING_HEAD },
+      { headSha: FINDING_HEAD },
+    ]);
+    expect(h.run()).toMatchObject({ state: "running", model: OPEN.id });
+  });
+
+  it("settles advice as not-run and returns the finding card when no model has room on retry", async () => {
+    let calls = 0;
+    const extras: SetupExtras = {
+      ...holding,
+      accountlessServes: () => false,
+      routedModel: OPEN,
+      onRouteDecide: ({ shape }) => {
+        if (!isReviewAdvice(shape)) return;
+        calls += 1;
+        extras.routeResult = {
+          ...(calls === 1 ? { choice: HELD } : {}),
+          bucket: "high",
+          rule: "R8",
+        };
+      },
+    };
+    const h = await reviewedFinding({ extras });
+
+    h.press();
+    const deadline = process.hrtime.bigint() + 3_000_000_000n;
+    for (let round = 0, ticks = 0; h.run()?.state === "running"; round += 1) {
+      if (process.hrtime.bigint() > deadline) break;
+      await new Promise((resolve) => setImmediate(resolve));
+      if (round % 50 === 0 && ticks < 40) {
+        ticks += 1;
+        await tick();
+      }
+    }
+
+    expect(h.run()).toMatchObject({ state: "not-run", notRun: "no-model" });
+    expect(h.advices()).toEqual([]);
+    expect(h.stacked()).toBe(true);
+    expect(h.shown()?.body).toContain(m.cardReviewAdviceNoModel());
   });
 });

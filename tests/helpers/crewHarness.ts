@@ -340,7 +340,10 @@ export type SetupExtras = {
     prompt: string;
     shape: WorkShape;
     avoidProvider?: string;
+    avoidAlso?: string;
   }) => void;
+  /** The provider that served a task, where a test tells two tasks' apart; the routed model's otherwise. */
+  servedProvider?: (taskId: string) => string | undefined;
   recordUsage?: (input: RecordUsageInput) => void;
   /**
    * The real usage ledger on the harness's own database: each turn's usage
@@ -706,7 +709,7 @@ export function setup(crewmate: FakeCrewmate, extras: SetupExtras = {}) {
             taskId: string,
             prompt: string,
             shape: WorkShape,
-            options?: { avoidProvider?: string },
+            options?: { avoidProvider?: string; avoidAlso?: string },
           ) => {
             extras.onRouteDecide?.({ taskId, prompt, shape, ...options });
             const result = extras.routeResult ?? {
@@ -759,7 +762,8 @@ export function setup(crewmate: FakeCrewmate, extras: SetupExtras = {}) {
           ),
           // The builder's served provider (R9): the routed model's, as the
           // real router reads it off routing_decisions.
-          servedProvider: () => extras.routedModel?.provider,
+          servedProvider: (taskId: string) =>
+            extras.servedProvider ? extras.servedProvider(taskId) : extras.routedModel?.provider,
           // The reviewer question's reading: the usual pick is the routed
           // model, and the placed models are the ones this setup names.
           reviewerModels: () => ({

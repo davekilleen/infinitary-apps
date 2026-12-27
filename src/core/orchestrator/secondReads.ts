@@ -213,8 +213,7 @@ export function nameOpenedModel<Run extends SecondReadRun>(
   model: string | undefined,
 ): void {
   const run = kind.run(tasks, at);
-  if (!model || run?.state !== "running" || run.reviewId !== taskId || run.model === model)
-    return;
+  if (!model || run?.state !== "running" || run.reviewId !== taskId || run.model === model) return;
   kind.write(tasks, at, { ...run, model });
   redrawSecondRead(tasks, cards, kind, at);
 }

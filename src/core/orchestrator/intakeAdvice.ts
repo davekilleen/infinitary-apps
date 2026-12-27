@@ -28,6 +28,7 @@ import { reviewAvoids } from "./reviewAvoids";
 import { reviewedTaskOf } from "./reviewCard";
 import { reviewPick, reviewPickSaid } from "./reviewPick";
 import { endNotRun, nameOpenedModel, redrawSecondRead, servedLabel } from "./secondReads";
+import { startFailureReason } from "./startSettle";
 import { switchedShape } from "./switchLines";
 import { withBasisVerdict } from "./workShape";
 
@@ -175,8 +176,8 @@ export class IntakeAdvice {
       })
       .finally(() => forgetTaskProject(tasks, taskId));
     if (!stillAsked()) return;
+    const host = { tasks, cards: this.host.cards, now: () => this.host.now() };
     if (!tasks.get(taskId)) {
-      const host = { tasks, cards: this.host.cards, now: () => this.host.now() };
       // i18n-exempt: an English why the record keeps; the card's line words it from notRun
       const why = "no model can take it now";
       endNotRun(host, REVIEW_ADVICE, at, run, { notRun: "no-model", why });
@@ -194,15 +195,27 @@ export class IntakeAdvice {
     if (pick) tasks.note(taskId, reviewPickSaid(pick, routed, this.options.router), { news: true });
     tasks.note(builder.id, said("recordNoteReviewAdviceStarted", { title }), { news: true });
     redrawSecondRead(tasks, this.host.cards, REVIEW_ADVICE, at);
-    await this.host.startTask({
-      taskId,
-      title,
-      brief,
-      repoId: builder.repoId,
-      routed,
-      fresh: true,
-      messageFiles: files,
-    });
+    try {
+      await this.host.startTask({
+        taskId,
+        title,
+        brief,
+        repoId: builder.repoId,
+        routed,
+        fresh: true,
+        messageFiles: files,
+      });
+    } catch (caught) {
+      // The run already names its task, so the press no longer settles it.
+      const open = REVIEW_ADVICE.run(tasks, at);
+      if (open?.state === "running" && open.reviewId === taskId) {
+        const why = startFailureReason(caught);
+        const notRun = why === "no model can take it now" ? "no-model" : "failed";
+        const unopened = { ...open, reviewId: undefined, model: undefined };
+        endNotRun(host, REVIEW_ADVICE, at, unopened, { notRun, why });
+      }
+      throw caught;
+    }
     const label = servedLabel(this.options.router, this.host.runtime(taskId));
     nameOpenedModel(tasks, this.host.cards, REVIEW_ADVICE, at, taskId, label);
   }

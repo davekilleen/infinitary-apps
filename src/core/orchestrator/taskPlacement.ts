@@ -33,6 +33,7 @@ import { isPlanCritique } from "@shared/planCritique";
 import { backendForProvider } from "@shared/providers";
 import { formatResetText } from "@shared/quota";
 import { type RepoView, RUNS_ON_THIS_MAC, runsHereOnly } from "@shared/repos";
+import { isReviewAdvice } from "@shared/reviewAdvice";
 import type { WorkShape } from "@shared/routingPolicy";
 import { RUNS_ON_SOURCE_WORDS, type TaskRunsOn } from "@shared/taskPolicies";
 import type { TaskPlace } from "@shared/tasks";
@@ -530,10 +531,13 @@ export class TaskPlacement {
   ): { deviceId: string | null; from: "task" | "parent" } | undefined {
     const builder = this.host.reviewBuilderOf(record);
     if (builder) return { deviceId: builder.deviceId ?? null, from: "parent" };
-    if (isPlanCritique(record.shape) && record.parentId) {
-      const planner = this.options.tasks.get(record.parentId);
-      if (planner) return { deviceId: planner.deviceId ?? null, from: "parent" };
-    }
+    // A plan critique reads its planner's plan, and advice its builder's
+    // version, so each runs where that task's working copy is.
+    const read = isPlanCritique(record.shape)
+      ? record.parentId
+      : isReviewAdvice(record.shape) && this.options.tasks.get(record.parentId ?? "")?.parentId;
+    const reads = read ? this.options.tasks.get(read) : undefined;
+    if (reads) return { deviceId: reads.deviceId ?? null, from: "parent" };
     if (this.runsOnlyHere(record)) return undefined;
     const { tasks } = this.options;
     const parents = record.parentId

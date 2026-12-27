@@ -75,11 +75,11 @@ export async function reviewedFinding(
   const builder = fakeCrewmate();
   const reviewer = fakeCrewmate();
   const advisors = over.advisors ?? [fakeCrewmate(), fakeCrewmate(), fakeCrewmate()];
-  const h = setup(builder, {
-    crewmates: [reviewer, ...advisors],
-    routedModel: { provider: "fm-mock", id: BENCH_MODEL },
-    ...over.extras,
-  });
+  // Kept as one object, so a test can change a later start's routing through it.
+  const extras = over.extras ?? {};
+  extras.crewmates ??= [reviewer, ...advisors];
+  extras.routedModel ??= { provider: "fm-mock", id: BENCH_MODEL };
+  const h = setup(builder, extras);
   seedProject(h.db, {
     id: "harbor",
     name: "harbor",

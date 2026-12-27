@@ -68,6 +68,7 @@ import { heldForPremium, PremiumUnasked, stopUnaskedPremium } from "./premiumHol
 import { heldForGo, keepAskedGo } from "./readyGo";
 import { ReasoningHolds } from "./reasoningHolds";
 import { RequestedStarts } from "./requestedStarts";
+import { reviewAvoids } from "./reviewAvoids";
 import { readsVersion } from "./reviewCopy";
 import { RoomRetries } from "./roomRetries";
 import {
@@ -1354,9 +1355,8 @@ export class CrewStarts {
         shape,
         options.message?.attachments,
       );
-      // A review that went back in line still prefers another provider than its builder's.
-      const builder = shape.kind === "review" ? shape.basis : undefined;
-      const avoidProvider = builder ? this.core.options.router?.servedProvider(builder) : undefined;
+      // A review-kind run that went back in line still prefers the providers its first start did.
+      const avoids = reviewAvoids(this.core.options.router, { shape, parentId: record.parentId });
       // A refusal from the worker is newer than either routing pool may be.
       // It leaves the same model on another computer eligible.
       const stopped = options.stopped;
@@ -1482,7 +1482,7 @@ export class CrewStarts {
         selected?.routed ??
         (ready
           ? await this.core.placement.routeTask(taskId, record.prompt, shape, target, {
-              ...(avoidProvider ? { avoidProvider } : {}),
+              ...avoids,
               ...(onlyOn ? { only: onlyOn(target) } : {}),
               images,
             })
