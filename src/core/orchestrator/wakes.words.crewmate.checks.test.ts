@@ -366,8 +366,6 @@ const CASES: WordsCases<CrewmateChecksWakeKind> = {
       words:
         "journeys (run 19022431877) passed. Carry on from where you stopped. This is a run outcome, not a pull request check reading or merge approval.",
     },
-    // The reported case: a workflow named "Unit tests" succeeded with only its
-    // lint job run, and the wake said the unit tests passed.
     {
       name: "a success with most jobs not run",
       wake: {
