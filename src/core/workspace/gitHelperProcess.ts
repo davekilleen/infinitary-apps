@@ -1,4 +1,5 @@
-import { accessSync, constants } from "node:fs";
+import { constants } from "node:fs";
+import { access } from "node:fs/promises";
 import { hostPlatform } from "../platform";
 import { failureOf, type GitHelperChildMessage, type GitHelperParentMessage } from "./gitHelper";
 import { runGitDirectly } from "./gitProcess";
@@ -56,9 +57,14 @@ const port = parentPort();
 const aborts = new Map<number, AbortController>();
 const permits = new Map<number, () => void>();
 const gate = process.argv[2];
-if (hostPlatform() === "linux") {
-  if (!gate) throw new Error("the git start gate is missing");
-  accessSync(gate, constants.X_OK);
+
+/** Says this helper is ready, which on Linux it is only with a gate it can run. */
+async function begin(): Promise<void> {
+  if (hostPlatform() === "linux") {
+    if (!gate) throw new Error("the git start gate is missing");
+    await access(gate, constants.X_OK);
+  }
+  port.send({ type: "ready" });
 }
 
 port.listen((message) => {
@@ -101,4 +107,7 @@ port.listen((message) => {
     });
 });
 
-port.send({ type: "ready" });
+begin().catch((error) => {
+  console.error(error);
+  process.exit(1);
+});
