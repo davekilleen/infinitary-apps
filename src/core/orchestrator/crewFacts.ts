@@ -1357,7 +1357,9 @@ export class CrewFacts {
  * (`CrewFacts.serveability`); the idle ladder is given it before the crew's
  * owners exist.
  */
-export function serveabilityOf(options: CrewSupervisorOptions): AccountServeability | undefined {
+export function serveabilityOf(
+  options: Pick<CrewSupervisorOptions, "serveability" | "machines">,
+): AccountServeability | undefined {
   const here = options.serveability;
   const machines = options.machines;
   if (!here && !machines) return undefined;

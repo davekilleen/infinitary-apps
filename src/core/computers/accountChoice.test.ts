@@ -215,6 +215,32 @@ describe("where work waiting on a spent account there could move", () => {
   });
 });
 
+describe("reopening work whose model is held", () => {
+  // Issue #1552: an account's positive reading does not make its held model usable.
+  it("reopens on a sibling with room, or keeps waiting without choosing a held account", async () => {
+    const model = { provider: PROVIDER, id: OPUS };
+    const held = (resetsAt: number) =>
+      claude("max", { modelHolds: [{ model: OPUS, since: NOW - 60_000, resetsAt }] });
+    const holding = held(NOW + 3_600_000);
+    const resume = (accounts: AccountView[]) =>
+      selectorsFor(there(accounts, { max: 95, pro: 40 }))
+        .selectors.at(DEVICE)
+        .reselectForResume("task-home", "max", model);
+
+    expect(await resume([holding, claude("pro")])).toMatchObject({
+      accountId: "pro",
+      changed: true,
+    });
+    const waiting = await resume([holding]);
+    expect(waiting.accountId).toBeUndefined();
+    expect(waiting).toMatchObject({ modelHeld: true });
+    expect(await resume([held(NOW - 1), claude("pro")])).toEqual({
+      accountId: "max",
+      changed: false,
+    });
+  });
+});
+
 describe("what a start on a computer records", () => {
   it("records every account there, why each was skipped and why the winner won, by its key there", async () => {
     const signIns = there(

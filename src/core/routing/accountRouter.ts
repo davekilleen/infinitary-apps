@@ -185,8 +185,19 @@ export class AccountSelector {
     piProviderId: string,
     crew?: { model: string; passing?: readonly string[] },
   ): Promise<{ accountId?: string; record(): void; selected(): void }> {
+    return this.pickAccount(taskId, piProviderId, crew, true);
+  }
+
+  private async pickAccount(
+    taskId: string,
+    piProviderId: string,
+    crew: { model: string; passing?: readonly string[] } | undefined,
+    allowHeldFallback: boolean,
+  ): Promise<{ accountId?: string; record(): void; selected(): void }> {
     const placed = await this.preparePlaced();
-    const decision = this.readFacts(() => this.decide(piProviderId, crew, placed, taskId));
+    const decision = this.readFacts(() =>
+      this.decide(piProviderId, crew, placed, taskId, allowHeldFallback),
+    );
     if (!decision) return { record: () => {}, selected: () => {} };
     const as = this.options.recordAs;
     const key = (accountId: string) => (as ? as.key(accountId) : accountId);
@@ -271,8 +282,8 @@ export class AccountSelector {
    * given the `model` it resumes on, also of that model's provider and
    * listing it, or listing nothing while no sibling's list names it, since
    * an account that does not serve the model cannot open the turn on any
-   * computer. A spent allowance never moves a resume: its work moves only
-   * through the run-out move (`runOutTarget`).
+   * computer. A whole-account spent allowance alone does not move a resume;
+   * a hold on the conversation's model does, if a sibling can take it.
    */
   async reselectForResume(
     taskId: string,
@@ -282,10 +293,17 @@ export class AccountSelector {
     accountId?: string;
     changed: boolean;
     leftOut?: true;
+    modelHeld?: true;
     record?(): void;
     selected?(): void;
   }> {
-    const ran = this.readFacts(() => this.resumeKeeps(taskId, accountId, model));
+    const latest = this.options.decisions.latestRouting(taskId);
+    const ref =
+      model ??
+      (latest?.provider && latest.model
+        ? { provider: latest.provider, id: latest.model }
+        : undefined);
+    const ran = this.readFacts(() => this.resumeKeeps(taskId, accountId, model, ref));
     if (accountId && ran.keeps) return { accountId, changed: false };
     // With no account left to bind, Use on is the cause only when an account
     // that is on would serve the model but leaves the project out.
@@ -293,23 +311,23 @@ export class AccountSelector {
       this.readFacts(() => this.servesProject(provider, taskId, model))
         ? {}
         : { leftOut: true as const };
-    const latest = this.options.decisions.latestRouting(taskId);
-    if (!latest?.provider)
+    const provider = ref?.provider ?? latest?.provider;
+    if (!provider || (!latest?.provider && !ran.modelHeld))
       return { changed: Boolean(accountId), ...(ran.providerId ? leftOut(ran.providerId) : {}) };
-    // A sibling serves the model the resume asks for: a conversation that kept
-    // its level resumes on that, not on a later routing row's.
-    const routed = model
-      ? { provider: model.provider, model: model.id }
-      : { provider: latest.provider, model: latest.model };
-    const pick = await this.pickForSpawn(
+    // A conversation that kept its level resumes on that model, not on a later routing row's.
+    const pick = await this.pickAccount(
       taskId,
-      routed.provider,
-      routed.model ? { model: routed.model } : undefined,
+      provider,
+      ref ? { model: ref.id } : undefined,
+      false,
     );
+    const modelHeld =
+      !pick.accountId &&
+      ref &&
+      this.readFacts(() => ran.modelHeld || this.onlyHeld(ref.provider, ref.id, taskId));
     return {
-      ...(pick.accountId
-        ? { accountId: pick.accountId }
-        : leftOut(routed.provider, routed.model ?? undefined)),
+      ...(pick.accountId ? { accountId: pick.accountId } : leftOut(provider, ref?.id)),
+      ...(modelHeld ? { modelHeld: true as const } : {}),
       changed: pick.accountId !== (accountId ?? undefined),
       record: pick.record,
       selected: pick.selected,
@@ -324,7 +342,8 @@ export class AccountSelector {
     taskId: string,
     accountId: string | null,
     model: { provider: string; id: string } | undefined,
-  ): { keeps: boolean; providerId?: string } {
+    heldModel: { provider: string; id: string } | undefined,
+  ): { keeps: boolean; modelHeld: boolean; providerId?: string } {
     const project = this.projectOf(taskId);
     const account = accountId
       ? this.options.pool.list().find((row) => row.id === accountId)
@@ -338,14 +357,19 @@ export class AccountSelector {
       !account ||
       !isOneActiveProvider(account.providerId) ||
       this.options.pool.pinnedAccount(account.providerId) === accountId;
+    const modelHeld =
+      account !== undefined &&
+      heldModel?.provider === account.providerId &&
+      this.holdsModel(account.id, heldModel.id);
     const keeps =
       accountId !== null &&
+      !modelHeld &&
       account?.enabled === true &&
       activeAllowed &&
       serves &&
       this.options.pool.connectedSync(accountId) !== false &&
       this.allows(accountId, project);
-    return { keeps, ...(account ? { providerId: account.providerId } : {}) };
+    return { keeps, modelHeld, ...(account ? { providerId: account.providerId } : {}) };
   }
 
   /**
@@ -461,6 +485,7 @@ export class AccountSelector {
     crew: { model?: string; passing?: readonly string[] } | undefined,
     placed: PlacedWorkData | undefined,
     taskId?: string,
+    allowHeldFallback = true,
   ) {
     const project = this.projectOf(taskId);
     // An account that already failed to open the model is passed over.
@@ -485,26 +510,30 @@ export class AccountSelector {
     const candidates = candidatesBy("spent");
     if (candidates.length === 0) return undefined;
     const free = pickFrom(candidates);
-    if (free.accountId || !candidates.some((row) => this.holdsModel(row.accountId, crew?.model)))
+    if (
+      !allowHeldFallback ||
+      free.accountId ||
+      !candidates.some((row) => this.holdsModel(row.accountId, crew?.model))
+    )
       return free;
-    // A resume asks for the model its conversation runs on, which every account
-    // may hold: the pick keeps one of them, whose lane waits for the hold's
-    // reset.
+    // A start or switch to a named model with only a held account binds one of
+    // them, whose lane waits for the hold's reset.
     return pickFrom(candidatesBy("as-read"));
   }
 
   /**
    * The account of the provider that would take `project`'s work off
    * `fromAccountId` if the captain moved it (the switch card): past the pin,
-   * since the captain's click is the move, never past Use on. Records
-   * nothing.
+   * since the captain's click is the move, never past Use on or a hold on
+   * the conversation's model. Records nothing.
    */
   roomElsewhere(
     piProviderId: string,
     fromAccountId: string | undefined,
     project: string | null,
+    model?: string,
   ): string | undefined {
-    const candidates = this.candidatesFor(piProviderId, undefined, undefined, project).filter(
+    const candidates = this.candidatesFor(piProviderId, model, undefined, project, "spent").filter(
       (row) => fromAccountId === undefined || row.accountId !== fromAccountId,
     );
     if (candidates.length === 0) return undefined;

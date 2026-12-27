@@ -1,0 +1,18 @@
+{
+  "entries": [
+    {
+      "id": "claude-reopen-model-holds",
+      "kind": "fix",
+      "area": "crewmates",
+      "title": "Reopened work avoids sign-ins that hold its model",
+      "body": "When a sign-in holds the model a task uses, reopening can use another sign-in on the same computer. If none can take the work, it stays waiting. The Claude move card lists only work its destination can take, and a hold that begins after the card appears stops the affected task from moving.",
+      "picture": {
+        "dark": "claude-reopen-model-holds-dark.webp",
+        "light": "claude-reopen-model-holds-light.webp",
+        "alt": "The Claude move card lists the setup guide task. The checkout review is not offered because its model is held on the destination sign-in."
+      },
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

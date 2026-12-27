@@ -542,11 +542,11 @@ Only the home picks, on this Mac and for every computer, so a computer that runs
 - An account its computer no longer lists allows nothing, this Mac's own included (`accountLimits`), and a custom connection its computer no longer lists refuses its task's reopen with the same disconnect words on every computer.
 - When routing finds nothing and only a lost sign-in or a refusal keeps an account from serving, the task waits for that sign-in and starts by itself once it serves again, on every computer (`heldBySignIn`; this Mac's words: "Waiting for the Claude sign-in on this computer, which no longer serves."); a spent allowance is never such a wait: the task is routed, reads the allowance as spent and stops on the run-out card, naming its reset.
 - A standing spent-allowance cut-off counts as no room, even while the account's reading still shows some (`AccountPool.heldSpent`).
-  A hold on one model ("A hold on one model" above) counts as no room for that model alone (`AccountPool.heldModels`) where work moves off a spent account,
-  so it never lands on an account holding its model.
-  Any other pick,
-  such as a start or a switch to a named model,
-  prefers an account that does not hold the model;
+  A hold on one model ("A hold on one model" above) counts as no room for that model alone (`AccountPool.heldModels`).
+  A reopen does not keep or select an account holding its model, even if the account's last reading shows room.
+  It keeps its conversation and working copy on the same computer, switching to an eligible sibling when one can take it, or leaving its work waiting when none can.
+  Automatic moves off a spent account and the Claude switch card also rule out destinations that hold the task's model.
+  A start or a switch to a named model prefers an account that does not hold the model;
   when none has room it binds one that does,
   and the task waits there for the hold's reset.
 - Allowance is read through `effectiveFromProvider` against the home's clock, on every computer.

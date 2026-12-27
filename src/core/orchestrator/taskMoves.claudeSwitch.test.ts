@@ -202,6 +202,59 @@ describe("the Claude switch card's Move", () => {
     expect(tasks.get(taskId)?.accountId).toBe("acct_max");
   });
 
+  // Issue #1552: an offer's click must not move onto an account that now holds the task's model.
+  it("keeps the original binding when the offered sign-in became held after the card appeared", async () => {
+    const model = { provider: CLAUDE_PROVIDER_ID, id: "claude-fable-5-2" };
+    const crewmate = fakeCrewmate({ model });
+    let refusedAt: number | undefined;
+    const { supervisor, tasks, events } = setup(crewmate, {
+      routedModel: model,
+      crewmates: [fakeCrewmate({ model })],
+      accounts: {
+        selectForSpawn: () => "acct_max",
+        reselectForResume: (_taskId, accountId) => ({
+          ...(accountId ? { accountId } : {}),
+          changed: false,
+        }),
+      },
+      serveability: {
+        cutOff: () => undefined,
+        providerName: () => "Claude",
+        modelHeld: (account, id) =>
+          account === "acct_pro" && id === model.id && refusedAt !== undefined
+            ? { since: refusedAt, resetsAt: refusedAt + 3_600_000 }
+            : undefined,
+      },
+    });
+    const title = "Review the checkout flow";
+    const { taskId, started } = await supervisor.intake.commission({
+      title,
+      intent: intentOf(title),
+    });
+    await started;
+    await vi.waitFor(() => expect(crewmate.promptCalls).toHaveLength(1));
+    await endTurn(crewmate, taskId, "Review complete.");
+    supervisor.cards.hostCards.raiseHostCard(
+      claudeSwitchCard({
+        from: { id: "acct_max", label: "max@example.com" },
+        to: { id: "acct_pro", label: "pro@example.com" },
+        tasks: [{ id: taskId, title }],
+      }),
+    );
+    refusedAt = Date.now();
+    await tick();
+    supervisor.cardActions.act("card-claude-switch-acct_max", "move");
+    await tick();
+    expect(tasks.get(taskId)?.accountId).toBe("acct_max");
+    expect(events).toContainEqual(
+      expect.objectContaining({
+        type: "firstmate_note",
+        taskId,
+        said: expect.objectContaining({ m: "crewmateSpentCredits" }),
+      }),
+    );
+  });
+
   // A card saved before the card named its work carries only the two accounts: its click
   // approved no particular work, so it moves nothing and the feed says so.
   it("moves nothing on a card saved before it named its work", async () => {

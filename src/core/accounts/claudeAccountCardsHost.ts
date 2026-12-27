@@ -1,5 +1,6 @@
 import { ANTIGRAVITY_PROVIDER_ID } from "@shared/antigravity";
 import type { Said } from "@shared/i18n/said";
+import { parseOfferingKey } from "@shared/modelSlots";
 import { CLAUDE_PROVIDER_ID, isOneActiveProvider } from "@shared/providers";
 import { wordedPlace } from "@shared/signIns";
 import type { AccountSelectors } from "../computers/accountChoice";
@@ -209,16 +210,25 @@ export function startClaudeAccountCards(deps: {
       waitingOn: (key) =>
         startedOn(key)
           .filter((record) => !moves.movesByItself(record.id, key))
-          .map((record) => ({
-            id: record.id,
-            title: record.title,
-            project: record.projectId,
-            stopped: deps.waitsToRun(record.id),
-          })),
+          .map((record) => {
+            const model =
+              deps.servedModel(record.id) ??
+              (record.model ? parseOfferingKey(record.model) : undefined);
+            return {
+              id: record.id,
+              title: record.title,
+              project: record.projectId,
+              ...(model?.provider === CLAUDE_PROVIDER_ID ? { model: model.id } : {}),
+              stopped: deps.waitsToRun(record.id),
+            };
+          }),
       roomElsewhere: (key, project, opts) => {
         const providerId = opts?.providerId ?? account(key)?.providerId ?? CLAUDE_PROVIDER_ID;
         const exclude = opts?.includeSelf ? undefined : accountOnKey(key).accountId;
-        const to = deps.selectors().at(computer).roomElsewhere(providerId, exclude, project);
+        const to = deps
+          .selectors()
+          .at(computer)
+          .roomElsewhere(providerId, exclude, project, opts?.model);
         return to ? accountKeyOn(computer, to) : undefined;
       },
       activeAccount: (providerId) => {

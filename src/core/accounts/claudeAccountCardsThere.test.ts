@@ -36,7 +36,10 @@ function claude(id: string, extra: Partial<AccountView> = {}): AccountView {
 }
 
 /** The Mac mini's accounts as it last said them, and its started tasks each waiting on one. */
-function world(accounts: AccountView[]) {
+function world(
+  accounts: AccountView[],
+  models: Record<string, { provider: string; id: string }> = {},
+) {
   const state = {
     signIns: { providers: [], accounts, quota: null } as ComputerSignIns | null,
     listed: true,
@@ -80,8 +83,7 @@ function world(accounts: AccountView[]) {
     tasks: { listActive: started },
     boundAccount: (record) => (record as unknown as { bound: string }).bound,
     waitsToRun: (taskId) => state.stopped.has(taskId),
-    // Work served no Claude model waits: nothing moves it by itself.
-    servedModel: () => undefined,
+    servedModel: (taskId) => models[taskId],
     switchAccount: async () => {
       throw new Error("nothing moves by itself here");
     },
@@ -210,6 +212,39 @@ describe("the card offering to move work waiting on a spent Claude account there
     state.waiting.clear();
     cards.sync();
     expect(state.withdrawn).toEqual([id]);
+  });
+
+  // Issue #1552: an offer cannot move work onto a sign-in holding its model.
+  it("leaves a held model off the card even alongside eligible work in the same project", () => {
+    const model = { provider: "anthropic-claude", id: "claude-fable-5-2" };
+    const { state, cards } = world(
+      [
+        claude("max", { cutOff: spent }),
+        claude("pro", {
+          modelHolds: [{ model: model.id, since: spent.since, resetsAt: spent.resetsAt }],
+        }),
+      ],
+      { review: model },
+    );
+    state.waiting.set("max", [
+      { id: "docs", title: "Update the setup guide", project: "site" },
+      { id: "review", title: "Review the checkout flow", project: "site" },
+    ]);
+    cards.sync();
+    const id = `card-claude-switch-max@${MINI}`;
+    expect(state.up.get(id)?.body).toContain("Update the setup guide");
+    expect(state.up.get(id)?.body).not.toContain("Review the checkout flow");
+    expect(state.up.get(id)?.actions?.[0]?.effect).toEqual({
+      kind: "host",
+      op: "switch-claude-account",
+      arg: `max@${MINI}:pro@${MINI}:docs`,
+    });
+
+    state.waiting.set("max", [
+      { id: "review", title: "Review the checkout flow", project: "site" },
+    ]);
+    cards.sync();
+    expect(state.up.has(id)).toBe(false);
   });
 
   // The captain's pick on finding 7 of the Dec 5 session audit: the card

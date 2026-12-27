@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { isCustomApiProvider } from "@shared/customApi";
 import { COMPUTER, HOME } from "@shared/deviceNames";
 import { isProgressTool } from "@shared/events";
-import { englishOf, said } from "@shared/i18n/said";
+import { englishOf, said, saidPart } from "@shared/i18n/said";
 import { NO_POLICY } from "@shared/managedPolicy";
 import { offeringKey, parseOfferingKey } from "@shared/modelSlots";
 import type { InterruptEventData } from "@shared/provenance";
@@ -27,7 +27,7 @@ import {
 import { containedOpen, withCloneCommits } from "../environments/containedOpen";
 import { containedFolders, crewmateSessionsDir } from "../paths";
 import { NeedsNewConversation, NothingOpenedThere } from "../placed/crewMachines";
-import { parseAccountKey } from "../placed/placedAccounts";
+import { accountKeyOn, parseAccountKey } from "../placed/placedAccounts";
 import { PERSISTENT_REASONING, sameModel } from "../placed/placedSpecs";
 import { runbooksUnder, sessionPolicy } from "../policy/sessionPolicy";
 import { holdsRadarGuide } from "../prompts/crewGuides";
@@ -81,6 +81,7 @@ import { CrewTurn } from "./crewTurn";
 import { customConnectionGone } from "./customConnection";
 import { dueLaneRows } from "./laneSelection";
 import { folderGone, folderGoneError } from "./missingFolder";
+import { heldModelPart } from "./modelHeld";
 import { notePersonalRead } from "./personalRead";
 import { premiumWaitAt } from "./premiumHold";
 import { keptOn, reopenedOn } from "./reopenedOn";
@@ -189,8 +190,8 @@ export class CrewSessions {
     accountId: string | undefined,
     servedModel?: string,
     movedTo?: string,
-    /** The start's last say, with the model the factory is about to receive; it throws to open nothing. */
-    beforeOpen?: (model: SessionSpec["model"]) => void,
+    /** The start's last say on its model and serving account; it throws to open nothing. */
+    beforeOpen?: (model: SessionSpec["model"], accountId: string | undefined) => void,
   ): Promise<ModelSession> {
     const binding =
       crewmate.machineId === LOCAL_MACHINE_ID
@@ -229,7 +230,7 @@ export class CrewSessions {
     binding: SessionBinding,
     factory: SessionFactory,
     movedTo: string | undefined,
-    beforeOpen: ((model: SessionSpec["model"]) => void) | undefined,
+    beforeOpen: ((model: SessionSpec["model"], accountId: string | undefined) => void) | undefined,
   ): Promise<ModelSession> {
     // Provision before the prompt is served, so a new folder is the app's.
     // A temp directory that already holds files is left on the old policy.
@@ -373,8 +374,11 @@ export class CrewSessions {
     if (this.core.disposed()) throw new Error("This computer is stopping.");
     spec.projectFilesSkipped = (files) => noteSkippedProjectFiles(this.core, task.id, files);
     spec.runbookSkillsUnstaged = (reason) => noteUnstagedRunbookSkills(this.core, task.id, reason);
-    beforeOpen?.(spec.model);
-    const session = await factory.open(await opening());
+    beforeOpen?.(spec.model, binding.accountId);
+    const ready = await opening();
+    // Preparing a container can take minutes, and a hold can begin in them.
+    beforeOpen?.(ready.model, binding.accountId);
+    const session = await factory.open(ready);
     if (spec.personalResources)
       await notePersonalRead(this.core, task.id, crewmate.machineId, !spec.noClaudePluginSkills);
     // Unopenable: the backend could not take the recorded conversation, or
@@ -1048,8 +1052,8 @@ export class CrewSessions {
       throw new Error("This task's crewmate was let go while its conversation opened.");
     const rerouted = routedAgain;
     const target = move ?? rerouted;
-    // A resume keeps the account it last ran on while that one is healthy
-    // and serves its model, by the one rule for every computer: here this
+    // A resume keeps the account it last ran on while that one is healthy,
+    // serves its model and does not hold it, by the one rule for every computer: here this
     // Mac's own, there that computer's own, which its binding names
     // (`AccountSelector.reselectForResume`), for a kept level's own model
     // (`keptOn`); no account of this Mac's is chosen for a task there.
@@ -1057,6 +1061,18 @@ export class CrewSessions {
     const ranOn = local ? record.accountId : this.accountThere(machine, record.id);
     const kept = keptOn(this.core, record)?.model;
     const resumedOn = kept ? offeringKey(kept) : (chosen ?? record.model ?? undefined);
+    const resumedModel = resumedOn ? parseOfferingKey(resumedOn) : undefined;
+    const holdAt = (opensOn: string | undefined, model: SessionSpec["model"]) => {
+      if (!opensOn || !model) return undefined;
+      return heldModelPart(
+        this.core.facts.serveability(),
+        accountKeyOn(record.deviceId ?? null, opensOn),
+        model.id,
+        this.core.now(),
+      );
+    };
+    const heldWait = (fact = saidPart("recordModelMenuMissUnserved")) =>
+      new ModelWaitError(englishOf(fact), fact);
     // That computer is asked what it holds when it has said nothing since
     // this Mac started; until it says, the account it ran on stands, since
     // nothing there is known to have changed.
@@ -1071,7 +1087,7 @@ export class CrewSessions {
         : (this.core.options.accounts?.reselectForResume(
             record.id,
             ranOn ?? null,
-            resumedOn ? parseOfferingKey(resumedOn) : undefined,
+            resumedModel,
             local ? null : machine,
           ) ?? {
             ...(local && record.accountId ? { accountId: record.accountId } : {}),
@@ -1088,6 +1104,7 @@ export class CrewSessions {
       sayLeftOutOnce(this.core, record);
       throw new ModelWaitError(wait.words, wait.said);
     }
+    if (attachment.modelHeld) throw heldWait(holdAt(ranOn ?? undefined, resumedModel));
     // On a computer that runs work, its working copy is there; this Mac holds none.
     // A folder repair that started above its missing folder resumes there (INF-572).
     const startedIn = isFolderRepair(record.shape?.in_place)
@@ -1186,13 +1203,15 @@ export class CrewSessions {
         // An open that may make a new conversation - a restart, or a resume
         // whose transcript its backend cannot reopen - is a start of its own:
         // one on a part's named model now at premium without the ask waits
-        // on its lane instead. Only a reattach to what is held there opens.
-        creation
-          ? (model) => {
-              const wait = premiumWaitAt(this.core.options, record.id, model);
-              if (wait) throw new ModelWaitError(wait.words, wait.said);
-            }
-          : undefined,
+        // on its lane instead.
+        (model, opensOn) => {
+          const hold = holdAt(opensOn, model ?? resumedModel);
+          if (hold) throw heldWait(hold);
+          if (creation) {
+            const wait = premiumWaitAt(this.core.options, record.id, model);
+            if (wait) throw new ModelWaitError(wait.words, wait.said);
+          }
+        },
       );
     } catch (caught) {
       if (this.core.tasks.get(record.id) === task) this.core.tasks.delete(record.id);

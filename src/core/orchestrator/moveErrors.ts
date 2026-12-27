@@ -2,7 +2,8 @@ import type { SaidPart } from "@shared/i18n/said";
 
 /**
  * A new conversation does not open: the model the task routed to left
- * every level and no other model where it opens can take it (`routeAgainIfLeft`).
+ * every level and no other model where it opens can take it (`routeAgainIfLeft`),
+ * or the account that would open the conversation holds its model.
  * The task says why once and its lane holds (`waitsForModel`); a reopen that
  * meets this is no failure and is tried again when that changes.
  */

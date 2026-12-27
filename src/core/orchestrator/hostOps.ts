@@ -479,7 +479,7 @@ export class HostOps {
         // `activateOneActive` owns the whole switch (pin, seat, and moving
         // started tasks with queueIfBusy). For Claude (spread), each idle task
         // the card names, still on the spent account, reopens on the other one
-        // when Use on allows it.
+        // when Use on allows it and the destination still serves its model.
         const [from, to, named] = effect.arg?.split(":") ?? [];
         if (!from || !to) return {};
         if (named === undefined) {
@@ -496,7 +496,7 @@ export class HostOps {
             if (this.core.ladder.accountOf(record.id) !== from) continue;
             if (this.core.options.accounts?.allowsTask?.(to, record.id) === false) continue;
             void this.core.moves
-              .switchAccount(record.id, to)
+              .switchAccount(record.id, to, { fromOffer: true })
               .then((answer) => {
                 if (!answer.ok)
                   this.core.options.broadcastEvent({

@@ -1,16 +1,18 @@
 import { type Said, said, saidLine } from "@shared/i18n/said";
 import { failureSaid } from "@shared/i18n/saidError";
 import { offeringKey, type Slot } from "@shared/modelSlots";
-import { isOneActiveProvider } from "@shared/providers";
+import { CLAUDE_PROVIDER_ID, isOneActiveProvider } from "@shared/providers";
 import { accountKeyOn, parseAccountKey } from "../placed/placedAccounts";
 import type { ServedPool } from "../routing/computerPool";
 import { LOCAL_MACHINE_ID } from "../session/session";
 import type { TaskRecord } from "../storage/taskRecords";
 import { moveHoldsLane } from "./computerMoveEligibility";
 import { briefCarriesPictures } from "./crewBrief";
+import { serveabilityOf } from "./crewFacts";
 import type { MoveAsk, TaskRuntime } from "./crewRuntime";
 import type { CrewmateSpec } from "./crewSession";
 import type { CrewSupervisorOptions } from "./crewSupervisorOptions";
+import { heldModelPart } from "./modelHeld";
 import { reviewAvoids } from "./reviewAvoids";
 import { spentMoveLine } from "./switchLines";
 import type { TaskMovesHost } from "./taskMoves";
@@ -18,7 +20,7 @@ import type { TaskMovesHost } from "./taskMoves";
 export type AccountSwitchDeps = {
   options: Pick<
     CrewSupervisorOptions,
-    "tasks" | "router" | "accounts" | "inbox" | "machines" | "broadcastEvent"
+    "tasks" | "router" | "accounts" | "inbox" | "machines" | "broadcastEvent" | "serveability"
   >;
   host: Pick<
     TaskMovesHost,
@@ -64,6 +66,7 @@ export type SwitchMove = [
   accountId: string,
   ranOut?: {
     fromLabel?: string;
+    fromOffer?: true;
     queueIfBusy?: boolean;
     disconnect?: true;
     asked?: Pick<MoveAsk, "by" | "keepCrashHold" | "ranOut">;
@@ -145,6 +148,11 @@ export async function switchTaskAccount(
       ? (thereSignIns?.accounts.find((row) => row.id === there.accountId)?.label ?? there.accountId)
       : (options.accounts?.labelOf?.(accountId) ?? accountId);
     if (byItself && ((await host.moveWaitsThere(taskId)) || host.moveWaits(taskId))) return waits;
+    if (ranOut?.fromOffer && routed.model.provider === CLAUDE_PROVIDER_ID) {
+      // The account's hold can change between showing the card and saving the move.
+      const hold = heldModelPart(serveabilityOf(options), accountId, routed.model.id, host.now());
+      if (hold) return { ok: false, said: hold };
+    }
     // Decide "lacks the model" from the target account's model list alone,
     // never from allowance or sign-in state.
     let targetModel = routed.model;

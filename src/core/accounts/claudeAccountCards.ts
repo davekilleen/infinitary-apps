@@ -48,7 +48,13 @@ import type { OfferAnswers } from "../orchestrator/offerAnswers";
  * (`CrewFacts.servesTurn`); without it the task is idle there, and the
  * switch card says it only moves along with the click.
  */
-export type WaitingTask = { id: string; title: string; project: string | null; stopped?: boolean };
+export type WaitingTask = {
+  id: string;
+  title: string;
+  project: string | null;
+  model?: string;
+  stopped?: boolean;
+};
 
 export type ClaudeAccountCardsOptions = {
   /** That computer's own Claude, Antigravity, or one-active accounts, each by its id on the home or its key there. */
@@ -72,13 +78,13 @@ export type ClaudeAccountCardsOptions = {
    */
   waitingOn: (accountId: string) => WaitingTask[];
   /**
-   * The account that would take `project`'s work if the captain moved it
+   * The account that would take the project's work on its model if the captain moved it
    * (`AccountSelector.roomElsewhere`).
    */
   roomElsewhere: (
     fromAccountId: string,
     project: string | null,
-    options?: { providerId?: string; includeSelf?: boolean },
+    options?: { providerId?: string; includeSelf?: boolean; model?: string },
   ) => string | undefined;
   /** The active account (pin) of a one-active provider, or undefined when none is active. */
   activeAccount?: (providerId: string) => string | undefined;
@@ -337,8 +343,12 @@ export class ClaudeAccountCards {
       return;
     }
     const reason: "spent" | "paused" = !enabled ? "paused" : "spent";
-    const offer = switchOffer(waiting, (project) =>
-      this.options.roomElsewhere(from, project, oneActive ? { providerId } : undefined),
+    const offer = switchOffer(waiting, (project, model) =>
+      this.options.roomElsewhere(
+        from,
+        project,
+        oneActive ? { providerId } : model ? { model } : undefined,
+      ),
     );
     const raised = this.offered.get(from);
     if (!offer) {
@@ -510,20 +520,21 @@ export class ClaudeAccountCards {
 
 /**
  * The account the switch card offers, and the work it names: each waiting
- * task's project reads its own account with room (`roomElsewhere`), and the
+ * task's project and model read an account with room (`roomElsewhere`), and the
  * card offers the one that takes the most of the work, naming only that.
- * Ties go to the first task's account. Undefined when no project's work
+ * Ties go to the first task's account. Undefined when none of the work
  * has room anywhere.
  */
 export function switchOffer(
   waiting: readonly WaitingTask[],
-  roomFor: (project: string | null) => string | undefined,
+  roomFor: (project: string | null, model?: string) => string | undefined,
 ): SwitchOffer | undefined {
   const byAccount = new Map<string, WaitingTask[]>();
-  const read = new Map<string | null, string | undefined>();
+  const read = new Map<string, string | undefined>();
   for (const task of waiting) {
-    if (!read.has(task.project)) read.set(task.project, roomFor(task.project));
-    const to = read.get(task.project);
+    const scope = JSON.stringify([task.project, task.model]);
+    if (!read.has(scope)) read.set(scope, roomFor(task.project, task.model));
+    const to = read.get(scope);
     if (to !== undefined) byAccount.set(to, [...(byAccount.get(to) ?? []), task]);
   }
   let best: SwitchOffer | undefined;
