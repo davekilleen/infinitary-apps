@@ -5,8 +5,12 @@
       "kind": "fix",
       "area": "devices",
       "title": "A large project can now start on a work computer with a slow connection",
-      "body": "The first time a work computer copied a project, the download was stopped after 2 minutes, so a large project never started there. The copy can now take longer than that, and the app says so if it times out.",
-      "noPicture": "The change is in how long a download may run and the words of a failed start; no view is changed.",
+      "body": "The first time a work computer copied a project, the download was stopped after 2 minutes, so a large project never started there. A slow first download can now take longer than that, and the app says when copying times out.",
+      "picture": {
+        "dark": "slow-first-project-copy-dark.webp",
+        "light": "slow-first-project-copy-light.webp",
+        "alt": "A task's record in Backlog. Its bottom bar says Could not start. Copying the project timed out. between Drop task and Try again"
+      },
       "provenance": { "origin": "change" }
     }
   ],
