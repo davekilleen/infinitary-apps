@@ -199,9 +199,8 @@ type BranchNote = z.infer<typeof branchNoteSchema>;
 const FETCH_TIMEOUT_MS = 2 * 60 * 1000;
 
 /**
- * A project's first clone downloads its whole history, which on a slow link
- * takes far longer than any later fetch, so only git's silence ends it. Longer
- * than a fetch's limit because git reports nothing while it checks what arrived.
+ * The first download allows a longer silence than an ordinary fetch because
+ * Git may write nothing while it checks what arrived.
  */
 const CLONE_STALL_MS = 5 * 60 * 1000;
 
