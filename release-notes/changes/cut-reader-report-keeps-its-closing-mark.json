@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "cut-reader-report-keeps-its-closing-mark",
+      "reason": "Changes only what a first mate or crewmate model reads: a long unsafe data reader's report cut to length now keeps its closing mark and last reminder. A person sees no new screen, setting or wording."
+    }
+  ]
+}

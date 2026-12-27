@@ -9,6 +9,7 @@ import {
   safeDisplayName,
   stripControlChars,
 } from "@shared/attachments";
+import { fenceClosing, fencedSpans, fenceReminder } from "@shared/outsideData";
 import { cutText, cutTextEnd } from "@shared/textCut";
 import { removePastRefusals } from "./removePastRefusals";
 
@@ -38,6 +39,26 @@ export function initOverflowDir(dir: string): void {
 
 function dirFor(): string {
   return overflowDir ?? join(tmpdir(), FALLBACK_DIR_NAME);
+}
+
+/**
+ * `cutText` for text that may hold a fenced answer (`fencedAnswer`), such as
+ * an unsafe data reader's report: a cut that lands in one gives back its
+ * closing mark and last reminder, so the reader of the excerpt can tell where
+ * the outside words end. The excerpt then runs past `limit` by those two
+ * lines, and the host's pointer to the file stays outside the marks.
+ */
+function cutKeepingMarks(text: string, limit: number): string {
+  for (const span of fencedSpans(text)) {
+    const closing = fenceClosing(span.label, span.value);
+    const reminder = fenceReminder(span.label, span.value);
+    const end = span.end + 1 + reminder.length;
+    if (span.start >= limit || limit >= end || !text.startsWith(`\n${reminder}`, span.end))
+      continue;
+    const words = span.end - closing.length - 1;
+    return `${cutText(text, Math.min(limit, words))}\n${closing}\n${reminder}`;
+  }
+  return cutText(text, limit);
 }
 
 /**
@@ -82,7 +103,7 @@ export function capWithOverflow(
   const omitted = Math.max(0, text.length - limit);
   return keep === "tail"
     ? `[truncated ${omitted} earlier characters; full text: ${file}]\n${cutTextEnd(text, limit).trimStart()}`
-    : `${cutText(text, limit).trimEnd()}\n[truncated ${omitted} more characters; full text: ${file}]`;
+    : `${cutKeepingMarks(text, limit).trimEnd()}\n[truncated ${omitted} more characters; full text: ${file}]`;
 }
 
 /**
