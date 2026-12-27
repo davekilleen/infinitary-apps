@@ -259,7 +259,8 @@ A failed fetch also keeps how it failed (`fetch`,
 `transport` when git exited 128,
 or `other`,
 with git's own first error line once any sign-in in an address and any token are taken out (INF-14571).
-The app keeps fetch's own words in English (`GIT_SAYS_ENGLISH`) so it can recognize the lock diagnostic, and retries a `ref-update` failure once if it removes a left-over lock (`git` in `src/core/workspace/git.ts`).
+The app keeps fetch's own words in English (`GIT_SAYS_ENGLISH`) so it can recognize the lock diagnostic,
+and retries a `ref-update` failure once if it removes a left-over lock (`git` in `src/core/workspace/git.ts`).
 A folder git status cannot read, such as one whose config says `core.bare=true`, is refused as `unreadable`, never as having edits, and keeps git's own line the same way (`status`, `statusFailure` in the same file) (INF-14995).
 The host then files one task under the project, "Bring the folder up to date", and starts it the way a when-ready task starts, with no reminder or card of its own (`InPlaceWork.fileFolderRepair`).
 Its shape carries the facts as `in_place`, a host stamp: the crewmate's working directory is the folder itself, with no working copy and no branch, and the task ships nothing, so it has no delivery, rigor or autonomy, no delivery tools and no merge card, and it runs on this Mac whatever the project's Runs on says.
