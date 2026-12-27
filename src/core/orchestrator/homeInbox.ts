@@ -34,17 +34,21 @@ export function openHomeInbox({
  * duplicate over a silent loss).
  */
 export function recoverHomeInbox(
-  inbox: Pick<InboxStore, "holds" | "retireTypedWakes">,
-  tasks: Pick<TaskService, "listActive">,
+  inbox: Pick<InboxStore, "ack" | "holds" | "inFlight" | "retireTypedWakes">,
+  tasks: Pick<TaskService, "listActive"> & { turns: Pick<TaskService["turns"], "latestStop"> },
   runNote: Pick<RunNote, "endedUnexpectedly">,
 ): void {
+  const active = tasks.listActive();
+  // Before the rows go back: a turn asked to stop stays stopped, so what it had read goes.
+  for (const { id, deviceId } of active) {
+    const held = deviceId ? [] : inbox.inFlight(id);
+    const stop = held.length > 0 ? tasks.turns.latestStop(id) : undefined;
+    if (stop) inbox.ack(held.filter((row) => stop.carried.includes(row.id)).map((row) => row.id));
+  }
   // A lane whose turn runs on a computer that runs work stays in flight:
   // that turn went on without this process (docs/helper.md).
   inbox.holds.resetInFlight(
-    tasks
-      .listActive()
-      .filter((record) => record.deviceId)
-      .map((record) => record.id),
+    active.filter((record) => record.deviceId).map((record) => record.id),
     { unexpected: runNote.endedUnexpectedly },
   );
   // Retire only the obsolete typed composition request, not prose or other work.

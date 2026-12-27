@@ -33,6 +33,10 @@ export function startHomeJobs({
     now,
     log: (line) => console.warn(`[jobs] ${line}`),
   });
+  jobEnds.dropStopped((ownerId) => {
+    const stop = tasks.turns.latestStop(ownerId);
+    return stop && !stop.answered ? stop.at : undefined;
+  });
   const shellGroups = shellGroupsOf(tasks);
   const jobs = new JobManager({
     rows: jobRows,

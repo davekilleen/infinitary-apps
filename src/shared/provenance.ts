@@ -290,5 +290,12 @@ export const interruptEventDataSchema = z.object({
    * part of that move, never a Stop click of its own.
    */
   backlog: z.literal(true).optional(),
+  /**
+   * On a request to stop a running turn: the lane rows that turn had read.
+   * A start that finds the stop unfinished lets them go, so they never start
+   * the turn again (docs/inbox.md, "A stop the app ends under"). Absent on a
+   * stop whose work carries on, such as Switch now.
+   */
+  carried: z.array(z.number().int()).optional(),
 });
 export type InterruptEventData = z.infer<typeof interruptEventDataSchema>;

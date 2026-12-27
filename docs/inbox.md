@@ -439,10 +439,18 @@ It stays due one grace after its cut attempt began, so the next launch's sweep d
   so the replay carries the same note (`docs/helper.md`,
   "That computer restarts").
 - **A turn no row was serving.**
-  A quit cuts a Claude client's own continuation with nothing in flight to replay, so the quit leaves a `turn-resumed` row on its lane (`disposeAll`), and the next launch's sweep carries the crewmate on with it: its last turn stopped part way when the app closed, and it checks what took effect before it repeats a step.
+  A turn no message started, such as a Claude client's own continuation after a timer or a background command, keeps a `turn-resumed` row in flight from its start to its end (`InboxStore.keepOwnTurn`).
+  A quit or a crash leaves that row as it leaves any other, and the next launch carries the crewmate on with it at once: its last turn stopped part way when the app closed, and it checks what took effect before it repeats a step.
+  The ends of the background work it ran with come beside it in the same turn, by their own rule (`JobEnds`).
+  A quit during an update's or a cost limit's pause drops the row, since the pause's own row carries the turn on.
   The same row carries on a turn the app paused for an update of the computer it runs on (`docs/devices.md`, "Updating").
   An update of this computer's own copy writes one before it stops the turn, naming no computer, and leaves the turn's input where it was: the words the turn read are in its conversation, and words its model never took go back on the lane (`docs/alpha.md`, "Saving work before an update").
   It is a turn of its own, served after a renewed conversation's reason and before the rest (`laneTurnText`), and never steered into a running turn (`deliverableRows`).
+- **A stop the app ends under.**
+  A stop or a cancel asked of a running turn records the lane rows that turn had read (`carried` on its `interrupted` event) before the session is told.
+  A launch that finds the stop with no failed abort after it lets those rows go before it puts the rest back, and with no answer either, lets go the ends of the background work that ran by then too (`JobEnds.dropStopped`), so the stopped turn stays stopped.
+  A message the turn had not read is still delivered, as it is after a stop that finished.
+  Switch now records no rows, since its work carries on.
 - **The launch names the interrupted crew, without claiming recovery before observing it.**
   Before the boot sweep, one feed line names each unfinished task whose lane holds a cut row or a `turn-resumed` row, and a turn still running on another computer (`CrewWatch.announceCarryOn`); a launch with none says nothing.
   Each task keeps timestamped recovery observations as host notes on its existing timeline, protected from compaction by `journal`.

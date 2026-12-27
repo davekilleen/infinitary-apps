@@ -3,6 +3,7 @@ import { freshDatabase } from "../../../tests/helpers/database";
 import { CORRECTION_CASES, CORRECTION_QUESTIONS } from "../decisions/correctionConsumer";
 import type { StandIns } from "../standIns";
 import { INBOX_GRACE_MS } from "../storage/inboxStore";
+import { TaskService } from "../tasks/taskService";
 import { openHomeInbox, recoverHomeInbox } from "./homeInbox";
 
 /** The home's inbox on a clock the test moves; each start opens it on the same database after a run cut short. */
@@ -11,7 +12,7 @@ function setup(standIns: Pick<StandIns, "inboxGraceMs"> = {}) {
   const clock = { now: Date.UTC(2026, 11, 7, 1, 0) };
   const start = () => {
     const inbox = openHomeInbox({ db, now: () => clock.now, standIns });
-    recoverHomeInbox(inbox, { listActive: () => [] }, { endedUnexpectedly: true });
+    recoverHomeInbox(inbox, new TaskService({ db, strict: true }), { endedUnexpectedly: true });
     return inbox;
   };
   return { clock, start };

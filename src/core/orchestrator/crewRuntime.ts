@@ -410,6 +410,8 @@ export type TaskRuntime = {
   handedInputs?: HandedInput[];
   /** The lane rows of this turn's inputs its session said it read, by when it did (`CrewSteer.readInput`). */
   heardRows?: Map<number, number>;
+  /** The lane row a turn no message started keeps in flight until its end (`CrewTurns.ownTurnOver`). */
+  ownTurnRow?: number;
   /** How many prompts its session was handed (`CrewSteer.handPrompt`). */
   handedTurns?: number;
   /**

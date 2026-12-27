@@ -259,6 +259,18 @@ export class JobEnds {
   }
 
   /**
+   * At a start, before `recover`: the last run ended before it finished
+   * stopping an owner's turn (`stoppedAt`, when that stop was asked). An end
+   * told now would start the turn again, so the rows of what ran by then go.
+   */
+  dropStopped(stoppedAt: (ownerId: string) => number | undefined): void {
+    for (const row of this.options.store.rows()) {
+      const at = stoppedAt(row.ownerId);
+      if (at !== undefined && row.startedAt <= at) this.letGo(row);
+    }
+  }
+
+  /**
    * `recover`, a page of `perTurn` rows on each turn of the main thread, so
    * a start that finds many does not hold the thread for them all
    * (docs/freeze-recorder.md, "At startup"). The rows

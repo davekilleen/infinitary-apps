@@ -557,7 +557,10 @@ export function laneTurnText(rows: readonly InboxRow[]): string {
   return leadingFirst(rows)
     .map((row) => {
       const body = renderWake(row);
-      return row.cuts > 0 ? `${RESTART_REPLAY_NOTE}\n\n${body}` : body;
+      // A carry-on row's own words already say its turn was cut.
+      return row.cuts > 0 && row.facts?.kind !== "turn-resumed"
+        ? `${RESTART_REPLAY_NOTE}\n\n${body}`
+        : body;
     })
     .join("\n\n");
 }

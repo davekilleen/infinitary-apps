@@ -1111,7 +1111,7 @@ const CASES: WordsCases<CrewmateOtherWakeKind> = {
       name: "after a quit",
       wake: { facts: { kind: "turn-resumed", stopped: "quit" } },
       words:
-        "Your last turn stopped part way when the app closed - a quit or an update; it is open again. Carry on where you left off. Before you repeat a step, check what already took effect - your working copy and branch, a push, a pull request, a job or workflow you started, a card you showed - rather than doing it twice.",
+        "Your last turn stopped part way when the app closed - a quit, an update or a crash; it is open again. Carry on where you left off. Before you repeat a step, check what already took effect - your working copy and branch, a push, a pull request, a job or workflow you started, a card you showed - rather than doing it twice.",
     },
   ],
   "attachments-dropped": [

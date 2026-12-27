@@ -684,7 +684,7 @@ export class InboxStore {
    * resets - a row a dead process left in flight is due again one grace
    * after this attempt began.
    */
-  markDelivered(ids: number[]): void {
+  markDelivered(ids: number[], graceMs = this.graceMs): void {
     this.changed();
     if (ids.length === 0) return;
     const now = this.now();
@@ -693,7 +693,20 @@ export class InboxStore {
         `UPDATE inbox SET delivered_at = ?, attempts = attempts + 1, last_attempt_at = ?, next_attempt_at = ?
          WHERE id IN (${placeholders(ids)})`,
       )
-      .run(now, now, now + this.graceMs, ...ids);
+      .run(now, now, now + graceMs, ...ids);
+  }
+
+  /**
+   * A crewmate's turn that no message started keeps this row in flight until
+   * it ends, so a quit or a crash that cuts it leaves something to deliver
+   * again, due at the next start (docs/inbox.md, "A turn no row was serving").
+   */
+  keepOwnTurn(taskId: string): number {
+    return this.transaction(() => {
+      const id = this.enqueue(taskId, { facts: { kind: "turn-resumed", stopped: "quit" } });
+      this.markDelivered([id], 0);
+      return id;
+    });
   }
 
   retireTypedWakes(

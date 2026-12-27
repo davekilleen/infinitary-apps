@@ -530,6 +530,8 @@ export class CrewTurns {
   /** Reset every per-turn buffer before either host- or provider-initiated work. */
   private beginTurn(task: TaskRuntime, inboxIds: number[] = [], continuation = false): void {
     task.turn.begin(inboxIds, continuation);
+    if (inboxIds.length === 0 && this.core.facts.machineOf(task.id) === LOCAL_MACHINE_ID)
+      task.ownTurnRow = this.core.options.inbox.keepOwnTurn(task.id);
     task.currentTurnText = "";
     task.turnReport = undefined;
     task.explicitReport = undefined;
@@ -567,6 +569,13 @@ export class CrewTurns {
     this.core.facts.broadcastCrewCounts();
     // A build the host started for its page is left alone while the turn runs.
     this.core.options.browsers?.turn?.(task.id, true);
+  }
+
+  /** A turn no message started is over, or goes on by another row: nothing carries it on at the next start. */
+  ownTurnOver(task: TaskRuntime): void {
+    if (task.ownTurnRow === undefined) return;
+    this.core.options.inbox.ack([task.ownTurnRow]);
+    task.ownTurnRow = undefined;
   }
 
   /**
@@ -767,6 +776,7 @@ export class CrewTurns {
     paused: TurnPause | undefined,
   ): () => void {
     this.clearWait(task);
+    this.ownTurnOver(task);
     const placement = this.core.options.tasks.get(task.id)?.placement;
     if (placement)
       this.core.options.tasks.placement.releasePlacement(

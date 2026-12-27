@@ -1,0 +1,17 @@
+{
+  "entries": [
+    {
+      "id": "cut-turns-carry-on",
+      "kind": "fix",
+      "area": "crewmates",
+      "title": "A crewmate's own turn carries on after a crash, and a stopped one stays stopped",
+      "body": "When Infinitary closed unexpectedly while a crewmate worked in a turn it had started by itself, such as after a timer, the task stayed stopped. It now carries on when Infinitary opens again, and the crewmate is told its turn was cut. A turn you stopped no longer starts again when Infinitary closed before the stop finished.",
+      "noPicture": "No view changes: a cut turn carries on, or a stopped one stays stopped, as each already did after an ordinary quit or a finished stop.",
+      "noDocsSite": "No page covers what a crewmate's turn does when Infinitary closes unexpectedly.",
+      "provenance": {
+        "origin": "change"
+      }
+    }
+  ],
+  "exclusions": []
+}

@@ -1445,6 +1445,8 @@ export class CrewSessions {
    * counted twice. `ended` says the task itself stops or closes here.
    */
   releaseSession(runtime: TaskRuntime, ended = false): void {
+    // A quit leaves the row of a turn no message started for the next start.
+    if (!this.core.disposed()) this.core.turns.ownTurnOver(runtime);
     this.core.turns.turnOver(runtime.id);
     this.disposeSession(runtime, ended);
   }

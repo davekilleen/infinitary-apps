@@ -19,8 +19,7 @@ import type { PlacedHost } from "../placed/crewMachines";
 import type { HoursEnd } from "../placed/hoursEnd";
 import { CrewPrograms, ProgramRunner } from "../program/programRunner";
 import { JobEnds, memoryJobRows } from "../session/conversationRules";
-import type { WritingModel } from "../session/session";
-import { LOCAL_MACHINE_ID } from "../session/session";
+import { LOCAL_MACHINE_ID, type WritingModel } from "../session/session";
 import type { EmittedCardInput } from "../session/tools";
 import type { DuplicateResult } from "../storage/cardStore";
 import { currentChange } from "../storage/changeProjection";
@@ -1700,14 +1699,13 @@ export class CrewSupervisor {
       // this quit stopped them, and the next start tells each once (`JobEnds`).
       if (task.turn.closing) this.jobEnds.clientClosed(task.id);
       else this.jobEnds.clientStopping(task.id);
-      // A turn this quit cuts here with no lane row to deliver again - a
-      // Claude client's own continuation - is carried on by the next
-      // start's sweep; a turn's rows go again on their own (`resetInFlight`).
-      if (
-        !task.turn.closing &&
+      if (task.turn.closing || task.turn.pause?.row !== undefined) this.turns.ownTurnOver(task);
+      // A refused start write can leave a local turn without its recovery row.
+      else if (
+        task.ownTurnRow === undefined &&
         task.turn.running &&
+        task.turn.end !== "stop" &&
         task.turn.rows.length === 0 &&
-        task.turn.pause?.row === undefined &&
         this.facts.machineOf(task.id) === LOCAL_MACHINE_ID
       )
         this.unsaved.attempt(task.id, "quit-wake", () => {

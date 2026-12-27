@@ -10,7 +10,12 @@ import {
   type TypedFailure,
   typedFailureOf,
 } from "@shared/plainProblem";
-import type { DecisionRecord, InterruptEventData, SteerEventData } from "@shared/provenance";
+import {
+  type DecisionRecord,
+  type InterruptEventData,
+  interruptEventDataSchema,
+  type SteerEventData,
+} from "@shared/provenance";
 import type { IntelligenceBucket } from "@shared/quota";
 import { type KeptRecoveryWay, recoveryWay, type WorkWait } from "@shared/recovery";
 import type { HandoverFile } from "@shared/work";
@@ -1040,6 +1045,23 @@ export class TaskTurns {
   }
 
   /**
+   * The newest stop asked of a running turn, unless its abort failed: the
+   * lane rows that turn had read, and when it was asked. `answered` once the
+   * session took the stop.
+   */
+  latestStop(id: string): { carried: number[]; at: number; answered: boolean } | undefined {
+    let answered = false;
+    for (const { at, data } of this.writer.events.listOfKinds(id, ["interrupted"]).toReversed()) {
+      const stop = interruptEventDataSchema.safeParse(data).data;
+      if (stop?.effect === "abort-failed") return undefined;
+      if (stop?.effect === "requested")
+        return stop.carried && { carried: stop.carried, at, answered };
+      answered = true;
+    }
+    return undefined;
+  }
+
+  /**
    * An interrupt or cancel request, with what it did at that moment (R2
    * forward capture). Written before any close it causes, so the timeline
    * reads request then effect.
@@ -1062,6 +1084,7 @@ export class TaskTurns {
         decision: input.decision,
         ...(input.panel ? { panel: input.panel } : {}),
         ...(input.backlog ? { backlog: true as const } : {}),
+        ...(input.carried ? { carried: input.carried } : {}),
       };
       const requested = said(
         input.mode === "cancel" ? "recordCancelRequested" : "recordInterruptRequested",

@@ -13,6 +13,8 @@ type SessionCalls = {
   releaseSession(runtime: TaskRuntime, ended?: boolean): void;
 };
 
+type StopNote = (effect: InterruptEventData["effect"], error?: string, carried?: number[]) => void;
+
 /**
  * How a crewmate stops (docs/architecture.md section 2): the first mate's and
  * the captain's stop and cancel with the record each leaves, the end of a task
@@ -65,8 +67,8 @@ export class CrewStops {
     source: InterruptSource,
   ): Promise<boolean> {
     let revoked = false;
-    const note = (effect: InterruptEventData["effect"], error?: string) => {
-      if (this.recordInterrupt(taskId, mode, source, effect, error)) revoked = true;
+    const note: StopNote = (effect, error, carried) => {
+      if (this.recordInterrupt(taskId, mode, source, effect, error, carried)) revoked = true;
     };
     await this.stopOrCancel(taskId, mode, source, note);
     return revoked;
@@ -76,7 +78,7 @@ export class CrewStops {
     taskId: string,
     mode: "interrupt" | "cancel",
     source: InterruptSource,
-    note: (effect: InterruptEventData["effect"], error?: string) => void,
+    note: StopNote,
   ): Promise<void> {
     // A start that runs behind the first mate's answer (INF-3060) has no
     // crewmate to stop until it has run: the stop or cancel waits for it,
@@ -160,7 +162,7 @@ export class CrewStops {
         task.turn.request("cancel");
         note("no-turn");
       } else {
-        note("requested");
+        note("requested", undefined, this.readBy(task));
         const undo = task.turn.request("cancel");
         try {
           await task.session.abort();
@@ -191,7 +193,8 @@ export class CrewStops {
         note("no-turn");
         return;
       }
-      note("requested");
+      // Switch now's work carries on, whenever the app ends.
+      note("requested", undefined, source.switching ? undefined : this.readBy(task));
       const undo = unsaved.requestStop(task);
       // Read before the abort: the turn it ends may hand its next one in at once.
       const quiet = task.quietLevel > 0;
@@ -215,6 +218,14 @@ export class CrewStops {
     note("no-turn");
   }
 
+  /** The lane rows the running turn has read, which its end lets go. */
+  private readBy(task: TaskRuntime): number[] {
+    const unread = task.session?.hasUnreadPrompt?.() ? task.turn.promptRows() : [];
+    return [...task.turn.rows, ...(task.ownTurnRow === undefined ? [] : [task.ownTurnRow])].filter(
+      (id) => !unread.includes(id) && !task.turn.carriesUnread(id),
+    );
+  }
+
   /** The interrupt request or outcome's timeline event (R2 forward capture). */
   recordInterrupt(
     taskId: string,
@@ -222,6 +233,7 @@ export class CrewStops {
     source: InterruptSource,
     effect: InterruptEventData["effect"],
     error?: string,
+    carried?: number[],
   ): boolean {
     // An interruption withdraws the captain's kept merge approval (FI3-304), save a move
     // back to the backlog (INF-2114: a merge needs no turn) and Switch now, whose work carries on.
@@ -245,6 +257,7 @@ export class CrewStops {
         error,
         ...(source.panel ? { panel: source.panel } : {}),
         ...(source.backlog ? { backlog: true as const } : {}),
+        ...(carried ? { carried } : {}),
       });
     } catch (caught) {
       console.warn("[crew] interrupt capture failed:", caught);
@@ -279,6 +292,7 @@ export class CrewStops {
     }
     // A finished task's background jobs die with it, quietly (R2).
     this.core.options.killJobs?.(task.id);
+    this.core.turns.ownTurnOver(task);
     // This is a terminal close, not an idle boundary: closeRecord retires
     // its cards without presenting work the captain can no longer answer.
     // Rows the final turn consumed reached the transcript; they are not
