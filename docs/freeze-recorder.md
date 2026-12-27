@@ -455,7 +455,11 @@ INF-19722 read the app's ending programs beside this record: through most or all
 So the programs the app runs many times a minute start on a thread of their own (`src/core/programThread.ts`).
 It does nothing else, and the main thread hears each program's end as a message:
 
-- every git the app runs and reads once it ended, except one whose caller asks for its process number as it starts (`onStart`);
+- every git the app runs and reads once it ended,
+  except one whose caller asks for its process number as it starts (`onStart`),
+  and except on Linux,
+  where a small helper process starts them (`docs/forge.md`,
+  "On Linux a small helper starts git");
 - the readings of open files, processes and this computer's hardware and memory: `lsof`, `ps`, `top`, `pgrep`, `ioreg`, `sysctl` and `vm_stat`.
 
 A slow collection there delays the answers of the other programs on that thread, never the window.
