@@ -308,7 +308,10 @@ describe("a crewmate session's commit name", () => {
             ? "marks"
             : null;
         if (read && ++attempts[read] <= 2) {
-          throw Object.assign(new Error("Git did not finish"), { killed: true });
+          throw Object.assign(new Error("Git did not finish"), {
+            killed: true,
+            code: read === "marks" ? 1 : null,
+          });
         }
         return run(...args);
       });
@@ -323,6 +326,44 @@ describe("a crewmate session's commit name", () => {
       } finally {
         stopped.mockRestore();
       }
+    });
+
+    // The per-read budget in docs/forge.md applies even if a stopped config read exits with 1.
+    it.each(["branch.main.remote", "remote.task.url"])(
+      "retries %s when the timeout coincides with exit code 1",
+      async (key) => {
+        const run = gitProcess.runGitProcess;
+        let attempts = 0;
+        const stopped = vi
+          .spyOn(gitProcess, "runGitProcess")
+          .mockImplementation(async (...args) => {
+            if (args[1].at(-1) === key && ++attempts === 1) {
+              throw Object.assign(new Error("Git did not finish"), { killed: true, code: 1 });
+            }
+            return run(...args);
+          });
+        try {
+          await expect(
+            sessionCommitName(repo, { branch: "main" }, (host) => ({
+              commitsAs: store.commitIdentity(host),
+              account: store.accountAddress(host),
+            })),
+          ).resolves.toEqual({ name: "Lab Example", email: "lab@example.invalid" });
+          expect(attempts).toBe(2);
+        } finally {
+          stopped.mockRestore();
+        }
+      },
+    );
+
+    // The timeout fix must preserve origin as the fallback for genuinely missing settings.
+    it("uses origin when the task has no branch mark or saved remote", async () => {
+      await expect(
+        sessionCommitName(repo, { taskId: "legacy-garden-planner" }, (host) => ({
+          commitsAs: store.commitIdentity(host),
+          account: store.accountAddress(host),
+        })),
+      ).resolves.toEqual({ name: "Hub Example", email: "hub@example.invalid" });
     });
 
     it("tries a git that never answers three times, then fails the open under no other name", async () => {

@@ -425,10 +425,12 @@ export async function configValues(
     trim: false,
     ...(timeoutMs ? { timeoutMs } : {}),
   }).catch((error: unknown) => {
+    // A process stopped by its deadline can still exit with 1; its answer is incomplete.
     if (
       error instanceof Error &&
       "code" in error &&
-      (error as Error & { code?: number }).code === 1
+      error.code === 1 &&
+      !("killed" in error && error.killed === true)
     )
       return "";
     throw error;
