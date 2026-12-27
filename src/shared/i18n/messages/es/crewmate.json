@@ -56,6 +56,7 @@
   "crewmateEffortKeptCurrentFirstmate": "tu primer oficial mantuvo su razonamiento actual; el cambio a {to} terminó",
   "crewmateEffortKeptFirstmate": "tu primer oficial mantuvo el razonamiento {running}; el cambio a {to} terminó",
   "crewmateEffortReopenFailed": "el cambio de razonamiento no pudo reabrirla: {message}",
+  "crewmateEffortWaits": "el nuevo razonamiento está guardado y se reabrirá cuando su modelo esté disponible: {wait}",
   "crewmateEmpty": "Aún no hay líneas de notas que mostrar.",
   "crewmateFailed": "Su turno falló:",
   "crewmateField": "Mensaje para el tripulante",

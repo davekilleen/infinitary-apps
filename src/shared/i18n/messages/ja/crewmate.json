@@ -52,6 +52,7 @@
   "crewmateEffortKeptCurrentFirstmate": "一等航海士が今の推論のままにしました。{to} への変更は終わりました",
   "crewmateEffortKeptFirstmate": "一等航海士が推論を {running} のままにしました。{to} への変更は終わりました",
   "crewmateEffortReopenFailed": "推論の変更で再び開けませんでした: {message}",
+  "crewmateEffortWaits": "新しい推論は保存済みで、モデルが使えるようになると再び開きます: {wait}",
   "crewmateEmpty": "表示できる会話の行はまだありません。",
   "crewmateFailed": "ターンが失敗しました：",
   "crewmateField": "乗組員へのメッセージ",

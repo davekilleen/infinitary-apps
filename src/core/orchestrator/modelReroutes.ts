@@ -1,7 +1,6 @@
 import { isCustomApiProvider } from "@shared/customApi";
-import { englishOf, type Said, said } from "@shared/i18n/said";
+import { englishOf, type Said, type SaidPart, said } from "@shared/i18n/said";
 import { offeringKey } from "@shared/modelSlots";
-import type { PlacementWait } from "@shared/placement";
 import { levelDefaultReasoning } from "@shared/routingPolicy";
 import type { ComputerPool, ServedPool } from "../routing/computerPool";
 import { LOCAL_MACHINE_ID } from "../session/session";
@@ -75,8 +74,11 @@ function bindingThere(
   return account !== undefined && failed?.has(`${key}@${account}`) !== true ? account : undefined;
 }
 
+/** A held model wait is said apart from the same task's Use on wait (`firstUseOnWait`). */
+const heldSaidKey = (taskId: string) => `${taskId}#held`;
+
 /** Why a task waits for a model (`TaskMoves.modelWaitCause`). */
-export type ModelWaitCause = "none" | "update" | "unread";
+export type ModelWaitCause = "none" | "update" | "unread" | "held";
 
 type ModelReroutesHost = Pick<
   TaskMovesHost,
@@ -112,14 +114,14 @@ export class ModelReroutes {
    * reattaching to it (`refusedThere`), until an open there is accepted.
    */
   private readonly refused = new Set<string>();
-  /** Tasks whose Use on wait was said since they last opened or moved (`firstUseOnWait`). */
+  /** Tasks whose Use on or held model wait was said since they last opened or moved (`firstUseOnWait`). */
   private readonly useOnSaid = new Set<string>();
   /** What each task's newest wait for a model said (`modelWaitWords`). */
   private readonly waitWords = new Map<string, Said>();
   /**
    * Why each task waits for a model (`modelWaitCause`): no other model can
-   * take it, its computer must be updated first, or this Mac's accounts have
-   * not said yet what they serve.
+   * take it, its computer must be updated first, this Mac's accounts have
+   * not said yet what they serve, or every account left to it holds its model.
    */
   private readonly waitCauses = new Map<string, ModelWaitCause>();
 
@@ -292,7 +294,7 @@ export class ModelReroutes {
     // the task waits until that computer is updated, or holds no
     // conversation of it open, whatever else could take it.
     if (asking.attach) {
-      this.waitForModel(taskId, asked, machine, true);
+      this.waitForModel(taskId, asked, machine, "update");
       return "wait";
     }
     // A stop, a quit, a close or a move - to another model or computer -
@@ -459,7 +461,7 @@ export class ModelReroutes {
             this.modelWaits.delete(taskId);
             this.failedOpens.delete(taskId);
             this.refused.delete(taskId);
-            this.useOnSaid.delete(taskId);
+            this.forgetUseOnWait(taskId);
             return "committed";
           });
         const level = now.preview.result.servedBucket ?? now.preview.result.bucket;
@@ -478,8 +480,10 @@ export class ModelReroutes {
       }
       if (stale()) return "stale";
       if (!left(this.options.tasks.get(taskId))) return undefined;
-      const useOn = useOnOnly && limitWaitFor({ options: this.options }, record, { useOnOnly });
-      this.waitForModel(taskId, from, machine, false, useOn);
+      const useOn = useOnOnly
+        ? limitWaitFor({ options: this.options }, record, { useOnOnly })
+        : undefined;
+      this.waitForModel(taskId, from, machine, "none", useOn?.said);
       return "wait";
     });
   }
@@ -531,40 +535,59 @@ export class ModelReroutes {
 
   forgetUseOnWait(taskId: string): void {
     this.useOnSaid.delete(taskId);
+    this.useOnSaid.delete(heldSaidKey(taskId));
+  }
+
+  /**
+   * A reopen left only accounts that hold `model`, none of them the task's
+   * own, whose hold its lane would read by itself: the lane holds in the
+   * hold's words until what the accounts serve changes.
+   */
+  waitForHeldModel(
+    taskId: string,
+    model: { provider: string; id: string },
+    machine: string,
+    hold: SaidPart,
+  ): void {
+    this.waitForModel(taskId, model, machine, "held", hold);
   }
 
   /**
    * Holds the task's lane for a model, and says why once, until it routes
-   * again: no model can take it, or (`update`) an older computer holds its
-   * conversation open, which only that computer's update lets move.
+   * again: no model can take it, (`update`) an older computer holds its
+   * conversation open, which only that computer's update lets move, or
+   * (`held`) the accounts left to it hold its model.
    */
   private waitForModel(
     taskId: string,
     from: { provider: string; id: string },
     machine: string,
-    update = false,
-    useOn?: PlacementWait | false,
+    cause: Exclude<ModelWaitCause, "unread">,
+    /** A Use on or held model wait's own words. */
+    words?: SaidPart,
   ) {
     this.modelWaits.set(taskId, this.modelsNow(taskId, machine));
-    this.waitCauses.set(taskId, update ? "update" : "none");
+    this.waitCauses.set(taskId, cause);
     this.failedOpens.delete(taskId);
-    const key = `${offeringKey(from)}${update ? "#update" : useOn ? "#useOn" : ""}`;
-    const fact = update
-      ? said("crewmateWaitsForUpdate", {
-          left: this.host.modelName(from),
-          computer: this.host.computerName(machine),
-        })
-      : (useOn && useOn.said) || said("crewmateWaitsForModel", { left: this.host.modelName(from) });
+    const key = `${offeringKey(from)}${cause !== "none" ? `#${cause}` : words ? "#useOn" : ""}`;
+    const fact: Said =
+      cause === "update"
+        ? said("crewmateWaitsForUpdate", {
+            left: this.host.modelName(from),
+            computer: this.host.computerName(machine),
+          })
+        : (words ?? said("crewmateWaitsForModel", { left: this.host.modelName(from) }));
     this.waitWords.set(taskId, fact);
     // Use on waits share one guard with a computer's refusal; a same-model reopen writes no reroute.
-    const last = useOn
+    const once = cause === "held" ? heldSaidKey(taskId) : taskId;
+    const last = words
       ? undefined
       : this.options.tasks
           .timeline(taskId)
           .findLast(
             (event) => event.data?.rerouted !== undefined || event.data?.modelWait !== undefined,
           );
-    if (useOn ? !this.firstUseOnWait(taskId) : last?.data?.modelWait === key) return;
+    if (words ? !this.firstUseOnWait(once) : last?.data?.modelWait === key) return;
     this.options.tasks.note(taskId, englishOf(fact), {
       news: true,
       feed: true,

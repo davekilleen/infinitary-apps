@@ -6,6 +6,7 @@ import { type Reasoning, reasoningWordInEnglish, reasoningWordPart } from "@shar
 import type { TaskRecord } from "../storage/taskRecords";
 import type { TaskRuntime } from "./crewRuntime";
 import type { CrewSupervisorOptions } from "./crewSupervisorOptions";
+import { ModelWaitError } from "./moveErrors";
 import { reopenedOn } from "./reopenedOn";
 import type { TaskMovesHost } from "./taskMoves";
 
@@ -320,7 +321,7 @@ export class EffortSwitches {
   ): Promise<void> {
     const { options, host, moving, carrying } = this.deps;
     moving.add(taskId);
-    /** The quit came first: the change keeps waiting for the next open. */
+    /** A quit or a held model came first: the change keeps waiting for the next open. */
     let waits = false;
     try {
       const wanted = this.wanted(record);
@@ -381,6 +382,13 @@ export class EffortSwitches {
       if (carrying.has(taskId)) host.carryOn(resumed);
       else host.deliverPendingToTask(resumed);
     } catch (caught) {
+      // The change stays on the record, and the open that ends the wait serves it (`opened`).
+      if (caught instanceof ModelWaitError) {
+        waits = true;
+        const fact = said("crewmateEffortWaits", { wait: caught.said ?? caught.message });
+        options.tasks.note(taskId, fact, { news: true, feed: true, data: { feedLine: true } });
+        return;
+      }
       const message = caught instanceof Error ? caught.message : String(caught);
       const failed = saidLine(said("crewmateEffortReopenFailed", { message: failureSaid(caught) }));
       options.tasks.note(taskId, failed.text, { news: true, data: { said: failed.said } });
@@ -392,9 +400,9 @@ export class EffortSwitches {
       });
     } finally {
       // The change this run carried out is spent whatever happened, unless a
-      // quit keeps it; one asked since stays.
+      // quit or a held model keeps it; one asked since stays.
+      carrying.delete(taskId);
       if (!waits) {
-        carrying.delete(taskId);
         const now = options.tasks.get(taskId)?.shape?.effort_switch;
         if (now?.at === waiting.at) options.tasks.placement.setEffortSwitch(taskId, null);
       }

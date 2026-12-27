@@ -479,7 +479,7 @@ export class HostOps {
         // `activateOneActive` owns the whole switch (pin, seat, and moving
         // started tasks with queueIfBusy). For Claude (spread), each idle task
         // the card names, still on the spent account, reopens on the other one
-        // when Use on allows it and the destination still serves its model.
+        // when Use on allows it and the destination does not hold its model.
         const [from, to, named] = effect.arg?.split(":") ?? [];
         if (!from || !to) return {};
         if (named === undefined) {

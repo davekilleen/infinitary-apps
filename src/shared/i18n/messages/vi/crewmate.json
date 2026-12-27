@@ -52,6 +52,7 @@
   "crewmateEffortKeptCurrentFirstmate": "thuyền phó của bạn đã giữ suy luận hiện tại của nó; việc đổi sang {to} đã kết thúc",
   "crewmateEffortKeptFirstmate": "thuyền phó của bạn đã giữ suy luận {running}; việc đổi sang {to} đã kết thúc",
   "crewmateEffortReopenFailed": "việc đổi mức suy luận không mở lại được: {message}",
+  "crewmateEffortWaits": "mức suy luận mới đã được lưu, và tác vụ sẽ mở lại khi mô hình của nó dùng được: {wait}",
   "crewmateEmpty": "Chưa có dòng cuộc trò chuyện nào để hiển thị.",
   "crewmateFailed": "Lượt của nó không thành công:",
   "crewmateField": "Tin nhắn cho thủy thủ",

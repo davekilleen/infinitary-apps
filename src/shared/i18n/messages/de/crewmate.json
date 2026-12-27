@@ -54,6 +54,7 @@
   "crewmateEffortKeptCurrentFirstmate": "dein erster Offizier hat den aktuellen Denkaufwand behalten; der Wechsel zu {to} ist beendet",
   "crewmateEffortKeptFirstmate": "dein erster Offizier hat Denkaufwand {running} behalten; der Wechsel zu {to} ist beendet",
   "crewmateEffortReopenFailed": "die Änderung des Denkaufwands konnte es nicht wieder öffnen: {message}",
+  "crewmateEffortWaits": "der neue Denkaufwand ist gespeichert, und sie wird wieder geöffnet, sobald ihr Modell verfügbar ist: {wait}",
   "crewmateEmpty": "Noch keine Zeilen der Unterhaltung zu zeigen.",
   "crewmateFailed": "Sein Durchgang ist fehlgeschlagen:",
   "crewmateField": "Nachricht an das Crewmitglied",

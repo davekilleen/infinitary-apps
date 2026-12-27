@@ -87,7 +87,7 @@ export type ResumeAccount = {
    */
   leftOut?: true;
   /** A model hold leaves no account for the conversation to reopen on. */
-  modelHeld?: true;
+  modelHeld?: string;
   record?(): void;
   selected?(): void;
 };

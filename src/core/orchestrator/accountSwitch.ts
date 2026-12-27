@@ -1,4 +1,4 @@
-import { type Said, said, saidLine } from "@shared/i18n/said";
+import { type Said, said, saidLine, saidPart } from "@shared/i18n/said";
 import { failureSaid } from "@shared/i18n/saidError";
 import { offeringKey, type Slot } from "@shared/modelSlots";
 import { CLAUDE_PROVIDER_ID, isOneActiveProvider } from "@shared/providers";
@@ -13,6 +13,7 @@ import type { MoveAsk, TaskRuntime } from "./crewRuntime";
 import type { CrewmateSpec } from "./crewSession";
 import type { CrewSupervisorOptions } from "./crewSupervisorOptions";
 import { heldModelPart } from "./modelHeld";
+import { ModelWaitError, noteMovedWaits } from "./moveErrors";
 import { reviewAvoids } from "./reviewAvoids";
 import { spentMoveLine } from "./switchLines";
 import type { TaskMovesHost } from "./taskMoves";
@@ -134,6 +135,7 @@ export async function switchTaskAccount(
   if (byItself && host.moveWaits(taskId)) return waits;
   moving.add(taskId);
   let crossProviderMove: MoveAsk | undefined;
+  let label = accountId;
   try {
     const thereSignIns = there
       ? await options.machines?.signInsOf(machine).catch(() => null)
@@ -144,12 +146,14 @@ export async function switchTaskAccount(
     if (targetProvider && targetProvider !== routed.model.provider) {
       return { ok: false, said: said("crewmateSwitchOtherProvider", { task }) };
     }
-    const label = there
+    label = there
       ? (thereSignIns?.accounts.find((row) => row.id === there.accountId)?.label ?? there.accountId)
       : (options.accounts?.labelOf?.(accountId) ?? accountId);
     if (byItself && ((await host.moveWaitsThere(taskId)) || host.moveWaits(taskId))) return waits;
-    if (ranOut?.fromOffer && routed.model.provider === CLAUDE_PROVIDER_ID) {
-      // The account's hold can change between showing the card and saving the move.
+    // The account's hold can change between showing the card and saving the move.
+    // A computer that runs work names a task's account only once a conversation
+    // opened on it, so a move there cannot be saved to wait out the hold.
+    if (there || (ranOut?.fromOffer && routed.model.provider === CLAUDE_PROVIDER_ID)) {
       const hold = heldModelPart(serveabilityOf(options), accountId, routed.model.id, host.now());
       if (hold) return { ok: false, said: hold };
     }
@@ -252,6 +256,13 @@ export async function switchTaskAccount(
     });
     if (ranOut?.deliver !== false) host.deliverPendingToTask(resumed);
     return { ok: true, said: said("crewmateSwitchDone", { task, account: label }) };
+  } catch (caught) {
+    if (!(caught instanceof ModelWaitError) || !caught.said) throw caught;
+    if (there) return { ok: false, said: caught.said };
+    // The record names the new account, and the lane opens it once the hold ends.
+    noteMovedWaits(options.tasks, taskId, caught);
+    const move = saidPart("crewmateSwitchDone", { task, account: label });
+    return { ok: true, said: said("crewmateSpentMoveSentence", { move, spent: caught.said }) };
   } finally {
     moving.delete(taskId);
     host.broadcastCrewCounts();

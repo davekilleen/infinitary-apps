@@ -543,8 +543,10 @@ Only the home picks, on this Mac and for every computer, so a computer that runs
 - When routing finds nothing and only a lost sign-in or a refusal keeps an account from serving, the task waits for that sign-in and starts by itself once it serves again, on every computer (`heldBySignIn`; this Mac's words: "Waiting for the Claude sign-in on this computer, which no longer serves."); a spent allowance is never such a wait: the task is routed, reads the allowance as spent and stops on the run-out card, naming its reset.
 - A standing spent-allowance cut-off counts as no room, even while the account's reading still shows some (`AccountPool.heldSpent`).
   A hold on one model ("A hold on one model" above) counts as no room for that model alone (`AccountPool.heldModels`).
-  A reopen does not keep or select an account holding its model, even if the account's last reading shows room.
-  It keeps its conversation and working copy on the same computer, switching to an eligible sibling when one can take it, or leaving its work waiting when none can.
+  A task whose own account holds its model waits on that account, its lane held, even while another account has room (`CrewFacts.laneHold`).
+  A reopen that must choose another account never chooses one that holds the model, even if that account's last reading shows room; when every account left to it holds the model, the task says so once and waits until what they serve changes (`ModelReroutes.waitForHeldModel`).
+  A conversation still open on its computer is taken back whatever its account holds, since nothing new opens.
+  A model, account or effort change that meets a hold is saved, and the conversation reopens with it once the hold ends; a move to another account of a computer that runs work is refused in the hold's words instead, since only an open conversation records that account.
   Automatic moves off a spent account and the Claude switch card also rule out destinations that hold the task's model.
   A start or a switch to a named model prefers an account that does not hold the model;
   when none has room it binds one that does,

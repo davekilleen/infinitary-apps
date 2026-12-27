@@ -4,8 +4,8 @@
       "id": "claude-reopen-model-holds",
       "kind": "fix",
       "area": "crewmates",
-      "title": "Reopened work avoids sign-ins that hold its model",
-      "body": "When a sign-in holds the model a task uses, reopening can use another sign-in on the same computer. If none can take the work, it stays waiting. The Claude move card lists only work its destination can take, and a hold that begins after the card appears stops the affected task from moving.",
+      "title": "Reopened work never picks a sign-in that holds its model",
+      "body": "When a task's sign-in holds the model it uses, the task waits. If a reopening task must choose another sign-in, it never chooses one that holds the model. The Claude move card lists only work its destination can take, and a hold that begins after the card appears stops the affected task from moving.",
       "picture": {
         "dark": "claude-reopen-model-holds-dark.webp",
         "light": "claude-reopen-model-holds-light.webp",

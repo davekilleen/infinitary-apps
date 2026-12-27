@@ -59,7 +59,10 @@ function movePick(shape: WorkShape) {
  * kept in `opened`, the first one the task started with.
  */
 async function busyTask(
-  extras: Pick<NonNullable<Parameters<typeof setup>[1]>, "servedReasoning"> = {},
+  extras: Pick<
+    NonNullable<Parameters<typeof setup>[1]>,
+    "servedReasoning" | "serveability" | "accounts"
+  > = {},
 ) {
   const opened: FakeCrewmate[] = [];
   let sessions = 0;
@@ -92,6 +95,29 @@ async function busyTask(
 
 type Busy = Awaited<ReturnType<typeof busyTask>>;
 
+/** Every account holds `model` as used up while `held` is on. */
+function holdableModel(model: string) {
+  const holding = {
+    held: false,
+    extras: {
+      accounts: {
+        selectForSpawn: () => "acct",
+        reselectForResume: () => ({ accountId: "acct", changed: false }),
+        labelOf: () => undefined,
+      },
+      serveability: {
+        cutOff: () => undefined,
+        providerName: () => "xAI",
+        modelHeld: (_account: string, id: string) =>
+          holding.held && id === model
+            ? { since: Date.now(), resetsAt: Date.now() + 3_600_000 }
+            : undefined,
+      },
+    },
+  };
+  return holding;
+}
+
 /** The model notes a switch left on the task's timeline, in order. */
 function lines(h: Busy): string[] {
   return h.tasks
@@ -101,6 +127,34 @@ function lines(h: Busy): string[] {
 }
 
 describe("a switch to another model asked mid-turn", () => {
+  // Issue #1552: the record already names the new model when its hold stops the open, so the
+  // switch reads as saved and waiting, never as one that failed.
+  it("says a switch to a held model is saved and waits, and opens on it once the hold ends", async () => {
+    const holding = holdableModel(CODEX.id);
+    const h = await busyTask(holding.extras);
+    await h.supervisor.moves.requestMove(h.taskId, { by: "captain", model: key(CODEX) });
+    holding.held = true;
+    h.opened[0]?.finishPrompt();
+    const notes = () => h.tasks.timeline(h.taskId).map((event) => event.text);
+    await vi.waitFor(() =>
+      expect(notes()).toContainEqual(
+        expect.stringMatching(/^it moved, but could not reopen yet: xAI's extra usage is used up/),
+      ),
+    );
+    await settled(h, h.supervisor);
+    expect(h.open).toHaveBeenCalledTimes(1);
+    expect(h.tasks.get(h.taskId)?.model).toBe(key(CODEX));
+    expect(
+      h.events.filter(
+        (event) => event.type === "firstmate_note" && /could not move/.test(event.text),
+      ),
+    ).toEqual([]);
+
+    holding.held = false;
+    await nextTurn(h, () => h.supervisor.steer.steerCrewmate(h.taskId, "next turn"));
+    expect(h.opened.at(-1)?.modelRef()).toMatchObject(CODEX);
+  });
+
   // The task's goal: "Save it on the record beside WorkShape.computer_move,
   // so it survives a quit and runs at the next turn's end."
   it("waits on the record, shows, and runs once the turn ends, with a line when asked and when switched", async () => {
@@ -451,6 +505,33 @@ const servedNow = (h: Busy) => h.opened.at(-1)?.reasoning()?.level;
 // Outside request #1964, part 2, with the captain's pick: a bare change
 // "Apply when the current turn ends, reopening the same conversation".
 describe("a change of effort asked mid-turn", () => {
+  // Issue #1552: a change that meets a held model is saved, so it waits for the hold and is
+  // served by the open that ends it, never told as a change that failed.
+  it("keeps the change waiting while the account holds the model, and the next open serves it", async () => {
+    const holding = holdableModel(GROK.id);
+    const h = await busyTask(holding.extras);
+    askEffort(h.supervisor, h, "low");
+    holding.held = true;
+    h.opened[0]?.finishPrompt();
+    await vi.waitFor(() =>
+      expect(effortLines(h)).toContainEqual(
+        expect.stringMatching(/^its new reasoning is saved, and it reopens once its model/),
+      ),
+    );
+    await settled(h, h.supervisor);
+    expect(h.open).toHaveBeenCalledTimes(1);
+    expect(h.tasks.get(h.taskId)?.shape).toMatchObject({
+      override_reasoning: "low",
+      effort_switch: { running: "xhigh" },
+    });
+
+    holding.held = false;
+    await nextTurn(h, () => h.supervisor.steer.steerCrewmate(h.taskId, "next turn"));
+    expect(servedNow(h)).toBe("low");
+    expect(h.tasks.get(h.taskId)?.shape?.effort_switch).toBeUndefined();
+    expect(effortLines(h).filter((line) => /could not/.test(line))).toEqual([]);
+  });
+
   it("waits on the record, shows, and reopens the same conversation on the same model at the turn's end", async () => {
     const h = await busyTask();
     expect(servedNow(h)).toBe("xhigh");

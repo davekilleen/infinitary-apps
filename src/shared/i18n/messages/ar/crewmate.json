@@ -62,6 +62,7 @@
   "crewmateEffortKeptCurrentFirstmate": "أبقى نائب القبطان على استدلاله الحالي؛ انتهى التغيير إلى {to}",
   "crewmateEffortKeptFirstmate": "أبقى نائب القبطان على الاستدلال {running}؛ انتهى التغيير إلى {to}",
   "crewmateEffortReopenFailed": "تعذّر على تغيير الاستدلال إعادة فتحها: {message}",
+  "crewmateEffortWaits": "حُفظ الاستدلال الجديد، ويُعاد فتحها عندما يتاح نموذجها: {wait}",
   "crewmateEmpty": "لا توجد أسطر من المحادثة لعرضها بعد.",
   "crewmateFailed": "تعذّر إكمال دوره:",
   "crewmateField": "رسالة إلى فرد الطاقم",

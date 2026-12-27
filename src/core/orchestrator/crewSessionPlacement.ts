@@ -8,7 +8,9 @@ import { TaskService } from "../tasks/taskService";
 import type { CrewCore } from "./crewCore";
 import type { TaskRuntime } from "./crewRuntime";
 import { forgetServedFacts } from "./crewServedFacts";
+import { heldModelPart } from "./modelHeld";
 import { premiumWaitServed } from "./premiumHold";
+import { resumesOn } from "./reopenedOn";
 
 type PlacedSessionCore = Pick<
   CrewCore,
@@ -16,6 +18,7 @@ type PlacedSessionCore = Pick<
   | "tasks"
   | "moves"
   | "sessions"
+  | "ladder"
   | "restarts"
   | "facts"
   | "turns"
@@ -86,8 +89,10 @@ export class CrewSessionPlacement {
    * asks for, when the one it had left every level: routed again among
    * that computer's models, with the move recorded only once a
    * conversation opened on it (`TaskMoves.routeAgainIfLeft`), "wait" when
-   * none can take it and "stale" when the task is no longer that
-   * computer's. Undefined keeps the one it opened with.
+   * none can take it, or the account it ran on holds the model it keeps,
+   * and "stale" when the task is no longer that computer's. Undefined keeps
+   * the one it opened with. An older computer that may still hold the
+   * conversation (`attach`) is asked for it even under a hold.
    */
   reopenModel(
     taskId: string,
@@ -98,9 +103,11 @@ export class CrewSessionPlacement {
     if (premiumWaitServed(this.core.options, taskId)) return Promise.resolve("wait");
     // Answered at once when nothing can have left, so a reopen that keeps
     // its model sends its open as soon as it would have without routing.
-    if (!this.core.moves.mayRouteAgain(taskId)) return undefined;
+    const kept = () => (!attach && this.holdsItsModel(taskId) ? "wait" : undefined);
+    if (!this.core.moves.mayRouteAgain(taskId)) return kept() && Promise.resolve("wait");
     return this.core.moves.routeAgainIfLeft(taskId, { machine, attach }).then((routed) => {
-      if (!routed || routed === "wait" || routed === "stale") return routed;
+      if (!routed) return kept();
+      if (routed === "wait" || routed === "stale") return routed;
       return {
         model: routed.model,
         ...(routed.binding ? { accountId: routed.binding } : {}),
@@ -109,6 +116,19 @@ export class CrewSessionPlacement {
         passOver: routed.passOver,
       };
     });
+  }
+
+  /** Whether the account the task last ran on holds the model its reopen keeps. */
+  private holdsItsModel(taskId: string): boolean {
+    const record = this.core.options.tasks.get(taskId);
+    const model = record && resumesOn(this.core, record);
+    const account = this.core.ladder.accountOf(taskId);
+    return (
+      !!model &&
+      !!account &&
+      heldModelPart(this.core.facts.serveability(), account, model.id, this.core.now()) !==
+        undefined
+    );
   }
 
   /**

@@ -293,7 +293,8 @@ export class AccountSelector {
     accountId?: string;
     changed: boolean;
     leftOut?: true;
-    modelHeld?: true;
+    /** The account whose hold on the model leaves none to bind. */
+    modelHeld?: string;
     record?(): void;
     selected?(): void;
   }> {
@@ -324,10 +325,12 @@ export class AccountSelector {
     const modelHeld =
       !pick.accountId &&
       ref &&
-      this.readFacts(() => ran.modelHeld || this.onlyHeld(ref.provider, ref.id, taskId));
+      this.readFacts(() =>
+        accountId && ran.modelHeld ? accountId : this.onlyHolder(ref.provider, ref.id, taskId),
+      );
     return {
       ...(pick.accountId ? { accountId: pick.accountId } : leftOut(provider, ref?.id)),
-      ...(modelHeld ? { modelHeld: true as const } : {}),
+      ...(modelHeld ? { modelHeld } : {}),
       changed: pick.accountId !== (accountId ?? undefined),
       record: pick.record,
       selected: pick.selected,
@@ -672,6 +675,11 @@ export class AccountSelector {
    * room. A pick of it would bind an account that holds its lane at once.
    */
   onlyHeld(piProviderId: string, model: string, taskId?: string): boolean {
+    return this.onlyHolder(piProviderId, model, taskId) !== undefined;
+  }
+
+  /** An account whose hold `onlyHeld` answers for. */
+  private onlyHolder(piProviderId: string, model: string, taskId?: string): string | undefined {
     const serving = this.candidatesFor(
       piProviderId,
       model,
@@ -679,9 +687,9 @@ export class AccountSelector {
       this.projectOf(taskId),
       "spent",
     ).filter((row) => this.servingButSpent(row.accountId));
-    return (
-      serving.some((row) => this.holdsModel(row.accountId, model)) && serving.every(isExhausted)
-    );
+    return serving.every(isExhausted)
+      ? serving.find((row) => this.holdsModel(row.accountId, model))?.accountId
+      : undefined;
   }
 
   private holdsModel(accountId: string, model: string | undefined): boolean {

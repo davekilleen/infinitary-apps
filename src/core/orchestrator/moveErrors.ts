@@ -1,4 +1,5 @@
-import type { SaidPart } from "@shared/i18n/said";
+import { type SaidPart, said } from "@shared/i18n/said";
+import type { TaskService } from "../tasks/taskService";
 
 /**
  * A new conversation does not open: the model the task routed to left
@@ -15,6 +16,16 @@ export class ModelWaitError extends Error {
   ) {
     super(message);
   }
+}
+
+/** Says once that a move is saved and its conversation opens when `wait` ends. */
+export function noteMovedWaits(
+  tasks: Pick<TaskService, "note">,
+  taskId: string,
+  wait: ModelWaitError,
+): void {
+  const fact = said("recordNoteCrewMovedNotReopened", { error: wait.said ?? wait.message });
+  tasks.note(taskId, fact, { news: true, feed: true, data: { feedLine: true } });
 }
 
 /**

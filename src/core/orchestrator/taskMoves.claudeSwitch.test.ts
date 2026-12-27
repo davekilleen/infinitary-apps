@@ -256,6 +256,47 @@ describe("the Claude switch card's Move", () => {
     );
   });
 
+  // Issue #1552: a move asked by name onto an account that holds the model is saved, so it
+  // reads as waiting for the hold, never as a move that failed.
+  it("says a move onto an account that holds the model is saved and waits", async () => {
+    const model = { provider: CLAUDE_PROVIDER_ID, id: "claude-fable-5-2" };
+    const crewmate = fakeCrewmate({ model });
+    const { supervisor, tasks, sessionSpecs } = setup(crewmate, {
+      routedModel: model,
+      crewmates: [fakeCrewmate({ model })],
+      accounts: {
+        selectForSpawn: () => "acct_max",
+        reselectForResume: (_taskId, accountId) => ({
+          ...(accountId ? { accountId } : {}),
+          changed: false,
+        }),
+        labelOf: () => "pro@example.com",
+      },
+      serveability: {
+        cutOff: () => undefined,
+        providerName: () => "Claude",
+        modelHeld: (account, id) =>
+          account === "acct_pro" && id === model.id
+            ? { since: Date.now(), resetsAt: Date.now() + 3_600_000 }
+            : undefined,
+      },
+    });
+    const { taskId, started } = await supervisor.intake.commission({
+      title: "Review the checkout flow",
+      intent: intentOf("Review the checkout flow"),
+    });
+    await started;
+    await vi.waitFor(() => expect(crewmate.promptCalls).toHaveLength(1));
+    await endTurn(crewmate, taskId, "Review complete.");
+    const answer = await supervisor.moves.switchAccount(taskId, "acct_pro");
+    expect(answer).toMatchObject({ ok: true, said: { m: "crewmateSpentMoveSentence" } });
+    expect(tasks.get(taskId)?.accountId).toBe("acct_pro");
+    expect(sessionSpecs).toHaveLength(1);
+    expect(tasks.timeline(taskId).map((event) => event.text)).toContainEqual(
+      expect.stringMatching(/^it moved, but could not reopen yet: Claude's extra usage is used up/),
+    );
+  });
+
   // A card saved before the card named its work carries only the two accounts: its click
   // approved no particular work, so it moves nothing and the feed says so.
   it("moves nothing on a card saved before it named its work", async () => {

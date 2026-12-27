@@ -662,7 +662,8 @@ The cut-off contract on crew lanes (W1 S8; `docs/quota.md`, "Typed cut-offs"): a
   The wakes below read the same predicate, so a lane is held exactly when the first mate has been told.
   A held lane is not attempted at all - no attempt spent, no backoff advanced, no session resumed.
   Every path that delivers a lane checks it: the idle boundary, the tick's sweep, a steer (which answers `recorded-held`: kept, goes out when the account answers again, and the first mate will hear it; a captain reply's card thread says so in its waiting line, `docs/card-threads.md`), a job's result, and a resume.
-  A resumed task keeps its account even when it is withheld (`AccountSelector.reselectForResume` reads only `connectedSync`), so the record's account is read too, and the durable fact holds from the first read after a restart.
+  With no conversation open the record's account is read, so the durable fact holds from the first read after a restart, before a resume chooses an account.
+  A resume keeps an account that is withheld, but never binds one that holds the task's model (`AccountSelector.reselectForResume`).
   The hold is a witness (`accountHeld`) of the crewmate's own turn only: the idle ladder neither nudges it nor wakes about it, but a card the first mate owes (a captain gate with no card up) is still owed, and its reminders still come.
   No new gate kind: the `quota-reset` gate clears only queued rows, and the lane predicate needs no sweep branch.
 - **A model held for usage credits holds the lanes on that model.**

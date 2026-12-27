@@ -56,6 +56,7 @@
   "crewmateEffortKeptCurrentFirstmate": "seu imediato manteve o raciocínio atual dele; a mudança para {to} terminou",
   "crewmateEffortKeptFirstmate": "seu imediato manteve o raciocínio {running}; a mudança para {to} terminou",
   "crewmateEffortReopenFailed": "a mudança de raciocínio não conseguiu reabri-la: {message}",
+  "crewmateEffortWaits": "o novo raciocínio está salvo, e ela reabre quando o modelo estiver disponível: {wait}",
   "crewmateEmpty": "Ainda não há linhas da sessão para mostrar.",
   "crewmateFailed": "O turno dele falhou:",
   "crewmateField": "Mensagem ao tripulante",

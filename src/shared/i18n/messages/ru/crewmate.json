@@ -58,6 +58,7 @@
   "crewmateEffortKeptCurrentFirstmate": "ваш старпом оставил текущие рассуждения; смена на {to} отменена",
   "crewmateEffortKeptFirstmate": "ваш старпом оставил рассуждения {running}; смена на {to} отменена",
   "crewmateEffortReopenFailed": "смена рассуждений не смогла снова открыть её: {message}",
+  "crewmateEffortWaits": "новые рассуждения сохранены, и она откроется снова, когда её модель станет доступна: {wait}",
   "crewmateEmpty": "Строк разговора пока нет.",
   "crewmateFailed": "Его ход завершился ошибкой:",
   "crewmateField": "Сообщение члену экипажа",

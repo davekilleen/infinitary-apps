@@ -50,6 +50,9 @@ it("routes a task on a computer that runs work among that computer's own models 
         servesNow: (account: string | undefined, model: { id: string }) =>
           account === "there-codex" && model.id === luna.id,
       }),
+    accountOf: () => "there-codex@mini",
+    cutOffOf: () => undefined,
+    accountPlace: () => undefined,
   } as unknown as CrewMachines;
   // The one rule compares that computer's own accounts on its selector, and
   // its comparison is recorded once the move commits (INF-8661 part 3).

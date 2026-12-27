@@ -29,7 +29,13 @@ import type { CrewSupervisorOptions } from "./crewSupervisorOptions";
 import { EffortSwitches } from "./effortSwitches";
 import { ModelReroutes, type ModelWaitCause } from "./modelReroutes";
 import { moveAccount } from "./moveAccount";
-import { ModelWaitError, NotAcceptedError, notAccepted, OpenedNothingError } from "./moveErrors";
+import {
+  ModelWaitError,
+  NotAcceptedError,
+  notAccepted,
+  noteMovedWaits,
+  OpenedNothingError,
+} from "./moveErrors";
 import { repairShape } from "./repairLane";
 import { reviewAvoids } from "./reviewAvoids";
 import { describeStatus } from "./settleService";
@@ -1074,6 +1080,11 @@ export class TaskMoves {
       // Its computer must be updated before it reopens: the task waits for
       // that, and the wait already said so (`CrewUpdates.waitForUpdate`).
       if (computerBehind(caught) && this.host.waitsForUpdate(taskId)) return;
+      // The record holds the move, and its lane opens it once the hold ends.
+      if (caught instanceof ModelWaitError) {
+        noteMovedWaits(this.options.tasks, taskId, caught);
+        return;
+      }
       const message = caught instanceof Error ? caught.message : String(caught);
       this.options.tasks.note(
         taskId,
@@ -1153,6 +1164,10 @@ export class TaskMoves {
 
   waitsForModel(taskId: string): boolean {
     return this.reroutes.waitsForModel(taskId);
+  }
+
+  waitForHeldModel(...asked: Parameters<ModelReroutes["waitForHeldModel"]>): void {
+    this.reroutes.waitForHeldModel(...asked);
   }
 
   modelWaitCause(taskId: string): ModelWaitCause | undefined {

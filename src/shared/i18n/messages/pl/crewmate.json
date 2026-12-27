@@ -58,6 +58,7 @@
   "crewmateEffortKeptCurrentFirstmate": "obecne rozumowanie zostawione przez twojego pierwszego oficera; zmiana na {to} zakończona",
   "crewmateEffortKeptFirstmate": "rozumowanie {running} zostawione przez twojego pierwszego oficera; zmiana na {to} zakończona",
   "crewmateEffortReopenFailed": "zmiana rozumowania nie mogła go ponownie otworzyć: {message}",
+  "crewmateEffortWaits": "nowe rozumowanie jest zapisane, a zadanie otworzy się ponownie, gdy jego model będzie dostępny: {wait}",
   "crewmateEmpty": "Nie ma jeszcze wierszy rozmowy do pokazania.",
   "crewmateFailed": "Jego tura się nie powiodła:",
   "crewmateField": "Wiadomość do członka załogi",

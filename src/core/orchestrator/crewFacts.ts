@@ -692,12 +692,12 @@ export class CrewFacts {
    * account takes no turn by its own settings or reading (docs/inbox.md, "A
    * lane on a withheld account"; `IdleLadder.cutOffHolds`, the one predicate
    * the wakes read too): its rows are not attempted at all - no attempt
-   * spent, no backoff advanced, no session resumed - until that ends. A
-   * resumed task keeps its account even so (`reselectForResume`), so the
-   * record's account is read too. The idle ladder reads the hold as the task
-   * moving. A lane whose computer that runs work is out of reach, or back
-   * and not yet caught up, is held the same way (`outOfReach`), and so is a
-   * review's until that computer caught up with its builder too
+   * spent, no backoff advanced, no session resumed - until that ends. With no
+   * conversation open the record's account is read, so the hold stands before
+   * a resume chooses one (`reselectForResume`). The idle ladder reads the hold
+   * as the task moving. A lane whose computer that runs work is out of reach,
+   * or back and not yet caught up, is held the same way (`outOfReach`), and so
+   * is a review's until that computer caught up with its builder too
    * (`ReviewReads.awaitsBuilder`).
    */
   laneHeld(taskId: string): boolean {

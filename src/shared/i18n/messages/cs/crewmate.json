@@ -58,6 +58,7 @@
   "crewmateEffortKeptCurrentFirstmate": "váš první důstojník ponechal aktuální uvažování; změna na úroveň {to} skončila",
   "crewmateEffortKeptFirstmate": "váš první důstojník ponechal uvažování na úrovni {running}; změna na úroveň {to} skončila",
   "crewmateEffortReopenFailed": "po změně uvažování se úkol nepodařilo znovu otevřít: {message}",
+  "crewmateEffortWaits": "nové uvažování je uložené a úkol se znovu otevře, až bude jeho model dostupný: {wait}",
   "crewmateEmpty": "Zatím tu nejsou žádné řádky konverzace.",
   "crewmateFailed": "Jeho kolo selhalo:",
   "crewmateField": "Zpráva pro člena posádky",

@@ -664,6 +664,8 @@ export function heldSteerText(taskId: string, hold?: LaneHold): string {
           return `Task ${taskId}'s model is on no level in Settings any more, and the computer it runs on must be updated before its conversation can leave that model, ${kept} once it is. ${inSeatCommands(softHoldWords("model-levels", "firstmate"))} ${tail}`;
         case "unread":
           return `Task ${taskId}'s subscriptions have not said yet which models they serve, ${kept} once they have. ${tail}`;
+        case "held":
+          return `Every subscription that could serve task ${taskId}'s model there holds it as used up, ${kept} once one has room. ${tail}`;
         default:
           return `Task ${taskId}'s model is on no level in Settings any more and no other model there can take it, ${kept} once one can. ${inSeatCommands(softHoldWords("model-levels", "firstmate"))} ${tail}`;
       }

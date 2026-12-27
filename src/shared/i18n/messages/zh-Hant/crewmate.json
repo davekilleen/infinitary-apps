@@ -52,6 +52,7 @@
   "crewmateEffortKeptCurrentFirstmate": "你的大副保留了它目前的推理；改為 {to} 的變更已結束",
   "crewmateEffortKeptFirstmate": "你的大副保留了 {running} 推理；改為 {to} 的變更已結束",
   "crewmateEffortReopenFailed": "推理的變更未能重新開啟它：{message}",
+  "crewmateEffortWaits": "新的推理已儲存，等它的模型可用時會重新開啟：{wait}",
   "crewmateEmpty": "還沒有可顯示的對話內容。",
   "crewmateFailed": "它這一輪失敗了：",
   "crewmateField": "給船員的訊息",

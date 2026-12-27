@@ -1,3 +1,4 @@
+import { offeringKey, parseOfferingKey } from "@shared/modelSlots";
 import { levelDefaultReasoning } from "@shared/routingPolicy";
 import type { TaskRecord } from "../storage/taskRecords";
 import type { CrewCore } from "./crewCore";
@@ -44,6 +45,19 @@ export function reopenedOn(
     // As its start did: Quick care opens a rung lower unless an effort was chosen.
     ...(record.shape?.rigor === "quick" && !chosen ? { quick: true } : {}),
   };
+}
+
+/**
+ * The model a reopen's account must serve and not hold: a kept level's own
+ * (`keptOn`), else the task's newest routing choice, else the record's.
+ */
+export function resumesOn(
+  core: Pick<CrewCore, "options">,
+  record: TaskRecord,
+): { provider: string; id: string } | undefined {
+  const model = keptOn(core, record)?.model ?? core.options.router?.servedChoice(record.id)?.model;
+  const key = model ? offeringKey(model) : record.model;
+  return key ? parseOfferingKey(key) : undefined;
 }
 
 /**

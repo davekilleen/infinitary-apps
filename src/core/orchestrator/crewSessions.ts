@@ -84,7 +84,7 @@ import { folderGone, folderGoneError } from "./missingFolder";
 import { heldModelPart } from "./modelHeld";
 import { notePersonalRead } from "./personalRead";
 import { premiumWaitAt } from "./premiumHold";
-import { keptOn, reopenedOn } from "./reopenedOn";
+import { reopenedOn, resumesOn } from "./reopenedOn";
 import { noteOpenedAt, openOnLane } from "./repairConversations";
 import { foldStandingWords, restartStanding, rowsWithStanding } from "./restartStanding";
 import { restartTold } from "./restartTold";
@@ -1059,9 +1059,7 @@ export class CrewSessions {
     // (`keptOn`); no account of this Mac's is chosen for a task there.
     const local = machine === LOCAL_MACHINE_ID;
     const ranOn = local ? record.accountId : this.accountThere(machine, record.id);
-    const kept = keptOn(this.core, record)?.model;
-    const resumedOn = kept ? offeringKey(kept) : (chosen ?? record.model ?? undefined);
-    const resumedModel = resumedOn ? parseOfferingKey(resumedOn) : undefined;
+    const resumedModel = resumesOn(this.core, record);
     const holdAt = (opensOn: string | undefined, model: SessionSpec["model"]) => {
       if (!opensOn || !model) return undefined;
       return heldModelPart(
@@ -1093,7 +1091,13 @@ export class CrewSessions {
             ...(local && record.accountId ? { accountId: record.accountId } : {}),
             changed: false,
           });
-    const attachment: ResumeAccount = selecting instanceof Promise ? await selecting : selecting;
+    const selected: ResumeAccount = selecting instanceof Promise ? await selecting : selecting;
+    // An open that may take back a conversation still open there binds nothing:
+    // it stays on the account it runs on, and a hold there keeps its lane, never
+    // its events and report. One that must open anew routes and checks first.
+    const takesBack = reattaching || (attach && !move);
+    const attachment: ResumeAccount =
+      takesBack && ranOn && !selected.leftOut ? { accountId: ranOn, changed: false } : selected;
     if (superseded())
       throw new Error("This task's crewmate was let go while its conversation opened.");
     // Use on: a reopen it left with no allowed account waits as a start would (`bindHere` there).
@@ -1104,7 +1108,13 @@ export class CrewSessions {
       sayLeftOutOnce(this.core, record);
       throw new ModelWaitError(wait.words, wait.said);
     }
-    if (attachment.modelHeld) throw heldWait(holdAt(ranOn ?? undefined, resumedModel));
+    if (attachment.modelHeld) {
+      const hold = holdAt(attachment.modelHeld, resumedModel);
+      // The lane reads a hold on the task's own account by itself (`CrewFacts.laneHold`).
+      if (hold && resumedModel && attachment.modelHeld !== ranOn)
+        this.core.moves.waitForHeldModel(record.id, resumedModel, machine, hold);
+      throw heldWait(hold);
+    }
     // On a computer that runs work, its working copy is there; this Mac holds none.
     // A folder repair that started above its missing folder resumes there (INF-572).
     const startedIn = isFolderRepair(record.shape?.in_place)
@@ -1203,9 +1213,9 @@ export class CrewSessions {
         // An open that may make a new conversation - a restart, or a resume
         // whose transcript its backend cannot reopen - is a start of its own:
         // one on a part's named model now at premium without the ask waits
-        // on its lane instead.
+        // on its lane instead. Only a reattach to what is held there opens.
         (model, opensOn) => {
-          const hold = holdAt(opensOn, model ?? resumedModel);
+          const hold = takesBack ? undefined : holdAt(opensOn, model ?? resumedModel);
           if (hold) throw heldWait(hold);
           if (creation) {
             const wait = premiumWaitAt(this.core.options, record.id, model);

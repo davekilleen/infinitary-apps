@@ -10,8 +10,12 @@ import {
   tick,
 } from "../../../tests/helpers/crewHarness";
 import { fakeBinding } from "../../../tests/helpers/fakeSession";
+import { realRouting, sol, startedOnSol, waitNotes } from "../../../tests/helpers/leftModelWorld";
+import { PI_CONTROL_PROFILE } from "../pi/controlProfile";
+import type { CrewMachines } from "../placed/crewMachines";
 import type { Router } from "../routing/router";
 import type { SessionSpec } from "../session/session";
+import type { AccountAttachment } from "./crewSupervisorOptions";
 import { ModelWaitError } from "./moveErrors";
 
 fakeCrewTimersEachTest();
@@ -81,4 +85,187 @@ it("does not open the saved conversation when its account becomes held during bi
   } finally {
     await fresh.disposeAll();
   }
+});
+
+/** A task whose last turn ended on a computer that runs work, after the app restarts. */
+async function endedThere(computer: {
+  held: () => boolean;
+  reattachOnly: boolean;
+  conversationOpen: boolean;
+  holder?: string;
+}) {
+  const model = { provider: CLAUDE_PROVIDER_ID, id: "claude-fable-5-2" };
+  const original = fakeCrewmate({ model });
+  const h = setup(original, { routedModel: model });
+  const { taskId, started } = await h.supervisor.intake.commission({
+    title: "Review the checkout flow",
+    intent: intentOf("Review the checkout flow and report."),
+  });
+  await started;
+  await tick();
+  await endTurn(original, taskId, "Reviewed the payment retries.");
+  await h.supervisor.disposeAll();
+  h.tasks.placement.setDevice(taskId, "mac-mini");
+  const there = fakeCrewmate({ model });
+  const opened: SessionSpec[] = [];
+  const factory = {
+    backend: "claude" as const,
+    controlProfile: PI_CONTROL_PROFILE,
+    open: async (spec: SessionSpec) => {
+      opened.push(spec);
+      return there;
+    },
+  };
+  const machines = {
+    computers: () => [],
+    folders: () => ({ work: "/work/checkout", sessions: "/work/sessions" }),
+    factories: () => ({ claude: factory, pi: { ...factory, backend: "pi" as const } }),
+    ready: () => true,
+    nameOf: () => "Mac mini",
+    placeOf: () => ({ where: "on Mac mini", name: "Mac mini" }),
+    accountPlace: () => undefined,
+    served: async () => ({ accounts: new Map([[CLAUDE_PROVIDER_ID, "max"]]) }),
+    signInsOf: async () => ({ providers: [], quota: null, accounts: [], served: [] }),
+    servingAccount: () => undefined,
+    accountOf: () => "max@mac-mini",
+    cutOffOf: () => undefined,
+    modelHeldOf: (account: string, id: string) =>
+      computer.held() && account === (computer.holder ?? "max@mac-mini") && id === model.id
+        ? { since: Date.now(), resetsAt: Date.now() + 3_600_000 }
+        : undefined,
+    knows: () => false,
+    reattachOnly: () => computer.reattachOnly,
+    conversationOpen: () => computer.conversationOpen,
+  } as unknown as CrewMachines;
+  const supervisor = reboot(
+    h,
+    async () => {
+      throw new Error("nothing opens on the home's own computer");
+    },
+    {
+      router: h.router as unknown as Router,
+      machines,
+      // A sibling there has room, so a reopen that chose again would name it.
+      accounts: {
+        selectForSpawn: () => undefined,
+        reselectForResume: (_taskId, accountId) =>
+          computer.held()
+            ? { accountId: "pro", changed: true }
+            : { ...(accountId ? { accountId } : {}), changed: false },
+        labelOf: () => undefined,
+      },
+    },
+  );
+  return { h, supervisor, taskId, opened };
+}
+
+// Issue #1552: a hold stops new work, never the events and report of a conversation that is
+// already open, whether its computer reattaches only or, on an older version, by its open.
+it.each([
+  { computer: "a current", reattachOnly: true, conversationOpen: false },
+  { computer: "an older", reattachOnly: false, conversationOpen: true },
+])("takes back a conversation on $computer computer whose account holds its model", async (on) => {
+  const { h, supervisor, taskId, opened } = await endedThere({ ...on, held: () => true });
+  try {
+    await supervisor.adoptPlaced(taskId);
+    expect(opened.map((spec) => spec.binding)).toEqual([
+      expect.objectContaining({ accountId: "max" }),
+    ]);
+    expect(h.tasks.get(taskId)?.deviceId).toBe("mac-mini");
+    expect(supervisor.facts.laneHeld(taskId)).toBe(true);
+  } finally {
+    await supervisor.disposeAll();
+  }
+});
+
+// Issue #1552: a computer that restarted opens nothing new on an account that holds the model.
+it("waits instead of opening anew there while the account holds the model, but still asks an older computer for what it holds", async () => {
+  let held = true;
+  const { supervisor, taskId } = await endedThere({
+    held: () => held,
+    reattachOnly: true,
+    conversationOpen: false,
+  });
+  try {
+    expect(await supervisor.reopenModel(taskId, "mac-mini", false)).toBe("wait");
+    expect(await supervisor.reopenModel(taskId, "mac-mini", true)).toBeUndefined();
+    held = false;
+    expect(await supervisor.reopenModel(taskId, "mac-mini", false)).toBeUndefined();
+  } finally {
+    await supervisor.disposeAll();
+  }
+});
+
+// Issue #1552: only an open conversation records an account there, so a move onto one that
+// holds the model is refused in the hold's words before the task lets anything go.
+it("refuses a move to another account there that holds the model, saying why", async () => {
+  const { h, supervisor, taskId, opened } = await endedThere({
+    held: () => true,
+    holder: "pro@mac-mini",
+    reattachOnly: true,
+    conversationOpen: false,
+  });
+  try {
+    expect(await supervisor.moves.switchAccount(taskId, "pro@mac-mini")).toMatchObject({
+      ok: false,
+      said: { m: "crewmateSpentCredits" },
+    });
+    expect(opened).toEqual([]);
+    expect(h.tasks.timeline(taskId).filter((event) => event.data?.moved)).toEqual([]);
+  } finally {
+    await supervisor.disposeAll();
+  }
+});
+
+// Issue #1552: work left only accounts that hold its model says why once and waits, rather
+// than trying again in silence at every sweep.
+it("says once that the only accounts left hold the model, and reopens when one has room", async () => {
+  const first = fakeCrewmate({ model: sol });
+  const second = fakeCrewmate({ model: sol });
+  let accountsNow = "both serve";
+  let reselected = 0;
+  const accounts: AccountAttachment = {
+    selectForSpawn: () => "acct_max",
+    reselectForResume: () => {
+      reselected += 1;
+      return accountsNow === "max is off, pro holds the model"
+        ? { changed: true, modelHeld: "acct_pro" }
+        : { accountId: "acct_pro", changed: true };
+    },
+    servingState: () => accountsNow,
+    labelOf: () => undefined,
+  };
+  const h = setup(first, { realRouter: realRouting().make, accounts });
+  const taskId = await startedOnSol(h, first);
+  accountsNow = "max is off, pro holds the model";
+  const supervisor = reboot(h, async () => second, {
+    router: h.router as unknown as Router,
+    accounts,
+    serveability: {
+      cutOff: () => undefined,
+      providerName: () => "Codex",
+      modelHeld: (account, id) =>
+        accountsNow === "max is off, pro holds the model" && account === "acct_pro" && id === sol.id
+          ? { since: Date.now(), resetsAt: Date.now() + 3_600_000 }
+          : undefined,
+    },
+  });
+  h.inbox.enqueue(taskId, "Now check the refunds.");
+  for (let sweep = 0; sweep < 3; sweep += 1) {
+    await supervisor.watch.sweepTaskLane(taskId, Date.now());
+    await tick();
+  }
+  expect(reselected).toBe(1);
+  expect(supervisor.facts.laneHold(taskId)).toEqual({ kind: "model", cause: "held" });
+  expect(waitNotes(h, taskId)).toEqual([
+    expect.stringMatching(/^Codex's extra usage is used up until /),
+  ]);
+  expect(second.promptCalls).toHaveLength(0);
+
+  accountsNow = "pro has room";
+  await supervisor.watch.sweepTaskLane(taskId, Date.now());
+  await tick();
+  expect(second.promptCalls.join("\n")).toContain("Now check the refunds.");
+  expect(h.tasks.get(taskId)?.accountId).toBe("acct_pro");
+  await supervisor.disposeAll();
 });
