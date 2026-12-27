@@ -28,8 +28,8 @@ export async function originAnswers(origin: string, cwd: string, timeoutMs: numb
  * knows `origin`, its default branch read as origin declares it and
  * fetched, every remote step bound by `timeoutMs` with no terminal prompt.
  * With `stallMs`, a bare clone's fetch of the branch is bound by that
- * instead: it may run as long as git goes on reporting progress. A step a
- * limit stops fails saying it timed out.
+ * instead: it may run as long as git goes on writing, its progress or
+ * anything else. A step a limit stops fails saying it timed out.
  *
  * `bare` makes a repository with no checkout holding only the default
  * branch, as a computer that runs work keeps one; otherwise every branch

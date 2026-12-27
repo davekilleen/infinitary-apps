@@ -1441,7 +1441,7 @@ The home's own working copies and each computer's that runs work go by the same 
   holding every branch and tag with its default branch checked out and tracking `origin`,
   bound by an hour;
   a computer that runs work's is bare and holds the default branch alone,
-  its download bound by a stall and not by its length (`docs/helper/first-clone-limit.md`).
+  its download bound by a period without Git output, not by its total runtime (`docs/helper/first-clone-limit.md`).
   A computer that runs work reads `origin`'s default branch before it makes its repository, and makes it in the object format that branch's commit id is written in, SHA-256 for 64 hex digits and SHA-1 otherwise, stated either way: git fetches only between repositories of one format, fixed when a repository is made, so neither a SHA-256 project nor a git that makes SHA-256 repositories by default fails the fetch.
   An `origin` with no branch at all answers empty: the home seeds its first commit, as for a new project, on the branch `origin` names and already tracking it, and a computer that runs work refuses in words, "The project's origin holds no commits yet."
 

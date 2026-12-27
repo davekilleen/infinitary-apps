@@ -146,7 +146,7 @@ export type PreparedCopy = Extract<WorkOrderResponse<"inf:working-copy:prepare">
 export type WorkingCopiesOptions = Pick<WorkspaceServiceOptions, "pnpm" | "pool"> & {
   /** Bound on a dispatch's fetch, and on a clone's reads before it downloads. */
   fetchTimeoutMs?: number;
-  /** How long a clone's download may go with no progress; it has no limit on its whole length. */
+  /** How long a clone's download may go without output from git; it has no limit on its whole length. */
   cloneStallMs?: number;
   /**
    * Whether this computer holds its own sign-in for a host where projects
@@ -200,7 +200,7 @@ const FETCH_TIMEOUT_MS = 2 * 60 * 1000;
 
 /**
  * A project's first clone downloads its whole history, which on a slow link
- * takes far longer than any later fetch, so only a stall ends it. Longer
+ * takes far longer than any later fetch, so only git's silence ends it. Longer
  * than a fetch's limit because git reports nothing while it checks what arrived.
  */
 const CLONE_STALL_MS = 5 * 60 * 1000;
