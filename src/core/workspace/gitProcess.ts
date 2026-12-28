@@ -117,6 +117,7 @@ export async function runGitDirectly(
       : undefined;
   const run = here ?? startProgram(program);
   // One on the programs' thread needs no mark: that thread says what it runs (`programsRunning`).
+  // Nor is one the app's Linux helper runs: only a Mac reads these marks (`questionWatch.ts`).
   const unmark = here?.pid === undefined ? undefined : processRoots.addOwnWork(here.pid);
   let asked = false;
   let why: Error | undefined;
