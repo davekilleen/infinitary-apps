@@ -61,13 +61,7 @@ import {
   servesModels,
 } from "../accounts/credentialHealth";
 import type { AppPaths } from "../paths";
-import type {
-  AccountCutOff,
-  AccountRecord,
-  HoldSeen,
-  QuotaWait,
-  ServedTurn,
-} from "./accountRecord";
+import type { AccountCutOff, AccountRecord, HoldSeen, QuotaWait } from "./accountRecord";
 import { AccountVaultCustom } from "./accountVaultCustom";
 import type { AccountVaultOptions } from "./accountVaultOptions";
 import { COPILOT_PROVIDER_ID, copilotMeterAuth } from "./copilotMeter";
@@ -123,7 +117,7 @@ const STATUS_TTL_MS = 30_000;
 
 export type { AccountCutOff, AccountRecord, HoldSeen, QuotaWait } from "./accountRecord";
 
-import { CUT_OFF_RANK, learnedAgain, withReadableCutOff } from "./accountRecord";
+import { CUT_OFF_RANK, learnedAgain, type ServedTurn, withReadableCutOff } from "./accountRecord";
 
 type Registry = {
   version: number;
