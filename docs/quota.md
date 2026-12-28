@@ -380,6 +380,7 @@ The fact lives on the account's registry row (`cutOff`, additive: a row an older
   so a reading that trails the refusal lowers it and never ends it.
   A reading ends a hold on one model, by its allowance or by extra usage, only when it began after the latest refusal (`beganSince`):
   one already in flight then can still show what stood before it, so it only lowers a percent the hold already keeps.
+  A reading begins when its own request is sent, after any wait to open or renew the sign-in.
   A hold that kept no such reading, as one an older build saved, takes a reading within ten minutes of the refusal as that lowest, and after that ends on any room.
   If a hold released on a model-room rise is refused again before its old reset,
   it needs a larger rise (10 percentage points,

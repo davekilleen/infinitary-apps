@@ -44,6 +44,8 @@ const USAGE = JSON.parse(
   readFileSync(join(__dirname, "../../../tests/fixtures/quota-credits/claude-usage.json"), "utf8"),
 ) as { seven_day: object; limits: { scope: unknown }[] };
 
+type CredentialStep = "opened" | "renewed";
+
 /** One Claude account over the real vault and allowance sensor, as a computer of either kind builds them. */
 async function claudeAccount(mayAsk: boolean, claude: Partial<OwnClaude> = {}) {
   const clock = { now: REFUSED };
@@ -51,18 +53,27 @@ async function claudeAccount(mayAsk: boolean, claude: Partial<OwnClaude> = {}) {
   let answer: Promise<void> | undefined;
   let asked = 0;
   let runs = 0;
+  let credentialWait: { while: CredentialStep; run: () => void } | undefined;
+  const reached = (step: CredentialStep) => {
+    if (credentialWait?.while !== step) return;
+    const { run } = credentialWait;
+    credentialWait = undefined;
+    run();
+  };
   const configDir = scratchDir("model-hold-claude-");
-  writeFileSync(
-    join(configDir, ".credentials.json"),
-    JSON.stringify({
-      claudeAiOauth: {
-        accessToken: "stand-in-token",
-        refreshToken: "stand-in-refresh",
-        expiresAt: Date.parse("2099-01-01T00:00:00Z"),
-        subscriptionType: "max",
-      },
-    }),
-  );
+  const signIn = (accessToken: string) =>
+    writeFileSync(
+      join(configDir, ".credentials.json"),
+      JSON.stringify({
+        claudeAiOauth: {
+          accessToken,
+          refreshToken: "stand-in-refresh",
+          expiresAt: Date.parse("2099-01-01T00:00:00Z"),
+          subscriptionType: "max",
+        },
+      }),
+    );
+  signIn("stand-in-token");
   const paths = appPathsFor(scratchDir("model-hold-app-"));
   mkdirSync(paths.accountsDir, { recursive: true });
   writeFileSync(
@@ -90,6 +101,11 @@ async function claudeAccount(mayAsk: boolean, claude: Partial<OwnClaude> = {}) {
         keychain: absentKeychain,
         configDir: () => configDir,
         run: async () => ({ code: 0, stdout: "{}", stderr: "" }),
+        usageRead: async () => {
+          signIn("stand-in-renewed-token");
+          reached("renewed");
+          return undefined;
+        },
       }),
     ],
     modelsForAccount: () => claudeAvailableModels(),
@@ -101,7 +117,10 @@ async function claudeAccount(mayAsk: boolean, claude: Partial<OwnClaude> = {}) {
       readAccount: async () => {},
     },
     {
-      access: async () => undefined,
+      access: async () => {
+        reached("opened");
+        return undefined;
+      },
       configDir: () => configDir,
       keychain: absentKeychain,
       mayAsk,
@@ -118,6 +137,7 @@ async function claudeAccount(mayAsk: boolean, claude: Partial<OwnClaude> = {}) {
     () => clock.now,
   );
   const http: QuotaHttp = async () => {
+    if (credentialWait?.while === "renewed") return { status: 401, json: {} };
     const resets_at = new Date(RESET).toISOString();
     const reply = {
       status: 200,
@@ -162,6 +182,11 @@ async function claudeAccount(mayAsk: boolean, claude: Partial<OwnClaude> = {}) {
         await reading;
       };
     },
+    /** Runs this once, while the next reading's sign-in is opened, or renewed after Claude rejects it. */
+    whileSignInIs: (step: CredentialStep, run: () => void) => {
+      credentialWait = { while: step, run };
+    },
+    asked: () => asked,
     refuse: (refusal: CutOff = REFUSAL) => allowance.noteCutOff(ACCOUNT, refusal, undefined),
     readerRuns: () => runs,
     held: () => vault.modelHolds.held(ACCOUNT, FABLE) !== undefined,
@@ -207,6 +232,27 @@ describe.each([
     await at.read();
     expect(at.held()).toBe(false);
   });
+
+  it.each(["opened", "renewed"] as const)(
+    "is let go by a request sent after the latest refusal, though its refresh began before, while the sign-in was being %s",
+    async (step) => {
+      const at = await claudeAccount(mayAsk);
+      at.refuse();
+      at.clock.now += 6 * MINUTE;
+      at.used.fable = 21;
+      const refusedMeanwhile = vi.fn(() => {
+        at.clock.now += MINUTE;
+        at.refuse();
+        at.clock.now += MINUTE;
+      });
+      at.whileSignInIs(step, refusedMeanwhile);
+      const asked = at.asked();
+      await at.read();
+      expect(refusedMeanwhile).toHaveBeenCalledTimes(1);
+      expect(at.asked()).toBe(asked + 1);
+      expect(at.held()).toBe(false);
+    },
+  );
 
   // A hub's reader names Opus's own weekly (docs/quota.md, "An allowance reader").
   it("stays held when its allowance reader started before the latest refusal, and is let go by the next run", async () => {

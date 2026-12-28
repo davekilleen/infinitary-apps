@@ -128,7 +128,8 @@ export type QuotaFetcherOptions = {
    * reading, before any refusal is laid over it. `plan` is the plan the
    * reading names - the vendor's answer (Codex's `plan_type`) or else the
    * credential it was read with (Claude's `subscriptionType`) - when known.
-   * `startedAt` is when the refresh that took the reading began.
+   * `startedAt` is when the request that read it began, after any wait for
+   * the credential.
    */
   onAccepted?: (
     accountId: string,
@@ -324,7 +325,7 @@ async function fetchOneAccount(
     return result;
   };
   // From here the vendor is asked, so the answer is what the next refreshes serve.
-  const answered = (outcome: ProviderOutcome, used: ManagedAuth): QuotaProviderView => {
+  const answered = (outcome: Attempt, used: ManagedAuth): QuotaProviderView => {
     // The login changed while the vendor was asked: the answer is the old
     // login's, so it is neither kept nor shown as this account's.
     if (options.loginOf && options.loginOf(accountId) !== login)
@@ -349,13 +350,18 @@ async function fetchOneAccount(
       else if (outcome.status === "ok") options.savedWait?.write(accountId, undefined);
     }
     if (outcome.status === "ok")
-      options.onAccepted?.(accountId, outcome.windows, outcome.plan ?? used.plan, now);
+      options.onAccepted?.(
+        accountId,
+        outcome.windows,
+        outcome.plan ?? used.plan,
+        outcome.startedAt,
+      );
     return result;
   };
   // A renewal that did not change the store leaves the rejection standing.
   const unrenewed = (
     renewal: QuotaRenewal,
-    rejection: ProviderOutcome,
+    rejection: Attempt,
     rejected: ManagedAuth,
   ): QuotaProviderView => {
     // No renewer for this account (Pi after getAuth already refreshed):
@@ -460,20 +466,23 @@ async function fetchOneAccount(
   return retryRenewed(renewal.auth);
 }
 
+/** What one request answered, and when it began: a retry after a renewal has its own. */
+type Attempt = ProviderOutcome & { startedAt: number };
+
 /** One bounded request, with a thrown transport turned into its own reason. */
 async function attempt(
   account: QuotaAccountRef,
   options: QuotaFetcherOptions,
   managed: ManagedAuth,
   now: number,
-): Promise<ProviderOutcome> {
+): Promise<Attempt> {
+  const startedAt = options.now?.() ?? Date.now();
   try {
-    return await dispatch(account.quotaId as SensedQuotaProviderId, options, managed, now);
+    const outcome = await dispatch(account.quotaId as SensedQuotaProviderId, options, managed, now);
+    return { ...outcome, startedAt };
   } catch (caught) {
-    if (caught instanceof QuotaTransportError) {
-      return { status: "unavailable", windows: [], reason: caught.failure };
-    }
-    return { status: "unavailable", windows: [], reason: "sensor_error" };
+    const reason = caught instanceof QuotaTransportError ? caught.failure : "sensor_error";
+    return { status: "unavailable", windows: [], reason, startedAt };
   }
 }
 
