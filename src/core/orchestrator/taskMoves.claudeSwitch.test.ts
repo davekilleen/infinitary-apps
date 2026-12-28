@@ -138,7 +138,7 @@ describe("the Claude switch card's Move", () => {
         selectForSpawn: () => "acct_max",
         reselectForResume: (_taskId, accountId) =>
           held() && accountId === "acct_max"
-            ? { changed: false, modelHeld: "acct_max" }
+            ? { changed: false, modelHeld: ["acct_max"] }
             : { ...(accountId ? { accountId } : {}), changed: false },
         labelOf: (accountId) => (accountId === "acct_pro" ? "alex+pro@example.com" : undefined),
       },

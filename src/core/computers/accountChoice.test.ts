@@ -233,7 +233,7 @@ describe("reopening work whose model is held", () => {
     });
     const waiting = await resume([holding]);
     expect(waiting.accountId).toBeUndefined();
-    expect(waiting).toMatchObject({ modelHeld: "max" });
+    expect(waiting).toMatchObject({ modelHeld: ["max"] });
     expect(await resume([held(NOW - 1), claude("pro")])).toEqual({
       accountId: "max",
       changed: false,

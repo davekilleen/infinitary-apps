@@ -253,11 +253,13 @@ Sua tripulação segue em frente sozinha.
 O trabalho novo vai para um modelo que ainda tem franquia.
 Se não sobrar nenhum nesse nível, o trabalho da tripulação passa para um modelo mais fraco ou espera até a franquia renovar.
 
-O trabalho que já começou espera a franquia renovar, a menos que seu imediato o continue.
+Quando uma conta do Claude se esgota, ou chega ao limite no modelo que uma tarefa usa, a tarefa passa sozinha para outra conta do Claude com espaço que o projeto dela pode usar, e mantém o modelo.
+Ninguém precisa aprovar antes.
+Qualquer outro trabalho que já começou espera a franquia renovar, a menos que seu imediato o continue.
 Ele pesa quanto falta para a renovação e o próprio trabalho: uma tarefa que esperaria dias pode seguir com outra conta ou outro modelo do mesmo nível, nunca de um nível inferior, enquanto uma renovação em poucos minutos geralmente vale a espera.
 Uma revisão continua evitando o provedor que fez o trabalho.
 A tarefa mantém o branch, os arquivos e o registro, e a atividade dela informa a franquia que acabou e quando ela renova.
-Para decidir isso você mesmo, diga ao seu imediato para esperar as renovações ou perguntar a você antes.
+Para decidir você mesmo o que seu imediato continua, diga a ele para esperar as renovações ou perguntar a você antes.
 
 Quando a conta do próprio imediato acaba, ele primeiro passa para outra conta do mesmo provedor que ainda tenha franquia.
 Se não houver nenhuma, um cartão diz **Seu imediato esgotou a franquia**.

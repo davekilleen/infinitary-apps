@@ -86,8 +86,8 @@ export type ResumeAccount = {
    * its own runtime.
    */
   leftOut?: true;
-  /** A model hold leaves no account for the conversation to reopen on. */
-  modelHeld?: string;
+  /** The accounts whose holds on the model leave none for the conversation to reopen on. */
+  modelHeld?: readonly string[];
   record?(): void;
   selected?(): void;
 };

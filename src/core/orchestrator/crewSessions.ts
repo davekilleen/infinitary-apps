@@ -81,7 +81,7 @@ import { CrewTurn } from "./crewTurn";
 import { customConnectionGone } from "./customConnection";
 import { dueLaneRows } from "./laneSelection";
 import { folderGone, folderGoneError } from "./missingFolder";
-import { heldModelPart } from "./modelHeld";
+import { firstToReset, heldModelPart } from "./modelHeld";
 import { notePersonalRead } from "./personalRead";
 import { premiumWaitAt } from "./premiumHold";
 import { reopenedOn, resumesOn } from "./reopenedOn";
@@ -739,30 +739,38 @@ export class CrewSessions {
    * crewmate is held to hold it otherwise.
    */
   private waitingRestart(record: TaskRecord): CrewmateRestart | undefined {
+    return this.waitingRestartRow(record)?.restart;
+  }
+
+  private waitingRestartRow(
+    record: TaskRecord,
+  ): { id: number; restart: CrewmateRestart } | undefined {
     if (!record.sessionFile) return undefined;
     const inbox = this.core.options.inbox;
     for (const row of [...inbox.allFor(record.id), ...inbox.inFlight(record.id)]) {
       const facts = row.facts;
       if (facts?.kind !== "conversation-restart") continue;
       const restart = facts.restart;
-      if (waitsForItsOpen(restart) && restart.from === record.sessionFile) return restart;
+      if (waitsForItsOpen(restart) && restart.from === record.sessionFile)
+        return { id: row.id, restart };
     }
     return undefined;
   }
 
   /**
-   * Whether a restart due on the lane is the turn that opens its new
-   * conversation (`CrewFacts.deliverableRows`), read with no crewmate here;
-   * one in the backlog waits for its Start.
+   * The restart that opens the task's new conversation, named before the open,
+   * which moves the record on from the conversation it replaces. The answer,
+   * asked once open, is whether it is still due then: a crash hold keeps it.
    */
-  restartWaits(taskId: string): boolean {
-    const { facts } = this.core;
-    return (
-      !facts.inBacklog(taskId) &&
-      facts
-        .deliverableRows(taskId, this.core.now())
-        .some((row) => row.facts?.kind === "conversation-restart")
-    );
+  restartWaits(taskId: string): () => boolean {
+    const { options, now } = this.core;
+    const record = options.tasks.get(taskId);
+    const id = record && this.waitingRestartRow(record)?.id;
+    return () =>
+      id !== undefined &&
+      options.inbox
+        .pending(taskId, now(), { maxAttempts: INBOX_ATTEMPT_MAX })
+        .some((row) => row.id === id);
   }
 
   /**
@@ -1134,17 +1142,14 @@ export class CrewSessions {
       throw new ModelWaitError(wait.words, wait.said);
     }
     if (attachment.modelHeld) {
-      const hold = holdAt(attachment.modelHeld, resumedModel);
+      const holders = attachment.modelHeld.map((id) => accountKeyOn(record.deviceId ?? null, id));
+      const first =
+        resumedModel && firstToReset(this.core.facts.serveability(), holders, resumedModel.id);
+      const hold = first && holdAt(parseAccountKey(first)?.accountId ?? first, resumedModel);
       // The lane reads a hold on the task's own account by itself (`CrewFacts.laneHold`).
-      if (hold && resumedModel && attachment.modelHeld !== ranOn)
-        this.core.moves.waitForHeldModel(
-          record.id,
-          resumedModel,
-          machine,
-          accountKeyOn(record.deviceId ?? null, attachment.modelHeld),
-          hold,
-        );
-      throw heldWait(hold);
+      if (hold && !(ranOn && attachment.modelHeld.includes(ranOn)))
+        this.core.moves.waitForHeldModel(record.id, resumedModel, machine, holders, hold);
+      throw heldWait(hold || undefined);
     }
     // On a computer that runs work, its working copy is there; this Mac holds none.
     // A folder repair that started above its missing folder resumes there (INF-572).
@@ -1351,6 +1356,7 @@ export class CrewSessions {
       }
       throw new Error("This task's crewmate was let go while its conversation opened.");
     }
+    move?.accepted?.();
     task.session = session;
     move?.accepted?.();
     this.leftOutUnsaid.delete(record.id);
@@ -1710,6 +1716,20 @@ export class CrewSessions {
       },
       true,
     );
+  }
+
+  /**
+   * Whether a move nobody asked for may end this crewmate's client: not while
+   * it works, its client's own background work included. A computer that runs
+   * work answers from its live session, and one out of reach, or too old to be
+   * asked, keeps its client.
+   */
+  async clientMayEnd(runtime: TaskRuntime): Promise<boolean> {
+    const works = () => conversationWorking(this.facts(runtime)) || (runtime.clientJobs ?? 0) > 0;
+    if (works()) return false;
+    if (runtime.session?.letGoIdle && !(await runtime.session.letGoIdle())) return false;
+    // A turn may have begun while that computer answered.
+    return this.core.tasks.get(runtime.id) === runtime && !works();
   }
 
   /** A live crewmate holds its conversation's files. */

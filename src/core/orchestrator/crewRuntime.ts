@@ -230,6 +230,11 @@ export type MoveTarget = {
    * its new conversation, since the earlier one is as full there.
    */
   sameModel?: true;
+  /**
+   * Runs once the conversation is open on the account, so a move is saved and said only then:
+   * the computer that opens it checks its own holds as it does.
+   */
+  accepted?: () => void;
 };
 
 /** Whether the running turn leaves its task as it was: it reads a quiet look or a priority notice, and no row that moves it (`leavesTaskAsItWas`). */

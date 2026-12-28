@@ -253,11 +253,13 @@ Thủy thủ đoàn của bạn tự tiếp tục.
 Công việc mới được giao cho một mô hình còn hạn mức.
 Nếu không còn mô hình nào ở mức đó, công việc của thủy thủ đoàn chuyển sang một mô hình yếu hơn hoặc chờ đến khi hạn mức được đặt lại.
 
-Công việc đã bắt đầu sẽ chờ đến khi hạn mức của nó được đặt lại, trừ khi thuyền phó cho nó tiếp tục.
+Khi một tài khoản Claude hết hạn mức, hoặc chạm giới hạn của mô hình mà một tác vụ đang dùng, tác vụ đó tự chuyển sang một tài khoản Claude khác còn chỗ mà dự án của nó được phép dùng, và giữ nguyên mô hình.
+Không ai được hỏi trước.
+Công việc khác đã bắt đầu sẽ chờ đến khi hạn mức của nó được đặt lại, trừ khi thuyền phó cho nó tiếp tục.
 Thuyền phó cân nhắc thời gian còn lại đến lúc đặt lại với chính công việc đó: một tác vụ phải chờ nhiều ngày có thể tiếp tục bằng tài khoản khác hoặc mô hình khác cùng mức, không bao giờ ở mức thấp hơn, còn nếu chỉ vài phút nữa là đặt lại thì thường nên chờ.
 Việc rà soát vẫn tránh nhà cung cấp đã làm công việc đó.
 Tác vụ giữ nguyên nhánh, tệp và hồ sơ, và phần hoạt động của nó nêu hạn mức nào đã hết và khi nào được đặt lại.
-Để tự quyết định, hãy bảo thuyền phó chờ hạn mức được đặt lại, hoặc hỏi bạn trước.
+Để tự quyết định thuyền phó cho việc nào tiếp tục, hãy bảo thuyền phó chờ hạn mức được đặt lại, hoặc hỏi bạn trước.
 
 Khi tài khoản riêng của thuyền phó hết hạn mức, thuyền phó trước tiên chuyển sang một tài khoản khác của cùng nhà cung cấp còn hạn mức.
 Nếu không có, một thẻ sẽ báo **Thuyền phó của bạn đã dùng hết hạn mức**.

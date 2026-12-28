@@ -4,6 +4,7 @@ import type { GatewayRefusal } from "@shared/claudeAccess";
 import type { AccountStop } from "../quota/accountStops";
 import type { TaskRecord } from "../storage/taskRecords";
 import type { IdleLadderHost } from "./idleLadder";
+import { firstToReset } from "./modelHeld";
 import {
   CUT_OFF_ONCE_PREFIX,
   cutOffOnce,
@@ -114,8 +115,8 @@ export type AccountHoldFacts = {
    * no move.
    */
   spentMove?: (taskId: string) => Promise<SpentMove>;
-  /** The account and model whose hold a reopen waits on (`TaskMoves.heldModelWait`). */
-  heldModelWait?: (taskId: string) => { account: string; model: string } | undefined;
+  /** The accounts and model whose holds a reopen waits on (`TaskMoves.heldModelWait`). */
+  heldModelWait?: (taskId: string) => { accounts: readonly string[]; model: string } | undefined;
   /**
    * The account a cut-off held a task on serves again: the sign-in card its
    * turn raised comes down, since nothing is left to sign in to. Absent =
@@ -189,11 +190,16 @@ export class AccountHolds {
     return cutOff ? { account, cutOff } : this.reopenHeldBy(record.id);
   }
 
-  /** The hold a reopen met on every account left to the task, none of them its own (`ModelReroutes.heldModelWait`). */
+  /**
+   * The hold a reopen met on every account left to the task, none of them its
+   * own (`ModelReroutes.heldModelWait`): the first to reset, since the task
+   * goes on then.
+   */
   private reopenHeldBy(taskId: string): { account: string; cutOff: LaneCutOff } | undefined {
     const wait = this.host.heldModelWait?.(taskId);
-    const cutOff = wait && this.modelHold(wait.account, wait.model);
-    return wait && cutOff ? { account: wait.account, cutOff } : undefined;
+    const first = wait && firstToReset(this.host.serveability, wait.accounts, wait.model);
+    const cutOff = first && this.modelHold(first, wait.model);
+    return first && cutOff ? { account: first, cutOff } : undefined;
   }
 
   /**

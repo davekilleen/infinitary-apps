@@ -94,9 +94,9 @@ async function endedThere(computer: {
   conversationOpen: boolean;
   holder?: string;
   /** What the account rule answers once the account it ran on is turned off there. */
-  accountOff?: { accountId?: string; modelHeld?: string };
-  /** It opens nothing, as when the task's folder or its client is missing there. */
-  refuses?: boolean;
+  accountOff?: { accountId?: string; modelHeld?: string[] };
+  /** What that computer answers an open with instead of opening. */
+  refuses?: () => Error;
 }) {
   const model = { provider: CLAUDE_PROVIDER_ID, id: "claude-fable-5-2" };
   const original = fakeCrewmate({ model });
@@ -117,7 +117,7 @@ async function endedThere(computer: {
     controlProfile: PI_CONTROL_PROFILE,
     open: async (spec: SessionSpec) => {
       opened.push(spec);
-      if (computer.refuses) throw new NothingOpenedThere("the client did not start");
+      if (computer.refuses) throw computer.refuses();
       return there;
     },
   };
@@ -129,7 +129,10 @@ async function endedThere(computer: {
     nameOf: () => "Mac mini",
     placeOf: () => ({ where: "on Mac mini", name: "Mac mini" }),
     accountPlace: () => undefined,
-    served: async () => ({ accounts: new Map([[CLAUDE_PROVIDER_ID, "max"]]) }),
+    served: async () => ({
+      accounts: new Map([[CLAUDE_PROVIDER_ID, "max"]]),
+      servesNow: () => true,
+    }),
     signInsOf: async () => ({ providers: [], quota: null, accounts: [], served: [] }),
     servingAccount: () => undefined,
     accountOf: () => "max@mac-mini",
@@ -189,7 +192,7 @@ it.each([
 // moves an idle one to the account the home names, so one turned off there gives way.
 it.each([
   { left: "a sibling with room", accountOff: { accountId: "pro" }, binds: "pro" },
-  { left: "only siblings that hold the model", accountOff: { modelHeld: "pro" }, binds: "max" },
+  { left: "only siblings that hold the model", accountOff: { modelHeld: ["pro"] }, binds: "max" },
 ])("names $binds to an older computer whose account was turned off, with $left", async (on) => {
   const { supervisor, taskId, opened } = await endedThere({
     held: () => on.accountOff.modelHeld !== undefined,
@@ -247,18 +250,25 @@ it("refuses a move to another account there that holds the model, saying why", a
   }
 });
 
-// An open can fail there for reasons the home cannot see first, such as a missing folder or client.
-it("records no move when a computer that runs work opens nothing after a move card click", async () => {
-  const { h, supervisor, taskId } = await endedThere({
+// Issue #1552: that computer can know of a hold the home has not heard of yet, so its refusal to
+// open leaves the task on the account it ran on, with no line saying it moved.
+it("says no move when the computer refuses to open on an account it knows holds the model", async () => {
+  const { h, supervisor, taskId, opened } = await endedThere({
     held: () => false,
     reattachOnly: true,
     conversationOpen: false,
-    refuses: true,
+    refuses: () => new NothingOpenedThere("its account holds the model", undefined, true),
   });
   try {
-    await expect(
-      supervisor.moves.switchAccount(taskId, "pro@mac-mini", { fromOffer: true }),
-    ).rejects.toThrow("the client did not start");
+    expect(
+      await supervisor.moves.switchAccount(taskId, "pro@mac-mini", {
+        fromLabel: "max@example.com",
+        holdsModel: true,
+      }),
+    ).toMatchObject({ ok: false });
+    expect(opened.map((spec) => spec.binding)).toEqual([
+      expect.objectContaining({ accountId: "pro" }),
+    ]);
     expect(h.tasks.timeline(taskId).filter((event) => event.data?.moved)).toEqual([]);
   } finally {
     await supervisor.disposeAll();
@@ -272,13 +282,18 @@ it("says once that the only accounts left hold the model, and reopens when one h
   const second = fakeCrewmate({ model: sol });
   let accountsNow = "both serve";
   const heldSince = Date.now();
+  // Listed first, the seat resets last: the wait ends at the earlier one.
+  const resets: Record<string, number> = {
+    acct_seat: heldSince + 3 * 3_600_000,
+    acct_pro: heldSince + 3_600_000,
+  };
   let reselected = 0;
   const accounts: AccountAttachment = {
     selectForSpawn: () => "acct_max",
     reselectForResume: () => {
       reselected += 1;
-      return accountsNow === "max is off, pro holds the model"
-        ? { changed: true, modelHeld: "acct_pro" }
+      return accountsNow === "max is off, the others hold the model"
+        ? { changed: true, modelHeld: ["acct_seat", "acct_pro"] }
         : { accountId: "acct_pro", changed: true };
     },
     servingState: () => accountsNow,
@@ -286,7 +301,7 @@ it("says once that the only accounts left hold the model, and reopens when one h
   };
   const h = setup(first, { realRouter: realRouting().make, accounts });
   const taskId = await startedOnSol(h, first);
-  accountsNow = "max is off, pro holds the model";
+  accountsNow = "max is off, the others hold the model";
   const supervisor = reboot(h, async () => second, {
     router: h.router as unknown as Router,
     accounts,
@@ -294,8 +309,8 @@ it("says once that the only accounts left hold the model, and reopens when one h
       cutOff: () => undefined,
       providerName: () => "Codex",
       modelHeld: (account, id) =>
-        accountsNow === "max is off, pro holds the model" && account === "acct_pro" && id === sol.id
-          ? { since: heldSince, resetsAt: heldSince + 3_600_000 }
+        accountsNow === "max is off, the others hold the model" && id === sol.id && resets[account]
+          ? { since: heldSince, resetsAt: resets[account] }
           : undefined,
     },
   });

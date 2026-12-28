@@ -293,8 +293,8 @@ export class AccountSelector {
     accountId?: string;
     changed: boolean;
     leftOut?: true;
-    /** The account whose hold on the model leaves none to bind. */
-    modelHeld?: string;
+    /** The accounts whose holds on the model leave none to bind: the task's own alone while it holds it. */
+    modelHeld?: readonly string[];
     record?(): void;
     selected?(): void;
   }> {
@@ -323,14 +323,16 @@ export class AccountSelector {
       false,
     );
     const modelHeld =
-      !pick.accountId &&
-      ref &&
-      this.readFacts(() =>
-        accountId && ran.modelHeld ? accountId : this.onlyHolder(ref.provider, ref.id, taskId),
-      );
+      pick.accountId || !ref
+        ? []
+        : this.readFacts(() =>
+            accountId && ran.modelHeld
+              ? [accountId]
+              : this.onlyHolders(ref.provider, ref.id, taskId),
+          );
     return {
       ...(pick.accountId ? { accountId: pick.accountId } : leftOut(provider, ref?.id)),
-      ...(modelHeld ? { modelHeld } : {}),
+      ...(modelHeld.length > 0 ? { modelHeld } : {}),
       changed: pick.accountId !== (accountId ?? undefined),
       record: pick.record,
       selected: pick.selected,
@@ -675,11 +677,11 @@ export class AccountSelector {
    * room. A pick of it would bind an account that holds its lane at once.
    */
   onlyHeld(piProviderId: string, model: string, taskId?: string): boolean {
-    return this.onlyHolder(piProviderId, model, taskId) !== undefined;
+    return this.onlyHolders(piProviderId, model, taskId).length > 0;
   }
 
-  /** An account whose hold `onlyHeld` answers for. */
-  private onlyHolder(piProviderId: string, model: string, taskId?: string): string | undefined {
+  /** The accounts whose holds `onlyHeld` answers for. */
+  private onlyHolders(piProviderId: string, model: string, taskId?: string): string[] {
     const serving = this.candidatesFor(
       piProviderId,
       model,
@@ -688,8 +690,10 @@ export class AccountSelector {
       "spent",
     ).filter((row) => this.servingButSpent(row.accountId));
     return serving.every(isExhausted)
-      ? serving.find((row) => this.holdsModel(row.accountId, model))?.accountId
-      : undefined;
+      ? serving
+          .filter((row) => this.holdsModel(row.accountId, model))
+          .map(({ accountId }) => accountId)
+      : [];
   }
 
   private holdsModel(accountId: string, model: string | undefined): boolean {

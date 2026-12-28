@@ -11,6 +11,7 @@
         "light": "claude-reopen-model-holds-light.webp",
         "alt": "The Claude move card lists the setup guide task. The checkout review is not offered because its model is held on the destination sign-in."
       },
+      "docsSite": ["subscriptions-and-quota"],
       "provenance": { "origin": "change" }
     }
   ],

@@ -571,6 +571,7 @@ export class CrewSupervisor {
       forgetRuntime: (taskId) => this.tasks.delete(taskId),
       resumeTask: (taskId, actor, move) => this.sessions.resumeTask(taskId, actor, move),
       restartWaits: (taskId) => this.sessions.restartWaits(taskId),
+      clientMayEnd: (runtime) => this.sessions.clientMayEnd(runtime),
       deliverPendingToTask: (task) => this.turns.deliverPendingToTask(task),
       deliverLane: (taskId) => this.watch.deliverLane(taskId),
       machineOf: (taskId) => this.facts.machineOf(taskId),

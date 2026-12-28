@@ -111,8 +111,10 @@ export type TaskMovesHost = {
   forgetRuntime(taskId: string): void;
   /** Opens the task's conversation, as `actor` passes its door (`StayActor`). */
   resumeTask(taskId: string, actor: StayActor, move?: MoveTarget): Promise<TaskRuntime>;
-  /** Whether a new conversation waits to open and then takes a turn of its own (`CrewSessions.restartWaits`). */
-  restartWaits(taskId: string): boolean;
+  /** The restart that opens a new conversation and then takes a turn of its own (`CrewSessions.restartWaits`). */
+  restartWaits(taskId: string): () => boolean;
+  /** Whether a move nobody asked for may end the crewmate's client now (`CrewSessions.clientMayEnd`). */
+  clientMayEnd(runtime: TaskRuntime): Promise<boolean>;
   /** Hand an idle crewmate what waits on its lane. */
   deliverPendingToTask(task: TaskRuntime): void;
   /** A lane's due rows go now, resuming the task if need be. */

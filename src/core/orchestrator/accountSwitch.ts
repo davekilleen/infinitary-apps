@@ -36,6 +36,7 @@ export type AccountSwitchDeps = {
     | "clearSignInCard"
     | "resumeTask"
     | "restartWaits"
+    | "clientMayEnd"
     | "carryOn"
     | "deliverPendingToTask"
     | "broadcastCrewCounts"
@@ -88,7 +89,11 @@ export type SwitchMove = [
  * conversation opens on the target account, and if the target's model list
  * lacks the task's current model, the task routes again at its level (handing
  * cross-provider replacements to `TaskMoves.runMove` rather than binding a
- * foreign model to the target account).
+ * foreign model to the target account). A move the host makes, one a card
+ * offered and every one on a computer that runs work is saved and said only
+ * once the target was accepted (`MoveTarget.accepted`), so a hold that begins
+ * meanwhile leaves the task as it was; a move asked for this task is saved
+ * first and waits out the hold.
  */
 export async function switchTaskAccount(
   deps: AccountSwitchDeps,
@@ -136,10 +141,11 @@ export async function switchTaskAccount(
   // Read before the task counts as moving, since a waiting move is tried at each sync.
   const byItself = ranOut?.fromLabel !== undefined && !ranOut.disconnect && !ranOut.asked;
   const waits = { ok: false, said: said("crewmateSwitchRunsCommands", { task }) };
-  if (byItself && host.moveWaits(taskId)) return waits;
+  if (byItself && !ranOut?.holdsModel && host.moveWaits(taskId)) return waits;
   moving.add(taskId);
   let crossProviderMove: MoveAsk | undefined;
   let label = accountId;
+  let saved = false;
   try {
     const thereSignIns = there
       ? await options.machines?.signInsOf(machine).catch(() => null)
@@ -153,14 +159,21 @@ export async function switchTaskAccount(
     label = there
       ? (thereSignIns?.accounts.find((row) => row.id === there.accountId)?.label ?? there.accountId)
       : (options.accounts?.labelOf?.(accountId) ?? accountId);
-    if (byItself && ((await host.moveWaitsThere(taskId)) || host.moveWaits(taskId))) return waits;
+    if (
+      byItself &&
+      !ranOut?.holdsModel &&
+      ((await host.moveWaitsThere(taskId)) || host.moveWaits(taskId))
+    )
+      return waits;
     // The account's hold can change between showing the card and saving the move.
     // A computer that runs work names a task's account only once a conversation
     // opened on it, so a move there cannot be saved to wait out the hold.
-    if (there || (ranOut?.fromOffer && routed.model.provider === CLAUDE_PROVIDER_ID)) {
-      const hold = heldModelPart(serveabilityOf(options), accountId, routed.model.id, host.now());
-      if (hold) return { ok: false, said: hold };
-    }
+    const holdOn = (model: { provider: string; id: string }) =>
+      there || (ranOut?.fromOffer && model.provider === CLAUDE_PROVIDER_ID)
+        ? heldModelPart(serveabilityOf(options), accountId, model.id, host.now())
+        : undefined;
+    const held = holdOn(routed.model);
+    if (held) return { ok: false, said: held };
     // Decide "lacks the model" from the target account's model list alone,
     // never from allowance or sign-in state.
     let targetModel = routed.model;
@@ -195,6 +208,8 @@ export async function switchTaskAccount(
         if (choice.provider !== routed.model.provider) {
           return { kind: "cross" as const, model: offeringKey(choice) };
         }
+        const holds = holdOn(choice);
+        if (holds) return { kind: "held" as const, holds };
         router.commit(taskId, preview);
         return {
           kind: "same" as const,
@@ -205,6 +220,7 @@ export async function switchTaskAccount(
       if (rerouted.kind === "none") {
         return { ok: false, said: said("crewmateSwitchNoModel", { task }) };
       }
+      if (rerouted.kind === "held") return { ok: false, said: rerouted.holds };
       if (rerouted.kind === "cross") {
         // Hand cross-provider reroutes to TaskMoves.runMove after releasing `moving`.
         crossProviderMove = {
@@ -218,6 +234,8 @@ export async function switchTaskAccount(
       targetModel = rerouted.model;
       targetSlot = rerouted.slot;
     }
+    if (runtime && ranOut?.holdsModel && !(await host.clientMayEnd(runtime)))
+      return { ok: false, said: said("crewmateSwitchBusy", { task }) };
     const told = runtime ? host.releaseForMove(runtime) : undefined;
     if (runtime) host.forgetRuntime(taskId);
     const oneActive = isOneActiveProvider(targetModel.provider);
@@ -234,44 +252,68 @@ export async function switchTaskAccount(
             : said("crewmateClaudeSwitched", { account: label }),
     );
     const line = spentMoveLine(switched, ranOut?.asked?.ranOut, host.now(), true);
-    options.tasks.placement.recordMove(taskId, {
-      model: targetModel,
-      accountId: there ? null : accountId,
-      actor: ranOut?.disconnect || ranOut?.fromLabel ? "host" : (ranOut?.asked?.by ?? "captain"),
-      text: line.text,
-      data: {
-        moved: { from: record.model, to: offeringKey(targetModel), accountId },
-        said: line.said,
-      },
-    });
-    host.clearSignInCard(taskId);
-    // What waits was held to the account it left: its spent allowance's
-    // reset, and the attempts it spent there. The new account takes it now.
-    // A switch the host made or one asked account-wide (a card naming the
-    // tasks on a spent account, a pin, a queued switch) keeps a crash hold:
-    // only a move asked for this task (`TaskMoves.requestMove`, a carry-on's
-    // account way included) answers it.
-    const keepCrashHold = ranOut?.asked ? ranOut.asked.keepCrashHold === true : true;
-    options.inbox.holds.movedProvider(taskId, { keepCrashHold });
+    const save = () => {
+      if (saved) return;
+      saved = true;
+      options.tasks.placement.recordMove(taskId, {
+        model: targetModel,
+        accountId: there ? null : accountId,
+        actor: ranOut?.disconnect || ranOut?.fromLabel ? "host" : (ranOut?.asked?.by ?? "captain"),
+        text: line.text,
+        data: {
+          moved: { from: record.model, to: offeringKey(targetModel), accountId },
+          said: line.said,
+        },
+      });
+      host.clearSignInCard(taskId);
+      // What waits was held to the account it left: its spent allowance's
+      // reset, and the attempts it spent there. The new account takes it now.
+      // A switch the host made or one asked account-wide (a card naming the
+      // tasks on a spent account, a pin, a queued switch) keeps a crash hold:
+      // only a move asked for this task (`TaskMoves.requestMove`, a carry-on's
+      // account way included) answers it.
+      const keepCrashHold = ranOut?.asked ? ranOut.asked.keepCrashHold === true : true;
+      options.inbox.holds.movedProvider(taskId, { keepCrashHold });
+    };
+    const sameModel = targetModel === routed.model;
+    const chosenByHost = (ranOut?.fromLabel || ranOut?.fromOffer) && !ranOut.disconnect;
+    // A model routed again above is already the task's own, so its move is saved with it.
+    if (!sameModel || !(there || chosenByHost)) save();
     const restartWaits = host.restartWaits(taskId);
-    const resumed = await host.resumeTask(taskId, "switch-reopen", {
-      model: targetModel,
-      accountId: there?.accountId ?? accountId,
-      thinkingLevel: deps.effortFor(record, targetModel, targetSlot),
-      providerName: deps.providerName(targetModel.provider),
-      ...(oneActive ? { fresh: true as const } : {}),
-      ...(told ? { after: told } : {}),
-      ...(targetModel === routed.model ? { sameModel: true as const } : {}),
-    });
+    const resumed = await host
+      .resumeTask(taskId, "switch-reopen", {
+        model: targetModel,
+        accountId: there?.accountId ?? accountId,
+        thinkingLevel: deps.effortFor(record, targetModel, targetSlot),
+        providerName: deps.providerName(targetModel.provider),
+        ...(oneActive ? { fresh: true as const } : {}),
+        ...(told ? { after: told } : {}),
+        ...(sameModel ? { sameModel: true as const } : {}),
+        accepted: save,
+      })
+      .catch((caught) => {
+        // A reopen that failed for anything but a hold keeps the move, so the next open is on
+        // the new account and the host does not try the same move again at every sync.
+        const now = options.tasks.get(taskId);
+        if (
+          !there &&
+          !(caught instanceof ModelWaitError) &&
+          now?.status === "active" &&
+          now.deviceId === record.deviceId &&
+          now.accountId === record.accountId
+        )
+          save();
+        throw caught;
+      });
     if (ranOut?.deliver !== false) {
       // A restart alone on the lane starts no turn once its conversation is open.
-      if (restartWaits && targetModel === routed.model) host.carryOn(resumed);
+      if (sameModel && restartWaits()) host.carryOn(resumed);
       else host.deliverPendingToTask(resumed);
     }
     return { ok: true, said: said("crewmateSwitchDone", { task, account: label }) };
   } catch (caught) {
     if (!(caught instanceof ModelWaitError) || !caught.said) throw caught;
-    if (there) return { ok: false, said: caught.said };
+    if (!saved) return { ok: false, said: caught.said };
     // The record names the new account, and the lane opens it once the hold ends.
     noteMovedWaits(options.tasks, taskId, caught);
     const move = saidPart("crewmateSwitchDone", { task, account: label });

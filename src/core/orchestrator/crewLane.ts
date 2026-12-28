@@ -39,12 +39,15 @@ export class CrewLane {
     private readonly renewals: Pick<CrewRenewals, "recoverContext">,
   ) {}
 
-  /** A reopened crewmate takes what waits on its lane, or else a turn that carries on its work. */
+  /**
+   * A reopened crewmate takes what waits on its lane, or else a turn that carries on its work.
+   * One moved to the backlog while it opened takes no such turn: it waits for its Start.
+   */
   carryOn(task: TaskRuntime): void {
     this.markCarriedOn(task.id);
     if (this.core.facts.deliverableRows(task.id, this.core.now()).length > 0)
       this.deliverPendingToTask(task);
-    else if (!task.turn.busy && !task.turn.closing)
+    else if (!task.turn.busy && !task.turn.closing && !this.core.facts.inBacklog(task.id))
       void this.core.turns.runTurn(task, CONTEXT_CONTINUE_TEXT);
   }
 

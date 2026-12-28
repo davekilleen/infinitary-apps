@@ -124,8 +124,8 @@ export class ModelReroutes {
    * not said yet what they serve, or every account left to it holds its model.
    */
   private readonly waitCauses = new Map<string, ModelWaitCause>();
-  /** The account, by `accountKeyOn`, and model id each task's newest held wait met (`heldModelWait`). */
-  private readonly heldWaits = new Map<string, { account: string; model: string }>();
+  /** The accounts, by `accountKeyOn`, and model id each task's newest held wait met (`heldModelWait`). */
+  private readonly heldWaits = new Map<string, { accounts: readonly string[]; model: string }>();
 
   constructor(
     private readonly options: CrewSupervisorOptions,
@@ -508,8 +508,8 @@ export class ModelReroutes {
     return false;
   }
 
-  /** The account and model whose hold the task waits on (`waitForHeldModel`), so the board shows it and its reset. */
-  heldModelWait(taskId: string): { account: string; model: string } | undefined {
+  /** The accounts and model whose holds the task waits on (`waitForHeldModel`), so the board shows the first to reset. */
+  heldModelWait(taskId: string): { accounts: readonly string[]; model: string } | undefined {
     return this.modelWaitCause(taskId) === "held" ? this.heldWaits.get(taskId) : undefined;
   }
 
@@ -554,10 +554,10 @@ export class ModelReroutes {
     taskId: string,
     model: { provider: string; id: string },
     machine: string,
-    account: string,
+    accounts: readonly string[],
     hold: SaidPart,
   ): void {
-    this.heldWaits.set(taskId, { account, model: model.id });
+    this.heldWaits.set(taskId, { accounts, model: model.id });
     this.waitForModel(taskId, model, machine, "held", hold);
   }
 
