@@ -288,7 +288,11 @@ describe("keeps when each turn began and how it ended, and on which computer", (
     },
     { says: "is older and sends its state", event: { state }, kept: { conversation: OPEN } },
     // What it opened again is an earlier turn's, which this one never reached.
-    { says: "says none ran beside another now open", event: { conversation: null, state }, kept: {} },
+    {
+      says: "says none ran beside another now open",
+      event: { conversation: null, state },
+      kept: {},
+    },
     { says: "names none", event: {}, kept: {} },
   ])(
     "keeps the conversation a turn ran in as a computer that $says tells it",

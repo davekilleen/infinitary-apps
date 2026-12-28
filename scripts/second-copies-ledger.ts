@@ -212,6 +212,7 @@ export const LEDGER: Ledger = {
     "src/core/tasks/taskService.ts": [stands("one record", "a task on another computer is resumable from the home's record, since that computer keeps its session", 1), stands("one record", RECORD_FIELD, 2)],
     "src/core/tasks/taskStarts.ts": [stands("owns", "a task on a computer that runs work has its working copy there, none here", 1)],
     "src/core/tasks/taskTemp.ts": [stands("owns", FILES_THERE, 1)],
+    "src/core/tasks/taskTurns.ts": [stands("one record", "another computer still calls a turn done after the home stopped it, and only the home's record of that stop says so", 1)],
     "src/core/workspace/projectChanges.ts": [stands("one record", RUNS_ON_NULL, 1)],
     "src/core/workspace/projectSetups.ts": [stands("one record", RUNS_ON_NULL, 2), stands("one record", "the projects folder and its record live at the home, so a folder named on the home is linked where it is and a folder on another computer is copied home", 2)],
     "src/core/workspace/repoRegistry.ts": [stands("owns", FILES_THERE, 1)],
