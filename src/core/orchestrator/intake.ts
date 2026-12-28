@@ -93,6 +93,8 @@ export type TaskIntakeHost = {
   runtime(taskId: string): TaskRuntime | undefined;
   /** Let go of a crewmate's session (`CrewSessions.releaseSession`); `ended` when its task stops here. */
   releaseSession(runtime: TaskRuntime, ended?: boolean): void;
+  /** A turn no message started ends here for good: no restart carries it on. */
+  ownTurnOver(runtime: TaskRuntime): void;
   forgetRuntime(taskId: string): void;
   /** Saves a finished turn that waits; throws while the disk refuses it (`UnsavedWrites.saveTurnEnd`). */
   saveTurnEnd(taskId: string): void;
@@ -1042,6 +1044,7 @@ export class TaskIntake {
     const runtime = this.host.runtime(taskId);
     if (runtime) {
       runtime.turn.request("cancel");
+      this.host.ownTurnOver(runtime);
       await runtime.session?.abort().catch(() => {});
       this.host.releaseSession(runtime, true);
       this.host.forgetRuntime(taskId);

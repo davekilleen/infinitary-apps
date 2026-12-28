@@ -457,8 +457,11 @@ It stays due one grace after its cut attempt began, so the next launch's sweep d
   and with no answer either,
   lets go the ends of the background work that ran by then too (`JobEnds.dropStopped`),
   so the stopped turn stays stopped.
+  An answer that comes once the app is quitting is not recorded, since the closing session gave it, so that stop counts as unanswered.
   A message the turn had not read is still delivered, as it is after a stop that finished.
+  So is one the lane delivered again since the stop, such as after a provider failure: that delivery is a later turn's.
   Switch now records no rows, since its work carries on.
+  A discard, another close, a repository move or a fresh try after a rejected one lets the row of a turn no message started go before it asks the session to stop.
 - **The launch names the interrupted crew, without claiming recovery before observing it.**
   Before the boot sweep, one feed line names each unfinished task whose lane holds a cut row or a `turn-resumed` row, and a turn still running on another computer (`CrewWatch.announceCarryOn`); a launch with none says nothing.
   Each task keeps timestamped recovery observations as host notes on its existing timeline, protected from compaction by `journal`.

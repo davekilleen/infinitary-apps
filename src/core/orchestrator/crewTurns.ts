@@ -683,10 +683,10 @@ export class CrewTurns {
     // Its beginning is saved before its end, which would leave nothing for it to say.
     this.core.unsaved.retry(task.id);
     // A stop or crash of the computer that ran it cut it, as the home's own
-    // quit cuts one (`continuation-cut.md`): no provider failed it. One
-    // with no lane row to deliver again is carried on by a turn-resumed
-    // wake, as the quit's (`CrewSupervisor.disposeAll`); rows go again
-    // with the cut.
+    // quit cuts one (`continuation-cut.md`): no provider failed it. A turn
+    // there keeps no row of its own (`beginTurn`), so one with no lane row
+    // to deliver again gets its turn-resumed wake here; rows go again with
+    // the cut.
     if (cut && !task.turn.closing) {
       task.lastTurnCut = true;
       task.lastTurnUnexpected = cut.unexpected ? true : undefined;

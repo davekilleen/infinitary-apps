@@ -68,6 +68,9 @@ export class CrewStops {
   ): Promise<boolean> {
     let revoked = false;
     const note: StopNote = (effect, error, carried) => {
+      // An answer that comes once the app is quitting is the session closing, not the stop
+      // finishing: unrecorded, the next start still finds the stop unfinished.
+      if (this.core.disposed() && (effect === "aborted-turn" || effect === "abort-failed")) return;
       if (this.recordInterrupt(taskId, mode, source, effect, error, carried)) revoked = true;
     };
     await this.stopOrCancel(taskId, mode, source, note);
@@ -427,6 +430,8 @@ export class CrewStops {
     const runtime = this.core.tasks.get(taskId);
     if (!runtime) return undefined;
     runtime.turn.request("settle");
+    // Before the abort: a crash while it is awaited must not start the turn again.
+    this.core.turns.ownTurnOver(runtime);
     return (async () => {
       await runtime.session?.abort().catch(() => {});
       this.calls.releaseSession(runtime, true);

@@ -43,10 +43,16 @@ export function recoverHomeInbox(
   // that turn went on without this process (docs/helper.md).
   const elsewhere = active.filter((record) => record.deviceId).map((record) => record.id);
   // Before the rows go back: a turn asked to stop stays stopped, so what it had read goes.
+  // A row delivered again since the stop, as after a provider failure, is a later turn's.
   for (const { id } of active) {
     const held = elsewhere.includes(id) ? [] : inbox.inFlight(id);
     const stop = held.length > 0 ? tasks.turns.latestStop(id) : undefined;
-    if (stop) inbox.ack(held.filter((row) => stop.carried.includes(row.id)).map((row) => row.id));
+    if (stop)
+      inbox.ack(
+        held
+          .filter((row) => stop.carried.includes(row.id) && (row.deliveredAt ?? 0) <= stop.at)
+          .map((row) => row.id),
+      );
   }
   inbox.holds.resetInFlight(elsewhere, { unexpected: runNote.endedUnexpectedly });
   // Retire only the obsolete typed composition request, not prose or other work.

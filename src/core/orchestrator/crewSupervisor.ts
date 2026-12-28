@@ -897,6 +897,7 @@ export class CrewSupervisor {
       reviews: this.reviews,
       runtime: (taskId) => this.tasks.get(taskId),
       releaseSession: (runtime, ended) => this.sessions.releaseSession(runtime, ended),
+      ownTurnOver: (runtime) => this.turns.ownTurnOver(runtime),
       forgetRuntime: (taskId) => {
         this.tasks.delete(taskId);
       },
@@ -1577,6 +1578,7 @@ export class CrewSupervisor {
       const runtime = this.tasks.get(record.id);
       if (!runtime) continue;
       runtime.turn.request("cancel");
+      this.turns.ownTurnOver(runtime);
       const session = runtime.session;
       await session?.abort().catch(() => {});
       this.sessions.releaseSession(runtime, true);

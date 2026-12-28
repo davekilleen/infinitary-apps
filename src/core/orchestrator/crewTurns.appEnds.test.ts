@@ -6,7 +6,7 @@ import {
   reboot,
 } from "../../../tests/helpers/crewHarness";
 import { deferred } from "../../../tests/helpers/deferred";
-import { idleLadderHarness, settle } from "../../../tests/helpers/idleLadderHarness";
+import { failTurn, idleLadderHarness, settle } from "../../../tests/helpers/idleLadderHarness";
 import { INBOX_GRACE_MS, InboxStore } from "../storage/inboxStore";
 import { SUPERVISOR_STEER } from "./crewRuntime";
 import { recoverHomeInbox } from "./homeInbox";
@@ -132,7 +132,13 @@ it.each([
     vi.spyOn(worker, "abort").mockReturnValueOnce(answer.promise);
     const asked = supervisor.sessions.interruptCrewmate(taskId, mode);
     await settle();
-    if (!crashed) await supervisor.disposeAll();
+    if (!crashed) {
+      // The closing client answers the stop while the app is still going.
+      const quitting = supervisor.disposeAll();
+      answer.resolve();
+      await quitting;
+      await asked;
+    }
 
     clock.now += INBOX_GRACE_MS;
     const next = await start({ crashed });
@@ -186,3 +192,55 @@ it("carries the turn on when Switch now stopped it for another model", async () 
   answer.resolve();
   await asked;
 });
+
+it("keeps a message that goes again after the stopped turn failed at its provider", async () => {
+  const { worker, taskId, supervisor, start } = await rested();
+  const words = "Compare the checksum with the published manifest too.";
+  await supervisor.steer.steerCrewmate(taskId, words);
+  await settle();
+  await supervisor.sessions.interruptCrewmate(taskId, "interrupt");
+  await failTurn(worker, taskId);
+  clock.now += 10 * INBOX_GRACE_MS;
+  const served = worker.promptCalls.length;
+  await supervisor.watch.sweepInbox(clock.now);
+  await settle();
+  expect(worker.promptCalls).toHaveLength(served + 1);
+
+  clock.now += INBOX_GRACE_MS;
+  const next = await start({ crashed: true });
+  expect(next.crewmate.promptCalls).toEqual([`${RESTART_REPLAY_NOTE}\n\n${words}`]);
+  await next.supervisor.disposeAll();
+});
+
+it.each([
+  [
+    "a discard",
+    ({ supervisor, taskId }) =>
+      supervisor.settling.settle.settleTask(taskId, "discard", true, "captain"),
+  ],
+  ["a purge of every task", ({ supervisor }) => supervisor.purgeAllTasks()],
+  [
+    "a fresh try after a rejected one",
+    ({ supervisor, tasks, taskId }) =>
+      supervisor.intake.commission({
+        title: "Check the release checklist again",
+        intent: intentOf("Compare every line of the checklist this time."),
+        shape: { escalate_from: tasks.get(taskId)?.key ?? "" },
+      }),
+  ],
+] satisfies [string, (crew: Awaited<ReturnType<typeof rested>>) => Promise<unknown>][])(
+  "does not start a turn again that %s was ending at the crash",
+  async (_ending, end) => {
+    const crew = await ownTurn();
+    const answer = deferred<void>();
+    const abort = vi.spyOn(crew.worker, "abort").mockReturnValueOnce(answer.promise);
+    const ending = end(crew);
+    await vi.waitFor(() => expect(abort).toHaveBeenCalled());
+
+    const next = await crew.start({ crashed: true });
+    expect(next.crewmate.promptCalls).not.toContain(carryOn);
+    await next.supervisor.disposeAll();
+    answer.resolve();
+    await ending;
+  },
+);
