@@ -846,18 +846,21 @@ export class CrewFacts {
    * report said its work still runs (INF-11989); beyond that, what each
    * care asks is the care runbook's.
    */
-  private reviewState(record: TaskRecord): string | undefined {
+  private reviewState(record: TaskRecord): { words: string; timeWords?: string } | undefined {
     const shape = record.shape;
     if (shape?.kind === "review" && record.parentId) {
       const builder = this.core.options.tasks.get(record.parentId);
       // i18n-exempt: served to the first mate in the crew facts, like the lines beside it
-      if (isPlanCritique(shape)) return `critiques ${builder?.key || record.parentId}'s plan card`;
+      if (isPlanCritique(shape))
+        return { words: `critiques ${builder?.key || record.parentId}'s plan card` };
       // i18n-exempt: served to the first mate in the crew facts, like the lines beside it
       if (isReviewAdvice(shape))
-        return `advises on the findings of ${builder?.key || record.parentId}`;
-      return isRepairAssessment(shape)
-        ? `assesses ${builder?.key || record.parentId}'s repair`
-        : `reviews ${builder?.key || record.parentId}${sizeAt(record.delivery?.headSha, record.delivery?.reviewLines)}`;
+        return { words: `advises on the findings of ${builder?.key || record.parentId}` };
+      return {
+        words: isRepairAssessment(shape)
+          ? `assesses ${builder?.key || record.parentId}'s repair`
+          : `reviews ${builder?.key || record.parentId}${sizeAt(record.delivery?.headSha, record.delivery?.reviewLines)}`,
+      };
     }
     const {
       carefulUnreviewed: owed,
@@ -874,17 +877,21 @@ export class CrewFacts {
     if (verdict === "pass") {
       const read = record.delivery?.reviewSha;
       const offered = record.delivery?.headSha;
-      if (!read) return "review passed";
+      if (!read) return { words: "review passed" };
       if (!offered || reviewCoversHead(record.delivery, offered))
-        return `review passed at ${read.slice(0, 7)}`;
-      // i18n-exempt: crew status served to the first mate, stays English
-      return reviewPassesUnpushed(record.delivery, offered)
-        ? `review passed at ${read.slice(0, 7)} only, a newer version than ${offered.slice(0, 7)} on offer that is not pushed`
-        : `review passed at ${read.slice(0, 7)} only, an earlier version than ${offered.slice(0, 7)} on offer`;
+        return { words: `review passed at ${read.slice(0, 7)}` };
+      return {
+        // i18n-exempt: crew status served to the first mate, stays English
+        words: reviewPassesUnpushed(record.delivery, offered)
+          ? `review passed at ${read.slice(0, 7)} only, a newer version than ${offered.slice(0, 7)} on offer that is not pushed`
+          : `review passed at ${read.slice(0, 7)} only, an earlier version than ${offered.slice(0, 7)} on offer`,
+      };
     }
     const open = this.core.openReviewOf(record.id);
     if (open)
-      return `review open (${open.key || open.id})${sizeAt(open.delivery?.headSha, open.delivery?.reviewLines)}${this.outgrown(record.id, open.delivery?.reviewLines)}`;
+      return {
+        words: `review open (${open.key || open.id})${sizeAt(open.delivery?.headSha, open.delivery?.reviewLines)}${this.outgrown(record.id, open.delivery?.reviewLines)}`,
+      };
     if (!verdict) return undefined;
     // A verdict short of a pass names the version it read too, and a newer
     // version that has none: the one its newest review was handed and ended
@@ -895,9 +902,12 @@ export class CrewFacts {
     const newer = this.lastReviewedHead(record.id) ?? record.delivery?.headSha;
     const size = sizeAt(read, record.delivery?.reviewLines);
     const grown = this.outgrown(record.id, record.delivery?.reviewLines);
-    return read && newer && read !== newer
-      ? `review: ${verdict}${size || ` at ${read.slice(0, 7)}`}; ${newer.slice(0, 7)} has no verdict${grown}`
-      : `review: ${verdict}${size}${grown}`;
+    return {
+      words:
+        read && newer && read !== newer
+          ? `review: ${verdict}${size || ` at ${read.slice(0, 7)}`}; ${newer.slice(0, 7)} has no verdict${grown}`
+          : `review: ${verdict}${size}${grown}`,
+    };
   }
 
   /** The scope words for a build whose lines grew since its first reviewed round. */
@@ -1095,12 +1105,12 @@ export class CrewFacts {
         ...(gate ? { gate } : {}),
         ...(hold ? { hold } : {}),
         ...(computer ? { computer } : {}),
-        ...(away ? { away } : {}),
+        ...(away ? { away: away.words } : {}),
         ...(lastReport ? { lastReport } : {}),
         ...(restart ? { restart } : {}),
         premiumRetryEligible: premiumRetryPossible(record),
         ...(rigor ? { rigor } : {}),
-        ...(review ? { review } : {}),
+        ...(review ? { review: review.words } : {}),
         ...(thread ? { thread } : {}),
         ...(stalled ? { stalled } : {}),
         ...timing.words,
@@ -1108,11 +1118,15 @@ export class CrewFacts {
         ...(Object.keys(timing.times).length > 0 ||
         stalledSince ||
         line?.times ||
+        away?.timeWords ||
+        review?.timeWords ||
         (backlog && gate === backlog)
           ? {
               times: {
                 ...timing.times,
                 ...(line?.times ? { line: line.times } : {}),
+                ...(away?.timeWords ? { away: away.timeWords } : {}),
+                ...(review?.timeWords ? { review: review.timeWords } : {}),
                 ...(backlog && gate === backlog && backlogSince !== undefined
                   ? {
                       // i18n-exempt: crew_status, served only to the first mate's model

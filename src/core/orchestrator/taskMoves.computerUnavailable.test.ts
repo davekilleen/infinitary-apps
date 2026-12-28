@@ -124,13 +124,22 @@ describe("a started task moves to another computer (INF-1713, real git)", {
     const { text: line, said: leftBehindSaid } = staysOnMini(h.held);
     // The record offers the move, and the crew line says how it would go.
     expect(h.supervisor.moves.computerMoveFacts(record())).toEqual({ movable: true });
-    const away = h.supervisor.moves.awayFact(record());
-    expect(away).toContain(
+    // PR #2438 review: reads give the latest age; the wake context needs a stable time.
+    const readAway = () => h.supervisor.moves.awayFact(record());
+    const before = readAway();
+    expect(before?.words).toContain(
       `On the captain's yes, infinitary-task-axi move with leave_behind continues it`,
     );
-    // A crew row names a time, never an age (docs/orchestrator-contract.md, "What a context
-    // carries"), so the row is not sent again as the hours pass.
-    expect(away).toContain(`brought here at ${new Date(h.broughtAt).toISOString()}.`);
+    expect(before?.words).toContain(
+      `holds its commit ${h.held.slice(0, 7)}, brought here 3 hours ago.`,
+    );
+    expect(before?.timeWords).toContain(`brought here at ${new Date(h.broughtAt).toISOString()}.`);
+    const now = Date.now();
+    vi.setSystemTime(now + 60 * 60_000);
+    const later = readAway();
+    expect(later?.words).toContain("brought here 4 hours ago.");
+    expect(later?.timeWords).toBe(before?.timeWords);
+    vi.setSystemTime(now);
     const options = await h.supervisor.moves.moveOptions(h.taskId);
     expect(options).toMatchObject({
       ok: true,

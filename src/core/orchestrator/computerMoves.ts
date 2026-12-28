@@ -16,7 +16,7 @@ import {
 import { failureLine, failureSaid, SaidError } from "@shared/i18n/saidError";
 import { type LeftoversReport, reportsAnything } from "@shared/leftoverPrograms";
 import { AUTOMATIC_COMPUTER, type ComputerMove } from "@shared/placement";
-import { leftBehindSaid, moveOutOfReach } from "@shared/recordBar";
+import { agoWords, leftBehindSaid, moveOutOfReach } from "@shared/recordBar";
 import { RUNS_ON_THIS_MAC } from "@shared/repos";
 import type { MoveAnswer, MoveDestination, MoveOptions, TaskView } from "@shared/tasks";
 import type { MoveEnding, StayHold } from "@shared/workStay";
@@ -411,20 +411,28 @@ export class ComputerMoves {
    * (docs/helper.md, "Moving a task off a computer that is out of reach"):
    * what this Mac holds of it, and that a move on the captain's yes
    * continues it elsewhere. Undefined while its computer is in reach, or
-   * it cannot move at all. Never a wake: the first mate reads it when
-   * the captain asks about the task.
+   * it cannot move at all. Context uses the date so the clock alone never
+   * resends this line; a fresh crew status read gives the age.
    */
-  awayFact(record: TaskRecord): string | undefined {
+  awayFact(record: TaskRecord): { words: string; timeWords?: string } | undefined {
     const from = this.computerOf(record);
     if (!this.eligibility.isAway(from, record.id)) return undefined;
     const waiting = this.waitsOnAwaySource(record);
     if (this.eligibility.moveBlocker(record, waiting)) return undefined;
     const name = this.computerName(from);
     const home = record.shape?.home_copy;
-    const held = home
-      ? `${HERE.This} holds its commit ${home.sha.slice(0, 7)}, brought here at ${new Date(home.at).toISOString()}.`
-      : `${HERE.This} has no record of which of its commits it holds.`;
-    return `${moveOutOfReach(name)} ${held} On the captain's yes, ${seatTool("move_task")} with leave_behind continues it on another computer from what ${HERE.this} holds, leaving behind what only ${name} holds; without leave_behind, ${seatTool("move_task")} says what that is and moves nothing.${waiting ? " Its move asked earlier waits for that computer meanwhile." : ""}`;
+    const lead = moveOutOfReach(name);
+    const move = seatTool("move_task");
+    const line = (held: string) =>
+      `${lead} ${held} On the captain's yes, ${move} with leave_behind continues it on another computer from what ${HERE.this} holds, leaving behind what only ${name} holds; without leave_behind, ${move} says what that is and moves nothing.${waiting ? " Its move asked earlier waits for that computer meanwhile." : ""}`;
+    if (!home)
+      return { words: line(`${HERE.This} has no record of which of its commits it holds.`) };
+    const held = (when: string) =>
+      line(`${HERE.This} holds its commit ${home.sha.slice(0, 7)}, brought here ${when}.`);
+    return {
+      words: held(agoWords(home.at, this.host.now())),
+      timeWords: held(`at ${new Date(home.at).toISOString()}`),
+    };
   }
 
   /** A move waits on the computer it leaves, which is out of reach now, and leaves nothing behind yet. */

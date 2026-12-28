@@ -222,7 +222,7 @@ describe("a leave-behind move off a connected computer still catching up", () =>
     expect(home.supervisor.moves.awayFact(record())).toBeUndefined();
 
     ahead += 2 * MINUTES;
-    expect(home.supervisor.moves.awayFact(record())).toContain(held.slice(0, 7));
+    expect(home.supervisor.moves.awayFact(record())?.words).toContain(held.slice(0, 7));
     const asked = await leaveBehind(home);
     expect(asked.ok).toBe(true);
     expect(record().shape?.computer_move?.away?.head).toBe(held);

@@ -1390,7 +1390,7 @@ export class FirstmateContext {
             "default workspace",
           // The computer it runs on, while another computer runs work (INF-992).
           ...(entry?.computer ? { runs_on: entry.computer } : {}),
-          ...(entry?.away ? { away: entry.away } : {}),
+          ...(entry?.away ? { away: times.away ?? entry.away } : {}),
           // The model it runs on, so a start on the model asked for needs no wake (INF-5123).
           ...(record.model ? { model: record.model } : {}),
           ...(graph ? { graph } : {}),
@@ -1399,7 +1399,7 @@ export class FirstmateContext {
           ...(entry?.hold ? { hold: entry.hold } : {}),
           ...(entry?.rigor ? { rigor: entry.rigor } : {}),
           ...(entry?.autonomy === undefined ? {} : { autonomy: entry.autonomy }),
-          ...(entry?.review ? { review: entry.review } : {}),
+          ...(entry?.review ? { review: times.review ?? entry.review } : {}),
           ...(entry?.thread ? { thread: entry.thread } : {}),
           ...(entry?.restart ? { restart: entry.restart } : {}),
           // Times to count from as_of, never guess (INF-1244).
@@ -1498,7 +1498,7 @@ export class FirstmateContext {
       waits_on: [
         lineText(backlog ? ["backlog", waitsOn].filter(Boolean).join(": ") : waitsOn, LINE_WAIT),
         // Beside any other wait, which never holds back a review only the first mate can start.
-        lineText(entry.review ?? "", LINE_REVIEW),
+        lineText(entry.times?.review ?? entry.review ?? "", LINE_REVIEW),
         // When the run starts, the row changes and goes whole.
         inLine ? "the heavy-run line" : "",
       ]

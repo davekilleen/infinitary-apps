@@ -273,11 +273,9 @@ A review whose start was refused, left open and back on request with its start n
 Row 0d and 0e's wakes,
 the crew status line and the idle ladder's stall wake then name that review by key,
 its newest refusal reason and how long it has waited since its start was first refused,
-and tell the first mate to start that review when it can rather than file another (`unstartedReviewWords`);
-the crew status line names the time of that first refusal instead,
-since the first mate's crew row carries the line and a row never changes with the clock (`docs/orchestrator-contract.md`,
-"What a context carries");
-the ladder skips the builder's nudge for it,
+and tell the first mate to start that review when it can rather than file another (`unstartedReviewWords`).
+The first mate's context names the time of that first refusal instead, so the clock alone does not resend the row (`docs/orchestrator-contract.md`, "What a context carries").
+The ladder skips the builder's nudge for it,
 as for a declared wait,
 since only the first mate's start moves it.
 A review queued normally, waiting to start or running, still counts as open.

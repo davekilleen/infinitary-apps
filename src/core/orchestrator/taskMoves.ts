@@ -1162,7 +1162,7 @@ export class TaskMoves {
     return this.computers.requestComputerMove(...asked);
   }
 
-  awayFact(record: TaskRecord): string | undefined {
+  awayFact(record: TaskRecord): ReturnType<ComputerMoves["awayFact"]> {
     return this.computers.awayFact(record);
   }
 

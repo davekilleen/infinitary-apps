@@ -199,6 +199,10 @@ export type CrewStatusEntry = {
     line?: { since: number; computer: string };
     /** The gate's words with the time it runs from in place of how long, where they name one. */
     gate?: string;
+    /** The away-computer line with the time the commit was brought home instead of its age. */
+    away?: string;
+    /** The review line with the time of the first refused start instead of its age. */
+    review?: string;
   };
 };
 

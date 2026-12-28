@@ -26,6 +26,7 @@ import {
 } from "../../../tests/helpers/liveValidation";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { seedDelivery } from "../../../tests/helpers/taskDelivery";
+import { createCrewStatusTool } from "../pi/crewTools";
 import { seedTask } from "../tasks/seedTask";
 import { seedProject } from "../workspace/seedProject";
 import { IDLE_WAKE_MS } from "./idleLadder";
@@ -187,19 +188,25 @@ describe("Careful work committed with no review open", () => {
     expect(b.review()).toContain(`its review ${key} could not start (${SPENT})`);
   });
 
-  // docs/orchestrator-contract.md, "What a context carries": a crew row names the time a
-  // fact runs from, so the row is not sent again as the review waits.
-  it("names in crew status when a review's start was refused, in words the clock never changes", async () => {
+  // PR #2438 review: on-demand crew status keeps the age; the wake context uses the date.
+  it("reads the current review wait on demand without changing the timestamp wording", async () => {
     const b = await builder();
     b.commit();
     const refusedAt = new Date(Date.now()).toISOString();
-    b.refusedReview();
+    const key = b.refusedReview();
     await b.report();
+    const tool = createCrewStatusTool((id) => b.h.supervisor.facts.crewStatus(id));
+    const readReview = async () => (await tool.run({ task_id: b.taskId })).text;
+    const datedReview = () => b.h.supervisor.facts.crewStatus(b.taskId)[0]?.times?.review;
     vi.advanceTimersByTime(5 * 60_000);
-    const early = b.review();
+    expect(await readReview()).toContain(
+      `its review ${key} could not start (${SPENT}) and has waited 5m since its start was first refused`,
+    );
+    const early = datedReview();
     expect(early).toContain(`has waited since ${refusedAt}, when its start was first refused`);
     vi.advanceTimersByTime(32 * HOUR);
-    expect(b.review()).toBe(early);
+    expect(await readReview()).toContain("has waited 1d 8h since its start was first refused");
+    expect(datedReview()).toBe(early);
   });
 
   it("wakes the first mate once its builder idles after its review's start was refused", async () => {

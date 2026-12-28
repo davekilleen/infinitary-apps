@@ -122,15 +122,27 @@ export function carefulReviewStatus(
   owed: CarefulReviewOwed,
   unstarted?: UnstartedReview,
   held?: boolean,
-): string {
+): { words: string; timeWords?: string } {
   const { lead, none, refused } = owedWords(owed);
-  // i18n-exempt: crew status served to the first mate, stays English
   if (held)
-    return `not ready for its Careful review yet: ${lead}, ${unstarted ? `${refused}its review ${unstarted.key} could not start (${unstarted.reason})` : none}, but its newest report named a check-back or closed a turn while its work still ran, so its builder is not done with that version; start no review now: its next report without a check-back wakes you to start it${unstarted ? `, and then start ${unstarted.key}, whose start was refused, rather than filing another review` : ""}`;
+    return {
+      // i18n-exempt: crew status served to the first mate, stays English
+      words: `not ready for its Careful review yet: ${lead}, ${unstarted ? `${refused}its review ${unstarted.key} could not start (${unstarted.reason})` : none}, but its newest report named a check-back or closed a turn while its work still ran, so its builder is not done with that version; start no review now: its next report without a check-back wakes you to start it${unstarted ? `, and then start ${unstarted.key}, whose start was refused, rather than filing another review` : ""}`,
+    };
   // i18n-exempt: crew status served to the first mate, stays English
-  return unstarted
-    ? `waiting for its Careful review: ${lead}, ${refused}${unstartedReviewLine(unstarted, `has waited since ${new Date(unstarted.since).toISOString()}, when its start was first refused`)}`
-    : `waiting for its Careful review: ${lead}, ${none}`;
+  const waiting = `waiting for its Careful review: ${lead}, `;
+  if (!unstarted) return { words: waiting + none };
+  return {
+    words: waiting + refused + unstartedReviewWords(unstarted),
+    timeWords:
+      waiting +
+      refused +
+      unstartedReviewLine(
+        unstarted,
+        // i18n-exempt: first mate context, stays English
+        `has waited since ${new Date(unstarted.since).toISOString()}, when its start was first refused`,
+      ),
+  };
 }
 
 /**
@@ -162,7 +174,7 @@ export function effectList(effects: readonly string[]): string {
   return `${effects.length === 1 ? "exact effect" : "exact effects"} ${effects.join(", ")}`;
 }
 
-/** What a wake tells the first mate of a refused review: its wait as an age, since a wake is read once. */
+/** What a one-time wake or a fresh crew status read says of a refused review's wait. */
 export function unstartedReviewWords(review: UnstartedReview): string {
   return unstartedReviewLine(
     review,
