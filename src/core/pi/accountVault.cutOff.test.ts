@@ -19,9 +19,9 @@ import type {
 } from "../accounts/credentialHealth";
 import { CredentialHealthService } from "../accounts/credentialHealthService";
 import { checkMissingLogin } from "../accounts/loginMissing";
+import { showsRoom } from "../antigravity/usageReport";
 import { createNormalizerState, fmEventsFromClaudeMessage } from "../claude/claudeEvents";
 import { claudeAvailableModels } from "../claude/claudeModels";
-import { showsRoom } from "../antigravity/usageReport";
 import { appPathsFor } from "../paths";
 import { createQuotaFetcher } from "../quota/fetchQuota";
 import { PushedQuotaStore, withRejectedReadings } from "../quota/pushedQuota";
@@ -1234,5 +1234,4 @@ describe("a typed cut-off on the account", () => {
       }
     }
   });
-
 });
