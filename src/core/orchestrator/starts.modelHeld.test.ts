@@ -53,6 +53,15 @@ initOverflowDir(scratchDir("starts-model-held-overflow-"));
 const HELD = { provider: "google-antigravity", id: "gemini-4-hydrogen" };
 const OPEN = { provider: "anthropic-claude", id: "claude-opus-5-5" };
 
+/** The working copies made and still standing, but for the named task's own. */
+async function copiesLeft({ workspace }: Pick<ReturnType<typeof setup>, "workspace">, but = "") {
+  const made = vi.mocked(workspace.createTaskWorktree).mock.calls.map(([taskId]) => taskId);
+  const others = [...new Set(made)].filter((taskId) => taskId !== but);
+  expect(others).not.toEqual([]);
+  const standing = await Promise.all(others.map((taskId) => workspace.workspaceAt(taskId)));
+  return standing.filter((copy) => copy !== null);
+}
+
 /** One account per provider, the Antigravity one holding its model as used up. */
 const holding = {
   accounts: {
@@ -328,6 +337,7 @@ describe("a start whose account holds the model it chose", () => {
     expect(card && onStage(card)).toBe(true);
     expect(card?.body).toContain(m.cardPlanCritiqueNoModel());
     expect(card?.actions.filter((action) => action.critique)).toHaveLength(1);
+    expect(await copiesLeft(h, taskId)).toEqual([]);
   });
 
   it("reroutes a repair assessment with its repair brief, and fails immediately when retry finds no model", async () => {
@@ -626,7 +636,10 @@ describe("a start whose account holds the model it chose", () => {
     expect(h.run()).toMatchObject({ state: "running", model: OPEN.id });
   });
 
-  it("settles advice as not-run and returns the finding card when no model has room on retry", async () => {
+  it.each([
+    ["no model has room on retry", undefined],
+    ["the retry is held too", HELD],
+  ])("settles advice as not-run and returns the finding card when %s", async (_case, retry) => {
     let calls = 0;
     const extras: SetupExtras = {
       ...holding,
@@ -636,13 +649,14 @@ describe("a start whose account holds the model it chose", () => {
         if (!isReviewAdvice(shape)) return;
         calls += 1;
         extras.routeResult = {
-          ...(calls === 1 ? { choice: HELD } : {}),
+          choice: calls === 1 ? HELD : retry,
           bucket: "high",
           rule: "R8",
         };
       },
     };
     const h = await reviewedFinding({ extras });
+    vi.mocked(h.workspace.createTaskWorktree).mockClear();
 
     h.press();
     const deadline = process.hrtime.bigint() + 3_000_000_000n;
@@ -659,5 +673,6 @@ describe("a start whose account holds the model it chose", () => {
     expect(h.advices()).toEqual([]);
     expect(h.stacked()).toBe(true);
     expect(h.shown()?.body).toContain(m.cardReviewAdviceNoModel());
+    expect(await copiesLeft(h)).toEqual([]);
   });
 });

@@ -946,7 +946,8 @@ export class CrewStarts {
         heldModel !== undefined;
       const keep = !forge && !held && (spec.asked || spec.backlog);
       const retained = Boolean(record?.shape?.held_start_copy);
-      const keepModelRetryWorkspace = retained || !!modelRefusal || !!spec.stopped?.size;
+      const keepModelRetryWorkspace =
+        !isHostAssessment(record?.shape) && (retained || !!modelRefusal || !!spec.stopped?.size);
       if (spec.fresh && !forge && !keep && !backInLine && !held && !updateFirst && !retained) {
         await this.core.sessions.cleanupFailedSpawn(task, {
           keepWorkspace: keepModelRetryWorkspace,
@@ -1042,8 +1043,8 @@ export class CrewStarts {
    * Starts a record born active, such as a review, on the model routed for
    * it. Stopped on a model its account holds, it goes on as the queued row it
    * went back to: a queued start chooses again under every rule of its own.
-   * A host assessment (`isHostAssessment`) never waits in the queue: when its
-   * retry opens no session, the row is discarded and fails.
+   * A host assessment (`isHostAssessment`) never waits in the queue: each stopped
+   * start removes its copy, as a retry with no session discards the row and fails.
    */
   async startRecorded(
     spec: Parameters<CrewStarts["startTask"]>[0],
