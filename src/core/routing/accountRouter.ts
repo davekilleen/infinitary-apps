@@ -388,6 +388,20 @@ export class AccountSelector {
       );
       return candidate?.accountId;
     }
+    // A held model is ranked by an account that holds it, so it reads as spent:
+    // with none, the provider's reading lends it the room of an account that
+    // may not be able to run it.
+    const holding = this.candidatesFor(piProviderId, model, placed, project)
+      .filter(
+        (row) =>
+          row.enabled &&
+          row.connected !== false &&
+          row.withheld === undefined &&
+          !passing?.includes(row.accountId) &&
+          this.holdsModel(row.accountId, model),
+      )
+      .sort(compareRunOutRoom)[0];
+    if (holding) return holding.accountId;
     // No account the project may use has room: the model is ranked by the
     // allowed one with the most, so it reads as spent and the task waits.
     // Undefined would rank it by the provider's whole reading, a left-out

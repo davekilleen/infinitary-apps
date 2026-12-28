@@ -1,4 +1,5 @@
 import type { QuotaSnapshotView } from "@shared/quota";
+import { heldModelWindow } from "@shared/quotaSignals";
 import { describe, expect, it, vi } from "vitest";
 import { openInMemoryDatabase } from "../storage/db";
 import { DecisionStore } from "../storage/decisionStore";
@@ -101,6 +102,41 @@ describe("AccountSelector", () => {
     expect(selector.servingState()).not.toBe(free);
     held = [];
     expect(selector.servingState()).toBe(free);
+  });
+
+  // Intent: a model routing may not run is not ranked by the room of an
+  // account that cannot run it (docs/quota.md, "A hold on one model").
+  it("ranks a held model by the account that holds it, not by one that does not list it", () => {
+    const selector = new AccountSelector({
+      pool: {
+        ...pool([{ id: "acct_a" }, { id: "acct_b" }]),
+        heldModels: (accountId) => (accountId === "acct_a" ? ["gpt-6-sol"] : []),
+      },
+      // A held model's account reads with the hold laid over its meter.
+      quota: {
+        latest: () => {
+          const read = snapshot([
+            { accountId: "acct_a", percent: 80 },
+            { accountId: "acct_b", percent: 80 },
+          ]);
+          read.providers[0]?.windows.push({
+            id: heldModelWindow("gpt-6-sol"),
+            label: "held",
+            percentRemaining: 0,
+          });
+          return read;
+        },
+      },
+      accountModels: () => [
+        { accountId: "acct_a", models: [{ provider: "openai-codex", id: "gpt-6-sol" }] },
+        { accountId: "acct_b", models: [{ provider: "openai-codex", id: "gpt-6-astra" }] },
+      ],
+      flagshipAccountId: () => null,
+      decisions: new DecisionStore(openInMemoryDatabase()),
+    });
+
+    expect(selector.crewAccount("openai-codex", "gpt-6-sol")).toBe("acct_a");
+    expect(selector.crewAccount("openai-codex", "gpt-6-astra")).toBe("acct_b");
   });
 
   // INF-5438 round 8 finding 9: an account whose allowance is spent does not

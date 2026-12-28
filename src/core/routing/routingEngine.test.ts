@@ -168,6 +168,22 @@ describe("route", () => {
     );
   });
 
+  // Intent: with nothing else to run, the spent pin is why the start stops, so
+  // the wait is read from it (docs/routing.md, "A start a spent allowance stops").
+  it("names a spent pin outside every level as used up when nothing else can run", () => {
+    const decision = route({
+      catalog,
+      available,
+      slotted: [{ provider: "openai-codex", id: "not-served-here", slot: "high" }],
+      pins: [{ provider: "openrouter", id: "kimi-k2" }],
+      bucket: "high",
+    });
+    expect(decision.choice).toBeUndefined();
+    expect(decision.candidates.filter((candidate) => candidate.model === "kimi-k2")).toMatchObject([
+      { status: "skipped: exhausted at high", outcome: "used-up" },
+    ]);
+  });
+
   it("filters exhausted scopes and models Pi cannot serve", () => {
     const decision = route({
       catalog,

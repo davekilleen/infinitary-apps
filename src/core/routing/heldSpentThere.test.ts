@@ -1,5 +1,6 @@
 import type { AccountView } from "@shared/accounts";
 import type { QuotaProviderView } from "@shared/quota";
+import { heldModelWindow } from "@shared/quotaSignals";
 import type { WorkShape } from "@shared/routingPolicy";
 import type { ComputerSignIns } from "@shared/signIns";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -193,4 +194,52 @@ describe("a start a held spent sign-in stops on a computer that runs work", () =
         expect(spent?.spent.withRoom).toEqual(codex ? [`${SOL.provider}/${SOL.id}`] : []);
         expect(failure.message).not.toContain("Sign it in");
       });
+});
+
+// Intent: the same on a computer that runs work: a model held on the one sign-in that
+// runs it is spent there, whatever room another sign-in of its provider shows.
+describe("a model held on the one sign-in there that runs it", () => {
+  it("does not start on the room of a sign-in that cannot run it", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(NOW);
+    const other = { provider: SOL.provider, id: "gpt-6-astra" };
+    const said: ComputerSignIns = {
+      providers: [],
+      accounts: [
+        {
+          ...account("acct-a", SOL.provider),
+          modelHolds: [{ model: SOL.id, since: NOW - 60_000, resetsAt: RESET }],
+        },
+        account("acct-b", SOL.provider),
+      ],
+      quota: {
+        generatedAt: new Date(NOW).toISOString(),
+        fetchedAt: NOW,
+        // A computer's meter has its own holds laid over it.
+        providers: [
+          {
+            ...reading("codex", "acct-a", 80),
+            windows: [
+              ...reading("codex", "acct-a", 80).windows,
+              {
+                id: heldModelWindow(SOL.id),
+                label: "held",
+                percentRemaining: 0,
+                resetsAtMs: RESET,
+              },
+            ],
+          },
+          reading("codex", "acct-b", 80),
+        ],
+      },
+      served: [
+        { accountId: "acct-a", models: [SOL] },
+        { accountId: "acct-b", models: [other] },
+      ],
+    };
+    const chooser = choiceOver("mini", said, () => NOW);
+
+    expect(chooser.account(SOL.provider, SOL.id)).toBe("acct-a");
+    vi.useRealTimers();
+  });
 });

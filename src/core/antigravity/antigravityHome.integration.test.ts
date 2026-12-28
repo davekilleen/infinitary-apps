@@ -544,7 +544,11 @@ describe("an Antigravity account that reaches a plan limit", () => {
 
   // Intent: a repeat refusal from a report that names only one limit leaves the
   // other known one standing, so that limit recovering alone ends nothing.
-  it("keeps the hold through a repeat refusal and a partial recovery", async () => {
+  it.each([
+    { scope: "model", opens: undefined },
+    // No group names this model, so its refusal holds the whole account.
+    { scope: "account", opens: { id: "kimi-k3", name: "Kimi K3" } },
+  ])("keeps the $scope hold through a repeat refusal and a partial recovery", async ({ opens }) => {
     const resets = { weekly: ahead(100 * HOUR), fiveHour: ahead(2 * HOUR) };
     const spent = usageReport({ weekly: 0, fiveHour: 0 }, resets);
     const fiveHourOnly = JSON.parse(spent);
@@ -553,7 +557,7 @@ describe("an Antigravity account that reaches a plan limit", () => {
       [{ errorStep: "5-hour usage limit reached" }],
       [{ errorStep: "5-hour usage limit reached" }],
     ];
-    const world = await limitWorld({ turns }, spent);
+    const world = await limitWorld({ turns }, spent, opens);
 
     await world.session.prompt("Tidy the notes.");
     world.prints(JSON.stringify(fiveHourOnly));
@@ -565,7 +569,11 @@ describe("an Antigravity account that reaches a plan limit", () => {
     world.prints(JSON.stringify(recovered));
     await world.home.press();
 
-    expect(world.held(world.model)).toMatchObject({ resetsAt: resets.weekly });
+    const held = () => (opens ? world.vault.cutOff(SAVED_ID) : world.held(world.model));
+    expect(held()).toMatchObject({ resetsAt: resets.weekly });
+    world.prints(usageReport({ weekly: 1, fiveHour: 1 }, resets));
+    await world.home.press();
+    expect(held()).toBeUndefined();
   });
 
   // INA-104: a protocol refusal with no named limits still recovers on a higher allowance reading.

@@ -6,6 +6,7 @@ import {
   allowanceSpent,
   compareSpendRank,
   heldModelWindow,
+  type ProviderScopeView,
   providerScopes,
   type ScopeSignals,
 } from "@shared/quotaSignals";
@@ -108,24 +109,29 @@ function slugAppliesToModel(slug: string, modelId: string): boolean {
   return false;
 }
 
+/** The model's own limit as the reading measured it: its group's, else every model's. */
+function measuredScope(view: ProviderScopeView, modelId?: string): ScopeSignals | undefined {
+  const match = modelId
+    ? view.scopes.find(
+        (candidate) =>
+          candidate.scope.startsWith("model:") && scopeAppliesToModel(candidate.scope, modelId),
+      )
+    : undefined;
+  return match ?? view.allModels;
+}
+
 function modelScope(
   provider: QuotaProviderView,
   nowMs: number,
   modelId?: string,
 ): ScopeSignals | undefined {
   const view = providerScopes(provider, nowMs);
-  if (modelId) {
-    // A hold is the model's own refusal, so it outranks its group's reading,
-    // which can still show room.
-    const held = view.scopes.find((candidate) => candidate.scope === heldModelWindow(modelId));
-    if (held) return held;
-    const match = view.scopes.find(
-      (candidate) =>
-        candidate.scope.startsWith("model:") && scopeAppliesToModel(candidate.scope, modelId),
-    );
-    if (match) return match;
-  }
-  return view.allModels;
+  // A hold is the model's own refusal, so it outranks its group's reading,
+  // which can still show room.
+  const held = modelId
+    ? view.scopes.find((candidate) => candidate.scope === heldModelWindow(modelId))
+    : undefined;
+  return held ?? measuredScope(view, modelId);
 }
 
 /** The model group whose own limit bounds `modelId`, as the window names it ("opus"), when one does. */
@@ -151,7 +157,15 @@ export function limitingResetOf(
   const row = routingRow(provider, nowMs);
   if (!row) return undefined;
   const scope = modelScope(row, nowMs, modelId);
-  return scope ? scopeResetOf(row, scope, nowMs) : undefined;
+  if (!scope) return undefined;
+  const reset = scopeResetOf(row, scope, nowMs);
+  if (!modelId || scope.scope !== heldModelWindow(modelId)) return reset;
+  // A hold can end before a limit the reading shows spent on the same model.
+  const measured = measuredScope(providerScopes(row, nowMs), modelId);
+  const left = measured?.effectivePercentRemaining;
+  const later =
+    measured && left !== undefined && left <= 0 ? scopeResetOf(row, measured, nowMs) : undefined;
+  return later !== undefined && later > (reset ?? nowMs) ? later : reset;
 }
 
 function scopeResetOf(

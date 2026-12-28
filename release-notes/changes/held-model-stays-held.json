@@ -7,7 +7,6 @@
       "body": "When an account holds one model as spent, new work now uses another model with allowance if one is available. An Antigravity report that leaves out the limit that ran out no longer ends the wait early, and work set to one model waits for that model's own reset.",
       "area": "subscriptions",
       "noPicture": "No view looks different: the change decides which model new work uses and how long a spent one waits.",
-      "docsSite": ["subscriptions-and-quota"],
       "provenance": { "origin": "change" }
     }
   ],

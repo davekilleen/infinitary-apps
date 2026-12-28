@@ -45,7 +45,7 @@ import { capabilityMiss, type ModelCapabilityLookup, type TurnNeeds } from "./ca
  *    same model line in the same band still overrides (recency within slot).
  *    Models no allowance is read for, placed by a person, take turns: the
  *    one picked least recently goes (`turns`, INF-3782).
- * 4. Pins always win. Unoffered providers never become a choice.
+ * 4. Eligible pins with room precede the ladder. Unoffered providers never become a choice.
  * 5. After the pins, a review's preferred model (`prefer`, INF-5021) goes
  *    next, ahead of the ladder, only while it passes the ladder's own
  *    per-model checks (`preferenceMiss`); `avoidProvider` does not apply
@@ -499,6 +499,8 @@ export function route(input: RoutingInput): RoutingDecision {
     levels: [...new Set(slotsOf(ref) ?? [])],
   });
 
+  // A spent pin no level holds is still why nothing could serve.
+  const spentPins = new Map<string, PiModelRef>();
   for (const pin of input.named ? [input.named, ...input.pins] : input.pins) {
     const piProvider = servedProviderOf(pin.provider);
     if (!isOfferedProvider(piProvider) && !isCustomApiProvider(piProvider)) continue;
@@ -508,6 +510,7 @@ export function route(input: RoutingInput): RoutingDecision {
       if (spent && pin !== input.named) {
         // i18n-exempt: a routing record's reason, read by the first mate's model, never shown as is.
         reasons.push(`skipped the pinned ${piProvider}/${pin.id}: its allowance is spent`);
+        spentPins.set(servedModelKey(pin), { provider: piProvider, id: pin.id });
         continue;
       }
       if (spent) {
@@ -644,6 +647,7 @@ export function route(input: RoutingInput): RoutingDecision {
       if (!availableKeys.has(servedModelKey(model))) return [];
       const memberSlots = slotsOf(ref);
       if (memberSlots === undefined) {
+        if (spentPins.has(servedModelKey(ref))) return [];
         skipped.push(`skipped ${ref.provider}/${ref.id}: not in a slot`);
         mark(ref, "skipped: not in a slot");
         return [];
@@ -898,6 +902,7 @@ export function route(input: RoutingInput): RoutingDecision {
 
   reasons.push(...skipped);
   reasons.push("no serveable catalog model; deferring to the runtime default");
+  for (const pin of spentPins.values()) mark(pin, `skipped: exhausted at ${bucket}`, "used-up");
   return {
     bucket,
     ...(input.catalog.length > 0 ? { unserveable: true as const, ...askedSlot } : {}),
