@@ -1153,4 +1153,38 @@ describe("a typed cut-off on the account", () => {
     });
     expect(world.open().modelHolds.held(id, model)?.spent).toEqual(["gemini-5h", "gemini-weekly"]);
   });
+
+  // Intent: a report that leaves a known limit out says nothing of it, so a
+  // repeat refusal from such a report never shortens the hold (docs/quota.md).
+  it("keeps the later reset and every known limit when a repeat refusal names only some", async () => {
+    const world = claudeWorld();
+    const { vault, id } = await signedInClaude(world);
+    const soon = world.facts.now + 2 * 60 * 60 * 1000;
+    const late = world.facts.now + 100 * 60 * 60 * 1000;
+    const model = "gemini-4-hydrogen";
+
+    for (const held of [{}, { model, limit: "Gemini Models" }]) {
+      vault.noteCutOff(id, {
+        class: "no_headroom",
+        resetsAt: late,
+        spent: ["gemini-weekly", "gemini-5h"],
+        ...held,
+      });
+      vault.noteCutOff(id, { class: "no_headroom", resetsAt: soon, spent: ["gemini-5h"], ...held });
+    }
+    const reopened = world.open();
+    for (const hold of [reopened.cutOff(id), reopened.modelHolds.held(id, model)])
+      expect(hold).toMatchObject({ resetsAt: late, spent: ["gemini-weekly", "gemini-5h"] });
+
+    // One that names every known limit may bring the reset nearer.
+    for (const held of [{}, { model, limit: "Gemini Models" }])
+      vault.noteCutOff(id, {
+        class: "no_headroom",
+        resetsAt: soon,
+        spent: ["gemini-weekly", "gemini-5h"],
+        ...held,
+      });
+    expect(vault.cutOff(id)?.resetsAt).toBe(soon);
+    expect(vault.modelHolds.held(id, model)?.resetsAt).toBe(soon);
+  });
 });

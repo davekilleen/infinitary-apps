@@ -459,6 +459,7 @@ The fact lives on the account's registry row (`cutOff`, additive: a row an older
   one that names only the weekly limit says nothing of a spent five-hour one,
   so the hold stands until its reset.
   An account held whole on such a report keeps its spent limits too, and a report that leaves one out is no reading of that hold.
+  A repeat refusal whose report leaves out a limit the hold names keeps every name and the later reset (`repeatedHold`).
   The hold keeps the extra usage left the reading showed, and ends at its reset, when a later reading shows more extra usage left (so Recheck allowance ends it once extra usage has room again), when the store names another login, or on the captain's "Try <provider> again".
   The first mate's seat pauses while its own model is held (`Flagship.pause`), and its card offers to move it to another model of the same provider (`docs/architecture.md` §16.8).
 - **Clearing, only when a fact changes** (owner Q1 a: never an automatic attempt).

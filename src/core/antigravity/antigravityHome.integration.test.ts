@@ -542,6 +542,32 @@ describe("an Antigravity account that reaches a plan limit", () => {
     expect(account.vault.cutOff(SAVED_ID)).toBeUndefined();
   });
 
+  // Intent: a repeat refusal from a report that names only one limit leaves the
+  // other known one standing, so that limit recovering alone ends nothing.
+  it("keeps the hold through a repeat refusal and a partial recovery", async () => {
+    const resets = { weekly: ahead(100 * HOUR), fiveHour: ahead(2 * HOUR) };
+    const spent = usageReport({ weekly: 0, fiveHour: 0 }, resets);
+    const fiveHourOnly = JSON.parse(spent);
+    fiveHourOnly.command.data.groups[0].buckets.shift();
+    const turns: AgyScenario["turns"] = [
+      [{ errorStep: "5-hour usage limit reached" }],
+      [{ errorStep: "5-hour usage limit reached" }],
+    ];
+    const world = await limitWorld({ turns }, spent);
+
+    await world.session.prompt("Tidy the notes.");
+    world.prints(JSON.stringify(fiveHourOnly));
+    await world.prompt("Tidy them again.");
+    expect(world.events.filter((event) => event.type === "turn_failed")).toHaveLength(2);
+
+    const recovered = JSON.parse(usageReport({ weekly: 1, fiveHour: 1 }, resets));
+    recovered.command.data.groups[0].buckets.shift();
+    world.prints(JSON.stringify(recovered));
+    await world.home.press();
+
+    expect(world.held(world.model)).toMatchObject({ resetsAt: resets.weekly });
+  });
+
   // INA-104: a protocol refusal with no named limits still recovers on a higher allowance reading.
   it("releases an inferred account hold on recheck only once allowance rises", async () => {
     const now = Date.now();

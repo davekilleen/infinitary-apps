@@ -4,7 +4,7 @@ import { type AccountBudget, budgetPeriod, sameBudget } from "@shared/budget";
 import type { GatewayRefusal } from "@shared/claudeAccess";
 import type { CredentialStamp } from "../accounts/credentialHealth";
 import type { AccountCutOff, HoldSeen } from "./accountRecord";
-import { mergeSpent } from "./modelHolds";
+import { repeatedHold } from "./modelHolds";
 
 /**
  * How a cut-off on an account's row comes about and changes
@@ -50,14 +50,13 @@ export function shownCutOff(cutOff: AccountCutOff): NonNullable<AccountView["cut
  * budget the same one, seen again, names.
  */
 export function withCredits(standing: AccountCutOff, again: CutOff): AccountCutOff {
-  const resetsAt = again.resetsAt ?? standing.resetsAt;
-  const spent =
-    resetsAt === standing.resetsAt ? mergeSpent(standing.spent, again.spent) : again.spent;
+  const { resetsAt, spent } = repeatedHold(standing, again);
   const creditsState = again.creditsState ?? standing.creditsState;
   const budget = again.budget ?? standing.budget;
   if (
     resetsAt === standing.resetsAt &&
-    !spent &&
+    // Names are only ever added, so an equal count is the same names.
+    spent?.length === standing.spent?.length &&
     creditsState === standing.creditsState &&
     sameBudget(budget, standing.budget)
   )
@@ -65,7 +64,7 @@ export function withCredits(standing: AccountCutOff, again: CutOff): AccountCutO
   return {
     ...standing,
     ...(resetsAt !== undefined ? { resetsAt } : {}),
-    ...(spent?.length ? { spent: [...spent] } : {}),
+    ...(spent ? { spent } : {}),
     ...(creditsState !== undefined ? { creditsState } : {}),
     ...(budget !== undefined ? { budget } : {}),
   };

@@ -27,24 +27,25 @@ type NewHold = Omit<ModelHold, "since">;
 type Row = { modelHolds?: Record<string, ModelHold> };
 
 /**
- * Combine the spent limit names a standing hold already knows with those a
- * repeat refusal at the same reset names, keeping order and dropping
- * duplicates. Answers undefined when nothing changed.
+ * The reset and spent limit names a standing hold has once its refusal comes
+ * again. A report that leaves out a limit the hold names says nothing of it,
+ * so the hold then keeps every name and the later of the two resets; only one
+ * that names them all may bring the reset nearer.
  */
-export function mergeSpent(
-  standing: readonly string[] | undefined,
-  incoming: readonly string[] | undefined,
-): string[] | undefined {
-  if (!incoming || incoming.length === 0) return undefined;
-  const merged = [...(standing ?? [])];
-  let added = false;
-  for (const name of incoming) {
-    if (!merged.includes(name)) {
-      merged.push(name);
-      added = true;
-    }
-  }
-  return added ? merged : undefined;
+export function repeatedHold(
+  standing: { resetsAt?: number; spent?: readonly string[] },
+  repeat: { resetsAt?: number; spent?: readonly string[] },
+): { resetsAt?: number; spent?: string[] } {
+  const leftOut = standing.spent?.some((name) => !repeat.spent?.includes(name)) ?? false;
+  const resetsAt =
+    leftOut && standing.resetsAt !== undefined && repeat.resetsAt !== undefined
+      ? Math.max(standing.resetsAt, repeat.resetsAt)
+      : (repeat.resetsAt ?? standing.resetsAt);
+  const spent = [...new Set([...(standing.spent ?? []), ...(repeat.spent ?? [])])];
+  return {
+    ...(resetsAt !== undefined ? { resetsAt } : {}),
+    ...(spent.length ? { spent } : {}),
+  };
 }
 
 /**
@@ -60,24 +61,12 @@ function holdModel(
 ): { began: boolean; changed: boolean } {
   const standing = row.modelHolds?.[model];
   if (standing && standing.resetsAt > now) {
-    if (standing.resetsAt === hold.resetsAt) {
-      const spent = mergeSpent(standing.spent, hold.spent);
-      if (!spent) return { began: false, changed: false };
-      row.modelHolds = {
-        ...row.modelHolds,
-        [model]: { ...standing, spent },
-      };
-      return { began: false, changed: true };
-    }
-    row.modelHolds = {
-      ...row.modelHolds,
-      [model]: {
-        ...standing,
-        resetsAt: hold.resetsAt,
-        ...(hold.spent?.length ? { spent: [...hold.spent] } : {}),
-      },
-    };
-    return { began: false, changed: true };
+    const next = { ...standing, ...repeatedHold(standing, hold) };
+    // Names are only ever added, so an equal count is the same names.
+    const changed =
+      next.resetsAt !== standing.resetsAt || next.spent?.length !== standing.spent?.length;
+    if (changed) row.modelHolds = { ...row.modelHolds, [model]: next };
+    return { began: false, changed };
   }
   row.modelHolds = {
     ...row.modelHolds,
