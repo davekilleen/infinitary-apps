@@ -651,6 +651,12 @@ export type CrewMachines = {
    */
   servingAccount(session: ModelSession): string | undefined;
   /**
+   * Whether that computer names the account of every conversation bound to
+   * one of its own, so one it names none for runs on its user's own login.
+   * False for a computer on another major, which may leave the account out.
+   */
+  namesAccount?(machine: string): boolean;
+  /**
    * The same account for a task, keyed as the cut-off contract names an
    * account (`<account>@<computer>`, never one of this Mac's ids), as that
    * computer last said it: from its open conversation; else, while its

@@ -237,8 +237,12 @@ export async function switchTaskAccount(
     }
     if (ranOut?.holdsModel && !(await host.clientMayEnd(taskId, there?.deviceId)))
       return { ok: false, said: said("crewmateSwitchBusy", { task }) };
-    const told = runtime ? host.releaseForMove(runtime) : undefined;
-    if (runtime) host.forgetRuntime(taskId);
+    // Its computer may have let the conversation go and taken it up again while the switch read
+    // the accounts there: what was checked above says nothing of that one.
+    const live = host.runtime(taskId);
+    if (live && live !== runtime) return { ok: false, said: said("crewmateSwitchBusy", { task }) };
+    const told = live ? host.releaseForMove(live) : undefined;
+    if (live) host.forgetRuntime(taskId);
     const oneActive = isOneActiveProvider(targetModel.provider);
     const switched = saidLine(
       ranOut?.disconnect || ranOut?.asked
@@ -300,11 +304,13 @@ export async function switchTaskAccount(
         accepted: save,
       })
       .catch((caught) => {
-        // A reopen that failed for anything but a hold keeps the move, so the next open is on
-        // the new account and the host does not try the same move again at every sync.
+        // A move by itself whose reopen failed for anything but a hold is kept, so the next open
+        // is on the new account and the host does not try the same move again at every sync. A
+        // card's was asked once and is said to have failed, so it leaves the task as it was.
         const now = options.tasks.get(taskId);
         if (
           !there &&
+          !ranOut?.fromOffer &&
           !(caught instanceof ModelWaitError) &&
           now?.status === "active" &&
           now.deviceId === record.deviceId &&

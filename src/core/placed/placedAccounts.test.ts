@@ -286,6 +286,10 @@ function startHome(options: {
     decide: () => ({ choice: options.routedTo, bucket: "high" as const, rule: "R8" as const }),
     servedProvider: () => options.routedTo.provider,
     servedChoice: () => undefined,
+    reasoningChoice: () => undefined,
+    persistentChoice: () => false,
+    holdsAtALevel: () => true,
+    slotsOf: () => [],
     modelLabel: (ref: { provider: string; id: string }) => ref.id,
   } as unknown as Router;
   const supervisor = new CrewSupervisor({
@@ -355,6 +359,7 @@ function startHome(options: {
     tasks,
     placed,
     supervisor,
+    router,
     vault,
     selector: accountSelectors.at(null),
     noteCutOff,
@@ -644,6 +649,32 @@ describe("a task on another computer, on that computer's own sign-in", () => {
     ).not.toContainEqual(
       expect.objectContaining({ facts: expect.objectContaining({ kind: "provider-cut-off" }) }),
     );
+  });
+
+  // Issue #1552: with every Claude account there turned off as the switch opens, that computer runs
+  // the conversation on its user's own login and names no account, which is not the one named.
+  it("refuses a switch that computer opened on its own terminal login", async () => {
+    const at = await claudeWorld();
+    const { home, computerVault } = at;
+    await at.start("t-switched");
+    await expect.poll(() => home.recordUsage.mock.calls.length).toBe(1);
+    await expect.poll(() => home.tasks.get("t-switched")?.activity).toBe("idle");
+    vi.spyOn(home.router, "servedChoice").mockReturnValue({
+      model: { provider: CLAUDE_PROVIDER_ID, id: HAIKU },
+      slot: "high",
+      named: false,
+    });
+    const other = await computerVault.add(CLAUDE_PROVIDER_ID, "oauth", bridge);
+    for (const id of [other.id, at.computerAccount]) computerVault.setEnabled(id, false);
+
+    await expect(
+      home.supervisor.moves.switchAccount("t-switched", `${other.id}@${at.deviceId}`, {
+        fromOffer: true,
+      }),
+    ).rejects.toThrow("on another account");
+    expect(at.bound.at(-1)).toEqual({ described: other.id, resolved: "claude" });
+    expect(home.tasks.timeline("t-switched").filter((event) => event.data?.moved)).toEqual([]);
+    expect(home.recordUsage).toHaveBeenCalledTimes(1);
   });
 
   it("Pi: the turn's usage is booked on the account that computer bound, never this Mac's", async () => {

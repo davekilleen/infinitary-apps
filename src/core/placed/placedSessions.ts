@@ -875,6 +875,10 @@ export class PlacedSessions implements PlacedWork, CrewMachines {
     return this.accounts.servingAccount(session);
   }
 
+  namesAccount(machine: string): boolean {
+    return this.options.devices.takesCurrentWork(machine);
+  }
+
   accountOf(machine: string, taskId: string): string | undefined {
     const placed = this.current(taskId);
     const roster = this.devices.get(machine)?.roster;

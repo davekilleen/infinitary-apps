@@ -1,5 +1,5 @@
 import { CLAUDE_PROVIDER_ID } from "@shared/providers";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import {
   endTurn,
   type FakeCrewmate,
@@ -102,6 +102,8 @@ async function endedThere(computer: {
   opensOn?: string;
   /** Whether that computer let go of the conversation when asked to while it is idle. */
   letGoIdle?: () => boolean;
+  /** Runs while the home reads that computer's accounts. */
+  whileReading?: () => Promise<void>;
 }) {
   const model = { provider: CLAUDE_PROVIDER_ID, id: "claude-fable-5-2" };
   const original = fakeCrewmate({ model });
@@ -116,6 +118,8 @@ async function endedThere(computer: {
   await h.supervisor.disposeAll();
   h.tasks.placement.setDevice(taskId, "mac-mini");
   const there = fakeCrewmate({ model });
+  /** The conversation the next open there answers with. */
+  const next = { conversation: there };
   const opened: SessionSpec[] = [];
   const factory = {
     backend: "claude" as const,
@@ -123,7 +127,7 @@ async function endedThere(computer: {
     open: async (spec: SessionSpec) => {
       opened.push(spec);
       if (computer.refuses) throw computer.refuses();
-      return there;
+      return next.conversation;
     },
   };
   const machines = {
@@ -138,7 +142,10 @@ async function endedThere(computer: {
       accounts: new Map([[CLAUDE_PROVIDER_ID, "max"]]),
       servesNow: () => true,
     }),
-    signInsOf: async () => ({ providers: [], quota: null, accounts: [], served: [] }),
+    signInsOf: async () => {
+      await computer.whileReading?.();
+      return { providers: [], quota: null, accounts: [], served: [] };
+    },
     servingAccount: () => computer.opensOn,
     accountOf: () => "max@mac-mini",
     letGoIdle: async () => computer.letGoIdle?.() ?? true,
@@ -173,7 +180,7 @@ async function endedThere(computer: {
     },
   );
   const moveLines = () => h.tasks.timeline(taskId).filter((event) => event.data?.moved);
-  return { h, supervisor, taskId, opened, there, moveLines };
+  return { h, supervisor, taskId, opened, there, next, moveLines };
 }
 
 // Issue #1552: a hold stops new work, never the events and report of a conversation that is
@@ -342,6 +349,40 @@ it("refuses a conversation that computer opened on another account than the move
     expect(there.disposed).toBe(true);
     expect(there.promptCalls).toEqual([]);
     expect(moveLines()).toEqual([]);
+  } finally {
+    await supervisor.disposeAll();
+  }
+});
+
+// Issue #1552: a computer back in reach has its conversation taken up again, and an idle answer
+// for the one the move began on says nothing of the one that replaced it.
+it("leaves alone a conversation taken up again while the move read that computer's accounts", async () => {
+  let whileReading = async () => {};
+  const { supervisor, taskId, opened, there, next, moveLines } = await endedThere({
+    held: () => false,
+    reattachOnly: true,
+    conversationOpen: true,
+    whileReading: () => whileReading(),
+  });
+  try {
+    await supervisor.adoptPlaced(taskId);
+    const again = fakeCrewmate({ model: there.modelRef() });
+    whileReading = async () => {
+      whileReading = async () => {};
+      supervisor.placedLetGo(taskId);
+      next.conversation = again;
+      await supervisor.adoptPlaced(taskId);
+    };
+    expect(
+      await supervisor.moves.switchAccount(taskId, "pro@mac-mini", awayFromTheHold),
+    ).toMatchObject({ ok: false, said: { m: "crewmateSwitchBusy" } });
+    expect(again.disposed).toBe(false);
+    expect(opened).toHaveLength(2);
+    expect(moveLines()).toEqual([]);
+    // Still registered: words reach it with no new open.
+    await supervisor.steer.steerCrewmate(taskId, "Now check the refunds.");
+    await vi.waitFor(() => expect(again.promptCalls).toHaveLength(1));
+    expect(opened).toHaveLength(2);
   } finally {
     await supervisor.disposeAll();
   }

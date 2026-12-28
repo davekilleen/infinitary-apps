@@ -1334,9 +1334,13 @@ export class CrewSessions {
         // One opened anew on another model than it asked takes no words.
         this.core.moves.refuseOpened(record.id, machine);
         verdict = "elsewhere";
-      } else if (move?.accepted && (openedOn() ?? move.accountId) !== move.accountId) {
-        // That computer picks another of its accounts when the one named stopped serving there;
-        // an older one names none.
+      } else if (
+        move?.accepted &&
+        openedOn() !== move.accountId &&
+        (openedOn() !== undefined || this.core.options.machines?.namesAccount?.(machine))
+      ) {
+        // That computer picks another of its accounts, or its own terminal login, which it names
+        // no account for, when the one named stopped serving there.
         this.core.moves.refuseOpened(record.id, machine);
         verdict = "elsewhere";
       } else if (creation && !move && !(await this.core.moves.keepsModel(record.id, machine))) {

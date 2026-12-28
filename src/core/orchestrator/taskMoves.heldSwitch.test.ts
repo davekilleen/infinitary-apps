@@ -225,3 +225,33 @@ it("records no move for a task cancelled while the switch opened its conversatio
   expect(moved.disposed).toBe(true);
   expect(moveLines()).toEqual([]);
 });
+
+it("leaves the task as it was when the card's Move cannot open the other sign-in", async () => {
+  const opus = { provider: CLAUDE_PROVIDER_ID, id: "claude-opus-5-5" };
+  const world = await betweenTurns("ended", opus);
+  const { supervisor, tasks, taskId, inbox, router, sessions, moveLines } = world;
+  const before = tasks.get(taskId);
+  const waits = inbox.enqueue(taskId, "Now check the refunds.");
+  inbox.markDelivered([waits]);
+  const notBefore = Date.now() + HOUR;
+  inbox.releaseAfterProviderFailure([waits], { notBefore });
+  sessions.open.mockRejectedValueOnce(new Error("spawn claude ENOENT"));
+  await expect(
+    supervisor.moves.switchAccount(taskId, "acct_pro", { fromOffer: true }),
+  ).rejects.toThrow("spawn claude ENOENT");
+  expect(tasks.get(taskId)).toMatchObject({ accountId: "acct_max", model: before?.model });
+  expect(router?.servedChoice(taskId)?.model).toEqual(model);
+  expect(moveLines()).toEqual([]);
+  expect(inbox.pending(taskId, notBefore - 1, { maxAttempts: 5 })).toEqual([]);
+});
+
+// Kept, unlike the card's: a sync tries again at every reading, and the next open is on the new one.
+it("keeps a move by itself whose reopen failed, so no sync tries it again", async () => {
+  const { supervisor, tasks, taskId, sessions, moveLines } = await betweenTurns();
+  sessions.open.mockRejectedValueOnce(new Error("spawn claude ENOENT"));
+  await expect(supervisor.moves.switchAccount(taskId, "acct_pro", byItself)).rejects.toThrow(
+    "spawn claude ENOENT",
+  );
+  expect(tasks.get(taskId)?.accountId).toBe("acct_pro");
+  expect(moveLines()).toHaveLength(1);
+});
