@@ -265,7 +265,7 @@ describe("the wait for a model held for less than its reading is spent", () => {
 
     expect(
       spentWhereServed(
-        { readings },
+        { readings, accounts: new Map() },
         { provider: "google-antigravity", id: "gemini-4-hydrogen" },
         now,
       ),
