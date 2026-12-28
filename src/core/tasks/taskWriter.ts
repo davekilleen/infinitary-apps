@@ -565,7 +565,7 @@ export class TaskWriter {
   private keepClosedTimes(): void {
     const read = this.timeAtClose;
     if (!read) return;
-    for (const id of closedIn(this.pending)) {
+    for (const id of new Set(closedIn(this.pending))) {
       const record = this.store.get(id);
       if (!record || record.closedAt === null) continue;
       try {
