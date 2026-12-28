@@ -304,7 +304,10 @@ This move leaves a client with work still running in the background alone, and a
 the computer that holds the conversation answers for its own client (`CrewSessions.clientMayEnd`).
 A move the host or its card makes is saved, and said, only once the conversation opens on the other account, so a hold that begins meanwhile leaves the task where it was, on the model it had.
 One that opens on another account than the move named, that computer's own terminal login included, or whose task closes meanwhile, is let go and records no move.
-When the reopen fails for anything but a hold, a card's move leaves the task where it was and says it failed; a move by itself on this computer is kept, so the next open is on the new account and no sync tries the same move again.
+When the reopen fails for anything but a hold,
+a card's move leaves the task where it was and says it failed;
+a move by itself on this computer is kept,
+so the next open is on the new account and no sync tries the same move again.
 A new conversation still waiting to open, such as one that replaces a conversation over the context limit, opens on the other account and carries the work on (`CrewSessions.restartWaits`).
 What waited for the spent account's reset goes to the other account at once; a word the cut-off turn already put in the conversation it carries goes as the short retry line, never a second copy (`docs/inbox.md`, "The honest retry").
 The first mate's "Move waiting Claude work to …?" card lists only work whose project the named account allows and whose model it does not hold.
