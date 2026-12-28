@@ -123,6 +123,70 @@ describe("the Claude switch card's Move", () => {
     ]);
   });
 
+  // Issue #1552: a conversation too long to go on waits for a new one while its account holds the
+  // model, so the account with room opens that new one, never the long one, and the work goes on once.
+  it("opens the new conversation a held account kept waiting, on the account with room", async () => {
+    const model = { provider: CLAUDE_PROVIDER_ID, id: "claude-fable-5-2" };
+    const crewmate = fakeCrewmate({ model });
+    const moved = fakeCrewmate({ model, sessionId: "s2" });
+    let heldSince: number | undefined;
+    const held = () => heldSince !== undefined;
+    const { supervisor, tasks, specs, inbox } = setup(crewmate, {
+      routedModel: model,
+      crewmates: [moved],
+      accounts: {
+        selectForSpawn: () => "acct_max",
+        reselectForResume: (_taskId, accountId) =>
+          held() && accountId === "acct_max"
+            ? { changed: false, modelHeld: "acct_max" }
+            : { ...(accountId ? { accountId } : {}), changed: false },
+        labelOf: (accountId) => (accountId === "acct_pro" ? "alex+pro@example.com" : undefined),
+      },
+      serveability: {
+        cutOff: () => undefined,
+        providerName: () => "Claude",
+        modelHeld: (account, id) =>
+          heldSince !== undefined && account === "acct_max" && id === model.id
+            ? { since: heldSince, resetsAt: heldSince + 3_600_000 }
+            : undefined,
+      },
+    });
+    const { taskId, started } = await supervisor.intake.commission({
+      title: "Read the big logs",
+      intent: intentOf("read every log part and report"),
+    });
+    await started;
+    await vi.waitFor(() => expect(crewmate.promptCalls).toHaveLength(1));
+    heldSince = Date.now();
+    crewmate.emit({
+      type: "turn_failed",
+      taskId,
+      error: "This request exceeds the context window. Shorten it before trying again.",
+      contextOverflow: true,
+    });
+    crewmate.emit({ type: "turn_end", taskId });
+    crewmate.finishPrompt();
+    await tick();
+    await tick();
+    expect(specs).toHaveLength(1);
+    expect(inbox.allFor(taskId).map((row) => row.facts?.kind)).toContain("conversation-restart");
+
+    const answer = await supervisor.moves.switchAccount(taskId, "acct_pro", {
+      fromLabel: "alex@example.com",
+      holdsModel: true,
+    });
+    expect(answer.ok).toBe(true);
+    await vi.waitFor(() => expect(moved.promptCalls).toHaveLength(1));
+    expect(specs).toHaveLength(2);
+    expect(specs.at(-1)?.resumeToken).toBeUndefined();
+    expect(moved.promptCalls[0]).toContain("read every log part and report");
+    expect(tasks.get(taskId)?.accountId).toBe("acct_pro");
+    expect(tasks.timeline(taskId).map((event) => [event.actor, event.text])).toContainEqual([
+      "host",
+      "alex@example.com has no usage left for this task's model, so this task moved by itself to alex+pro@example.com",
+    ]);
+  });
+
   // The captain's ask (docs/subscriptions-tab.md, "Use on"): no move, by
   // the host or by the captain's click, puts a task on an account whose Use
   // on leaves its project out.

@@ -62,6 +62,7 @@
   "crewmateGuestNoAntigravity": "Antigravity는 명령을 컴퓨터에서 직접 실행하는데, 이 작업의 명령은 가상 머신 안에서 실행돼요. 다른 모델을 선택하세요.",
   "crewmateGuestUnsupported": "{computer}에서는 이 작업의 명령을 실행할 가상 머신을 열 수 없어요. Apple Silicon이 탑재된 Mac이 필요해요. 작업을 그런 Mac으로 옮기세요.",
   "crewmateGuestUnsupportedHere": "이 컴퓨터에서는 이 작업의 명령을 실행할 가상 머신을 열 수 없어요. Apple Silicon이 탑재된 Mac이 필요해요. 작업을 그런 Mac으로 옮기세요.",
+  "crewmateHeldModelMoved": "{from}에 이 작업의 모델을 쓸 사용량이 남아 있지 않아서 이 작업이 {account}(으)로 저절로 옮겨졌어요",
   "crewmateIdle": "쉬는 중",
   "crewmateInterruptHint": "눌러서 중단",
   "crewmateModelChoiceKeptCaptain": "{choice}을(를) 선택해 {running}에 그대로 있습니다",

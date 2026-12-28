@@ -68,6 +68,7 @@
   "crewmateGuestNoAntigravity": "Antigravity spouští své příkazy přímo na počítači, ale příkazy tohoto úkolu běží ve virtuálním počítači. Vyberte pro něj jiný model.",
   "crewmateGuestUnsupported": "{computer} neumí otevřít virtuální počítač pro příkazy tohoto úkolu: je k tomu potřeba Mac s čipem Apple. Přesuňte úkol na takový Mac.",
   "crewmateGuestUnsupportedHere": "Tento počítač neumí otevřít virtuální počítač pro příkazy tohoto úkolu: je k tomu potřeba Mac s čipem Apple. Přesuňte úkol na takový Mac.",
+  "crewmateHeldModelMoved": "Účtu {from} nezbývá využití pro model tohoto úkolu, takže se úkol sám přesunul na účet {account}",
   "crewmateIdle": "Nečinný",
   "crewmateInterruptHint": "pro přerušení",
   "crewmateModelChoiceKeptCaptain": "vaše volba {choice} ponechává úkol na modelu {running}",

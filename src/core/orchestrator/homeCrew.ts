@@ -86,6 +86,7 @@ import type { ChangeDelivery } from "./changeDelivery";
 import { CrewSupervisor } from "./crewSupervisor";
 import type { CrewSupervisorOptions } from "./crewSupervisorOptions";
 import type { GithubGatewayService } from "./githubGateway";
+import { laneModelOf } from "./idleAccountHolds";
 import { unreadableDirectionLine } from "./mergeDirections";
 import { runBatchFacts } from "./ownBatches";
 import { withPlaceQuestion } from "./placeQuestion";
@@ -342,6 +343,7 @@ export function startHomeCrew({
     computers: () => later.port(),
     selectors: () => selectors,
     servedModel: (taskId) => router.servedChoice(taskId)?.model,
+    laneModel: (taskId) => laneModelOf(tasks.get(taskId)),
   });
   const limits = accountLimits({
     home: () => vault.list(),

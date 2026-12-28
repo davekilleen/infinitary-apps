@@ -232,11 +232,15 @@ never to this Mac's or another computer's (`claudeRunOutTarget`,
 `AccountSelector.runOutTarget`,
 `TaskMoves.switchAccount`),
 and its timeline and the feed say so.
+A task there whose account holds its one model moves the same way.
 When no account there its project allows has room, the task waits.
 A switch card names the computer and offers only an account there with room for the work it lists (`AccountSelector.roomElsewhere`).
 A computer that has said nothing of its sign-ins since a restart keeps its cards until it does, and one the home lets go takes them with it.
 Each sync of the cards and moves, on the tick or after a change to the task record, runs inside one read projection of the task record and the facts it composes (`TaskService.readProjection`), so it narrows each computer's last report at most once, however many tasks wait on a spent account there, and it reads each computer's sign-ins once, however many accounts it asks about.
-A change to the task record looks only for work to move off a spent account: while no account is spent it opens no Claude account's folder record (`AccountNow.onTerminalLogin`, read when a card asks) and reads no kept model list (`DeviceSignIns.lastSaidAccounts`), and the cards' own look on the tick opens each folder record once.
+A change to the task record looks only for work to move off an account that is spent or holds the work's model:
+while none does it opens no Claude account's folder record (`AccountNow.onTerminalLogin`,
+read when a card asks) and reads no kept model list (`DeviceSignIns.lastSaidAccounts`),
+and the cards' own look on the tick opens each folder record once.
 A sign-in there that lapsed raises the same sign-in-again card as this Mac's, from the allowance reading that computer took, naming where it is (`syncSignInAgainCards`).
 
 ### Moving work between Claude accounts
@@ -247,7 +251,12 @@ the first mate's account last unless it has more than 15% left and every other o
 the allowance band,
 spend priority,
 then the least recently used.
-Only an account that stopped serving moves work by itself; spend priority, the allowance band and the pin never start a move, and nothing moves back when the old account resets.
+Only an account that stopped serving the work,
+wholly or for its model,
+moves it by itself;
+spend priority,
+the allowance band and the pin never start a move,
+and nothing moves back when the old account resets.
 The first mate moves by itself when its own account cannot serve it (run out, signed out, refused, client missing) or runs on credits: at an idle boundary it moves to the account of its provider on All projects with the most room, then one with no reading, then one serving on credits (`FirstmateSeat.climbLadder`, `Flagship.sibling`), never to one a spent allowance still holds.
 What the cut-off turn read and anything else held for the old account is due at once on the new one (`LaneHolds.endOutage`), and the move leaves one feed line.
 Crew work moves by itself when a spent allowance stops its Claude account,
@@ -286,6 +295,12 @@ Whichever move ends a command names it on the task's timeline (`crewmateMoveEnde
 and the conversation it opens hears first that the move ended it and where its output is:
 the move reopens the task only once the released client has said how each of its commands ended (`CrewSessions.releaseForMove`).
 A heavy run of the task still waiting keeps its place for 30 minutes (`docs/heavy-runs.md`, "A whole group's lifetime").
+A hold on the task's one model (`docs/quota.md`,
+"A hold on one model") moves it the same way,
+off a paused account too,
+and never onto one that holds the model;
+its line says the account has no usage left for that model.
+A new conversation still waiting to open, such as one that replaces a conversation over the context limit, opens on the other account and carries the work on (`CrewSessions.restartWaits`).
 What waited for the spent account's reset goes to the other account at once; a word the cut-off turn already put in the conversation it carries goes as the short retry line, never a second copy (`docs/inbox.md`, "The honest retry").
 The first mate's "Move waiting Claude work to …?" card lists only work whose project the named account allows and whose model it does not hold.
 Work on a model that account does not list is offered too, and the click routes it again.

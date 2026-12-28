@@ -667,7 +667,15 @@ The cut-off contract on crew lanes (W1 S8; `docs/quota.md`, "Typed cut-offs"): a
   The hold is a witness (`accountHeld`) of the crewmate's own turn only: the idle ladder neither nudges it nor wakes about it, but a card the first mate owes (a captain gate with no card up) is still owed, and its reminders still come.
   No new gate kind: the `quota-reset` gate clears only queued rows, and the lane predicate needs no sweep branch.
 - **A model held for usage credits holds the lanes on that model.**
-  While a hold on one model stands on the account (`docs/quota.md`, "A hold on one model"), the same predicate holds each task lane whose routed model is that one (`AccountServeability.modelHeld`, over `AccountVault.modelHolds`, or the row a computer that runs work said of its own account, `docs/helper.md` "Its own sign-ins"), as a spent allowance until its reset, on every path above; lanes on the account's other models go on.
+  While a hold on one model stands on the account (`docs/quota.md`,
+  "A hold on one model"),
+  the same predicate holds each task lane whose routed model is that one (`AccountServeability.modelHeld`,
+  over `AccountVault.modelHolds`,
+  or the row a computer that runs work said of its own account,
+  `docs/helper.md` "Its own sign-ins"),
+  as a spent allowance on every path above;
+  lanes on the account's other models go on.
+  A reopen that met such a hold on every account left to it, none of them its own, is held and shown by that hold too (`TaskMoves.heldModelWait`).
 - **A computer out of reach holds its lanes the same way.**
   A task whose crewmate runs on a computer that runs work is held while that computer is out of reach or back and not yet caught up (`CrewFacts.outOfReach`, read inside the same `laneHeld`), on every path above; a steer to its running turn answers `recorded-held` too, and goes into that turn once it is back (`docs/helper.md`, "The home's side").
   The boot's `resetInFlight` leaves such a task's in-flight rows in flight, because its turn went on there; once that computer is back and caught up, a row no turn there took goes back on the lane.
@@ -694,7 +702,18 @@ The cut-off contract on crew lanes (W1 S8; `docs/quota.md`, "Typed cut-offs"): a
   No client, an outdated one, or a read that says not connected (Pi or Claude) records no typed cut-off, so the turn is attempted and fails the way it always has: the sign-in card and the failed-turn wake follow.
 - **A spent allowance waits for its reset, unless the task moves.**
   The turn that meets it also releases its rows with `releaseAfterProviderFailure(ids, {notBefore: resetsAt})`, so even without the hold the next attempt is the later of the backoff and the reset.
-  A task on a spent Claude account with another account to go to, one whose Use on allows its project (`docs/subscriptions-tab.md`, "Use on"), moves there by itself when its turn ends, and its lane goes on there: a task of this Mac's among this Mac's accounts, and a task on a computer that runs work among that computer's own, by the one rule (`claudeRunOutTarget`; `docs/claude-client.md`, "Moving work between Claude accounts" and "On a computer that runs work").
+  A task on a Claude account that is spent,
+  or holds its model,
+  with another account to go to,
+  one whose Use on allows its project (`docs/subscriptions-tab.md`,
+  "Use on"),
+  moves there by itself when its turn ends,
+  and its lane goes on there:
+  a task of this Mac's among this Mac's accounts,
+  and a task on a computer that runs work among that computer's own,
+  by the one rule (`claudeRunOutTarget`;
+  `docs/claude-client.md`,
+  "Moving work between Claude accounts" and "On a computer that runs work").
 - **What the hold cannot stop.**
   A Claude client may start a turn of its own when background work it runs finishes (`startAutonomousTurn`); the host observes it rather than delivering it, so one refused request can still go out.
   It spends no inbox attempt and folds into the standing fact.
@@ -710,7 +729,9 @@ The cut-off contract on crew lanes (W1 S8; `docs/quota.md`, "Typed cut-offs"): a
   The cut-offs already told are read back from their once-names (`InboxStore.wokenNames`), so a restart neither repeats the first nor loses the second.
   Both go out under no task ref, so a task closing never purges them.
   Each writes one `sort` row per task it names, with its facts (`rule:provider-cut-off`, `rule:provider-back`).
-  A hold on one model goes out the same way, once per held model, with `model` in both wakes' facts and the model beside the account in their once-names (`<account>#<model>`), naming only the tasks on that model; its end - at its reset, or when a reading shows usage credits again - makes those lanes' kept rows due and delivers them.
+  A hold on one model goes out the same way, once per held model, with `model` in both wakes' facts and the model beside the account in their once-names (`<account>#<model>`).
+  The wake names only the tasks on that model, marking those that move by themselves as `moving`.
+  The end of the hold makes those lanes' kept rows due and delivers them.
 - **When it runs.**
   On every tick,
   when a turn records a cut-off,
@@ -751,7 +772,10 @@ The cut-off contract on crew lanes (W1 S8; `docs/quota.md`, "Typed cut-offs"): a
   the one rule the answer and every wake read).
   The spent allowance is read first, since a move off the provider keeps no level; a lane its provider kept refusing, or a crash holds, with no spent allowance on it moves off that provider.
   A started task nothing holds is refused in words that name what passes, and `unstick restart` on a spent allowance is refused naming the move, since a new conversation would meet the same allowance.
-  The one move the host makes by itself keeps the model: a task on a spent Claude account moves to another Claude account whose Use on allows its project (`ClaudeRunoutMoves`).
+  The one move the host makes by itself keeps the model:
+  a task on a Claude account that is spent,
+  or holds its model,
+  moves to another Claude account whose Use on allows its project (`ClaudeRunoutMoves`).
 
 ## Requested crewmate responses
 

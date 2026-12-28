@@ -64,6 +64,7 @@
   "crewmateGuestNoAntigravity": "Antigravity führt seine Befehle auf dem Computer selbst aus, und die Befehle dieser Aufgabe laufen in einer virtuellen Maschine. Wähle ein anderes Modell dafür.",
   "crewmateGuestUnsupported": "{computer} kann für die Befehle dieser Aufgabe keine virtuelle Maschine öffnen: Dafür braucht es einen Mac mit Apple Chip. Verschiebe die Aufgabe auf einen solchen Mac.",
   "crewmateGuestUnsupportedHere": "Dieser Computer kann für die Befehle dieser Aufgabe keine virtuelle Maschine öffnen: Dafür braucht es einen Mac mit Apple Chip. Verschiebe die Aufgabe auf einen solchen Mac.",
+  "crewmateHeldModelMoved": "{from} hat für das Modell dieser Aufgabe keine Nutzung mehr übrig, daher wurde die Aufgabe von selbst auf {account} verschoben",
   "crewmateIdle": "Frei",
   "crewmateInterruptHint": "zum Unterbrechen",
   "crewmateModelChoiceKeptCaptain": "du hast {choice} gewählt, damit bleibt sie bei {running}",

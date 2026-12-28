@@ -66,6 +66,7 @@
   "crewmateGuestNoAntigravity": "Antigravity ejecuta sus comandos en la propia computadora, y los comandos de esta tarea se ejecutan en una máquina virtual. Elige otro modelo para ella.",
   "crewmateGuestUnsupported": "{computer} no puede abrir una máquina virtual para los comandos de esta tarea: hace falta una Mac con Apple silicon. Mueve la tarea a una.",
   "crewmateGuestUnsupportedHere": "Esta computadora no puede abrir una máquina virtual para los comandos de esta tarea: hace falta una Mac con Apple silicon. Mueve la tarea a una.",
+  "crewmateHeldModelMoved": "A {from} no le queda uso para el modelo de esta tarea, así que la tarea pasó sola a {account}",
   "crewmateIdle": "En reposo",
   "crewmateInterruptHint": "para interrumpir",
   "crewmateModelChoiceKeptCaptain": "elegiste {choice}, que la mantiene en {running}",

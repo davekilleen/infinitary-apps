@@ -543,11 +543,18 @@ Only the home picks, on this Mac and for every computer, so a computer that runs
 - When routing finds nothing and only a lost sign-in or a refusal keeps an account from serving, the task waits for that sign-in and starts by itself once it serves again, on every computer (`heldBySignIn`; this Mac's words: "Waiting for the Claude sign-in on this computer, which no longer serves."); a spent allowance is never such a wait: the task is routed, reads the allowance as spent and stops on the run-out card, naming its reset.
 - A standing spent-allowance cut-off counts as no room, even while the account's reading still shows some (`AccountPool.heldSpent`).
   A hold on one model ("A hold on one model" above) counts as no room for that model alone (`AccountPool.heldModels`).
-  A task whose own account holds its model waits on that account, its lane held, even while another account has room (`CrewFacts.laneHold`).
+  A task whose own account holds its model has its lane held (`CrewFacts.laneHold`).
+  On a Claude account it moves by itself to another account it may use as soon as one has room for the model (`claudeRunOutTarget`;
+  `docs/claude-client.md`,
+  "Moving work between Claude accounts");
+  with none,
+  and on any other provider,
+  it waits for its own account.
   A reopen that must choose another account never chooses one that holds the model,
   even if that account's last reading shows room;
   when every account left to it holds the model,
-  the task says so once and waits until what they serve changes (`ModelReroutes.waitForHeldModel`).
+  the task says so once and waits until what they serve changes (`ModelReroutes.waitForHeldModel`),
+  and the board shows it paused with that hold's reset, as for a hold on its own account (`ModelReroutes.heldModelWait`, read by `AccountHolds.heldBy`).
   A conversation still open on its computer is taken back whatever its account holds, since nothing new opens.
   A model,
   account or effort change that meets a hold is saved,

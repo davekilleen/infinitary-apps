@@ -225,8 +225,11 @@ export type MoveTarget = {
    * that comes meanwhile joins the move's open rather than starting one of its own.
    */
   after?: Promise<void>;
-  /** Called once the conversation is accepted, before its account is written. */
-  accepted?: () => void;
+  /**
+   * Only the account changes: a restart that waits on the lane still opens
+   * its new conversation, since the earlier one is as full there.
+   */
+  sameModel?: true;
 };
 
 /** Whether the running turn leaves its task as it was: it reads a quiet look or a priority notice, and no row that moves it (`leavesTaskAsItWas`). */

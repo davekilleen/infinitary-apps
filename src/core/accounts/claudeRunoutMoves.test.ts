@@ -23,6 +23,10 @@ type Account = {
   percent?: number;
   /** The account's spent allowance takes no crew turn (`AccountNow.spent`). */
   spent?: boolean;
+  /** The models a spent allowance holds there while its others serve (`AccountVault.heldModels`). */
+  holds?: string[];
+  /** The captain paused it in Settings. */
+  paused?: boolean;
 };
 type Task = { id: string; title: string; accountId: string; busy: boolean; project?: string };
 type Move = { taskId: string; from: string; to: string; fromSpent: boolean };
@@ -47,10 +51,11 @@ function world(accounts: Account[], tasks: Task[]) {
             id: account.id,
             providerId: CLAUDE_PROVIDER_ID,
             label: account.label,
-            enabled: true,
+            enabled: !account.paused,
             onTerminalLogin: false,
             onAccess: false,
             spent: account.spent ?? false,
+            ...(account.holds ? { heldModels: account.holds } : {}),
           })),
           allowance: null,
         }),
@@ -83,13 +88,22 @@ function world(accounts: Account[], tasks: Task[]) {
       providerId: CLAUDE_PROVIDER_ID,
       kind: "subscription_oauth" as const,
       label: account.label,
-      enabled: true,
+      enabled: !account.paused,
       connected: true,
       pinned: false,
       createdAt: 0,
       ...(account.useOn ? { useOn: account.useOn } : {}),
       ...(account.spent
         ? { cutOff: { class: "no_headroom" as const, since: 0, resetsAt: Date.now() + DAY } }
+        : {}),
+      ...(account.holds
+        ? {
+            modelHolds: account.holds.map((model) => ({
+              model,
+              since: 0,
+              resetsAt: Date.now() + DAY,
+            })),
+          }
         : {}),
     })),
     quota: quota.latest(),
@@ -233,6 +247,60 @@ describe("crew work on a Claude account that ran out", () => {
     (tasks[0] as Task).busy = false;
     host.tasksChanged();
     host.tasksChanged();
+    await settle();
+    expect(moves.map((move) => move.to)).toEqual(["b"]);
+  });
+});
+
+// Issue #1552 and the ask that followed it, that work never stalls while an account it may use
+// has room: a hold on the task's one model stops it as a spent account does.
+describe("crew work whose Claude account holds its model", () => {
+  const task = (): Task => ({
+    id: "t1",
+    title: "Fix the login timeout",
+    accountId: "a",
+    busy: false,
+  });
+
+  it("goes on once, as soon as an account it may use has room for the model", async () => {
+    const accounts: Account[] = [
+      { id: "a", label: "Personal A", percent: 60, holds: [OPUS.id] },
+      { id: "b", label: "Personal B", percent: 90, holds: [OPUS.id] },
+      { id: "p", label: "Paused", percent: 95, paused: true },
+      { id: "w", label: "Work seat", useOn: ["acme"], percent: 95 },
+    ];
+    const { host, moves } = world(accounts, [task()]);
+    host.sync();
+    await settle();
+    expect(moves).toEqual([]);
+
+    (accounts[1] as Account).holds = [];
+    host.sync();
+    host.sync();
+    await settle();
+    host.sync();
+    await settle();
+    expect(moves.map((move) => [move.taskId, move.to])).toEqual([["t1", "b"]]);
+  });
+
+  it("stays while the hold is on another model than its own", async () => {
+    const accounts: Account[] = [
+      { id: "a", label: "Personal A", percent: 5, holds: ["claude-fable-5-2"] },
+      { id: "b", label: "Personal B", percent: 90 },
+    ];
+    const { host, moves } = world(accounts, [task()]);
+    host.sync();
+    await settle();
+    expect(moves).toEqual([]);
+  });
+
+  it("goes on from an account that is paused as well", async () => {
+    const accounts: Account[] = [
+      { id: "a", label: "Personal A", percent: 60, holds: [OPUS.id], paused: true },
+      { id: "b", label: "Personal B", percent: 90 },
+    ];
+    const { host, moves } = world(accounts, [task()]);
+    host.sync();
     await settle();
     expect(moves.map((move) => move.to)).toEqual(["b"]);
   });

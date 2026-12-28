@@ -64,6 +64,7 @@
   "crewmateGuestNoAntigravity": "Antigravity runs its commands on the computer itself, and this task’s commands run in a virtual machine. Choose another model for it.",
   "crewmateGuestUnsupported": "{computer} cannot open a virtual machine for this task’s commands: that takes a Mac with Apple silicon. Move the task to one.",
   "crewmateGuestUnsupportedHere": "This computer cannot open a virtual machine for this task’s commands: that takes a Mac with Apple silicon. Move the task to one.",
+  "crewmateHeldModelMoved": "{from} has no usage left for this task's model, so this task moved by itself to {account}",
   "crewmateIdle": "Idle",
   "crewmateInterruptHint": "to interrupt",
   "crewmateModelChoiceKeptCaptain": "you chose {choice}, which keeps it on {running}",

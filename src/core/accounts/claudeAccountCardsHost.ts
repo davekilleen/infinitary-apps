@@ -50,17 +50,26 @@ function claudeAccountsAt(computers: ClaudeComputers, computer: string | null) {
   if (!now) return null;
   return now.accounts
     .filter((account) => account.providerId === CLAUDE_PROVIDER_ID)
-    .map(({ id, label, enabled, spent }) => ({
+    .map(({ id, label, enabled, spent, heldModels = [] }) => ({
       id: accountKeyOn(computer, id),
       label,
       enabled,
       spent,
+      heldModels,
     }));
 }
 
 /**
+ * The model id a task's lane is held by (`AccountHolds`, its record's): a
+ * task served another one meanwhile is not waiting on the hold. Absent, the
+ * served model.
+ */
+type LaneModel = (taskId: string) => string | undefined;
+
+/**
  * The Claude account a task moves to by itself, by `accountKeyOn`, or
- * undefined while it stays: only off a disconnected or spent account,
+ * undefined while it stays: only off an account that is disconnected, is
+ * spent, or holds the one model the task's lane waits on,
  * only for a task served a Claude model, and only to another Claude
  * account of the same computer that the one run-out rule picks there
  * (`AccountSelector.runOutTarget` on that computer's selector): one whose
@@ -72,13 +81,19 @@ export function claudeRunOutTarget(deps: {
   computers: () => ClaudeComputers;
   selectors: () => Pick<AccountSelectors, "at">;
   servedModel: (taskId: string) => { provider: string; id: string } | undefined;
+  laneModel?: LaneModel;
 }): (taskId: string, fromKey: string, cause?: "disconnect") => string | undefined {
   return (taskId, fromKey, cause) => {
     const { deviceId: computer, accountId } = accountOnKey(fromKey);
     const account = claudeAccountsAt(deps.computers(), computer)?.find((row) => row.id === fromKey);
-    if (!account || (!account.spent && cause !== "disconnect")) return undefined;
+    if (!account) return undefined;
+    const cutOff = account.spent || cause === "disconnect";
+    if (!cutOff && account.heldModels.length === 0) return undefined;
     const model = deps.servedModel(taskId);
     if (model?.provider !== CLAUDE_PROVIDER_ID) return undefined;
+    const waitsOn = deps.laneModel?.(taskId) ?? model.id;
+    if (!cutOff && !(waitsOn === model.id && account.heldModels.includes(model.id)))
+      return undefined;
     const selector = deps.selectors().at(computer);
     const to = selector.runOutTarget(
       CLAUDE_PROVIDER_ID,
@@ -107,8 +122,9 @@ export type ClaudeDisconnect = { label: string; moving: string[]; remaining: str
  * (docs/claude-client.md), one `ClaudeAccountCards` and one
  * `ClaudeRunoutMoves` for the home and for each computer that runs work,
  * each read through the computer port and synced each tick and when a
- * task changes: work on a spent Claude account moves by itself between
- * turns to another account of the same computer its project may use, and
+ * task changes: work on a Claude account that is spent, or holds the
+ * work's model, moves by itself between turns to another account of the
+ * same computer its project may use, and
  * only work that cannot is offered on the switch card. A computer that has said nothing
  * of its sign-ins yet keeps what it had; one the home let go takes its
  * cards with it. A failed sync is logged, never thrown, so a card that
@@ -130,14 +146,15 @@ export function startClaudeAccountCards(deps: {
   waitsToRun: (taskId: string) => boolean;
   /** The model a started task is served on (`Router.servedChoice`). */
   servedModel: (taskId: string) => { provider: string; id: string } | undefined;
+  laneModel?: LaneModel;
   /** `TaskMoves.switchAccount`, which takes an account by `accountKeyOn`. */
   switchAccount: (
     taskId: string,
     accountId: string,
     ranOut: NonNullable<SwitchMove[2]> & { fromLabel: string },
   ) => Promise<{ ok: boolean; said: Said }>;
-  /** A move that threw, said on the task with the account it could not leave. */
-  couldNotMove: (taskId: string, fromLabel: string, error: unknown) => void;
+  /** A move that threw, said on the task with the account it could not leave, spent or holding its model. */
+  couldNotMove: (taskId: string, fromLabel: string, error: unknown, holdsModel?: true) => void;
   cards: ClaudeAccountCardsOptions["cards"];
   offerAnswers?: ClaudeAccountCardsOptions["offerAnswers"];
   ticker: Pick<Ticker, "register">;
@@ -363,8 +380,8 @@ export function startClaudeAccountCards(deps: {
       }
     });
   deps.ticker.register("claude-account-cards", TICK_PERIOD_MS, sync);
-  // A task's turn ending is the moment a task left on a spent account can
-  // move, so a change to the task record looks again for moves only, once
+  // A task's turn ending is the moment a task left on a spent account, or
+  // one that holds its model, can move, so a change to the task record looks again for moves only, once
   // per run of changes. It runs after the write that told it: a change
   // listener must not write tasks itself (`TaskService.onChange`).
   let looking = false;

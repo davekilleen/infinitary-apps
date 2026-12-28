@@ -693,6 +693,30 @@ describe("the idle ladder (idle crew recovery, docs/report-sort.md)", () => {
       ]);
     });
 
+    // Issue #1552: a task leaves an account that holds its one model by itself too.
+    it("a held model whose every task moves by itself tells the first mate nothing waits", async () => {
+      const login = claudeLogin();
+      const harness = await stopped(
+        {
+          ...login.extras,
+          serveability: { ...login.extras.serveability, movesByItself: () => true },
+        },
+        claudeCrewmate(),
+      );
+      const { supervisor, crewmate, taskId, ops } = harness;
+      const model = harness.tasks.get(taskId)?.model?.split("/").pop() ?? "";
+      await supervisor.steer.steerCrewmate(taskId, "use the other library");
+      await settle();
+      await cutOffTurn(crewmate, taskId, {
+        class: "no_headroom",
+        resetsAt: clock.now + minutes(120),
+        model,
+      });
+      expect(ops.filter((line) => line.includes("needs usage credits"))).toEqual([
+        `[fm-op] Claude needs usage credits for ${model}, and they are used up. This task moves by itself when its turn ends, with its conversation, to another Claude account its project may use, with room, and its timeline names the move: task ${taskId} "Job". Spawn no follow-up for it.`,
+      ]);
+    });
+
     it("a spent allowance the vault clears on a swapped login frees the held lanes before its reset, with their kept guidance", async () => {
       const login = claudeLogin();
       const harness = await stopped(login.extras, claudeCrewmate());

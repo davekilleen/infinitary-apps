@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { isCustomApiProvider } from "@shared/customApi";
 import { COMPUTER, HOME } from "@shared/deviceNames";
 import { isProgressTool } from "@shared/events";
-import { englishOf, said, saidPart } from "@shared/i18n/said";
+import { englishOf, said, saidLine, saidPart } from "@shared/i18n/said";
 import { NO_POLICY } from "@shared/managedPolicy";
 import { offeringKey, parseOfferingKey } from "@shared/modelSlots";
 import type { InterruptEventData } from "@shared/provenance";
@@ -751,6 +751,21 @@ export class CrewSessions {
   }
 
   /**
+   * Whether a restart due on the lane is the turn that opens its new
+   * conversation (`CrewFacts.deliverableRows`), read with no crewmate here;
+   * one in the backlog waits for its Start.
+   */
+  restartWaits(taskId: string): boolean {
+    const { facts } = this.core;
+    return (
+      !facts.inBacklog(taskId) &&
+      facts
+        .deliverableRows(taskId, this.core.now())
+        .some((row) => row.facts?.kind === "conversation-restart")
+    );
+  }
+
+  /**
    * `rows` as the turn composed now serves them: each restart's row with the
    * task's list and policies (`restartStanding`), its goal and what it was
    * told since its brief (`restartTold`) read at this moment, so the
@@ -936,7 +951,7 @@ export class CrewSessions {
     const movedFrom = moved?.restartFrom;
     const fresh: CrewmateRestart | undefined =
       restart ??
-      (move ? undefined : this.waitingRestart(record)) ??
+      (move && !move.sameModel ? undefined : this.waitingRestart(record)) ??
       (!move && movedFrom !== undefined
         ? {
             from: movedFrom,
@@ -1103,6 +1118,9 @@ export class CrewSessions {
       (attach &&
         !target &&
         (selected.modelHeld !== undefined || holdAt(ranOn, resumedModel) !== undefined));
+    const leftHeld = holdAt(ranOn, resumedModel) !== undefined;
+    const labelOf = (id: string) =>
+      this.core.options.accounts?.labelOf(id, record.deviceId ?? null);
     const attachment: ResumeAccount =
       keepsRanOn && ranOn && !selected.leftOut ? { accountId: ranOn, changed: false } : selected;
     if (superseded())
@@ -1119,7 +1137,13 @@ export class CrewSessions {
       const hold = holdAt(attachment.modelHeld, resumedModel);
       // The lane reads a hold on the task's own account by itself (`CrewFacts.laneHold`).
       if (hold && resumedModel && attachment.modelHeld !== ranOn)
-        this.core.moves.waitForHeldModel(record.id, resumedModel, machine, hold);
+        this.core.moves.waitForHeldModel(
+          record.id,
+          resumedModel,
+          machine,
+          accountKeyOn(record.deviceId ?? null, attachment.modelHeld),
+          hold,
+        );
       throw heldWait(hold);
     }
     // On a computer that runs work, its working copy is there; this Mac holds none.
@@ -1379,9 +1403,17 @@ export class CrewSessions {
         },
         () => attachment.selected?.(),
       );
-      if (!moving) {
+      const from = leftHeld && ranOn ? labelOf(ranOn) : undefined;
+      const account = attachment.accountId && labelOf(attachment.accountId);
+      if (!moving && from && account) {
+        this.core.options.broadcastEvent({
+          type: "firstmate_note",
+          ...saidLine(said("crewmateHeldModelMoved", { from, account })),
+          taskId: record.id,
+        });
+      } else if (!moving) {
         const moved = attachment.accountId
-          ? `moved to ${this.core.options.accounts?.labelOf(attachment.accountId, local ? null : machine) ?? "another account"}`
+          ? `moved to ${account ?? "another account"}`
           : "continuing without a bound account";
         this.core.options.broadcastEvent({
           type: "firstmate_note",

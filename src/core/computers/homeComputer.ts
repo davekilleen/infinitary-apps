@@ -174,6 +174,7 @@ function nowHere(options: HomeComputerOptions): SignInsNow {
       const claude = account.providerId === CLAUDE_PROVIDER_ID;
       const antigravity = account.providerId === ANTIGRAVITY_PROVIDER_ID;
       const organization = claude ? vault.organizationSync(account.id) : undefined;
+      const heldModels = vault.heldModels(account.id);
       let onTerminalLogin: boolean | undefined;
       return {
         id: account.id,
@@ -195,6 +196,7 @@ function nowHere(options: HomeComputerOptions): SignInsNow {
         spent:
           vault.heldSpent(account.id) ||
           crewAccountStop(account, allowance, now)?.class === "no_headroom",
+        ...(heldModels.length > 0 ? { heldModels } : {}),
         ...(organization ? { organization } : {}),
       };
     }),

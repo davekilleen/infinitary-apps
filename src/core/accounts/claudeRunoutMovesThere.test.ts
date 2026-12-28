@@ -188,6 +188,45 @@ describe("work on a spent Claude account on a computer that runs work", () => {
   });
 });
 
+// Issue #1552: a hold on the task's one model stops its work there as a spent account does.
+describe("work on a computer that runs work whose Claude account there holds its model", () => {
+  const holds = (resetsAt = NOW + 3_600_000) => ({
+    modelHolds: [{ model: CLAUDE_MODEL.id, since: NOW - 60_000, resetsAt }],
+  });
+
+  it("moves once another of that computer's accounts has room for the model", async () => {
+    const { state, sync } = world({
+      [MINI]: [claude("max", holds()), claude("pro", holds())],
+      [STUDIO]: [claude("roomy")],
+    });
+    sync();
+    await Promise.resolve();
+    expect(state.moves).toEqual([]);
+
+    state.computers[MINI] = [claude("max", holds()), claude("pro", holds(NOW - 1))];
+    sync();
+    await Promise.resolve();
+    expect(state.moves).toEqual([{ taskId: "t1", to: `pro@${MINI}`, from: "max@example.com" }]);
+  });
+});
+
+// Issue #1552: only the hold a task's lane waits on moves it, never one on a model it is not on.
+it("names nothing for a held model the task's lane is not on", () => {
+  const held = {
+    modelHolds: [{ model: CLAUDE_MODEL.id, since: NOW - 60_000, resetsAt: NOW + 3_600_000 }],
+  };
+  const said = () => signIns([claude("max", held), claude("pro")]);
+  const onLane = (model: string) =>
+    claudeRunOutTarget({
+      computers: () => computersSaying(said, { now: () => NOW }),
+      selectors: () => computerSelectors(said, { now: () => NOW, projectOf: () => "site" }),
+      servedModel: () => CLAUDE_MODEL,
+      laneModel: () => model,
+    })("t1", `max@${MINI}`);
+  expect(onLane("claude-fable-5-2")).toBeUndefined();
+  expect(onLane(CLAUDE_MODEL.id)).toBe(`pro@${MINI}`);
+});
+
 describe("the account the first mate's cut-off wake reads as moving there", () => {
   const target = (accounts: AccountView[]) => {
     const said = (deviceId: string) => (deviceId === MINI ? signIns(accounts) : null);

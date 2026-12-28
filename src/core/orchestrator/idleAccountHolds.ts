@@ -93,6 +93,12 @@ export type AccountServeability = {
  */
 const ACCOUNT_WAKE_REF = "";
 
+/** The model id a task's turns are routed to, without its provider: the one a hold on it holds its lane by. */
+export function laneModelOf(record: Pick<TaskRecord, "model"> | undefined): string | undefined {
+  const routed = record?.model;
+  return routed ? routed.slice(routed.indexOf("/") + 1) : undefined;
+}
+
 /** What of the ladder's host only the holds read: which account serves, and who hears of one that stops. */
 export type AccountHoldFacts = {
   /** Accounts' serveability; absent = every account serves (no cut-off watch). */
@@ -108,6 +114,8 @@ export type AccountHoldFacts = {
    * no move.
    */
   spentMove?: (taskId: string) => Promise<SpentMove>;
+  /** The account and model whose hold a reopen waits on (`TaskMoves.heldModelWait`). */
+  heldModelWait?: (taskId: string) => { account: string; model: string } | undefined;
   /**
    * The account a cut-off held a task on serves again: the sign-in card its
    * turn raised comes down, since nothing is left to sign in to. Absent =
@@ -174,10 +182,18 @@ export class AccountHolds {
 
   heldBy(record: TaskAccount): { account: string; cutOff: LaneCutOff } | undefined {
     const account = this.servingAccount(record);
-    if (!account) return undefined;
     const model = this.modelOf(record.id);
-    const cutOff = this.accountHold(account) ?? (model && this.modelHold(account, model));
-    return cutOff ? { account, cutOff } : undefined;
+    const cutOff =
+      account &&
+      (this.accountHold(account) ?? (model ? this.modelHold(account, model) : undefined));
+    return cutOff ? { account, cutOff } : this.reopenHeldBy(record.id);
+  }
+
+  /** The hold a reopen met on every account left to the task, none of them its own (`ModelReroutes.heldModelWait`). */
+  private reopenHeldBy(taskId: string): { account: string; cutOff: LaneCutOff } | undefined {
+    const wait = this.host.heldModelWait?.(taskId);
+    const cutOff = wait && this.modelHold(wait.account, wait.model);
+    return wait && cutOff ? { account: wait.account, cutOff } : undefined;
   }
 
   /**
@@ -246,10 +262,8 @@ export class AccountHolds {
     return { ...stop, since: began.since };
   }
 
-  /** The model id a task's turns are routed to, without its provider. */
   private modelOf(taskId: string): string | undefined {
-    const routed = this.host.tasks.get(taskId)?.model;
-    return routed ? routed.slice(routed.indexOf("/") + 1) : undefined;
+    return laneModelOf(this.host.tasks.get(taskId));
   }
 
   /**
@@ -368,8 +382,11 @@ export class AccountHolds {
       if (!held) continue;
       const once = cutOffOnce(modelHoldKey(accountId, model), held.since);
       if (this.host.inbox.woken(ACCOUNT_WAKE_REF, once)) continue;
-      this.announce(accountId, once, held);
-      const spentMoves = this.movesRead(once, "no_headroom", onModel);
+      const movesByItself = (task: WakeTask) =>
+        serveability.movesByItself?.(task.id, accountId) === true;
+      const waiting = onModel.filter((task) => !movesByItself(task));
+      if (waiting.length > 0) this.announce(accountId, once, held);
+      const spentMoves = this.movesRead(once, "no_headroom", waiting);
       if (!spentMoves) continue;
       const wake = providerCutOffWake(
         {
@@ -380,15 +397,15 @@ export class AccountHolds {
         },
         held,
         onModel,
-        { spentMoves, now: this.host.now() },
+        { movesByItself, spentMoves, now: this.host.now() },
       );
       this.recordAccountWake(
         onModel,
         wake,
         // i18n-exempt: the decision ledger's reason, read by no person
         held.limit !== undefined
-          ? `its model ${model} is in the ${held.limit} group, whose own limit is used up, so its lane holds with its guidance kept; the first mate heard it once for the model.`
-          : `its model ${model} needs usage credits that are used up, so its lane holds with its guidance kept; the first mate heard it once for the model.`,
+          ? `its model ${model} is in the ${held.limit} group, whose own limit is used up, so its lane holds with its guidance kept, or moves by itself between turns to an account with room whose Use on allows its project; the first mate heard it once for the model.`
+          : `its model ${model} needs usage credits that are used up, so its lane holds with its guidance kept, or moves by itself between turns to an account with room whose Use on allows its project; the first mate heard it once for the model.`,
         "provider-cut-off",
       );
     }

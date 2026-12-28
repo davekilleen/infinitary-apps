@@ -62,6 +62,7 @@
   "crewmateGuestNoAntigravity": "Antigravity 直接在電腦上執行指令，而這個任務的指令要在虛擬機器中執行。請為它選擇其他模型。",
   "crewmateGuestUnsupported": "{computer} 無法為這個任務的指令開啟虛擬機器：這需要配備 Apple 晶片的 Mac。請把任務移到這樣的 Mac 上。",
   "crewmateGuestUnsupportedHere": "這台電腦無法為這個任務的指令開啟虛擬機器：這需要配備 Apple 晶片的 Mac。請把任務移到這樣的 Mac 上。",
+  "crewmateHeldModelMoved": "{from} 已沒有可用於這項任務所用模型的用量，這項任務已自動移到 {account}",
   "crewmateIdle": "閒置",
   "crewmateInterruptHint": "可中斷",
   "crewmateModelChoiceKeptCaptain": "你選擇了 {choice}，任務仍在 {running} 上",

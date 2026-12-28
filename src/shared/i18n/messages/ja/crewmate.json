@@ -62,6 +62,7 @@
   "crewmateGuestNoAntigravity": "Antigravity はコマンドをコンピューター上で直接実行しますが、このタスクのコマンドは仮想マシンの中で実行されます。別のモデルを選んでください。",
   "crewmateGuestUnsupported": "{computer} では、このタスクのコマンドを実行する仮想マシンを開けません。Apple シリコン搭載の Mac が必要です。タスクをその Mac に移してください。",
   "crewmateGuestUnsupportedHere": "このコンピューターでは、このタスクのコマンドを実行する仮想マシンを開けません。Apple シリコン搭載の Mac が必要です。タスクをその Mac に移してください。",
+  "crewmateHeldModelMoved": "{from} にはこのタスクのモデルの使用量が残っていないため、このタスクは自動で {account} に移りました",
   "crewmateIdle": "待機中",
   "crewmateInterruptHint": "で中断",
   "crewmateModelChoiceKeptCaptain": "あなたが {choice} を選び、{running} のままです",

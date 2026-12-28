@@ -3,16 +3,16 @@ import type { Said } from "@shared/i18n/said";
 /**
  * Crew work on a Claude account that ran out moves by itself
  * (docs/claude-client.md, "Moving work between Claude accounts"): once
- * its allowance is spent, each started task still bound to it moves between
- * turns to the account with the most room whose Use on allows its project
- * (docs/subscriptions-tab.md, "Use on"), with its conversation - the move
- * the switch card's click makes. A task of this
- * Mac's moves among this Mac's accounts; a task on a computer that runs
- * work, among that computer's own. Only a spent allowance starts a
- * move, a provider's refusal or a reading while Keep going on credits is off
- * (docs/quota.md, "An account that takes no turn"): an account that serves,
- * whatever its spend priority, keeps its work, and nothing moves back after
- * a reset.
+ * its allowance is spent, or holds the task's own model there, each started
+ * task still bound to it moves between turns to the account with the most
+ * room whose Use on allows its project (docs/subscriptions-tab.md, "Use on"),
+ * with its conversation - the move the switch card's click makes. A task of
+ * this Mac's moves among this Mac's accounts; a task on a computer that runs
+ * work, among that computer's own. Only a spent allowance, a provider's
+ * refusal, a reading while Keep going on credits is off (docs/quota.md, "An
+ * account that takes no turn"), or a hold on the task's model starts a move:
+ * an account that serves the task, whatever its spend priority, keeps its
+ * work, and nothing moves back after a reset.
  *
  * A task mid-turn, mid-move, or whose client runs commands with nothing
  * waiting for it (`CrewSessions.moveWaits`), is tried again at the next
@@ -25,8 +25,15 @@ export type ClaudeRunoutMovesOptions = {
    * The Claude accounts of one place: this Mac's, or each computer's that
    * runs work by its key. `spent` is whether the account's spent allowance
    * takes no crew turn (`AccountNow.spent`).
+   * `heldModels` are those a spent allowance holds there while its others serve.
    */
-  accounts: () => { id: string; label: string; enabled: boolean; spent: boolean }[];
+  accounts: () => {
+    id: string;
+    label: string;
+    enabled: boolean;
+    spent: boolean;
+    heldModels: readonly string[];
+  }[];
   /** The started tasks still bound to the account. */
   tasksOn: (accountId: string) => { id: string }[];
   /** The allowed account the task would move to (`claudeRunOutTarget`). */
@@ -38,10 +45,10 @@ export type ClaudeRunoutMovesOptions = {
   move: (
     taskId: string,
     toAccountId: string,
-    ranOut: { fromLabel: string },
+    ranOut: { fromLabel: string; holdsModel?: true },
   ) => Promise<{ ok: boolean; said: Said }>;
   /** A move that threw, said on the task like any failed move. */
-  failed: (taskId: string, fromLabel: string, error: unknown) => void;
+  failed: (taskId: string, fromLabel: string, error: unknown, holdsModel?: true) => void;
 };
 
 export class ClaudeRunoutMoves {
@@ -50,23 +57,26 @@ export class ClaudeRunoutMoves {
 
   constructor(private readonly options: ClaudeRunoutMovesOptions) {}
 
-  /** Whether a task on the spent account has an allowed account to move to by itself. */
+  /** Whether a task on a spent account, or one that holds its model, has an allowed account to move to by itself. */
   movesByItself(taskId: string, fromAccountId: string): boolean {
     return this.options.target(taskId, fromAccountId) !== undefined;
   }
 
-  /** Start the move of every task on a spent account that has somewhere to go. */
+  /** Start the move of every task a spent account, or a hold on its model there, stops that has somewhere to go. */
   sync(): void {
     for (const account of this.options.accounts()) {
-      if (!account.enabled || !account.spent) continue;
+      if (account.spent ? !account.enabled : account.heldModels.length === 0) continue;
+      const holdsModel = account.spent ? {} : { holdsModel: true as const };
       for (const task of this.options.tasksOn(account.id)) {
         if (this.inFlight.has(task.id)) continue;
         const to = this.options.target(task.id, account.id);
         if (!to) continue;
         this.inFlight.add(task.id);
         void this.options
-          .move(task.id, to, { fromLabel: account.label })
-          .catch((error) => this.options.failed(task.id, account.label, error))
+          .move(task.id, to, { fromLabel: account.label, ...holdsModel })
+          .catch((error) =>
+            this.options.failed(task.id, account.label, error, holdsModel.holdsModel),
+          )
           .finally(() => this.inFlight.delete(task.id));
       }
     }

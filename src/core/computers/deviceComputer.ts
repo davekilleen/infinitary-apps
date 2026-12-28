@@ -1,4 +1,4 @@
-import { standingCutOff } from "@shared/accounts";
+import { standingCutOff, standingModelHolds } from "@shared/accounts";
 import type { ComputerReach } from "@shared/devices";
 import type { ModelCheckList } from "@shared/modelCheck";
 import type { ComputerSignIns } from "@shared/signIns";
@@ -41,19 +41,23 @@ export type DeviceComputerOptions = {
  */
 export function signInsNowOf(said: Omit<ComputerSignIns, "served">, now: number): SignInsNow {
   return {
-    accounts: said.accounts.map((row) => ({
-      id: row.id,
-      providerId: row.providerId,
-      label: row.label,
-      enabled: row.enabled,
-      kind: row.kind,
-      onTerminalLogin: row.claudeLogin === "terminal" || row.antigravityLogin === "terminal",
-      onAccess: row.access !== undefined,
-      spent:
-        standingCutOff(row, now)?.class === "no_headroom" ||
-        crewAccountStop(row, said.quota, now)?.class === "no_headroom",
-      ...(row.organization ? { organization: row.organization } : {}),
-    })),
+    accounts: said.accounts.map((row) => {
+      const heldModels = standingModelHolds(row, now).map((hold) => hold.model);
+      return {
+        id: row.id,
+        providerId: row.providerId,
+        label: row.label,
+        enabled: row.enabled,
+        kind: row.kind,
+        onTerminalLogin: row.claudeLogin === "terminal" || row.antigravityLogin === "terminal",
+        onAccess: row.access !== undefined,
+        spent:
+          standingCutOff(row, now)?.class === "no_headroom" ||
+          crewAccountStop(row, said.quota, now)?.class === "no_headroom",
+        ...(heldModels.length > 0 ? { heldModels } : {}),
+        ...(row.organization ? { organization: row.organization } : {}),
+      };
+    }),
     allowance: said.quota,
     limitRefused: said.limitRefused ?? [],
     readerless: readerlessOf(said.accounts, said.custom ?? []),

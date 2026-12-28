@@ -62,6 +62,7 @@
   "crewmateGuestNoAntigravity": "Antigravity chạy lệnh ngay trên máy tính, còn các lệnh của tác vụ này chạy trong máy ảo. Hãy chọn mô hình khác cho tác vụ.",
   "crewmateGuestUnsupported": "{computer} không mở được máy ảo cho các lệnh của tác vụ này: cần máy Mac có Apple silicon. Hãy chuyển tác vụ sang một máy như vậy.",
   "crewmateGuestUnsupportedHere": "Máy tính này không mở được máy ảo cho các lệnh của tác vụ này: cần máy Mac có Apple silicon. Hãy chuyển tác vụ sang một máy như vậy.",
+  "crewmateHeldModelMoved": "{from} không còn mức dùng cho mô hình của tác vụ này, nên tác vụ tự chuyển sang {account}",
   "crewmateIdle": "Đang nghỉ",
   "crewmateInterruptHint": "để ngắt",
   "crewmateModelChoiceKeptCaptain": "bạn đã chọn {choice}, nên tác vụ vẫn ở {running}",

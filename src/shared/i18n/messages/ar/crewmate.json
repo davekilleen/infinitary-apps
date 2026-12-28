@@ -72,6 +72,7 @@
   "crewmateGuestNoAntigravity": "يشغّل Antigravity أوامره على الحاسوب نفسه، وأوامر هذه المهمة تعمل داخل جهاز افتراضي. اختر لها نموذجًا آخر.",
   "crewmateGuestUnsupported": "لا يستطيع {computer} فتح جهاز افتراضي لأوامر هذه المهمة: يتطلب ذلك جهاز Mac بمعالج Apple silicon. انقل المهمة إلى جهاز كهذا.",
   "crewmateGuestUnsupportedHere": "لا يستطيع هذا الحاسوب فتح جهاز افتراضي لأوامر هذه المهمة: يتطلب ذلك جهاز Mac بمعالج Apple silicon. انقل المهمة إلى جهاز كهذا.",
+  "crewmateHeldModelMoved": "لم يتبقَّ لدى {from} استخدام لنموذج هذه المهمة، لذا انتقلت تلقائيًا إلى {account}",
   "crewmateIdle": "خامل",
   "crewmateInterruptHint": "للمقاطعة",
   "crewmateModelChoiceKeptCaptain": "اخترت {choice}، فتبقى المهمة على {running}",

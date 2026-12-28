@@ -103,6 +103,8 @@ export type AccountNow = {
   onAccess: boolean;
   /** Its spent allowance takes no crew turn: cut off by a refusal, or by its reading (`crewAccountStop`), until its reset. */
   spent: boolean;
+  /** The models a spent allowance holds there while its others serve (`AccountPool.heldModels`); absent, none. */
+  heldModels?: readonly string[];
   /** The organization a Claude account's client last named. */
   organization?: string;
 };

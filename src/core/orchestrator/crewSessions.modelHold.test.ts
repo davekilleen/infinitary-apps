@@ -271,6 +271,7 @@ it("says once that the only accounts left hold the model, and reopens when one h
   const first = fakeCrewmate({ model: sol });
   const second = fakeCrewmate({ model: sol });
   let accountsNow = "both serve";
+  const heldSince = Date.now();
   let reselected = 0;
   const accounts: AccountAttachment = {
     selectForSpawn: () => "acct_max",
@@ -294,7 +295,7 @@ it("says once that the only accounts left hold the model, and reopens when one h
       providerName: () => "Codex",
       modelHeld: (account, id) =>
         accountsNow === "max is off, pro holds the model" && account === "acct_pro" && id === sol.id
-          ? { since: Date.now(), resetsAt: Date.now() + 3_600_000 }
+          ? { since: heldSince, resetsAt: heldSince + 3_600_000 }
           : undefined,
     },
   });
@@ -309,11 +310,70 @@ it("says once that the only accounts left hold the model, and reopens when one h
     expect.stringMatching(/^Codex's extra usage is used up until /),
   ]);
   expect(second.promptCalls).toHaveLength(0);
+  // The board reads the wait and its reset, as for a hold on the task's own account.
+  const posture = () => {
+    const record = h.tasks.get(taskId);
+    return record && supervisor.postures.workPosture(record);
+  };
+  const paused = {
+    state: "paused",
+    reason: "access",
+    hold: {
+      class: "no_headroom",
+      provider: "Codex",
+      resetsAt: heldSince + 3_600_000,
+      model: sol.id,
+    },
+  };
+  expect(posture()).toEqual(paused);
 
   accountsNow = "pro has room";
+  expect(posture()).not.toMatchObject({ state: "paused" });
   await supervisor.watch.sweepTaskLane(taskId, Date.now());
   await tick();
   expect(second.promptCalls.join("\n")).toContain("Now check the refunds.");
   expect(h.tasks.get(taskId)?.accountId).toBe("acct_pro");
+  await supervisor.disposeAll();
+});
+
+// Issue #1552: the line that names a changed sign-in says what was wrong with the last one.
+it.each([
+  [
+    "holds its model",
+    true,
+    "max@example.com has no usage left for this task's model, so this task moved by itself to pro@example.com",
+  ],
+  [
+    "is turned off",
+    false,
+    `Task "Read the project" moved to pro@example.com - its previous account is no longer available.`,
+  ],
+])("says why a reopen left an account that %s", async (_case, held, line) => {
+  const first = fakeCrewmate({ model: sol });
+  const accounts: AccountAttachment = {
+    selectForSpawn: () => "acct_max",
+    reselectForResume: () => ({ accountId: "acct_pro", changed: true }),
+    labelOf: (id) => (id === "acct_pro" ? "pro@example.com" : "max@example.com"),
+  };
+  const h = setup(first, { realRouter: realRouting().make, accounts });
+  const taskId = await startedOnSol(h, first);
+  const lines: string[] = [];
+  const supervisor = reboot(h, async () => fakeCrewmate({ model: sol }), {
+    router: h.router as unknown as Router,
+    accounts,
+    broadcastEvent: (event) => {
+      if (event.type === "firstmate_note" && event.text) lines.push(event.text);
+    },
+    serveability: {
+      cutOff: () => undefined,
+      providerName: () => "Codex",
+      modelHeld: (account, id) =>
+        held && account === "acct_max" && id === sol.id
+          ? { since: Date.now(), resetsAt: Date.now() + 3_600_000 }
+          : undefined,
+    },
+  });
+  await supervisor.sessions.resumeTask(taskId, "lane-resume");
+  expect(lines.filter((said) => said.includes("pro@example.com"))).toEqual([line]);
   await supervisor.disposeAll();
 });

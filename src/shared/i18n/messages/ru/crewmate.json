@@ -68,6 +68,7 @@
   "crewmateGuestNoAntigravity": "Antigravity выполняет свои команды на самом компьютере, а команды этой задачи выполняются в виртуальной машине. Выберите для неё другую модель.",
   "crewmateGuestUnsupported": "{computer} не может открыть виртуальную машину для команд этой задачи: нужен Mac с чипом Apple. Перенесите задачу на такой Mac.",
   "crewmateGuestUnsupportedHere": "Этот компьютер не может открыть виртуальную машину для команд этой задачи: нужен Mac с чипом Apple. Перенесите задачу на такой Mac.",
+  "crewmateHeldModelMoved": "У аккаунта {from} не осталось использования для модели этой задачи, поэтому она сама перенеслась в аккаунт {account}",
   "crewmateIdle": "Свободен",
   "crewmateInterruptHint": "— прервать",
   "crewmateModelChoiceKeptCaptain": "вы выбрали {choice}, и задача остаётся на {running}",

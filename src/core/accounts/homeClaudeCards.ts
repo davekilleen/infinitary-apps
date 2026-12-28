@@ -1,6 +1,7 @@
 import type { FmEvent } from "@shared/events";
 import { said, saidLine } from "@shared/i18n/said";
 import type { CrewSupervisor } from "../orchestrator/crewSupervisor";
+import { laneModelOf } from "../orchestrator/idleAccountHolds";
 import type { Router } from "../routing/router";
 import type { TaskService } from "../tasks/taskService";
 import { startClaudeAccountCards } from "./claudeAccountCardsHost";
@@ -47,19 +48,23 @@ export function startHomeClaudeCards({
     boundAccount,
     waitsToRun,
     servedModel: (taskId) => router.servedChoice(taskId)?.model,
+    laneModel: (taskId) => laneModelOf(tasks.get(taskId)),
     switchAccount: (taskId, accountId, ranOut) =>
       supervisor.moves.switchAccount(taskId, accountId, ranOut),
-    couldNotMove: (taskId, from, error) =>
+    couldNotMove: (taskId, from, error, holdsModel) => {
+      const detail = error instanceof Error ? error.message : String(error);
+      const record = tasks.get(taskId);
+      const task = record ? `${record.key || record.id} "${record.title}"` : taskId;
       broadcastEvent({
         type: "firstmate_note",
         ...saidLine(
-          said("crewmateClaudeRunOutMoveFailed", {
-            from,
-            detail: error instanceof Error ? error.message : String(error),
-          }),
+          holdsModel
+            ? said("crewmateAccountSwitchFailed", { task, detail })
+            : said("crewmateClaudeRunOutMoveFailed", { from, detail }),
         ),
         taskId,
-      }),
+      });
+    },
     cards: supervisor.cards.hostCards,
     offerAnswers,
     ticker,

@@ -111,6 +111,8 @@ export type TaskMovesHost = {
   forgetRuntime(taskId: string): void;
   /** Opens the task's conversation, as `actor` passes its door (`StayActor`). */
   resumeTask(taskId: string, actor: StayActor, move?: MoveTarget): Promise<TaskRuntime>;
+  /** Whether a new conversation waits to open and then takes a turn of its own (`CrewSessions.restartWaits`). */
+  restartWaits(taskId: string): boolean;
   /** Hand an idle crewmate what waits on its lane. */
   deliverPendingToTask(task: TaskRuntime): void;
   /** A lane's due rows go now, resuming the task if need be. */
@@ -1168,6 +1170,10 @@ export class TaskMoves {
 
   waitForHeldModel(...asked: Parameters<ModelReroutes["waitForHeldModel"]>): void {
     this.reroutes.waitForHeldModel(...asked);
+  }
+
+  heldModelWait(taskId: string): ReturnType<ModelReroutes["heldModelWait"]> {
+    return this.reroutes.heldModelWait(taskId);
   }
 
   modelWaitCause(taskId: string): ModelWaitCause | undefined {

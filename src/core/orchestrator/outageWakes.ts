@@ -589,13 +589,11 @@ export function cutOffOpening(
     "class" | "provider" | "model" | "limit" | "gateway" | "budget" | "spendingLimit"
   >,
 ): string {
-  if (facts.model && facts.limit !== undefined)
-    // i18n-exempt: served to the first mate, never shown to a person
-    return `${facts.provider}'s own limit for its ${facts.limit} group, which ${facts.model} is in, is used up, so the crewmates on that group's models are paused while its other models serve`;
-  return facts.model
-    ? // i18n-exempt: served to the first mate, never shown to a person
-      `${facts.provider} needs usage credits for ${facts.model}, and they are used up, so the crewmates on that model are paused while its other models serve`
-    : `${cutOffCause(facts)}, so the crewmates on it are paused`;
+  if (!facts.model) return `${cutOffCause(facts)}, so the crewmates on it are paused`;
+  // i18n-exempt: served to the first mate, never shown to a person
+  const on = facts.limit !== undefined ? "that group's models" : "that model";
+  // i18n-exempt: served to the first mate, never shown to a person
+  return `${cutOffCause(facts)}, so the crewmates on ${on} are paused while its other models serve`;
 }
 
 export function providerBackOpening(provider: string, model?: string): string {
@@ -611,8 +609,17 @@ function backAgain(provider: string, model: string): string {
 }
 
 function cutOffCause(
-  facts: Pick<CutOffFacts, "class" | "provider" | "gateway" | "budget" | "spendingLimit">,
+  facts: Pick<
+    CutOffFacts,
+    "class" | "provider" | "model" | "limit" | "gateway" | "budget" | "spendingLimit"
+  >,
 ): string {
+  if (facts.model && facts.limit !== undefined)
+    // i18n-exempt: served to the first mate, never shown to a person
+    return `${facts.provider}'s own limit for its ${facts.limit} group, which ${facts.model} is in, is used up`;
+  if (facts.model)
+    // i18n-exempt: served to the first mate, never shown to a person
+    return `${facts.provider} needs usage credits for ${facts.model}, and they are used up`;
   switch (facts.class) {
     case "refused":
       return `${facts.provider} is refusing this sign-in`;

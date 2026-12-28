@@ -68,6 +68,7 @@
   "crewmateGuestNoAntigravity": "Antigravity wykonuje swoje polecenia na samym komputerze, a polecenia tego zadania działają w maszynie wirtualnej. Wybierz dla niego inny model.",
   "crewmateGuestUnsupported": "{computer} nie może otworzyć maszyny wirtualnej dla poleceń tego zadania: potrzebny jest Mac z układem Apple. Przenieś zadanie na takiego Maca.",
   "crewmateGuestUnsupportedHere": "Ten komputer nie może otworzyć maszyny wirtualnej dla poleceń tego zadania: potrzebny jest Mac z układem Apple. Przenieś zadanie na takiego Maca.",
+  "crewmateHeldModelMoved": "Na koncie {from} nie zostało użycie dla modelu tego zadania, więc zadanie samo przeniosło się na konto {account}",
   "crewmateIdle": "Bezczynny",
   "crewmateInterruptHint": "aby przerwać",
   "crewmateModelChoiceKeptCaptain": "twój wybór: {choice}, więc zostaje na modelu {running}",

@@ -66,6 +66,7 @@
   "crewmateGuestNoAntigravity": "Antigravity exécute ses commandes sur l’ordinateur lui-même, et les commandes de cette tâche s’exécutent dans une machine virtuelle. Choisissez un autre modèle pour elle.",
   "crewmateGuestUnsupported": "{computer} ne peut pas ouvrir de machine virtuelle pour les commandes de cette tâche : il faut un Mac avec puce Apple. Déplacez la tâche vers un tel Mac.",
   "crewmateGuestUnsupportedHere": "Cet ordinateur ne peut pas ouvrir de machine virtuelle pour les commandes de cette tâche : il faut un Mac avec puce Apple. Déplacez la tâche vers un tel Mac.",
+  "crewmateHeldModelMoved": "{from} n’a plus d’utilisation disponible pour le modèle de cette tâche, donc elle est passée d’elle-même à {account}",
   "crewmateIdle": "Au repos",
   "crewmateInterruptHint": "pour interrompre",
   "crewmateModelChoiceKeptCaptain": "vous avez choisi {choice}, ce qui la garde sur {running}",
