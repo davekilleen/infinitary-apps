@@ -222,8 +222,8 @@ describe("spentAllowanceOf - which models with room it names", () => {
   });
 });
 
-// Intent: a hold on one model that ends before a limit its reading shows spent
-// frees nothing, so the wait names the later reset (docs/quota.md).
+// Intent: a spent measured limit extends a model hold's wait only when the
+// account cannot serve past that limit on credits (docs/quota.md).
 describe("the wait for a model held for less than its reading is spent", () => {
   it("lasts until the spent weekly limit resets", () => {
     const now = Date.parse("2026-12-08T12:00:00Z");

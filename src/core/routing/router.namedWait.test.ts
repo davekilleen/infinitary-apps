@@ -1,7 +1,7 @@
 /**
- * Intent: a start a spent model stops waits for that model's own reset: the
- * captain's named one, or a spent pin, never a sibling's earlier reset
- * (docs/routing.md, "A start a spent allowance stops").
+ * Intent: a named model waits for its own reset. For a saved pin, a sibling's
+ * reset can shorten the wait only if the failed route skipped that sibling as
+ * spent (docs/routing.md, "A start a spent allowance stops").
  */
 import { describe, expect, it } from "vitest";
 import type { QuotaService } from "../quota/quotaService";
