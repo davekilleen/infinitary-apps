@@ -872,6 +872,20 @@ export class CrewTurns {
     else this.endTurn(task, options);
   }
 
+  /**
+   * Keeps how a turn ended whose task stops or closes before its session said
+   * so: an abort answers without waiting for that end, and nobody hears it
+   * later. One already settled is at rest, and keeps the end it has.
+   */
+  keepStoppedEnd(task: TaskRuntime): void {
+    if (!task.turn.running || this.core.tasks.get(task.id) !== task) return;
+    this.core.options.tasks.turns.keepTurnEnd(task.id, {
+      from: task.turnStartedAt,
+      outcome: task.turn.closing ? "interrupted" : "failed",
+      ends: task.session?.takeTurnEnds?.() ?? [],
+    });
+  }
+
   private endTurn(
     task: TaskRuntime,
     options: { interrupted?: boolean; promptUnread?: boolean },
@@ -1031,9 +1045,11 @@ export class CrewTurns {
       providerError !== undefined &&
       isSignInFailure(task.session?.controlProfile, providerError, cutOff);
     const outage = this.core.options.inbox.holds.outage(task.id);
+    const stopped = options.interrupted || task.turn.closing;
     const settled = {
       from: task.turnStartedAt,
-      outcome: options.interrupted
+      // A stop that closes the task is no `stop` of the turn, so `interrupted` does not say it.
+      outcome: stopped
         ? ("interrupted" as const)
         : paused
           ? ("paused" as const)

@@ -75,6 +75,13 @@ describe("keeps when each recorded wait of a started task began and ended, and o
   const hold = (minutes: number) => (tasks: Tasks) =>
     void tasks.turns.hold("buoy", { until: at(minutes), reason: "The tide turns at noon." });
   const clear = (tasks: Tasks) => void tasks.turns.clearDeclaration("buoy");
+  const watched = (tasks: Tasks) =>
+    tasks.delivery.recordChangeEvidence("buoy", {
+      headSha: HEAD,
+      ciWatch: { head: HEAD, since: at(10), nextAt: at(12), tries: 0 },
+    });
+  const cleared = (tasks: Tasks) =>
+    tasks.delivery.recordChangeEvidence("buoy", { ciWatch: undefined });
   const run = { runId: 812, name: "Harbour build", attempt: 1, since: at(10), nextAt: at(12) };
 
   const waits: {
@@ -110,16 +117,7 @@ describe("keeps when each recorded wait of a started task began and ended, and o
       begin: (tasks) => tasks.delivery.recordChangeEvidence("buoy", { runWatches: [run] }),
       end: (tasks) => tasks.delivery.recordChangeEvidence("buoy", { runWatches: undefined }),
     },
-    {
-      wait: "watched checks",
-      kind: "checks",
-      begin: (tasks) =>
-        tasks.delivery.recordChangeEvidence("buoy", {
-          headSha: HEAD,
-          ciWatch: { head: HEAD, since: at(10), nextAt: at(12), tries: 0 },
-        }),
-      end: (tasks) => tasks.delivery.recordChangeEvidence("buoy", { ciWatch: undefined }),
-    },
+    { wait: "watched checks", kind: "checks", begin: watched, end: cleared },
     {
       wait: "the captain",
       kind: "captain",
@@ -181,6 +179,36 @@ describe("keeps when each recorded wait of a started task began and ended, and o
       ["dependency began", 15, HOME],
     ]);
   });
+
+  const finish = (tasks: Tasks) =>
+    void tasks.close("buoy", { status: "done", reason: "answered", actor: "host", text: "" });
+  const unlink = (tasks: Tasks) => void tasks.graph.unlink("mooring", "buoy", "blocks", "host");
+  // The wait stood before the update, so the first write after it is the last that can say so.
+  it.each([
+    { first: "clears the watch", kind: "checks", begin: watched, write: cleared },
+    { first: "closes the task", kind: "checks", begin: watched, write: finish },
+    { first: "closes its blocker", kind: "dependency", begin: link, write: close("done") },
+    { first: "removes its link", kind: "dependency", begin: link, write: unlink },
+  ])(
+    "keeps both ends of a wait from before these rows when the first write after an update $first",
+    (each) => {
+      const { db, tasks, restart, setClock } = started();
+      setClock(10);
+      each.begin(tasks);
+      // One that ended before the update left nothing in the record to date it by.
+      setClock(12);
+      hold(60)(tasks);
+      clear(tasks);
+      db.prepare("DELETE FROM task_events WHERE ref GLOB 'task-wait:*'").run();
+      const updated = restart();
+      setClock(35);
+      each.write(updated);
+      expect(rowsOf(updated)).toEqual([
+        [`${each.kind} began`, 10, HOME],
+        [`${each.kind} ended`, 35, HOME],
+      ]);
+    },
+  );
 
   // The delivery record names this wait, and no link does: its blocker's own writes move it.
   it.each(["done", "dropped"] as const)(
@@ -245,15 +273,21 @@ describe("keeps when each recorded wait of a started task began and ended, and o
 });
 
 describe("keeps when each turn began and how it ended, and on which computer", () => {
-  it("names the first mate's own computer on a turn run there, and keeps the start of one the app quit during", async () => {
+  /** A crewmate at work on its first turn on the first mate's own computer, over the case's clock. */
+  async function atWork(now: () => number) {
     const crewmate = fakeCrewmate();
-    let clock = at(0);
-    const home = setup(crewmate, { now: () => clock, homeComputer: () => HOME });
+    const home = setup(crewmate, { now, homeComputer: () => HOME });
     const { taskId } = await home.supervisor.intake.commission({
       title: "Place the buoy",
       intent: { goal: "Place the buoy.", userWords: "Place the buoy." },
     });
     await vi.waitFor(() => expect(crewmate.promptCalls).toHaveLength(1));
+    return { crewmate, home, taskId };
+  }
+
+  it("names the first mate's own computer on a turn run there, and keeps the start of one the app quit during", async () => {
+    let clock = at(0);
+    const { crewmate, home, taskId } = await atWork(() => clock);
     clock = at(10);
     crewmate.emit({ type: "turn_end", taskId });
     crewmate.finishPrompt();
@@ -273,6 +307,113 @@ describe("keeps when each turn began and how it ended, and on which computer", (
       .eventsOfKinds(taskId, ["note"])
       .flatMap(({ data }) => (data as Kept | null)?.turnEnded ?? []);
     expect(settled).toEqual({ from: at(0), outcome: "done", ends: [] });
+  });
+
+  // The captain's ask: each turn's end. Nobody hears one a cancel or a close did not wait for.
+  it.each(
+    ["cancel", "settle"]
+      .flatMap((stop) =>
+        ["prompt", "continuation"].flatMap((run) =>
+          [false, true].map((first) => [stop, run, first]),
+        ),
+      )
+      .concat([["failure", "prompt", true]]),
+  )(
+    "keeps one end of a turn as it meets a %s in its %s, its own end first: %s",
+    async (stop, run, first) => {
+      const own = run === "continuation";
+      let clock = at(0);
+      const { crewmate, home, taskId } = await atWork(() => clock);
+      if (own) {
+        crewmate.finishPrompt();
+        await vi.waitFor(() => expect(home.tasks.get(taskId)?.activity).toBe("idle"));
+        crewmate.emit({ type: "continuation_started" });
+      }
+      const before = rowsOf(home.tasks, taskId);
+      const end = () => {
+        if (own) crewmate.emit({ type: "continuation_ended" });
+        else crewmate.failPrompt("The client exited.");
+      };
+      crewmate.abort = async () => void (first && end());
+      clock = at(30);
+      const close = { status: "done", reason: "answered", actor: "firstmate", text: "" } as const;
+      if (stop === "cancel") await home.supervisor.sessions.interruptCrewmate(taskId, "cancel");
+      else if (stop === "settle") await home.supervisor.settling.closing.closeTask(taskId, close);
+      else end();
+      await vi.waitFor(() => expect(home.tasks.get(taskId)?.closedAt).toBe(at(30)));
+      clock = at(40);
+      if (!first) end();
+      await new Promise((resolve) => setImmediate(resolve));
+      const outcome = stop === "failure" ? "failed" : "interrupted";
+      expect(rowsOf(home.tasks, taskId)).toEqual([...before, [`ended ${outcome}`, 30, HOME]]);
+    },
+  );
+
+  const hear = (tasks: Tasks, sequence: number, event: Heard) => {
+    const source = { computer: MINI, stay: 1, sequence, at: at(sequence) };
+    return tasks.turns.keepPlacedBoundary("buoy", source, event) ?? "";
+  };
+  type Heard = Parameters<Tasks["turns"]["keepPlacedBoundary"]>[2];
+
+  // A stop lives in the app's memory, and the other computer still says done after it. Only the
+  // stop that met the turn makes it anything else, a restart of the app before its end included.
+  it.each([
+    ["done", "nothing", ["start"]],
+    ["paused", "a pause", ["start", "held"]],
+    ["done", "a pause let go", ["start", "held", "let-go"]],
+    ["interrupted", "a stop", ["start", "requested"]],
+    ["done", "a stop that failed", ["start", "requested", "abort-failed"]],
+    ["done", "a pause of a turn that ended", ["start", "held", "ended there", "start"]],
+    ["done", "a stop of a turn at home", ["home", "start", "requested", "there", "start"]],
+  ] as const)("settles a turn elsewhere as %s after %s", (outcome, _after, rows) => {
+    const { tasks, restart } = started(MINI);
+    const done = { type: "turn_ended", outcome: "done" } as const;
+    const ended = (turn: number): Heard => ({ ...done, turn, undelivered: [] });
+    for (const [minute, row] of rows.entries())
+      if (row === "start") tasks.turns.keepTurnStart("buoy", at(minute));
+      else if (row === "held" || row === "let-go") tasks.turns.noteTurnHold("buoy", row);
+      else if (row === "ended there") hear(tasks, 1, ended(1));
+      else if (row === "home" || row === "there")
+        tasks.placement.setDevice("buoy", row === "home" ? null : MINI);
+      else {
+        const by = { actor: "captain", mode: "interrupt", via: "tool", decision: null } as const;
+        tasks.turns.recordInterrupt("buoy", { ...by, effect: row });
+      }
+    const again = restart();
+    // The home writes a start again for the turn it finds running as it comes back.
+    again.turns.keepTurnStart("buoy", at(20));
+    const ends = [hear(again, 2, ended(2))];
+    again.turns.keepTurnEnd("buoy", { from: at(20), outcome: "done", ends });
+    // The turn after it met no stop.
+    again.turns.keepTurnEnd("buoy", { from: at(25), outcome: "done", ends: [] });
+    const settled = rowsOf(again).filter(([what]) => String(what).startsWith("ended "));
+    expect(settled).toEqual([`ended ${outcome}`, "ended done"].map((what) => [what, 0, MINI]));
+  });
+
+  // A continuation's clean end, and what the home kept of the same stay before it.
+  it.each([
+    ["failed", "its own failure", ["starts 1", "fails 2"]],
+    ["failed", "its own, past events an older place lost", ["starts 4", "fails 5", "passed 3"]],
+    ["done", "a prompt's failure, its start lost", ["prompt 1", "fails 2"]],
+    ["done", "an earlier one's, the rest lost", ["starts 1", "fails 2", "passed 8"]],
+    ["done", "one in another conversation's count", ["starts 1", "fails 2", "passed"]],
+    ["done", "a failure numbered after it", ["starts 1", "fails 12"]],
+  ])("keeps a lone clean end as %s after %s", (outcome, _after, rows) => {
+    const { tasks } = started(MINI);
+    const events: Record<string, Heard> = {
+      starts: { type: "continuation_started" },
+      prompt: { type: "turn_started", turn: 1, orderId: "order-1" },
+      fails: { type: "turn_failed", taskId: "buoy", error: "The model is overloaded." },
+    };
+    for (const row of rows) {
+      const [what = "", number] = row.split(" ");
+      const event = events[what];
+      if (event) hear(tasks, Number(number), event);
+      else tasks.turns.notePassedEvents("buoy", MINI, number ? Number(number) : undefined);
+    }
+    const ref = hear(tasks, 9, { type: "continuation_ended" });
+    const row = tasks.eventsOfKinds("buoy", ["note"]).find((each) => each.ref === ref);
+    expect(row?.data?.placedTurnBoundary).toMatchObject({ outcome });
   });
 
   const RAN = "b7a4e1d9-2c43-4d0f-8a6e-51c1f0a9d3e8";
@@ -320,47 +461,4 @@ describe("keeps when each turn began and how it ended, and on which computer", (
       ]);
     },
   );
-
-  // A pause lives in the app's memory, and the other computer still says done after it.
-  it.each<{
-    stop: string;
-    before: ("held" | "let-go" | "requested" | "abort-failed")[];
-    how: string;
-  }>([
-    { stop: "a turn nothing stopped", before: [], how: "done" },
-    { stop: "a pause", before: ["held"], how: "paused" },
-    { stop: "a pause that computer let go on", before: ["held", "let-go"], how: "done" },
-    { stop: "an interrupt", before: ["requested"], how: "interrupted" },
-    { stop: "an interrupt that failed", before: ["requested", "abort-failed"], how: "done" },
-  ])("settles a turn elsewhere after $stop as $how, the app restarted before its end", (each) => {
-    const { tasks, restart, setClock } = started(MINI);
-    setClock(5);
-    tasks.turns.keepTurnStart("buoy", at(5));
-    setClock(15);
-    for (const effect of each.before)
-      if (effect === "held" || effect === "let-go") tasks.turns.noteTurnHold("buoy", effect);
-      else
-        tasks.turns.recordInterrupt("buoy", {
-          actor: "captain",
-          mode: "interrupt",
-          effect,
-          via: "tool",
-          decision: null,
-        });
-    const again = restart();
-    setClock(22);
-    again.turns.keepTurnEnd("buoy", { from: at(5), outcome: "done", ends: ["that end's row"] });
-    // Only the turn before the next one's end was stopped.
-    setClock(30);
-    again.turns.keepTurnEnd("buoy", { from: at(25), outcome: "done", ends: [] });
-    expect(rowsOf(again)).toEqual([
-      ["kept", 5, MINI],
-      ["started", 5, MINI],
-      ...each.before
-        .filter((effect) => effect === "held" || effect === "let-go")
-        .map((effect) => [effect, 15, MINI]),
-      [`ended ${each.how}`, 22, MINI],
-      ["ended done", 30, MINI],
-    ]);
-  });
 });

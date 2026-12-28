@@ -341,20 +341,7 @@ export class TaskTurns {
     const { computer, stay, sequence, at } = source;
     // Unnumbered stays from older workers may reuse an outbox number after a move.
     const identity = `${PLACED_TURN_BOUNDARY_PREFIX}${JSON.stringify([id, computer, stay, sequence, at])}`;
-    const span =
-      event.type === "turn_ended"
-        ? (["turn_started", "turn_ended"] as const)
-        : event.type === "continuation_ended"
-          ? (["continuation_started", "continuation_ended"] as const)
-          : undefined;
-    // The worker can report outcome done, or no error, for a turn whose failure it already told.
-    const failed =
-      span !== undefined &&
-      (("failure" in event && event.failure !== undefined) ||
-        this.writer.events.newestPlacedTurnBoundary(id, computer, stay, [
-          "turn_failed",
-          ...span,
-        ]) === "turn_failed");
+    const failed = this.placedTurnFailed(id, source, event);
     this.keepTurnsFrom(id, this.writer.now());
     // Only the computer that ran it says which conversation it belongs to: the one open
     // there can be another by the time the word arrives. An older computer says so in its state.
@@ -405,6 +392,27 @@ export class TaskTurns {
   }
 
   /**
+   * Whether a computer's ended turn or continuation failed. That computer can
+   * report outcome done, or no error, for one whose failure it already told, so
+   * a failure kept since the start of that same one counts; with its start
+   * lost, only the end's own word does.
+   */
+  private placedTurnFailed(
+    id: string,
+    source: { computer: string; stay: number; sequence: number },
+    event: Pick<PlacedEvent, "type">,
+  ): boolean {
+    if (event.type !== "turn_ended" && event.type !== "continuation_ended") return false;
+    if ("failure" in event && event.failure !== undefined) return true;
+    const start = event.type === "turn_ended" ? "turn_started" : "continuation_started";
+    const before = (types: string[]) =>
+      this.writer.events.placedTurnBoundaryBefore(id, source, types);
+    const last = before([start, event.type]);
+    if (last?.type !== start || ("turn" in event && last.turn !== event.turn)) return false;
+    return (before(["turn_failed"])?.id ?? 0) > last.id;
+  }
+
+  /**
    * Keeps that the home saw a turn begin, before it can end: a quit before
    * its end leaves this start alone, which proves no work.
    */
@@ -439,7 +447,7 @@ export class TaskTurns {
     if (!record) return;
     const stopped =
       turn.outcome === "done" && record.deviceId
-        ? stopOnRecord(this.writer.events.sinceTurnSettled(id))
+        ? stopOnRecord(this.writer.events.sinceTurnSettled(id), record.deviceId, turn.ends)
         : undefined;
     const turnEnded: TurnEnded = {
       from: turn.from,
@@ -497,11 +505,15 @@ export class TaskTurns {
   /**
    * The home's place moved past events its computer let go of, which it never
    * took: a turn begun before has no known end, and nothing says what ran there.
+   * `through` is the last of them; without it, that computer counts another
+   * conversation's events, and no number kept before is one of these.
    */
-  notePassedEvents(id: string, computer: string): void {
+  notePassedEvents(id: string, computer: string, through?: number): void {
     const record = this.writer.store.get(id);
     if (record?.status !== "active" || record.deviceId !== computer) return;
-    this.keepTurnRow(id, `${TURN_PASSED_PREFIX}${randomUUID()}`, this.writer.now());
+    this.keepTurnRow(id, `${TURN_PASSED_PREFIX}${randomUUID()}`, this.writer.now(), {
+      ...(through === undefined ? {} : { through }),
+    });
   }
 
   /** A turn ended with a job running and no word of when its crewmate looks again (`jobLeftAt`). */

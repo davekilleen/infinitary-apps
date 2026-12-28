@@ -1310,25 +1310,35 @@ export class TaskEventStore {
     return row.n;
   }
 
-  /** The type of the boundary heard last, of these types, in one stay on one computer. */
-  newestPlacedTurnBoundary(
+  /**
+   * The boundary heard last before a numbered one, of these types, in its stay on its computer. None
+   * counts from before events the home passed over: those may hold the end of what it began.
+   */
+  placedTurnBoundaryBefore(
     taskId: string,
-    computer: string,
-    stay: number,
+    of: { computer: string; stay: number; sequence: number },
     types: readonly string[],
-  ): string | undefined {
+  ): { id: number; type: string; turn: number | null } | undefined {
     // By id: the order heard is the worker's own order, while its clock can step back.
-    const row = prepared(
+    return prepared(
       this.db,
       // i18n-exempt: a query, never shown to a person
-      `SELECT json_extract(data_json, '$.placedTurnBoundary.type') AS type FROM task_events
+      `SELECT id, json_extract(data_json, '$.placedTurnBoundary.type') AS type,
+         json_extract(data_json, '$.placedTurnBoundary.turn') AS turn FROM task_events AS e
        WHERE task_id = ? AND ${PLACED_TURN_BOUNDARY}
          AND json_extract(data_json, '$.placedTurnBoundary.computer') = ?
          AND json_extract(data_json, '$.placedTurnBoundary.stay') = ?
+         AND json_extract(data_json, '$.placedTurnBoundary.sequence') < ?
          AND json_extract(data_json, '$.placedTurnBoundary.type') IN (SELECT value FROM json_each(?))
+         AND NOT EXISTS (SELECT 1 FROM task_events AS p
+           WHERE p.task_id = e.task_id AND p.kind = 'note' AND p.id > e.id
+             AND p.ref GLOB '${TURN_EVIDENCE_PREFIX}passed:*'
+             AND COALESCE(json_extract(e.data_json, '$.placedTurnBoundary.sequence')
+               <= json_extract(p.data_json, '$.through'), 1))
        ORDER BY id DESC LIMIT 1`,
-    ).get(taskId, computer, stay, JSON.stringify(types)) as { type: string } | undefined;
-    return row?.type;
+    ).get(taskId, of.computer, of.stay, of.sequence, JSON.stringify(types)) as
+      | { id: number; type: string; turn: number | null }
+      | undefined;
   }
 
   /** The rows that say when the task's recorded waits began and ended, in the order written. */
@@ -1342,13 +1352,15 @@ export class TaskEventStore {
     return rows.map(fromRow);
   }
 
-  /** The holds, let-gos and interrupts written since the task's newest settled turn, in the order written. */
+  /** The turn rows, ends from another computer and interrupts since the task's newest settled turn, in the order written. */
   sinceTurnSettled(taskId: string): TaskEvent[] {
     const rows = prepared(
       this.db,
       // i18n-exempt: a query, never shown to a person
       `SELECT * FROM task_events
-       WHERE task_id = ? AND (kind = 'interrupted' OR (kind = 'note' AND ref GLOB '${TURN_EVIDENCE_PREFIX}*'))
+       WHERE task_id = ? AND (kind = 'interrupted' OR (kind = 'note' AND ref GLOB '${TURN_EVIDENCE_PREFIX}*')
+           OR (${PLACED_TURN_BOUNDARY}
+             AND json_extract(data_json, '$.placedTurnBoundary.type') IN ('turn_ended', 'continuation_ended')))
          AND id > COALESCE((SELECT MAX(id) FROM task_events
            WHERE task_id = ? AND kind = 'note' AND ref GLOB '${TURN_EVIDENCE_PREFIX}ended:*'), 0)
        ORDER BY id`,

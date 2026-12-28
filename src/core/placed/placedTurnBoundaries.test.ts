@@ -324,3 +324,72 @@ it.each([
     });
   },
 );
+
+it("settles a clean turn as done after a stop that kept an earlier one from starting (the ask to tell verified work apart)", async () => {
+  const work = await world();
+  const task = "stopped-install";
+  const home = work.home();
+  const install = gate();
+  stops.push(install.open);
+  const asked = vi
+    .spyOn(home.placed, "install")
+    .mockImplementation(() => install.held.then(() => ({ outcome: "skipped" })));
+  model([{ text: "Fixed the footer." }]);
+  await work.start(task);
+  await expect.poll(() => asked.mock.calls.length).toBe(1);
+  await home.supervisor.sessions.interruptCrewmate(task, "interrupt", {
+    actor: "captain",
+    via: "tool",
+    decision: null,
+  });
+  install.open();
+  await expect.poll(() => home.tasks.get(task)?.activity).toBe("idle");
+  expect(kept(home, task)).toEqual([]);
+  await home.supervisor.steer.steerCrewmate(task, "Go on with the footer.");
+  await expect.poll(() => home.tasks.get(task)?.outcome).toBe("Fixed the footer.");
+  expect(
+    home.tasks
+      .eventsOfKinds(task, ["note"])
+      .flatMap(({ data }) => (data?.turnEnded as { outcome?: string } | undefined)?.outcome ?? []),
+  ).toEqual(["done"]);
+});
+
+it("keeps a continuation as done after a prompt that failed, the events between them lost here (the ask to tell verified work apart)", async () => {
+  const claude = await scriptedClaudeWorld();
+  stops.push(scriptedClaudeCleanup);
+  const work = await world(undefined, { claude });
+  const task = "failed-then-clean";
+  const home = work.home();
+  const answer = home.placed.answer.bind(home.placed);
+  const lost: string[] = [];
+  vi.spyOn(home.placed, "answer").mockImplementation((async (device, channel, request) => {
+    if (channel !== "inf:work:events" || !("events" in request))
+      return answer(device, channel, request);
+    const from = request.events.findIndex(({ event }) => event.type === "turn_ended");
+    if (lost.length === 0 && from < 0) return answer(device, channel, request);
+    // The home says it holds these, and a power cut then takes the save.
+    if (lost.length === 0)
+      await answer(device, channel, { ...request, events: request.events.slice(0, from) });
+    lost.push(...request.events.slice(Math.max(from, 0)).map(({ event }) => event.type));
+    const through = request.events.at(-1)?.seq ?? 0;
+    return { through, kept: through };
+  }) as typeof home.placed.answer);
+  try {
+    claude.answer({ refuse: 403 });
+    await work.start(task);
+    await expect.poll(() => lost).toContain("turn_ended");
+    claude.answer("hang");
+    claude.continueTurn();
+    await expect.poll(() => lost).toContain("continuation_started");
+    const there = () => new PlacedTasks(work.dataDir).state(task);
+    await expect.poll(() => there().kept === there().seq).toBe(true);
+    await work.restartHome();
+    await work.inReach(task);
+    claude.finishTurn("The background check passed.");
+    await expect
+      .poll(() => kept(work.home(), task).slice(0, 3))
+      .toEqual(["turn_started", "turn_failed", "continuation_ended: done"]);
+  } finally {
+    claude.endClient();
+  }
+});

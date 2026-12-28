@@ -227,6 +227,8 @@ export class TaskWriter {
   timeAtClose: ((record: TaskRecord) => TaskTime) | undefined;
   /** Each task's waits as its rows say they stand, read once and kept to what committed. */
   private readonly standingWaits = new Map<string, readonly RecordedWait[]>();
+  /** Whether the waits that stood as the app began were kept (`keepWaits`). */
+  private keptAtBoot = false;
   /** Nesting depth of `write()`; only the outermost commit notifies. */
   depth = 0;
   pending: PendingChange = freshPending();
@@ -421,21 +423,28 @@ export class TaskWriter {
       let waits = new Map<string, readonly RecordedWait[]>();
       try {
         result = this.db.transaction(() => {
+          // Before the first write, which may clear a wait no row names yet.
+          if (!this.keptAtBoot) waits = this.keepWaits(this.startedTasks());
+          for (const [id, standing] of waits) this.standingWaits.set(id, standing);
           const value = inner();
           // Before a close keeps its totals, which count these waits.
-          waits = this.keepWaits();
+          waits = this.keepWaits(this.movedWaiters());
           this.keepClosedTimes();
           if (this.hasPendingChange()) seq = this.store.bumpBoardSeq();
           return value;
         })();
       } catch (caught) {
         this.pending = freshPending();
+        // Rows the failed commit kept are gone, so what stands is read again.
+        if (!this.keptAtBoot) this.standingWaits.clear();
         throw caught;
       } finally {
         this.depth = 0;
       }
       const pending = this.pending;
       this.pending = freshPending();
+      // Restored records bring waits of their own, which the next write keeps as a boot does.
+      this.keptAtBoot = !pending.reset;
       if (pending.reset) {
         this.standingWaits.clear();
       }
@@ -478,15 +487,17 @@ export class TaskWriter {
    * wait cleared without words is seen and a repeated write adds nothing. A
    * blocker's close or reopen moves the waits of the tasks waiting on it in
    * the same commit, by its links (`concernsOf`) or by the checks they wait
-   * for it to fix (`waitersOnFix`). A failure keeps nothing and never stops the write.
+   * for it to fix (`waitersOnFix`). The app's first write keeps the waits that
+   * stand on every started task before it runs, so whatever ends one finds its
+   * beginning. A failure keeps nothing and never stops the write.
    */
-  private keepWaits(): Map<string, readonly RecordedWait[]> {
-    const { taskIds, removed, republish } = this.pending;
+  private keepWaits(ids: ReadonlySet<string>): Map<string, readonly RecordedWait[]> {
+    const { removed } = this.pending;
     const standing = new Map<string, readonly RecordedWait[]>();
-    if (republish || taskIds.size === 0) return standing;
+    if (ids.size === 0) return standing;
     // A write of its own, so what it reads never fills a caller's projection.
     this.write(() => {
-      for (const id of new Set([...taskIds, ...this.waitersOnFix()])) {
+      for (const id of ids) {
         if (removed.has(id)) continue;
         try {
           const record = this.store.get(id);
@@ -505,6 +516,17 @@ export class TaskWriter {
       }
     })();
     return standing;
+  }
+
+  /** The tasks whose waits this write may have moved. */
+  private movedWaiters(): Set<string> {
+    const { taskIds, republish } = this.pending;
+    if (republish || taskIds.size === 0) return new Set();
+    return new Set([...taskIds, ...this.waitersOnFix()]);
+  }
+
+  private startedTasks(): Set<string> {
+    return new Set(this.store.listByStatus("active").map(({ id }) => id));
   }
 
   private waitsOf(record: TaskRecord): RecordedWait[] {

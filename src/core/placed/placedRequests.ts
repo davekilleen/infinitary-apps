@@ -328,7 +328,8 @@ export class PlacedRequests {
       this.reach.numbersStays(placed.deviceId)
     ) {
       // Or that computer let go of them for a place this home then lost.
-      if (first > 1) this.options.tasks.turns.notePassedEvents(placed.task, placed.deviceId);
+      if (first > 1)
+        this.options.tasks.turns.notePassedEvents(placed.task, placed.deviceId, first - 1);
       placed.through = first - 1;
     }
     if (first !== undefined && first !== placed.through + 1 && placed.placeFrom !== "events")

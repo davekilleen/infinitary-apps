@@ -1389,6 +1389,7 @@ export class CrewSessions {
    * counted twice. `ended` says the task itself stops or closes here.
    */
   releaseSession(runtime: TaskRuntime, ended = false): void {
+    if (ended) this.core.turns.keepStoppedEnd(runtime);
     this.core.turns.turnOver(runtime.id);
     this.disposeSession(runtime, ended);
   }

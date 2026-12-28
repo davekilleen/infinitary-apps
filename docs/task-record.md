@@ -369,6 +369,7 @@ Nothing shows them yet: the lanes above read the same records as before.
 The home keeps the turn and continuation boundaries a computer running work reports in its numbered event stream (`PlacedRequests`, `TaskTurns.keepPlacedBoundary`).
 Each keeps that computer's own time, its id, its stay and sequence, and an ending's outcome; the time the home hears of it is no boundary.
 A failure is kept beside them, without its words, and the turn or continuation it fell in is kept as `failed` even where its own end says `done` or names no error.
+Only a failure kept since the start of that same turn or continuation counts, with no lost events between, so one whose start was lost takes its own end's word.
 The same event sent again adds no row.
 
 The home also keeps how it saw each turn, on its own clock (`src/core/tasks/turnEvidence.ts`):
@@ -383,9 +384,16 @@ The home also keeps how it saw each turn, on its own clock (`src/core/tasks/turn
 | `crew-turn:ended:…` | a turn ends, in the same commit as its end: when it began, how it ended (done, failed, interrupted, cut or paused) and each end its computer sent for it, by that row's own `ref` |
 
 A start with no `ended` row is a turn the app quit during.
+A turn whose task is cancelled,
+closed or replaced,
+or whose crewmate fails for good,
+is ended by the home as it lets the session go (`CrewTurns.keepStoppedEnd`),
+since its own end may never come or finds the task closed.
+Where the close is recorded before the session stops, that end follows the close.
 A start with a `passed` row after it lost its own end, so a later end is not its own.
 A pause lives in the app's memory, and that computer still says `done` after it.
 So the end reads the held, let-go and interrupt rows since the last one, and a turn one of them stopped is not done, a restart between them included.
+A stop counts only for the turn it met: not one asked before a turn began there, which kept the work from starting, nor one from before an end that belongs to another turn.
 
 An end names the conversation it ran in only as the computer that ran it does:
 the one its newest model request went to,
@@ -432,6 +440,7 @@ The writer compares the waits the record names now, read by the owner the live v
 A blocker's close, done or dropped, ends the waits of the tasks it held in its own commit, and its reopening begins them again.
 A run's or checks' wait is the time the app watched them, never the run's own length.
 A wait that already stood when the app began keeping these rows starts at the time the record gives it, and one with no time in the record starts when it is first kept.
+The app's first write keeps every started task's standing waits before it runs, so a write that ends one keeps both its beginning and its end; a wait that ended earlier is not made up.
 
 ### Why a task waited to start
 

@@ -1366,7 +1366,7 @@ export class PlacedSessions implements PlacedWork, CrewMachines {
       // i18n-exempt: a line of this Mac's log, read by developers, never shown in the window
       `${placed.task}'s place here, ${placed.through}, is behind what ${this.nameOf(placed.deviceId)} has let go of: this Mac takes its events after ${kept}`,
     );
-    this.options.tasks.turns.notePassedEvents(placed.task, placed.deviceId);
+    this.options.tasks.turns.notePassedEvents(placed.task, placed.deviceId, kept);
     placed.through = kept;
     placed.kept = kept;
     // Nothing runs there with nothing left to send, so each report given before was an ended
