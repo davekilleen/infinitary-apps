@@ -390,6 +390,7 @@ The fact lives on the account's registry row (`cutOff`, additive: a row an older
   from the Claude session's `onServed`),
   only when the turn began after the latest refusal:
   a request already in flight at the refusal can still answer.
+  A one-shot answer cut short by its output cap was served too.
   It proves room only for the model that answers, in a rolling session or a one-shot question:
   the one a session-wide fallback names, else the one the client says it opened on, else the one asked for.
   The first mate's seat pauses while its own model is held (`Flagship.pause`), and its card offers to move it to another model of the same provider (`docs/architecture.md` §16.8).

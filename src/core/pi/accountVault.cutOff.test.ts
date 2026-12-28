@@ -281,6 +281,72 @@ describe("a typed cut-off on the account", () => {
     },
   );
 
+  // Issue 1552: an answer the output cap cut short was still served.
+  it.each([
+    { ending: "is cut short by its output cap", credited: ["claude-fable-5-2"] },
+    { ending: "is cut short before a late clean result", credited: ["claude-fable-5-2"] },
+    { ending: "fails before a late clean result", credited: [] },
+    { ending: "is given up as it is cut short", credited: [] },
+  ])("credits $credited when a one-shot answer $ending", async ({ ending, credited }) => {
+    const world = claudeWorld();
+    const { vault, id } = await signedInClaude(world);
+    const model = "claude-fable-5-2";
+    vault.noteCutOff(
+      id,
+      { class: "no_headroom", model, resetsAt: world.facts.now + 3_600_000 },
+      { modelLeft: 0 },
+    );
+    world.facts.now += 60_000;
+    const late = result({ cost: 0.01, input: 10, output: 2 }, "yes");
+    const capped = {
+      type: "stream_event",
+      parent_tool_use_id: null,
+      event: {
+        type: "message_delta",
+        delta: { stop_reason: "max_tokens" },
+        usage: { output_tokens: 64 },
+      },
+    };
+    const failed = { ...late, is_error: true, result: "API Error: 500" };
+    const { factory } = scriptedClaudeQuery({
+      onInput: (_message, emit) => {
+        if (ending === "is given up as it is cut short") {
+          // The capped message is already on its way when the client is stopped.
+          emit(capped);
+          void session.abort();
+          return;
+        }
+        emit({ type: "system", subtype: "init", model });
+        emit(ending === "fails before a late clean result" ? failed : capped);
+        if (ending !== "is cut short by its output cap") emit(late);
+      },
+    });
+    const served: (string | undefined)[] = [];
+    const cwd = scratchDir("fm-capped-hold-");
+    const session = await scriptedClaudeFactory({
+      configDir: cwd,
+      query: factory,
+      clock: { now: () => world.facts.now, register: () => () => {} },
+      onServed: (accountId, turn) => {
+        served.push(turn?.model);
+        vault.noteAccepted(accountId, turn);
+      },
+    }).open({
+      ...codingSpec({
+        binding: { backend: "claude", accountId: id },
+        cwd,
+        model: { provider: CLAUDE_MODEL_PROVIDER, id: "claude-opus-5-5" },
+      }),
+      builtins: "none",
+      shape: { turns: "one" },
+    });
+    await session.prompt("Summarize the finished checks.");
+    session.dispose();
+    await scriptedRecordsFlushed();
+    expect(served).toEqual(credited);
+    expect(vault.modelHolds.held(id, model) === undefined).toBe(credited.length > 0);
+  });
+
   it("withholds a refused login everywhere at once, while it stays connected", async () => {
     const world = claudeWorld();
     const { vault, id } = await signedInClaude(world);

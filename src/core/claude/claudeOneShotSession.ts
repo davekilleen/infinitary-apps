@@ -232,7 +232,7 @@ export class ClaudeOneShotSession extends ClaudeQueryCore<SessionEvent> implemen
       ...(this.request.input ? { input: this.request.input } : {}),
       ...(cut.output ? { output: cut.output } : {}),
     };
-    this.answer(
+    this.answerServed(
       {
         events: [
           {
@@ -267,11 +267,7 @@ export class ClaudeOneShotSession extends ClaudeQueryCore<SessionEvent> implemen
   }
 
   protected resultClean(result: ClaudeNormalizeResult): void {
-    this.deps.onServed?.(this.accountId, {
-      model: this.fallbackModel ?? this.openedModel ?? this.modelRef()?.id,
-      startedAt: this.askedAt,
-    });
-    this.answer(result, result.finalText?.trim() || undefined);
+    this.answerServed(result, result.finalText?.trim() || undefined);
   }
 
   protected streamFailed(caught: unknown): void {
@@ -300,6 +296,21 @@ export class ClaudeOneShotSession extends ClaudeQueryCore<SessionEvent> implemen
     const turn = this.turn;
     this.turn = undefined;
     turn?.reject(caught instanceof Error ? caught : new Error(String(caught)));
+  }
+
+  /**
+   * An answer the account served, whole or cut short by the output cap. Only an
+   * open turn credits its model, so what still arrives after the question was
+   * answered, failed or given up credits nothing.
+   */
+  private answerServed(result: ClaudeNormalizeResult, text: string | undefined): void {
+    if (this.turn) {
+      this.deps.onServed?.(this.accountId, {
+        model: this.fallbackModel ?? this.openedModel ?? this.modelRef()?.id,
+        startedAt: this.askedAt,
+      });
+    }
+    this.answer(result, text);
   }
 
   private answer(result: ClaudeNormalizeResult, text: string | undefined): void {
