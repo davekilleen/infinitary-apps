@@ -2,6 +2,7 @@ import { CLAUDE_PROVIDER_ID } from "@shared/providers";
 import { expect, it } from "vitest";
 import {
   endTurn,
+  type FakeCrewmate,
   fakeCrewmate,
   fakeCrewTimersEachTest,
   intentOf,
@@ -16,7 +17,7 @@ import { type CrewMachines, NothingOpenedThere } from "../placed/crewMachines";
 import type { Router } from "../routing/router";
 import type { SessionSpec } from "../session/session";
 import type { AccountAttachment } from "./crewSupervisorOptions";
-import { ModelWaitError } from "./moveErrors";
+import { ModelWaitError, NotAcceptedError, OpenedNothingError } from "./moveErrors";
 
 fakeCrewTimersEachTest();
 
@@ -97,6 +98,10 @@ async function endedThere(computer: {
   accountOff?: { accountId?: string; modelHeld?: string[] };
   /** What that computer answers an open with instead of opening. */
   refuses?: () => Error;
+  /** The account that computer says an open ran on; absent, as on an older one, it names none. */
+  opensOn?: string;
+  /** Whether that computer let go of the conversation when asked to while it is idle. */
+  letGoIdle?: () => boolean;
 }) {
   const model = { provider: CLAUDE_PROVIDER_ID, id: "claude-fable-5-2" };
   const original = fakeCrewmate({ model });
@@ -134,8 +139,9 @@ async function endedThere(computer: {
       servesNow: () => true,
     }),
     signInsOf: async () => ({ providers: [], quota: null, accounts: [], served: [] }),
-    servingAccount: () => undefined,
+    servingAccount: () => computer.opensOn,
     accountOf: () => "max@mac-mini",
+    letGoIdle: async () => computer.letGoIdle?.() ?? true,
     cutOffOf: () => undefined,
     modelHeldOf: (account: string, id: string) =>
       computer.held() && account === (computer.holder ?? "max@mac-mini") && id === model.id
@@ -166,7 +172,8 @@ async function endedThere(computer: {
       },
     },
   );
-  return { h, supervisor, taskId, opened };
+  const moveLines = () => h.tasks.timeline(taskId).filter((event) => event.data?.moved);
+  return { h, supervisor, taskId, opened, there, moveLines };
 }
 
 // Issue #1552: a hold stops new work, never the events and report of a conversation that is
@@ -257,19 +264,84 @@ it("says no move when the computer refuses to open on an account it knows holds 
     held: () => false,
     reattachOnly: true,
     conversationOpen: false,
-    refuses: () => new NothingOpenedThere("its account holds the model", undefined, true),
+    refuses: () => new NothingOpenedThere("its account holds the model"),
   });
   try {
-    expect(
-      await supervisor.moves.switchAccount(taskId, "pro@mac-mini", {
+    await expect(
+      supervisor.moves.switchAccount(taskId, "pro@mac-mini", {
         fromLabel: "max@example.com",
         holdsModel: true,
       }),
-    ).toMatchObject({ ok: false });
+    ).rejects.toBeInstanceOf(OpenedNothingError);
     expect(opened.map((spec) => spec.binding)).toEqual([
       expect.objectContaining({ accountId: "pro" }),
     ]);
     expect(h.tasks.timeline(taskId).filter((event) => event.data?.moved)).toEqual([]);
+  } finally {
+    await supervisor.disposeAll();
+  }
+});
+
+const awayFromTheHold = { fromLabel: "max@example.com", holdsModel: true as const };
+
+// Issue #1552: a move nobody asked for cuts no background work, from the moment the app starts
+// and knows the conversation only by that computer's list, through taking it up, to its end.
+it("leaves background work there alone before and after the app takes the conversation up", async () => {
+  let worksThere = true;
+  const { supervisor, taskId, opened, there, moveLines } = await endedThere({
+    held: () => false,
+    reattachOnly: true,
+    conversationOpen: true,
+    letGoIdle: () => !worksThere,
+  });
+  const background = (crewmate: FakeCrewmate, count: number) =>
+    crewmate.emit({ type: "background_work_changed", count, tasks: [] });
+  try {
+    expect(
+      await supervisor.moves.switchAccount(taskId, "pro@mac-mini", awayFromTheHold),
+    ).toMatchObject({ ok: false, said: { m: "crewmateSwitchBusy" } });
+    expect(opened).toEqual([]);
+
+    await supervisor.adoptPlaced(taskId);
+    background(there, 1);
+    expect(
+      await supervisor.moves.switchAccount(taskId, "pro@mac-mini", awayFromTheHold),
+    ).toMatchObject({ ok: false, said: { m: "crewmateSwitchBusy" } });
+    expect(there.disposed).toBe(false);
+    expect(moveLines()).toEqual([]);
+
+    background(there, 0);
+    worksThere = false;
+    expect(
+      await supervisor.moves.switchAccount(taskId, "pro@mac-mini", awayFromTheHold),
+    ).toMatchObject({ ok: true });
+    expect(opened.at(-1)?.binding).toMatchObject({ accountId: "pro" });
+    expect(moveLines()).toHaveLength(1);
+  } finally {
+    await supervisor.disposeAll();
+  }
+});
+
+// Issue #1552: that computer picks another of its accounts when the one a move names stopped
+// serving, so the move is neither said nor given the task's waiting words.
+it("refuses a conversation that computer opened on another account than the move named", async () => {
+  const { h, supervisor, taskId, opened, there, moveLines } = await endedThere({
+    held: () => false,
+    reattachOnly: true,
+    conversationOpen: false,
+    opensOn: "max",
+  });
+  try {
+    h.inbox.enqueue(taskId, "Now check the refunds.");
+    await expect(
+      supervisor.moves.switchAccount(taskId, "pro@mac-mini", awayFromTheHold),
+    ).rejects.toBeInstanceOf(NotAcceptedError);
+    expect(opened.map((spec) => spec.binding)).toEqual([
+      expect.objectContaining({ accountId: "pro" }),
+    ]);
+    expect(there.disposed).toBe(true);
+    expect(there.promptCalls).toEqual([]);
+    expect(moveLines()).toEqual([]);
   } finally {
     await supervisor.disposeAll();
   }

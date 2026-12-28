@@ -302,7 +302,8 @@ and never onto one that holds the model;
 its line says the account has no usage left for that model.
 This move leaves a client with work still running in the background alone, and a later sync makes it once that work is done;
 the computer that holds the conversation answers for its own client (`CrewSessions.clientMayEnd`).
-A move the host or its card makes is saved, and said, only once the conversation opens on the other account, so a hold that begins meanwhile leaves the task where it was.
+A move the host or its card makes is saved, and said, only once the conversation opens on the other account, so a hold that begins meanwhile leaves the task where it was, on the model it had.
+One that opens on another account than the move named, or whose task closes meanwhile, is let go and records no move.
 A new conversation still waiting to open, such as one that replaces a conversation over the context limit, opens on the other account and carries the work on (`CrewSessions.restartWaits`).
 What waited for the spent account's reset goes to the other account at once; a word the cut-off turn already put in the conversation it carries goes as the short retry line, never a second copy (`docs/inbox.md`, "The honest retry").
 The first mate's "Move waiting Claude work to …?" card lists only work whose project the named account allows and whose model it does not hold.

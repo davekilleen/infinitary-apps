@@ -1307,6 +1307,7 @@ export class CrewSessions {
     };
     let verdict: "committed" | "stale" | "again" | "elsewhere";
     try {
+      const openedOn = () => this.core.options.machines?.servingAccount(session);
       if (
         creation &&
         machine !== LOCAL_MACHINE_ID &&
@@ -1324,13 +1325,18 @@ export class CrewSessions {
         // and an account that serves it; any other open is let go, and the
         // task routes again or waits.
         const model = session.modelRef();
-        const account = this.core.options.machines?.servingAccount(session);
+        const account = openedOn();
         verdict = await rerouted.commit({
           ...(model ? { model } : {}),
           ...(account ? { account } : {}),
         });
       } else if (creation && !sameModel(session.modelRef(), asked.model)) {
         // One opened anew on another model than it asked takes no words.
+        this.core.moves.refuseOpened(record.id, machine);
+        verdict = "elsewhere";
+      } else if (move?.accepted && (openedOn() ?? move.accountId) !== move.accountId) {
+        // That computer picks another of its accounts when the one named stopped serving there;
+        // an older one names none.
         this.core.moves.refuseOpened(record.id, machine);
         verdict = "elsewhere";
       } else if (creation && !move && !(await this.core.moves.keepsModel(record.id, machine))) {
@@ -1351,13 +1357,13 @@ export class CrewSessions {
       if (verdict === "again") return this.openResumed(taskId, actor, move, restart, known);
       if (verdict === "elsewhere") {
         throw new NotAcceptedError(
-          "This task's conversation opened on another model or conversation than it asked, so it takes no words.",
+          "This task's conversation opened on another model or conversation than it asked, or on another account, so it takes no words.",
         );
       }
       throw new Error("This task's crewmate was let go while its conversation opened.");
     }
-    move?.accepted?.();
     task.session = session;
+    this.endIfLetGo(task);
     move?.accepted?.();
     this.leftOutUnsaid.delete(record.id);
     this.folderMissingSaid.delete(record.id);
@@ -1378,7 +1384,6 @@ export class CrewSessions {
       if (!target && this.core.options.tasks.turns.conversationFull(record.id))
         task.contextSpent = true;
     }
-    this.endIfLetGo(task);
     this.acceptOpened(session);
     // One restart still waiting on the lane already says it.
     const told = this.core.options.inbox
@@ -1721,10 +1726,16 @@ export class CrewSessions {
   /**
    * Whether a move nobody asked for may end this crewmate's client: not while
    * it works, its client's own background work included. A computer that runs
-   * work answers from its live session, and one out of reach, or too old to be
-   * asked, keeps its client.
+   * work answers from its live session, even for a conversation this home has
+   * not taken up, and one out of reach, or too old to be asked, keeps its client.
    */
-  async clientMayEnd(runtime: TaskRuntime): Promise<boolean> {
+  async clientMayEnd(taskId: string, computer?: string): Promise<boolean> {
+    const runtime = this.core.tasks.get(taskId);
+    if (!runtime) {
+      if (computer && !(await this.core.options.machines?.letGoIdle(computer, taskId)))
+        return false;
+      return !this.core.tasks.has(taskId);
+    }
     const works = () => conversationWorking(this.facts(runtime)) || (runtime.clientJobs ?? 0) > 0;
     if (works()) return false;
     if (runtime.session?.letGoIdle && !(await runtime.session.letGoIdle())) return false;

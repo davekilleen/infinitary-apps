@@ -22,17 +22,22 @@ const HOUR = 3_600_000;
 const byItself = { fromLabel: "max@example.com", holdsModel: true as const };
 
 /** A task between turns on `acct_max`, with a sibling `acct_pro` for a switch to open on. */
-async function betweenTurns(turn: "ended" | "outgrew its conversation" = "ended") {
+async function betweenTurns(
+  turn: "ended" | "outgrew its conversation" = "ended",
+  /** The one model `acct_pro` lists, when it lists the task's own no more. */
+  proServes = model,
+) {
   const crewmate = fakeCrewmate({ model });
-  const moved = fakeCrewmate({ model, sessionId: "s2" });
+  const moved = fakeCrewmate({ model: proServes, sessionId: "s2" });
   const holds = new Map<string, { since: number; resetsAt: number }>();
   /** Runs as the switch binds its account, after it was chosen and before the conversation opens. */
-  const whileOpening: { run?: () => void } = {};
+  const whileOpening: { run?: () => unknown } = {};
   const h = setup(crewmate, {
     routedModel: model,
+    movePick: () => proServes,
     crewmates: [moved],
     bind: async (account) => {
-      if (account === "acct_pro") whileOpening.run?.();
+      if (account === "acct_pro") await whileOpening.run?.();
       return fakeBinding(account);
     },
     accounts: {
@@ -41,12 +46,15 @@ async function betweenTurns(turn: "ended" | "outgrew its conversation" = "ended"
         accountId && holds.has(accountId)
           ? { changed: false, modelHeld: [accountId] }
           : { ...(accountId ? { accountId } : {}), changed: false },
+      offersModel: (accountId, { id }) =>
+        id === (accountId === "acct_pro" ? proServes.id : model.id),
       labelOf: (accountId) => (accountId === "acct_pro" ? "pro@example.com" : "max@example.com"),
     },
     serveability: {
       cutOff: () => undefined,
       providerName: () => "Claude",
-      modelHeld: (account, id) => (id === model.id ? holds.get(account) : undefined),
+      modelHeld: (account, id) =>
+        id === (account === "acct_pro" ? proServes.id : model.id) ? holds.get(account) : undefined,
     },
   });
   const { taskId, started } = await h.supervisor.intake.commission({
@@ -72,7 +80,8 @@ async function betweenTurns(turn: "ended" | "outgrew its conversation" = "ended"
     await tick();
   }
   const moveLines = () => h.tasks.timeline(taskId).filter((event) => event.data?.moved);
-  return { ...h, taskId, crewmate, moved, hold, whileOpening, moveLines };
+  const lift = (account: string) => holds.delete(account);
+  return { ...h, taskId, crewmate, moved, hold, lift, whileOpening, moveLines };
 }
 
 const suite = [{ id: "bybac1mss", description: "Run the long suite" }];
@@ -180,3 +189,39 @@ it.each(["the move by itself", "the card's Move"])(
     expect(inbox.pending(taskId, notBefore - 1, { maxAttempts: 5 })).toEqual([]);
   },
 );
+
+it("keeps the task's model too when the one the card's Move routed it to is held as it opens", async () => {
+  const opus = { provider: CLAUDE_PROVIDER_ID, id: "claude-opus-5-5" };
+  const world = await betweenTurns("ended", opus);
+  const { supervisor, tasks, taskId, router, sessionSpecs, moveLines } = world;
+  const before = tasks.get(taskId);
+  world.whileOpening.run = () => world.hold("acct_pro");
+  expect(
+    await supervisor.moves.switchAccount(taskId, "acct_pro", { fromOffer: true }),
+  ).toMatchObject({ ok: false, said: { m: "crewmateSpentCredits" } });
+  expect(router?.servedChoice(taskId)?.model).toEqual(model);
+  expect(tasks.get(taskId)).toMatchObject({ accountId: "acct_max", model: before?.model });
+  expect(moveLines()).toEqual([]);
+
+  world.whileOpening.run = undefined;
+  world.lift("acct_pro");
+  expect(
+    await supervisor.moves.switchAccount(taskId, "acct_pro", { fromOffer: true }),
+  ).toMatchObject({ ok: true });
+  expect(router?.servedChoice(taskId)?.model).toEqual(opus);
+  expect(sessionSpecs.at(-1)).toMatchObject({ model: opus, binding: { accountId: "acct_pro" } });
+  expect(tasks.get(taskId)?.accountId).toBe("acct_pro");
+  expect(moveLines()).toHaveLength(1);
+});
+
+it("records no move for a task cancelled while the switch opened its conversation", async () => {
+  const world = await betweenTurns();
+  const { supervisor, tasks, taskId, moved, moveLines } = world;
+  world.whileOpening.run = () => supervisor.sessions.interruptCrewmate(taskId, "cancel");
+  await expect(supervisor.moves.switchAccount(taskId, "acct_pro", byItself)).rejects.toThrow(
+    "let go while its conversation opened",
+  );
+  expect(tasks.get(taskId)).toMatchObject({ status: "dropped", accountId: "acct_max" });
+  expect(moved.disposed).toBe(true);
+  expect(moveLines()).toEqual([]);
+});

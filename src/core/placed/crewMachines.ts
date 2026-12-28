@@ -300,6 +300,13 @@ export type CrewMachines = {
    */
   conversationOpen?(machine: string, taskId: string): boolean;
   /**
+   * Asks that computer to let go of the task's conversation there if nothing
+   * of it runs, its client's own background work included, and says whether
+   * no client runs for it now (`idle-let-go.md`). An older computer is never
+   * asked: only a conversation its roster reads closed counts as gone.
+   */
+  letGoIdle(machine: string, taskId: string): Promise<boolean>;
+  /**
    * Whether that computer opens only the conversation it holds when asked to
    * reattach, and answers that a new one is needed otherwise
    * (`reattach-only-open.md`), so the home routes before anything new opens.

@@ -90,10 +90,10 @@ export type SwitchMove = [
  * lacks the task's current model, the task routes again at its level (handing
  * cross-provider replacements to `TaskMoves.runMove` rather than binding a
  * foreign model to the target account). A move the host makes, one a card
- * offered and every one on a computer that runs work is saved and said only
- * once the target was accepted (`MoveTarget.accepted`), so a hold that begins
- * meanwhile leaves the task as it was; a move asked for this task is saved
- * first and waits out the hold.
+ * offered and every one on a computer that runs work is saved and said, a
+ * model routed again included, only once the target was accepted
+ * (`MoveTarget.accepted`), so a hold that begins meanwhile leaves the task as
+ * it was; a move asked for this task is saved first and waits out the hold.
  */
 export async function switchTaskAccount(
   deps: AccountSwitchDeps,
@@ -178,6 +178,7 @@ export async function switchTaskAccount(
     // never from allowance or sign-in state.
     let targetModel = routed.model;
     let targetSlot = routed.slot;
+    let recordChoice: (() => void) | undefined;
     const lacksModel = (() => {
       if (there) {
         const listed = thereSignIns?.served?.find(
@@ -210,7 +211,7 @@ export async function switchTaskAccount(
         }
         const holds = holdOn(choice);
         if (holds) return { kind: "held" as const, holds };
-        router.commit(taskId, preview);
+        recordChoice = () => router.commit(taskId, preview);
         return {
           kind: "same" as const,
           model: { provider: choice.provider, id: choice.id },
@@ -234,7 +235,7 @@ export async function switchTaskAccount(
       targetModel = rerouted.model;
       targetSlot = rerouted.slot;
     }
-    if (runtime && ranOut?.holdsModel && !(await host.clientMayEnd(runtime)))
+    if (ranOut?.holdsModel && !(await host.clientMayEnd(taskId, there?.deviceId)))
       return { ok: false, said: said("crewmateSwitchBusy", { task }) };
     const told = runtime ? host.releaseForMove(runtime) : undefined;
     if (runtime) host.forgetRuntime(taskId);
@@ -255,17 +256,6 @@ export async function switchTaskAccount(
     const save = () => {
       if (saved) return;
       saved = true;
-      options.tasks.placement.recordMove(taskId, {
-        model: targetModel,
-        accountId: there ? null : accountId,
-        actor: ranOut?.disconnect || ranOut?.fromLabel ? "host" : (ranOut?.asked?.by ?? "captain"),
-        text: line.text,
-        data: {
-          moved: { from: record.model, to: offeringKey(targetModel), accountId },
-          said: line.said,
-        },
-      });
-      host.clearSignInCard(taskId);
       // What waits was held to the account it left: its spent allowance's
       // reset, and the attempts it spent there. The new account takes it now.
       // A switch the host made or one asked account-wide (a card naming the
@@ -273,12 +263,30 @@ export async function switchTaskAccount(
       // only a move asked for this task (`TaskMoves.requestMove`, a carry-on's
       // account way included) answers it.
       const keepCrashHold = ranOut?.asked ? ranOut.asked.keepCrashHold === true : true;
-      options.inbox.holds.movedProvider(taskId, { keepCrashHold });
+      options.tasks.atomic(
+        () => {
+          recordChoice?.();
+          options.tasks.placement.recordMove(taskId, {
+            model: targetModel,
+            accountId: there ? null : accountId,
+            actor:
+              ranOut?.disconnect || ranOut?.fromLabel ? "host" : (ranOut?.asked?.by ?? "captain"),
+            text: line.text,
+            data: {
+              moved: { from: record.model, to: offeringKey(targetModel), accountId },
+              said: line.said,
+            },
+          });
+        },
+        () => {
+          host.clearSignInCard(taskId);
+          options.inbox.holds.movedProvider(taskId, { keepCrashHold });
+        },
+      );
     };
     const sameModel = targetModel === routed.model;
     const chosenByHost = (ranOut?.fromLabel || ranOut?.fromOffer) && !ranOut.disconnect;
-    // A model routed again above is already the task's own, so its move is saved with it.
-    if (!sameModel || !(there || chosenByHost)) save();
+    if (!there && !chosenByHost) save();
     const restartWaits = host.restartWaits(taskId);
     const resumed = await host
       .resumeTask(taskId, "switch-reopen", {

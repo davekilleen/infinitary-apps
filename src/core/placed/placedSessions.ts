@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { statSync } from "node:fs";
 import {
   speaksChangePresentations,
@@ -64,7 +65,7 @@ import type { CallbackReach } from "./placedCallbacks";
 import { PlacedCloses } from "./placedCloses";
 import { PlacedCopies, type PlacedCopiesOptions, type PlacedCopy } from "./placedCopies";
 import type { PlacedLedger } from "./placedLedger";
-import { PlacedOpens } from "./placedOpens";
+import { IDLE_LET_GO, PlacedOpens } from "./placedOpens";
 import {
   computersCleaningOutputs,
   deleteOutside,
@@ -954,6 +955,18 @@ export class PlacedSessions implements PlacedWork, CrewMachines {
     if (!roster || this.current(taskId)?.adopting) return true;
     const there = roster.tasks.get(taskId);
     return there?.open === true || turnThere(this.current(taskId), there).running !== undefined;
+  }
+
+  async letGoIdle(machine: string, taskId: string): Promise<boolean> {
+    if (!this.options.devices.inReach(machine)) return false;
+    if (!this.listsChange(machine, IDLE_LET_GO)) return !this.conversationOpen(machine, taskId);
+    const answer = await this.options.devices
+      .ask(machine, "inf:session:detach", [
+        { orderId: `detach:${randomUUID()}`, task: taskId, idle: true },
+      ])
+      .then((said) => workOrders["inf:session:detach"].response.parse(said))
+      .catch(() => undefined);
+    return answer?.letGo === true;
   }
 
   reattachOnly(machine: string): boolean {
