@@ -1060,7 +1060,7 @@ export class CrewSessions {
     const local = machine === LOCAL_MACHINE_ID;
     const ranOn = local ? record.accountId : this.accountThere(machine, record.id);
     const resumedModel = resumesOn(this.core, record);
-    const holdAt = (opensOn: string | undefined, model: SessionSpec["model"]) => {
+    const holdAt = (opensOn: string | null | undefined, model: SessionSpec["model"]) => {
       if (!opensOn || !model) return undefined;
       return heldModelPart(
         this.core.facts.serveability(),
