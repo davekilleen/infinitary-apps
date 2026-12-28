@@ -108,9 +108,8 @@ export function groupOf(
 /**
  * A spent allowance, by the report: the limits with nothing left whose reset
  * is still ahead, by name, and the latest of their resets, since work runs
- * again only once each spent limit has reset. Undefined while every limit
- * has room, or a spent one names no reset ahead, so there is nothing to end
- * a hold.
+ * again only once each spent limit has reset. Undefined when no spent limit
+ * names a future reset.
  */
 function spentOf(
   limits: readonly UsageLimit[],

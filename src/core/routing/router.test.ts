@@ -950,6 +950,48 @@ describe("Router", () => {
       withRoom: ["anthropic-claude/claude-haiku-5-5"],
     });
   });
+  // A named model's run-out card and retry wait for that model: a sibling
+  // held for a shorter limit frees nothing for it.
+  it("waits for a named spent model's own reset, not an earlier one of its sibling", () => {
+    const db = openInMemoryDatabase();
+    const settings = new SettingsStore(db);
+    const inFiveHours = Date.now() + 5 * 3_600_000;
+    const nextWeek = Date.now() + 7 * 86_400_000;
+    const models = [
+      { provider: "openai-codex", id: "gpt-6-astra" },
+      { provider: "openai-codex", id: "gpt-6-sol" },
+    ];
+    const router = new Router({
+      decisions: new DecisionStore(db),
+      settings,
+      quota: fakeQuota({
+        generatedAt: "now",
+        models: [
+          {
+            provider: "codex",
+            id: "gpt-6-astra",
+            label: "GPT-6 Astra",
+            effectivePercentRemaining: 0,
+            resetsAtMs: inFiveHours,
+          },
+          {
+            provider: "codex",
+            id: "gpt-6-sol",
+            label: "GPT-6 Sol",
+            effectivePercentRemaining: 0,
+            resetsAtMs: nextWeek,
+          },
+        ],
+      }),
+      availableModels: () => models,
+    });
+    const result = router.decide("task-1", "add a settings row", override("openai-codex/gpt-6-sol"), {
+      placed: { work: [], samples: [], charges: {} },
+    });
+    expect(result?.choice).toBeUndefined();
+    expect(result?.spent?.resetsAt).toBe(nextWeek);
+  });
+
   // INF-10658: the failed start named older Codex generations kept by name
   // only. It names models on the person's list, by their placements.
   it("names only listed models with room, the person's level nearest the spent one first", () => {

@@ -187,6 +187,8 @@ describe("what a spent Antigravity limit holds", () => {
     { left: 0.5, reset: "soon" },
     { left: "0", reset: SOON },
     { left: "0", reset: LATE },
+    { left: "0", reset: NOW },
+    { left: "0", reset: "soon" },
     { left: undefined, reset: SOON },
   ];
   const WINDOW = ["weekly", "five-hour-as-yet-unseen"];
@@ -273,9 +275,9 @@ describe("what a spent Antigravity limit holds", () => {
         }
       }
     }
-    // 32 kinds of limit: none, one or two of them (1 + 32 + 1,024) in one
-    // group, none or one (33) in the other, either way round, for four models.
-    expect(cases).toBe(2 * 1057 * 33 * 4);
+    // 36 kinds of limit: none, one or two of them (1 + 36 + 1,296) in one
+    // group, none or one (37) in the other, either way round, for four models.
+    expect(cases).toBe(2 * 1333 * 37 * 4);
   });
 
   // The same rule on the capture itself, each answer typed out.

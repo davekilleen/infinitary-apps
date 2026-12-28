@@ -716,6 +716,7 @@ export class Router {
             levels: input.slotted ?? [],
             ...(this.options.slots ? { listed: this.options.slots.listedAmong(pooled) } : {}),
           },
+          askPin ? servedModelKey(askPin) : undefined,
         );
     const result: RouteResult = {
       bucket: decision.bucket,

@@ -21,6 +21,7 @@ import { CredentialHealthService } from "../accounts/credentialHealthService";
 import { checkMissingLogin } from "../accounts/loginMissing";
 import { createNormalizerState, fmEventsFromClaudeMessage } from "../claude/claudeEvents";
 import { claudeAvailableModels } from "../claude/claudeModels";
+import { showsRoom } from "../antigravity/usageReport";
 import { appPathsFor } from "../paths";
 import { createQuotaFetcher } from "../quota/fetchQuota";
 import { PushedQuotaStore, withRejectedReadings } from "../quota/pushedQuota";
@@ -1187,4 +1188,51 @@ describe("a typed cut-off on the account", () => {
     expect(vault.cutOff(id)?.resetsAt).toBe(soon);
     expect(vault.modelHolds.held(id, model)?.resetsAt).toBe(soon);
   });
+
+  // Intent: whatever order partial refusals come in, the hold waits for the
+  // latest reset any of them named and only room in every limit they named
+  // ends it (docs/quota.md). A bounded check over every sequence of up to
+  // three refusals, on both writers, then every recovery report.
+  it("waits for every limit any refusal named, in every order of up to three", async () => {
+    const world = claudeWorld();
+    const { vault, id } = await signedInClaude(world);
+    const soon = world.facts.now + 2 * 60 * 60 * 1000;
+    const late = world.facts.now + 100 * 60 * 60 * 1000;
+    const model = "gemini-4-hydrogen";
+    const refusals = [
+      { spent: ["gemini-5h"], resetsAt: soon },
+      { spent: ["gemini-weekly"], resetsAt: late },
+      { spent: ["gemini-weekly", "gemini-5h"], resetsAt: late },
+    ];
+    let sequences = refusals.map((refusal) => [refusal]);
+    for (const length of [2, 3])
+      sequences = sequences.concat(
+        sequences
+          .filter((sequence) => sequence.length === length - 1)
+          .flatMap((sequence) => refusals.map((refusal) => [...sequence, refusal])),
+      );
+    expect(sequences).toHaveLength(39);
+    const room = (name: string) => ({ name, leftPercent: 80 });
+
+    for (const sequence of sequences) {
+      const named = new Set(sequence.flatMap((refusal) => refusal.spent));
+      for (const held of [{}, { model, limit: "Gemini Models" }]) {
+        for (const refusal of sequence)
+          vault.noteCutOff(id, { class: "no_headroom", ...refusal, ...held }, { leftPercent: 0 });
+        const hold = "model" in held ? vault.modelHolds.held(id, model) : vault.cutOff(id);
+        const context = JSON.stringify({ sequence, held });
+        expect(hold?.resetsAt, context).toBe(named.has("gemini-weekly") ? late : soon);
+        expect(showsRoom([room("gemini-weekly"), room("gemini-5h")], hold?.spent), context).toBe(
+          true,
+        );
+        for (const only of ["gemini-weekly", "gemini-5h"])
+          expect(showsRoom([room(only)], hold?.spent), context).toBe(
+            named.size === 1 && named.has(only),
+          );
+        vault.noteReading(id, 50);
+        vault.modelHolds.end(id);
+      }
+    }
+  });
+
 });

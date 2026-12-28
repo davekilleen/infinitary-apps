@@ -197,6 +197,7 @@ A move, a stop, a quit or a close that takes the task while it routes supersedes
 
 A start whose level found nothing because an allowance at that level is spent where the task runs - this Mac, or a computer that runs work - fails with words naming the cause (`SpentStart`, `src/core/orchestrator/spentStarts.ts`): that computer, the spent provider, the level, when the first spent allowance resets, and up to three models signed in there whose allowance is not spent, which the level's ladder never reached ("Mac mini's Claude allowance for hard tasks is spent; it resets 11pm.
 Signed in there with room: GPT-6.2 Sol.").
+Work that names a spent model waits for that model's own reset, never an earlier one of another model of its provider.
 The routing decision carries those facts as `RouteResult.spent` (`spentAllowanceOf`, read from the same catalog and served models it weighed), only when it chose nothing and a provider was skipped as spent at the level.
 The models it names are only those on the person's model list there (docs/model-lists.md), by the lean rule over that computer's own served models plus what the person kept, so an older generation kept by name only is never offered.
 They come in the person's placements' order: the level nearest the asked one first, the stronger level of two equally near, then listed models in no level; within that, the catalog's spend order, and the newer generation first where spend ties, as one provider's models on one shared reading do, never the ids' A to Z order (`RoomOffer`, `src/core/routing/spentAllowance.ts`).

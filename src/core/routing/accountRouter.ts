@@ -475,8 +475,7 @@ export class AccountSelector {
       return free;
     // A resume asks for the model its conversation runs on, which every account
     // may hold: the pick keeps one of them, whose lane waits for the hold's
-    // reset. A start's last check reads the hold on the account it binds
-    // (`stopHeldModel`).
+    // reset.
     return pickFrom(candidatesBy("as-read"));
   }
 

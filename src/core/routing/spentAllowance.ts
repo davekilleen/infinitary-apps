@@ -73,17 +73,26 @@ export function spentAllowanceOf(
   available: readonly PiModelRef[],
   readings: readonly QuotaProviderView[] = [],
   offer?: RoomOffer,
+  named?: `${string}/${string}`,
 ): SpentAllowance | undefined {
   if (!spentAt || spentAt.length === 0) return undefined;
   const spent = new Set(spentAt);
   const served = new Set(available.map((ref) => servedModelKey(ref)));
+  // Work that names a spent model waits for that model alone: a sibling's
+  // earlier reset would start it while the model is still held.
+  const waitsFor = catalog.find(
+    (row) =>
+      servedModelKey(row) === named &&
+      spent.has(servedProviderOf(row.provider)) &&
+      allowanceSpent(row),
+  );
   let resetsAt: number | undefined;
   const room = new Map<`${string}/${string}`, RankedModel>();
   for (const row of catalog) {
     const provider = servedProviderOf(row.provider);
     const key = servedModelKey(row);
     if (allowanceSpent(row)) {
-      if (spent.has(provider) && row.resetsAtMs !== undefined)
+      if (spent.has(provider) && row.resetsAtMs !== undefined && (!waitsFor || key === named))
         resetsAt = resetsAt === undefined ? row.resetsAtMs : Math.min(resetsAt, row.resetsAtMs);
       continue;
     }
@@ -107,7 +116,7 @@ export function spentAllowanceOf(
     ...(Object.keys(names).length > 0 ? { names } : {}),
     ...(Object.keys(budgets).length > 0 ? { budgets } : {}),
     ...(resetsAt !== undefined ? { resetsAt } : {}),
-    room: named(room, offer)
+    room: namedRoom(room, offer)
       .slice(0, ROOM_NAMED)
       .map(([model, row]) => ({ model, label: row.label })),
     withRoom: [...room.keys()],
@@ -121,7 +130,7 @@ export function spentAllowanceOf(
  * and on a tie there the newer generation: models sharing one allowance
  * tie on spend, and their ids' A to Z order would name the oldest first.
  */
-function named(
+function namedRoom(
   room: Map<`${string}/${string}`, RankedModel>,
   offer: RoomOffer | undefined,
 ): [`${string}/${string}`, RankedModel][] {
