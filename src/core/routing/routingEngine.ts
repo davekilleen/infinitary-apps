@@ -902,6 +902,7 @@ export function route(input: RoutingInput): RoutingDecision {
 
   reasons.push(...skipped);
   reasons.push("no serveable catalog model; deferring to the runtime default");
+  // i18n-exempt: the status the ladder saves for a spent model, which `spentAtLevel` reads; never shown
   for (const pin of spentPins.values()) mark(pin, `skipped: exhausted at ${bucket}`, "used-up");
   return {
     bucket,
