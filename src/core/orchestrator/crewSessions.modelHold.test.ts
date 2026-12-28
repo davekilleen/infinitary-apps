@@ -93,6 +93,8 @@ async function endedThere(computer: {
   reattachOnly: boolean;
   conversationOpen: boolean;
   holder?: string;
+  /** What the account rule answers once the account it ran on is turned off there. */
+  accountOff?: { accountId?: string; modelHeld?: string };
 }) {
   const model = { provider: CLAUDE_PROVIDER_ID, id: "claude-fable-5-2" };
   const original = fakeCrewmate({ model });
@@ -148,10 +150,12 @@ async function endedThere(computer: {
       // A sibling there has room, so a reopen that chose again would name it.
       accounts: {
         selectForSpawn: () => undefined,
-        reselectForResume: (_taskId, accountId) =>
-          computer.held()
+        reselectForResume: (_taskId, accountId) => {
+          if (computer.accountOff) return { ...computer.accountOff, changed: true };
+          return computer.held()
             ? { accountId: "pro", changed: true }
-            : { ...(accountId ? { accountId } : {}), changed: false },
+            : { ...(accountId ? { accountId } : {}), changed: false };
+        },
         labelOf: () => undefined,
       },
     },
@@ -173,6 +177,29 @@ it.each([
     ]);
     expect(h.tasks.get(taskId)?.deviceId).toBe("mac-mini");
     expect(supervisor.facts.laneHeld(taskId)).toBe(true);
+  } finally {
+    await supervisor.disposeAll();
+  }
+});
+
+// Issue #1552: only a hold keeps a conversation on the account it ran on. An older computer
+// moves an idle one to the account the home names, so one turned off there gives way.
+it.each([
+  { left: "a sibling with room", accountOff: { accountId: "pro" }, binds: "pro" },
+  { left: "only siblings that hold the model", accountOff: { modelHeld: "pro" }, binds: "max" },
+])("names $binds to an older computer whose account was turned off, with $left", async (on) => {
+  const { supervisor, taskId, opened } = await endedThere({
+    held: () => on.accountOff.modelHeld !== undefined,
+    holder: "pro@mac-mini",
+    reattachOnly: false,
+    conversationOpen: true,
+    accountOff: on.accountOff,
+  });
+  try {
+    await supervisor.adoptPlaced(taskId);
+    expect(opened.map((spec) => spec.binding)).toEqual([
+      expect.objectContaining({ accountId: on.binds }),
+    ]);
   } finally {
     await supervisor.disposeAll();
   }

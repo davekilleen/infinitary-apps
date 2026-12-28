@@ -1092,12 +1092,19 @@ export class CrewSessions {
             changed: false,
           });
     const selected: ResumeAccount = selecting instanceof Promise ? await selecting : selecting;
-    // An open that may take back a conversation still open there binds nothing:
-    // it stays on the account it runs on, and a hold there keeps its lane, never
-    // its events and report. One that must open anew routes and checks first.
+    // An open that may take back a conversation still open there waits for no
+    // hold: a hold keeps its lane, never its events and report. A reattach binds
+    // nothing, so it stays on the account it runs on. An older computer moves an
+    // idle conversation to the account named here, so only a hold keeps the old
+    // one: an account that can no longer serve gives way to the rule's pick.
     const takesBack = reattaching || (attach && !move);
+    const keepsRanOn =
+      reattaching ||
+      (attach &&
+        !target &&
+        (selected.modelHeld !== undefined || holdAt(ranOn, resumedModel) !== undefined));
     const attachment: ResumeAccount =
-      takesBack && ranOn && !selected.leftOut ? { accountId: ranOn, changed: false } : selected;
+      keepsRanOn && ranOn && !selected.leftOut ? { accountId: ranOn, changed: false } : selected;
     if (superseded())
       throw new Error("This task's crewmate was let go while its conversation opened.");
     // Use on: a reopen it left with no allowed account waits as a start would (`bindHere` there).
