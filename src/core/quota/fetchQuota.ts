@@ -128,8 +128,14 @@ export type QuotaFetcherOptions = {
    * reading, before any refusal is laid over it. `plan` is the plan the
    * reading names - the vendor's answer (Codex's `plan_type`) or else the
    * credential it was read with (Claude's `subscriptionType`) - when known.
+   * `startedAt` is when the refresh that took the reading began.
    */
-  onAccepted?: (accountId: string, windows: QuotaWindowView[], plan?: string) => void;
+  onAccepted?: (
+    accountId: string,
+    windows: QuotaWindowView[],
+    plan: string | undefined,
+    startedAt: number,
+  ) => void;
   /**
    * The login the account's store names now (`AccountVault.loginSync`): an
    * answer asked under another login is not this account's any more, so it
@@ -343,7 +349,7 @@ async function fetchOneAccount(
       else if (outcome.status === "ok") options.savedWait?.write(accountId, undefined);
     }
     if (outcome.status === "ok")
-      options.onAccepted?.(accountId, outcome.windows, outcome.plan ?? used.plan);
+      options.onAccepted?.(accountId, outcome.windows, outcome.plan ?? used.plan, now);
     return result;
   };
   // A renewal that did not change the store leaves the rejection standing.

@@ -827,7 +827,7 @@ describe("the idle ladder (idle crew recovery, docs/report-sort.md)", () => {
       expect(turnWakes(ops)).toEqual([]);
 
       // A reading with usage credits left: the hold ends and the kept words go out once.
-      expect(login.modelHolds.noteCreditsLeft(CLAUDE_ACCOUNT, 40)).toBe(true);
+      expect(login.modelHolds.noteCreditsLeft(CLAUDE_ACCOUNT, 40, resetsAt - 1)).toBe(true);
       await settle();
       expect(ops.filter((line) => line.includes(`serves ${model} again`))).toHaveLength(1);
       expect(crewmate.promptCalls.slice(prompts)).toEqual([

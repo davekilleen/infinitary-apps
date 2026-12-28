@@ -11,13 +11,14 @@ import {
   tick,
 } from "../../../tests/helpers/crewHarness";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
-import { ownAllowance } from "../accounts/ownAccounts";
+import { type OwnClaude, ownAllowance } from "../accounts/ownAccounts";
 import { ClaudeAuthBackend } from "../claude/claudeAuth";
 import { claudeAvailableModels } from "../claude/claudeModels";
 import type { Forge, ForgeChange, ForgeCheckState } from "../forge";
 import { absentKeychain } from "../host";
 import { appPathsFor } from "../paths";
 import { AccountVault } from "../pi/accountVault";
+import { type AllowanceReaderRun, parseAllowanceReading } from "../quota/allowanceReader";
 import type { QuotaHttp } from "../quota/http";
 import { FIRSTMATE_RECIPIENT } from "../storage/inboxStore";
 import { type ChangeDelivery, createChangeDelivery } from "./changeDelivery";
@@ -44,9 +45,12 @@ const USAGE = JSON.parse(
 ) as { seven_day: object; limits: { scope: unknown }[] };
 
 /** One Claude account over the real vault and allowance sensor, as a computer of either kind builds them. */
-async function claudeAccount(mayAsk: boolean) {
+async function claudeAccount(mayAsk: boolean, claude: Partial<OwnClaude> = {}) {
   const clock = { now: REFUSED };
   const used = { week: 40, fable: 98 };
+  let answer: Promise<void> | undefined;
+  let asked = 0;
+  let runs = 0;
   const configDir = scratchDir("model-hold-claude-");
   writeFileSync(
     join(configDir, ".credentials.json"),
@@ -101,12 +105,21 @@ async function claudeAccount(mayAsk: boolean) {
       configDir: () => configDir,
       keychain: absentKeychain,
       mayAsk,
+      ...claude,
+      ...(claude.reader
+        ? {
+            reader: (command: string) => {
+              runs += 1;
+              return (claude.reader as AllowanceReaderRun)(command);
+            },
+          }
+        : {}),
     },
     () => clock.now,
   );
   const http: QuotaHttp = async () => {
     const resets_at = new Date(RESET).toISOString();
-    return {
+    const reply = {
       status: 200,
       json: {
         ...USAGE,
@@ -118,6 +131,9 @@ async function claudeAccount(mayAsk: boolean) {
         })),
       },
     };
+    asked += 1;
+    await answer;
+    return reply;
   };
   const sensor = allowance.sensor({ http });
   const read = async () => {
@@ -125,13 +141,29 @@ async function claudeAccount(mayAsk: boolean) {
     expect(snapshot.providers.find((row) => row.accountId === ACCOUNT)?.status).toBe("ok");
   };
   await vault.health(ACCOUNT, { refresh: true });
-  await read();
+  if (!claude.reader) await read();
   return {
     vault,
     clock,
     used,
     read,
-    refuse: () => allowance.noteCutOff(ACCOUNT, REFUSAL, undefined),
+    /** Starts a reading Claude has sampled but not answered, until the returned call lets it land. */
+    readSlowly: async () => {
+      const before = asked;
+      let land = () => {};
+      answer = new Promise((resolve) => {
+        land = resolve;
+      });
+      const reading = read();
+      await vi.waitFor(() => expect(asked).toBe(before + 1));
+      return async () => {
+        answer = undefined;
+        land();
+        await reading;
+      };
+    },
+    refuse: (refusal: CutOff = REFUSAL) => allowance.noteCutOff(ACCOUNT, refusal, undefined),
+    readerRuns: () => runs,
     held: () => vault.modelHolds.held(ACCOUNT, FABLE) !== undefined,
   };
 }
@@ -158,6 +190,72 @@ describe.each([
     at.used.fable = 21;
     await at.read();
     expect(at.held()).toBe(false);
+  });
+
+  it("stays held when a reading taken before the latest refusal lands after it, and is let go by the next", async () => {
+    const at = await claudeAccount(mayAsk);
+    at.refuse();
+    at.clock.now += 6 * MINUTE;
+    at.used.fable = 90;
+    const land = await at.readSlowly();
+    at.clock.now += MINUTE;
+    at.refuse();
+    await land();
+    expect(at.held()).toBe(true);
+
+    at.clock.now += 6 * MINUTE;
+    await at.read();
+    expect(at.held()).toBe(false);
+  });
+
+  // A hub's reader names Opus's own weekly (docs/quota.md, "An allowance reader").
+  it("stays held when its allowance reader started before the latest refusal, and is let go by the next run", async () => {
+    const opus = "claude-opus-5-5";
+    const refusal = { class: "no_headroom", resetsAt: RESET, model: opus } as const;
+    let left = 0;
+    let slow: Promise<void> | undefined;
+    const at = await claudeAccount(mayAsk, {
+      access: async () => ({ source: "claude-settings", digest: "hub" }),
+      reader: async () => {
+        const reading = parseAllowanceReading(
+          JSON.stringify({
+            windows: [
+              { id: "seven_day", left_percent: 60, resets_at: new Date(RESET).toISOString() },
+              { id: "seven_day_opus", left_percent: left },
+            ],
+          }),
+          REFUSED,
+        );
+        await slow;
+        if (!reading) throw new Error("the reading did not parse");
+        return { ok: true, ...reading };
+      },
+    });
+    at.vault.setAllowanceReader(ACCOUNT, "read-hub");
+    const held = () => at.vault.modelHolds.held(ACCOUNT, opus) !== undefined;
+    await at.read();
+    at.refuse(refusal);
+    expect(held()).toBe(true);
+
+    at.clock.now += 6 * MINUTE;
+    left = 10;
+    let land = () => {};
+    slow = new Promise((resolve) => {
+      land = resolve;
+    });
+    const reading = at.read();
+    // The refusal lands once the reader has run and not yet answered.
+    await vi.waitFor(() => expect(at.readerRuns()).toBe(2));
+    at.clock.now += MINUTE;
+    at.refuse(refusal);
+    slow = undefined;
+    land();
+    await reading;
+    expect(held()).toBe(true);
+
+    at.clock.now += 6 * MINUTE;
+    await at.read();
+    expect(held()).toBe(false);
   });
 });
 

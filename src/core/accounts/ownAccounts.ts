@@ -330,6 +330,7 @@ export function ownAllowance(
   const sensed = (
     accountId: string,
     windows: QuotaWindowView[],
+    startedAt: number,
     left: number | undefined = lowestLeft(windows),
   ) => {
     if (left === undefined) sensedLeft.delete(accountId);
@@ -345,7 +346,7 @@ export function ownAllowance(
     }
     const room = roomOf(windows);
     sensedRoom.set(accountId, room);
-    vault.modelHolds.noteModelRoom(accountId, (model) => modelLeftIn(room, model));
+    vault.modelHolds.noteModelRoom(accountId, (model) => modelLeftIn(room, model), startedAt);
     return room;
   };
   /**
@@ -389,7 +390,7 @@ export function ownAllowance(
           // account (`readerHold`), so a model's own spent weekly neither
           // sets the left it is held at nor keeps it held.
           if (check.ok && check.windows.length > 0)
-            sensed(accountId, check.windows, roomOf(check.windows).planLeft);
+            sensed(accountId, check.windows, at, roomOf(check.windows).planLeft);
         }
         return read;
       })
@@ -602,16 +603,16 @@ export function ownAllowance(
           read: (accountId) => vault.quotaWait(accountId),
           write: (accountId, wait) => vault.setQuotaWait(accountId, wait),
         },
-        onAccepted: (accountId, windows, plan) => {
+        onAccepted: (accountId, windows, plan, startedAt) => {
           vault.noteAccepted(accountId);
           // A plan other than the last reading's can change what the account
           // is offered: its list is read now.
           if (plans.changed(accountId, plan)) void store.readAccount(accountId);
           // More left than when the allowance was refused: credits were
           // added, so the hold ends now.
-          const room = sensed(accountId, windows);
+          const room = sensed(accountId, windows, startedAt);
           // More usage credits than when a credits-only model was refused: it serves again.
-          vault.modelHolds.noteCreditsLeft(accountId, room.creditsLeft);
+          vault.modelHolds.noteCreditsLeft(accountId, room.creditsLeft, startedAt);
         },
         now,
       });

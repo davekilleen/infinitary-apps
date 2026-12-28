@@ -14,7 +14,8 @@
  * repeat refusal records them), when a reading shows more of the model's own
  * allowance left than `modelLeft`, kept the same way (`modelRoomRose`), or
  * when a turn begun after the last refusal is served on the model
- * (`servedSince`). The functions edit the row in place and answer whether it
+ * (`noteServed`). A reading, like a turn, counts only when it began after
+ * the last refusal (`beganSince`). The functions edit the row in place and answer whether it
  * changed, so the vault saves and announces it.
  */
 export type ModelHold = {
@@ -145,21 +146,40 @@ function lapsedHolds(row: Row, now: number): string[] {
 }
 
 /**
+ * Whether a turn or a reading begun at `startedAt` can prove room on a held
+ * model: only one begun after the last refusal, since a request already in
+ * flight then can still answer with what stood before it.
+ */
+function beganSince(hold: ModelHold, startedAt: number): boolean {
+  return startedAt > (hold.refusedAt ?? hold.since);
+}
+
+/**
  * A reading showed this much of the account's usage credits left (0 while
  * they are spent or switched off). A hold observed against fewer ends:
  * credits were added. A lower reading is the sensor catching up with the
- * refusal, so the hold keeps it. Answers the models whose hold ends, and
- * whether the row changed.
+ * refusal, so the hold keeps it. A reading begun before the refusal
+ * (`beganSince`) can only lower what the hold already keeps. Answers the
+ * models whose hold ends, and whether the row changed.
  */
-function creditsRose(row: Row, creditsLeft: number): { ended: string[]; changed: boolean } {
+function creditsRose(
+  row: Row,
+  creditsLeft: number,
+  startedAt: number,
+): { ended: string[]; changed: boolean } {
   const holds = row.modelHolds;
   if (!holds) return { ended: [], changed: false };
   const ended: string[] = [];
   let changed = false;
   const next: Record<string, ModelHold> = {};
   for (const [model, hold] of Object.entries(holds)) {
-    if (hold.creditsLeft !== undefined && creditsLeft > hold.creditsLeft) {
+    const since = beganSince(hold, startedAt);
+    if (since && hold.creditsLeft !== undefined && creditsLeft > hold.creditsLeft) {
       ended.push(model);
+      continue;
+    }
+    if (!since && hold.creditsLeft === undefined) {
+      next[model] = hold;
       continue;
     }
     if (hold.creditsLeft === undefined || creditsLeft < hold.creditsLeft) changed = true;
@@ -179,25 +199,28 @@ function creditsRose(row: Row, creditsLeft: number): { ended: string[]; changed:
  * A lower reading is the sensor catching up with the refusal, so the hold
  * keeps it. A hold with nothing to compare to ends on any room once the
  * provider's numbers have settled (`READING_SETTLES_MS`), and until then
- * keeps what it reads. Answers the models whose hold ends, and whether the
- * row changed.
+ * keeps what it reads. A reading begun before the refusal (`beganSince`) can
+ * only lower what the hold already keeps. Answers the models whose hold
+ * ends, and whether the row changed.
  */
 function modelRoomRose(
   row: Row,
   leftOf: (model: string) => number | undefined,
-  now: number,
+  startedAt: number,
 ): { ended: string[]; changed: boolean } {
   const ended: string[] = [];
   let changed = false;
   for (const [model, hold] of Object.entries(row.modelHolds ?? {})) {
     const left = leftOf(model);
     if (left === undefined) continue;
-    const settled = now - (hold.refusedAt ?? hold.since) >= READING_SETTLES_MS;
+    const since = beganSince(hold, startedAt);
+    if (!since && hold.modelLeft === undefined) continue;
+    const settled = startedAt - (hold.refusedAt ?? hold.since) >= READING_SETTLES_MS;
     const against = hold.modelLeft ?? (settled ? 0 : left);
     const minRise = hold.falseReleases
       ? Math.min(FALSE_RELEASE_RISE_CAP, hold.falseReleases * FALSE_RELEASE_RISE_STEP)
       : 0;
-    if (left > against && (minRise === 0 || left >= Math.min(100, against + minRise))) {
+    if (since && left > against && (minRise === 0 || left >= Math.min(100, against + minRise))) {
       ended.push(model);
     } else if (hold.modelLeft === undefined || left < hold.modelLeft) {
       row.modelHolds = { ...row.modelHolds, [model]: { ...hold, modelLeft: left } };
@@ -205,15 +228,6 @@ function modelRoomRose(
     }
   }
   return { ended, changed };
-}
-
-/**
- * Whether a turn served on `model` proves it has room: only one begun after
- * the last refusal, since a request already in flight then can still answer.
- */
-function servedSince(row: Row, model: string, startedAt: number): boolean {
-  const hold = row.modelHolds?.[model];
-  return hold !== undefined && startedAt > (hold.refusedAt ?? hold.since);
 }
 
 /** End the named holds, or every one. Answers whether any ended. */
@@ -297,22 +311,32 @@ export class ModelHoldBook {
       }));
   }
 
-  /** A reading showed this much usage credits left (`creditsRose`); answers whether a hold ended. */
-  noteCreditsLeft(accountId: string, creditsLeft: number): boolean {
+  /**
+   * A reading begun at `startedAt` showed this much usage credits left
+   * (`creditsRose`); answers whether a hold ended.
+   */
+  noteCreditsLeft(accountId: string, creditsLeft: number, startedAt: number): boolean {
     const row = this.rows.row(accountId);
     if (!row) return false;
-    const rose = creditsRose(row, creditsLeft);
+    const rose = creditsRose(row, creditsLeft, startedAt);
     if (rose.ended.length > 0) this.clearEarlyReleases(accountId, rose.ended);
     if (rose.changed) this.rows.save();
     if (rose.ended.length > 0) this.rows.changed(accountId);
     return rose.ended.length > 0;
   }
 
-  /** A reading showed this much of each model's own allowance left (`modelRoomRose`). */
-  noteModelRoom(accountId: string, leftOf: (model: string) => number | undefined): void {
+  /**
+   * A reading begun at `startedAt` showed this much of each model's own
+   * allowance left (`modelRoomRose`).
+   */
+  noteModelRoom(
+    accountId: string,
+    leftOf: (model: string) => number | undefined,
+    startedAt: number,
+  ): void {
     const row = this.rows.row(accountId);
     if (!row) return;
-    const rose = modelRoomRose(row, leftOf, this.rows.now());
+    const rose = modelRoomRose(row, leftOf, startedAt);
     if (rose.ended.length === 0) {
       if (rose.changed) this.rows.save();
       return;
@@ -330,13 +354,14 @@ export class ModelHoldBook {
     }
   }
 
-  /** A turn begun at `startedAt` was served on `model` (`servedSince`). */
+  /** A turn begun at `startedAt` was served on `model` (`beganSince`). */
   noteServed(accountId: string, model: string, startedAt: number): void {
     const key = this.releaseKey(accountId, model);
     const prior = this.earlyReleases.get(key);
     if (prior && startedAt > prior.refusedAt) this.earlyReleases.delete(key);
     const row = this.rows.row(accountId);
-    if (row && servedSince(row, model, startedAt)) this.end(accountId, [model]);
+    const hold = row?.modelHolds?.[model];
+    if (hold && beganSince(hold, startedAt)) this.end(accountId, [model]);
   }
 
   /** End the named holds on the account, or every one. */

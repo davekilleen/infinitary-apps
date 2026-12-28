@@ -1,3 +1,4 @@
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { CutOff } from "@shared/authFailure";
 import type { Card } from "@shared/cards";
@@ -519,11 +520,36 @@ async function world(options: { api?: boolean; workerChanges?: readonly string[]
   );
   const { vault: computerVault } = computerStore;
   // Its cut-off record, as `startComputerAccounts` builds it: never asking.
-  const computerAllowance = ownAllowance(computerStore, {
-    access: async () => undefined,
-    configDir: () => join(dataDir, "claude-config"),
-    keychain: absentKeychain,
-    mayAsk: false,
+  const computerAllowance = ownAllowance(
+    computerStore,
+    {
+      access: async () => undefined,
+      configDir: () => join(dataDir, "claude-config"),
+      keychain: absentKeychain,
+      mayAsk: false,
+    },
+    clock.now,
+  );
+  // What its Claude login has used, by the usage answer its own allowance sensor reads.
+  const usedThere = { week: 40, fable: 98 };
+  const usageThere = JSON.parse(
+    readFileSync(
+      join(__dirname, "../../../tests/fixtures/quota-credits/claude-usage.json"),
+      "utf8",
+    ),
+  ) as { seven_day: object; limits: { scope: unknown }[] };
+  const sensorThere = computerAllowance.sensor({
+    http: async () => ({
+      status: 200,
+      json: {
+        ...usageThere,
+        seven_day: { ...usageThere.seven_day, utilization: usedThere.week },
+        limits: usageThere.limits.map((limit) => ({
+          ...limit,
+          percent: limit.scope ? usedThere.fable : usedThere.week,
+        })),
+      },
+    }),
   });
   const noteCutOff = (accountId: string, cutOff: CutOff) =>
     computerAllowance.noteCutOff(accountId, cutOff, null);
@@ -730,6 +756,27 @@ async function world(options: { api?: boolean; workerChanges?: readonly string[]
     deviceId,
     computerVault,
     computerAccount: account.id,
+    usedThere,
+    /** That Mac's own allowance sensor reads what its Claude login has left. */
+    readThere: async () => {
+      const claudeConfig = join(dataDir, "claude-config");
+      mkdirSync(claudeConfig, { recursive: true });
+      writeFileSync(
+        join(claudeConfig, ".credentials.json"),
+        JSON.stringify({
+          claudeAiOauth: {
+            accessToken: "stand-in-token",
+            refreshToken: "stand-in-refresh",
+            expiresAt: Date.parse("2099-01-01T00:00:00Z"),
+            subscriptionType: "max",
+          },
+        }),
+      );
+      const { snapshot } = await sensorThere("demand");
+      const row = snapshot.providers.find((provider) => provider.accountId === account.id);
+      expect(row?.status).toBe("ok");
+    },
+    refuseThere: (cutOff: CutOff) => noteCutOff(account.id, cutOff),
     api,
     thisMacAccount: here.id,
     settle,
@@ -1029,27 +1076,41 @@ describe("a task on another Mac while that Mac holds its model for usage credits
     expect(at.claude.turns[1]?.text).toContain("Also the header.");
   });
 
-  // Issue 991: that Mac's own reading shows the model has room days before the reset.
-  it("takes its kept steer as soon as that Mac reads more of the model's allowance than at the refusal", async () => {
+  // Issue 991: that Mac's own reading shows Fable has room days before the reset.
+  it("takes its kept steer as soon as that Mac reads more of Fable's allowance than at the refusal", async () => {
     const at = await world();
     const { home } = at;
+    home.settings.setModelSlots({
+      version: 1,
+      assignments: { [`${CLAUDE_PROVIDER_ID}/${FABLE}`]: ["premium", "high", "medium", "low"] },
+      seen: [`${CLAUDE_PROVIDER_ID}/${FABLE}`],
+    });
     at.claude.play({ kind: "ok" });
     await at.dispatch("t1", "website footer", "Fix the footer.");
     await expect.poll(() => home.tasks.get("t1")?.activity).toBe("idle");
-    const model = home.tasks.get("t1")?.model?.split("/").pop() ?? "";
-    const holds = at.computerVault.modelHolds;
-    const resetsAt = at.clock.now() + 5 * 24 * 60 * MINUTE;
-    holds.hold(at.computerAccount, model, { resetsAt, creditsLeft: 0, modelLeft: 0 });
+    expect(home.tasks.get("t1")?.model).toBe(`${CLAUDE_PROVIDER_ID}/${FABLE}`);
+    at.usedThere.fable = 100;
+    await at.readThere();
+    at.refuseThere({
+      class: "no_headroom",
+      resetsAt: at.clock.now() + 5 * 24 * 60 * MINUTE,
+      model: FABLE,
+    });
     await expect
       .poll(() => home.supervisor.facts.laneHold("t1"))
-      .toEqual({ kind: "account", model });
+      .toEqual({ kind: "account", model: FABLE });
     expect(await home.supervisor.steer.steerCrewmate("t1", "Also the header.", "captain")).toBe(
       "recorded-held",
     );
     await at.ticks(20 * MINUTE, 5 * MINUTE);
+    await at.readThere();
+    await at.settle();
+    expect(home.supervisor.facts.laneHold("t1")).toEqual({ kind: "account", model: FABLE });
     expect(at.claude.turns).toHaveLength(1);
 
-    holds.noteModelRoom(at.computerAccount, () => 79);
+    await at.ticks(6 * MINUTE);
+    at.usedThere.fable = 21;
+    await at.readThere();
     await expect.poll(() => at.claude.turns.length).toBe(2);
     expect(at.claude.turns[1]?.text).toContain("Also the header.");
   });

@@ -29,11 +29,17 @@ function book() {
         creditsLeft: 0,
         ...(modelLeft !== undefined ? { modelLeft } : {}),
       }),
-    /** A reading of one model's own weekly, `minutes` after the first refusal. */
-    read: (minutes: number, percent: number, of = FABLE) => {
+    /** A reading of one model's own weekly that lands `minutes` after the first refusal. */
+    read: (minutes: number, percent: number, of = FABLE, startedAfterMinutes = minutes) => {
       clock.now = REFUSED + minutes * MINUTE;
-      holds.noteModelRoom(ACCOUNT, (model) => (model === of ? percent : undefined));
+      holds.noteModelRoom(
+        ACCOUNT,
+        (model) => (model === of ? percent : undefined),
+        REFUSED + startedAfterMinutes * MINUTE,
+      );
     },
+    readCredits: (startedAfterMinutes: number, left: number) =>
+      holds.noteCreditsLeft(ACCOUNT, left, REFUSED + startedAfterMinutes * MINUTE),
     serve: (startedAfterMinutes: number, model = FABLE) =>
       holds.noteServed(ACCOUNT, model, REFUSED + startedAfterMinutes * MINUTE),
     at: (minutes: number) => {
@@ -66,6 +72,26 @@ describe("a hold on one model, by that model's own readings", () => {
     at.refuse(0);
     at.read(600, 90, OPUS);
     expect(at.held()).toBe(true);
+  });
+
+  it("is not ended by a reading already in flight at the latest refusal", () => {
+    const at = book();
+    at.refuse(0);
+    at.at(10);
+    at.refuse(0);
+    at.read(11, 79, FABLE, 9);
+    expect(at.readCredits(9, 40)).toBe(false);
+    expect(at.held()).toBe(true);
+    at.read(12, 1);
+    expect(at.held()).toBe(false);
+  });
+
+  it("does not hold a model at what a reading from before the refusal showed", () => {
+    const at = book();
+    at.refuse();
+    at.read(1, 79, FABLE, -1);
+    at.read(600, 60);
+    expect(at.held()).toBe(false);
   });
 
   // A hold an older build saved kept no reading of the model.

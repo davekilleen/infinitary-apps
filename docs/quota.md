@@ -378,6 +378,8 @@ The fact lives on the account's registry row (`cutOff`, additive: a row an older
   `ModelHold.modelLeft`),
   first the sensor's latest reading at the refusal,
   so a reading that trails the refusal lowers it and never ends it.
+  A reading ends a hold on one model, by its allowance or by extra usage, only when it began after the latest refusal (`beganSince`):
+  one already in flight then can still show what stood before it, so it only lowers a percent the hold already keeps.
   A hold that kept no such reading, as one an older build saved, takes a reading within ten minutes of the refusal as that lowest, and after that ends on any room.
   If a hold released on a model-room rise is refused again before its old reset,
   it needs a larger rise (10 percentage points,
@@ -387,7 +389,8 @@ The fact lives on the account's registry row (`cutOff`, additive: a row an older
   from the Claude session's `onServed`),
   only when the turn began after the latest refusal:
   a request already in flight at the refusal can still answer.
-  A session-wide fallback proves room only for the model that answers, in a rolling session or a one-shot question.
+  It proves room only for the model that answers, in a rolling session or a one-shot question:
+  the one a session-wide fallback names, else the one the client says it opened on, else the one asked for.
   The first mate's seat pauses while its own model is held (`Flagship.pause`), and its card offers to move it to another model of the same provider (`docs/architecture.md` §16.8).
 - **Clearing, only when a fact changes** (owner Q1 a: never an automatic attempt).
   Each fact carries the stamp it was seen under (`CredentialStamp`): which login the store holds (a digest of the account and organisation the client's config names), when the credential was last written (the plain-file store's modification time, else the Keychain item's), and the client's version, projected from the shared store result by `claudeCredentialStamp` and never carrying a token.
