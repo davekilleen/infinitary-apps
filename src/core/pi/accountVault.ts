@@ -68,7 +68,7 @@ import { COPILOT_PROVIDER_ID, copilotMeterAuth } from "./copilotMeter";
 import { OPENAI_VOICE_MISSES, type OpenAiVoiceMiss } from "./customApiAccounts";
 import { type CustomApiSecrets, startCustomApiKeys } from "./customApiKeys";
 import { claudeLoginContext, MachineLogins } from "./machineLogins";
-import { ModelHoldBook, mergeSpent } from "./modelHolds";
+import { ModelHoldBook } from "./modelHolds";
 import { modelLookup } from "./modelRuntime";
 import {
   activateAddedOneActive,
@@ -117,7 +117,7 @@ const STATUS_TTL_MS = 30_000;
 
 export type { AccountCutOff, AccountRecord, HoldSeen, QuotaWait } from "./accountRecord";
 
-import { CUT_OFF_RANK, withReadableCutOff } from "./accountRecord";
+import { CUT_OFF_RANK, learnedAgain, withReadableCutOff } from "./accountRecord";
 
 type Registry = {
   version: number;
@@ -695,24 +695,10 @@ export class AccountVault {
     // rewrite would clear it.
     const standing = this.cutOff(accountId);
     if (standing && CUT_OFF_RANK[cutOff.class] < CUT_OFF_RANK[standing.class]) return;
-    // The same cut-off seen again is the fact that already stands; only a
-    // spent allowance learns its reset, which limits are spent until it and
-    // what its credits are.
+    // The same cut-off seen again is the fact that already stands (`learnedAgain`).
     if (standing?.class === cutOff.class) {
-      const sameReset = cutOff.resetsAt === undefined || cutOff.resetsAt === standing.resetsAt;
-      const spent = sameReset ? mergeSpent(standing.spent, cutOff.spent) : cutOff.spent;
-      const learned = {
-        ...(cutOff.resetsAt !== undefined ? { resetsAt: cutOff.resetsAt } : {}),
-        ...(cutOff.creditsState !== undefined ? { creditsState: cutOff.creditsState } : {}),
-        ...(spent?.length ? { spent: [...spent] } : {}),
-      };
-      const next = { ...standing, ...learned };
-      if (
-        account.cutOff &&
-        (learned.spent ||
-          next.resetsAt !== standing.resetsAt ||
-          next.creditsState !== standing.creditsState)
-      ) {
+      const learned = learnedAgain(standing, cutOff);
+      if (account.cutOff && learned) {
         account.cutOff = { ...account.cutOff, ...learned };
         this.saveRegistry();
       }

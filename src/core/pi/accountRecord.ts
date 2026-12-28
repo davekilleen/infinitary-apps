@@ -3,11 +3,12 @@ import {
   CREDITS_REFUSED_STATES,
   type CreditsRefusedState,
   CUT_OFF_CLASSES,
+  type CutOff,
   type CutOffClass,
 } from "@shared/authFailure";
 import type { AccountBudget } from "@shared/budget";
 import type { CredentialStamp } from "../accounts/credentialHealth";
-import type { ModelHold } from "./modelHolds";
+import { type ModelHold, mergeSpent } from "./modelHolds";
 
 /**
  * One account's row in the vault's `registry.json` (`AccountVault`, its one
@@ -146,6 +147,30 @@ export type AccountCutOff = {
   spent?: string[];
   stamp: CredentialStamp;
 };
+
+/**
+ * What the same cut-off seen again adds to the one that stands: only a spent
+ * allowance learns its reset, which limits are spent until it and what its
+ * credits are. Undefined when it adds nothing.
+ */
+export function learnedAgain(
+  standing: AccountCutOff,
+  cutOff: CutOff,
+): Pick<AccountCutOff, "resetsAt" | "creditsState" | "spent"> | undefined {
+  const sameReset = cutOff.resetsAt === undefined || cutOff.resetsAt === standing.resetsAt;
+  const spent = sameReset ? mergeSpent(standing.spent, cutOff.spent) : cutOff.spent;
+  if (
+    sameReset &&
+    !spent &&
+    (cutOff.creditsState === undefined || cutOff.creditsState === standing.creditsState)
+  )
+    return undefined;
+  return {
+    ...(cutOff.resetsAt !== undefined ? { resetsAt: cutOff.resetsAt } : {}),
+    ...(cutOff.creditsState !== undefined ? { creditsState: cutOff.creditsState } : {}),
+    ...(spent?.length ? { spent: [...spent] } : {}),
+  };
+}
 
 /** What the sensor showed when a spent allowance was held (`noteCutOff`). */
 export type HoldSeen = { leftPercent?: number; creditsLeft?: number };
