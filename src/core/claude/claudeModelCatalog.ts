@@ -70,6 +70,16 @@ export function canonicalClaudeModelId(row: ClaudeModelRow): string {
 }
 
 /**
+ * A model the client reported, as Infinitary names it: the client's own
+ * variant and snapshot marks (`[1m]`, a date) name the same model, and the
+ * model `asked` for keeps the id its asker gave it.
+ */
+export function reportedClaudeModelId(raw: string, asked?: string): string {
+  const id = canonicalClaudeModelId({ value: raw });
+  return asked && canonicalClaudeModelId({ value: asked }) === id ? asked : id;
+}
+
+/**
  * The distinct models a catalog offers, in the order the client listed them.
  * Several rows collapse onto one model - "default", "opus[1m]" and a bare
  * "opus" are all Opus - so aliases are deduplicated rather than counted.

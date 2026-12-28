@@ -7,7 +7,7 @@ import { readClaudeWorkSettings } from "./claudeAccess";
 import { resolveClaudeExecutable } from "./claudeCli";
 import { ClaudeClientExit } from "./claudeClientProcess";
 import type { ClaudeNormalizeResult, ClaudeTurnFailure } from "./claudeEvents";
-import { canonicalClaudeModelId } from "./claudeModelCatalog";
+import { reportedClaudeModelId } from "./claudeModelCatalog";
 import { claudeModelName } from "./claudeModels";
 import { withoutProxyAddresses } from "./claudeNetwork";
 import { claudeRequestedMode } from "./claudePermissionMode";
@@ -45,6 +45,8 @@ export class ClaudeOneShotSession extends ClaudeQueryCore<SessionEvent> implemen
   private flags: HandedSettings | undefined;
   private asked = false;
   private askedAt = 0;
+  /** The model the client said it opened on, and the one it fell back to. */
+  private openedModel?: string;
   private fallbackModel?: string;
   /** A result arrived: the client exits on its own once its input ends. */
   private answered = false;
@@ -206,7 +208,15 @@ export class ClaudeOneShotSession extends ClaudeQueryCore<SessionEvent> implemen
 
   protected observe(message: unknown, result: ClaudeNormalizeResult): void {
     if (result.fallback?.scope === "session") {
-      this.fallbackModel = canonicalClaudeModelId({ value: result.fallback.to });
+      this.fallbackModel = reportedClaudeModelId(result.fallback.to, this.spec.model?.id);
+    }
+    const opened = message as { type?: unknown; subtype?: unknown; model?: unknown } | null;
+    if (
+      opened?.type === "system" &&
+      opened.subtype === "init" &&
+      typeof opened.model === "string"
+    ) {
+      this.openedModel = reportedClaudeModelId(opened.model, this.spec.model?.id);
     }
     if (result.rateLimit) this.deps.onRateLimit?.(this.accountId, result.rateLimit);
     if (result.failure?.limitRefused) this.deps.onLimitRefused?.(this.accountId);
@@ -258,7 +268,7 @@ export class ClaudeOneShotSession extends ClaudeQueryCore<SessionEvent> implemen
 
   protected resultClean(result: ClaudeNormalizeResult): void {
     this.deps.onServed?.(this.accountId, {
-      model: this.fallbackModel ?? this.modelRef()?.id,
+      model: this.fallbackModel ?? this.openedModel ?? this.modelRef()?.id,
       startedAt: this.askedAt,
     });
     this.answer(result, result.finalText?.trim() || undefined);

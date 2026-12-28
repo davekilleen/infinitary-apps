@@ -190,9 +190,16 @@ describe("a typed cut-off on the account", () => {
   afterEach(scriptedRecordsFlushed);
 
   // Issue 1552: a served turn proves room only if it began after the latest refusal.
-  it.each(["rolling", "one"] as const)(
-    "ends Fable's hold only when a %s turn starts after the latest refusal and Fable answers",
-    async (turns) => {
+  // The client says another model answers in one of two ways: a session-wide
+  // fallback notice, or the model its init names when it opened on another.
+  it.each([
+    { turns: "rolling", says: "a fallback" },
+    { turns: "rolling", says: "its init" },
+    { turns: "one", says: "a fallback" },
+    { turns: "one", says: "its init" },
+  ] as const)(
+    "ends Fable's hold only when a $turns turn starts after the latest refusal and Fable answers, told by $says",
+    async ({ turns, says }) => {
       const world = claudeWorld();
       const { vault, id } = await signedInClaude(world);
       const model = "claude-fable-5-2";
@@ -216,7 +223,12 @@ describe("a typed cut-off on the account", () => {
           world.facts.now += 60_000;
           const reply = result({ cost: 0.01, input: 10, output: 2 }, "yes");
           return [
-            ...(answerOn === opus
+            {
+              type: "system",
+              subtype: "init",
+              model: says === "its init" ? answerOn : model,
+            },
+            ...(answerOn === opus && says === "a fallback"
               ? [
                   {
                     type: "system",

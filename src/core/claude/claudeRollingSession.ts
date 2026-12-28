@@ -54,7 +54,7 @@ import {
   type ClaudeTurnFailure,
   createNormalizerState,
 } from "./claudeEvents";
-import { canonicalClaudeModelId } from "./claudeModelCatalog";
+import { canonicalClaudeModelId, reportedClaudeModelId } from "./claudeModelCatalog";
 import { claudeModelName } from "./claudeModels";
 import { withClaudeNetwork, withoutProxyAddresses } from "./claudeNetwork";
 import { clientRunsOnce } from "./claudeOrganizationHooks";
@@ -1711,15 +1711,8 @@ export class ClaudeRollingSession extends ClaudeQueryCore<SessionEvent> implemen
     });
   }
 
-  /**
-   * A model the client reported, as Infinitary names it: the client's own
-   * variant and snapshot marks (`[1m]`, a date) name the same model, and the
-   * spec's model keeps the id the spec gave it.
-   */
   private named(raw: string): string {
-    const id = canonicalClaudeModelId({ value: raw });
-    const spec = this.spec.model?.id;
-    return spec && canonicalClaudeModelId({ value: spec }) === id ? spec : id;
+    return reportedClaudeModelId(raw, this.spec.model?.id);
   }
 
   private note(line: string): void {
