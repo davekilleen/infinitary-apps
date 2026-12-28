@@ -271,4 +271,52 @@ describe("the wait for a model held for less than its reading is spent", () => {
       ),
     ).toEqual({ resetsAt: nextWeek });
   });
+
+  it("ends with the hold where credits serve past the spent weekly limit", () => {
+    const now = Date.parse("2026-12-08T12:00:00Z");
+    const inTwoHours = now + 2 * 3_600_000;
+    const readings = heldReadings(
+      [
+        {
+          provider: "claude",
+          label: "Claude",
+          accountId: "acct-a",
+          status: "ok",
+          stale: false,
+          keepGoingOnCredits: true,
+          credits: { state: "available" },
+          windows: [
+            {
+              id: "weekly",
+              label: "weekly",
+              percentRemaining: 0,
+              resetsAtMs: now + 7 * 86_400_000,
+            },
+          ],
+        },
+      ],
+      [
+        {
+          id: "acct-a",
+          providerId: "anthropic-claude",
+          kind: "subscription_oauth",
+          label: "work",
+          enabled: true,
+          connected: true,
+          pinned: false,
+          createdAt: 1,
+          modelHolds: [{ model: "claude-opus-5-5", since: now, resetsAt: inTwoHours }],
+        },
+      ],
+      now,
+    );
+
+    expect(
+      spentWhereServed(
+        { readings, accounts: new Map() },
+        { provider: "anthropic-claude", id: "claude-opus-5-5" },
+        now,
+      ),
+    ).toEqual({ resetsAt: inTwoHours });
+  });
 });

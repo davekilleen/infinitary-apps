@@ -717,6 +717,12 @@ export class Router {
             ...(this.options.slots ? { listed: this.options.slots.listedAmong(pooled) } : {}),
           },
           askPin ? servedModelKey(askPin) : undefined,
+          // Only a model this decision passed over as spent frees the start on its reset.
+          new Set(
+            decision.candidates
+              .filter((candidate) => candidate.outcome === "used-up")
+              .map((candidate) => `${candidate.provider}/${candidate.model}`),
+          ),
         );
     const result: RouteResult = {
       bucket: decision.bucket,

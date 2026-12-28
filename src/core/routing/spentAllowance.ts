@@ -74,6 +74,7 @@ export function spentAllowanceOf(
   readings: readonly QuotaProviderView[] = [],
   offer?: RoomOffer,
   named?: `${string}/${string}`,
+  skipped?: ReadonlySet<string>,
 ): SpentAllowance | undefined {
   if (!spentAt || spentAt.length === 0) return undefined;
   const spent = new Set(spentAt);
@@ -92,7 +93,11 @@ export function spentAllowanceOf(
     const provider = servedProviderOf(row.provider);
     const key = servedModelKey(row);
     if (allowanceSpent(row)) {
-      if (spent.has(provider) && row.resetsAtMs !== undefined && (!waitsFor || key === named))
+      if (
+        spent.has(provider) &&
+        row.resetsAtMs !== undefined &&
+        (waitsFor ? key === named : (skipped?.has(key) ?? true))
+      )
         resetsAt = resetsAt === undefined ? row.resetsAtMs : Math.min(resetsAt, row.resetsAtMs);
       continue;
     }

@@ -1,6 +1,5 @@
 import type { AccountView } from "@shared/accounts";
 import type { QuotaProviderView } from "@shared/quota";
-import { heldModelWindow } from "@shared/quotaSignals";
 import type { WorkShape } from "@shared/routingPolicy";
 import type { ComputerSignIns } from "@shared/signIns";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -10,10 +9,11 @@ import type { QuotaService } from "../quota/quotaService";
 import { openInMemoryDatabase } from "../storage/db";
 import { DecisionStore } from "../storage/decisionStore";
 import { SettingsStore } from "../storage/settingsStore";
-import { computerPool } from "./computerPool";
+import { actualComputerPool, computerPool } from "./computerPool";
 import { ModelSlots } from "./modelSlots";
 import { PlacedWorkScores } from "./placedWork";
 import { Router } from "./router";
+import { spentWhereServed } from "./spentAllowance";
 
 // The Dec 8 session audit, finding 4: a computer that runs work held its Claude sign-in as spent
 // until 1:00 PM after a refusal, while its own reading of that account still showed room. Starts
@@ -199,9 +199,7 @@ describe("a start a held spent sign-in stops on a computer that runs work", () =
 // Intent: the same on a computer that runs work: a model held on the one sign-in that
 // runs it is spent there, whatever room another sign-in of its provider shows.
 describe("a model held on the one sign-in there that runs it", () => {
-  it("does not start on the room of a sign-in that cannot run it", () => {
-    vi.useFakeTimers({ toFake: ["Date"] });
-    vi.setSystemTime(NOW);
+  it("reads the model as spent on its only serving sign-in", () => {
     const other = { provider: SOL.provider, id: "gpt-6-astra" };
     const said: ComputerSignIns = {
       providers: [],
@@ -215,31 +213,28 @@ describe("a model held on the one sign-in there that runs it", () => {
       quota: {
         generatedAt: new Date(NOW).toISOString(),
         fetchedAt: NOW,
-        // A computer's meter has its own holds laid over it.
-        providers: [
-          {
-            ...reading("codex", "acct-a", 80),
-            windows: [
-              ...reading("codex", "acct-a", 80).windows,
-              {
-                id: heldModelWindow(SOL.id),
-                label: "held",
-                percentRemaining: 0,
-                resetsAtMs: RESET,
-              },
-            ],
-          },
-          reading("codex", "acct-b", 80),
-        ],
+        // The holding sign-in's own meter has nothing left either, so no pick finds it free.
+        providers: [reading("codex", "acct-a", 0), reading("codex", "acct-b", 80)],
       },
       served: [
         { accountId: "acct-a", models: [SOL] },
         { accountId: "acct-b", models: [other] },
       ],
     };
-    const chooser = choiceOver("mini", said, () => NOW);
+    const pool = actualComputerPool(
+      "Mac mini",
+      said,
+      [
+        { ...SOL, name: "Sol" },
+        { ...other, name: "Astra" },
+      ],
+      NOW,
+      choiceOver("mini", said, () => NOW),
+    );
+    if (!pool) throw new Error("Expected the worker pool");
 
-    expect(chooser.account(SOL.provider, SOL.id)).toBe("acct-a");
-    vi.useRealTimers();
+    expect(pool.modelAccounts.get(`${SOL.provider}/${SOL.id}`)).toBe("acct-a");
+    expect(spentWhereServed(pool, SOL, NOW)).toEqual({ resetsAt: RESET });
+    expect(spentWhereServed(pool, other, NOW)).toBeUndefined();
   });
 });

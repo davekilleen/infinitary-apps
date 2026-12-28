@@ -158,9 +158,11 @@ export function limitingResetOf(
   if (!row) return undefined;
   const scope = modelScope(row, nowMs, modelId);
   if (!scope) return undefined;
-  const reset = scopeResetOf(row, scope, nowMs);
-  if (!modelId || scope.scope !== heldModelWindow(modelId)) return reset;
-  // A hold can end before a limit the reading shows spent on the same model.
+  if (!modelId || scope.scope !== heldModelWindow(modelId)) return scopeResetOf(row, scope, nowMs);
+  const reset = scopeResetOf(row, { ...scope, boundedBy: [scope.scope] }, nowMs);
+  // A hold can end before a limit the reading shows spent on the same model,
+  // which holds the model too unless credits serve past it.
+  if (answersOnCredits(row)) return reset;
   const measured = measuredScope(providerScopes(row, nowMs), modelId);
   const left = measured?.effectivePercentRemaining;
   const later =
