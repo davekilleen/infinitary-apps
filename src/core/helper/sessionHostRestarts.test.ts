@@ -48,6 +48,7 @@ describe("a conversation held on a computer that runs work", () => {
       type: "turn_ended",
       turn: 1,
       outcome: "interrupted",
+      conversation: expect.any(String),
     });
     const roster = await at.order("inf:session:roster", []);
     expect(roster.tasks).toEqual([
@@ -433,7 +434,7 @@ describe("a conversation held on a computer that runs work", () => {
   });
 
   // Captain's INF-352 W1: helper shutdown/recovery must terminate its own continuation.
-  it.each(["stop", "crash", "older-crash", "closed"] as const)(
+  it.each(["stop", "release", "crash", "older-crash", "crash-between-writes", "closed"] as const)(
     "records terminal Claude endings only for open work after %s",
     async (ending) => {
       let release!: () => void;
@@ -455,19 +456,46 @@ describe("a conversation held on a computer that runs work", () => {
         await expect
           .poll(() => at.home.events.some(({ event }) => event.type === "tool_start"))
           .toBe(true);
+        const first = at.home.events.find(({ event }) => event.type === "turn_ended")?.event;
+        const ran = first?.type === "turn_ended" ? first.state?.resume : undefined;
+        expect(ran).toMatch(/^[0-9a-f-]{36}$/);
         let root = at.dataDir;
-        if (ending === "crash" || ending === "older-crash") {
+        if (ending.includes("crash")) {
           // The bytes already on disk before graceful shutdown model a process lost mid-call.
           root = scratchDir("infinitary-continuation-crash-");
           cpSync(join(at.dataDir, "tasks"), join(root, "tasks"), { recursive: true });
         }
         if (ending === "closed")
           await at.order("inf:session:close", [{ orderId: "close:continuation", task: TASK }]);
-        await at.host().close();
         const tasks = new PlacedTasks(root);
+        const cut = () =>
+          tasks.outbox(TASK, 0).filter(({ event }) => event.type === "continuation_ended");
+        if (ending === "release") {
+          // An order lets go of an idle conversation, and it can carry on while that waits.
+          const host = at.host();
+          const open = host["held"].get(TASK);
+          if (!open) throw new Error("The computer holds no conversation.");
+          await host["releaseConversation"](open);
+          await tasks.outboxWritten(TASK);
+          expect(cut()).toHaveLength(1);
+        }
+        await at.host().close();
         if (ending === "older-crash") {
           // c645fe4's helper kept the outbox boundaries without a state flag.
           tasks.writeState(TASK, { ...tasks.state(TASK), continuing: undefined });
+        }
+        if (ending === "crash-between-writes") {
+          // Killed after the outbox took the start and before the state that counts it.
+          const start = tasks
+            .outbox(TASK, 0)
+            .find(({ event }) => event.type === "continuation_started");
+          if (!start) throw new Error("The outbox kept no start.");
+          tasks.writeState(TASK, {
+            ...tasks.state(TASK),
+            seq: start.seq - 1,
+            continuing: undefined,
+            conversation: "6f1c0c52-8f0e-4f0b-9a35-0d6f6f3f2f10",
+          });
         }
         const restart = () =>
           new SessionHost({
@@ -493,6 +521,9 @@ describe("a conversation held on a computer that runs work", () => {
                     type: "continuation_ended",
                     interrupted: true,
                     error: expect.any(String),
+                    // The conversation it began in, though none is open after a restart.
+                    // The state from before it began can name an earlier one, so it names none.
+                    conversation: ending === "crash-between-writes" ? null : ran,
                   },
                 }),
               ],

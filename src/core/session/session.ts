@@ -661,6 +661,12 @@ export type ModelSession = {
   /** Steers accepted that no turn took in, taken idle at a turn's end. */
   takeUndeliveredSteers(): string[];
   /**
+   * The kept boundary of each end the turn's computer sent since this was
+   * last asked (`TaskTurns.keepPlacedBoundary`), taken at the turn's end;
+   * absent on a session here, whose turn the home times itself.
+   */
+  takeTurnEnds?(): string[];
+  /**
    * The steers a turn's end left with a live client that may still take each
    * in a turn it starts by itself (Claude). Asking takes them out of
    * `takeUndeliveredSteers`; `taken` then settles once for each: true when

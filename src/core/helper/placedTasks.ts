@@ -83,6 +83,8 @@ const taskStateSchema = z.object({
    * works, which only its live session says (INF-2332).
    */
   continuing: z.literal(true).optional(),
+  /** The conversation its running turn's newest model request went to, by its record's name, so an end told after a restart still names it. */
+  conversation: z.string().optional(),
   /**
    * Its home's update is stopping a turn of this task here, stopped one or
    * withdrew the stop, and no turn has started here since, nor a later
@@ -462,11 +464,19 @@ export class PlacedTasks {
     const outbox = this.outbox(task, saved.kept);
     const state = { ...saved, seq: Math.max(saved.seq, saved.kept) };
     for (const { seq, event } of outbox) {
+      const joins = event.type === "turn_started" && state.continuing;
       // Older folders have the boundaries in their outbox but no state flag yet.
       if (event.type === "continuation_started") state.continuing = true;
       else if (event.type === "continuation_ended") state.continuing = undefined;
       if (seq <= saved.seq) continue;
       state.seq = Math.max(state.seq, seq);
+      // The state is from before this began, so it can name another conversation.
+      if (
+        (event.type === "turn_started" && !joins) ||
+        event.type === "continuation_started" ||
+        event.type === "request_started"
+      )
+        state.conversation = undefined;
       if (event.type === "turn_started") {
         state.turn = event.turn;
         state.running = { turn: event.turn, orderId: event.orderId };

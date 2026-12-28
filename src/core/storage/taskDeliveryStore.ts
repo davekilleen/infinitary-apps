@@ -116,6 +116,24 @@ export class TaskDeliveryStore {
     return this.present;
   }
 
+  /**
+   * The active tasks with a check diagnosis naming one of these tasks as its
+   * fix, tested in SQL so a close composes only the tasks that may wait on it.
+   */
+  activeAwaitingFix(fixIds: readonly string[]): string[] {
+    if (!this.exists()) return [];
+    return prepared(
+      this.db,
+      // i18n-exempt: SQL, never shown to a person
+      `SELECT t.id FROM tasks t CROSS JOIN task_delivery_evidence e ON e.task_id = t.id
+       WHERE t.status = 'active' AND CASE WHEN json_valid(e.evidence_json) THEN EXISTS (
+         SELECT 1 FROM json_each(e.evidence_json, '$.ciRepair.diagnoses') d
+         WHERE json_extract(d.value, '$.dependencyTask') IN (SELECT value FROM json_each(?))) END`,
+    )
+      .pluck()
+      .all(JSON.stringify(fixIds)) as string[];
+  }
+
   queueRemovalTaskIds(): string[] {
     if (!this.exists()) return [];
     const rows = prepared(

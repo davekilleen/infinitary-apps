@@ -1,0 +1,326 @@
+import type { PlacedEventRecord, PlacedState } from "@shared/work";
+import { expect, it, vi } from "vitest";
+import type { PlacedHome } from "../../../tests/helpers/placedHome";
+import { gate, model, placedWorldHooks, stops, world } from "../../../tests/helpers/placedWorld";
+import {
+  scriptedClaudeCleanup,
+  scriptedClaudeWorld,
+} from "../../../tests/helpers/scriptedClaudeContract";
+import { PlacedTasks } from "../helper/placedTasks";
+import { TaskTimeline } from "../tasks/taskTimeline";
+import { PlacedSession } from "./placedSession";
+
+vi.setConfig({ testTimeout: 10_000 });
+
+const hour = 60 * 60 * 1000;
+let ahead = hour;
+placedWorldHooks({
+  now: () => Date.now() + ahead,
+  reset: () => {
+    ahead = hour;
+  },
+});
+
+function measurements(home: PlacedHome, task: string) {
+  return home.tasks
+    .eventsOfKinds(task, ["note"])
+    .flatMap(({ at, data }) =>
+      data?.placedTurnBoundary ? [{ at, boundary: data.placedTurnBoundary }] : [],
+    );
+}
+
+it("keeps the worker's numbered start and end across a home restart without publishing activity (task timing audit)", async () => {
+  const work = await world();
+  const home = work.home();
+  const task = "repair-footer-link";
+  const received = new Map<number, PlacedEventRecord>();
+  const answer = home.placed.answer.bind(home.placed);
+  const tap = vi.spyOn(home.placed, "answer").mockImplementation((async (
+    device,
+    channel,
+    request,
+  ) => {
+    if (channel === "inf:work:events" && "events" in request && request.task === task) {
+      for (const record of request.events) {
+        if (record.event.type === "turn_started" || record.event.type === "turn_ended")
+          received.set(record.seq, record);
+      }
+    }
+    return answer(device, channel, request);
+  }) as typeof home.placed.answer);
+  try {
+    model([{ text: "Fixed the footer link." }]);
+    await work.start(task);
+    await expect.poll(() => home.tasks.get(task)?.outcome).toBe("Fixed the footer link.");
+  } finally {
+    tap.mockRestore();
+  }
+  const [start, end] = [...received.values()];
+  expect([...received.values()].map(({ event }) => event.type)).toEqual([
+    "turn_started",
+    "turn_ended",
+  ]);
+  if (start?.event.type !== "turn_started" || end?.event.type !== "turn_ended")
+    throw new Error("The worker did not send both boundaries.");
+  // The name its session is matched by, as the home recorded the conversation it opened.
+  const conversation = home.tasks.archive.recordedSessions(task)[0]?.conversation;
+  if (!conversation) throw new Error("The home recorded no conversation.");
+  const stay = home.tasks.placement.stayOf(task).stay;
+  const earliest = home.tasks.get(task)?.createdAt ?? 0;
+  expect(end.at).toBeLessThan(earliest);
+  const expected = [
+    {
+      at: start.at,
+      boundary: {
+        computer: work.deviceId,
+        stay,
+        sequence: start.seq,
+        type: "turn_started",
+        turn: 1,
+      },
+    },
+    {
+      at: end.at,
+      boundary: {
+        computer: work.deviceId,
+        stay,
+        sequence: end.seq,
+        type: "turn_ended",
+        turn: 1,
+        conversation,
+        outcome: "done",
+      },
+    },
+  ];
+  expect(measurements(home, task)).toEqual(expected);
+  const before = home.tasks.boardSeq();
+  home.tasks.turns.keepPlacedBoundary(
+    task,
+    { computer: work.deviceId, stay, sequence: end.seq, at: end.at },
+    end.event,
+  );
+  expect(measurements(home, task)).toEqual(expected);
+  expect(home.tasks.boardSeq()).toBe(before);
+  const timeline = new TaskTimeline({ tasks: home.tasks });
+  const ids = home.tasks
+    .eventsOfKinds(task, ["note"])
+    .filter(({ data }) => data?.placedTurnBoundary)
+    .map(({ id }) => id);
+  expect(
+    timeline
+      .sources(task)
+      .some(({ record }) => record?.source === "task-event" && ids.includes(record.event.id)),
+  ).toBe(false);
+  for (const id of ids)
+    expect(timeline.expand(task, `task-event:${id}`).status).toBe("unavailable");
+  const published = home.db
+    .prepare("SELECT at, text FROM v_task_events_v1 WHERE task_id = ?")
+    .all(task);
+  expect(published).not.toEqual(expect.arrayContaining([{ at: start.at, text: "" }]));
+  expect(published).not.toEqual(expect.arrayContaining([{ at: end.at, text: "" }]));
+  await work.restartHome(undefined, (fresh) => expect(measurements(fresh, task)).toEqual(expected));
+});
+
+/** Each boundary kept, as its type and the outcome an ending names. */
+function kept(home: PlacedHome, task: string): string[] {
+  return measurements(home, task).map(({ boundary }) => {
+    const { type, outcome } = boundary as { type: string; outcome?: string };
+    return outcome ? `${type}: ${outcome}` : type;
+  });
+}
+
+it("keeps a turn its provider refused as failed (the ask to tell verified work apart)", async () => {
+  const work = await world();
+  const task = "refused-turn";
+  model([{ refuse: "The request was refused." }]);
+  await work.start(task);
+  await expect
+    .poll(() => kept(work.home(), task).slice(0, 3))
+    .toEqual(["turn_started", "turn_failed", "turn_ended: failed"]);
+});
+
+it.each([
+  { ending: "done", expected: ["continuation_started", "continuation_ended: done"] },
+  {
+    ending: "failed",
+    expected: ["continuation_started", "turn_failed", "continuation_ended: failed"],
+  },
+  { ending: "interrupted", expected: ["continuation_started", "continuation_ended: interrupted"] },
+] as const)(
+  "keeps a continuation that ended $ending with the worker's times (the ask to tell verified work apart)",
+  async ({ ending, expected }) => {
+    const claude = await scriptedClaudeWorld();
+    stops.push(scriptedClaudeCleanup);
+    const work = await world(undefined, { claude });
+    const task = `continuation-${ending}`;
+    const sent = new Map<number, number>();
+    let failureTaken = false;
+    const old = work.home();
+    const answer = old.placed.answer.bind(old.placed);
+    vi.spyOn(old.placed, "answer").mockImplementation((async (device, channel, request) => {
+      if (channel !== "inf:work:events" || !("events" in request))
+        return answer(device, channel, request);
+      for (const { seq, at } of request.events) sent.set(seq, at);
+      const end = request.events.findIndex(({ event }) => event.type === "continuation_ended");
+      if (ending !== "failed" || end === -1) return answer(device, channel, request);
+      // The home quits after it hears the failure and before it hears the end.
+      if (end > 0)
+        await answer(device, channel, { ...request, events: request.events.slice(0, end) });
+      failureTaken = true;
+      return new Promise(() => {});
+    }) as typeof old.placed.answer);
+    try {
+      claude.answer({ text: "The background check started." });
+      await work.start(task);
+      await expect.poll(() => old.tasks.get(task)?.activity).toBe("idle");
+      const before = kept(old, task);
+      expect(before).toEqual(["turn_started", "turn_ended: done"]);
+      claude.answer(
+        ending === "done"
+          ? { text: "The background check passed." }
+          : ending === "failed"
+            ? { refuse: 403 }
+            : "hang",
+      );
+      claude.continueTurn();
+      if (ending === "failed") {
+        await expect.poll(() => failureTaken).toBe(true);
+        expect(kept(old, task).slice(before.length)).toEqual([
+          "continuation_started",
+          "turn_failed",
+        ]);
+        await work.restartHome();
+      } else if (ending === "interrupted") {
+        await expect.poll(() => old.tasks.get(task)?.activity).toBe("running");
+        claude.answer({ text: "Picked the background check up again." });
+        await work.restartComputer();
+      }
+      await expect
+        .poll(() => kept(work.home(), task).slice(before.length, before.length + expected.length))
+        .toEqual(expected);
+      const rows = measurements(work.home(), task).slice(0, before.length + expected.length);
+      for (const { at, boundary } of rows)
+        expect(at).toBe(sent.get((boundary as { sequence: number }).sequence));
+    } finally {
+      claude.endClient();
+    }
+  },
+);
+
+// The ask: verified work apart from the rest. By the time an end told after a restart is kept, the
+// home can hold another conversation, whose turns it says nothing of.
+it("names the conversation a cut continuation ran in, though the home has another open when it hears the end", async () => {
+  const claude = await scriptedClaudeWorld();
+  stops.push(scriptedClaudeCleanup);
+  const work = await world(undefined, { claude });
+  const task = "replaced-conversation";
+  const replacement = "b7a4e1d9-2c43-4d0f-8a6e-51c1f0a9d3e8";
+  const home = work.home();
+  let session: PlacedSession | undefined;
+  const take = PlacedSession.prototype.take;
+  vi.spyOn(PlacedSession.prototype, "take").mockImplementation(function (
+    this: PlacedSession,
+    ...given
+  ) {
+    session = this;
+    return take.apply(this, given);
+  });
+  let state: PlacedState | undefined;
+  let openThen: string | undefined;
+  const answer = home.placed.answer.bind(home.placed);
+  vi.spyOn(home.placed, "answer").mockImplementation((async (device, channel, request) => {
+    if (channel === "inf:work:events" && "events" in request)
+      for (const { event } of request.events) {
+        if (event.type === "turn_ended") state ??= event.state;
+        if (event.type !== "continuation_ended" || openThen || !state) continue;
+        // The home opened another conversation there before it keeps this end.
+        session?.reopened({ ...state, resume: replacement });
+        openThen = session?.resumeToken();
+      }
+    return answer(device, channel, request);
+  }) as typeof home.placed.answer);
+  try {
+    claude.answer({ text: "The background check started." });
+    await work.start(task);
+    await expect.poll(() => home.tasks.get(task)?.activity).toBe("idle");
+    const ran = home.tasks.archive.recordedConversation(task);
+    if (!ran) throw new Error("The home recorded no conversation.");
+    claude.answer("hang");
+    claude.continueTurn();
+    await expect.poll(() => home.tasks.get(task)?.activity).toBe("running");
+    claude.answer({ text: "Picked the background check up again." });
+    await work.restartComputer();
+    const cut = () =>
+      measurements(home, task).flatMap(({ boundary }) => {
+        const { type, conversation, outcome } = boundary as Record<string, unknown>;
+        return type === "continuation_ended" ? [{ conversation, outcome }] : [];
+      });
+    await expect.poll(() => cut()[0]).toEqual({ conversation: ran, outcome: "interrupted" });
+    expect(openThen).toBe(replacement);
+  } finally {
+    claude.endClient();
+  }
+});
+
+it.each([
+  { stopped: "paused for its computer's update", restart: false },
+  { stopped: "paused for its computer's update", restart: true },
+  { stopped: "interrupted", restart: false },
+  { stopped: "interrupted", restart: true },
+] as const)(
+  "settles a turn $stopped, though its worker says it is done, home restarted before its end: $restart (the ask to tell verified work apart)",
+  async ({ stopped, restart }) => {
+    const work = await world();
+    const task = "stopped-turn";
+    const old = work.home();
+    const held = gate();
+    stops.push(held.open);
+    model([{ text: "Reading the footer.", held: held.held }]);
+    let endSent = false;
+    const answer = old.placed.answer.bind(old.placed);
+    vi.spyOn(old.placed, "answer").mockImplementation((async (device, channel, request) => {
+      if (!restart || channel !== "inf:work:events" || !("events" in request))
+        return answer(device, channel, request);
+      const end = request.events.findIndex(({ event }) => event.type === "turn_ended");
+      if (end === -1) return answer(device, channel, request);
+      // The home quits before it hears the end.
+      endSent = true;
+      return new Promise(() => {});
+    }) as typeof old.placed.answer);
+    await work.start(task);
+    await expect.poll(() => kept(old, task)).toEqual(["turn_started"]);
+    void (
+      stopped === "interrupted"
+        ? old.supervisor.sessions.interruptCrewmate(task, "interrupt", {
+            actor: "captain",
+            via: "tool",
+            decision: null,
+          })
+        : old.supervisor.updates.pauseForUpdate(work.deviceId)
+    ).catch(() => {});
+    if (restart) {
+      await expect.poll(() => endSent).toBe(true);
+      await work.restartHome();
+    }
+    await expect
+      .poll(() => kept(work.home(), task).slice(0, 2))
+      .toEqual(["turn_started", "turn_ended: done"]);
+    const settled = () =>
+      work
+        .home()
+        .tasks.eventsOfKinds(task, ["note"])
+        .flatMap(({ data }) => (data?.turnEnded ? [data] : []));
+    await expect.poll(() => settled().length).toBeGreaterThan(0);
+    const end = work
+      .home()
+      .tasks.eventsOfKinds(task, ["note"])
+      .find(({ data }) => (data?.placedTurnBoundary as { type?: string })?.type === "turn_ended");
+    expect(settled()[0]).toMatchObject({
+      computer: work.deviceId,
+      turnEnded: {
+        outcome: stopped === "interrupted" ? "interrupted" : "paused",
+        ends: [end?.ref],
+      },
+    });
+  },
+);

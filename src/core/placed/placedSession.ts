@@ -169,6 +169,7 @@ export class PlacedSession implements ModelSession {
   /** The newest turn that ended there. */
   private lastEnded = 0;
   private undelivered: string[] = [];
+  private turnEnds: string[] = [];
   private heardFailure: string | undefined;
   private unreadPrompt = false;
   /** Orders the computer could not be reached for, asked again in order once it is back. */
@@ -398,6 +399,12 @@ export class PlacedSession implements ModelSession {
     return left;
   }
 
+  takeTurnEnds(): string[] {
+    const ends = this.turnEnds;
+    this.turnEnds = [];
+    return ends;
+  }
+
   setThinkingLevel(_level: ThinkingLevel): void {}
 
   serveInstructions(_instructions: ServedInstructions): void {}
@@ -485,9 +492,12 @@ export class PlacedSession implements ModelSession {
 
   /**
    * One event the computer numbered, in order. A turn's end resolves once
-   * its record is copied home, so the next event waits for it.
+   * its record is copied home, so the next event waits for it. `boundary`
+   * names the row the home kept for it (`takeTurnEnds`).
    */
-  async take(event: PlacedEvent): Promise<void> {
+  async take(event: PlacedEvent, boundary?: string): Promise<void> {
+    if (boundary && (event.type === "turn_ended" || event.type === "continuation_ended"))
+      this.turnEnds.push(boundary);
     switch (event.type) {
       case "turn_started":
         this.started(event.turn, event.orderId);
@@ -513,7 +523,7 @@ export class PlacedSession implements ModelSession {
         return;
       case "continuation_started":
         this.continuing = "client";
-        this.emit(event);
+        this.emit({ type: "continuation_started" });
         return;
       case "continuation_ended": {
         this.continuing = undefined;
@@ -522,7 +532,7 @@ export class PlacedSession implements ModelSession {
         if (this.running?.seen) return;
         // A stop or crash there cut it, as the home's own quit cuts one: no
         // provider failed it (`continuation-cut.md`).
-        const { interrupted, unexpected, ...ended } = event;
+        const { interrupted, unexpected, conversation: _named, ...ended } = event;
         if (!interrupted) {
           this.emit(ended);
           return;

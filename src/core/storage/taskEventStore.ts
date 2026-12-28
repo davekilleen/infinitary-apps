@@ -73,6 +73,35 @@ export type TaskEvent = {
   feed: boolean;
 };
 
+export const PLACED_TURN_BOUNDARY_PREFIX = "placed-turn-boundary:";
+
+/** How the home saw a crewmate's turns begin, held and end (`src/core/tasks/turnEvidence.ts`). */
+export const TURN_EVIDENCE_PREFIX = "crew-turn:";
+
+/** When a started task's recorded waits began and ended (`src/core/tasks/waitEvidence.ts`). */
+export const WAIT_EVIDENCE_PREFIX = "task-wait:";
+
+const TIME_MEASUREMENTS = [
+  PLACED_TURN_BOUNDARY_PREFIX,
+  TURN_EVIDENCE_PREFIX,
+  WAIT_EVIDENCE_PREFIX,
+] as const;
+
+// i18n-exempt: a query, never shown to a person
+const PLACED_TURN_BOUNDARY = `kind = 'note' AND ref GLOB '${PLACED_TURN_BOUNDARY_PREFIX}*'`;
+
+/** A `note` that only measures a turn or a wait: evidence no person reads as history. */
+// i18n-exempt: a query, never shown to a person
+export const timeMeasurement = (of = "") => `(${of}kind = 'note' AND
+  (${TIME_MEASUREMENTS.map((prefix) => `COALESCE(${of}ref, '') GLOB '${prefix}*'`).join("\n    OR ")}))`;
+
+export function isTimeMeasurement(event: Pick<TaskEvent, "kind" | "ref">): boolean {
+  return (
+    event.kind === "note" &&
+    TIME_MEASUREMENTS.some((prefix) => event.ref?.startsWith(prefix) === true)
+  );
+}
+
 export type InsertTaskEvent = Omit<TaskEvent, "id" | "data" | "ref" | "feed"> &
   Partial<Pick<TaskEvent, "data" | "ref" | "feed">> & {
     /** Private original input, never included in the published timeline event. */
@@ -1270,6 +1299,61 @@ export class TaskEventStore {
       taskId,
     ) as { n: number };
     return row.n;
+  }
+
+  countTimeMeasurements(taskId: string): number {
+    const row = prepared(
+      this.db,
+      // i18n-exempt: a query, never shown to a person
+      `SELECT COUNT(*) AS n FROM task_events WHERE task_id = ? AND ${timeMeasurement()}`,
+    ).get(taskId) as { n: number };
+    return row.n;
+  }
+
+  /** The type of the boundary heard last, of these types, in one stay on one computer. */
+  newestPlacedTurnBoundary(
+    taskId: string,
+    computer: string,
+    stay: number,
+    types: readonly string[],
+  ): string | undefined {
+    // By id: the order heard is the worker's own order, while its clock can step back.
+    const row = prepared(
+      this.db,
+      // i18n-exempt: a query, never shown to a person
+      `SELECT json_extract(data_json, '$.placedTurnBoundary.type') AS type FROM task_events
+       WHERE task_id = ? AND ${PLACED_TURN_BOUNDARY}
+         AND json_extract(data_json, '$.placedTurnBoundary.computer') = ?
+         AND json_extract(data_json, '$.placedTurnBoundary.stay') = ?
+         AND json_extract(data_json, '$.placedTurnBoundary.type') IN (SELECT value FROM json_each(?))
+       ORDER BY id DESC LIMIT 1`,
+    ).get(taskId, computer, stay, JSON.stringify(types)) as { type: string } | undefined;
+    return row?.type;
+  }
+
+  /** The rows that say when the task's recorded waits began and ended, in the order written. */
+  waitRows(taskId: string): TaskEvent[] {
+    const rows = prepared(
+      this.db,
+      // i18n-exempt: a query, never shown to a person
+      `SELECT * FROM task_events
+       WHERE task_id = ? AND kind = 'note' AND ref GLOB '${WAIT_EVIDENCE_PREFIX}*' ORDER BY id`,
+    ).all(taskId) as Row[];
+    return rows.map(fromRow);
+  }
+
+  /** The holds, let-gos and interrupts written since the task's newest settled turn, in the order written. */
+  sinceTurnSettled(taskId: string): TaskEvent[] {
+    const rows = prepared(
+      this.db,
+      // i18n-exempt: a query, never shown to a person
+      `SELECT * FROM task_events
+       WHERE task_id = ? AND (kind = 'interrupted' OR (kind = 'note' AND ref GLOB '${TURN_EVIDENCE_PREFIX}*'))
+         AND id > COALESCE((SELECT MAX(id) FROM task_events
+           WHERE task_id = ? AND kind = 'note' AND ref GLOB '${TURN_EVIDENCE_PREFIX}ended:*'), 0)
+       ORDER BY id`,
+    ).all(taskId, taskId) as Row[];
+    return rows.map(fromRow);
   }
 
   /**

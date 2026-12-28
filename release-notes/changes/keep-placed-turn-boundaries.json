@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "keep-placed-turn-boundaries",
+      "reason": "The task record keeps when each turn and each recorded wait of a started task began and ended, and on which computer. Nothing shown changes: not timing, task status or notifications."
+    }
+  ]
+}

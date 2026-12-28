@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { isForkReview } from "@shared/mergeReview";
 import { deliveryForRecord } from "@shared/repos";
 import type { WorkShape } from "@shared/routingPolicy";
@@ -8,6 +9,7 @@ import { currentChange, placeStories, storyLedgers } from "../storage/changeProj
 import type { AppDatabase } from "../storage/db";
 import { changeOutcome, mergeEvents } from "../storage/mergeReceipt";
 import { ProjectStore } from "../storage/projectStore";
+import { TaskDeliveryStore } from "../storage/taskDeliveryStore";
 import {
   type AskAttribution,
   type InsertTaskEvent,
@@ -16,15 +18,25 @@ import {
   type TaskEvent,
   type TaskEventActor,
   TaskEventStore,
+  WAIT_EVIDENCE_PREFIX,
 } from "../storage/taskEventStore";
 import { type TaskLink, TaskLinkStore, type TaskLinkType } from "../storage/taskLinkStore";
 import { type TaskDelivery, type TaskRecord, TaskStore } from "../storage/taskRecords";
 import type { TaskReferenceStore } from "../storage/taskReferenceStore";
 import { TaskSessionStore } from "../storage/taskSessionStore";
+import { standingDependencyWaits } from "./dependencyWaits";
+import { holdingWaits, waitsSince } from "./holdingWaits";
 import { closedIn } from "./taskCloses";
 import type { BlockingEdge } from "./taskGraph";
 import type { TaskServiceOptions } from "./taskService";
 import { compactTimeline } from "./timelineCompaction";
+import {
+  openWaits,
+  type RecordedWait,
+  recordedWaits,
+  type WaitRow,
+  waitIdsOf,
+} from "./waitEvidence";
 
 /**
  * Who invalidated the presentation (`TaskService.invalidatePresentation`):
@@ -72,6 +84,8 @@ type PendingChange = {
   taskIds: Set<string>;
   events: TaskEvent[];
   removed: Set<string>;
+  /** Tasks a patch closed or reopened. */
+  closedMoved: Set<string>;
   reset: boolean;
 };
 
@@ -83,6 +97,7 @@ function freshPending(): PendingChange {
     taskIds: new Set(),
     events: [],
     removed: new Set(),
+    closedMoved: new Set(),
     reset: false,
   };
 }
@@ -101,6 +116,9 @@ const LINK_FROM_RELATION: Record<TaskLinkType, TaskConcernRelation> = {
   "replaced-by": "replaced",
   related: "related",
 };
+
+const closed = (status: TaskRecord["status"] | undefined): boolean =>
+  status === "done" || status === "dropped";
 
 /**
  * A task's milestones, the events the tasks linked to it read (FI3-1189's
@@ -197,6 +215,7 @@ export class TaskWriter {
   readonly references: TaskReferenceStore;
   readonly asks: AskStore;
   readonly conversations: TaskSessionStore;
+  private readonly deliveries: TaskDeliveryStore;
   readonly projects: ProjectStore;
   readonly now: () => number;
   readonly listeners = new Set<TaskChangeListener>();
@@ -206,6 +225,8 @@ export class TaskWriter {
    * they exist. While unset a close keeps no totals.
    */
   timeAtClose: ((record: TaskRecord) => TaskTime) | undefined;
+  /** Each task's waits as its rows say they stand, read once and kept to what committed. */
+  private readonly standingWaits = new Map<string, readonly RecordedWait[]>();
   /** Nesting depth of `write()`; only the outermost commit notifies. */
   depth = 0;
   pending: PendingChange = freshPending();
@@ -218,6 +239,7 @@ export class TaskWriter {
     this.references = this.store.references;
     this.asks = new AskStore(options.db);
     this.conversations = new TaskSessionStore(options.db);
+    this.deliveries = new TaskDeliveryStore(options.db);
     this.projects = new ProjectStore(options.db);
     this.now = options.now ?? (() => Date.now());
   }
@@ -396,9 +418,12 @@ export class TaskWriter {
       this.depth = 1;
       let seq = 0;
       let result: T;
+      let waits = new Map<string, readonly RecordedWait[]>();
       try {
         result = this.db.transaction(() => {
           const value = inner();
+          // Before a close keeps its totals, which count these waits.
+          waits = this.keepWaits();
           this.keepClosedTimes();
           if (this.hasPendingChange()) seq = this.store.bumpBoardSeq();
           return value;
@@ -411,6 +436,13 @@ export class TaskWriter {
       }
       const pending = this.pending;
       this.pending = freshPending();
+      if (pending.reset) {
+        this.standingWaits.clear();
+      }
+      for (const id of pending.removed) {
+        this.standingWaits.delete(id);
+      }
+      for (const [id, standing] of waits) this.standingWaits.set(id, standing);
       // Before any listener reads: a kept record of a task this write named
       // is no longer its saved rows (docs/task-record.md, "The kept copy").
       // A republish alone wrote no row, so it keeps them.
@@ -440,6 +472,91 @@ export class TaskWriter {
   }
 
   /**
+   * Keeps a row, in the same commit, for each recorded wait this write began
+   * or ended on a started task (docs/task-record.md, "Which waits are kept").
+   * It compares what the record names now with what the rows say stands, so a
+   * wait cleared without words is seen and a repeated write adds nothing. A
+   * blocker's close or reopen moves the waits of the tasks waiting on it in
+   * the same commit, by its links (`concernsOf`) or by the checks they wait
+   * for it to fix (`waitersOnFix`). A failure keeps nothing and never stops the write.
+   */
+  private keepWaits(): Map<string, readonly RecordedWait[]> {
+    const { taskIds, removed, republish } = this.pending;
+    const standing = new Map<string, readonly RecordedWait[]>();
+    if (republish || taskIds.size === 0) return standing;
+    // A write of its own, so what it reads never fills a caller's projection.
+    this.write(() => {
+      for (const id of new Set([...taskIds, ...this.waitersOnFix()])) {
+        if (removed.has(id)) continue;
+        try {
+          const record = this.store.get(id);
+          if (!record) continue;
+          const before = this.standingWaits.get(id) ?? openWaits(this.events.waitRows(id));
+          const now = this.waitsOf(record);
+          const ended = before.filter((wait) => !now.some((each) => each.id === wait.id));
+          const began = now.filter((wait) => !before.some((each) => each.id === wait.id));
+          if (ended.length + began.length > 0) {
+            this.write(() => this.keepWaitRows(record, ended, began))();
+          }
+          standing.set(id, now);
+        } catch (caught) {
+          console.warn("[tasks] keeping a task's waits failed:", caught);
+        }
+      }
+    })();
+    return standing;
+  }
+
+  private waitsOf(record: TaskRecord): RecordedWait[] {
+    if (record.status !== "active") return [];
+    const links = this.links.listTo(record.id, "blocks");
+    const blockers = links.flatMap(({ fromId }) => this.store.get(fromId) ?? []);
+    const input = {
+      record,
+      tasks: this.store,
+      baseline: standingDependencyWaits(this.store, record.delivery),
+    };
+    const holding = holdingWaits({ ...input, blockers });
+    return recordedWaits(record, holding, waitsSince({ ...input, holding, links }));
+  }
+
+  /** The started tasks whose checks wait for a task this write closed or reopened to fix them. */
+  private waitersOnFix(): string[] {
+    const { closedMoved } = this.pending;
+    return closedMoved.size === 0 ? [] : this.deliveries.activeAwaitingFix([...closedMoved]);
+  }
+
+  private keepWaitRows(
+    record: TaskRecord,
+    ended: readonly RecordedWait[],
+    began: readonly RecordedWait[],
+  ): void {
+    const now = this.now();
+    const keep = ({ id, kind }: RecordedWait, state: WaitRow["state"], at: number) => {
+      const ref = `${WAIT_EVIDENCE_PREFIX}${state}:${randomUUID()}`;
+      const taskWait: WaitRow = { id, kind, state };
+      this.keepEvidence({
+        taskId: record.id,
+        identity: ref,
+        at,
+        actor: "host",
+        kind: "note",
+        text: "",
+        ref,
+        data: { ...this.computerOf(record), taskWait },
+      });
+    };
+    for (const wait of ended) keep(wait, "ended", now);
+    // One that began again, as when its blocker reopened, begins now: its record still gives the first time.
+    const again = new Set([
+      ...waitIdsOf(began.length > 0 ? this.events.waitRows(record.id) : []),
+      ...[...this.pending.closedMoved].map((id) => `dependency:${id}`),
+    ]);
+    for (const wait of began)
+      keep(wait, "began", again.has(wait.id) ? now : Math.min(now, wait.since ?? now));
+  }
+
+  /**
    * Each task this write closed keeps its time totals in the same commit
    * (docs/task-record.md, "A finished task's time, kept"), after every other
    * write of it, so the read sees the close as listeners will. A read that
@@ -448,7 +565,7 @@ export class TaskWriter {
   private keepClosedTimes(): void {
     const read = this.timeAtClose;
     if (!read) return;
-    for (const id of new Set(closedIn(this.pending))) {
+    for (const id of closedIn(this.pending)) {
       const record = this.store.get(id);
       if (!record || record.closedAt === null) continue;
       try {
@@ -486,6 +603,9 @@ export class TaskWriter {
    * board's recent window, so no close path may forget it.
    */
   patch(id: string, patch: Parameters<TaskStore["update"]>[1]): void {
+    // A start ends no wait, so most status writes look for no waiter.
+    if (patch.status && (closed(patch.status) || closed(this.store.get(id)?.status)))
+      this.pending.closedMoved.add(id);
     // Date source transitions, not unrelated edits or resource refreshes.
     if ("gate" in patch || "startPolicy" in patch || patch.status === "open" || patch.startNotice) {
       const before = this.mustGet(id);
@@ -521,6 +641,28 @@ export class TaskWriter {
         : patch;
     this.store.update(id, stamped);
     this.touch(id);
+  }
+
+  /**
+   * The computer a task is on as a row of it is kept: another's by its id, the
+   * home by its own name, since a home move leaves nothing else to tell the two homes apart.
+   */
+  computerOf(record: TaskRecord): { computer: string } | { homeComputer: string | undefined } {
+    return record.deviceId
+      ? { computer: record.deviceId }
+      : { homeComputer: this.options.homeComputer?.() };
+  }
+
+  /** Internal evidence does not change the board or publish a task event. */
+  keepEvidence(event: InsertTaskEvent & { identity: string }): void {
+    this.write(() => {
+      if (this.events.byIdentity(event.identity)) return;
+      this.events.insert({
+        ...event,
+        data: { ...event.data, journal: true },
+        feed: false,
+      });
+    })();
   }
 
   /**

@@ -531,10 +531,11 @@ describe("a conversation held on a computer that runs work", () => {
         expect(
           at.home.effects.filter((effect) => effect.channel === "inf:work:report"),
         ).toHaveLength(1);
-        if (turn === "carried-on")
-          expect(at.home.events.find(({ event }) => event.type === end)?.event).toEqual({
-            type: end,
-          });
+        const ran = kept.state?.resume;
+        if (!ran) throw new Error("The open answered no conversation.");
+        const ended = at.home.events.find(({ event }) => event.type === end)?.event;
+        if (turn === "carried-on") expect(ended).toEqual({ type: end, conversation: ran });
+        else expect(ended).toMatchObject({ conversation: ran });
 
         // Ended, the home's open asked again starts over for the moved
         // instructions, and its answer says so.

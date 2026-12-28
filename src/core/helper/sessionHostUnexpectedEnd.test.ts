@@ -47,6 +47,7 @@ describe("a turn the last run of the work left running", () => {
           unexpected: true,
           orderId: "rows:25",
           undelivered: [],
+          conversation: null,
         },
       ]);
     } finally {
@@ -64,6 +65,7 @@ describe("a turn the last run of the work left running", () => {
           outcome: "interrupted",
           orderId: "rows:25",
           undelivered: [],
+          conversation: null,
         },
       ]);
     } finally {

@@ -303,6 +303,7 @@ export class CrewUpdates {
       const task = runtimes.get(taskId);
       const row = task?.turn.pause?.row;
       if (row !== undefined && rows.includes(row)) task?.turn.takePause();
+      this.options.tasks.turns.noteTurnHold(taskId, "let-go");
       this.options.inbox.withdraw(rows);
       // A turn cut since is watched anew by that newer update, which carries it on,
       // even after its turn ended and its pause went: only the watch the answer speaks for goes.
@@ -606,6 +607,7 @@ export class CrewUpdates {
     if (task.turn.pause || task.turn.closing || !task.session) return;
     if (isQuietTurn(task)) {
       task.turn.hold(pauseOfLook(update));
+      this.options.tasks.turns.noteTurnHold(task.id, "held");
       update.turns.set(task.id, { task });
       void this.host.untilTurnOver(task).then(() => update.report());
       return;
@@ -621,6 +623,7 @@ export class CrewUpdates {
       row,
       ...(update.restart ? { restart: true } : {}),
     });
+    this.options.tasks.turns.noteTurnHold(task.id, "held");
     if (kept === undefined) this.notePaused(task, update);
     update.turns.set(task.id, { task, row });
     void this.host.untilTurnOver(task).then(() => update.report());
@@ -664,6 +667,7 @@ export class CrewUpdates {
     for (const { task, row } of update.turns.values()) {
       if (answer.stopped.includes(task.id) || task.turn.pause?.row !== row) continue;
       task.turn.takePause();
+      this.options.tasks.turns.noteTurnHold(task.id, "let-go");
       if (row !== undefined) this.options.inbox.withdraw([row]);
       this.host.restarts.forget(task.id);
     }
@@ -696,6 +700,7 @@ export class CrewUpdates {
       task.turn.hold({ computer, row, ...(update.restart ? { restart: true } : {}) });
       this.notePaused(task, update);
     }
+    this.options.tasks.turns.noteTurnHold(task.id, "held");
     try {
       await task.session.abort();
     } catch (caught) {

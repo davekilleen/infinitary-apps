@@ -476,6 +476,8 @@ export type SetupExtras = {
   environments?: CrewSupervisorOptions["environments"];
   /** The host's one clock (the ticker's), for the task record, the inbox and the supervisor. */
   now?: () => number;
+  /** The first mate's own computer, as the task record's rows name it. */
+  homeComputer?: () => string;
   /** An account's binding; absent, every account binds to a Pi runtime. */
   bind?: CrewSupervisorOptions["bind"];
   /** The backends besides Pi the fake crewmate opens for (`crewSessions`). */
@@ -661,7 +663,8 @@ export function setup(crewmate: FakeCrewmate, extras: SetupExtras = {}) {
   const db = openInMemoryDatabase();
   const clock = extras.now ? { now: extras.now } : {};
   const repos = new RepoRegistry(db, paths.fleetDir);
-  const tasks = new TaskService({ db, repos, strict: true, ...clock });
+  const { homeComputer } = extras;
+  const tasks = new TaskService({ db, repos, strict: true, ...clock, homeComputer });
   const cardStore = new CardStore(db);
   const cardDrafts = new CardDrafts(db, () => {});
   for (const card of extras.savedCards ?? []) cardStore.upsert(card);

@@ -11,7 +11,7 @@ import {
 import { z } from "zod";
 import { RUN_CARD_PREFIX } from "../orchestrator/cardIds";
 import { taskFeedLine } from "../tasks/taskFeed";
-import type { TaskEvent } from "./taskEventStore";
+import { type TaskEvent, timeMeasurement } from "./taskEventStore";
 import type { TaskRecord } from "./taskRecords";
 
 /**
@@ -275,7 +275,8 @@ LEFT JOIN routing_decisions d ON d.id = (
   e.feed AS feed
 FROM task_events e
 JOIN tasks t ON t.id = e.task_id
-WHERE e.kind <> 'decided'`,
+WHERE e.kind <> 'decided'
+  AND NOT ${timeMeasurement("e.")}`,
   },
   {
     // One row per model request on Pi, per turn and served model on Claude

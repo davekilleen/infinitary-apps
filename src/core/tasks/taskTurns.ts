@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import type { CrewResponse } from "@shared/crewResponses";
 import type { CrewStopOwner } from "@shared/crewStopOwners";
 import { reportSummary } from "@shared/feed";
@@ -8,14 +8,20 @@ import { providerOutageFold, type TypedFailure, typedFailureOf } from "@shared/p
 import type { DecisionRecord, InterruptEventData, SteerEventData } from "@shared/provenance";
 import type { IntelligenceBucket } from "@shared/quota";
 import { type KeptRecoveryWay, recoveryWay, type WorkWait } from "@shared/recovery";
-import type { HandoverFile } from "@shared/work";
+import type { HandoverFile, PlacedEvent } from "@shared/work";
 import { redactObserveText } from "../observe/redact";
 import type { ConversationLane } from "../orchestrator/repairLane";
 import { capWithOverflow, MESSAGE_EXCERPT_LIMIT } from "../overflow";
 import { formatServedLocalTime } from "../prompts/timeZone";
+import { recordNameOf } from "../session/session";
 import { conversationOf } from "../session/tokenFile";
 import { withoutOutsideWords } from "../storage/outsideDataScrub";
-import type { TaskEvent, TaskEventActor, TurnEnd } from "../storage/taskEventStore";
+import {
+  PLACED_TURN_BOUNDARY_PREFIX,
+  type TaskEvent,
+  type TaskEventActor,
+  type TurnEnd,
+} from "../storage/taskEventStore";
 import type { AppUpdateWait, TaskActivity, TaskRecord } from "../storage/taskRecords";
 import type { TaskSession } from "../storage/taskSessionStore";
 import { promptDigest } from "./crewTranscript";
@@ -26,6 +32,17 @@ import { liveGate, liveGates, matchesTimedHold } from "./taskHolds";
 import type { RelayedWords } from "./taskOrigin";
 import type { TaskService } from "./taskService";
 import type { TaskWriter } from "./taskWriter";
+import {
+  stopOnRecord,
+  TURN_ENDED_PREFIX,
+  TURN_HELD_PREFIX,
+  TURN_LET_GO_PREFIX,
+  TURN_PASSED_PREFIX,
+  type TurnEnded,
+  type TurnOutcome,
+  turnStartedRef,
+  turnsKeptRef,
+} from "./turnEvidence";
 import {
   afterReportHeard,
   type HeldCall,
@@ -291,6 +308,162 @@ export class TaskTurns {
     return this.writer.events.firstAtSince(id, ["report", "failed"], since);
   }
 
+  /**
+   * Keep each worker boundary before the numbered event can be acknowledged.
+   * A failure is kept too: a continuation's own end does not say that its
+   * provider failed, and a restart here between the two would lose it.
+   * Answers the kept row's `ref`, which the home's settlement of the turn
+   * names (`keepTurnEnd`), or undefined where nothing is kept.
+   */
+  keepPlacedBoundary(
+    id: string,
+    source: {
+      computer: string;
+      stay: number;
+      sequence: number;
+      at: number;
+    },
+    event: Extract<
+      PlacedEvent,
+      {
+        type:
+          | "turn_started"
+          | "turn_failed"
+          | "turn_ended"
+          | "continuation_started"
+          | "continuation_ended";
+      }
+    >,
+  ): string | undefined {
+    const record = this.writer.store.get(id);
+    if (record?.status !== "active" || record.deviceId !== source.computer) return undefined;
+    if (!Number.isSafeInteger(source.at) || source.at < 0) return undefined;
+    const { computer, stay, sequence, at } = source;
+    // Unnumbered stays from older workers may reuse an outbox number after a move.
+    const identity = `${PLACED_TURN_BOUNDARY_PREFIX}${JSON.stringify([id, computer, stay, sequence, at])}`;
+    const span =
+      event.type === "turn_ended"
+        ? (["turn_started", "turn_ended"] as const)
+        : event.type === "continuation_ended"
+          ? (["continuation_started", "continuation_ended"] as const)
+          : undefined;
+    // The worker can report outcome done, or no error, for a turn whose failure it already told.
+    const failed =
+      span !== undefined &&
+      (("failure" in event && event.failure !== undefined) ||
+        this.writer.events.newestPlacedTurnBoundary(id, computer, stay, [
+          "turn_failed",
+          ...span,
+        ]) === "turn_failed");
+    this.keepTurnsFrom(id, this.writer.now());
+    // Only the computer that ran it says which conversation it belongs to: the one open
+    // there can be another by the time the word arrives. An older computer says so in its state.
+    // The state names the one open there now, so it never answers for an end that says none ran.
+    const named = "conversation" in event ? event.conversation : undefined;
+    const resume = "state" in event ? event.state?.resume : undefined;
+    const conversation =
+      named === undefined && resume ? recordNameOf(conversationOf(resume)) : named;
+    // Error text and prompt order ids are not needed to decide whether the turn ran.
+    this.writer.keepEvidence({
+      taskId: id,
+      identity,
+      at,
+      actor: "host",
+      kind: "note",
+      text: "",
+      ref: identity,
+      data: {
+        placedTurnBoundary: {
+          computer,
+          stay,
+          sequence,
+          type: event.type,
+          ...("turn" in event ? { turn: event.turn } : {}),
+          ...(conversation ? { conversation } : {}),
+          ...(event.type === "turn_ended"
+            ? {
+                outcome: failed ? "failed" : event.outcome,
+                ...(event.unstarted ? { unstarted: true } : {}),
+                ...(event.promptUnread ? { promptUnread: true } : {}),
+              }
+            : {}),
+          ...(event.type === "continuation_ended"
+            ? {
+                outcome: failed
+                  ? "failed"
+                  : event.interrupted
+                    ? "interrupted"
+                    : event.error
+                      ? "failed"
+                      : "done",
+              }
+            : {}),
+        },
+      },
+    });
+    return identity;
+  }
+
+  /**
+   * Keeps that the home saw a turn begin, before it can end: a quit before
+   * its end leaves this start alone, which proves no work.
+   */
+  keepTurnStart(id: string, at: number): void {
+    this.keepTurnsFrom(id, at);
+    this.keepTurnRow(id, turnStartedRef(id, at), at);
+  }
+
+  /** Marks, once and on the home's clock, from when the task's turns are kept. */
+  keepTurnsFrom(id: string, at: number): void {
+    this.keepTurnRow(id, turnsKeptRef(id), at);
+  }
+
+  /**
+   * Keeps that the app asked a turn on another computer to stop, before the
+   * order is sent, or that it was let go: the pause lives in memory, so a
+   * restart here before the turn's end would leave only that computer's
+   * `done`. A turn on this computer ends with the app that held it.
+   */
+  noteTurnHold(id: string, hold: "held" | "let-go"): void {
+    if (!this.writer.store.get(id)?.deviceId) return;
+    const prefix = hold === "held" ? TURN_HELD_PREFIX : TURN_LET_GO_PREFIX;
+    this.keepTurnRow(id, `${prefix}${randomUUID()}`, this.writer.now());
+  }
+
+  /** Keeps how a turn ended as the home settled it, with the ends its computer sent for it. */
+  keepTurnEnd(
+    id: string,
+    turn: { from: number; outcome: TurnOutcome; ends: readonly string[] },
+  ): void {
+    const record = this.writer.store.get(id);
+    if (!record) return;
+    const stopped =
+      turn.outcome === "done" && record.deviceId
+        ? stopOnRecord(this.writer.events.sinceTurnSettled(id))
+        : undefined;
+    const turnEnded: TurnEnded = {
+      from: turn.from,
+      outcome: stopped ?? turn.outcome,
+      ends: [...turn.ends],
+    };
+    this.keepTurnRow(id, `${TURN_ENDED_PREFIX}${randomUUID()}`, this.writer.now(), { turnEnded });
+  }
+
+  private keepTurnRow(id: string, ref: string, at: number, data: Record<string, unknown> = {}) {
+    const record = this.writer.store.get(id);
+    if (!record) return;
+    this.writer.keepEvidence({
+      taskId: id,
+      identity: ref,
+      at,
+      actor: "host",
+      kind: "note",
+      text: "",
+      ref,
+      data: { ...this.writer.computerOf(record), ...data },
+    });
+  }
+
   setActivity(id: string, activity: TaskActivity): void {
     const run = this.writer.write(() =>
       this.writer.patch(id, { activity, updatedAt: this.writer.now() }),
@@ -319,6 +492,16 @@ export class TaskTurns {
       });
     });
     run();
+  }
+
+  /**
+   * The home's place moved past events its computer let go of, which it never
+   * took: a turn begun before has no known end, and nothing says what ran there.
+   */
+  notePassedEvents(id: string, computer: string): void {
+    const record = this.writer.store.get(id);
+    if (record?.status !== "active" || record.deviceId !== computer) return;
+    this.keepTurnRow(id, `${TURN_PASSED_PREFIX}${randomUUID()}`, this.writer.now());
   }
 
   /** A turn ended with a job running and no word of when its crewmate looks again (`jobLeftAt`). */

@@ -350,6 +350,7 @@ export class CostLimits {
       facts: { kind: "turn-resumed", stopped: "cost-limit" },
     });
     task.turn.hold({ row, cost: true });
+    this.options.tasks.turns.noteTurnHold(task.id, "held");
     const stopped = session.stopSafely ? session.stopSafely() : session.abort();
     void Promise.resolve(stopped).catch((caught: unknown) => {
       console.warn("[crew] a turn at its cost limit could not be stopped:", caught);

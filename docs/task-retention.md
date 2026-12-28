@@ -28,6 +28,10 @@ This document is what keeps that durable record honest at scale: what is bounded
   The write that pushes a timeline past the target folds its oldest ordinary events into one `compacted` event toward `TIMELINE_KEEP` (400) rows, inside the same transaction.
   Only the kinds of line that grow with a task's work fold: `created`, `note`, `progress`, `ci`, `review`, `failed`, `replied` and `compacted` (`FOLDING_KINDS` in `src/core/storage/keptLines.ts`).
   Every other kind stays with its full payload, provenance and specification receipts among them, so an evidence-heavy timeline may exceed the target (`docs/provenance-capture.md`).
+  Turn boundaries kept from a computer running work,
+  how the home settled each turn,
+  and when each recorded wait began and ended are hidden and count toward neither number (`docs/task-record.md`,
+  "What is kept of each turn").
   Of the kinds that fold, every line the app reads back later stays too:
   - a `created` line that says why the task was filed or the start policy it was filed with;
   - a line holding a key of `KEPT_KEYS`, such as a held merge card's `reworkHeld`, where a closed task's work was `saved`, or a review's `reviewVerdict`;

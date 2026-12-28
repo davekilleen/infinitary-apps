@@ -220,6 +220,79 @@ describe("a home that lost its place in a task's events (INF-18772)", () => {
     expect(heard(at, "Reading the border.")).toBe(1);
   });
 
+  // The captain's ask: record each turn with its computer and time. A start whose end was lost
+  // needs a row that says so, or a later end would read as its own.
+  it.each([
+    { first: "that computer's list", lost: true },
+    { first: "its events", lost: true },
+    { first: "either, with nothing lost", lost: false },
+  ])("keeps a row where it passed over events it lost, on hearing first $first", async (each) => {
+    const at = await world();
+    const [first, second] = [gate(), gate()];
+    model([
+      { text: "Made the footer blue." },
+      { held: first.held, text: "Made the header blue." },
+      { tools: [{ name: "note_progress", args: { text: "Reading the border." } }] },
+      { held: second.held, text: "The border is nearly blue." },
+      // The home's older record still holds the header's message, so it goes again, into this turn.
+      { text: "Made the border blue." },
+      { text: "Made the sidebar blue." },
+    ]);
+    const rows = () =>
+      at
+        .home()
+        .tasks.eventsOfKinds(TASK, ["note"])
+        .flatMap(({ ref, data }) => {
+          const there = data?.placedTurnBoundary as { type: string; computer: string } | undefined;
+          if (there) return [[there.type, there.computer]];
+          return ref?.startsWith("crew-turn:") ? [[ref.split(":")[1], data?.computer]] : [];
+        });
+    const starts = () => rows().filter(([what]) => what === "turn_started");
+    await firstTurn(at);
+    const before = readFileSync(placeFile(at), "utf8");
+    const file = at.home().db.name;
+    const saved = `${file}-before-the-cut`;
+    await at.home().supervisor.steer.steerCrewmate(TASK, "Make the header blue.");
+    await expect.poll(() => starts().length).toBe(2);
+    await at.home().db.backup(saved);
+    first.open();
+    await expect.poll(() => outcome(at)).toBe("Made the header blue.");
+    await expect.poll(() => at.home().tasks.get(TASK)?.activity).toBe("idle");
+    const ended = there(at).seq;
+    await at.home().supervisor.steer.steerCrewmate(TASK, "Make the border blue.");
+    await expect.poll(() => heard(at, "Reading the border.")).toBe(1);
+    // That computer lets go of the next turn's start too, once the home says it is kept.
+    await expect.poll(() => there(at).kept).toBeGreaterThan(ended + 1);
+    // The list as an older computer sends it names no place, so its events alone say what is gone.
+    if (each.first === "its events") olderComputer();
+    await at.restartHome(() => {
+      if (!each.lost) return;
+      for (const left of ["-wal", "-shm"]) rmSync(`${file}${left}`, { force: true });
+      copyFileSync(saved, file);
+      if (each.first === "its events") rmSync(placeFile(at));
+      else writeFileSync(placeFile(at), before);
+    });
+    await at.inReach(TASK);
+    second.open();
+    // With nothing lost the header's message is not sent again, so each answer comes a turn sooner.
+    const [border, sidebar] = each.lost
+      ? ["Made the border blue.", "Made the sidebar blue."]
+      : ["The border is nearly blue.", "Made the border blue."];
+    await expect.poll(() => outcome(at)).toBe(border);
+    await expect.poll(() => at.home().tasks.get(TASK)?.activity).toBe("idle");
+    await turn(at, "Make the sidebar blue.", sidebar);
+    const whole = ["started", "turn_started", "turn_ended", "ended"];
+    // The home starts its own row again for the turn it finds running as it comes back.
+    const across = ["started", "turn_started", "started", "turn_ended", "ended"];
+    const lost = ["started", "turn_started", "passed", "started", "turn_ended", "ended"];
+    expect(rows()).toEqual(
+      ["kept", ...whole, ...(each.lost ? lost : [...whole, ...across]), ...whole].map((what) => [
+        what,
+        at.deviceId,
+      ]),
+    );
+  });
+
   it.each([
     { ended: "once the home was back", away: false },
     { ended: "while the home was away", away: true },

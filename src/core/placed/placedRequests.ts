@@ -326,8 +326,11 @@ export class PlacedRequests {
       placed.stay > 0 &&
       placed.placeFrom === "disk" &&
       this.reach.numbersStays(placed.deviceId)
-    )
+    ) {
+      // Or that computer let go of them for a place this home then lost.
+      if (first > 1) this.options.tasks.turns.notePassedEvents(placed.task, placed.deviceId);
       placed.through = first - 1;
+    }
     if (first !== undefined && first !== placed.through + 1 && placed.placeFrom !== "events")
       await this.reach.recount(
         placed,
@@ -375,6 +378,24 @@ export class PlacedRequests {
         await this.options.refreshSignIns?.(placed.deviceId).catch(() => undefined);
       const event = record.event;
       const type = event.type;
+      const boundary =
+        (type === "turn_started" ||
+          type === "turn_failed" ||
+          type === "turn_ended" ||
+          type === "continuation_started" ||
+          type === "continuation_ended") &&
+        this.options.tasks.placement.stayOf(placed.task).stay === placed.stay
+          ? this.options.tasks.turns.keepPlacedBoundary(
+              placed.task,
+              {
+                computer: placed.deviceId,
+                stay: placed.stay,
+                sequence: record.seq,
+                at: record.at,
+              },
+              event,
+            )
+          : undefined;
       if (type === "tool_start") placed.openCalls.add(event.callId);
       else if (type === "tool_end") {
         placed.openCalls.delete(event.callId);
@@ -392,7 +413,7 @@ export class PlacedRequests {
       }
       if (type === "tool_observation" && placed.resumeObservations)
         this.options.tasks.resumeObservations(placed.task, event.stream, event.sequence);
-      await session.take(event);
+      await session.take(event, boundary);
       placed.through = record.seq;
       if (placed.placeFrom === "count") placed.ledger.keepCounted(false);
       placed.placeFrom = "events";

@@ -315,6 +315,8 @@ async function buildServices(
   );
   // Read beside the rest of the start: boot recovery's idle sweep and the first board wait for theirs.
   const startReads = startReadsAhead(db, Date.now() - BOARD_RECENT_MS);
+  const sourceComputer = await ownComputerName({ packaged: host.app.packaged, env: process.env });
+  let homeName = (): string => sourceComputer;
   const gitRoute = await openHomeProjectGit(host.app, paths, forgeSignIns);
   const forgeFor = forges.forgeFor;
   knownForgeHosts = () => forgeSignIns.knownHosts();
@@ -333,6 +335,7 @@ async function buildServices(
     strict: !host.app.packaged,
     now: ticker.now,
     readFacts: (read) => readTaskFacts(read),
+    homeComputer: () => homeName(),
   });
   attachHomeProjectGit(gitRoute, tasks, repos);
   // Before the crew below can open any Antigravity program.
@@ -522,7 +525,6 @@ async function buildServices(
   const starterDir = host.app.packaged ? undefined : settingFrom(process.env, DEV_STARTER_SETTING);
   const starter = starterDir ? readStarterSession(starterDir.trim()) : null;
   startTimings.mark("stores-quota");
-  const sourceComputer = await ownComputerName({ packaged: host.app.packaged, env: process.env });
   // The home's devices, each named where they are taken apart below (docs/devices.md).
   const homeDevices = await startHomeDevices({
     ownName: sourceComputer,
@@ -642,7 +644,7 @@ async function buildServices(
       records: recordReader,
     });
   taskFacts.cost = usage.taskCostOf;
-  const homeName = (): string => devices.names.own() ?? sourceComputer;
+  homeName = () => devices.names.own() ?? sourceComputer;
   const { notifier, someoneHere } = startHomeNotifier({
     host,
     settings,

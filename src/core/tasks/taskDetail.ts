@@ -22,7 +22,7 @@ import { sameFilesOf } from "../orchestrator/reviewCarry";
 import { withoutFirstmateHint } from "../overflow";
 import { askReceipt } from "../storage/askStore";
 import { currentChange, taskPullRequestsOf } from "../storage/changeProjection";
-import type { TaskEvent } from "../storage/taskEventStore";
+import { isTimeMeasurement, type TaskEvent } from "../storage/taskEventStore";
 import type { TaskRecord } from "../storage/taskRecords";
 import type { Parts } from "../turnParts";
 import { carriedOnNote, closingNoteOf } from "./closingNote";
@@ -443,12 +443,11 @@ function reasoningOf(record: TaskRecord, timeline: readonly TaskEvent[]): Reason
 }
 
 /**
- * A `decided` event is capture machinery (R2): it rides the export and the
- * offline readers, never a client surface - the record pane stays the
- * captain's history of the work, not of the agents' bookkeeping.
+ * Captured decisions and worker measurements ride the export, not the
+ * record pane's history of what the crew did.
  */
 export function isProvenanceOnly(event: TaskEvent): boolean {
-  return event.kind === "decided";
+  return event.kind === "decided" || isTimeMeasurement(event);
 }
 
 /**

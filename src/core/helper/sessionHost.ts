@@ -22,7 +22,13 @@ import {
   keepsClient,
   type Told,
 } from "../session/conversationRules";
-import { type ModelSession, type SessionEvent, StoppedBeforeStartError } from "../session/session";
+import {
+  type ModelSession,
+  recordNameOf,
+  type SessionEvent,
+  StoppedBeforeStartError,
+} from "../session/session";
+import { conversationOf } from "../session/tokenFile";
 import { jobEndForHome } from "./jobEndForHome";
 import { heldAccountLeavesOut, LEFT_OUT_HERE } from "./ownAccounts";
 import { keepOrdered } from "./personalCopy";
@@ -915,7 +921,9 @@ export class SessionHost {
 
   private record(held: Held, event: SessionEvent | PlacedEvent): void {
     if (event.type !== "tool_observation") held.endPending?.();
-    this.outbox.record(held, event);
+    this.outbox.record(held, this.inConversation(held, event));
+    // Kept with its event, so an end told after a crash never names an earlier record.
+    if (event.type === "request_started") this.outbox.writeOut(held);
     // Every turn's start and end is recorded, a crewmate's own continuation
     // included, so this is where staying awake hears them.
     if (
@@ -925,6 +933,30 @@ export class SessionHost {
       event.type === "continuation_ended"
     )
       this.tellWorking();
+  }
+
+  /**
+   * The event as it names the conversation that runs it: the record open as
+   * its model request began, since a turn's own open can mint a new one after
+   * the turn started. An end with none to name says so, or its home would read
+   * the conversation in its state, which an earlier turn can have left.
+   */
+  private inConversation(held: Held, event: SessionEvent | PlacedEvent) {
+    if (event.type === "turn_started" && !held.state.continuing)
+      held.state = { ...held.state, conversation: undefined };
+    if (event.type === "request_started" || event.type === "continuation_started") {
+      const token = held.session ? crewmateResumeToken(held.session.resume()) : undefined;
+      held.state = {
+        ...held.state,
+        conversation: token && recordNameOf(conversationOf(token)),
+      };
+    }
+    const { conversation } = held.state;
+    if (event.type === "turn_ended" || event.type === "continuation_ended")
+      return { ...event, conversation: conversation ?? null };
+    return conversation && event.type === "continuation_started"
+      ? { ...event, conversation }
+      : event;
   }
 
   /** Whether a turn, or background work of its client, runs for the task here now. */

@@ -202234,6 +202234,9 @@
                                 "type": {
                                   "type": "string",
                                   "const": "continuation_started"
+                                },
+                                "conversation": {
+                                  "type": "string"
                                 }
                               },
                               "required": [
@@ -202290,6 +202293,16 @@
                                   },
                                   "required": [
                                     "class"
+                                  ]
+                                },
+                                "conversation": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
                                   ]
                                 }
                               },
@@ -202744,6 +202757,16 @@
                                     "backend",
                                     "controlProfile",
                                     "streaming"
+                                  ]
+                                },
+                                "conversation": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
                                   ]
                                 }
                               },

@@ -1317,6 +1317,7 @@ export class PlacedSessions implements PlacedWork, CrewMachines {
     placed.openCalls.clear();
     placed.endedCalls.clear();
     placed.resumeObservations = true;
+    this.options.tasks.turns.notePassedEvents(placed.task, placed.deviceId);
     this.log(
       // i18n-exempt: a line of this Mac's log, read by developers, never shown in the window
       `${placed.task}'s place here, ${was}, was an earlier conversation's: ${this.nameOf(placed.deviceId)} has counted ${counted} of the one it holds, so this Mac takes its events after ${through}`,
@@ -1344,6 +1345,7 @@ export class PlacedSessions implements PlacedWork, CrewMachines {
         await this.takeCount(placed, first - 1, entry.seq);
     }
     if (placed.placeFrom !== "count" || first === placed.through + 1) return;
+    this.options.tasks.turns.notePassedEvents(placed.task, placed.deviceId);
     placed.through = first - 1;
     placed.kept = Math.min(placed.kept, placed.through);
     placed.ended = Math.min(placed.ended, placed.through);
@@ -1364,6 +1366,7 @@ export class PlacedSessions implements PlacedWork, CrewMachines {
       // i18n-exempt: a line of this Mac's log, read by developers, never shown in the window
       `${placed.task}'s place here, ${placed.through}, is behind what ${this.nameOf(placed.deviceId)} has let go of: this Mac takes its events after ${kept}`,
     );
+    this.options.tasks.turns.notePassedEvents(placed.task, placed.deviceId);
     placed.through = kept;
     placed.kept = kept;
     // Nothing runs there with nothing left to send, so each report given before was an ended

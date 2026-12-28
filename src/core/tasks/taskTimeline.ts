@@ -37,6 +37,7 @@ import { type ReplyUnder, replyUnder, type TypedUnder } from "../orchestrator/re
 import type { CardStore } from "../storage/cardStore";
 import {
   type ConcernedTaskEvent,
+  isTimeMeasurement,
   type TaskEvent,
   type TaskEventKind,
   timelineEventIdentity,
@@ -446,6 +447,7 @@ export class TaskTimeline {
         const event =
           tasks.eventByIdentity(id) ?? (Number.isInteger(local) ? tasks.event(local) : undefined);
         if (!event) return gone;
+        if (isTimeMeasurement(event)) return unknown;
         if (event.taskId !== taskId && !tasks.concerning(taskId).some((e) => e.id === event.id))
           return unknown;
         const record = eventRecord(tasks, event);
@@ -526,7 +528,7 @@ export class TaskTimeline {
     const { tasks, cards } = this.options;
     const upTo = (id: number, bound: number | undefined) => bound === undefined || id <= bound;
     const own = (events?.own ?? (yield* tasks.timelineParts(taskId)))
-      .filter((event) => upTo(event.id, cut?.event))
+      .filter((event) => upTo(event.id, cut?.event) && !isTimeMeasurement(event))
       .map(shown);
     const concerned = (events?.concerning ?? tasks.concerning(taskId))
       .filter((event) => upTo(event.id, cut?.event))

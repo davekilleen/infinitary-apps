@@ -943,6 +943,45 @@ describe("TaskService (task-system P0)", () => {
     expect(timeline.filter((event) => event.kind === "compacted")).toEqual([]);
   });
 
+  // Task timing audit: hidden evidence must not cost the captain a line they read.
+  it("folds no visible line because of the turn boundaries a computer running work reported", () => {
+    const { tasks, tick } = setup();
+    tasks.create({
+      id: "t",
+      title: "T",
+      prompt: "p",
+      repoId: "r1",
+      status: "active",
+      deviceId: "mini",
+    });
+    const boundaries = TIMELINE_CAP + 2;
+    for (let sequence = 1; sequence <= boundaries; sequence += 1) {
+      const turn = Math.ceil(sequence / 2);
+      tasks.turns.keepPlacedBoundary(
+        "t",
+        { computer: "mini", stay: 1, sequence, at: tick() },
+        sequence % 2 === 1
+          ? { type: "turn_started", turn, orderId: `order-${turn}` }
+          : { type: "turn_ended", turn, outcome: "done", undelivered: [] },
+      );
+    }
+    tasks.turns.keepTurnEnd("t", { from: tick(), outcome: "done", ends: [] });
+    const visible = () => tasks.timeline("t");
+    for (let index = 1; index < TIMELINE_CAP; index += 1) {
+      tick();
+      tasks.noteProgress("t", `step ${index}`);
+    }
+    expect(visible()).toHaveLength(TIMELINE_CAP);
+    expect(visible().filter(({ kind }) => kind === "compacted")).toEqual([]);
+
+    tick();
+    tasks.noteProgress("t", "one over");
+    expect(visible()).toHaveLength(TIMELINE_KEEP);
+    const kept = tasks.eventsOfKinds("t", ["note"]);
+    expect(kept.filter(({ data }) => data?.placedTurnBoundary)).toHaveLength(boundaries);
+    expect(kept.filter(({ data }) => data?.turnEnded)).toHaveLength(1);
+  });
+
   it("keeps prospective provenance intact while ordinary timeline events fold", () => {
     const { tasks, tick } = setup();
     tasks.create({ id: "t", title: "T", prompt: "p", repoId: "r1", status: "active" });

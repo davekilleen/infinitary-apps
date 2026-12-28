@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { ANTIGRAVITY_PROVIDER_ID } from "@shared/antigravity";
 import { type PlacedEventRecord, type PlacedSpec, workRequests } from "@shared/work";
@@ -17,21 +17,13 @@ import { ANTIGRAVITY_ON_COMPUTERS } from "./placedContract";
 // (1.6 s), rounded up (docs/test-cohorts.md, "Budgets").
 vi.setConfig({ testTimeout: 10_000 });
 
-it("admits a new Antigravity session only with a compatible home and serving own sign-in; reattaches and defers replay across downgrade (approved work-computer plan)", async () => {
-  const root = scratchDir("infinitary-placed-agy-admission-");
+/** The stand-in program, its scenario and its logs under `root`, and the computer's accounts over it. */
+async function computerWith(root: string, acp: AgyScenario) {
   const scenario = join(root, "scenario.json");
   const cmdScenario = join(root, "cmd-scenario.json");
   const log = join(root, "acp.jsonl");
   const cmdLog = join(root, "cmd.jsonl");
-  const [model] = antigravityAvailableModels();
-  if (!model) throw new Error("The shipped Antigravity catalog is empty.");
-  const acpScenario: AgyScenario = {
-    models: [model],
-    currentModel: model.id,
-    resume: true,
-    turns: [[{ wait: "cancel" }]],
-  };
-  writeFileSync(scenario, JSON.stringify(acpScenario));
+  writeFileSync(scenario, JSON.stringify(acp));
   writeFileSync(
     cmdScenario,
     JSON.stringify({
@@ -40,26 +32,47 @@ it("admits a new Antigravity session only with a compatible home and serving own
         readCode: true,
         exit: 0,
       },
-      acp: acpScenario,
+      acp,
     }),
   );
+  const helpers = join(import.meta.dirname, "../../../tests/helpers");
   const program = () => ({
     command: process.execPath,
-    args: [
-      join(import.meta.dirname, "../../../tests/helpers/agyCommandStandIn.ts"),
-      cmdScenario,
-      cmdLog,
-    ],
+    args: [join(helpers, "agyCommandStandIn.ts"), cmdScenario, cmdLog],
   });
   const launch = () => ({
     command: process.execPath,
-    args: [join(import.meta.dirname, "../../../tests/helpers/agyStandIn.ts"), scenario, log],
+    args: [join(helpers, "agyStandIn.ts"), scenario, log],
   });
   const accounts = await startComputerAccounts({
     dataDir: root,
     clock: false,
     onAllowance: () => {},
     antigravity: { program, launch, readUsage: async () => ({ status: "missing" }) },
+  });
+  const signIn = async () => {
+    const account = await accounts.vault.add(ANTIGRAVITY_PROVIDER_ID, "oauth", {
+      prompt: async () => "4/0Abc-helper-code",
+      openExternal: async () => {},
+      notify: () => {},
+      signal: new AbortController().signal,
+    });
+    const binding = accounts.vault.binding(account.id);
+    expect(binding.via).toBe("antigravity-folder");
+    return { account, geminiDir: binding.via === "antigravity-folder" ? binding.geminiDir : "" };
+  };
+  return { log, cmdLog, accounts, signIn };
+}
+
+it("admits a new Antigravity session only with a compatible home and serving own sign-in; reattaches and defers replay across downgrade (approved work-computer plan)", async () => {
+  const root = scratchDir("infinitary-placed-agy-admission-");
+  const [model] = antigravityAvailableModels();
+  if (!model) throw new Error("The shipped Antigravity catalog is empty.");
+  const { log, cmdLog, accounts, signIn } = await computerWith(root, {
+    models: [model],
+    currentModel: model.id,
+    resume: true,
+    turns: [[{ wait: "cancel" }]],
   });
   let compatible = false;
   const events: PlacedEventRecord[] = [];
@@ -106,15 +119,7 @@ it("admits a new Antigravity session only with a compatible home and serving own
   try {
     compatible = true;
     await expect(open("missing")).rejects.toThrow(/not signed in/i);
-    const account = await accounts.vault.add(ANTIGRAVITY_PROVIDER_ID, "oauth", {
-      prompt: async () => "4/0Abc-helper-code",
-      openExternal: async () => {},
-      notify: () => {},
-      signal: new AbortController().signal,
-    });
-    const binding = accounts.vault.binding(account.id);
-    expect(binding.via).toBe("antigravity-folder");
-    const geminiDir = binding.via === "antigravity-folder" ? binding.geminiDir : "";
+    const { account, geminiDir } = await signIn();
     const cmdEntries = readFileSync(cmdLog, "utf8")
       .split("\n")
       .filter(Boolean)
@@ -177,6 +182,101 @@ it("admits a new Antigravity session only with a compatible home and serving own
     await expect(
       host.answer("inf:session:open", [{ orderId: "signed-out", task: "next-print-proof", spec }]),
     ).rejects.toThrow(/not signed in/i);
+  } finally {
+    await host.close();
+    accounts.close();
+  }
+});
+
+// Intent: a worker's turn is dated in the conversation that ran it (docs/task-record.md, "What is
+// kept of each turn"), though its program could not reopen the one before and began another.
+it("names, after a crash, the conversation the last request went to, and none when that was not kept", async () => {
+  const root = scratchDir("infinitary-placed-agy-renewal-");
+  const [model] = antigravityAvailableModels();
+  if (!model) throw new Error("The shipped Antigravity catalog is empty.");
+  const { log, accounts, signIn } = await computerWith(root, {
+    models: [model],
+    currentModel: model.id,
+    resume: true,
+    keepsStore: true,
+    turns: [[{ say: "The margins match." }], [{ exit: 1 }], [{ wait: "cancel" }]],
+  });
+  const task = "print-proof";
+  const tasks = new PlacedTasks(root);
+  const over = (kept: PlacedTasks) =>
+    new SessionHost({
+      tasks: kept,
+      homeChanges: () => [ANTIGRAVITY_ON_COMPUTERS],
+      factories: { antigravity: accounts.antigravitySessions },
+      bind: (binding) => bindHere(binding, accounts),
+      accounts: ownAccounts(
+        async () => accounts,
+        () => {},
+      ),
+      ask: async () => {
+        throw new Error("The home is out of reach.");
+      },
+      log: () => {},
+    });
+  const host = over(tasks);
+  const ends = (kept: PlacedTasks) =>
+    kept.outbox(task, 0).flatMap(({ event }) => (event.type === "turn_ended" ? [event] : []));
+  const prompts = () =>
+    existsSync(log) ? readFileSync(log, "utf8").split('"method":"session/prompt"').length - 1 : 0;
+  const ask = (turn: number) =>
+    host.answer("inf:session:prompt", [
+      { orderId: `prompt-${turn}`, task, text: "Check the footer alignment." },
+    ]);
+  try {
+    await signIn();
+    const spec: PlacedSpec = {
+      binding: { backend: "antigravity" },
+      model,
+      thinking: { level: "medium" },
+      instructions: "Check the print alignment.",
+      tools: [],
+    };
+    await host.answer("inf:session:open", [{ orderId: "open", task, spec }]);
+    await ask(1);
+    await expect.poll(() => ends(tasks)).toHaveLength(1);
+    const [{ conversation: first } = {}] = ends(tasks);
+    expect(first).toEqual(expect.any(String));
+    // Its program loses that conversation and stops, so the next turn opens another.
+    const stored = readdirSync(root, { recursive: true, encoding: "utf8" }).filter((path) =>
+      path.endsWith(`${first}.db`),
+    );
+    expect(stored).toHaveLength(1);
+    for (const path of stored) rmSync(join(root, path));
+    await ask(2);
+    await expect.poll(() => ends(tasks)).toHaveLength(2);
+    const before = tasks.state(task);
+    await ask(3);
+    await expect.poll(prompts).toBe(3);
+    await expect.poll(() => tasks.state(task).conversation).not.toBe(before.conversation);
+    const renewed = tasks.state(task).conversation;
+    expect(renewed).toEqual(expect.any(String));
+    expect(renewed).not.toBe(first);
+
+    // What the disk holds as the computer loses power, its state newer or older than its events:
+    // from before the turn, or from an earlier request of it that went to the first conversation.
+    const now = tasks.state(task);
+    const asked = tasks
+      .outbox(task, before.seq)
+      .find(({ event }) => event.type === "request_started");
+    for (const [state, named] of [
+      [undefined, renewed],
+      [before, null],
+      [{ ...now, seq: (asked?.seq ?? 0) - 1, conversation: first ?? undefined }, null],
+    ] as const) {
+      const crashed = scratchDir("infinitary-placed-agy-crash-");
+      cpSync(join(root, "tasks"), join(crashed, "tasks"), { recursive: true });
+      const kept = new PlacedTasks(crashed);
+      if (state) kept.writeState(task, state);
+      await over(kept).close();
+      expect(ends(kept)).toHaveLength(3);
+      expect(ends(kept).at(-1)).toMatchObject({ turn: 3, outcome: "interrupted" });
+      expect(ends(kept).at(-1)?.conversation).toBe(named);
+    }
   } finally {
     await host.close();
     accounts.close();

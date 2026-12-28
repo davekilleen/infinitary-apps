@@ -127,7 +127,10 @@ function heldBack(events: TaskEventStore, taskId: string): ReadonlySet<number> {
  * sorts before everything it stands for.
  */
 export function compactTimeline(events: TaskEventStore, taskId: string): TaskEvent | undefined {
-  const count = events.countFor(taskId);
+  const written = events.countFor(taskId);
+  if (written <= TIMELINE_CAP) return undefined;
+  // Hidden rows that never fold would push out the lines a person reads.
+  const count = written - events.countTimeMeasurements(taskId);
   if (count <= TIMELINE_CAP) return undefined;
   const held = heldBack(events, taskId);
   const free = (event: TaskEvent) => !held.has(event.id);

@@ -463,7 +463,11 @@ export const placedEventSchema = z.union([
     }),
     z.object({ type: z.literal("request_started") }),
     inputReadEventSchema,
-    z.object({ type: z.literal("continuation_started") }),
+    z.object({
+      type: z.literal("continuation_started"),
+      /** The conversation it runs in, by its record's name (`start-conversation.md`). */
+      conversation: z.string().optional(),
+    }),
     z.object({
       type: z.literal("continuation_ended"),
       /** The helper ended this work on shutdown/recovery; the home supplies its computer's name. */
@@ -475,6 +479,8 @@ export const placedEventSchema = z.union([
       unexpected: z.literal(true).optional(),
       error: z.string().optional(),
       cutOff: cutOffSchema.optional(),
+      /** The conversation it ran in, by its record's name; null when none is known (`end-conversation.md`). */
+      conversation: z.string().nullable().optional(),
     }),
     z.object({
       type: z.literal("model_served"),
@@ -514,6 +520,8 @@ export const placedEventSchema = z.union([
       orderId: workOrderIdSchema.optional(),
       failure: turnFailedSchema.optional(),
       state: placedStateSchema.optional(),
+      /** The conversation it ran in, by its record's name; null when none is known (`end-conversation.md`). */
+      conversation: z.string().nullable().optional(),
     }),
   ]),
 ]);

@@ -361,6 +361,78 @@ a window or phone from an older app refuses a lane it does not know,
 so the split travels in a field of its own that such a view ignores (`src/shared/contract-changes/task-time-split.md`).
 A view draws `splitTime`, and `time` from a home that sends no split.
 
+### What is kept of each turn
+
+These rows record what happened and where, for a later read of a task's time.
+Nothing shows them yet: the lanes above read the same records as before.
+
+The home keeps the turn and continuation boundaries a computer running work reports in its numbered event stream (`PlacedRequests`, `TaskTurns.keepPlacedBoundary`).
+Each keeps that computer's own time, its id, its stay and sequence, and an ending's outcome; the time the home hears of it is no boundary.
+A failure is kept beside them, without its words, and the turn or continuation it fell in is kept as `failed` even where its own end says `done` or names no error.
+The same event sent again adds no row.
+
+The home also keeps how it saw each turn, on its own clock (`src/core/tasks/turnEvidence.ts`):
+
+| Row | Kept when |
+| --- | --- |
+| `crew-turn:kept:…` | a task's first turn since the home began keeping these rows |
+| `crew-turn:started:…` | the home sees a turn begin |
+| `crew-turn:held:…` | the app asks a turn on another computer to stop for an update or a cost limit, before the order is sent |
+| `crew-turn:let-go:…` | that computer answers that it never stopped the turn |
+| `crew-turn:passed:…` | the home's place in that computer's events moves past some it never took, as after a power cut lost its save, or a stay's first event there is numbered past 1 |
+| `crew-turn:ended:…` | a turn ends, in the same commit as its end: when it began, how it ended (done, failed, interrupted, cut or paused) and each end its computer sent for it, by that row's own `ref` |
+
+A start with no `ended` row is a turn the app quit during.
+A start with a `passed` row after it lost its own end, so a later end is not its own.
+A pause lives in the app's memory, and that computer still says `done` after it.
+So the end reads the held, let-go and interrupt rows since the last one, and a turn one of them stopped is not done, a restart between them included.
+
+An end names the conversation it ran in only as the computer that ran it does:
+the one its newest model request went to,
+bound as that request began (`SessionHost.record`),
+since a turn's own open can begin a new one after the turn started.
+
+| Where the end comes from | The conversation it names |
+| --- | --- |
+| A turn or continuation that ends there | the one bound at its newest request or its start |
+| That computer's shutdown, or a release that cuts the turn | the same |
+| That computer, back after a crash | the same, when the binding was kept after that request; otherwise none |
+| A turn that asked its model nothing | none: it says so (`conversation: null`), whatever its `state` holds |
+| An older computer | the one in the `state` that some ends carry; otherwise none |
+
+A task the home already closed sends no end of its continuation, since the home takes no more of its events.
+
+Every row names the computer the task was on (`TaskWriter.computerOf`):
+`computer` is another computer's id,
+and `homeComputer` is the first mate's own computer's name,
+since after a home move no id says which home it was.
+None of these rows, nor those below, appears on Activity, in `TaskService.timeline` or in the published event view.
+A reader that needs them asks for the task's rows by kind or takes `TaskService.everyEvent`.
+
+### Which waits are kept
+
+The record holds only the waits that stand now, and a hold that runs out or a new turn clears one with no event of its own.
+So the task writer keeps a hidden row,
+`task-wait:began:…` or `task-wait:ended:…`,
+in the same commit as the write that began or ended a started task's wait (`TaskWriter.keepWaits`,
+`src/core/tasks/waitEvidence.ts`):
+
+| Wait | Its beginning |
+| --- | --- |
+| Back in the backlog | when it went back |
+| A hold | when it was set |
+| A check-back | when the report asked for it |
+| Another task that holds it (`holdingWaits`) | when the board dates it (`waitsSince`), or when its blocker reopened |
+| Another task that fixes a check it fails (`standingDependencyWaits`) | when the board dates it: the diagnosis that named it, or when that task reopened |
+| A named workflow run | when the app began to watch it |
+| A change's checks | when the app began to watch them |
+| The captain, as a report declared | when the report declared it |
+
+The writer compares the waits the record names now, read by the owner the live view uses (`taskWaitsOf`), with those its rows say stand, so an unchanged write adds nothing.
+A blocker's close, done or dropped, ends the waits of the tasks it held in its own commit, and its reopening begins them again.
+A run's or checks' wait is the time the app watched them, never the run's own length.
+A wait that already stood when the app began keeping these rows starts at the time the record gives it, and one with no time in the record starts when it is first kept.
+
 ### Why a task waited to start
 
 Outside request #1840 asked for this: the clock names what held a start, from kept records alone (`src/core/tasks/startWaits.ts`).

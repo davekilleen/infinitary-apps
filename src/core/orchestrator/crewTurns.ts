@@ -503,6 +503,7 @@ export class CrewTurns {
     task.quietLevel = 0;
     task.wallClockEscalated = false;
     this.clearWait(task);
+    this.core.options.tasks.turns.keepTurnStart(task.id, task.turnStartedAt);
     // A quiet look (docs/report-sort.md, "The quiet look") leaves the task as
     // it was: its idle episode, its check-back and the gate that times it,
     // and whatever its last report declared all stand, until a report or
@@ -797,7 +798,11 @@ export class CrewTurns {
     leftOut?: boolean,
     cut?: { unexpected: boolean },
   ): void {
-    if (task.turn.stage !== "continuation" || this.core.tasks.get(task.id) !== task) return;
+    if (task.turn.stage !== "continuation" || this.core.tasks.get(task.id) !== task) {
+      // An end with no turn left to settle never counts for the next one.
+      if (!task.turn.busy) task.session?.takeTurnEnds?.();
+      return;
+    }
     // A stop or crash of the computer that ran it cut it, as the home's own
     // quit cuts one (`continuation-cut.md`): no provider failed it. One
     // with no lane row to deliver again is carried on by a turn-resumed
@@ -1026,6 +1031,19 @@ export class CrewTurns {
       providerError !== undefined &&
       isSignInFailure(task.session?.controlProfile, providerError, cutOff);
     const outage = this.core.options.inbox.holds.outage(task.id);
+    const settled = {
+      from: task.turnStartedAt,
+      outcome: options.interrupted
+        ? ("interrupted" as const)
+        : paused
+          ? ("paused" as const)
+          : cut
+            ? ("cut" as const)
+            : turnError !== undefined
+              ? ("failed" as const)
+              : ("done" as const),
+      ends: task.session?.takeTurnEnds?.() ?? [],
+    };
     const inFlight = task.turn.takeRows();
     // A turn the client began by itself, such as after a background
     // command's notice, carries no lane row, so the honest retry below would
@@ -1070,7 +1088,10 @@ export class CrewTurns {
       if (paused?.row !== undefined) this.core.options.inbox.withdraw([paused.row]);
       task.turn.rest();
       this.turnOver(task.id);
-      this.core.options.tasks.turns.setActivity(task.id, "idle");
+      this.core.options.tasks.together(() => {
+        this.core.options.tasks.turns.keepTurnEnd(task.id, settled);
+        this.core.options.tasks.turns.setActivity(task.id, "idle");
+      });
       this.turnEnded(task.id);
       this.core.facts.broadcastCrewCounts();
       this.afterTurn(task);
@@ -1317,6 +1338,7 @@ export class CrewTurns {
     // announces the end or acts on it comes after.
     let leftJob = false;
     const missing = tasks.together(() => {
+      tasks.turns.keepTurnEnd(task.id, settled);
       const reportEventId = recordEnd();
       let noted: number[] = [];
       if (!providerError && !cutByUpdate && !cut && consumed.length) {

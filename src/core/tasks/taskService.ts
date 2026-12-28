@@ -33,13 +33,14 @@ import { withPresentationReads } from "../storage/presentationReads";
 import type { HeldRecords } from "../storage/projectedRecords";
 import type { ProjectRecord, ProjectStore } from "../storage/projectStore";
 import { writeStamp } from "../storage/statements";
-import type {
-  ConcernedTaskEvent,
-  StartMove,
-  TaskConcern,
-  TaskEvent,
-  TaskEventActor,
-  TranscriptMarks,
+import {
+  type ConcernedTaskEvent,
+  isTimeMeasurement,
+  type StartMove,
+  type TaskConcern,
+  type TaskEvent,
+  type TaskEventActor,
+  type TranscriptMarks,
 } from "../storage/taskEventStore";
 import { pointTasksAtFolder } from "../storage/taskFolders";
 import type { MarkerMatch, MarkerSetter } from "../storage/taskMarkerStore";
@@ -315,6 +316,8 @@ export type TaskServiceOptions = {
     ): (PolicyRepo & Partial<Pick<RepoView, "name" | "origin" | "kind" | "runsIn">>) | undefined;
   };
   now?: () => number;
+  /** The home's own name, which each kept row of a task on it carries (`TaskWriter.computerOf`). */
+  homeComputer?: () => string;
   /**
    * Dev boot assertion (design section 5): the migrated record columns
    * SQLite could not make NOT NULL are checked here instead. On in a dev
@@ -816,7 +819,13 @@ export class TaskService {
     return this.writer.store.treeCounts(parentIds);
   }
 
+  /** The task's history, without the rows that only measure its turns (`everyEvent`). */
   timeline(id: string): TaskEvent[] {
+    return this.everyEvent(id).filter((event) => !isTimeMeasurement(event));
+  }
+
+  /** Every row of the task, its turns' measurements included, which a task's time is read from. */
+  everyEvent(id: string): TaskEvent[] {
     return this.writer.events.listFor(id);
   }
 
