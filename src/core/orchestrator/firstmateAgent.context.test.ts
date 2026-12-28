@@ -1636,6 +1636,7 @@ describe("a wake's changes carry what moved, never what only the clock moved (IN
   // docs/orchestrator-contract.md, "What a context carries", and issue #1208: a crew row's
   // held-commit line for a computer out of reach and its status line for a refused review start
   // carry the time each began rather than an elapsed age that resends the field as the clock moves.
+  // The review of PR #2438 requires direct crew status reads to keep the held commit's age.
   it("keeps a crew row whose held away-computer commit or refused review start only aged, and sends the field when it changes", async () => {
     const startedAt = Date.UTC(2030, 0, 7, 9, 0);
     vi.setSystemTime(startedAt);
@@ -1685,6 +1686,10 @@ describe("a wake's changes carry what moved, never what only the clock moved (IN
     vi.setSystemTime(startedAt + 5 * 60_000);
     const first = await ask("what is waiting?");
     expect(rowOf(first, "away")?.away).toContain("brought here at 2030-01-07T09:00:00.000Z.");
+    const direct = await toolsOf(fixture.specs)
+      .get("crew_status")
+      ?.execute("away-status", { task_id: "away" });
+    expect(direct?.content[0]?.text).toContain("brought here 5 minutes ago.");
     expect(rowOf(first, "owed")?.review).toContain(
       "has waited since 2030-01-07T09:00:00.000Z, when its start was first refused",
     );
