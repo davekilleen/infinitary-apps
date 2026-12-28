@@ -4,11 +4,11 @@ import type { PushedWindow } from "../quota/pushedQuota";
  * Reads the Antigravity program's print-mode usage report
  * (`agy -p /usage --output-format json`): one JSON document whose
  * `command.data.groups` each name a group of models and hold its limits
- * (`buckets`), each with a `window` ("weekly", and "5h" on paid Google AI
- * plans), the `remaining_fraction` of it and its `reset_time`. Within a
- * group the models share its limits, and each group's limits are its own
- * (Google's "Gemini Models" and "Claude and GPT models"), so each of a
- * group's limits becomes a window scoped to that group's models
+ * (`buckets`), each with an `id`, a `window` ("weekly", and "5h" on paid
+ * Google AI plans), the `remaining_fraction` of it and its `reset_time`.
+ * Within a group the models share its limits, and each group's limits are
+ * its own (Google's "Gemini Models" and "Claude and GPT models"), so each of
+ * a group's limits becomes a window scoped to that group's models
  * (`groupWindowId`), never one window for the whole account (docs/quota.md,
  * "A hold on one model"). A limit of another length is left out of the
  * windows, and a report with no limit of a known length, or one whose groups
@@ -17,11 +17,11 @@ import type { PushedWindow } from "../quota/pushedQuota";
  */
 
 /**
- * One limit the report names, whatever its window: how much of it is left,
- * as a percent, and when it resets. A limit is kept here by its numbers
- * alone, so one of a length the meters leave off still holds its models.
+ * One limit the report names, whatever its window: the name it goes by in
+ * every report (`limitName`), how much of it is left, as a percent, and when
+ * it resets.
  */
-export type UsageLimit = { leftPercent: number; resetsAt?: number };
+export type UsageLimit = { name: string; leftPercent: number; resetsAt?: number };
 
 /**
  * One group of the report: its name as the report gives it, the model
@@ -44,7 +44,7 @@ export function parseUsageGroups(stdout: string): UsageGroup[] | undefined {
     if (families.length === 0) continue;
     const limits: UsageLimit[] = [];
     for (const value of Array.isArray(group.buckets) ? group.buckets : []) {
-      const limit = readLimit(value);
+      const limit = readLimit(value, group.name);
       if (limit) limits.push(limit);
     }
     out.push({ name: group.name, families, limits });
@@ -106,20 +106,60 @@ export function groupOf(
 }
 
 /**
- * When a spent allowance comes back, by the report: the latest reset among
- * the limits with nothing left whose reset is still ahead, since work runs
+ * A spent allowance, by the report: the limits with nothing left whose reset
+ * is still ahead, by name, and the latest of their resets, since work runs
  * again only once each spent limit has reset. Undefined while every limit
  * has room, or a spent one names no reset ahead, so there is nothing to end
  * a hold.
  */
-export function spentUntil(limits: readonly UsageLimit[], now: number): number | undefined {
+function spentOf(
+  limits: readonly UsageLimit[],
+  now: number,
+): { resetsAt: number; spent: string[] } | undefined {
   let until: number | undefined;
+  const spent: string[] = [];
   for (const limit of limits) {
     if (limit.leftPercent > 0 || limit.resetsAt === undefined || limit.resetsAt <= now) continue;
     until = Math.max(until ?? 0, limit.resetsAt);
+    spent.push(limit.name);
   }
-  return until;
+  return until === undefined ? undefined : { resetsAt: until, spent };
 }
+
+/**
+ * Whether a later report shows a held allowance has room again: every limit
+ * it names has some, and it names each one whose spending the hold is for
+ * (`spent`). One it leaves out it says nothing of, so a weekly limit with
+ * room never ends a hold for a spent five-hour one, and a hold that kept no
+ * names waits for its reset.
+ */
+export function showsRoom(
+  limits: readonly UsageLimit[],
+  spent: readonly string[] | undefined,
+): boolean {
+  return (
+    limits.length > 0 && limits.every((limit) => limit.leftPercent > 0) && namesEach(limits, spent)
+  );
+}
+
+/**
+ * Whether the report names each limit a hold is for, so it can say anything of
+ * that hold. A hold with no saved limit names cannot be verified against a
+ * report, so it returns false.
+ */
+export function namesEach(
+  limits: readonly UsageLimit[],
+  spent: readonly string[] | undefined,
+): boolean {
+  return (
+    spent !== undefined &&
+    spent.length > 0 &&
+    spent.every((name) => limits.some((limit) => limit.name === name))
+  );
+}
+
+/** What a reading holds: until when, for which spent limits by name, and the group they bound. */
+export type UsageHold = { resetsAt: number; spent: string[]; limit?: string };
 
 /**
  * What a turn that ended the way the program ends a failed one holds, by
@@ -133,17 +173,16 @@ export function spentHold(
   groups: readonly UsageGroup[],
   model: { id: string } | undefined,
   now: number,
-): { resetsAt: number; limit?: string } | undefined {
+): UsageHold | undefined {
   const group = model ? groupOf(model, groups) : undefined;
   if (group) {
-    const resetsAt = spentUntil(group.limits, now);
-    return resetsAt === undefined ? undefined : { resetsAt, limit: group.name };
+    const held = spentOf(group.limits, now);
+    return held && { ...held, limit: group.name };
   }
-  const resetsAt = spentUntil(
+  return spentOf(
     groups.flatMap((each) => each.limits),
     now,
   );
-  return resetsAt === undefined ? undefined : { resetsAt };
 }
 
 /** Words of a group's name and its listing line that name no family. */
@@ -175,7 +214,12 @@ function words(text: string): string[] {
 
 type Group = { name?: unknown; description?: unknown; buckets?: unknown };
 
-type Bucket = { window?: unknown; remaining_fraction?: unknown; reset_time?: unknown };
+type Bucket = {
+  id?: unknown;
+  window?: unknown;
+  remaining_fraction?: unknown;
+  reset_time?: unknown;
+};
 
 type UsageReport = {
   command?: {
@@ -193,7 +237,16 @@ function parse(stdout: string): UsageReport | undefined {
   }
 }
 
-function readLimit(value: unknown): UsageLimit | undefined {
+/**
+ * What a limit is called in every report: its own id ("gemini-5h"), or its
+ * window within its group, since two groups' windows share a name.
+ */
+function limitName(bucket: Bucket, group: string): string {
+  if (typeof bucket.id === "string" && bucket.id) return bucket.id;
+  return `${group}: ${typeof bucket.window === "string" ? bucket.window : ""}`;
+}
+
+function readLimit(value: unknown, group: string): UsageLimit | undefined {
   if (typeof value !== "object" || value === null) return undefined;
   const bucket = value as Bucket;
   const remaining = bucket.remaining_fraction;
@@ -201,6 +254,7 @@ function readLimit(value: unknown): UsageLimit | undefined {
   const resetsAt =
     typeof bucket.reset_time === "string" ? Date.parse(bucket.reset_time) : Number.NaN;
   return {
+    name: limitName(bucket, group),
     leftPercent: 100 * Math.min(1, Math.max(0, remaining)),
     ...(Number.isNaN(resetsAt) ? {} : { resetsAt }),
   };

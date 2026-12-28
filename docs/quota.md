@@ -445,12 +445,20 @@ The fact lives on the account's registry row (`cutOff`, additive: a row an older
   Every other way a hold ends keeps its own way with the readings: a reset ends each at its own reset, a reading with more left ends them, credits serve past them, and another login forgets them.
 - **A hold on one model.**
   A cut-off that names a model while the sensor's latest reading shows room in the plan's account-wide windows (`roomOf`, `spentAllowanceHold`; a model's own weekly does not count) holds only that model on the account (`AccountVault.modelHolds`, kept on the registry row as `modelHolds`, additive), never the account: the account's other models, and the crewmates on them, serve on, and the plan's window is not laid at 0% for it.
+  Routing reads the hold as no room for that model until its reset,
+  on this Mac and on a computer that runs work alike (`heldReadings` lays a window for it over the account's reading,
+  or over none),
+  so a new start is never routed to it.
   Crewmates on the held model wait without turns and go on when it ends, as on a held account (`docs/inbox.md`, "A lane on a withheld account"); a computer that runs work reports its own holds on its account rows (`AccountView.modelHolds`), so a crewmate there on the held model waits the same way (`docs/helper.md`, "Its own sign-ins").
   With no room on the plan, or no reading, the cut-off holds the account as above.
   A cut-off that also names a model group's own spent limit (`CutOff.limit`, the group's name, from an Antigravity usage report read when the turn failed) holds that model whatever room the account's other groups have, and the account holds every other model it offers in that group too (`AntigravityHome`); a spent limit of one group never holds another group's model, so the account's other group serves on.
-  Such a hold keeps its group's name (`AccountView.modelHolds[].limit`),
-  the first mate hears the group's limit rather than usage credits,
-  and a later usage report ends it early once every limit of that group it names has room.
+  Such a hold keeps its group's name (`AccountView.modelHolds[].limit`) and which limits the report showed spent (`CutOff.spent`,
+  on the registry row alone),
+  and the first mate hears the group's limit rather than usage credits.
+  A later usage report ends it early only when it names each of those limits and shows room in every limit of that group it names (`showsRoom`):
+  one that names only the weekly limit says nothing of a spent five-hour one,
+  so the hold stands until its reset.
+  An account held whole on such a report keeps its spent limits too, and a report that leaves one out is no reading of that hold.
   The hold keeps the extra usage left the reading showed, and ends at its reset, when a later reading shows more extra usage left (so Recheck allowance ends it once extra usage has room again), when the store names another login, or on the captain's "Try <provider> again".
   The first mate's seat pauses while its own model is held (`Flagship.pause`), and its card offers to move it to another model of the same provider (`docs/architecture.md` §16.8).
 - **Clearing, only when a fact changes** (owner Q1 a: never an automatic attempt).

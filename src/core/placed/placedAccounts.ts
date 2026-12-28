@@ -1,4 +1,4 @@
-import { type AccountView, standingCutOff } from "@shared/accounts";
+import { type AccountView, standingCutOff, standingModelHolds } from "@shared/accounts";
 import type { ClaudeAccessSource } from "@shared/claudeAccess";
 import { catalogEntry } from "@shared/providers";
 import type { ComputerSignIns, signInPlace } from "@shared/signIns";
@@ -165,10 +165,10 @@ export class PlacedAccounts
     account: string,
     model: string,
   ): { since: number; resetsAt: number; limit?: string } | undefined {
-    const now = this.options.now();
-    const hold = this.accountRow(account)?.modelHolds?.find(
-      (held) => held.model === model && held.resetsAt > now,
-    );
+    const row = this.accountRow(account);
+    const hold = row
+      ? standingModelHolds(row, this.options.now()).find((held) => held.model === model)
+      : undefined;
     return hold
       ? {
           since: hold.since,

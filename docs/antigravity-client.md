@@ -289,7 +289,7 @@ On Windows each run leads a job object of its own (`WindowsJobs.lead`, `src/core
 A stopped run that leads no job, or whose job Windows would not end, is ended with `taskkill /T` only while its program has not exited.
 A sign-in check that takes longer than fifteen seconds, or a report that takes longer than thirty, is stopped, and two seconds later it is killed and the read ends, even while a program it started still holds its output open.
 The program turns its update off only for `true`, never `1`, and a print-mode run with the update left on starts its updater, which replaces the person's installed program (its `acp` runs never start it); the account switch takes `true` too.
-Its JSON names each model group (`command.data.groups`) with its limits (`buckets`), each a `window` ("weekly", and "5h" on paid Google AI plans), a `remaining_fraction` and a `reset_time`.
+Its JSON names each model group (`command.data.groups`) with its limits (`buckets`), each an `id`, a `window` ("weekly", and "5h" on paid Google AI plans), a `remaining_fraction` and a `reset_time`.
 Each group's weekly and five-hour limits become windows of their own in the pushed quota store,
 scoped to the model families the group names from its name and its list of models (`model:gemini:7d`,
 `model:gemini:5h`,
@@ -328,18 +328,18 @@ of any window,
 one the meters leave off included,
 has nothing left and a reset still ahead,
 the turn fails with the spent words and a `no_headroom` cut-off naming the model,
-its group (`limit`) and the latest such reset (`spentHold` in `usageReport.ts`).
+its group (`limit`),
+the limits that are spent (`spent`) and the latest of their resets (`spentHold` in `usageReport.ts`).
 A spent limit of another group never holds the turn's model.
 The host holds that model and every other offered model of its group until the reset (`docs/quota.md`, "A hold on one model"), so their crewmates wait paused while the account's other group keeps serving, and nothing is saved as a task's result.
 A model no group names is held on the whole account against every group's limits, as any spent allowance.
 A reading that shows room, or that cannot be taken, leaves the turn as the program ended it: a finished turn with the message as its closing words, or an ordinary failure.
 A model's own words, even ones shaped like the program's message, start no read.
-A later reading ends a group's holds before their reset once every limit of that group it names,
-one the meters leave off included,
-has room again (`AntigravityHome.endRoomyHolds`),
-and ends an account-wide hold once every limit it names has room (`AccountVault.noteReading`).
-A report that leaves a limit out says nothing of it, so the limits it does name decide.
-The protocol's `refusal` stop, if a program ever sends it, is still read as a spent plan and held against the latest reading's limiting window.
+A later reading ends a group's holds before their reset once it names each limit they are for and every limit it names of that group has room (`showsRoom`,
+`AntigravityHome.endRoomyHolds`).
+A report that leaves out a named spent limit, such as one naming only the weekly limit while a five-hour one is spent, cannot end a model or account hold on that limit.
+An account-wide hold ends early when the lowest remaining allowance across the report's groups rises above the reading kept with the hold (`AccountVault.noteReading`).
+The protocol's `refusal` stop, if a program ever sends it, is read as a spent plan and held against the latest reading's limiting window, without a spent limit name.
 
 ## On a computer that runs work
 

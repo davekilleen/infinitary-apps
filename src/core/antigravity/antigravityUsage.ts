@@ -23,6 +23,7 @@ import {
   parseUsageReport,
   spentHold,
   type UsageGroup,
+  type UsageHold,
   type UsageLimit,
 } from "./usageReport";
 
@@ -443,10 +444,7 @@ export class AntigravityAllowance {
    * cannot be taken. Only the reading decides, never the turn's words
    * (docs/antigravity-client.md, "A reached limit").
    */
-  spentUntil(
-    accountId: string,
-    model?: { id: string },
-  ): Promise<{ resetsAt: number; limit?: string } | undefined> {
+  spentUntil(accountId: string, model?: { id: string }): Promise<UsageHold | undefined> {
     const account = this.deps
       .accounts()
       .find((candidate) => candidate.id === accountId && candidate.enabled && !candidate.signedOut);
@@ -620,6 +618,7 @@ function groupsOf(windows: readonly PushedWindow[]): UsageGroup[] {
       ? []
       : [
           {
+            name: window.windowId,
             leftPercent: Math.max(0, Math.min(100, 100 * (1 - window.utilization))),
             ...(window.resetsAt !== undefined ? { resetsAt: window.resetsAt } : {}),
           },
