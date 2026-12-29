@@ -750,8 +750,9 @@ it.each([
   },
 );
 
-// The ask to record every turn's end: that computer reads a refusal by whether it has closed the
-// task when it hears it, so nothing said while the task is open may let its events go.
+// The ask to record every turn's end: a refusal lets events go only when that computer had closed the
+// task before it sent them. One that crosses the close sends them again on the same connection; a
+// batch only heard waits for the next welcome.
 it.each([
   { fails: "the events before the batch did not come when asked for" },
   { fails: "the batch could not be taken" },
@@ -768,8 +769,15 @@ it.each([
     const asked = fails === "the events before the batch did not come when asked for";
     let batches = 0;
     let landed = false;
+    let again = 0;
+    let reconnects = 0;
     await work.restartHome(undefined, (fresh) => {
       loseRows(fresh);
+      stops.push(
+        fresh.devices.onWorkDevice(() => {
+          if (landed) reconnects += 1;
+        }),
+      );
       const ask = fresh.devices.ask.bind(fresh.devices);
       vi.spyOn(fresh.devices, "ask").mockImplementation((async (device, channel, ...rest) => {
         if (asked && channel === "inf:session:roster" && batches > 0 && !landed)
@@ -787,8 +795,12 @@ it.each([
       const answer = fresh.placed.answer.bind(fresh.placed);
       let cut: PlacedEventRecord[] = [];
       vi.spyOn(fresh.placed, "answer").mockImplementation((async (device, channel, request) => {
-        if (channel !== "inf:work:events" || !("events" in request) || landed)
+        if (channel !== "inf:work:events" || !("events" in request))
           return answer(device, channel, request);
+        if (landed) {
+          again += 1;
+          return answer(device, channel, request);
+        }
         if (batches === 0) {
           await expect.poll(() => fresh.placed.ready(work.deviceId, "none")).toBe(true);
           cut = request.events;
@@ -807,18 +819,25 @@ it.each([
       }) as typeof fresh.placed.answer);
     });
     await expect.poll(() => landed).toBe(true);
-    await work.restartHome();
-    await expect.poll(held).toEqual([]);
-    const boundaries = [...sent.values()].filter(({ event }) =>
-      ["turn_started", "turn_ended"].includes(event.type),
-    );
-    expect(before.map(({ seq }) => seq)).toEqual([...sent.keys()]);
-    expect(
+    const boundaries = [...sent.values()]
+      .filter(({ event }) => ["turn_started", "turn_ended"].includes(event.type))
+      .map(({ at, seq }) => [at, seq]);
+    const rows = () =>
       measurements(work.home(), task).map(({ at, boundary }) => [
         at,
         (boundary as { sequence: number }).sequence,
-      ]),
-    ).toEqual(boundaries.map(({ at, seq }) => [at, seq]));
+      ]);
+    expect(before.map(({ seq }) => seq)).toEqual([...sent.keys()]);
+    if (asked) expect(held()).toEqual(before);
+    else {
+      await expect.poll(held).toEqual([]);
+      expect(again).toBeGreaterThan(0);
+      expect(rows()).toEqual(boundaries);
+      expect(reconnects).toBe(0);
+    }
+    await work.restartHome();
+    await expect.poll(held).toEqual([]);
+    expect(rows()).toEqual(boundaries);
     expect(passed(work.home(), task)).toEqual([]);
   },
 );
