@@ -1,5 +1,5 @@
 import type { ServedRunbook } from "@shared/runbooks";
-import type { PlacedRosterTask, PlacedSpec } from "@shared/work";
+import type { PlacedEventRecord, PlacedRosterTask, PlacedSpec } from "@shared/work";
 import { type AppPaths, crewmatePlacedDir, crewmateSessionsDir } from "../paths";
 import { errorText } from "../personal/errorText";
 import type { TaskRetentionFields } from "../storage/taskRecords";
@@ -106,6 +106,8 @@ export type Placed = {
   calling: Map<string, Promise<unknown>>;
   /** One events request at a time, in order. */
   chain: Promise<unknown>;
+  /** The events let in before the task closed whose turn boundaries could not be saved then. */
+  unsaved?: readonly PlacedEventRecord[];
   /** Events requests from that computer here, answered or not yet (`chain`). */
   batches: number;
   /** Reports answered since the last kept turn's end, given again to an adopting turn. */

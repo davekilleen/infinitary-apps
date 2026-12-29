@@ -83,7 +83,8 @@ export class PlacedRequests {
     const secretEnded =
       channel === "inf:work:secret-use" &&
       (request as InvokeRequest<"inf:work:secret-use">[0]).input.op === "ended";
-    const afterClose = copyBack || secretEnded;
+    // A closed task's events are refused only once the record is on the disk (`eventsOf`).
+    const afterClose = copyBack || secretEnded || channel === "inf:work:events";
     const refusal = this.refusalOf(deviceId, asked.task, asked.stay, afterClose);
     if (refusal) {
       if (channel !== "inf:work:events") throw refusal;
@@ -177,8 +178,9 @@ export class PlacedRequests {
     if (channel === "inf:work:events") {
       const { events } = request as InvokeRequest<"inf:work:events">[0];
       placed.batches += 1;
+      const late = this.closedHere(asked.task);
       const run = placed.chain
-        .then(() => this.events(placed, events))
+        .then(() => this.eventsOf(placed, events, late))
         .finally(() => {
           placed.batches -= 1;
         });
@@ -267,9 +269,13 @@ export class PlacedRequests {
       this.reach.log(`${this.reach.nameOf(deviceId)}: ${refusal.message}`);
       return refusal;
     }
-    if (TaskService.isClosed(record) && !afterClose)
-      throw new Error(`That task is closed on ${HERE.this}.`);
+    if (TaskService.isClosed(record) && !afterClose) throw closedHere();
     return undefined;
+  }
+
+  private closedHere(task: string): boolean {
+    const record = this.options.tasks.get(task);
+    return record !== undefined && TaskService.isClosed(record);
   }
 
   /** The task's conversation, open on this Mac: opened by the supervisor when nothing holds it. */
@@ -303,6 +309,39 @@ export class PlacedRequests {
     const session = heldSession(placed);
     if (!session) throw new NotHeldHere(`That task's conversation is not open on ${HERE.this}.`);
     return session;
+  }
+
+  /**
+   * Answers a batch, one first asked once its task closed (`late`) with a refusal. A computer that
+   * closed the conversation too lets go of every event of it at a refusal, so none is given before
+   * the boundaries of the batches let in earlier are on the disk. Until then the batch is only
+   * heard, not kept: that computer sends it again when it is next in reach.
+   */
+  private async eventsOf(
+    placed: Placed,
+    records: readonly PlacedEventRecord[],
+    late: boolean,
+  ): Promise<{ through: number; kept: number }> {
+    try {
+      if (late) throw closedHere();
+      return await this.events(placed, records);
+    } catch (refusal) {
+      if (!this.closedHere(placed.task)) throw refusal;
+      // No conversation opens again for a closed task, so nothing else takes these.
+      const letIn = [...(placed.unsaved ?? []), ...(late ? [] : records)];
+      try {
+        this.keepClosedBoundaries(placed, letIn);
+        await this.options.onDisk?.();
+        await this.options.beforeKept?.();
+      } catch (caught) {
+        // i18n-exempt: a log line, never shown to a person
+        this.reach.log(`could not save how ${placed.task}'s turns ended: ${errorText(caught)}`);
+        placed.unsaved = letIn;
+        return { through: records.at(-1)?.seq ?? placed.through, kept: 0 };
+      }
+      placed.unsaved = undefined;
+      throw refusal;
+    }
   }
 
   private async events(
@@ -339,11 +378,7 @@ export class PlacedRequests {
         !records.some((record) => record.seq > placed.through),
       );
     if (!records.some((record) => record.seq > placed.through)) return this.taken(placed);
-    const session = await this.live(placed).catch((caught: unknown) => {
-      // No conversation opens again for a task that closed since the door let this batch in.
-      this.keepClosedBoundaries(placed, records);
-      throw caught;
-    });
+    const session = await this.live(placed);
     await placed.replaying;
     await placed.taking;
     // A callback asked before these events starts before they are taken, though it waits for its mark.
@@ -381,10 +416,8 @@ export class PlacedRequests {
     return this.options.tasks.turns.keepPlacedBoundary(placed.task, source, event);
   }
 
-  /** The boundaries of a closed task's batch that nothing can take, from its place to the first gap. */
+  /** The boundaries of a closed task's events that nothing can take, from its place to the first gap. */
   private keepClosedBoundaries(placed: Placed, records: readonly PlacedEventRecord[]): void {
-    const record = this.options.tasks.get(placed.task);
-    if (!record || !TaskService.isClosed(record)) return;
     let { through } = placed;
     for (const each of records)
       if (each.seq === through + 1) {
@@ -495,6 +528,8 @@ export class PlacedRequests {
     }
   }
 }
+
+const closedHere = () => new Error(`That task is closed on ${HERE.this}.`);
 
 /** An ended stay's events answered as kept, so the computer that sent them lets them go. */
 function dropped(records: readonly PlacedEventRecord[]): { through: number; kept: number } {

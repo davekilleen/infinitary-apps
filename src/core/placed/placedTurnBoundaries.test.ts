@@ -457,6 +457,97 @@ it.each([
   },
 );
 
+// The ask to record every turn's end: a computer that closed the conversation too lets go of its
+// events at a refusal, so one given before the end is on the disk loses it to a power cut.
+it.each([
+  { fails: "the disk refuses the save", again: "the home restarts" },
+  { fails: "the row cannot be written", again: "the computer restarts" },
+] as const)(
+  "leaves a closed task's end with its computer until it is on the disk, when $fails and $again",
+  async ({ fails, again }) => {
+    let armed = false;
+    let syncs = 0;
+    let disk = gate();
+    const work = await world(undefined, {
+      beforeSync: async () => {
+        if (!armed) return;
+        syncs += 1;
+        await disk.held;
+        if (syncs === 1 && fails === "the disk refuses the save")
+          throw new Error("The disk refused the save.");
+      },
+    });
+    const task = "closed-before-saved";
+    const home = work.home();
+    const held = gate();
+    const paused = gate();
+    stops.push(held.open, paused.open, () => disk.open());
+    let ending = false;
+    let waiting = false;
+    let answers = 0;
+    const answer = home.placed.answer.bind(home.placed);
+    vi.spyOn(home.placed, "answer").mockImplementation((async (device, channel, request) => {
+      if (channel !== "inf:work:events" || !("events" in request))
+        return answer(device, channel, request);
+      ending ||= request.events.some(({ event }) => event.type === "turn_ended");
+      return answer(device, channel, request).finally(() => {
+        if (ending) answers += 1;
+      });
+    }) as typeof home.placed.answer);
+    const read = PlacedLedger.prototype.indexUnderWay;
+    vi.spyOn(PlacedLedger.prototype, "indexUnderWay").mockImplementation(async function (
+      this: PlacedLedger,
+    ) {
+      if (ending && !waiting) {
+        waiting = true;
+        await paused.held;
+      }
+      return read.call(this);
+    });
+    // Read from its files, as its next run would.
+    const there = () => new PlacedTasks(work.dataDir);
+    const endThere = () =>
+      there()
+        .outbox(task, there().state(task).kept)
+        .some(({ event }) => event.type === "turn_ended");
+    model([{ text: "Fixed the footer link.", held: held.held }]);
+    await work.start(task);
+    await expect.poll(() => kept(home, task)).toEqual(["turn_started"]);
+    held.open();
+    await expect.poll(() => waiting).toBe(true);
+    await home.supervisor.settling.closing.closeTask(task, {
+      status: "done",
+      reason: "answered",
+      actor: "firstmate",
+      text: "",
+    });
+    await expect.poll(() => there().state(task).closed).toBe(true);
+    armed = true;
+    if (fails === "the row cannot be written")
+      vi.spyOn(home.tasks.turns, "keepPlacedBoundary").mockImplementationOnce(() => {
+        throw new Error("The record could not be written.");
+      });
+    paused.open();
+    if (fails === "the disk refuses the save") {
+      await expect.poll(() => syncs).toBe(1);
+      expect(endThere()).toBe(true);
+      disk.open();
+    }
+    await expect.poll(() => answers).toBeGreaterThan(0);
+    expect(endThere()).toBe(true);
+    disk = gate();
+    const before = syncs;
+    if (again === "the home restarts") await work.restartHome();
+    else await work.restartComputer();
+    // Sent again, and still there while its save waits.
+    await expect.poll(() => syncs).toBeGreaterThan(before);
+    expect(endThere()).toBe(true);
+    disk.open();
+    await expect.poll(endThere).toBe(false);
+    expect(kept(work.home(), task)).toEqual(["turn_started", "turn_ended: done"]);
+  },
+);
+
 it("settles a prompt its computer cut as cut after a continuation that failed, the home attached throughout (the ask to tell verified work apart)", async () => {
   const claude = await scriptedClaudeWorld();
   stops.push(scriptedClaudeCleanup);

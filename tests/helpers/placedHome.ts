@@ -68,6 +68,7 @@ import { CardStore } from "../../src/core/storage/cardStore";
 import { type AppDatabase, openDatabase } from "../../src/core/storage/db";
 import { DecisionStore } from "../../src/core/storage/decisionStore";
 import { InboxStore } from "../../src/core/storage/inboxStore";
+import { OnDisk } from "../../src/core/storage/onDisk";
 import { SettingsStore } from "../../src/core/storage/settingsStore";
 import { keptJobId, keptRunningAt } from "../../src/core/tasks/keptRunning";
 import { LeftoverPrograms } from "../../src/core/tasks/leftoverPrograms";
@@ -284,6 +285,11 @@ export function startPlacedHome(options: {
    * sweeps nothing here.
    */
   leftovers?: boolean;
+  /**
+   * Stands before each real sync of the home's record (`OnDisk`), to hold it or fail it; absent,
+   * an answer here waits for no sync.
+   */
+  beforeSync?: () => Promise<void>;
   log?: (line: string) => void;
 }): PlacedHome {
   const { now } = options;
@@ -366,7 +372,10 @@ export function startPlacedHome(options: {
     now,
     decisions,
   });
+  const { beforeSync } = options;
+  const { saved } = new OnDisk(() => [db]);
   const placed = new PlacedSessions({
+    ...(beforeSync ? { onDisk: () => beforeSync().then(saved) } : {}),
     selectors: () => accountSelectors,
     tasks,
     paths,

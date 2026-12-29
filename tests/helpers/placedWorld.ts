@@ -316,6 +316,7 @@ export function startHome(
     | "build"
     | "pictures"
     | "leftovers"
+    | "beforeSync"
   > & {
     /** A task that moves home runs its conversation here on real Pi. */
     runsHere?: boolean;
@@ -361,6 +362,7 @@ export function startHome(
     ...(extra.build ? { build: extra.build } : {}),
     ...(extra.pictures ? { pictures: true } : {}),
     ...(extra.leftovers ? { leftovers: true } : {}),
+    ...(extra.beforeSync ? { beforeSync: extra.beforeSync } : {}),
     ...(extra.runsHere
       ? {
           here:
@@ -539,6 +541,8 @@ export async function world(
      * (`startPlacedHome`'s `leftovers`); otherwise a close sweeps nothing.
      */
     leftovers?: boolean;
+    /** Holds or fails each sync of the home's record (`startPlacedHome`). */
+    beforeSync?: Parameters<typeof startPlacedHome>[0]["beforeSync"];
     /**
      * The home's personal set, read from this folder as the home's home
      * folder, which the computer keeps as the work mode does (`PersonalCopy`).
