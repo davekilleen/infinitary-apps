@@ -572,17 +572,17 @@ it.each([
 
 /**
  * A turn whose task closes, unless `open`, while the home holds its end's batch, so a quit then
- * leaves that ask cut: every event `sent`, by number. With `unsaved`, no place of the turn is kept, so that computer
- * still holds them all.
+ * leaves that ask cut: every event `sent`, by number. That computer still holds them all, or with
+ * `gone` all but the first request's; either way some come between those and the held batch.
  */
 async function endHeldAtClose(
   work: Awaited<ReturnType<typeof world>>,
   task: string,
-  { unsaved = true, open = false } = {},
+  { gone = false, open = false } = {},
 ) {
   const home = work.home();
-  const paused = gate();
-  stops.push(paused.open);
+  const [paused, written] = [gate(), gate()];
+  stops.push(paused.open, written.open);
   const sent = new Map<number, PlacedEventRecord>();
   const ends = () => [...sent.values()].some(({ event }) => event.type === "turn_ended");
   const answer = home.placed.answer.bind(home.placed);
@@ -592,7 +592,8 @@ async function endHeldAtClose(
     return answer(device, channel, request);
   }) as typeof home.placed.answer);
   const saves = vi.spyOn(PlacedLedger.prototype, "keepPlace");
-  if (unsaved) saves.mockRejectedValue(new Error("ENOSPC: no space left on device, write"));
+  const full = () => saves.mockRejectedValue(new Error("ENOSPC: no space left on device, write"));
+  if (!gone) full();
   let waiting = false;
   const read = PlacedLedger.prototype.indexUnderWay;
   vi.spyOn(PlacedLedger.prototype, "indexUnderWay").mockImplementation(async function (
@@ -604,8 +605,16 @@ async function endHeldAtClose(
     }
     return read.call(this);
   });
-  model([{ text: "Fixed the footer link." }]);
+  model([
+    { tools: [{ name: "bash", args: { command: "echo ok" } }] },
+    { text: "Fixed the footer link.", held: written.held },
+  ]);
   await work.start(task);
+  const letGo = () => new PlacedTasks(work.dataDir).state(task).kept;
+  await expect.poll(() => letGo() > 0 || !gone).toBe(true);
+  full();
+  await expect.poll(() => Math.max(...sent.keys()) > letGo() + 1).toBe(true);
+  written.open();
   await expect.poll(() => waiting).toBe(true);
   if (!open) {
     await closeBoth(home, work.dataDir, task);
@@ -663,7 +672,7 @@ it.each([
   async ({ cut, gone, open = false, roster }) => {
     const work = await world();
     const task = "cut-at-close";
-    const sent = await endHeldAtClose(work, task, { unsaved: !gone, open });
+    const sent = await endHeldAtClose(work, task, { gone, open });
     const last = Math.max(...sent.keys());
     const there = () => new PlacedTasks(work.dataDir);
     const held = () => there().outbox(task, there().state(task).kept);
