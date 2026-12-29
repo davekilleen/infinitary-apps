@@ -726,8 +726,8 @@ describe("the working copies a computer that runs work keeps", () => {
 
   // Outside issue #1899: a large project never started on a computer that
   // runs work, as its first clone was stopped at the limit of a later fetch,
-  // and the failed start said only that a command failed. The fetch limit
-  // runs on the caller's clock; the stall limit runs on the programs' thread.
+  // and the failed start said only that a command failed. The fake clock
+  // moves after the SSH stand-in reaches the middle of the download.
   describe("a first clone's download", () => {
     afterEach(() => {
       vi.useRealTimers();
@@ -760,15 +760,34 @@ describe("the working copies a computer that runs work keeps", () => {
 
     it("says it timed out once nothing more arrives", async () => {
       const { origin } = await largeProject();
-      // Leave enough time for the real pack to reach the hold on a busy runner.
-      const { copies, dataDir } = computer(false, { cloneStallMs: 2_000 });
+      const stallMs = 2_000;
+      const { copies, dataDir } = computer(false, { cloneStallMs: stallMs });
       const link = overSshStandIn(origin, { after: 64 * 1024, do: "hold" });
-      onTestFinished(link.release);
-      const made = copies.prepare("t-stalled", { origin: link.address });
-      await Promise.all([
-        link.held,
-        expect(made).rejects.toThrow("Copying the project timed out."),
-      ]);
+      const realGit = gitModule.git;
+      // Asking for the PID runs the download on the test thread, so the fake
+      // clock can reach its silence timer without substituting for real git.
+      const inline = vi
+        .spyOn(gitModule, "git")
+        .mockImplementation((dir, args, options) =>
+          realGit(dir, args, options?.stallMs ? { ...options, onStart: () => {} } : options),
+        );
+      let settled = false;
+      onTestFinished(() => {
+        settled = true;
+        inline.mockRestore();
+        link.release();
+      });
+      vi.useFakeTimers({
+        toFake: ["setTimeout", "clearTimeout", "setImmediate", "clearImmediate"],
+      });
+      const made = copies.prepare("t-stalled", { origin: link.address }).finally(() => {
+        settled = true;
+      });
+      const refused = expect(made).rejects.toThrow("Copying the project timed out.");
+      await Promise.race([link.held, refused]);
+      // Bytes already sent before the hold can still reach git on the next poll.
+      while (!settled) await vi.advanceTimersByTimeAsync(stallMs + 1);
+      await refused;
       expect(readdirSync(join(dataDir, "repos"))).toEqual([]);
     });
 
