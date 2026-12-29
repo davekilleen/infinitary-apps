@@ -445,12 +445,8 @@ export class TaskWriter {
       this.pending = freshPending();
       // Restored records bring waits of their own, which the next write keeps as a boot does.
       this.keptAtBoot = !pending.reset;
-      if (pending.reset) {
-        this.standingWaits.clear();
-      }
-      for (const id of pending.removed) {
-        this.standingWaits.delete(id);
-      }
+      if (pending.reset) this.standingWaits.clear();
+      for (const id of pending.removed) this.standingWaits.delete(id);
       for (const [id, standing] of waits) this.standingWaits.set(id, standing);
       // Before any listener reads: a kept record of a task this write named
       // is no longer its saved rows (docs/task-record.md, "The kept copy").

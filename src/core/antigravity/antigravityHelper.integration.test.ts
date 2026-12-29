@@ -254,10 +254,8 @@ it("names, after a crash, the conversation the last request went to, and none wh
     await expect.poll(prompts).toBe(3);
     // Read from the disk, where its writer's thread puts it a moment after `tasks` knows it.
     const saved = () => new PlacedTasks(root).state(task);
-    await expect.poll(() => saved().conversation).not.toBe(before.conversation);
-    const renewed = saved().conversation;
-    expect(renewed).toEqual(expect.any(String));
-    expect(renewed).not.toBe(first);
+    const older = [undefined, first, before.conversation];
+    await expect.poll(() => older.includes(saved().conversation)).toBe(false);
 
     // What the disk holds as the computer loses power, its state newer or older than its events:
     // from before the turn, or from an earlier request of it that went to the first conversation.
@@ -266,7 +264,7 @@ it("names, after a crash, the conversation the last request went to, and none wh
       .outbox(task, before.seq)
       .find(({ event }) => event.type === "request_started");
     for (const [state, named] of [
-      [undefined, renewed],
+      [undefined, now.conversation],
       [before, null],
       [{ ...now, seq: (asked?.seq ?? 0) - 1, conversation: first ?? undefined }, null],
     ] as const) {
