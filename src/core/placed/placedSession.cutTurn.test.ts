@@ -86,6 +86,39 @@ describe("a turn held on a computer that runs work, cut there", () => {
     ]);
   });
 
+  // The ask to record how each turn ended: a cut that follows the turn's own failure adds no second one,
+  // whether or not the prompt joined a continuation. One heard before it started hides nothing.
+  it.each([
+    { heard: "in the turn", order: ["start", "failure"], cuts: [] },
+    { heard: "in the turn that joined", order: ["joins", "start", "failure", "leaves"], cuts: [] },
+    { heard: "before a joined turn", order: ["joins", "failure", "start", "leaves"], cuts: [QUIT] },
+    { heard: "in an earlier continuation", order: ["joins", "failure", "leaves"], cuts: [QUIT] },
+  ])("is cut unless its own failure came first, one heard $heard", async ({ order, cuts }) => {
+    const placed = sessionThere(linkThere());
+    const events: SessionEvent[] = [];
+    placed.subscribe((event) => events.push(event));
+    const steps = {
+      start: { type: "turn_started", turn: 1, orderId: "prompt:suite" },
+      failure: { type: "turn_failed", taskId: "t-1", error: "403 refused" },
+      joins: { type: "continuation_started" },
+      leaves: { type: "continuation_ended" },
+    } as const;
+    const answered = placed.prompt("Run the suite.", undefined, "prompt:suite");
+    for (const step of order) await placed.take(steps[step as keyof typeof steps]);
+    await placed.take({
+      type: "turn_ended",
+      turn: 1,
+      outcome: "interrupted",
+      orderId: "prompt:suite",
+      undelivered: [],
+    });
+    await answered;
+    const cut = events.filter((event) => event.type === "turn_failed" && event.cut === true);
+    expect(cut).toEqual(
+      cuts.map((error) => ({ type: "turn_failed", taskId: "t-1", error, cut: true })),
+    );
+  });
+
   it("stays a failed turn when its end never arrived", async () => {
     const { placed, events, answered } = await promptedThere();
     await placed.endedThere();

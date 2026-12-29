@@ -1,5 +1,5 @@
 import type { PlacedEventRecord, PlacedState } from "@shared/work";
-import { expect, it, vi } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import type { PlacedHome } from "../../../tests/helpers/placedHome";
 import { gate, model, placedWorldHooks, stops, world } from "../../../tests/helpers/placedWorld";
 import {
@@ -8,6 +8,7 @@ import {
 } from "../../../tests/helpers/scriptedClaudeContract";
 import { PlacedTasks } from "../helper/placedTasks";
 import { TaskTimeline } from "../tasks/taskTimeline";
+import { PlacedLedger } from "./placedLedger";
 import { PlacedSession } from "./placedSession";
 
 vi.setConfig({ testTimeout: 10_000 });
@@ -20,6 +21,9 @@ placedWorldHooks({
     ahead = hour;
   },
 });
+
+// A spy left on a class would be what the next case wraps, and call itself.
+afterEach(() => void vi.restoreAllMocks());
 
 function measurements(home: PlacedHome, task: string) {
   return home.tasks
@@ -393,6 +397,93 @@ it("keeps a continuation as done after a prompt that failed, the events between 
     await expect
       .poll(() => kept(work.home(), task).slice(0, 3))
       .toEqual(["turn_started", "turn_failed", "continuation_ended: done"]);
+  } finally {
+    claude.endClient();
+  }
+});
+
+it.each([
+  { when: "before its conversation is asked for", step: "indexUnderWay" },
+  { when: "once its conversation is open", step: "allBegun" },
+] as const)(
+  "keeps a turn's end once when its task closes with the end's batch let in, $when (the ask to record every turn's end)",
+  async ({ step }) => {
+    const work = await world();
+    const task = "closed-in-flight";
+    const home = work.home();
+    const held = gate();
+    const paused = gate();
+    stops.push(held.open, paused.open);
+    let waiting = false;
+    let batch: Parameters<typeof home.placed.answer<"inf:work:events">>[2] | undefined;
+    const pause = async () => {
+      if (!batch || waiting) return;
+      waiting = true;
+      await paused.held;
+    };
+    const answer = home.placed.answer.bind(home.placed);
+    vi.spyOn(home.placed, "answer").mockImplementation((async (device, channel, request) => {
+      if (channel === "inf:work:events" && "events" in request)
+        if (request.events.some(({ event }) => event.type === "turn_ended")) batch ??= request;
+      return answer(device, channel, request);
+    }) as typeof home.placed.answer);
+    const read = PlacedLedger.prototype[step];
+    vi.spyOn(PlacedLedger.prototype, step).mockImplementation(async function (this: PlacedLedger) {
+      await pause();
+      return read.call(this);
+    });
+    model([{ text: "Fixed the footer link.", held: held.held }]);
+    await work.start(task);
+    await expect.poll(() => kept(home, task)).toEqual(["turn_started"]);
+    held.open();
+    await expect.poll(() => waiting).toBe(true);
+    await home.supervisor.settling.closing.closeTask(task, {
+      status: "done",
+      reason: "answered",
+      actor: "firstmate",
+      text: "",
+    });
+    paused.open();
+    await expect.poll(() => kept(home, task)).toEqual(["turn_started", "turn_ended: done"]);
+    expect(home.tasks.get(task)?.status).toBe("done");
+    const settled = home.tasks
+      .eventsOfKinds(task, ["note"])
+      .flatMap(({ data }) => (data?.turnEnded as { outcome?: string } | undefined)?.outcome ?? []);
+    expect(settled).toEqual(["interrupted"]);
+    if (!batch) throw new Error("The worker sent no end.");
+    // One that first knocks after the close is still refused.
+    await expect(answer(work.deviceId, "inf:work:events", batch)).rejects.toThrow("is closed on");
+    expect(kept(home, task)).toEqual(["turn_started", "turn_ended: done"]);
+  },
+);
+
+it("settles a prompt its computer cut as cut after a continuation that failed, the home attached throughout (the ask to tell verified work apart)", async () => {
+  const claude = await scriptedClaudeWorld();
+  stops.push(scriptedClaudeCleanup);
+  const work = await world(undefined, { claude });
+  const task = "failed-then-cut";
+  const home = work.home();
+  const settled = () =>
+    home.tasks
+      .eventsOfKinds(task, ["note"])
+      .flatMap(({ data }) => (data?.turnEnded as { outcome?: string } | undefined)?.outcome ?? []);
+  try {
+    claude.answer({ text: "The background check started." });
+    await work.start(task);
+    await expect.poll(settled).toEqual(["done"]);
+    claude.answer({ refuse: 403 });
+    claude.continueTurn();
+    await expect.poll(settled).toEqual(["done", "failed"]);
+    const before = kept(home, task).length;
+    claude.answer("hang");
+    void home.supervisor.steer.steerCrewmate(task, "Read the check again.").catch(() => {});
+    await expect.poll(() => kept(home, task).slice(before)).toEqual(["turn_started"]);
+    claude.answer({ text: "Read it again." });
+    await work.restartComputer();
+    await expect
+      .poll(() => kept(home, task).slice(before, before + 2))
+      .toEqual(["turn_started", "turn_ended: interrupted"]);
+    await expect.poll(() => settled().slice(0, 3)).toEqual(["done", "failed", "cut"]);
   } finally {
     claude.endClient();
   }

@@ -390,6 +390,7 @@ or whose crewmate fails for good,
 is ended by the home as it lets the session go (`CrewTurns.keepStoppedEnd`),
 since its own end may never come or finds the task closed.
 Where the close is recorded before the session stops, that end follows the close.
+What that computer said of the turn in a batch let in before the close is still kept, and one that first arrives after it is refused.
 A start with a `passed` row after it lost its own end, so a later end is not its own.
 A pause lives in the app's memory, and that computer still says `done` after it.
 So the end reads the held, let-go and interrupt rows since the last one, and a turn one of them stopped is not done, a restart between them included.

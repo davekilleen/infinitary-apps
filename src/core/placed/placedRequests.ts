@@ -339,7 +339,11 @@ export class PlacedRequests {
         !records.some((record) => record.seq > placed.through),
       );
     if (!records.some((record) => record.seq > placed.through)) return this.taken(placed);
-    const session = await this.live(placed);
+    const session = await this.live(placed).catch((caught: unknown) => {
+      // No conversation opens again for a task that closed since the door let this batch in.
+      this.keepClosedBoundaries(placed, records);
+      throw caught;
+    });
     await placed.replaying;
     await placed.taking;
     // A callback asked before these events starts before they are taken, though it waits for its mark.
@@ -362,6 +366,33 @@ export class PlacedRequests {
     return this.taken(placed);
   }
 
+  /** Keeps a turn's start, failure or end as its computer dated it, while the task is still in this stay there. */
+  private keepBoundary(placed: Placed, { event, seq, at }: PlacedEventRecord): string | undefined {
+    if (
+      (event.type !== "turn_started" &&
+        event.type !== "turn_failed" &&
+        event.type !== "turn_ended" &&
+        event.type !== "continuation_started" &&
+        event.type !== "continuation_ended") ||
+      this.options.tasks.placement.stayOf(placed.task).stay !== placed.stay
+    )
+      return undefined;
+    const source = { computer: placed.deviceId, stay: placed.stay, sequence: seq, at };
+    return this.options.tasks.turns.keepPlacedBoundary(placed.task, source, event);
+  }
+
+  /** The boundaries of a closed task's batch that nothing can take, from its place to the first gap. */
+  private keepClosedBoundaries(placed: Placed, records: readonly PlacedEventRecord[]): void {
+    const record = this.options.tasks.get(placed.task);
+    if (!record || !TaskService.isClosed(record)) return;
+    let { through } = placed;
+    for (const each of records)
+      if (each.seq === through + 1) {
+        this.keepBoundary(placed, each);
+        through = each.seq;
+      }
+  }
+
   /** Takes each event that follows on from the place, starting a save of the place (`saves`) at each turn's end. */
   private async take(
     placed: Placed,
@@ -379,24 +410,7 @@ export class PlacedRequests {
         await this.options.refreshSignIns?.(placed.deviceId).catch(() => undefined);
       const event = record.event;
       const type = event.type;
-      const boundary =
-        (type === "turn_started" ||
-          type === "turn_failed" ||
-          type === "turn_ended" ||
-          type === "continuation_started" ||
-          type === "continuation_ended") &&
-        this.options.tasks.placement.stayOf(placed.task).stay === placed.stay
-          ? this.options.tasks.turns.keepPlacedBoundary(
-              placed.task,
-              {
-                computer: placed.deviceId,
-                stay: placed.stay,
-                sequence: record.seq,
-                at: record.at,
-              },
-              event,
-            )
-          : undefined;
+      const boundary = this.keepBoundary(placed, record);
       if (type === "tool_start") placed.openCalls.add(event.callId);
       else if (type === "tool_end") {
         placed.openCalls.delete(event.callId);

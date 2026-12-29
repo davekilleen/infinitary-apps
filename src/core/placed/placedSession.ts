@@ -500,6 +500,8 @@ export class PlacedSession implements ModelSession {
       this.turnEnds.push(boundary);
     switch (event.type) {
       case "turn_started":
+        // A failure heard before it is an earlier turn's or continuation's, and would hide its cut.
+        this.heardFailure = undefined;
         this.started(event.turn, event.orderId);
         return;
       case "turn_ended":
@@ -530,6 +532,7 @@ export class PlacedSession implements ModelSession {
         // A prompt that joined this continuation finishes with its numbered
         // turn, which also returns any input the client did not read.
         if (this.running?.seen) return;
+        this.heardFailure = undefined;
         // A stop or crash there cut it, as the home's own quit cuts one: no
         // provider failed it (`continuation-cut.md`).
         const { interrupted, unexpected, conversation: _named, ...ended } = event;

@@ -170,6 +170,7 @@ describe("keeps when each recorded wait of a started task began and ended, and o
     tasks.starts.setQueued("buoy", "unqueue-task", { actor: "firstmate" });
     setClock(15);
     link(tasks);
+    tasks.turns.hold("mooring", { until: at(60), reason: "The tide turns at noon." });
     db.prepare("DELETE FROM task_events WHERE ref GLOB 'task-wait:*'").run();
     setClock(35);
     const updated = restart();
@@ -178,6 +179,7 @@ describe("keeps when each recorded wait of a started task began and ended, and o
       ["backlog began", 10, HOME],
       ["dependency began", 15, HOME],
     ]);
+    expect(rowsOf(updated, "mooring")).toEqual([["hold began", 15, HOME]]);
   });
 
   const finish = (tasks: Tasks) =>
@@ -188,17 +190,18 @@ describe("keeps when each recorded wait of a started task began and ended, and o
     { first: "clears the watch", kind: "checks", begin: watched, write: cleared },
     { first: "closes the task", kind: "checks", begin: watched, write: finish },
     { first: "closes its blocker", kind: "dependency", begin: link, write: close("done") },
+    { first: "ends its hold", kind: "hold", begin: hold(60), write: clear },
     { first: "removes its link", kind: "dependency", begin: link, write: unlink },
   ])(
     "keeps both ends of a wait from before these rows when the first write after an update $first",
     (each) => {
       const { db, tasks, restart, setClock } = started();
+      // One that ended before the update left nothing in the record to date it by.
+      setClock(5);
+      hold(90)(tasks);
+      clear(tasks);
       setClock(10);
       each.begin(tasks);
-      // One that ended before the update left nothing in the record to date it by.
-      setClock(12);
-      hold(60)(tasks);
-      clear(tasks);
       db.prepare("DELETE FROM task_events WHERE ref GLOB 'task-wait:*'").run();
       const updated = restart();
       setClock(35);

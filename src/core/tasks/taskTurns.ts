@@ -28,7 +28,7 @@ import { promptDigest } from "./crewTranscript";
 import { RECOVERY_DETAILS } from "./hiddenSecrets";
 import { eventStartWait, gateAfterEventWait, waitingStep } from "./queueWait";
 import { declaredWorkWait, type WholeAsks } from "./reportEntry";
-import { liveGate, liveGates, matchesTimedHold } from "./taskHolds";
+import { liveGate, liveGates } from "./taskHolds";
 import type { RelayedWords } from "./taskOrigin";
 import type { TaskService } from "./taskService";
 import type { TaskWriter } from "./taskWriter";
@@ -335,8 +335,7 @@ export class TaskTurns {
       }
     >,
   ): string | undefined {
-    const record = this.writer.store.get(id);
-    if (record?.status !== "active" || record.deviceId !== source.computer) return undefined;
+    if (!this.hearsFrom(id, source.computer)) return undefined;
     if (!Number.isSafeInteger(source.at) || source.at < 0) return undefined;
     const { computer, stay, sequence, at } = source;
     // Unnumbered stays from older workers may reuse an outbox number after a move.
@@ -389,6 +388,15 @@ export class TaskTurns {
       },
     });
     return identity;
+  }
+
+  /**
+   * Whether what that computer says of the task's turns is kept. A closed task's is: its close
+   * can commit while a batch let in before it is taken, and the door refuses every later one.
+   */
+  private hearsFrom(id: string, computer: string): boolean {
+    const record = this.writer.store.get(id);
+    return record !== undefined && record.status !== "open" && record.deviceId === computer;
   }
 
   /**
@@ -509,8 +517,7 @@ export class TaskTurns {
    * conversation's events, and no number kept before is one of these.
    */
   notePassedEvents(id: string, computer: string, through?: number): void {
-    const record = this.writer.store.get(id);
-    if (record?.status !== "active" || record.deviceId !== computer) return;
+    if (!this.hearsFrom(id, computer)) return;
     this.keepTurnRow(id, `${TURN_PASSED_PREFIX}${randomUUID()}`, this.writer.now(), {
       ...(through === undefined ? {} : { through }),
     });
@@ -893,13 +900,8 @@ export class TaskTurns {
    * timed wait is its crewmate's check-back.
    */
   holdSetAt(record: TaskRecord): number | undefined {
-    const gate = liveGates(record).continuation;
-    if (!gate || gate.until === undefined) return undefined;
-    const line = this.writer.events.latestWithObject(record.id, "status", "gate");
-    const written = line?.data?.gate as { kind?: unknown; until?: unknown } | undefined;
-    return line?.actor === "firstmate" && matchesTimedHold(written, gate.until)
-      ? line.at
-      : undefined;
+    const line = this.writer.timedHoldLine(record);
+    return line?.actor === "firstmate" ? line.at : undefined;
   }
 
   /** Why a hold of the task would be refused now, or undefined when it would be written. */

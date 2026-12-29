@@ -82,12 +82,17 @@ export function askingDecision(
   return decision && step && !stepAsksCaptain(step) ? null : decision;
 }
 
-/** A timeline event can predate the current gate shape. */
-export function matchesTimedHold(
-  written: { kind?: unknown; until?: unknown } | undefined,
-  until: number,
-) {
-  return written?.kind === "at-time" && written.until === until;
+/** The newest line that wrote a gate, when its time is the record's timed hold's: the line that set it. */
+export function timedHoldSetBy<Line extends { data?: Record<string, unknown> | null }>(
+  record: Gated,
+  newest: () => Line | undefined,
+): Line | undefined {
+  const until = liveGates(record).continuation?.until;
+  if (until === undefined) return undefined;
+  const line = newest();
+  // A timeline event can predate the current gate shape.
+  const written = line?.data?.gate as { kind?: unknown; until?: unknown } | undefined;
+  return written?.kind === "at-time" && written.until === until ? line : undefined;
 }
 
 export function capturedGate({ gate }: Pick<Gated, "gate">) {

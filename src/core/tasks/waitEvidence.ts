@@ -35,6 +35,8 @@ export function recordedWaits(
   holding: Parameters<typeof taskWaitsOf>[0]["holding"],
   /** When each task it waits on was recorded, by key, as the board dates it (`waitsSince`). */
   since: Readonly<Record<string, number>>,
+  /** When its timed hold was set (`TaskWriter.timedHoldLine`). */
+  heldSince: number | undefined,
 ): RecordedWait[] {
   if (record.status !== "active") return [];
   const waits = taskWaitsOf({
@@ -44,14 +46,14 @@ export function recordedWaits(
     // A check-back's own time stands whether or not a job runs beside it.
     facts: { job: false, timerOwned: true },
     decision: false,
-  }).flatMap((wait) => recorded(wait) ?? []);
+  }).flatMap((wait) => recorded(wait, heldSince) ?? []);
   const captain = record.delivery?.captainWait;
   return captain
     ? [...waits, { id: `captain:${captain.at}`, kind: "captain", since: captain.at }]
     : waits;
 }
 
-function recorded(wait: TaskWait): RecordedWait | undefined {
+function recorded(wait: TaskWait, heldSince?: number): RecordedWait | undefined {
   switch (wait.kind) {
     case "dependency":
       return { id: wait.id, kind: "dependency", ...sinceOf(wait) };
@@ -63,8 +65,12 @@ function recorded(wait: TaskWait): RecordedWait | undefined {
     case "backlog":
       return { id: `backlog:${wait.since}`, kind: "backlog", ...sinceOf(wait) };
     case "start":
-      // Its `since` can date a start wait from before the task ran.
-      return { id: `hold:${wait.next?.at}`, kind: "hold" };
+      // Its own `since` can date a start wait from before the task ran.
+      return {
+        id: `hold:${wait.next?.at}`,
+        kind: "hold",
+        ...(heldSince === undefined ? {} : { since: heldSince }),
+      };
     default:
       return undefined;
   }

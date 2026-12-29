@@ -28,6 +28,7 @@ import { standingDependencyWaits } from "./dependencyWaits";
 import { holdingWaits, waitsSince } from "./holdingWaits";
 import { closedIn } from "./taskCloses";
 import type { BlockingEdge } from "./taskGraph";
+import { timedHoldSetBy } from "./taskHolds";
 import type { TaskServiceOptions } from "./taskService";
 import { compactTimeline } from "./timelineCompaction";
 import {
@@ -535,7 +536,13 @@ export class TaskWriter {
       baseline: standingDependencyWaits(this.store, record.delivery),
     };
     const holding = holdingWaits({ ...input, blockers });
-    return recordedWaits(record, holding, waitsSince({ ...input, holding, links }));
+    const since = waitsSince({ ...input, holding, links });
+    return recordedWaits(record, holding, since, this.timedHoldLine(record)?.at);
+  }
+
+  /** The line that set the task's current timed hold. */
+  timedHoldLine(record: TaskRecord): TaskEvent | undefined {
+    return timedHoldSetBy(record, () => this.events.latestWithObject(record.id, "status", "gate"));
   }
 
   /** The started tasks whose checks wait for a task this write closed or reopened to fix them. */
