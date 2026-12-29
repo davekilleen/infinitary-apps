@@ -27,10 +27,12 @@ import { AwayFile } from "../storage/awayFile";
  * - `begun.jsonl`, each non-repeatable change's call id, synced to disk
  *   before the change, so a cut answer never repeats its effect;
  * - `state.json`, the newest event kept for good and the newest turn's end,
- *   saved at every model turn's end and synced, after what it covers.
+ *   saved at every model turn's end and synced, after what it covers;
+ * - `let-in.json`, the newest turn boundary let in while its task was open, synced before the
+ *   events are taken, so one sent again after a close is told from one first sent then.
  *
  * A line a quit cut short in either log was never answered or begun: it is
- * read as absent (`AppendLog`). All three are written and synced off the main
+ * read as absent (`AppendLog`). All four are written and synced off the main
  * thread, so a change waits for its mark, an answer for its line and what a
  * computer is told is kept for its place, and the window waits for none of them.
  */
@@ -186,7 +188,7 @@ const INDEX_OMITS = ["answer"] as const;
 const INDEX_WHOLE = "report";
 
 /** The files that count one conversation's events (`setAside`). */
-const COUNTED_FILES = ["state.json", "calls.jsonl", "begun.jsonl"] as const;
+const COUNTED_FILES = ["state.json", "calls.jsonl", "begun.jsonl", "let-in.json"] as const;
 
 export class PlacedLedger {
   /**
@@ -209,6 +211,9 @@ export class PlacedLedger {
   private callLog: AppendLog;
   private begunLog: AppendLog;
   private placeFile: PlaceFile;
+  private letInFile: PlaceFile;
+  /** The newest boundary let in, also while its save failed. */
+  private newestLetIn = 0;
   /** Every request asked to begin so far, which the next begins after (`begin`). */
   private beginning: Promise<unknown> = Promise.resolve();
 
@@ -223,7 +228,8 @@ export class PlacedLedger {
   ) {
     this.callLog = logIn(dir, "calls.jsonl");
     this.begunLog = logIn(dir, "begun.jsonl");
-    this.placeFile = placeIn(dir, onDisk);
+    this.placeFile = placeIn(dir, "state.json", onDisk);
+    this.letInFile = placeIn(dir, "let-in.json");
     this.unread.add(this.callLog);
   }
 
@@ -266,6 +272,25 @@ export class PlacedLedger {
     return this.placeFile.keptOnDisk();
   }
 
+  /** The number of the newest boundary let in while the task was open; 0 with none still to settle. */
+  async letIn(): Promise<number> {
+    return Math.max(this.newestLetIn, await this.letInFile.keptOnDisk());
+  }
+
+  /** Resolves once the boundary numbered `seq` is on the disk as let in. */
+  async keepLetIn(seq: number): Promise<void> {
+    if (seq <= (await this.letInFile.keptOnDisk())) return;
+    this.newestLetIn = Math.max(this.newestLetIn, seq);
+    await this.letInFile.save({ kept: this.newestLetIn, ended: 0 });
+  }
+
+  /** Every boundary let in is in the record for good, so what is sent from now on is new. */
+  async letInSettled(): Promise<void> {
+    if ((await this.letIn()) === 0) return;
+    this.newestLetIn = 0;
+    await this.letInFile.save({ kept: 0, ended: 0 });
+  }
+
   /**
    * Sets what it counted of an earlier conversation aside into `to` - its
    * place, and the answers and changes kept under it, whose `after` numbers
@@ -286,7 +311,9 @@ export class PlacedLedger {
     }
     this.callLog = logIn(this.dir, "calls.jsonl");
     this.begunLog = logIn(this.dir, "begun.jsonl");
-    this.placeFile = placeIn(this.dir, this.onDisk);
+    this.placeFile = placeIn(this.dir, "state.json", this.onDisk);
+    this.letInFile = placeIn(this.dir, "let-in.json");
+    this.newestLetIn = 0;
     // A rewrite of the earlier answers under way may still look at this place,
     // and a quit asks only the files written now (`written`).
     void this.callLog.inTurn(() => callLog.written());
@@ -304,7 +331,7 @@ export class PlacedLedger {
 
   /** The file named `name`, if it is still in the ledger's folder, goes on in `to`. */
   private follow(name: string, to: string): void {
-    for (const written of [this.callLog, this.begunLog, this.placeFile])
+    for (const written of [this.callLog, this.begunLog, this.placeFile, this.letInFile])
       if (written.file === join(this.dir, name)) written.file = join(to, name);
   }
 
@@ -551,7 +578,7 @@ export class PlacedLedger {
 
   /** Resolves once every answer and place asked to be kept is in its file, for a quit. */
   async written(): Promise<void> {
-    await Promise.all([this.callLog.written(), this.placeFile.written()]);
+    await Promise.all([this.callLog.written(), this.placeFile.written(), this.letInFile.written()]);
   }
 
   /**
@@ -636,8 +663,12 @@ function logIn(dir: string, name: "calls.jsonl" | "begun.jsonl"): AppendLog {
   return new AppendLog(join(dir, name), 0o644);
 }
 
-function placeIn(dir: string, onDisk: () => Promise<void>): PlaceFile {
-  return new PlaceFile(join(dir, "state.json"), 0o644, onDisk);
+function placeIn(
+  dir: string,
+  name: "state.json" | "let-in.json",
+  onDisk: () => Promise<void> = async () => {},
+): PlaceFile {
+  return new PlaceFile(join(dir, name), 0o644, onDisk);
 }
 
 function keptCall(log: AppendLog, spot: LineSpot, line: CallLine): KeptCall {

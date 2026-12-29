@@ -312,36 +312,67 @@ export class PlacedRequests {
   }
 
   /**
-   * Answers a batch, one first asked once its task closed (`late`) with a refusal. A computer that
+   * Answers a batch, refusing what first came once its task closed (`late`). A computer that
    * closed the conversation too lets go of every event of it at a refusal, so none is given before
-   * the boundaries of the batches let in earlier are on the disk. Until then the batch is only
-   * heard, not kept: that computer sends it again when it is next in reach.
+   * every boundary let in while the task was open is on the disk: that is kept in the ledger,
+   * which a restart here reads back. Until then the batch is only heard, not kept, and that
+   * computer sends it again when it is next in reach.
    */
   private async eventsOf(
     placed: Placed,
     records: readonly PlacedEventRecord[],
     late: boolean,
   ): Promise<{ through: number; kept: number }> {
+    const { ledger } = placed;
+    await placed.ledgerRead;
+    let owed = late ? 0 : (records.findLast(({ event }) => isBoundary(event))?.seq ?? 0);
+    let letIn = late ? [] : records;
     try {
-      if (late) throw closedHere();
-      return await this.events(placed, records);
+      if (late) {
+        owed = await ledger.letIn();
+        letIn = records.filter(({ seq }) => seq <= owed);
+        if (letIn.length === 0) throw closedHere();
+      } else await this.keepLetIn(placed, owed);
+      const answer = await this.events(placed, letIn);
+      if (!late) return answer;
+      throw closedHere();
     } catch (refusal) {
       if (!this.closedHere(placed.task)) throw refusal;
-      // No conversation opens again for a closed task, so nothing else takes these.
-      const letIn = [...(placed.unsaved ?? []), ...(late ? [] : records)];
+      let settled = false;
+      let heard = records.at(-1)?.seq ?? placed.through;
       try {
-        this.keepClosedBoundaries(placed, letIn);
+        // No conversation opens again for a closed task, so nothing else takes these.
+        const through = this.keepClosedBoundaries(placed, letIn);
         await this.options.onDisk?.();
         await this.options.beforeKept?.();
+        owed = Math.max(owed, await ledger.letIn());
+        settled = through >= owed;
+        const first = letIn[0]?.seq ?? 0;
+        if (settled) await ledger.letInSettled();
+        else if (first > through + 1 && placed.closedGap !== "failed") {
+          // An ask a restart here cut goes again alone, before the ones ahead of it.
+          placed.closedGap = first;
+          heard = through;
+        } else if (first > 0 && first <= through + 1) placed.closedGap = undefined;
       } catch (caught) {
+        // Asked for again at once, they would come back as fast as each save fails.
+        placed.closedGap = "failed";
         // i18n-exempt: a log line, never shown to a person
-        this.reach.log(`could not save how ${placed.task}'s turns ended: ${errorText(caught)}`);
-        placed.unsaved = letIn;
-        return { through: records.at(-1)?.seq ?? placed.through, kept: 0 };
+        this.reach.log(`could not settle ${placed.task}'s turn ends: ${errorText(caught)}`);
       }
-      placed.unsaved = undefined;
-      throw refusal;
+      if (settled) throw refusal;
+      // Again, since a recount can have set this conversation's files aside.
+      await this.keepLetIn(placed, owed);
+      return { through: heard, kept: 0 };
     }
+  }
+
+  /** A mark that cannot be saved holds up no event: this run still knows it. */
+  private async keepLetIn(placed: Placed, seq: number): Promise<void> {
+    await placed.ledger.keepLetIn(seq).catch((caught: unknown) =>
+      // i18n-exempt: a log line, never shown to a person
+      this.reach.log(`could not mark ${placed.task}'s events as let in: ${errorText(caught)}`),
+    );
   }
 
   private async events(
@@ -403,27 +434,31 @@ export class PlacedRequests {
 
   /** Keeps a turn's start, failure or end as its computer dated it, while the task is still in this stay there. */
   private keepBoundary(placed: Placed, { event, seq, at }: PlacedEventRecord): string | undefined {
-    if (
-      (event.type !== "turn_started" &&
-        event.type !== "turn_failed" &&
-        event.type !== "turn_ended" &&
-        event.type !== "continuation_started" &&
-        event.type !== "continuation_ended") ||
-      this.options.tasks.placement.stayOf(placed.task).stay !== placed.stay
-    )
+    if (!isBoundary(event) || this.options.tasks.placement.stayOf(placed.task).stay !== placed.stay)
       return undefined;
     const source = { computer: placed.deviceId, stay: placed.stay, sequence: seq, at };
     return this.options.tasks.turns.keepPlacedBoundary(placed.task, source, event);
   }
 
-  /** The boundaries of a closed task's events that nothing can take, from its place to the first gap. */
-  private keepClosedBoundaries(placed: Placed, records: readonly PlacedEventRecord[]): void {
-    let { through } = placed;
+  /**
+   * Keeps the boundaries of a closed task's events, from its place to the first gap; answers how
+   * far. A batch that begins past a gap again, once what is in it was asked for, says that
+   * computer no longer has those.
+   */
+  private keepClosedBoundaries(placed: Placed, records: readonly PlacedEventRecord[]): number {
+    let through = Math.max(placed.through, placed.closedThrough ?? 0);
+    const first = records[0]?.seq ?? 0;
+    if (first > through + 1 && placed.closedGap === first) {
+      through = first - 1;
+      this.options.tasks.turns.notePassedEvents(placed.task, placed.deviceId, through);
+    }
     for (const each of records)
       if (each.seq === through + 1) {
         this.keepBoundary(placed, each);
         through = each.seq;
+        placed.closedThrough = through;
       }
+    return through;
   }
 
   /** Takes each event that follows on from the place, starting a save of the place (`saves`) at each turn's end. */
@@ -530,6 +565,19 @@ export class PlacedRequests {
 }
 
 const closedHere = () => new Error(`That task is closed on ${HERE.this}.`);
+
+const BOUNDARIES = [
+  "turn_started",
+  "turn_failed",
+  "turn_ended",
+  "continuation_started",
+  "continuation_ended",
+] as const;
+type Boundary = Extract<PlacedEventRecord["event"], { type: (typeof BOUNDARIES)[number] }>;
+
+function isBoundary(event: PlacedEventRecord["event"]): event is Boundary {
+  return BOUNDARIES.some((type) => type === event.type);
+}
 
 /** An ended stay's events answered as kept, so the computer that sent them lets them go. */
 function dropped(records: readonly PlacedEventRecord[]): { through: number; kept: number } {

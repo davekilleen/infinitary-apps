@@ -458,10 +458,13 @@ it.each([
 );
 
 // The ask to record every turn's end: a computer that closed the conversation too lets go of its
-// events at a refusal, so one given before the end is on the disk loses it to a power cut.
+// events at a refusal, so one given before the end is on the disk loses it for good.
 it.each([
   { fails: "the disk refuses the save", again: "the home restarts" },
   { fails: "the row cannot be written", again: "the computer restarts" },
+  { fails: "the row cannot be written", again: "the home restarts" },
+  { fails: "the task is open and the home refuses it", again: "the home restarts" },
+  { fails: "nothing is saved yet", again: "the home restarts" },
 ] as const)(
   "leaves a closed task's end with its computer until it is on the disk, when $fails and $again",
   async ({ fails, again }) => {
@@ -482,24 +485,27 @@ it.each([
     const held = gate();
     const paused = gate();
     stops.push(held.open, paused.open, () => disk.open());
-    let ending = false;
+    const open = fails === "the task is open and the home refuses it";
+    const quits = fails === "nothing is saved yet";
+    let end: PlacedEventRecord | undefined;
     let waiting = false;
     let answers = 0;
     const answer = home.placed.answer.bind(home.placed);
     vi.spyOn(home.placed, "answer").mockImplementation((async (device, channel, request) => {
       if (channel !== "inf:work:events" || !("events" in request))
         return answer(device, channel, request);
-      ending ||= request.events.some(({ event }) => event.type === "turn_ended");
+      end ??= request.events.find(({ event }) => event.type === "turn_ended");
       return answer(device, channel, request).finally(() => {
-        if (ending) answers += 1;
+        if (end) answers += 1;
       });
     }) as typeof home.placed.answer);
     const read = PlacedLedger.prototype.indexUnderWay;
     vi.spyOn(PlacedLedger.prototype, "indexUnderWay").mockImplementation(async function (
       this: PlacedLedger,
     ) {
-      if (ending && !waiting) {
+      if (end && !waiting) {
         waiting = true;
+        if (open) throw new Error("The home could not read its calls.");
         await paused.held;
       }
       return read.call(this);
@@ -515,6 +521,9 @@ it.each([
     await expect.poll(() => kept(home, task)).toEqual(["turn_started"]);
     held.open();
     await expect.poll(() => waiting).toBe(true);
+    if (open) await expect.poll(() => answers).toBeGreaterThan(0);
+    armed = open;
+    disk = gate();
     await home.supervisor.settling.closing.closeTask(task, {
       status: "done",
       reason: "answered",
@@ -527,15 +536,15 @@ it.each([
       vi.spyOn(home.tasks.turns, "keepPlacedBoundary").mockImplementationOnce(() => {
         throw new Error("The record could not be written.");
       });
-    paused.open();
+    if (!quits) paused.open();
     if (fails === "the disk refuses the save") {
       await expect.poll(() => syncs).toBe(1);
       expect(endThere()).toBe(true);
       disk.open();
     }
-    await expect.poll(() => answers).toBeGreaterThan(0);
+    if (!quits) await expect.poll(() => answers).toBeGreaterThan(0);
     expect(endThere()).toBe(true);
-    disk = gate();
+    if (!open) disk = gate();
     const before = syncs;
     if (again === "the home restarts") await work.restartHome();
     else await work.restartComputer();
@@ -544,7 +553,18 @@ it.each([
     expect(endThere()).toBe(true);
     disk.open();
     await expect.poll(endThere).toBe(false);
+    if (!end) throw new Error("The worker sent no end.");
+    const rows = measurements(work.home(), task);
     expect(kept(work.home(), task)).toEqual(["turn_started", "turn_ended: done"]);
+    expect(rows[1]).toMatchObject({ at: end.at, boundary: { sequence: end.seq } });
+    // What is first sent after the close still writes nothing, beside an event let in before it too.
+    const { stay } = work.home().tasks.placement.stayOf(task);
+    const fresh = { ...end, seq: end.seq + 1 };
+    for (const events of [[fresh], [end, fresh]])
+      await expect(
+        work.home().placed.answer(work.deviceId, "inf:work:events", { task, stay, events }),
+      ).rejects.toThrow("is closed on");
+    expect(measurements(work.home(), task)).toEqual(rows);
   },
 );
 
