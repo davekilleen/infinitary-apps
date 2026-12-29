@@ -235,6 +235,7 @@ it("names, after a crash, the conversation the last request went to, and none wh
       thinking: { level: "medium" },
       instructions: "Check the print alignment.",
       tools: [],
+      appCommandTool: true,
     };
     await host.answer("inf:session:open", [{ orderId: "open", task, spec }]);
     await ask(1);
