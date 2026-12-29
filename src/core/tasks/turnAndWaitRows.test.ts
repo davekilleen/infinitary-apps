@@ -213,30 +213,38 @@ describe("keeps when each recorded wait of a started task began and ended, and o
     },
   );
 
-  // The delivery record names this wait, and no link does: its blocker's own writes move it.
-  it.each(["done", "dropped"] as const)(
-    "ends a wait on a failing check another task fixes as that task closes %s, and begins it again as it reopens",
-    (status) => {
+  // The delivery record names this wait, and no link does.
+  const fix = (tasks: Tasks) =>
+    tasks.delivery.recordChangeEvidence("buoy", {
+      headSha: HEAD,
+      ci: "red",
+      ciRepair: {
+        failures: [{ headSha: HEAD, checks: ["unit"] }],
+        diagnoses: [
+          {
+            headSha: HEAD,
+            check: "unit",
+            classification: "baseline-blocked",
+            evidence: "The same test fails on main.",
+            dependencyTask: "mooring",
+            at: at(10),
+          },
+        ],
+        repairs: [],
+      },
+    });
+  // The ask: every change of state is recorded when it happens, a wait that begins again included.
+  it.each([
+    { on: "a failing check another task fixes", begin: fix, began: 10, status: "done" },
+    { on: "a failing check another task fixes", begin: fix, began: 10, status: "dropped" },
+    { on: "a linked task", begin: link, began: 12, status: "done" },
+    { on: "a linked task", begin: link, began: 12, status: "dropped" },
+  ] as const)(
+    "ends a wait on $on as that task closes $status, and begins it again as it reopens",
+    ({ begin, began, status }) => {
       const { tasks, setClock } = started();
       setClock(12);
-      tasks.delivery.recordChangeEvidence("buoy", {
-        headSha: HEAD,
-        ci: "red",
-        ciRepair: {
-          failures: [{ headSha: HEAD, checks: ["unit"] }],
-          diagnoses: [
-            {
-              headSha: HEAD,
-              check: "unit",
-              classification: "baseline-blocked",
-              evidence: "The same test fails on main.",
-              dependencyTask: "mooring",
-              at: at(10),
-            },
-          ],
-          repairs: [],
-        },
-      });
+      begin(tasks);
       setClock(30);
       tasks.close("mooring", {
         status,
@@ -253,7 +261,7 @@ describe("keeps when each recorded wait of a started task began and ended, and o
         status: "queued",
       });
       expect(rowsOf(tasks)).toEqual([
-        ["dependency began", 10, HOME],
+        ["dependency began", began, HOME],
         ["dependency ended", 30, HOME],
         ["dependency began", 60, HOME],
       ]);

@@ -483,10 +483,9 @@ export class TaskWriter {
    * It compares what the record names now with what the rows say stands, so a
    * wait cleared without words is seen and a repeated write adds nothing. A
    * blocker's close or reopen moves the waits of the tasks waiting on it in
-   * the same commit, by its links (`concernsOf`) or by the checks they wait
-   * for it to fix (`waitersOnFix`). The app's first write keeps the waits that
-   * stand on every started task before it runs, so whatever ends one finds its
-   * beginning. A failure keeps nothing and never stops the write.
+   * the same commit (`waitersOnMoved`). The app's first write keeps the waits
+   * that stand on every started task before it runs, so whatever ends one
+   * finds its beginning. A failure keeps nothing and never stops the write.
    */
   private keepWaits(ids: ReadonlySet<string>): Map<string, readonly RecordedWait[]> {
     const { removed } = this.pending;
@@ -519,7 +518,7 @@ export class TaskWriter {
   private movedWaiters(): Set<string> {
     const { taskIds, republish } = this.pending;
     if (republish || taskIds.size === 0) return new Set();
-    return new Set([...taskIds, ...this.waitersOnFix()]);
+    return new Set([...taskIds, ...this.waitersOnMoved()]);
   }
 
   private startedTasks(): Set<string> {
@@ -545,10 +544,16 @@ export class TaskWriter {
     return timedHoldSetBy(record, () => this.events.latestWithObject(record.id, "status", "gate"));
   }
 
-  /** The started tasks whose checks wait for a task this write closed or reopened to fix them. */
-  private waitersOnFix(): string[] {
-    const { closedMoved } = this.pending;
-    return closedMoved.size === 0 ? [] : this.deliveries.activeAwaitingFix([...closedMoved]);
+  /**
+   * The tasks that wait on one this write closed or reopened, by a link or by
+   * the checks it is to fix. A reopening is no milestone, so nothing else
+   * names the linked ones (`concernsOf`).
+   */
+  private waitersOnMoved(): string[] {
+    const moved = [...this.pending.closedMoved];
+    if (moved.length === 0) return [];
+    const linked = moved.flatMap((id) => this.links.listFrom(id, "blocks").map(({ toId }) => toId));
+    return [...linked, ...this.deliveries.activeAwaitingFix(moved)];
   }
 
   private keepWaitRows(
