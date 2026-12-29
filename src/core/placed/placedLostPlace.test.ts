@@ -11,6 +11,7 @@ import {
   world,
 } from "../../../tests/helpers/placedWorld";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
+import { CONTRACT_CHANGES } from "../connection/contractChanges";
 import { PlacedTasks } from "../helper/placedTasks";
 import { JOB_ASK_MS } from "../orchestrator/jobBound";
 import { crewmatePlacedDir } from "../paths";
@@ -227,7 +228,8 @@ describe("a home that lost its place in a task's events (INF-18772)", () => {
     { first: "its events", lost: true },
     { first: "either, with nothing lost", lost: false },
   ])("keeps a row where it passed over events it lost, on hearing first $first", async (each) => {
-    const at = await world();
+    const changes = CONTRACT_CHANGES.names.filter((name) => name !== "roster-kept");
+    const at = await world(undefined, each.first === "its events" ? { changes } : {});
     const [first, second] = [gate(), gate()];
     model([
       { text: "Made the footer blue." },

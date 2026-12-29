@@ -1,3 +1,5 @@
+import { rmSync } from "node:fs";
+import { join } from "node:path";
 import type { PlacedEventRecord, PlacedState } from "@shared/work";
 import { afterEach, expect, it, vi } from "vitest";
 import type { PlacedHome } from "../../../tests/helpers/placedHome";
@@ -7,6 +9,7 @@ import {
   scriptedClaudeWorld,
 } from "../../../tests/helpers/scriptedClaudeContract";
 import { PlacedTasks } from "../helper/placedTasks";
+import { crewmatePlacedDir } from "../paths";
 import { TaskTimeline } from "../tasks/taskTimeline";
 import { PlacedLedger } from "./placedLedger";
 import { PlacedSession } from "./placedSession";
@@ -557,16 +560,166 @@ it.each([
     const rows = measurements(work.home(), task);
     expect(kept(work.home(), task)).toEqual(["turn_started", "turn_ended: done"]);
     expect(rows[1]).toMatchObject({ at: end.at, boundary: { sequence: end.seq } });
-    // What is first sent after the close still writes nothing, beside an event let in before it too.
+    // What is first sent after the close still writes nothing.
     const { stay } = work.home().tasks.placement.stayOf(task);
-    const fresh = { ...end, seq: end.seq + 1 };
-    for (const events of [[fresh], [end, fresh]])
-      await expect(
-        work.home().placed.answer(work.deviceId, "inf:work:events", { task, stay, events }),
-      ).rejects.toThrow("is closed on");
+    const events = [{ ...end, seq: end.seq + 1 }];
+    await expect(
+      work.home().placed.answer(work.deviceId, "inf:work:events", { task, stay, events }),
+    ).rejects.toThrow("is closed on");
     expect(measurements(work.home(), task)).toEqual(rows);
   },
 );
+
+/**
+ * A turn whose task closes while the home holds its end's batch, so a quit then leaves that ask cut:
+ * every event `sent`, by number. With `unsaved`, no place of the turn is kept, so that computer
+ * still holds them all.
+ */
+async function endHeldAtClose(
+  work: Awaited<ReturnType<typeof world>>,
+  task: string,
+  unsaved = true,
+) {
+  const home = work.home();
+  const paused = gate();
+  stops.push(paused.open);
+  const sent = new Map<number, PlacedEventRecord>();
+  const ends = () => [...sent.values()].some(({ event }) => event.type === "turn_ended");
+  const answer = home.placed.answer.bind(home.placed);
+  vi.spyOn(home.placed, "answer").mockImplementation((async (device, channel, request) => {
+    if (channel === "inf:work:events" && "events" in request)
+      for (const record of request.events) sent.set(record.seq, record);
+    return answer(device, channel, request);
+  }) as typeof home.placed.answer);
+  const saves = vi.spyOn(PlacedLedger.prototype, "keepPlace");
+  if (unsaved) saves.mockRejectedValue(new Error("ENOSPC: no space left on device, write"));
+  let waiting = false;
+  const read = PlacedLedger.prototype.indexUnderWay;
+  vi.spyOn(PlacedLedger.prototype, "indexUnderWay").mockImplementation(async function (
+    this: PlacedLedger,
+  ) {
+    if (ends() && !waiting) {
+      waiting = true;
+      await paused.held;
+    }
+    return read.call(this);
+  });
+  model([{ text: "Fixed the footer link." }]);
+  await work.start(task);
+  await expect.poll(() => waiting).toBe(true);
+  await home.supervisor.settling.closing.closeTask(task, {
+    status: "done",
+    reason: "answered",
+    actor: "firstmate",
+    text: "",
+  });
+  await expect.poll(() => new PlacedTasks(work.dataDir).state(task).closed).toBe(true);
+  saves.mockRestore();
+  return sent;
+}
+
+/** What a power cut takes of a turn's boundaries: the rows not on the disk yet. */
+function loseRows(home: PlacedHome): void {
+  home.db.prepare("DELETE FROM task_events WHERE ref LIKE 'placed-turn-boundary:%'").run();
+}
+
+function passed(home: PlacedHome, task: string): unknown[] {
+  return home.tasks
+    .eventsOfKinds(task, ["note"])
+    .flatMap(({ ref, data }) => (ref?.startsWith("crew-turn:passed:") ? [data?.through] : []));
+}
+
+// The ask to record every turn's end: that computer sends the ask a restart cut alone, before the
+// events ahead of it, so what a batch leaves out says nothing of what it still has.
+it.each([
+  { cut: "comes to a home with no place", gone: false },
+  { cut: "comes twice, its answer lost", gone: false },
+  { cut: "holds only what came after the close", gone: false },
+  { cut: "follows events that computer let go of", gone: true },
+] as const)(
+  "asks a closed task's computer for the events before a batch that $cut, and passes over only those it let go of",
+  async ({ cut, gone }) => {
+    const work = await world();
+    const task = "cut-at-close";
+    const sent = await endHeldAtClose(work, task, !gone);
+    const last = Math.max(...sent.keys());
+    const there = () => new PlacedTasks(work.dataDir);
+    const held = () => there().outbox(task, there().state(task).kept);
+    const letGo = there().state(task).kept;
+    expect(letGo > 0).toBe(gone);
+    let batches = 0;
+    let cutFrom = 0;
+    let atRefusal: unknown;
+    await work.restartHome(
+      () => {
+        if (gone) rmSync(join(crewmatePlacedDir(work.home().paths, task), "state.json"));
+      },
+      (fresh) => {
+        if (!gone) loseRows(fresh);
+        const answer = fresh.placed.answer.bind(fresh.placed);
+        vi.spyOn(fresh.placed, "answer").mockImplementation((async (device, channel, request) => {
+          if (channel !== "inf:work:events" || !("events" in request))
+            return answer(device, channel, request);
+          batches += 1;
+          const only = batches === 1;
+          const [first] = request.events;
+          if (only) cutFrom = first?.seq ?? 0;
+          const events =
+            only && cut === "holds only what came after the close" && first
+              ? [{ ...first, seq: last + 1 }]
+              : request.events;
+          const answered = await answer(device, channel, { ...request, events }).catch(
+            (refusal: unknown) => {
+              atRefusal ??= measurements(fresh, task);
+              throw refusal;
+            },
+          );
+          if (only && cut === "comes twice, its answer lost") {
+            await fresh.drop();
+            await fresh.listen();
+          }
+          return answered;
+        }) as typeof fresh.placed.answer);
+      },
+    );
+    await expect.poll(held).toEqual([]);
+    expect(cutFrom).toBeGreaterThan(letGo + 1);
+    const boundaries = [...sent.values()].filter(({ event }) =>
+      ["turn_started", "turn_ended"].includes(event.type),
+    );
+    const rows = measurements(work.home(), task);
+    expect(
+      rows.map(({ at, boundary }) => [at, (boundary as { sequence: number }).sequence]),
+    ).toEqual(boundaries.map(({ at, seq }) => [at, seq]));
+    // Every row was in the record before that computer was told to let its copy go.
+    expect(atRefusal).toEqual(rows);
+    expect(passed(work.home(), task)).toEqual(gone ? [letGo] : []);
+  },
+);
+
+it("keeps an end let in before its task closed, and not one first sent beside it after (the approved close rule)", async () => {
+  const work = await world();
+  const task = "mixed-after-close";
+  const sent = await endHeldAtClose(work, task);
+  const records = [...sent.values()];
+  const end = records.at(-1);
+  if (end?.event.type !== "turn_ended") throw new Error("The worker sent no end.");
+  await work.restartHome(undefined, async (fresh) => {
+    loseRows(fresh);
+    const { stay } = fresh.tasks.placement.stayOf(task);
+    const events = [...records, { ...end, seq: end.seq + 1 }];
+    const refusal = await fresh.placed
+      .answer(work.deviceId, "inf:work:events", { task, stay, events })
+      .then(
+        () => "answered",
+        (caught: Error) => caught.message,
+      );
+    expect(
+      measurements(fresh, task).map(({ boundary }) => (boundary as { sequence: number }).sequence),
+    ).toEqual([1, end.seq]);
+    expect(refusal).toContain("is closed on");
+  });
+});
 
 it("settles a prompt its computer cut as cut after a continuation that failed, the home attached throughout (the ask to tell verified work apart)", async () => {
   const claude = await scriptedClaudeWorld();

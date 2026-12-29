@@ -47,6 +47,8 @@ export type RequestsReach = {
    * the batch when it is an earlier conversation's (`PlacedSessions.recount`).
    */
   recount(placed: Placed, first: number, wholly: boolean): Promise<void>;
+  /** The newest event that computer let go of, when it says (`PlacedSessions.letGoThere`). */
+  letGoThere(placed: Placed): Promise<number | undefined>;
   /** That computer keeps and names each task's stay (`stay-numbers.md`). */
   numbersStays(deviceId: string): boolean;
 };
@@ -336,7 +338,7 @@ export class PlacedRequests {
         letIn = records.filter(({ seq }) => seq <= owed);
         if (letIn.length === 0) throw closedHere();
       }
-      const answer = await this.events(placed, letIn);
+      const answer = await this.events(placed, letIn, late);
       if (late) throw closedHere();
       await marked;
       return answer;
@@ -347,25 +349,20 @@ export class PlacedRequests {
       let heard = records.at(-1)?.seq ?? placed.through;
       try {
         // No conversation opens again for a closed task, so nothing else takes these.
-        const through = this.keepClosedBoundaries(placed, letIn);
+        owed = Math.max(owed, await ledger.letIn());
+        const { through, ask } = await this.keepClosedBoundaries(placed, letIn, owed);
         await this.options.onDisk?.();
         await this.options.beforeKept?.();
-        owed = Math.max(owed, await ledger.letIn());
         settled = through >= owed;
-        const first = letIn[0]?.seq ?? 0;
         if (settled) await ledger.letInSettled();
-        else if (first > through + 1 && placed.closedGap !== "failed") {
-          // An ask a restart here cut goes again alone, before the ones ahead of it.
-          placed.closedGap = first;
-          heard = through;
-        } else if (first > 0 && first <= through + 1) placed.closedGap = undefined;
+        else if (ask) heard = through;
       } catch (caught) {
         // Asked for again at once, they would come back as fast as each save fails.
-        placed.closedGap = "failed";
+        placed.closedAsked = this.reach.device(placed.deviceId).contact;
         // i18n-exempt: a log line, never shown to a person
         this.reach.log(`could not settle ${placed.task}'s turn ends: ${errorText(caught)}`);
       }
-      if (settled) throw refusal;
+      if (settled) throw closedHere();
       // Again, since a recount can have set this conversation's files aside.
       await this.keepLetIn(placed, owed);
       return { through: heard, kept: 0 };
@@ -383,6 +380,7 @@ export class PlacedRequests {
   private async events(
     placed: Placed,
     records: readonly PlacedEventRecord[],
+    late: boolean,
   ): Promise<{ through: number; kept: number }> {
     await placed.ledgerRead;
     // A callback asked before these events may wait for its answers' file to be
@@ -395,24 +393,33 @@ export class PlacedRequests {
     const first = records[0]?.seq;
     // A stay's place that has taken nothing yet starts at that stay's first
     // event, which a computer that held the task unnumbered may count past 1.
+    const unplaced = () => placed.through === 0 && placed.placeFrom === "disk";
     if (
+      !late &&
       first !== undefined &&
-      placed.through === 0 &&
+      first > 1 &&
+      unplaced() &&
       placed.stay > 0 &&
-      placed.placeFrom === "disk" &&
       this.reach.numbersStays(placed.deviceId)
     ) {
-      // Or that computer let go of them for a place this home then lost.
-      if (first > 1)
-        this.options.tasks.turns.notePassedEvents(placed.task, placed.deviceId, first - 1);
-      placed.through = first - 1;
+      // Or that computer let go of them for a place this home then lost. Any it still has are
+      // asked for by the place; a computer that does not say has none this home can ask for.
+      const gone = await this.reach.letGoThere(placed).catch(() => undefined);
+      const passed = Math.min(first - 1, gone ?? first - 1);
+      if (passed > 0 && unplaced()) {
+        this.options.tasks.turns.notePassedEvents(placed.task, placed.deviceId, passed);
+        placed.through = passed;
+      }
     }
-    if (first !== undefined && first !== placed.through + 1 && placed.placeFrom !== "events")
-      await this.reach.recount(
-        placed,
-        first,
-        !records.some((record) => record.seq > placed.through),
-      );
+    const below = !records.some((record) => record.seq > placed.through);
+    if (
+      first !== undefined &&
+      first !== placed.through + 1 &&
+      placed.placeFrom !== "events" &&
+      // What a closed task's batch begins past is settled with that computer (`keepClosedBoundaries`).
+      (!late || below)
+    )
+      await this.reach.recount(placed, first, below);
     if (!records.some((record) => record.seq > placed.through)) return this.taken(placed);
     const session = await this.live(placed);
     await placed.replaying;
@@ -446,24 +453,34 @@ export class PlacedRequests {
   }
 
   /**
-   * Keeps the boundaries of a closed task's events, from its place to the first gap; answers how
-   * far. A batch that begins past a gap again, once what is in it was asked for, says that
-   * computer no longer has those.
+   * Keeps the boundaries of a closed task's events, from its place to the first gap, and answers
+   * how far. With some up to `owed` still to come and none of them next, that computer's own word
+   * says which it let go of; `ask` is to have it send the ones it still has, once in a contact.
    */
-  private keepClosedBoundaries(placed: Placed, records: readonly PlacedEventRecord[]): number {
-    let through = Math.max(placed.through, placed.closedThrough ?? 0);
-    const first = records[0]?.seq ?? 0;
-    if (first > through + 1 && placed.closedGap === first) {
-      through = first - 1;
-      this.options.tasks.turns.notePassedEvents(placed.task, placed.deviceId, through);
+  private async keepClosedBoundaries(
+    placed: Placed,
+    records: readonly PlacedEventRecord[],
+    owed: number,
+  ): Promise<{ through: number; ask: boolean }> {
+    const reached = () => Math.max(placed.through, placed.closedThrough ?? 0);
+    const first = records[0]?.seq ?? Number.POSITIVE_INFINITY;
+    let ask = false;
+    if (reached() < owed && first > reached() + 1) {
+      const gone = await this.reach.letGoThere(placed).catch(() => undefined);
+      if (gone !== undefined && gone > reached()) {
+        this.options.tasks.turns.notePassedEvents(placed.task, placed.deviceId, gone);
+        placed.closedThrough = gone;
+      }
+      const { contact } = this.reach.device(placed.deviceId);
+      ask = gone !== undefined && first > reached() + 1 && placed.closedAsked !== contact;
+      if (ask) placed.closedAsked = contact;
     }
     for (const each of records)
-      if (each.seq === through + 1) {
+      if (each.seq === reached() + 1) {
         this.keepBoundary(placed, each);
-        through = each.seq;
-        placed.closedThrough = through;
+        placed.closedThrough = each.seq;
       }
-    return through;
+    return { through: reached(), ask };
   }
 
   /** Takes each event that follows on from the place, starting a save of the place (`saves`) at each turn's end. */

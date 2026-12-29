@@ -15,6 +15,12 @@ A turn's end can still be on its way when its task closes, so the home gives tha
   Until then the home answers `kept: 0`, and that computer sends its events again after its next welcome.
   Once they all are, the mark is cleared, so whatever comes next is new.
 - **A gap.**
-  After a restart here the batch it cut can come again alone, past events the home had not kept.
-  The home asks for those once, by its place in the answer, and reads them as lost there if the same batch comes back.
+  After a restart here, that computer first sends again the batch the restart cut, alone.
+  The events before it may be missing from the home's place, and may still be in that computer's outbox.
+  So the home reads the computer's roster row (`PlacedSessions.letGoThere`):
+  events up to its `kept` are gone and are noted as passed over, and the home asks for any later ones by its place in the answer.
+  It asks once in each contact, and not after a save that failed, so a fault here is never repeated at once.
+  An open task with no place saved here reads the same row before it passes over anything.
+- **An older computer** names no `kept`.
+  Nothing of its closed task is then passed over: the home waits for the events to come again after the next welcome.
 - **A mark that cannot be saved** holds up no event, and the home knows it only until it restarts.

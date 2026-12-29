@@ -13,6 +13,9 @@ import type { TaskService } from "../tasks/taskService";
  */
 export const STAY_NUMBERS = contractChange("stay-numbers");
 
+/** A computer that lists this change names in its roster the events it has let go of (`roster-kept.md`). */
+export const ROSTER_KEPT = contractChange("roster-kept");
+
 const MOVE_CHECK = "inf:working-copy:move-check";
 
 /** What the home's stay reads of a task: its stay and its move, when one is under way. */

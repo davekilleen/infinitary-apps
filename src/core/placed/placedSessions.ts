@@ -81,7 +81,7 @@ import {
 import type { PlacedWork } from "./placedWork";
 import { RecordCopy } from "./recordCopy";
 import { sendSourceFile } from "./sourceFiles";
-import { rosterRowOfStay, rosterStays, STAY_NUMBERS } from "./stays";
+import { ROSTER_KEPT, rosterRowOfStay, rosterStays, STAY_NUMBERS } from "./stays";
 import type { WorkDevices } from "./workDevices";
 
 /**
@@ -417,6 +417,7 @@ export class PlacedSessions implements PlacedWork, CrewMachines {
       settleSaid: (placed) => this.settleSaid(placed),
       reopenIfOwed: (placed) => this.reopenIfOwed(placed),
       recount: (placed, first, wholly) => this.recount(placed, first, wholly),
+      letGoThere: (placed) => this.letGoThere(placed),
       numbersStays: (deviceId) => this.listsChange(deviceId, STAY_NUMBERS),
     });
     this.stopContacts = options.devices.onWorkDevice((contact) => this.contact(contact));
@@ -1350,6 +1351,18 @@ export class PlacedSessions implements PlacedWork, CrewMachines {
     placed.kept = Math.min(placed.kept, placed.through);
     placed.ended = Math.min(placed.ended, placed.through);
     await placed.ledger.keepPlace(placed.kept, placed.ended);
+  }
+
+  /**
+   * The newest event that computer says it has let go of in the place's stay, 0 for none; undefined
+   * when it does not say. An event missing from a batch is no sign of it: an ask a restart cut goes
+   * again alone, before the ones ahead of it.
+   */
+  private async letGoThere({ task, deviceId, stay }: Placed): Promise<number | undefined> {
+    if (!this.listsChange(deviceId, ROSTER_KEPT)) return undefined;
+    const roster = await this.readRoster(deviceId);
+    const entry = roster.tasks.find((each) => each.task === task);
+    return entry && (entry.stay ?? 0) === stay ? (entry.kept ?? 0) : undefined;
   }
 
   /**

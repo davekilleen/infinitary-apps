@@ -108,8 +108,8 @@ export type Placed = {
   chain: Promise<unknown>;
   /** The newest event whose boundaries were kept with no conversation open, once the task closed. */
   closedThrough?: number;
-  /** Where a closed task's batch began past those, once the ones before it were asked for; "failed" after a save that failed. */
-  closedGap?: number | "failed";
+  /** The contact (`Device.contact`) that asks for no earlier events of a closed task again: it did, or a save failed. */
+  closedAsked?: number;
   /** Events requests from that computer here, answered or not yet (`chain`). */
   batches: number;
   /** Reports answered since the last kept turn's end, given again to an adopting turn. */
