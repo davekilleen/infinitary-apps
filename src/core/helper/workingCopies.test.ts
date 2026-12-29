@@ -12,11 +12,12 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 import { PLACED_COPY_CHUNK_BYTES } from "@shared/work";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { gitStops } from "../../../tests/helpers/gitStops";
 import { reachMark } from "../../../tests/helpers/reachMark";
 import { formats, repositoryTrip } from "../../../tests/helpers/repositoryTrip";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
+import { programsStarted } from "../programThread";
 import { bundleRef, takeBundle } from "../workspace/bundles";
 import { ForgeAuthRequiredError } from "../workspace/forgeAuth";
 import * as gitModule from "../workspace/git";
@@ -44,8 +45,6 @@ import { RuntimeNotReady, WorkingCopies } from "./workingCopies";
 // count, on an Apple silicon Mac with git unclamped as below; five times
 // that rounds up to 10 s. Alone with ten busy processes beside it, the same
 // test took 2.7 to 3.5 s.
-// The cases of a first clone's download wait on no real limit: the slowest
-// took 1.5 s on a Linux computer, inside the same budget.
 vi.setConfig({ testTimeout: 10_000 });
 
 // On a Mac the product runs every git below the UI (`taskpolicy -c
@@ -727,8 +726,8 @@ describe("the working copies a computer that runs work keeps", () => {
 
   // Outside issue #1899: a large project never started on a computer that
   // runs work, as its first clone was stopped at the limit of a later fetch,
-  // and the failed start said only that a command failed. The limits run on a
-  // clock only the test moves; git and the stand-in run on the real one.
+  // and the failed start said only that a command failed. The fetch limit
+  // runs on the caller's clock; the stall limit runs on the programs' thread.
   describe("a first clone's download", () => {
     afterEach(() => {
       vi.useRealTimers();
@@ -741,32 +740,35 @@ describe("the working copies a computer that runs work keeps", () => {
       const link = overSshStandIn(origin, { after: 64 * 1024, do: "hold" });
       vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
       const made = copies.prepare("t-slow", { origin: link.address });
-      made.catch(() => {});
-      await link.held;
-      await vi.advanceTimersByTimeAsync(120_000);
-      link.release();
-      vi.useRealTimers();
-      expect((await made).cloned).toBe(true);
-      expect(readFileSync(join((await made).dir, "photo.bin"))).toHaveLength(600 * 1024);
+      const pastFetchLimit = async () => {
+        await link.held;
+        await vi.advanceTimersByTimeAsync(120_000);
+        // Any stop sent by the expired caller timer reaches the worker before
+        // this barrier answers, so releasing the upload cannot race that stop.
+        await programsStarted();
+      };
+      try {
+        await Promise.race([pastFetchLimit(), made]);
+      } finally {
+        link.release();
+        vi.useRealTimers();
+      }
+      const copy = await made;
+      expect(copy.cloned).toBe(true);
+      expect(readFileSync(join(copy.dir, "photo.bin"))).toHaveLength(600 * 1024);
     });
 
     it("says it timed out once nothing more arrives", async () => {
       const { origin } = await largeProject();
-      const { copies, dataDir } = computer(false, { cloneStallMs: 60_000 });
+      // Leave enough time for the real pack to reach the hold on a busy runner.
+      const { copies, dataDir } = computer(false, { cloneStallMs: 2_000 });
       const link = overSshStandIn(origin, { after: 64 * 1024, do: "hold" });
-      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-      let settled = false;
-      const made = copies.prepare("t-stalled", { origin: link.address }).finally(() => {
-        settled = true;
-      });
-      const refused = expect(made).rejects.toThrow("Copying the project timed out.");
-      await link.held;
-      // What was sent may still be reaching git, and puts the limit off once more.
-      while (!settled) {
-        await vi.advanceTimersByTimeAsync(60_000);
-        await new Promise((done) => setImmediate(done));
-      }
-      await refused;
+      onTestFinished(link.release);
+      const made = copies.prepare("t-stalled", { origin: link.address });
+      await Promise.all([
+        link.held,
+        expect(made).rejects.toThrow("Copying the project timed out."),
+      ]);
       expect(readdirSync(join(dataDir, "repos"))).toEqual([]);
     });
 

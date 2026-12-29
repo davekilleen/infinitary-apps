@@ -47,6 +47,8 @@ export type Program = {
    * program's, and a program that answered meanwhile keeps its answer.
    */
   limitMs?: number;
+  /** Maximum silence in milliseconds; stderr redraws do not count toward its output limit. */
+  stallMs?: number;
 };
 
 /** How a program ended, and what it wrote. */
@@ -57,7 +59,7 @@ export type ProgramEnd = {
   signal: NodeJS.Signals | null;
   /** Whether its caller's stop reached it while it ran. */
   stopped: boolean;
-  /** Set when its own `limitMs` stopped it. */
+  /** Set when its own time or silence limit stopped it. */
   late?: true;
   /** The stream that went past `maxBuffer`, which stopped it. */
   over?: "stdout" | "stderr";
@@ -91,25 +93,79 @@ type Programs = {
  * thread.
  */
 const CORE = `
+// Retain finished lines and the current one. A CR starts the line over,
+// unless a following LF (possibly in the next chunk) finishes it instead.
+// Copy into one bounded buffer: even a slice of a chunk keeps all of it alive.
+function redrawDropper(max) {
+  let store = Buffer.alloc(0);
+  let length = 0;
+  let lineStart = 0;
+  let returned = false;
+  function hold(chunk, from, to) {
+    const fits = Math.min(to - from, max - length);
+    if (fits > 0) {
+      if (length + fits > store.length) {
+        const grown = Buffer.alloc(Math.min(max, Math.max(store.length * 2, length + fits)));
+        store.copy(grown, 0, 0, length);
+        store = grown;
+      }
+      chunk.copy(store, length, from, from + fits);
+    }
+    length += to - from;
+  }
+  return {
+    add(chunk) {
+      if (returned && chunk[0] !== 0x0a) length = lineStart;
+      returned = false;
+      let start = 0;
+      for (let at = 0; at < chunk.length; at += 1) {
+        if (chunk[at] === 0x0a) {
+          hold(chunk, start, at + 1);
+          lineStart = length;
+          start = at + 1;
+        } else if (chunk[at] === 0x0d) {
+          if (at + 1 === chunk.length) returned = true;
+          else if (chunk[at + 1] !== 0x0a) {
+            length = lineStart;
+            start = at + 1;
+          }
+        }
+      }
+      hold(chunk, start, chunk.length);
+      return length;
+    },
+    text() {
+      return store.toString("utf8", 0, Math.min(returned ? lineStart : length, max));
+    },
+  };
+}
+
 function programs(spawn, answer) {
   const running = new Map();
   function run(order) {
     const written = { stdout: [], stderr: [] };
     const bytes = { stdout: 0, stderr: 0 };
+    // Repeated progress redraws could fill maxBuffer or bury the actual error.
+    const redraws = order.stallMs ? redrawDropper(order.maxBuffer) : undefined;
     let child;
     let over;
     let ending = false;
     let stopped = false;
     let late = false;
     let limit;
+    let stall;
+    let stallCheck;
     let answered = false;
     function settle(code, signal, error) {
       if (answered) return;
       answered = true;
       clearTimeout(limit);
+      clearTimeout(stall);
+      clearImmediate(stallCheck);
       running.delete(order.id);
       const text = (stream) => Buffer.concat(written[stream]).toString("utf8");
-      const end = { id: order.id, stdout: text("stdout"), stderr: text("stderr"), code, signal, stopped };
+      const stderr = redraws?.text() ?? text("stderr");
+      const end = { id: order.id, stdout: text("stdout"), stderr, code, signal, stopped };
       if (over) end.over = over;
       if (late) end.late = true;
       if (error) Object.assign(end, { error, facts: { ...error } });
@@ -144,16 +200,16 @@ function programs(spawn, answer) {
         if (end()) stopped = true;
       },
     });
-    if (order.limitMs) {
-      // A start of another program can hold this thread past the limit. The
-      // check after the next poll sees a program that ended in that time.
-      limit = setTimeout(() => {
-        setImmediate(() => {
-          if (!end()) return;
-          stopped = true;
-          late = true;
-        });
-      }, order.limitMs);
+    function endLate() {
+      if (!end()) return;
+      stopped = true;
+      late = true;
+    }
+    // A start of another program can hold this thread past either limit.
+    // The next poll first sees exits and lets newly read output cancel a stall.
+    if (order.limitMs) limit = setTimeout(() => setImmediate(endLate), order.limitMs);
+    if (order.stallMs) {
+      stall = setTimeout(() => { stallCheck = setImmediate(endLate); }, order.stallMs);
     }
     child.on("error", (error) => {
       letGo();
@@ -170,9 +226,16 @@ function programs(spawn, answer) {
       // Unheard, a pipe that fails would end this thread and every program's run with it.
       child[stream].on("error", () => {});
       child[stream].on("data", (chunk) => {
-        const room = order.maxBuffer - bytes[stream];
-        bytes[stream] += chunk.length;
-        written[stream].push(chunk.length > room ? chunk.subarray(0, Math.max(room, 0)) : chunk);
+        if (stall) {
+          clearImmediate(stallCheck);
+          stall.refresh();
+        }
+        if (stream === "stderr" && redraws) bytes.stderr = redraws.add(chunk);
+        else {
+          const room = order.maxBuffer - bytes[stream];
+          bytes[stream] += chunk.length;
+          written[stream].push(chunk.length > room ? chunk.subarray(0, Math.max(room, 0)) : chunk);
+        }
         if (bytes[stream] > order.maxBuffer) {
           over = over || stream;
           end();

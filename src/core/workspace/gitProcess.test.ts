@@ -1,7 +1,8 @@
 import { EventEmitter } from "node:events";
 import { PassThrough } from "node:stream";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { runGitProcess } from "./gitProcess";
+import { hostEnv } from "../hostEnv";
+import { GitTookTooLong, runGitProcess } from "./gitProcess";
 
 /**
  * The limit on how long a git may write nothing, and what is kept of the
@@ -38,14 +39,18 @@ function standIn() {
 
 function run(limits: { stallMs: number; maxBuffer?: number }) {
   const ran = runGitProcess("git", ["fetch"], {
-    env: {},
+    env: hostEnv(),
     maxBuffer: 1024 * 1024,
+    // Asking for the PID runs the same program code on the test thread,
+    // where the stand-in and the test's clock can reach it.
+    onStart: () => {},
     ...limits,
   });
   ran.catch(() => {});
   const child = children.at(-1);
   if (!child) throw new Error("git was not started");
-  const writes = (text: string) => child.stderr.emit("data", Buffer.from(text));
+  const writes = (text: string, stream: "stdout" | "stderr" = "stderr") =>
+    child[stream].emit("data", Buffer.from(text));
   const ends = (code: number) => child.emit("close", code, null);
   return { ran, child, writes, ends };
 }
@@ -55,27 +60,31 @@ afterEach(() => {
 });
 
 describe("a git watched for stalling", () => {
-  it("goes on past the limit for as long as it keeps writing", async () => {
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  it.each([
+    { stream: "stdout", progress: "From origin\n", output: "From origin\n".repeat(5) },
+    { stream: "stderr", progress: "Receiving objects:  50% (1/2)\r", output: "" },
+  ] as const)("keeps going past the limit while $stream receives output", async (example) => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "setImmediate", "clearImmediate"] });
     const git = run({ stallMs: 1_000 });
     for (let line = 0; line < 5; line += 1) {
-      git.writes("Receiving objects:  50% (1/2)\r");
+      git.writes(example.progress, example.stream);
       await vi.advanceTimersByTimeAsync(800);
     }
     expect(git.child.kill).not.toHaveBeenCalled();
     git.ends(0);
-    await expect(git.ran).resolves.toBe("");
+    await expect(git.ran).resolves.toBe(example.output);
   });
 
-  it("is stopped once it has written nothing for the limit", async () => {
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  it("waits for the next poll when the silence reaches the limit", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "setImmediate", "clearImmediate"] });
     const git = run({ stallMs: 1_000 });
+    vi.advanceTimersByTime(1_000);
     git.writes("Receiving objects:  50% (1/2)\r");
     await vi.advanceTimersByTimeAsync(999);
     expect(git.child.kill).not.toHaveBeenCalled();
-    await vi.advanceTimersByTimeAsync(1);
+    await vi.advanceTimersByTimeAsync(2);
     expect(git.child.kill).toHaveBeenCalledWith("SIGTERM");
-    await expect(git.ran).rejects.toMatchObject({ killed: true });
+    await expect(git.ran).rejects.toBeInstanceOf(GitTookTooLong);
   });
 
   // Redraws counted toward the output limit would fail a long, healthy download.

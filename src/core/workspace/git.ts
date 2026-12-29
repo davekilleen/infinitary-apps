@@ -89,6 +89,8 @@ export async function git(
      * git runs, so a held main thread spends none of it (`gitProcess.ts`).
      */
     limitMs?: number;
+    /** How long git may write nothing; ask for progress when it can report it. */
+    stallMs?: number;
     trim?: boolean;
     /** What git reads on its standard input, such as a list too long for its arguments. */
     input?: string;
@@ -114,6 +116,7 @@ export async function git(
       const whole = {
         timeoutMs: options.timeoutMs,
         limitMs: options.limitMs,
+        stallMs: options.stallMs,
         signal: options.signal,
         trim: false,
       };
@@ -614,6 +617,7 @@ async function startGit(
     env?: NodeJS.ProcessEnv;
     timeoutMs?: number;
     limitMs?: number;
+    stallMs?: number;
     trim?: boolean;
     input?: string;
     signal?: AbortSignal;
@@ -652,6 +656,7 @@ async function startGit(
     maxBuffer: 16 * 1024 * 1024,
     ...(options.timeoutMs ? { timeoutMs: options.timeoutMs } : {}),
     ...(options.limitMs ? { limitMs: options.limitMs } : {}),
+    ...(options.stallMs ? { stallMs: options.stallMs } : {}),
     ...(options.input === undefined ? {} : { input: options.input }),
     ...(options.signal ? { signal: options.signal } : {}),
     ...(options.ownGroup ? { ownGroup: true } : {}),

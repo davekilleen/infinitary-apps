@@ -4,7 +4,7 @@ import { processRoots } from "../placed/processRoots";
 import { hostPlatform } from "../platform";
 import { type ProgramEnd, startProgram, startProgramInline } from "../programThread";
 
-/** A git that had not answered within the `limitMs` its caller gave it, and was stopped. */
+/** A git stopped by a time limit on the thread it runs on. */
 export class GitTookTooLong extends SaidError {
   override readonly name = "GitTookTooLong";
   constructor() {
@@ -32,7 +32,8 @@ export class GitTookTooLong extends SaidError {
  *
  * `timeoutMs` counts on the calling thread, from the call. `limitMs` counts
  * where git runs, from its start, so time the app's own thread is held is
- * never git's (#2707); past it the run fails with `GitTookTooLong`.
+ * never git's (#2707). `stallMs` also counts there, but from the last
+ * output or start; either of those limits fails with `GitTookTooLong`.
  *
  * `ownGroup` asks for such a group for a run nothing here stops, so a Ctrl-C
  * in the terminal that started the app does not reach it either.
@@ -51,13 +52,14 @@ export async function runGitProcess(
     maxBuffer: number;
     timeoutMs?: number;
     limitMs?: number;
+    stallMs?: number;
     input?: string;
     signal?: AbortSignal;
     ownGroup?: boolean;
     onStart?: (pid: number) => void;
   },
 ): Promise<string> {
-  const { env, maxBuffer, timeoutMs, limitMs, input, signal, onStart } = options;
+  const { env, maxBuffer, timeoutMs, limitMs, stallMs, input, signal, onStart } = options;
   const cmd = [file, ...args].join(" ");
   if (signal?.aborted) throw Object.assign(abortError(signal), { cmd, stdout: "", stderr: "" });
   const program = {
@@ -66,10 +68,11 @@ export async function runGitProcess(
     env,
     maxBuffer,
     ownGroup:
-      (options.ownGroup || Boolean(timeoutMs) || Boolean(limitMs) || signal !== undefined) &&
+      (options.ownGroup || Boolean(timeoutMs || limitMs || stallMs) || signal !== undefined) &&
       hostPlatform() !== "win32",
     ...(input === undefined ? {} : { input }),
     ...(limitMs ? { limitMs } : {}),
+    ...(stallMs ? { stallMs } : {}),
   };
   const here = onStart && startProgramInline(program);
   const run = here ?? startProgram(program);
@@ -119,60 +122,6 @@ function gitError(cmd: string, end: ProgramEnd, why: Error | undefined): Error |
     });
   }
   return Object.assign(error, { cmd, stdout, stderr });
-}
-
-/**
- * Keeps what a terminal would still show of a stream: a `\r` with no `\n`
- * after it starts the line over. Each byte is read once, and a `\r\n` split
- * between two chunks still ends its line. Bytes are copied into one buffer of
- * at most `max`, since a slice kept from a chunk holds the whole chunk in
- * memory. `add` answers how long the finished lines and the open one are,
- * which can pass `max`, and `end` answers what is held.
- */
-function redrawDropper(max: number) {
-  let store = Buffer.alloc(0);
-  let length = 0;
-  /** Where the open line starts: a redraw cuts back to here. */
-  let lineStart = 0;
-  /** The open line ends in a `\r` whose next byte has not arrived. */
-  let returned = false;
-  const hold = (chunk: Buffer, from: number, to: number) => {
-    const fits = Math.min(to - from, max - length);
-    if (fits > 0) {
-      if (length + fits > store.length) {
-        const grown = Buffer.alloc(Math.min(max, Math.max(store.length * 2, length + fits)));
-        store.copy(grown, 0, 0, length);
-        store = grown;
-      }
-      chunk.copy(store, length, from, from + fits);
-    }
-    length += to - from;
-  };
-  return {
-    add(chunk: Buffer): number {
-      if (returned && chunk[0] !== 0x0a) length = lineStart;
-      returned = false;
-      let start = 0;
-      for (let at = 0; at < chunk.length; at += 1) {
-        if (chunk[at] === 0x0a) {
-          hold(chunk, start, at + 1);
-          lineStart = length;
-          start = at + 1;
-        } else if (chunk[at] === 0x0d) {
-          if (at + 1 === chunk.length) returned = true;
-          else if (chunk[at + 1] !== 0x0a) {
-            length = lineStart;
-            start = at + 1;
-          }
-        }
-      }
-      hold(chunk, start, chunk.length);
-      return length;
-    },
-    end(): Buffer {
-      return store.subarray(0, Math.min(returned ? lineStart : length, max));
-    },
-  };
 }
 
 function abortError(signal: AbortSignal): Error {

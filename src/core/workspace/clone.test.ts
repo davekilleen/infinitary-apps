@@ -93,12 +93,15 @@ describe("the one clone of a project", () => {
   // behind a fetch unless told not to (gitCleanup.integration.test.ts) was
   // still working inside the clone's folder when the clone was renamed into
   // place, which Windows refuses.
-  it("tells git() to start no cleanup behind a bare clone's fetch", async () => {
+  it.each([
+    { bound: "total time", stallMs: undefined },
+    { bound: "silence", stallMs: TIMEOUT_MS },
+  ])("starts no cleanup behind a bare clone's fetch bounded by $bound", async ({ stallMs }) => {
     const { root, bare } = await origin();
     const dir = join(root, "there.git");
     vi.mocked(git).mockClear();
-    await cloneProject(bare, dir, { bare: true, timeoutMs: TIMEOUT_MS });
-    const fetches = vi.mocked(git).mock.calls.filter(([, args]) => args[0] === "fetch");
+    await cloneProject(bare, dir, { bare: true, timeoutMs: TIMEOUT_MS, stallMs });
+    const fetches = vi.mocked(git).mock.calls.filter(([, args]) => args.includes("fetch"));
     expect(fetches).toHaveLength(1);
     expect(fetches[0]?.[0]).toBe(dir);
     expect(fetches[0]?.[1]).toContain("--no-auto-maintenance");

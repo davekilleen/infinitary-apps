@@ -2,6 +2,7 @@ import { rm } from "node:fs/promises";
 import { dirname } from "node:path";
 import * as m from "@shared/i18n/messages.generated";
 import { git } from "./git";
+import { GitTookTooLong } from "./gitProcess";
 import { initRepository } from "./objectFormat";
 
 /** Git never waits on a terminal nobody sees. */
@@ -27,9 +28,8 @@ export async function originAnswers(origin: string, cwd: string, timeoutMs: numb
  * (docs/helper.md, "Its working copies"): a repository made at `dir` that
  * knows `origin`, its default branch read as origin declares it and
  * fetched, every remote step bound by `timeoutMs` with no terminal prompt.
- * With `stallMs`, a bare clone's fetch of the branch is bound by that
- * instead: how long git may write nothing, neither progress nor anything
- * else. A step a time limit stops fails saying it timed out.
+ * A bare clone with `stallMs` instead bounds only the fetch's silence;
+ * any output from git resets the limit. A step stopped by a limit says so.
  *
  * `bare` makes a repository with no checkout holding only the default
  * branch, as a computer that runs work keeps one; otherwise every branch
@@ -43,6 +43,7 @@ export async function cloneProject(
   dir: string,
   options: { bare: boolean; timeoutMs: number; stallMs?: number },
 ): Promise<Cloned> {
+  const { stallMs } = options;
   const remote = { timeoutMs: options.timeoutMs, env: NO_PROMPT };
   try {
     if (!options.bare) return await cloneWhole(origin, dir, remote);
@@ -71,17 +72,17 @@ export async function cloneProject(
     await git(
       dir,
       [
-        // Under 100 objects git unpacks them one by one and reports nothing
-        // while they arrive; kept as a pack, every download reports progress.
-        ...(options.stallMs ? ["-c", "fetch.unpackLimit=1"] : []),
+        // Git reports no receiving progress while it unpacks a small pack
+        // object by object. Keeping the pack makes small downloads visible too.
+        ...(stallMs ? ["-c", "fetch.unpackLimit=1"] : []),
         "fetch",
-        "--quiet",
+        stallMs ? "--progress" : "--quiet",
         "--no-auto-maintenance",
         "--no-tags",
         "origin",
         `+refs/heads/${name}:refs/remotes/origin/${name}`,
       ],
-      options.stallMs ? { stallMs: options.stallMs, env: NO_PROMPT } : remote,
+      stallMs ? { stallMs, env: NO_PROMPT } : remote,
     );
     await git(dir, ["symbolic-ref", "HEAD", `refs/heads/${name}`]);
     await git(dir, ["update-ref", `refs/heads/${name}`, `refs/remotes/origin/${name}`]);
@@ -89,9 +90,7 @@ export async function cloneProject(
     return { empty: false };
   } catch (caught) {
     await rm(dir, { recursive: true, force: true }).catch(() => undefined);
-    // A git stopped by a time limit (`killed`) has written no error of its
-    // own, so its failure would read only as a failed command.
-    if ((caught as { killed?: boolean }).killed)
+    if (caught instanceof GitTookTooLong || (caught as { killed?: boolean }).killed)
       throw new Error(m.projectsCopyTimedOut(), { cause: caught });
     throw caught;
   }
