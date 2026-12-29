@@ -54,9 +54,9 @@ const startNow = (head: string) => carefulUnreviewedText({ head });
 /** The wake's line telling it to start none while the builder is not done with `head`. */
 const holdBack = (head: string) => carefulUnreviewedText({ head, held: true });
 /** The builder's crew status while its Careful review waits at `head`. */
-const reviewWaits = (head: string) => carefulReviewStatus({ head });
+const reviewWaits = (head: string) => carefulReviewStatus({ head }).words;
 /** The same status while its newest report says its work still runs. */
-const reviewNotDue = (head: string) => carefulReviewStatus({ head }, undefined, true);
+const reviewNotDue = (head: string) => carefulReviewStatus({ head }, undefined, true).words;
 
 function git(dir: string, ...args: string[]): string {
   return execFileSync("git", ["-C", dir, ...args], { encoding: "utf8" }).trim();
