@@ -1354,15 +1354,16 @@ export class PlacedSessions implements PlacedWork, CrewMachines {
   }
 
   /**
-   * The newest event that computer says it has let go of in the place's stay, 0 for none; undefined
-   * when it does not say. An event missing from a batch is no sign of it: an ask a restart cut goes
-   * again alone, before the ones ahead of it.
+   * The newest event that computer is known to have let go of in the place's stay: 0 for none, and
+   * when it could not be asked or its answer leaves the stay out; undefined only for an older
+   * computer, which never says. An event missing from a batch is no sign of it: an ask a restart
+   * cut goes again alone, before the ones ahead of it.
    */
   private async letGoThere({ task, deviceId, stay }: Placed): Promise<number | undefined> {
     if (!this.listsChange(deviceId, ROSTER_KEPT)) return undefined;
-    const roster = await this.readRoster(deviceId);
-    const entry = roster.tasks.find((each) => each.task === task);
-    return entry && (entry.stay ?? 0) === stay ? (entry.kept ?? 0) : undefined;
+    const roster = await this.readRoster(deviceId).catch(() => undefined);
+    const entry = roster?.tasks.find((each) => each.task === task);
+    return (entry?.stay ?? 0) === stay ? (entry?.kept ?? 0) : 0;
   }
 
   /**

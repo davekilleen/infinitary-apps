@@ -20,7 +20,10 @@ A turn's end can still be on its way when its task closes, so the home gives tha
   So the home reads the computer's roster row (`PlacedSessions.letGoThere`):
   events up to its `kept` are gone and are noted as passed over, and the home asks for any later ones by its place in the answer.
   It asks once in each contact, and not after a save that failed, so a fault here is never repeated at once.
-  An open task with no place saved here reads the same row before it passes over anything.
+  An open task with no place saved here follows the same rule.
+  A row that cannot be read, or is not there, is no word that anything is gone: nothing is passed over and the events are asked for.
+  When they still do not come, a closed task's batch is only heard and an open one's is refused, and that computer keeps both for its next welcome.
 - **An older computer** names no `kept`.
   Nothing of its closed task is then passed over: the home waits for the events to come again after the next welcome.
+  An open task with no place saved here starts at that computer's first batch.
 - **A mark that cannot be saved** holds up no event, and the home knows it only until it restarts.

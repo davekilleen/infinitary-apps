@@ -47,7 +47,7 @@ export type RequestsReach = {
    * the batch when it is an earlier conversation's (`PlacedSessions.recount`).
    */
   recount(placed: Placed, first: number, wholly: boolean): Promise<void>;
-  /** The newest event that computer let go of, when it says (`PlacedSessions.letGoThere`). */
+  /** The newest event that computer is known to have let go of; undefined for an older one (`PlacedSessions.letGoThere`). */
   letGoThere(placed: Placed): Promise<number | undefined>;
   /** That computer keeps and names each task's stay (`stay-numbers.md`). */
   numbersStays(deviceId: string): boolean;
@@ -358,7 +358,7 @@ export class PlacedRequests {
         else if (ask) heard = through;
       } catch (caught) {
         // Asked for again at once, they would come back as fast as each save fails.
-        placed.closedAsked = this.reach.device(placed.deviceId).contact;
+        placed.askedEarlier = this.reach.device(placed.deviceId).contact;
         // i18n-exempt: a log line, never shown to a person
         this.reach.log(`could not settle ${placed.task}'s turn ends: ${errorText(caught)}`);
       }
@@ -402,13 +402,18 @@ export class PlacedRequests {
       placed.stay > 0 &&
       this.reach.numbersStays(placed.deviceId)
     ) {
-      // Or that computer let go of them for a place this home then lost. Any it still has are
-      // asked for by the place; a computer that does not say has none this home can ask for.
-      const gone = await this.reach.letGoThere(placed).catch(() => undefined);
+      // Or that computer let go of them for a place this home then lost. Any it may still have are
+      // asked for by the place; an older computer never says, so its first batch is its word.
+      const gone = await this.reach.letGoThere(placed);
       const passed = Math.min(first - 1, gone ?? first - 1);
       if (passed > 0 && unplaced()) {
         this.options.tasks.turns.notePassedEvents(placed.task, placed.deviceId, passed);
         placed.through = passed;
+      }
+      if (first > placed.through + 1) {
+        // Refused, that computer keeps them all and sends them again at its next welcome.
+        if (!this.asksEarlier(placed)) throw new Error("Its earlier events have not come yet.");
+        return this.taken(placed);
       }
     }
     const below = !records.some((record) => record.seq > placed.through);
@@ -466,14 +471,12 @@ export class PlacedRequests {
     const first = records[0]?.seq ?? Number.POSITIVE_INFINITY;
     let ask = false;
     if (reached() < owed && first > reached() + 1) {
-      const gone = await this.reach.letGoThere(placed).catch(() => undefined);
+      const gone = await this.reach.letGoThere(placed);
       if (gone !== undefined && gone > reached()) {
         this.options.tasks.turns.notePassedEvents(placed.task, placed.deviceId, gone);
         placed.closedThrough = gone;
       }
-      const { contact } = this.reach.device(placed.deviceId);
-      ask = gone !== undefined && first > reached() + 1 && placed.closedAsked !== contact;
-      if (ask) placed.closedAsked = contact;
+      ask = gone !== undefined && first > reached() + 1 && this.asksEarlier(placed);
     }
     for (const each of records)
       if (each.seq === reached() + 1) {
@@ -481,6 +484,14 @@ export class PlacedRequests {
         placed.closedThrough = each.seq;
       }
     return { through: reached(), ask };
+  }
+
+  /** Whether to ask for the events before a batch: once in a contact, so an answer that never comes is no loop. */
+  private asksEarlier(placed: Placed): boolean {
+    const { contact } = this.reach.device(placed.deviceId);
+    if (placed.askedEarlier === contact) return false;
+    placed.askedEarlier = contact;
+    return true;
   }
 
   /** Takes each event that follows on from the place, starting a save of the place (`saves`) at each turn's end. */

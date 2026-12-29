@@ -608,16 +608,20 @@ async function endHeldAtClose(
   await work.start(task);
   await expect.poll(() => waiting).toBe(true);
   if (!open) {
-    await home.supervisor.settling.closing.closeTask(task, {
-      status: "done",
-      reason: "answered",
-      actor: "firstmate",
-      text: "",
-    });
+    await close(home, task);
     await expect.poll(() => new PlacedTasks(work.dataDir).state(task).closed).toBe(true);
   }
   saves.mockRestore();
   return sent;
+}
+
+function close(home: PlacedHome, task: string): Promise<unknown> {
+  return home.supervisor.settling.closing.closeTask(task, {
+    status: "done",
+    reason: "answered",
+    actor: "firstmate",
+    text: "",
+  });
 }
 
 /** What a power cut takes of a turn's boundaries: the rows not on the disk yet. */
@@ -638,13 +642,26 @@ it.each([
   { cut: "comes twice, its answer lost", gone: false },
   { cut: "holds only what came after the close", gone: false },
   { cut: "follows events that computer let go of", gone: true },
-  { cut: "comes to a home with no place, the task still open", gone: false },
-] as const)(
+  { cut: "comes to a home with no place, the task still open", gone: false, open: true },
+  { cut: "comes as the roster cannot be read", gone: false, roster: "refused" },
+  {
+    cut: "comes as the roster cannot be read, the task open",
+    gone: false,
+    open: true,
+    roster: "refused",
+  },
+  { cut: "comes as the link drops, the task open", gone: false, open: true, roster: "cut" },
+  {
+    cut: "comes as the task closes and the roster fails",
+    gone: false,
+    open: true,
+    roster: "closing",
+  },
+] as { cut: string; gone: boolean; open?: true; roster?: "refused" | "cut" | "closing" }[])(
   "asks a task's computer for the events before a batch that $cut, and passes over only those it let go of",
-  async ({ cut, gone }) => {
+  async ({ cut, gone, open = false, roster }) => {
     const work = await world();
     const task = "cut-at-close";
-    const open = cut === "comes to a home with no place, the task still open";
     const sent = await endHeldAtClose(work, task, { unsaved: !gone, open });
     const last = Math.max(...sent.keys());
     const there = () => new PlacedTasks(work.dataDir);
@@ -654,12 +671,27 @@ it.each([
     let batches = 0;
     let cutFrom = 0;
     let atRefusal: unknown;
+    let failed = 0;
+    let answering = false;
     await work.restartHome(
       () => {
         if (gone) rmSync(join(crewmatePlacedDir(work.home().paths, task), "state.json"));
       },
       (fresh) => {
         if (!gone) loseRows(fresh);
+        const ask = fresh.devices.ask.bind(fresh.devices);
+        vi.spyOn(fresh.devices, "ask").mockImplementation((async (device, channel, ...rest) => {
+          // Only what this first batch asks; the roster read at the contact came before it.
+          if (!roster || channel !== "inf:session:roster" || !answering)
+            return ask(device, channel, ...rest);
+          failed += 1;
+          if (roster === "cut") {
+            await fresh.drop();
+            void fresh.listen();
+          }
+          if (roster === "closing") await close(fresh, task);
+          throw new Error("The roster could not be read.");
+        }) as typeof fresh.devices.ask);
         const answer = fresh.placed.answer.bind(fresh.placed);
         vi.spyOn(fresh.placed, "answer").mockImplementation((async (device, channel, request) => {
           if (channel !== "inf:work:events" || !("events" in request))
@@ -672,12 +704,17 @@ it.each([
             only && cut === "holds only what came after the close" && first
               ? [{ ...first, seq: last + 1 }]
               : request.events;
-          const answered = await answer(device, channel, { ...request, events }).catch(
-            (refusal: unknown) => {
+          if (only && roster)
+            await expect.poll(() => fresh.placed.ready(work.deviceId, "none")).toBe(true);
+          answering = only;
+          const answered = await answer(device, channel, { ...request, events })
+            .catch((refusal: unknown) => {
               atRefusal ??= measurements(fresh, task);
               throw refusal;
-            },
-          );
+            })
+            .finally(() => {
+              answering = false;
+            });
           if (only && cut === "comes twice, its answer lost") {
             await fresh.drop();
             await fresh.listen();
@@ -696,7 +733,8 @@ it.each([
       rows.map(({ at, boundary }) => [at, (boundary as { sequence: number }).sequence]),
     ).toEqual(boundaries.map(({ at, seq }) => [at, seq]));
     // Every row was in the record before that computer was told to let its copy go.
-    expect(atRefusal).toEqual(open ? undefined : rows);
+    expect(atRefusal).toEqual(open && roster !== "closing" ? undefined : rows);
+    expect(failed > 0).toBe(roster !== undefined);
     expect(passed(work.home(), task)).toEqual(gone ? [letGo] : []);
   },
 );
