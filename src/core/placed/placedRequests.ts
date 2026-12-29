@@ -327,16 +327,21 @@ export class PlacedRequests {
     await placed.ledgerRead;
     let owed = late ? 0 : (records.findLast(({ event }) => isBoundary(event))?.seq ?? 0);
     let letIn = late ? [] : records;
+    // Beside the events and never ahead of them: held up by a sync, what the place passed over
+    // would be noted after a turn the home finds running there, whose own end then reads as lost.
+    const marked = late ? undefined : this.keepLetIn(placed, owed);
     try {
       if (late) {
         owed = await ledger.letIn();
         letIn = records.filter(({ seq }) => seq <= owed);
         if (letIn.length === 0) throw closedHere();
-      } else await this.keepLetIn(placed, owed);
+      }
       const answer = await this.events(placed, letIn);
-      if (!late) return answer;
-      throw closedHere();
+      if (late) throw closedHere();
+      await marked;
+      return answer;
     } catch (refusal) {
+      await marked;
       if (!this.closedHere(placed.task)) throw refusal;
       let settled = false;
       let heard = records.at(-1)?.seq ?? placed.through;

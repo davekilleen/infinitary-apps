@@ -28,8 +28,8 @@ import { AwayFile } from "../storage/awayFile";
  *   before the change, so a cut answer never repeats its effect;
  * - `state.json`, the newest event kept for good and the newest turn's end,
  *   saved at every model turn's end and synced, after what it covers;
- * - `let-in.json`, the newest turn boundary let in while its task was open, synced before the
- *   events are taken, so one sent again after a close is told from one first sent then.
+ * - `let-in.json`, the newest turn boundary let in while its task was open, synced before its
+ *   batch is answered, so one sent again after a close is told from one first sent then.
  *
  * A line a quit cut short in either log was never answered or begun: it is
  * read as absent (`AppendLog`). All four are written and synced off the main

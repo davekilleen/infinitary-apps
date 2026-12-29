@@ -5,7 +5,7 @@ No welcome or later start sends them again (INF-2080).
 A turn's end can still be on its way when its task closes, so the home gives that refusal only when it is safe.
 
 - **Let in.**
-  Before the home takes a batch that holds a turn's start, failure or end, it syncs the number of the newest one to `let-in.json`,
+  As the home takes a batch that holds a turn's start, failure or end, and before it answers, it syncs the number of the newest one to `let-in.json`,
   beside the place of that stay (`PlacedLedger.keepLetIn`).
 - **After the close.**
   An event sent again up to that number still has its start, failure or end kept, at that computer's own time.
