@@ -608,20 +608,21 @@ async function endHeldAtClose(
   await work.start(task);
   await expect.poll(() => waiting).toBe(true);
   if (!open) {
-    await close(home, task);
-    await expect.poll(() => new PlacedTasks(work.dataDir).state(task).closed).toBe(true);
+    await closeBoth(home, work.dataDir, task);
   }
   saves.mockRestore();
   return sent;
 }
 
-function close(home: PlacedHome, task: string): Promise<unknown> {
-  return home.supervisor.settling.closing.closeTask(task, {
+/** Closed there too: refused before that, the computer keeps its events until its next welcome. */
+async function closeBoth(home: PlacedHome, dataDir: string, task: string): Promise<void> {
+  await home.supervisor.settling.closing.closeTask(task, {
     status: "done",
     reason: "answered",
     actor: "firstmate",
     text: "",
   });
+  await expect.poll(() => new PlacedTasks(dataDir).state(task).closed).toBe(true);
 }
 
 /** What a power cut takes of a turn's boundaries: the rows not on the disk yet. */
@@ -689,7 +690,7 @@ it.each([
             await fresh.drop();
             void fresh.listen();
           }
-          if (roster === "closing") await close(fresh, task);
+          if (roster === "closing") await closeBoth(fresh, work.dataDir, task);
           throw new Error("The roster could not be read.");
         }) as typeof fresh.devices.ask);
         const answer = fresh.placed.answer.bind(fresh.placed);
