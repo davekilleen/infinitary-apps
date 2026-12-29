@@ -571,14 +571,14 @@ it.each([
 );
 
 /**
- * A turn whose task closes while the home holds its end's batch, so a quit then leaves that ask cut:
- * every event `sent`, by number. With `unsaved`, no place of the turn is kept, so that computer
+ * A turn whose task closes, unless `open`, while the home holds its end's batch, so a quit then
+ * leaves that ask cut: every event `sent`, by number. With `unsaved`, no place of the turn is kept, so that computer
  * still holds them all.
  */
 async function endHeldAtClose(
   work: Awaited<ReturnType<typeof world>>,
   task: string,
-  unsaved = true,
+  { unsaved = true, open = false } = {},
 ) {
   const home = work.home();
   const paused = gate();
@@ -607,13 +607,15 @@ async function endHeldAtClose(
   model([{ text: "Fixed the footer link." }]);
   await work.start(task);
   await expect.poll(() => waiting).toBe(true);
-  await home.supervisor.settling.closing.closeTask(task, {
-    status: "done",
-    reason: "answered",
-    actor: "firstmate",
-    text: "",
-  });
-  await expect.poll(() => new PlacedTasks(work.dataDir).state(task).closed).toBe(true);
+  if (!open) {
+    await home.supervisor.settling.closing.closeTask(task, {
+      status: "done",
+      reason: "answered",
+      actor: "firstmate",
+      text: "",
+    });
+    await expect.poll(() => new PlacedTasks(work.dataDir).state(task).closed).toBe(true);
+  }
   saves.mockRestore();
   return sent;
 }
@@ -636,12 +638,14 @@ it.each([
   { cut: "comes twice, its answer lost", gone: false },
   { cut: "holds only what came after the close", gone: false },
   { cut: "follows events that computer let go of", gone: true },
+  { cut: "comes to a home with no place, the task still open", gone: false },
 ] as const)(
-  "asks a closed task's computer for the events before a batch that $cut, and passes over only those it let go of",
+  "asks a task's computer for the events before a batch that $cut, and passes over only those it let go of",
   async ({ cut, gone }) => {
     const work = await world();
     const task = "cut-at-close";
-    const sent = await endHeldAtClose(work, task, !gone);
+    const open = cut === "comes to a home with no place, the task still open";
+    const sent = await endHeldAtClose(work, task, { unsaved: !gone, open });
     const last = Math.max(...sent.keys());
     const there = () => new PlacedTasks(work.dataDir);
     const held = () => there().outbox(task, there().state(task).kept);
@@ -692,7 +696,7 @@ it.each([
       rows.map(({ at, boundary }) => [at, (boundary as { sequence: number }).sequence]),
     ).toEqual(boundaries.map(({ at, seq }) => [at, seq]));
     // Every row was in the record before that computer was told to let its copy go.
-    expect(atRefusal).toEqual(rows);
+    expect(atRefusal).toEqual(open ? undefined : rows);
     expect(passed(work.home(), task)).toEqual(gone ? [letGo] : []);
   },
 );
