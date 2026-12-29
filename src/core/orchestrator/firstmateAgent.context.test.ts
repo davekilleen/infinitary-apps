@@ -1652,7 +1652,7 @@ describe("a wake's changes carry what moved, never what only the clock moved (IN
           deviceId: "shop-spare",
           branch: "inf/print-shop-type",
           sessionFile: "/tmp/print-shop-type.jsonl",
-          shape: { home_copy: { sha: head, at: startedAt } },
+          shape: { kind: "implement", home_copy: { sha: head, at: startedAt } },
         },
         { id: "owed", title: "Paint the print shop sign", status: "idle" },
       ],
