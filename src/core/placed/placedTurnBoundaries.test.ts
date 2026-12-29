@@ -362,6 +362,7 @@ it("keeps a continuation as done after a prompt that failed, the events between 
   const home = work.home();
   const answer = home.placed.answer.bind(home.placed);
   const lost: string[] = [];
+  let through = 0;
   vi.spyOn(home.placed, "answer").mockImplementation((async (device, channel, request) => {
     if (channel !== "inf:work:events" || !("events" in request))
       return answer(device, channel, request);
@@ -371,7 +372,7 @@ it("keeps a continuation as done after a prompt that failed, the events between 
     if (lost.length === 0)
       await answer(device, channel, { ...request, events: request.events.slice(0, from) });
     lost.push(...request.events.slice(Math.max(from, 0)).map(({ event }) => event.type));
-    const through = request.events.at(-1)?.seq ?? 0;
+    through = request.events.at(-1)?.seq ?? through;
     return { through, kept: through };
   }) as typeof home.placed.answer);
   try {
@@ -382,10 +383,13 @@ it("keeps a continuation as done after a prompt that failed, the events between 
     claude.continueTurn();
     await expect.poll(() => lost).toContain("continuation_started");
     const there = () => new PlacedTasks(work.dataDir).state(task);
-    await expect.poll(() => there().kept === there().seq).toBe(true);
-    await work.restartHome();
-    await work.inReach(task);
-    claude.finishTurn("The background check passed.");
+    // Until that computer knows they are held, it sends them again.
+    await expect.poll(() => there().kept).toBeGreaterThanOrEqual(through);
+    // While the home is away: once back, it can prompt again before the check passes.
+    await work.restartHome(async () => {
+      claude.finishTurn("The background check passed.");
+      await expect.poll(() => there().continuing).toBeUndefined();
+    });
     await expect
       .poll(() => kept(work.home(), task).slice(0, 3))
       .toEqual(["turn_started", "turn_failed", "continuation_ended: done"]);
