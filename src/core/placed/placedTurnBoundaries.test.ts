@@ -596,15 +596,15 @@ async function endHeldAtClose(
   if (!gone) full();
   let waiting = false;
   const read = PlacedLedger.prototype.indexUnderWay;
-  vi.spyOn(PlacedLedger.prototype, "indexUnderWay").mockImplementation(async function (
-    this: PlacedLedger,
-  ) {
-    if (ends() && !waiting) {
-      waiting = true;
-      await paused.held;
-    }
-    return read.call(this);
-  });
+  const reads = vi
+    .spyOn(PlacedLedger.prototype, "indexUnderWay")
+    .mockImplementation(async function (this: PlacedLedger) {
+      if (ends() && !waiting) {
+        waiting = true;
+        await paused.held;
+      }
+      return read.call(this);
+    });
   model([
     { tools: [{ name: "bash", args: { command: "echo ok" } }] },
     { text: "Fixed the footer link.", held: written.held },
@@ -620,6 +620,7 @@ async function endHeldAtClose(
     await closeBoth(home, work.dataDir, task);
   }
   saves.mockRestore();
+  reads.mockRestore();
   return sent;
 }
 
@@ -746,6 +747,79 @@ it.each([
     expect(atRefusal).toEqual(open && roster !== "closing" ? undefined : rows);
     expect(failed > 0).toBe(roster !== undefined);
     expect(passed(work.home(), task)).toEqual(gone ? [letGo] : []);
+  },
+);
+
+// The ask to record every turn's end: that computer reads a refusal by whether it has closed the
+// task when it hears it, so nothing said while the task is open may let its events go.
+it.each([
+  { fails: "the events before the batch did not come when asked for" },
+  { fails: "the batch could not be taken" },
+  { fails: "the task's record could not be read" },
+] as const)(
+  "leaves an open task's end with its computer when $fails and both close before the answer lands",
+  async ({ fails }) => {
+    const work = await world();
+    const task = "closed-before-answer";
+    const sent = await endHeldAtClose(work, task, { open: true });
+    const there = () => new PlacedTasks(work.dataDir);
+    const held = () => there().outbox(task, there().state(task).kept);
+    const before = held();
+    const asked = fails === "the events before the batch did not come when asked for";
+    let batches = 0;
+    let landed = false;
+    await work.restartHome(undefined, (fresh) => {
+      loseRows(fresh);
+      const ask = fresh.devices.ask.bind(fresh.devices);
+      vi.spyOn(fresh.devices, "ask").mockImplementation((async (device, channel, ...rest) => {
+        if (asked && channel === "inf:session:roster" && batches > 0 && !landed)
+          throw new Error("The roster could not be read.");
+        return ask(device, channel, ...rest);
+      }) as typeof fresh.devices.ask);
+      const read = PlacedLedger.prototype.indexUnderWay;
+      vi.spyOn(PlacedLedger.prototype, "indexUnderWay").mockImplementation(async function (
+        this: PlacedLedger,
+      ) {
+        if (fails === "the batch could not be taken" && batches === 1 && !landed)
+          throw new Error("The home could not read its calls.");
+        return read.call(this);
+      });
+      const answer = fresh.placed.answer.bind(fresh.placed);
+      let cut: PlacedEventRecord[] = [];
+      vi.spyOn(fresh.placed, "answer").mockImplementation((async (device, channel, request) => {
+        if (channel !== "inf:work:events" || !("events" in request) || landed)
+          return answer(device, channel, request);
+        if (batches === 0) {
+          await expect.poll(() => fresh.placed.ready(work.deviceId, "none")).toBe(true);
+          cut = request.events;
+        }
+        batches += 1;
+        if (fails === "the task's record could not be read")
+          vi.spyOn(fresh.tasks, "get").mockImplementationOnce(() => {
+            throw new Error("The record could not be read.");
+          });
+        const answered = answer(device, channel, { ...request, events: cut });
+        if (batches < (asked ? 2 : 1)) return answered;
+        await answered.catch(() => undefined);
+        await closeBoth(fresh, work.dataDir, task);
+        landed = true;
+        return answered;
+      }) as typeof fresh.placed.answer);
+    });
+    await expect.poll(() => landed).toBe(true);
+    await work.restartHome();
+    await expect.poll(held).toEqual([]);
+    const boundaries = [...sent.values()].filter(({ event }) =>
+      ["turn_started", "turn_ended"].includes(event.type),
+    );
+    expect(before.map(({ seq }) => seq)).toEqual([...sent.keys()]);
+    expect(
+      measurements(work.home(), task).map(({ at, boundary }) => [
+        at,
+        (boundary as { sequence: number }).sequence,
+      ]),
+    ).toEqual(boundaries.map(({ at, seq }) => [at, seq]));
+    expect(passed(work.home(), task)).toEqual([]);
   },
 );
 

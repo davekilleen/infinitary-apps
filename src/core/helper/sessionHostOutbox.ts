@@ -143,7 +143,7 @@ export class SessionHostOutbox {
       return;
     }
     held.sending = batch;
-    const stay = held.state.stay;
+    const { stay, closed } = held.state;
     this.options
       .ask("inf:work:events", [{ task: held.task, ...(stay ? { stay } : {}), events: batch }])
       .then(
@@ -181,6 +181,8 @@ export class SessionHostOutbox {
         },
         (error: unknown) => {
           if (this.host.stopped() || held.state.stay !== stay) return;
+          // Closed since it was sent: the home may have answered while the task was open, so it goes again.
+          if (held.state.closed && !closed) return;
           held.refused = true;
           this.host.log(`the home refused ${held.task}'s events: ${messageOf(error)}`);
           if (held.state.closed) this.letGoOfEvents(held);

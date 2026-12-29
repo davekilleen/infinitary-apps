@@ -410,11 +410,11 @@ export class PlacedRequests {
         this.options.tasks.turns.notePassedEvents(placed.task, placed.deviceId, passed);
         placed.through = passed;
       }
-      if (first > placed.through + 1) {
-        // Refused, that computer keeps them all and sends them again at its next welcome.
-        if (!this.asksEarlier(placed)) throw new Error("Its earlier events have not come yet.");
-        return this.taken(placed);
-      }
+      // Only heard once asked for: that computer keeps them all and sends them again at its next welcome.
+      if (first > placed.through + 1)
+        return this.asksEarlier(placed)
+          ? this.taken(placed)
+          : { through: records.at(-1)?.seq ?? first, kept: 0 };
     }
     const below = !records.some((record) => record.seq > placed.through);
     if (
