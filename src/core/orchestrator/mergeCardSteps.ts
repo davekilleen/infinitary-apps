@@ -1,9 +1,10 @@
 import type { StagedChangePresentation } from "@shared/changePresentation";
 import { hasChangeRequests } from "@shared/forge";
 import { overridePasses, softHoldWords } from "@shared/holds";
-import { acceptedValidation } from "@shared/liveValidation";
+import { acceptedValidation, type LiveValidation } from "@shared/liveValidation";
 import { localPresentation } from "@shared/presentationDestination";
 import { deliveryForRecord } from "@shared/repos";
+import { effectiveTaskPolicies } from "@shared/taskPolicies";
 import { appTool } from "../axi/appToolWords";
 import {
   type Forge,
@@ -18,7 +19,7 @@ import { carefulRepairValidation, routineRepairReviewDeferred } from "./carefulR
 import { type ChangeContext, changeWords, crewSignInText, numberLabel } from "./changeContext";
 import { batchConfirmNotes, type ChangePublication, LOCAL_BRANCH_WORDS } from "./changePublication";
 import { type MergedStory, mergedAheadWords, mergedStory } from "./mergedStory";
-import { sameFilesOf } from "./reviewCarry";
+import { reviewCoversHead, sameFilesOf } from "./reviewCarry";
 import { carryTakenOverReview } from "./takeoverCarry";
 
 /**
@@ -110,6 +111,23 @@ export function mergeCardShown(
 
 function wordsOf(caught: unknown): string {
   return caught instanceof Error ? caught.message : String(caught);
+}
+
+function reviewOnly(validation: LiveValidation): boolean {
+  // Recording a code review creates this record even when no live proof was assigned.
+  return (
+    validation.scenarioRevision === 0 &&
+    validation.scenarios.length === 0 &&
+    validation.plans.length === 0 &&
+    validation.runs.length === 0 &&
+    validation.permissions.length === 0 &&
+    validation.reviews.every(
+      ({ omitted, effects, verdict }) =>
+        omitted.length === 0 &&
+        effects.length === 0 &&
+        (verdict === "inconclusive" || verdict === "no-surface"),
+    )
+  );
 }
 
 /**
@@ -431,13 +449,26 @@ export class MergeCardSteps {
     const validation = delivery?.liveValidation;
     let shown = newest.revision;
     if (validation) {
+      const repairOwesProof = currentRecord && routineRepairReviewDeferred(currentRecord, head);
+      const project = currentRecord?.repoId ? options.repos.get(currentRecord.repoId) : undefined;
+      const reviewedQuickPull =
+        currentRecord &&
+        branch &&
+        forge &&
+        hasChangeRequests(forge.kind) &&
+        !(branch === ownBranch && this.context.ownBatch(taskId, "own")) &&
+        !repairOwesProof &&
+        effectiveTaskPolicies(currentRecord, project)?.rigor.value === "quick" &&
+        reviewCoversHead(delivery, head) &&
+        reviewOnly(validation);
       const acceptance = acceptedValidation(validation, head, sameFilesOf(delivery));
       if (
         !acceptance.ready &&
+        !reviewedQuickPull &&
         !overridePasses(delivery, "proof", head) &&
         !carefulRepairValidation(currentRecord, head)
       ) {
-        if (currentRecord && routineRepairReviewDeferred(currentRecord, head))
+        if (repairOwesProof)
           return stop(
             "proof",
             // i18n-exempt: a tool refusal shown only to the crewmate

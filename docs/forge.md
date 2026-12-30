@@ -5797,6 +5797,9 @@ It does the app's own steps itself: it prepares the story it was given at the co
 A change that joins a batch of the person's own opens no pull request: the call confirms its story on the pushed branch and reads that branch as the change, as the card call and `check_change` do ("Batches of your own").
 It stops at the first step someone else supplies, and its answer names what it did, the missing step and who supplies it: the crewmate, the reviewer (the host returns the crewmate's report to its open review, and the first mate starts a review when none is open), the first mate, the captain or the checks.
 The live proof step is the soft hold `proof` (`docs/delivery-rigor.md`, "The holds"): the captain's recorded override that passes `proof` at this version passes it, and the card then opens from the story with its validation table as the record reads, awaiting proof included (INF-3883).
+A Quick change with a passing code review covering the pushed version and only a review record, with no assigned or omitted live scenario, can reach pull request publication without a run.
+A recorded validation plan, run or permission still takes the existing proof path, even if the current scenario list is empty.
+Opening the request does not accept live proof, write a Careful attestation or change the gates for a repair or final delivery.
 A pull request that carried the story and closed without merging stops it; it neither reopens nor replaces that pull request, and a change that joins a batch of the person's own goes on as its pushed branch instead ("Batches of your own").
 One that merged outside the app shows its merge card with the story it merged with, as below.
 A failed read of the pull request stops the call before the story step, and the answer says the story words it was given were not saved, so the crewmate passes them again: words saved while a merged pull request cannot be read would be a newer revision than the one it merged with.

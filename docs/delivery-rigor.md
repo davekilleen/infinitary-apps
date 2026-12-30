@@ -122,9 +122,15 @@ The brief's `tests-required` constraint asks for tests of the task's stated inte
 | **Careful** | `reviewed` | Default, then the careful-change skill: an independent review of the committed code, then live proof run once and read by a reviewer, before the push, the pull request and the merge card, with routine findings, proof and pass handoffs delivered by the host (`resources/runbooks/care/careful.json` and its `skills/careful-change`) | only when asked for: the captain's words (`rigor_ask`) or a repository configured `reviewed` |
 
 The middle care is **Default** (stored `standard`), not "checked" (captain's call): it is what a careful engineer does by default, not an extra step layered on.
-The host knows the three names as a typed fact on the record: it selects guidance by them (`Runbooks.crewSections`), shows them on the fact strip, in `crew_status` and in the brief's one care line (`renderRigorSection`), and holds nothing by them - no review hold, no live-proof hold, no refusal of an early card (INF-1876).
-Three host rules still read the name as a fact: a Quick task is exempt from the merge card's picture check, the delivery judgment is served only to pull request delivery (direct-pr or queue-pr), and a Careful builder's report wakes the first mate while its committed work has no review open and no pass covering it (`docs/report-sort.md`, row 0e).
-The review and live proof Careful's guidance orders are recorded when they happen, and the host reads those records only to attest a pull request (`docs/forge.md`, "No-mistakes' attestation") and to show them beside the checks.
+The host knows the three names as a typed fact on the record:
+it selects guidance by them (`Runbooks.crewSections`) and shows them on the fact strip,
+in `crew_status` and in the brief's one care line (`renderRigorSection`).
+The care name does not itself assign a review or live proof (INF-1876).
+A Quick task is exempt from the merge card's picture check and can reach pull request publication when a passing code review is all it has to read (`docs/forge.md`, "The one call to the merge card").
+The delivery judgment is served only to pull request delivery (direct-pr or queue-pr),
+and a Careful builder's report wakes the first mate while its committed work has no review open and no pass covering it (`docs/report-sort.md`,
+row 0e).
+The host reads the recorded review and live proof for the delivery gates, to attest a pull request (`docs/forge.md`, "No-mistakes' attestation") and to show them beside the checks.
 
 ### What Default asks
 
@@ -778,7 +784,7 @@ The merge card is not a third copy of it (captain lock 3, 2026-09-19).
 Contract v4.37 gives finished code-work merge cards and notes a loose outline: **Why**, **What changed**, **Before**, **After**, in order, with no body lead; the title alone carries the answer.
 Before is one sentence on how it stood, then a picture of each changed view as it stood, taken before the first edit; each result picture and the verification sit in After, as many pictures as the change needs (contract v4.69).
 A demo recording stands in for a view's pictures in either section, its poster the picture the check counts.
-The Default section's self-brief lists the views and states a person will see; a Quick task is exempt from the picture check, one of the three host rules that read the care's name.
+The Default section's self-brief lists the views and states a person will see; a Quick task is exempt from the picture check.
 What is left closes after After when decision-relevant, otherwise in details, not a fifth heading.
 The crewmate's standing instructions carry one sentence; its card boundary refuses a declared settle-merge decision missing an ordered heading, but notes follow the instruction alone.
 Answer cards, previews included, keep their own shape.
@@ -1917,7 +1923,7 @@ Careful change work uses the builder to gather proof, with first-mate coordinati
 The code is reviewed first and the proof runs once, after the code passes, as no-mistakes runs its Test step after its review (captain's INF-2672 direction A): code rounds judge the code and the scenario list and record no proof, each fix runs one focused check of what it changed, and one proof read judges the run before the push.
 A check the project requires before a push runs beside those rounds rather than after them: the builder starts it at each version it commits and states its result at the exact head in the report before the push, and the read that accepts the proof confirms it, as "The review" above says.
 Quick, Default, answer-only and personal-workspace work keep their existing rules.
-A change keeps its validation records and validation questions at every care and every delivery, local-only included, so a raise to Careful mid-task keeps them; the host holds nothing on them, and Careful's guidance is what reads them (captain's INF-994 direction A; INF-1876).
+A change keeps its validation records and validation questions at every care and every delivery, local-only included, so raising the care mid-task keeps them (captain's INF-994 direction A; INF-1876).
 The careful-change skill (`resources/runbooks/care/skills/careful-change/SKILL.md`) carries the contract to both model families, on this computer or a work computer, staged as a runbook skill.
 Beside it, `validation-shape.json` is the JSON Schema of a `report.validation` record, generated from `liveValidationInputSchema` by `node scripts/generate-validation-shape.ts`, which `pnpm check` runs with `--check`; the report tool serves the field open, with a sentence naming that file, and the host parses every record with the same schema.
 A reviewer runs neither the product nor the tests: it reads the captain's words, the whole changed-file checklist, the scenario record and the kept proof.

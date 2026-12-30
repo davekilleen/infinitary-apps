@@ -1,0 +1,16 @@
+{
+  "entries": [
+    {
+      "id": "quick-review-only-pull-requests",
+      "kind": "fix",
+      "area": "projects",
+      "title": "Reviewed Quick changes can reach pull request checks",
+      "body": "After an independent code review passes, a Quick change with no live checks assigned can open its pull request. Changes with live checks assigned still need their proof.",
+      "noPicture": "Only the decision to open the pull request changes; no screen changes.",
+      "provenance": {
+        "origin": "change"
+      }
+    }
+  ],
+  "exclusions": []
+}

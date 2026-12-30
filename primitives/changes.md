@@ -69,8 +69,8 @@ Its fork route is a project choice captured on the task, never permission to mer
 A change holds facts, never permission: consent at a version is the captain's click on a card, an approval carried to a repaired version by a declared repair, or an override given for that version alone, and an override given for the whole task sits on the change ([delivery rigor](../docs/delivery-rigor.md), "The record and its holds").
 A batched change's approval is kept at its version while the change waits in line and in its batch, and through a send-back from its batch: its crewmate is told the reason, every earlier send-back and the checks that never ran on it, and declares its repair with `conflictRepair`.
 A story revised at that version keeps the change's place in line and in its batch, which takes the story's title and words.
-The host's holds read the record's typed facts - the checks, a kept approval's version, consent for an effect - and never the care's name.
-What a care asks of the crew - Default's procedure, Careful's review and live proof - is served guidance, and the host neither orders nor refuses by it (the captain, INF-1868: "the host only knows the three names as typed fact - a metadata").
+The host's holds read the record's typed facts, such as the checks, a kept approval's version or consent for an effect.
+What a care asks of the crew is served guidance; see [delivery rigor](../docs/delivery-rigor.md#the-three-care-names) for how the host reads the recorded care.
 A reading of another branch's pull request writes into the same slot, and an approval of it is consent to merge that pull request, never another change; the record binds every fact to the change of the pull request it names, by its number, never by its head.
 
 ## Compositions
