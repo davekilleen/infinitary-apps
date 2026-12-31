@@ -71,7 +71,7 @@ it("carries on a turn the crewmate began by itself after a crash, and holds it a
   clock.now += INBOX_GRACE_MS;
   const second = await start({ crashed: true });
   expect(second.crewmate.promptCalls).toEqual([]);
-  expect(second.inbox.stuck(taskId)?.crashes).toBe(2);
+  expect(second.inbox.holds.stuck(taskId)?.crashes).toBe(2);
   await second.supervisor.disposeAll();
 });
 
