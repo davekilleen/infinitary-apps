@@ -156,7 +156,7 @@ it.each(["the move by itself", "the card's Move"])(
     const waits = inbox.enqueue(taskId, "Now check the refunds.");
     inbox.markDelivered([waits]);
     const notBefore = Date.now() + HOUR;
-    inbox.releaseAfterProviderFailure([waits], { notBefore });
+    inbox.holds.releaseAfterProviderFailure([waits], { notBefore });
     world.whileOpening.run = () => world.hold("acct_pro");
     if (asked === "the card's Move") {
       supervisor.cards.hostCards.raiseHostCard(
@@ -234,7 +234,7 @@ it("leaves the task as it was when the card's Move cannot open the other sign-in
   const waits = inbox.enqueue(taskId, "Now check the refunds.");
   inbox.markDelivered([waits]);
   const notBefore = Date.now() + HOUR;
-  inbox.releaseAfterProviderFailure([waits], { notBefore });
+  inbox.holds.releaseAfterProviderFailure([waits], { notBefore });
   sessions.open.mockRejectedValueOnce(new Error("spawn claude ENOENT"));
   await expect(
     supervisor.moves.switchAccount(taskId, "acct_pro", { fromOffer: true }),
