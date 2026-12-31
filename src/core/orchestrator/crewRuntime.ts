@@ -9,6 +9,7 @@ import type { OrderTooLongError } from "../connection/orderFrame";
 import type { CrewFolders } from "../prompts/crewGuides";
 import type { OpenReads } from "../session/openReads";
 import type { BackgroundJobName, ModelSession } from "../session/session";
+import type { InboxStore } from "../storage/inboxStore";
 import type { TaskRecord } from "../storage/taskRecords";
 import type { ReportDeclaration } from "../tasks/taskTurns";
 import type { TaskWorkspace } from "../workspace/workspaceService";
@@ -250,6 +251,13 @@ export function clearLastFailure(task: TaskRuntime): void {
   task.lastTurnReplyRefused = undefined;
 }
 
+/** A finished turn, or one another row carries on, must not also replay its own row. */
+export function ownTurnOver(task: TaskRuntime, inbox: Pick<InboxStore, "ack">): void {
+  if (task.ownTurnRow === undefined) return;
+  inbox.ack([task.ownTurnRow]);
+  task.ownTurnRow = undefined;
+}
+
 export type TaskRuntime = {
   id: string;
   title: string;
@@ -410,7 +418,7 @@ export type TaskRuntime = {
   handedInputs?: HandedInput[];
   /** The lane rows of this turn's inputs its session said it read, by when it did (`CrewSteer.readInput`). */
   heardRows?: Map<number, number>;
-  /** The lane row a turn no message started keeps in flight until its end (`CrewTurns.ownTurnOver`). */
+  /** The lane row a turn no message started keeps in flight until its end (`ownTurnOver`). */
   ownTurnRow?: number;
   /** How many prompts its session was handed (`CrewSteer.handPrompt`). */
   handedTurns?: number;

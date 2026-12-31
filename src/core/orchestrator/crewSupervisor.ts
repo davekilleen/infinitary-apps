@@ -39,7 +39,13 @@ import { CrewBrief } from "./crewBrief";
 import type { CrewCore } from "./crewCore";
 import { accountHoldFacts, CrewFacts } from "./crewFacts";
 import { CrewmateCards } from "./crewmateCards";
-import { PURGE_SETTLE_MS, QUIT_SETTLE_MS, SUPERVISOR_STEER, type TaskRuntime } from "./crewRuntime";
+import {
+  ownTurnOver,
+  PURGE_SETTLE_MS,
+  QUIT_SETTLE_MS,
+  SUPERVISOR_STEER,
+  type TaskRuntime,
+} from "./crewRuntime";
 import { crewSignInCardId } from "./crewServing";
 import { CrewSessionPlacement } from "./crewSessionPlacement";
 import { CrewSessions } from "./crewSessions";
@@ -897,7 +903,7 @@ export class CrewSupervisor {
       reviews: this.reviews,
       runtime: (taskId) => this.tasks.get(taskId),
       releaseSession: (runtime, ended) => this.sessions.releaseSession(runtime, ended),
-      ownTurnOver: (runtime) => this.turns.ownTurnOver(runtime),
+      ownTurnOver: (runtime) => ownTurnOver(runtime, this.options.inbox),
       forgetRuntime: (taskId) => {
         this.tasks.delete(taskId);
       },
@@ -1578,7 +1584,7 @@ export class CrewSupervisor {
       const runtime = this.tasks.get(record.id);
       if (!runtime) continue;
       runtime.turn.request("cancel");
-      this.turns.ownTurnOver(runtime);
+      ownTurnOver(runtime, this.options.inbox);
       const session = runtime.session;
       await session?.abort().catch(() => {});
       this.sessions.releaseSession(runtime, true);
@@ -1701,7 +1707,8 @@ export class CrewSupervisor {
       // this quit stopped them, and the next start tells each once (`JobEnds`).
       if (task.turn.closing) this.jobEnds.clientClosed(task.id);
       else this.jobEnds.clientStopping(task.id);
-      if (task.turn.closing || task.turn.pause?.row !== undefined) this.turns.ownTurnOver(task);
+      if (task.turn.closing || task.turn.pause?.row !== undefined)
+        this.unsaved.attempt(task.id, "retire-own-turn", () => ownTurnOver(task, this.options.inbox));
       // A refused start write can leave a local turn without its recovery row.
       else if (
         task.ownTurnRow === undefined &&

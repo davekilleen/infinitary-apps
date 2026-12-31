@@ -31,7 +31,7 @@ import { servesDirections } from "./crewDirections";
 import { handedFold } from "./crewFolds";
 import { CrewLane } from "./crewLane";
 import { CrewRenewals } from "./crewRenewals";
-import { clearLastFailure, isQuietTurn, type TaskRuntime } from "./crewRuntime";
+import { clearLastFailure, isQuietTurn, ownTurnOver, type TaskRuntime } from "./crewRuntime";
 import { handServedFacts } from "./crewServedFacts";
 import { CrewServing } from "./crewServing";
 import type { TurnPause } from "./crewTurn";
@@ -571,13 +571,6 @@ export class CrewTurns {
     this.core.options.browsers?.turn?.(task.id, true);
   }
 
-  /** A turn no message started is over, or goes on by another row: nothing carries it on at the next start. */
-  ownTurnOver(task: TaskRuntime): void {
-    if (task.ownTurnRow === undefined) return;
-    this.core.options.inbox.ack([task.ownTurnRow]);
-    task.ownTurnRow = undefined;
-  }
-
   /**
    * The rows of the steers the session accepted that no turn took in: the
    * window is the turn's own tail (the run made its last check of the
@@ -776,7 +769,7 @@ export class CrewTurns {
     paused: TurnPause | undefined,
   ): () => void {
     this.clearWait(task);
-    this.ownTurnOver(task);
+    ownTurnOver(task, this.core.options.inbox);
     const placement = this.core.options.tasks.get(task.id)?.placement;
     if (placement)
       this.core.options.tasks.placement.releasePlacement(
