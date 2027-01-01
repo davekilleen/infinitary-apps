@@ -550,6 +550,38 @@ describe("an Antigravity account that reaches a plan limit", () => {
     expect(account.vault.cutOff(SAVED_ID)).toBeUndefined();
   });
 
+  // Intent: a reading that lists weekly windows alone, the Claude and GPT one
+  // spent and the Gemini one with room, says nothing of the five-hour limit a
+  // hold is for, so the hold stands, also one saved without the limit's name
+  // (docs/quota.md, "A hold on one model"; outside issue #3158).
+  it.each(["its limit's name", "no limit name"])(
+    "keeps a five-hour hold saved with %s through a reading of weekly windows alone",
+    async (saved) => {
+      const resets = { weekly: ahead(100 * HOUR), fiveHour: ahead(80 * 60_000) };
+      const named = saved === "its limit's name";
+      const world = await limitWorld(
+        { turns: named ? [[{ errorStep: "5-hour usage limit reached" }]] : [] },
+        usageReport({ weekly: 0.24, fiveHour: named ? 0 : 1 }, resets),
+      );
+      if (named) await world.prompt("Tidy the notes.");
+      else {
+        await world.prompt();
+        world.vault.noteCutOff(SAVED_ID, {
+          class: "no_headroom",
+          resetsAt: resets.fiveHour,
+          model: "gemini-4-hydrogen",
+          limit: GEMINI,
+        });
+      }
+      expect(world.held("gemini-4-hydrogen")?.spent).toEqual(named ? ["gemini-5h"] : undefined);
+
+      world.prints(usageReport({ weekly: 0.24 }, resets, { left: { weekly: 0 }, resets }));
+      await world.home.press();
+
+      expect(world.held("gemini-4-hydrogen")).toMatchObject({ resetsAt: resets.fiveHour });
+    },
+  );
+
   // Intent: a repeat refusal from a report that names only one limit leaves the
   // other known one standing, so that limit recovering alone ends nothing.
   it.each([
