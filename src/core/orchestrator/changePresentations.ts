@@ -28,6 +28,7 @@ import {
   storyAtOrigin,
   widenedAudience,
 } from "@shared/presentationDestination";
+import type { PolicyRepo } from "@shared/taskPolicies";
 import { parseWithZodRefusal } from "@shared/zodRefusal";
 import { appTool } from "../axi/appToolWords";
 import {
@@ -181,6 +182,10 @@ export class ChangePresentations {
 
   startingCommitsFrom(read: ReadStartingCommit): void {
     this.startsFrom = read;
+  }
+
+  projectPoliciesFrom(read: (repoId: string) => PolicyRepo | undefined): void {
+    this.proof.projectPoliciesFrom(read);
   }
 
   async prepare(
@@ -843,7 +848,9 @@ export class ChangePresentations {
             `${pushFirst(committed, head)} Then show the merge card again with presentation ${revision}.`,
         );
       const currentValidation =
-        story.liveValidation || this.proof.repairGate(taskId, story.head)
+        story.liveValidation ||
+        this.proof.hasValidation(taskId) ||
+        this.proof.repairGate(taskId, story.head)
           ? this.proof.currentValidation(taskId, story)
           : undefined;
       await this.checkRetained(story);
@@ -862,7 +869,7 @@ export class ChangePresentations {
    * accepted after it was prepared with the same scenarios (show_merge_card,
    * INF-3717 piece 2): a new revision whose validation summary is the one
    * accepted now. Undefined when nothing needs it: no live validation on the
-   * story, proof not accepted yet, the story at another version, a write
+   * task, proof not accepted yet, the story at another version, a write
    * still being reconciled, or the summary already current. Scenarios that
    * changed refuse, since only the crewmate can write their public rows.
    */
@@ -870,14 +877,16 @@ export class ChangePresentations {
     return this.serial(taskId, async () => {
       const record = this.options.tasks.delivery.changePresentation(taskId, branch);
       const newest = record?.revisions.at(-1);
-      if (!record || !newest?.liveValidation || newest.version !== 2) return undefined;
+      if (!record || !newest || newest.version !== 2) return undefined;
+      if (!newest.liveValidation && !this.proof.hasValidation(taskId)) return undefined;
       if (record.publication && record.publication.state !== "confirmed") return undefined;
       if ((await this.options.head(taskId)) !== newest.head) return undefined;
       const current = this.proof.validationAt(taskId, newest.head);
       if (
         !current ||
         (!current.verdict && !this.proof.repairValidationRequired(taskId, newest.head)) ||
-        (current.revision === newest.liveValidation.revision &&
+        (newest.liveValidation !== undefined &&
+          current.revision === newest.liveValidation.revision &&
           current.label === newest.liveValidation.label)
       )
         return undefined;

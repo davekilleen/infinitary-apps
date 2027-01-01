@@ -1,4 +1,6 @@
 import { execFileSync } from "node:child_process";
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { type ValidationScenario, validationAssignment } from "@shared/liveValidation";
 import { describe, expect, it, vi } from "vitest";
 import { noSurfaceProof } from "../../../tests/helpers/liveValidation";
@@ -75,10 +77,12 @@ describe("the publication gate for a code-only review", () => {
     rigor = "quick",
     olderReview = false,
     omitted = [],
+    findings = false,
   }: {
     rigor?: "quick" | "standard" | "reviewed";
     olderReview?: boolean;
     omitted?: readonly string[];
+    findings?: boolean;
   } = {}) {
     const at = setup();
     const { repo } = await at.repos.setup({ kind: "init", name: "review-only" });
@@ -94,7 +98,9 @@ describe("the publication gate for a code-only review", () => {
       ).trim();
     const base = git("rev-parse", "HEAD");
     git("switch", "-q", "-c", branch);
-    git("commit", "--allow-empty", "-m", "fix: share the story");
+    writeFileSync(join(repo.path, "change.txt"), "updated\n");
+    git("add", "change.txt");
+    git("commit", "-m", "fix: share the story");
     const head = git("rev-parse", "HEAD");
     const story = { ...storyFixture(), base, head };
     at.readHead.mockResolvedValue(head);
@@ -120,7 +126,21 @@ describe("the publication gate for a code-only review", () => {
         kind: "review",
         head: reviewHead,
         revision: 0,
-        code: "clear",
+        code: findings ? "findings" : "clear",
+        ...(findings
+          ? {
+              findings: [
+                {
+                  id: "missing-check",
+                  severity: "error" as const,
+                  file: "src/index.ts",
+                  line: 1,
+                  text: "Report the pre-push check at this head.",
+                  action: "auto-fix" as const,
+                },
+              ],
+            }
+          : {}),
         coverage: "missing",
         coverageReason: "There is no live validation plan.",
         effects: [],
@@ -134,18 +154,22 @@ describe("the publication gate for a code-only review", () => {
         reviewer: "independent-reviewer",
       },
     );
-    seedDelivery(at.tasks, taskId, { reviewVerdict: "pass", reviewSha: reviewHead });
-    return { at, story, taskId, branch };
+    seedDelivery(at.tasks, taskId, {
+      reviewVerdict: findings ? "findings" : "pass",
+      reviewSha: reviewHead,
+    });
+    return { at, repoId: repo.id, story, taskId, branch };
   }
 
   it("opens a Quick pull request after code review alone without attesting to live proof", async () => {
     const { at, story, taskId, branch } = await reviewedWithoutLiveProof();
+    const title = "fix: share the story";
     at.forge.checksReadRecord = async () => true;
     const validation = at.tasks.get(taskId)?.delivery?.liveValidation;
     const walk = await at.service.mergeCard.walk(taskId, {
       ...story,
       version: 2,
-      title: "fix: share the story",
+      title,
       checked: [{ check: "Independent code review", result: "Passed." }],
     });
     expect(walk.stop).toBeUndefined();
@@ -153,19 +177,74 @@ describe("the publication gate for a code-only review", () => {
     expect(opens(at)).toBe(1);
     expect(at.tasks.delivery.changePresentation(taskId, branch)?.published?.number).toBe(42);
     expect(at.forge.change?.body).not.toContain(NO_MISTAKES_SIGNATURE);
+    expect(at.forge.change?.body).not.toContain("Awaiting live validation");
+    const card = await at.service.publication.completionPresentation(taskId, 1);
+    expect(card).toMatchObject({ title, revision: 1 });
+    expect(card.body).not.toContain("Awaiting live validation");
     expect(at.tasks.get(taskId)?.delivery?.liveValidation).toEqual(validation);
+  });
+
+  it("draws the merge card for a reviewed Quick pull request opened separately without live proof", async () => {
+    const { at, repoId, story, taskId, branch } = await reviewedWithoutLiveProof();
+    const title = "fix: share the story";
+    at.forge.checksReadRecord = async () => true;
+    const prepared = await at.service.publication.prepareStory(taskId, {
+      ...story,
+      version: 2,
+      title,
+      checked: [{ check: "Independent code review", result: "Passed." }],
+    });
+    expect(prepared.revision).toBe(1);
+    await at.service.publication.open(taskId, { title, presentation: 1 });
+    const published = at.tasks.delivery.changePresentation(taskId, branch)?.published;
+    expect(published).toMatchObject({ number: 42, revision: 1 });
+    expect(at.forge.change?.body).not.toContain(NO_MISTAKES_SIGNATURE);
+    expect(at.forge.change?.body).not.toContain("Awaiting live validation");
+
+    const walk = await at.service.mergeCard.walk(taskId);
+    expect(walk.stop).toBeUndefined();
+    expect(walk.ready).toMatchObject({ head: story.head, revision: 1 });
+    const card = await at.service.publication.completionPresentation(taskId, 1);
+    expect(card).toMatchObject({ title, revision: 1 });
+    expect(card.body).not.toContain("Awaiting live validation");
+    expect(opens(at)).toBe(1);
+    expect(at.tasks.delivery.changePresentation(taskId, branch)?.published).toEqual(published);
+
+    at.repos.configure(repoId, { delivery: "direct-pr", rigor: "reviewed" });
+    expect((await at.service.mergeCard.walk(taskId)).stop).toMatchObject({
+      step: "proof",
+      by: "crewmate",
+    });
+    await expect(at.service.publication.completionPresentation(taskId, 1)).rejects.toThrow(
+      "No live validation run is recorded",
+    );
   });
 
   it.each([
     ["Default rigor", { rigor: "standard" }],
     ["Careful rigor", { rigor: "reviewed" }],
+    ["a review with open findings", { findings: true }],
     ["a review at an earlier version", { olderReview: true }],
     ["an omitted live scenario", { omitted: ["check-missing"] }],
   ] as const)("keeps the proof hold with %s", async (_case, setup) => {
     const { at, story, taskId } = await reviewedWithoutLiveProof(setup);
-    const walk = await at.service.mergeCard.walk(taskId, story);
+    const title = "fix: share the story";
+    const walk = await at.service.mergeCard.walk(taskId, {
+      ...story,
+      version: 2,
+      title,
+      checked: [{ check: "Independent code review", result: "Checked." }],
+    });
     expect(walk.stop).toMatchObject({ step: "proof", by: "crewmate" });
     expect(opens(at)).toBe(0);
+    await at.service.publication.open(taskId, { title, presentation: 1 });
+    expect((await at.service.mergeCard.walk(taskId)).stop).toMatchObject({
+      step: "proof",
+      by: "crewmate",
+    });
+    await expect(at.service.publication.completionPresentation(taskId, 1)).rejects.toThrow(
+      "No live validation run is recorded",
+    );
   });
 
   it.each(["required", "supplementary", "empty"] as const)(

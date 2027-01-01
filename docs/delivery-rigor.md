@@ -126,7 +126,8 @@ The host knows the three names as a typed fact on the record:
 it selects guidance by them (`Runbooks.crewSections`) and shows them on the fact strip,
 in `crew_status` and in the brief's one care line (`renderRigorSection`).
 The care name does not itself assign a review or live proof (INF-1876).
-A Quick task is exempt from the merge card's picture check and can reach pull request publication when a passing code review is all it has to read (`docs/forge.md`, "The one call to the merge card").
+A Quick task is exempt from the merge card's picture check and can publish its story and show its merge card when a passing code review is all it has to read (`docs/forge.md`,
+"The one call to the merge card").
 The delivery judgment is served only to pull request delivery (direct-pr or queue-pr),
 and a Careful builder's report wakes the first mate while its committed work has no review open and no pass covering it (`docs/report-sort.md`,
 row 0e).

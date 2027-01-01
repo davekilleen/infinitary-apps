@@ -47,6 +47,7 @@ export function createChangeDelivery(options: ChangeDeliveryOptions): ChangeDeli
   options.presentations?.startingCommitsFrom((taskId, base, head) =>
     publication.startingCommit(taskId, base, head),
   );
+  options.presentations?.projectPoliciesFrom((repoId) => options.repos.get(repoId));
   return {
     checks,
     merges,

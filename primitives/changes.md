@@ -105,7 +105,10 @@ A remote version the host has not seen pushed carries nothing until it is; a rev
 - [`../src/core/orchestrator/changeChecks.watch.test.ts`](../src/core/orchestrator/changeChecks.watch.test.ts): the check watch's side of a reading.
 - [`../src/core/orchestrator/changePublication.test.ts`](../src/core/orchestrator/changePublication.test.ts) and [`../src/core/orchestrator/changePublication.stories.test.ts`](../src/core/orchestrator/changePublication.stories.test.ts): opening a change and the story at a version.
 - [`../src/core/orchestrator/changePublication.mergedStory.test.ts`](../src/core/orchestrator/changePublication.mergedStory.test.ts): the merge card of a story pull request merged outside the app, and its refusal where the story never reached the version that merged.
-- [`../src/core/orchestrator/changePublication.record.test.ts`](../src/core/orchestrator/changePublication.record.test.ts): the review record at the end of a published story, written only where the project's checks read it or a crewmate asked for it.
+- [`../src/core/orchestrator/changePublication.record.test.ts`](../src/core/orchestrator/changePublication.record.test.ts):
+  the review record at the end of a published story,
+  written only where the project's checks read it or a crewmate asked for it,
+  and the delivery gate for a Quick change with a code-only review.
 - [`../src/core/orchestrator/changePublication.reviewed.test.ts`](../src/core/orchestrator/changePublication.reviewed.test.ts):
   what a passed review and an approved prerequisite let a publication do as the change's version moves.
 - [`../src/core/orchestrator/mergeReviews.test.ts`](../src/core/orchestrator/mergeReviews.test.ts):

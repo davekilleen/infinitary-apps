@@ -1,8 +1,10 @@
 import type { ChangePresentation } from "@shared/changePresentation";
 import { overridePasses } from "@shared/holds";
-import { runWithCarried } from "@shared/liveValidation";
+import { type LiveValidation, runWithCarried } from "@shared/liveValidation";
+import { effectiveTaskPolicies, type PolicyRepo } from "@shared/taskPolicies";
 import { appTool } from "../axi/appToolWords";
 import { verifyKeptValidationRunsSync } from "../pi/validationEvidence";
+import type { TaskRecord } from "../storage/taskRecords";
 import type { TaskService } from "../tasks/taskService";
 import {
   carefulRepairValidation,
@@ -16,6 +18,43 @@ import {
   validationSummaryOf,
 } from "./reviewCarry";
 import { atVersion } from "./storyRevisions";
+
+export function reviewOnlyValidation(validation: LiveValidation | undefined): boolean {
+  // Recording a code review creates this record even when no live proof was assigned.
+  return Boolean(
+    validation &&
+      validation.scenarioRevision === 0 &&
+      validation.scenarios.length === 0 &&
+      validation.plans.length === 0 &&
+      validation.runs.length === 0 &&
+      validation.permissions.length === 0 &&
+      validation.reviews.every(
+        ({ omitted, effects, verdict }) =>
+          omitted.length === 0 &&
+          effects.length === 0 &&
+          (verdict === "inconclusive" || verdict === "no-surface"),
+      ),
+  );
+}
+
+export function reviewedQuickWithoutLiveProof(
+  record: TaskRecord | undefined,
+  project: PolicyRepo | undefined,
+  head: string,
+): boolean {
+  const delivery = record?.delivery;
+  if (!record || !delivery?.liveValidation) return false;
+  if (
+    currentCarefulApproval(record)?.attestationHead === head ||
+    routineRepairReviewDeferred(record, head)
+  )
+    return false;
+  return (
+    effectiveTaskPolicies(record, project)?.rigor.value === "quick" &&
+    reviewCoversHead(delivery, head) &&
+    reviewOnlyValidation(delivery.liveValidation)
+  );
+}
 
 /**
  * The story as its merge card shows it: each validation row names the kept
@@ -40,10 +79,26 @@ export function withKeptEvidence(
 }
 
 export class StoryValidation {
+  private projectOf?: (repoId: string) => PolicyRepo | undefined;
+
   constructor(
     private readonly get: TaskService["get"],
     private readonly mediaDir: (taskId: string) => string,
   ) {}
+
+  projectPoliciesFrom(read: (repoId: string) => PolicyRepo | undefined): void {
+    this.projectOf = read;
+  }
+
+  hasValidation(taskId: string): boolean {
+    return Boolean(this.get(taskId)?.delivery?.liveValidation);
+  }
+
+  reviewedQuickWithoutLiveProof(taskId: string, head: string): boolean {
+    const record = this.get(taskId);
+    const project = record?.repoId ? this.projectOf?.(record.repoId) : undefined;
+    return reviewedQuickWithoutLiveProof(record, project, head);
+  }
 
   repairAttestationRequired(taskId: string, head: string): boolean {
     return currentCarefulApproval(this.get(taskId))?.attestationHead === head;
@@ -68,6 +123,7 @@ export class StoryValidation {
 
   storyValidation(taskId: string, head: string, rows: ChangePresentation["validationRows"]) {
     const record = this.get(taskId);
+    if (!rows?.length && this.reviewedQuickWithoutLiveProof(taskId, head)) return undefined;
     const publicRows = storyValidationOf(record?.delivery, head, rows);
     if (publicRows?.verdict) return publicRows;
     const repair = carefulRepairValidation(record, head);
@@ -120,6 +176,7 @@ export class StoryValidation {
       // INF-3883: the captain's recorded override passes the proof hold at
       // this version, so the card shows the story's table as it reads now.
       if (overridePasses(this.get(taskId)?.delivery, "proof", story.head)) return current;
+      if (this.reviewedQuickWithoutLiveProof(taskId, story.head)) return undefined;
       // INF-3717 piece 1: the refusal names which part of acceptance is
       // missing and who supplies it; a new story changes none of them.
       const acceptance = acceptedValidationOf(delivery, story.head);
