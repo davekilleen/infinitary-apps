@@ -292,8 +292,11 @@ export async function switchTaskAccount(
     const chosenByHost = (ranOut?.fromLabel || ranOut?.fromOffer) && !ranOut.disconnect;
     if (!there && !chosenByHost) save();
     const restartWaits = host.restartWaits(taskId);
-    const resumed = await host
-      .resumeTask(taskId, "switch-reopen", {
+    let resumed: TaskRuntime;
+    // Awaited here, not through `.catch`: one more promise would let a lane sweep that joined this
+    // open deliver its rows first, without the notice of what the move ended.
+    try {
+      resumed = await host.resumeTask(taskId, "switch-reopen", {
         model: targetModel,
         accountId: there?.accountId ?? accountId,
         thinkingLevel: deps.effortFor(record, targetModel, targetSlot),
@@ -302,23 +305,23 @@ export async function switchTaskAccount(
         ...(told ? { after: told } : {}),
         ...(sameModel ? { sameModel: true as const } : {}),
         accepted: save,
-      })
-      .catch((caught) => {
-        // A move by itself whose reopen failed for anything but a hold is kept, so the next open
-        // is on the new account and the host does not try the same move again at every sync. A
-        // card's was asked once and is said to have failed, so it leaves the task as it was.
-        const now = options.tasks.get(taskId);
-        if (
-          !there &&
-          !ranOut?.fromOffer &&
-          !(caught instanceof ModelWaitError) &&
-          now?.status === "active" &&
-          now.deviceId === record.deviceId &&
-          now.accountId === record.accountId
-        )
-          save();
-        throw caught;
       });
+    } catch (caught) {
+      // A move by itself whose reopen failed for anything but a hold is kept, so the next open
+      // is on the new account and the host does not try the same move again at every sync. A
+      // card's was asked once and is said to have failed, so it leaves the task as it was.
+      const now = options.tasks.get(taskId);
+      if (
+        !there &&
+        !ranOut?.fromOffer &&
+        !(caught instanceof ModelWaitError) &&
+        now?.status === "active" &&
+        now.deviceId === record.deviceId &&
+        now.accountId === record.accountId
+      )
+        save();
+      throw caught;
+    }
     if (ranOut?.deliver !== false) {
       // A restart alone on the lane starts no turn once its conversation is open.
       if (sameModel && restartWaits()) host.carryOn(resumed);
