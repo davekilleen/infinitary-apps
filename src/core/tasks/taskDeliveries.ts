@@ -897,13 +897,13 @@ export class TaskDeliveries {
   }
 
   /** What came of a taken write: the host's answer, unknown or nothing sent, and a turn-down (`withWriteAskOutcome`). */
-  recordWriteAskOutcome(id: string, askId: string, outcome: WriteAskOutcome): void {
+  recordWriteAskOutcome(id: string, askId: string, outcome: WriteAskOutcome, given?: "once"): void {
     const at = this.writer.now();
     const run = this.writer.write(() => {
       const record = this.writer.store.get(id);
       const asks = record?.delivery?.writeAsks;
       if (!record || !asks?.some((kept) => kept.id === askId)) return;
-      const kept = withWriteAskOutcome(record.delivery, asks, askId, outcome, at);
+      const kept = withWriteAskOutcome(record.delivery, asks, askId, outcome, at, given);
       this.writer.patch(id, { delivery: this.writer.mergeDelivery(record, kept), updatedAt: at });
     });
     run();
@@ -1507,9 +1507,10 @@ export class TaskDeliveries {
     this.writer.writeDeliveryRecords(id, {
       captainAction: { ...action, state: "deferred", ...to },
     });
-    // The captain's Not now: the timeline says what brings the card back, or
-    // that nothing is set to (docs/required-actions.md, "A step's way back").
-    // Every path a Not now takes reaches here, so only the first one notes it.
+    // The captain's Not now, the only caller that gives no state: the timeline
+    // says what brings the card back, or that nothing is set to
+    // (docs/required-actions.md, "A step's way back"). Every path a Not now
+    // takes reaches here, so only the first one notes it.
     if (!to && action.state !== "deferred") {
       const back = stepWayBackSaid(stepWayBack(this.tasks.graph, this.tasks.get(id)));
       this.tasks.note(

@@ -196,13 +196,17 @@ import Testing
         func set() { happened = true }
     }
 
-    static func draft(_ card: String, revision: Int, answers: [PhoneJSON] = [], words: String = "", notes: [PhoneJSON] = [])
-        -> PhoneCardDraft {
-        PhoneCardDraft(cardID: card, lifecycle: "open-1", revision: revision, answers: answers, words: words, notes: notes)
+    static func draft(_ card: String, revision: Int, answers: [PhoneJSON] = [], words: String = "", notes: [PhoneJSON] = [],
+                      unsentPicks: Int? = nil, broughtOver: [String] = []) -> PhoneCardDraft {
+        PhoneCardDraft(cardID: card, lifecycle: "open-1", revision: revision, answers: answers, words: words, notes: notes,
+                       unsentPicks: unsentPicks, broughtOver: broughtOver)
     }
-    static func card(_ id: String, opening: String = "open-1") -> PhoneCard {
-        PhoneCard(trusted: .object(["id": .string(id), "lifecycleId": .string(opening), "title": .string("Pick one"),
-                                    "author": .string("firstmate"), "body": .string("<p>Pick one</p>"), "actions": .array([])]))
+    static func card(_ id: String, opening: String = "open-1", ended: Bool = false) -> PhoneCard {
+        let ending: PhoneJSON = ended ? .object(["by": .string("firstmate"), "at": .number(2000),
+                                                 "line": .string("Your first mate ended this card. Nothing on it waits on you.")]) : .null
+        return PhoneCard(trusted: .object(["id": .string(id), "lifecycleId": .string(opening), "title": .string("Pick one"),
+                                           "author": .string("firstmate"), "body": .string("<p>Pick one</p>"), "actions": .array([]),
+                                           "ended": ending]))
     }
     /// A pick as a card body reads it (`cardAnswerSchema` in src/shared/cardAnswers.ts).
     static func answer(_ name: String, _ value: String) -> PhoneJSON {
@@ -767,6 +771,114 @@ import Testing
         #expect(home.drafts.words["card-1"] == nil)
     }
 
+    /// Intent (docs/card-authoring.md, "What you left on a card that ended"): words typed as the card ends go to its draft,
+    /// and the phone offers Send my answers while a pick, words or a note is not sent, on an ended card only.
+    @Test func anEndedCardKeepsWhatWasTypedAsItEndedAndOffersToSendIt() async {
+        let home = await joined()
+        home.answer = { _, change in
+            .object(["draft": Self.draft("card-1", revision: 2, answers: [Self.south], words: change["words"].text ?? "", unsentPicks: 1).json])
+        }
+        home.drafts.heard(Self.draft("card-1", revision: 1, answers: [Self.south]))
+        #expect(!home.drafts.sendsAnswers("card-1"))
+        home.drafts.type("card-1", words: "After the morning tide")
+        home.drafts.cards([Self.card("card-1", ended: true)])
+        home.drafts.welcome([Self.draft("card-1", revision: 1, answers: [Self.south], unsentPicks: 1)])
+        #expect(home.drafts.words["card-1"] == "After the morning tide")
+        await home.pause()
+        #expect(home.sent.last?.change["words"].text == "After the morning tide")
+        #expect(home.drafts.unsentPicks["card-1"] == 1)
+        #expect(home.drafts.sendsAnswers("card-1"))
+        // The reply took the words, and then the computer counts its picks as sent.
+        home.drafts.type("card-1", words: "")
+        #expect(home.drafts.sendsAnswers("card-1"))
+        home.drafts.heard(Self.draft("card-1", revision: 3, answers: [Self.south], unsentPicks: 0))
+        #expect(!home.drafts.sendsAnswers("card-1"))
+        // Close takes the card from the computer's cards, and all it held here goes with it.
+        home.drafts.cards([])
+        #expect(home.drafts.answers["card-1"] == nil)
+        #expect(home.drafts.unsentPicks["card-1"] == nil)
+    }
+
+    /// Intent (the same section): a computer that keeps no ended card's draft leaves the phone's own picks and words as they
+    /// are, and the phone offers Close alone.
+    @Test func anEndedCardWithNoDraftOnTheComputerKeepsWhatThePhoneHolds() async {
+        let home = await joined()
+        home.drafts.heard(Self.draft("card-1", revision: 1, answers: [Self.south], words: "After the morning tide"))
+        home.drafts.cards([Self.card("card-1", ended: true)])
+        home.drafts.welcome([])
+        await home.pause()
+        #expect(home.drafts.answers["card-1"] == .array([Self.south]))
+        #expect(home.drafts.words["card-1"] == "After the morning tide")
+        #expect(!home.drafts.sendsAnswers("card-1"))
+    }
+
+    /// Intent (the same section): such a computer refuses words typed after the card ended, and the phone keeps them.
+    @Test func wordsTypedAfterACardEndedStayWhenTheComputerKeepsNoDraftForIt() async {
+        let home = await joined()
+        home.answer = { _, _ in .object(["refused": .string("closed")]) }
+        home.drafts.cards([Self.card("card-1", ended: true)])
+        home.drafts.type("card-1", words: "After the morning tide")
+        home.drafts.read("card-1", answers: .array([Self.south]))
+        await home.pause()
+        #expect(home.sent.count == 1)
+        home.drafts.welcome([])
+        await home.pause()
+        #expect(home.drafts.words["card-1"] == "After the morning tide")
+        #expect(home.drafts.answers["card-1"] == .array([Self.south]))
+    }
+
+    /// Intent (the same section, and the captain's pick "Put the card aside with its picks; Close stays below"): an ended
+    /// card's minus puts it aside while anything is unsent. A pick made just before the press goes to the computer first,
+    /// whose count is the phone's only word that it is unsent.
+    @Test func anEndedCardsMinusPutsItAsideWhileAPickJustMadeIsUnsentAndClosesItOnceNothingIs() async {
+        let home = await joined()
+        home.answer = { _, change in
+            .object(["draft": Self.draft("card-1", revision: 2, answers: change["answers"].list, unsentPicks: 1).json])
+        }
+        home.drafts.cards([Self.card("card-1", ended: true)])
+        home.drafts.read("card-1", answers: .array([Self.south]))
+        #expect(home.sent.isEmpty)
+        #expect(await home.drafts.minusPutsAside("card-1"))
+        #expect(home.sent.map { $0.change["answers"] } == [.array([Self.south])])
+        home.drafts.heard(Self.draft("card-1", revision: 3, answers: [Self.south], unsentPicks: 0))
+        #expect(await !home.drafts.minusPutsAside("card-1"))
+        #expect(home.sent.count == 1)
+    }
+
+    /// Intent (docs/card-authoring.md, "A question asked again", and the captain's answer to its plan: "Filled with your
+    /// earlier picks, marked as brought over"): the phone says which picks were brought over, and Clear empties those
+    /// questions alone and sends that.
+    @Test func picksBroughtOverFromAnEndedCardAreMarkedUntilTheyAreCleared() async throws {
+        let home = await joined()
+        let pilot = Self.answer("boat", "pilot")
+        home.answer = { _, change in
+            .object(["draft": Self.draft("card-1", revision: 2, answers: change["answers"].list + [pilot]).json])
+        }
+        let brought = Self.draft("card-1", revision: 1, answers: [Self.south, pilot], broughtOver: ["harbour"])
+        home.drafts.heard(try #require(PhoneCardDraft(brought.json)))
+        #expect(home.drafts.broughtOver["card-1"] == ["harbour"])
+        var filled: [PhoneJSON] = []
+        let detach = home.drafts.attach("card-1") { filled.append($0); return true }
+        defer { detach() }
+        home.drafts.clearBroughtOver("card-1")
+        // The body hears that this is the captain's Clear, which applies even with the caret in that question.
+        #expect(filled == [.array([.object([
+            "name": .string("harbour"), "values": .array([]), "changed": .bool(false), "skipped": .bool(true), "cleared": .bool(true),
+        ])])])
+        #expect(home.drafts.broughtOver["card-1"] == nil)
+        let none = PhoneJSON.object(["name": .string("harbour"), "values": .array([]), "changed": .bool(false)])
+        // A draft's questions reach the body by name, in no set order.
+        let left = home.drafts.answers["card-1"]?.list ?? []
+        #expect(left.count == 2 && left.contains(none) && left.contains(pilot))
+        await home.pause()
+        #expect(home.sent.map { $0.change["answers"] } == [.array([none])])
+        #expect(home.drafts.broughtOver["card-1"] == nil)
+        // A card that leaves takes its mark along.
+        home.drafts.heard(Self.draft("card-1", revision: 3, answers: [Self.south, pilot], broughtOver: ["harbour"]))
+        home.drafts.cards([])
+        #expect(home.drafts.broughtOver["card-1"] == nil)
+    }
+
     @Test func aChangeRefusedForItsSizeIsNotSentAgainUnchanged() async {
         let home = await joined()
         home.answer = { _, _ in .object(["refused": .string("too-large")]) }
@@ -806,6 +918,8 @@ private extension PhoneCardDraft {
                                            "answers": .array(answers), "words": .string(words), "notes": .array(notes)]
         if reviewModel != .null { fields["reviewModel"] = reviewModel }
         if let lifecycle { fields["lifecycle"] = .string(lifecycle) }
+        if let unsentPicks { fields["unsentPicks"] = .number(Double(unsentPicks)) }
+        if !broughtOver.isEmpty { fields["broughtOver"] = .array(broughtOver.map { .string($0) }) }
         return .object(fields)
     }
 }

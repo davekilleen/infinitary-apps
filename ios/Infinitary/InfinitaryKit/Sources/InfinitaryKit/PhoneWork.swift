@@ -29,8 +29,16 @@ public struct PhoneLastTurn: Decodable, Sendable {
         /// The captain took the message back before any turn read it: the phone words the line itself
         /// (`shellLastTurnRevertedUnread`); `text` keeps the same words in English for a reader that words nothing.
         public var withdrawn: Bool? = nil
-        /// The line as the phone shows it: its own words for a message withdrawn unread.
-        public var shown: String { withdrawn == true ? PhoneMessages.shellLastTurnRevertedUnread() : text }
+        /// The captain interrupted the turn that read it, and the message waits for Try again: the phone words this line
+        /// too, and `text` keeps it in English.
+        public var interrupted: Bool? = nil
+        /// The line as the phone shows it: its own words for a message withdrawn unread or interrupted.
+        public var shown: String { Self.line(text, withdrawn: withdrawn, interrupted: interrupted) }
+
+        static func line(_ text: String, withdrawn: Bool?, interrupted: Bool?) -> String {
+            if withdrawn == true { return PhoneMessages.shellLastTurnRevertedUnread() }
+            return interrupted == true ? PhoneMessages.shellLastTurnInterrupted() : text
+        }
     }
 
     /// This newest round as the older one, once a newer message is sent.
@@ -195,6 +203,8 @@ public struct PhoneTask: Decodable, Identifiable, Sendable {
     /// the person's Start; nil on every other task and from an older Mac.
     public let crewFiling: CrewFiling?
     public let backlogSince: Double?
+    /// A plan the captain saved: its start brings the plan's card back and builds nothing; nil otherwise and from an older Mac.
+    public let savedPlan: Bool?
     /// INF-8452: "assigned" for a task assigned to the first mate, "handed" once its start handed it over
     /// (`taskViewSchema.firstmate`); nil on every other task and from an older Mac.
     public let firstmate: String?
@@ -228,6 +238,14 @@ public struct PhoneTask: Decodable, Identifiable, Sendable {
     public let filing: Filing?
     public let asks: [Ask]?
     public let skippedPlanBecause: String?
+    /// The task it builds on (`taskDetailSchema.basis`), named only while the computer finds it; the record draws it by
+    /// `PhoneRecord.buildsOn`.
+    public let basis: Basis?
+    public struct Basis: Decodable, Sendable {
+        public let task: Named?
+        /// `cardId` is that task's newest card the captain answered; absent when it has none.
+        public struct Named: Decodable, Sendable { public let id: String; public let key: String; public let title: String; public let cardId: String? }
+    }
     public let browser: Browser?
     public let deliverable: String?
     /// Its parts, each as its Tasks row reads it, in the order they were filed (`taskDetailSchema.parts`); absent on a
@@ -325,7 +343,7 @@ public struct PhoneTask: Decodable, Identifiable, Sendable {
         if startAttempt?.phase == "preparing" || startAttempt?.phase == "checking" { return PhoneMessages.phoneWorkStateStarting() }
         if !blockedBy.isEmpty { return PhoneMessages.phoneWorkStateWaitingOnTask() }
         // Working though no crewmate holds it, as the Mac's row and summary read a task handed to the first mate.
-        if status == "open" && firstmate == "handed" { return "\(PhoneMessages.phoneWorkStateWorking()) · \(PhoneMessages.taskStatusWithFirstmate())" }
+        if status == "open" && firstmate == "handed" { return "\(PhoneMessages.phoneWorkStateWorking())\(PhoneWords.factGap)\(PhoneMessages.taskStatusWithFirstmate())" }
         if status == "open" { return startPolicy == "on-request" ? PhoneMessages.phoneWorkStateBacklog() : PhoneMessages.phoneWorkStateQueued() }
         switch activity {
         case "running": return PhoneMessages.phoneWorkStateWorking()
@@ -838,6 +856,24 @@ extension PhoneTask.StartNotice {
         self.init(reason: PhoneWords.line(try notice.decode(String.self, forKey: .reason), said: nil, here: true,
                                           home: decoder.userInfo[.phoneHome] as? String),
                   retries: try notice.decodeIfPresent(Bool.self, forKey: .retries))
+    }
+}
+
+extension PhoneTask.RunsOn {
+    private enum Keys: String, CodingKey { case label, labelSaid, source, reason, reasonSaid }
+
+    /// Where a task runs is always the computer's own words: its label and reason are worded from the facts beside
+    /// them, and the computer's this computer names that computer, never the phone (`PhoneWords.line`).
+    public init(from decoder: Decoder) throws {
+        let runsOn = try decoder.container(keyedBy: Keys.self)
+        let home = decoder.userInfo[.phoneHome] as? String
+        let reason = try runsOn.decodeIfPresent(String.self, forKey: .reason)
+        self.init(
+            label: PhoneWords.line(try runsOn.decode(String.self, forKey: .label),
+                                   said: (try? runsOn.decodeIfPresent(PhoneSaid.self, forKey: .labelSaid)) ?? nil, here: true, home: home),
+            source: try runsOn.decode(String.self, forKey: .source),
+            reason: reason.map { PhoneWords.line($0, said: (try? runsOn.decodeIfPresent(PhoneSaid.self, forKey: .reasonSaid)) ?? nil,
+                                                 here: true, home: home) })
     }
 }
 

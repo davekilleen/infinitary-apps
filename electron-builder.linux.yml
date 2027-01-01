@@ -135,6 +135,7 @@ deb:
     - --replaces=firstmate-3000
     - --conflicts=firstmate-3000
     - --provides=firstmate-3000
+    - --before-install=packaging/linux/scripts/before-install.sh
     - packaging/linux/package-type/deb=/opt/infinitary/resources/package-type
     - packaging/generated/linux/updater/infinitary-update=/opt/infinitary/resources/updater/infinitary-update
     - packaging/generated/linux/updater/infinitary-allow-updates=/opt/infinitary/resources/updater/infinitary-allow-updates

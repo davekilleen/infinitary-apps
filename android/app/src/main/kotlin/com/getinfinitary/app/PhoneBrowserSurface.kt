@@ -247,7 +247,11 @@ internal class PhoneBrowserGlassView(
             lastTap = Tap(event.eventTime, event.x, event.y, count)
             requestFocus()
             page.send(PhoneBrowserInput.tap(point, count))
-            if (field != null) onKeyboard(true)
+            if (field != null) {
+                // A keyboard the person just hid is still wanted until its wait ends, so wanting it again shows nothing.
+                if (kind != null) keyboards.showSoftInput(this@PhoneBrowserGlassView, 0)
+                onKeyboard(true)
+            }
             return true
         }
         override fun onScroll(first: MotionEvent?, now: MotionEvent, acrossBy: Float, downBy: Float): Boolean {

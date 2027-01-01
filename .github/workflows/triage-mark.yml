@@ -3,8 +3,9 @@ name: triage-mark
 # The triage mark (scripts/triage-mark.mjs; docs/public-ci.md, "Intake"): a
 # maintainer's reply ending with `<!-- infinitary-triage v1 disposition=... -->`
 # sets that disposition's labels and closes the item where it says so, and an
-# author's reply to an item waiting on them puts it back in triage. A mark
-# from an account that cannot write changes nothing.
+# author's reply to an item waiting on them puts it back in triage, and opens a
+# pull request the waiting-on-author timer closed again. A mark from an account
+# that cannot write changes nothing.
 #
 # It runs from this project's default branch on issue_comment, checks out
 # only its scripts, never a pull request's code, reads the comment as

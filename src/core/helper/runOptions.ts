@@ -126,7 +126,7 @@ export type StartHelperOptions = {
    */
   silenceGuard?: SilenceGuardHost & { startsAgain: boolean };
   diskDiscovery?: DiskDiscovery | undefined;
-  /** Starts the process that reads a Mac's graphics chip (`HostCapabilities.graphicsProcess`). */
+  /** Starts the program that reads a Mac's graphics chip (`HostCapabilities.graphicsProcess`). */
   graphicsProcess?: HostChildSpawner;
   interfaces?: () => NodeJS.Dict<NetworkInterfaceInfo[]>;
   /**
@@ -245,8 +245,6 @@ export type StartHelperOptions = {
     source?: import("../selfSource/resolve").SelfSourceReader;
     homeVersion?: () => string | null;
     homeChanges?: () => readonly string[] | null;
-    /** Whether its crewmates' builds and tests stay below the UI: on the home's own Mac (`separateMac`). */
-    belowUi: boolean;
     /** Whether it runs from a packaged app: an unpackaged one may name its own Exa Free. */
     packaged?: boolean;
   }) => Promise<Conversations>;

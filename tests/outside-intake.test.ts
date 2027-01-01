@@ -547,6 +547,7 @@ function project_(
 ) {
   const comments = new Map<number, string[]>();
   const closed: Record<string, unknown>[] = [];
+  const added: string[] = [];
   const github = {
     graphql: async (query: string) => {
       const number = Number(query.match(/issueOrPullRequest\(number: (\d+)\)/)?.[1]);
@@ -560,7 +561,13 @@ function project_(
           data: { permission: permissions.get(username) ?? "read" },
         }),
       },
+      // No draft is open.
+      pulls: { list: async () => ({ data: [] }) },
       issues: {
+        addLabels: async ({ labels }: { labels: string[] }) => {
+          added.push(...labels);
+          return { data: {} };
+        },
         listForRepo: async () => ({ data: items.map((each) => each.item) }),
         listEventsForTimeline: async ({ issue_number }: { issue_number: number }) => ({
           data: items.find((each) => each.item.number === issue_number)?.timeline ?? [],
@@ -583,7 +590,7 @@ function project_(
   const now = (at: number) => () => new Date(start + at * DAY);
   const run = (at: number) =>
     tick({ github, context: { repo: project }, core: failing, now: now(at) });
-  return { run, comments, closed, failures };
+  return { run, comments, closed, added, failures };
 }
 
 describe("the waiting-on-author timer", () => {
@@ -644,12 +651,14 @@ describe("the waiting-on-author timer", () => {
     expect(await timer.run(CLOSE_DAYS)).toEqual({
       reminded: [],
       closed: [],
+      handedBack: [],
       passed: [],
       failed: [],
     });
     expect(await timer.run(REMIND_DAYS * 2 + 3)).toEqual({
       reminded: [50],
       closed: [],
+      handedBack: [],
       passed: [],
       failed: [],
     });
@@ -681,6 +690,7 @@ describe("the waiting-on-author timer", () => {
       expect(await timer.run(on)).toEqual({
         reminded: [],
         closed: [],
+        handedBack: [],
         passed: [52],
         failed: [],
       });

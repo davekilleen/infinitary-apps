@@ -36,7 +36,15 @@ reconstructs arguments from the `/c` line,
 and runs the target script inside that claimed job.
 `infinitary-axi` and `infinitary-inbox-axi` get no `.cmd` launcher.
 The packaged app ships the folder outside its archive (`electron-builder.yml`), and an unpackaged run uses the checkout's.
-The packaged app's run-as-node fuse is off, so a shell has no Node to run: the launcher uses only shell builtins and the system's curl (`/usr/bin/curl`, read with `-q` so no `~/.curlrc` adds options, and with no proxy).
+The packaged app's run-as-node fuse is off,
+so a shell has no Node to run:
+the launcher uses only shell builtins and the system's curl (`/usr/bin/curl`,
+or on Windows,
+where Git Bash has none,
+Windows' own `curl.exe`,
+because the curl on Git Bash's path turns arguments into the ANSI code page;
+read with `-q` so no `~/.curlrc` adds options,
+and with no proxy).
 A bare `-v` answers at once from `INFINITARY_AXI_VERSION`, without the app.
 Anything else goes to the app as one request, each argument its own form field in order, with the command's name, the path it ran from, the shell's working folder (in Windows form, `C:/...`, under Git Bash), the shell's limit, when the shell started and the shell's id; the app's answer is the command's exit code on its first line and what it prints after it.
 A shell with no channel, or a channel that does not answer, prints an error with code `NO_CHANNEL` and exits 1; a load wrapper's claim, which may ask again, has codes of its own ("The load command").
@@ -83,7 +91,17 @@ Pi's shell answers within 3 seconds and turns anything longer into a background 
 The app keeps a command within it, counting from when the shell started while that shell can still answer, not from when the request arrives, so a slow launcher still answers before the shell gives up: an operation still running 750 milliseconds before the limit goes on in the browser, and the command prints `running: <command>` with how to read its answer.
 A request that arrives once that limit has already run out counts from when it arrives, as before, and a finished answer kept for the next command is given even then.
 A computer that runs work uses this same channel and this same shell, so its commands keep the same limit.
-That answer is kept for the task's next command: if it has finished by then, that command prints it under `earlier:` and does not run, saying so; if not, it refuses with `BUSY` and does not run either.
+That answer is kept for the task's next command:
+if it has finished by then,
+that command prints it under `earlier:` and does not run,
+saying so;
+if not,
+it refuses with `BUSY` and does not run either,
+but for the browser's `stop`:
+behind an open or a read still running it runs at once,
+ending it and any command waiting behind it,
+and those commands' answers are dropped;
+an action or a picture that finished is read back first.
 A browser command's refusal only because the captain held the browser, or was asked to (`held` on the answer, set where `BrowserControl.held` makes it), did nothing, so it is never served: the next command runs in its place and reads who holds the browser now, so a command kept while the captain took control never answers after Return control that he still holds it.
 The bare browser command never refuses: any other kept refusal it reads goes under `earlier:` above a fresh look at the page.
 The bare command is the way to look again, so an action is never sent twice.
@@ -139,7 +157,9 @@ Claim and receipt polling clear the shell cap and shell ID and use separate stab
 Processor reservations end only after verified launch and a complete following aggregate CPU interval; memory growth reservations continue.
 No command table can release another task's group or bypass the recorded `load-line` hold; `cancel` ends only a group of the asking task, and the hold leaves with it, and a job's id reaches only the asking task's own background jobs.
 The caller's demand, admission order, pressure behavior, nested runs and group lifetime are owned by [Declared heavy runs](heavy-runs.md).
-The project-neutral served instruction has one home in `CREWMATE_LOAD_LINE`; it says what to declare and never names this project's test gates.
+The project-neutral served instruction has one home in `CREWMATE_LOAD_LINE`,
+with a Windows computer's one more sentence in `CREWMATE_WINDOWS_LOAD_LINE`;
+it says what to declare and never names this project's test gates.
 
 ## The browser command
 
@@ -164,7 +184,7 @@ A ref is written as the outline shows it, with or without `@`: `@g1:e5`, `g1:e5`
 | `pages`, `selectpage <n>`, `closepage <n>` | The browser's pages, which is current, and closing a second one. |
 | `console`, `network` | The page's bounded diagnostic lists. |
 | `withdraw` | Take back a request still waiting for the captain, keeping the browser as it is. |
-| `stop` | Stop the browser, or withdraw a request still waiting for the captain. |
+| `stop` | Stop the browser, ending an open or a read still running, or withdraw a request still waiting for the captain. |
 
 It offers nothing that runs script on a page (`eval`, `run`), uploads a file the page did not ask for or one from outside the task's working copy, answers a dialog, emulates a device, profiles (`lighthouse`, `perf`, `heap`), updates itself or installs a hook.
 It shows content first, following the captain's ten AXI principles:
@@ -319,7 +339,7 @@ On a Mac it finds the connection's owner with lsof, on Linux in `/proc/net/tcp` 
 On Windows a shell's group is a Windows job the app makes for it, since Windows has none: a crewmate's Pi shell leads one from its start, and `infinitary-crew-shell` tells the app its Windows process number, which Git Bash reads from `/proc/$$/winpid`, so the app makes it lead one before it runs a Claude crewmate's command or, for a Windows `.cmd` task command launcher, runs `infinitary-win-launch` (`--exec`; `docs/heavy-runs.md`, "On Windows").
 There `infinitary-crew-shell` runs the command as its child rather than replacing itself, so its number stays its own while the command runs, and a program is in a crew shell's job by the birth the app kept for that job, never by which program holds the leader's number later.
 A heavy run the shell starts leads a job of its own made inside the shell's, and its wrapper reads as having no parent, so its programs are the crew's through the shell's job around the run's: a program is in a crew shell's job when that job lists it, whatever jobs the app made inside it.
-A request whose caller the system could not name is refused too, with help to run the command again.
+A request whose caller the system could not name is refused too, with help to run the command again ([except where Linux hides callers](axi-commands/hidden-callers-on-linux.md)).
 The yes at a computer (`docs/managed-policy.md`, "A yes on this computer") follows the same rule: `infinitary-axi` never reaches its answer and end requests (`PERSON_HERE_CHANNELS`), the local door refuses them to the crew's programs, and the work commands that answer it, `work allow` and `work end`, go through a door of the running work's own that reads the caller the same way (`LocalYesDoorServer`).
 
 The account stays the only boundary on the computer (`docs/connection.md`, "Reading the key is the permission"), and a crewmate's shell runs with no sandbox (the captain's decision in `src/core/pi/bashTool.ts`), so the door cannot refuse:
@@ -387,7 +407,7 @@ which its command is generated from,
 | `infinitary-change-axi` | `prepare` (`prepare_change`), `open` (`open_change`), `check` (`check_change`), `merge-card` (`show_merge_card`) |
 | `infinitary-forge-axi` | `read` (`github_read`), `write` (`github_write`), `workflow` (`read_workflow`), `artifact` (`download_artifact`) |
 | `infinitary-knowledge-axi` | `search` (`knowledge`), `record` (`record_knowledge`) |
-| `infinitary-panel-axi` | `lint` (`lint_panel`), `place` (`place_panel`), `capture` (`capture_panel`) — home only |
+| `infinitary-panel-axi` | `lint` (`lint_panel`), `place` (`place_panel`), `capture` (`capture_panel`) — home only; on the first mate's computer, `capture` with `--folder` and `--samples` also in a task with no project |
 | `infinitary-app-axi` | `integrations` (`integrations`), `use-integration` (`use_integration`), `web-read` (`web_read`) — an unsafe data reader's, through its command tool only |
 
 A granted call reaches its tool through `answerAppToolOp` (`src/core/axi/appToolCalls.ts`),
@@ -434,6 +454,7 @@ an answer that fully answers its call ends without one.
 `tasks` key overviews keep every field the by-key read keeps (`docs/task-record.md`:
 each field of 1,000 characters or fewer,
 and `resolution`,
+`consents`,
 `plan_parts` and a closing offer's `card_words` at any length,
 a closing body in `resolution` as its words),
 since each field read costs a crewmate a request,
@@ -488,7 +509,14 @@ Nobody else's words are rounds: the first mate's replies, a crewmate's lines und
 Its `next` carries the window and where its last page ended, so it continues with no state kept; a round too long for a page alone keeps its start and says how long it was.
 A card's title and button words on an unsafe data reader's task are marked as every agent read of a reader's card marks them (`servedConversationRounds`).
 
-On a computer that runs work, both go home (`inf:work:tasks` with `since` and `until`, `inf:work:conversation`) only when the home lists the `review-window-reads` contract change; with an older home each is refused, saying to update Infinitary there or what to read instead, since that home would drop the window and list tasks outside it.
+On a computer that runs work,
+both go home (`inf:work:read-tasks` with `since` and `until` as moments,
+read on that computer's clock and in its time zone,
+or `inf:work:tasks` with an older home;
+and `inf:work:conversation`) only when the home lists the `review-window-reads` contract change;
+with an older home each is refused,
+saying to update Infinitary there or what to read instead,
+since that home would drop the window and list tasks outside it.
 An unsafe data reader is refused both: its command tool answers both verbs `REFUSED` ("With no task channel").
 The first mate's `tasks` reads the same window.
 
@@ -812,6 +840,7 @@ the crew `.cmd` launchers and the absence of `.cmd` launchers for `infinitary-ax
 argument round-tripping across PowerShell 5.1 and PowerShell 7 command-line shapes,
 and `infinitary-crew-shell --exec` without shell interpolation,
 on every system and on Windows in Git Bash,
+and, on Windows, that the launcher sends a non-ASCII argument whole,
 in the Windows check's tests job;
 `windowsProcesses.integration.test.ts` runs the real `.cmd` launchers from PowerShell on Windows against `AxiChannel`,
 `LoadLine` and `ShellGroups`,

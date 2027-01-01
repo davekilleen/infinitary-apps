@@ -830,8 +830,14 @@ describe("infinitary-axi", () => {
   });
 
   it("refuses a request whose caller it cannot read in time, sending nothing on", async () => {
+    // Each limit ends while the reading it bounds is under way, as a real one does: in the
+    // turn that started the reading, so no answer from another thread or program comes first.
     const onLoadClock = AbortSignal.timeout;
-    AbortSignal.timeout = () => AbortSignal.abort(new DOMException("timed out", "TimeoutError"));
+    AbortSignal.timeout = () => {
+      const limit = new AbortController();
+      queueMicrotask(() => limit.abort(new DOMException("timed out", "TimeoutError")));
+      return limit.signal;
+    };
     sent.length = 0;
     let asked: { stdout: string; exitCode: number };
     try {

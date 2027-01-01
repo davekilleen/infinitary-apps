@@ -65,7 +65,7 @@ const UNREAD = "File has not been read yet. Read it first before writing to it."
 const CHANGED =
   "File has been modified since read, either by the user or by a linter. Read it again before attempting to write it.";
 const BY_NAME = (tool: ClaudeInsideTool) =>
-  `${tool} inside this task's container. Call ${tool} itself, which runs this.`;
+  `${tool} inside this task's container or virtual machine. Call ${tool} itself, which runs this.`;
 
 /** A refusal the client's own tool frames, as it does. */
 const refused = (words: string) => new Error(`<tool_use_error>${words}</tool_use_error>`);
@@ -254,7 +254,7 @@ export class ClaudeInsideTools {
     if (image) return readImage(bytes, image);
     if (bytes.subarray(0, 5).toString("latin1") === "%PDF-")
       throw refused(
-        "This task's working copy is inside its container, and Read cannot show a PDF from there. Turn it into text or pictures with a program in Bash, such as pdftotext or pdftoppm, then Read those.",
+        "This task's working copy is inside its container or virtual machine, and Read cannot show a PDF from there. Turn it into text or pictures with a program in Bash, such as pdftotext or pdftoppm, then Read those.",
       );
     if (bytes.subarray(0, 8192).includes(0)) {
       const kind = /\.[^./]+$/.exec(path)?.[0];
@@ -305,7 +305,7 @@ export class ClaudeInsideTools {
     if (bytes === "missing") throw refused(this.#missing());
     if (path.endsWith(".ipynb"))
       throw refused(
-        "File is a Jupyter Notebook. Change its JSON with a short script in Bash, since NotebookEdit does not work inside this task's container.",
+        "File is a Jupyter Notebook. Change its JSON with a short script in Bash, since NotebookEdit does not work inside this task's container or virtual machine.",
       );
     const whole = this.#asSeen(agent, path, bytes);
     const text = linesAlike(whole);
@@ -641,6 +641,8 @@ export function insideToolsOf(
   const inside = shell?.inside;
   if (!inside || spec.builtins !== "coding" || spec.fenced) return undefined;
   if (!deps.runBash)
-    throw new Error("Nothing here can run this task's commands inside its container");
+    throw new Error(
+      "Nothing here can run this task's commands inside its container or virtual machine",
+    );
   return new ClaudeInsideTools(spec, { ...shell, inside }, deps.runBash, places);
 }

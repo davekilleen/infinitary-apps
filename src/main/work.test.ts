@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { keepCarriedProxy } from "@core/helper/carriedProxy";
 import { runCli } from "@core/helper/cli";
 import { APP_FRAME_SCHEME } from "@shared/csp";
 import { afterEach, expect, it, vi } from "vitest";
@@ -72,6 +73,11 @@ vi.mock("./host/localDialProcess", () => ({ createLocalDialProcessSpawner: vi.fn
 vi.mock("./host/setAsideProcess", () => ({ createSetAsideProcessSpawner: vi.fn() }));
 vi.mock("./host/silenceGuardProcess", () => ({ createSilenceGuardSpawner: vi.fn() }));
 vi.mock("./host/resourceMemory", () => ({ readResourceMemory: vi.fn() }));
+// This user's own systemd answers no display; the reading of the start's environment is the app's.
+vi.mock("./host/sessionScreen", async (importOriginal) => {
+  const { sessionScreen } = await importOriginal<typeof import("./host/sessionScreen")>();
+  return { sessionScreen: (env: NodeJS.ProcessEnv) => sessionScreen(env, () => null) };
+});
 vi.mock("./host/nativeSecrets", () => ({ nativeStandbyLock: vi.fn() }));
 vi.mock("./userDataDir", () => ({ packagedFlavor: vi.fn(), readPackageJsonAt: vi.fn() }));
 vi.mock("./ownDisplay", async (importOriginal) => ({
@@ -80,10 +86,11 @@ vi.mock("./ownDisplay", async (importOriginal) => ({
 }));
 
 import { frameScheme } from "./frames/frameScheme";
+import { nativeStandbyLock } from "./host/nativeSecrets";
 import { startOwnDisplay } from "./ownDisplay";
 import { installMainProcessErrorHandlers } from "./processErrors";
 import { STOP_SIGNALS } from "./stopSignals";
-import { prepareWorkMode, runWorkMode } from "./work";
+import { prepareWorkMode, runWorkMode, takeUpWorkProxy } from "./work";
 import { workContext } from "./workContext";
 
 /**
@@ -232,11 +239,85 @@ it.each([
 );
 
 /**
+ * On a Linux computer that runs work and has no display, `work allow` and
+ * `work end` over SSH ended every time with "Missing X server or $DISPLAY"
+ * (INF-20219, found reproducing outside issue #1276): they wait for the
+ * running work's door, and Chromium's start ended them first. They now start
+ * the work mode's own display as `run` does; `status` still ends before
+ * Chromium starts, and Windows prepares its work folder for neither.
+ */
+it.each(["allow", "end"])(
+  "`work %s` on Linux with no screen starts the work mode's own display",
+  async (command) => {
+    platform.current = "linux";
+    vi.stubEnv("DISPLAY", "");
+    vi.stubEnv("WAYLAND_DISPLAY", "");
+    vi.mocked(startOwnDisplay).mockResolvedValue({
+      kind: "started",
+      display: ":7",
+      stop: () => {},
+    });
+    try {
+      expect(await prepareWorkMode([command])).toBe(true);
+      expect(startOwnDisplay).toHaveBeenCalledOnce();
+      expect(vi.mocked(startOwnDisplay).mock.calls[0]?.[0]).toMatchObject({
+        platform: "linux",
+        dataDir: "/nowhere/work",
+      });
+      expect(electronApp.exit).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  },
+);
+
+it.each([
+  { command: "status", on: "linux" as const },
+  { command: "allow", on: "win32" as const },
+  { command: "end", on: "win32" as const },
+])("`work $command` on $on starts with nothing prepared", async ({ command, on }) => {
+  platform.current = on;
+  expect(await prepareWorkMode([command])).toBe(true);
+  expect(startOwnDisplay).not.toHaveBeenCalled();
+  expect(workContext).not.toHaveBeenCalled();
+});
+
+/**
+ * infinitary-labs/infinitary-apps#2149: a joined computer's service starts its work
+ * with none of the environment the join had, so the work takes up the proxy
+ * kept in the work folder. A run a person starts keeps its own terminal's.
+ */
+it.each([
+  { args: ["run", "--background"], uses: "http://proxy.example.com:8080" },
+  { args: ["run"], uses: "http://terminal.example.com:3128" },
+])("the work mode started as $args uses the proxy $uses", async ({ args, uses }) => {
+  platform.current = "linux";
+  const dataDir = scratchDir("infinitary-work-proxy-");
+  await keepCarriedProxy(dataDir, { HTTPS_PROXY: "http://proxy.example.com:8080" });
+  const context = vi.mocked(workContext)();
+  vi.mocked(workContext).mockReturnValueOnce({ ...context, place: { ...context.place, dataDir } });
+  for (const name of ["NO_PROXY", "no_proxy"]) vi.stubEnv(name, "");
+  vi.stubEnv("HTTPS_PROXY", "http://terminal.example.com:3128");
+  try {
+    await takeUpWorkProxy(args);
+    expect(process.env.HTTPS_PROXY).toBe(uses);
+  } finally {
+    vi.mocked(workContext).mockReset().mockReturnValue(context);
+    vi.unstubAllEnvs();
+  }
+});
+
+/**
  * Task Scheduler keeps nothing a run writes, so a work run on a Windows PC
  * left no reason behind when an error ended it, or when one nothing caught
  * left it going without its home.
  */
-function runOn(dataDir: string, args: string[], on: NodeJS.Platform = "darwin") {
+function runOn(
+  dataDir: string,
+  args: string[],
+  on: NodeJS.Platform = "darwin",
+  run: typeof runWorkMode = runWorkMode,
+) {
   // One start on every host: Linux's own reads a keyring, which only its own test checks.
   platform.current = on;
   vi.mocked(workContext).mockReturnValueOnce({
@@ -251,7 +332,7 @@ function runOn(dataDir: string, args: string[], on: NodeJS.Platform = "darwin") 
     writable: true,
   });
   const stderr = vi.spyOn(console, "error").mockImplementation(() => {});
-  runWorkMode(args, "/main");
+  run(args, "/main");
   return { stderr, log: () => readFileSync(join(dataDir, "work.log"), "utf8") };
 }
 
@@ -298,3 +379,34 @@ it("a note about a locked keyring goes to the work log, never to the terminal", 
     vi.unstubAllEnvs();
   }
 });
+
+/**
+ * Outside issue 2922: the secret store of a Linux computer that runs work is
+ * chosen by whether a person's screen is there (docs/secrets.md, "Linux TPM
+ * custody"), and the display the work mode opens for itself is not one.
+ */
+it.each([
+  { display: "", screen: false },
+  { display: ":0", screen: true },
+])(
+  "work started with DISPLAY '$display' tells the secret store a person's screen is there: $screen",
+  async ({ display, screen }) => {
+    platform.current = "linux";
+    vi.stubEnv("DISPLAY", display);
+    vi.stubEnv("WAYLAND_DISPLAY", "");
+    vi.mocked(startOwnDisplay).mockImplementation(async ({ env }) => {
+      env.DISPLAY = ":7";
+      return { kind: "started", display: ":7", stop: () => {} };
+    });
+    try {
+      vi.resetModules();
+      const started = await import("./work");
+      expect(await started.prepareWorkMode(["run"])).toBe(true);
+      runOn(scratchDir("infinitary-work-screen-"), ["run"], "linux", started.runWorkMode);
+      const read = vi.mocked(nativeStandbyLock).mock.calls[0]?.[0].screen;
+      expect(await read?.()).toBe(screen);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  },
+);

@@ -1,6 +1,11 @@
 import { spawn } from "node:child_process";
 import { Worker } from "node:worker_threads";
 import { hostEnv } from "./hostEnv";
+import {
+  descriptorsForThread,
+  endAfterKoffi,
+  THREAD_DESCRIPTORS_SOURCE,
+} from "./programDescriptors";
 
 /**
  * The thread that runs the programs the app starts often and reads to their
@@ -34,6 +39,8 @@ import { hostEnv } from "./hostEnv";
 export type Program = {
   file: string;
   args: readonly string[];
+  /** The folder it starts in; the app's own when unnamed. */
+  cwd?: string;
   env: NodeJS.ProcessEnv;
   /** The most bytes kept of each of stdout and stderr; more stops the program. */
   maxBuffer: number;
@@ -44,7 +51,8 @@ export type Program = {
   /**
    * How long it may run, in milliseconds, before it is stopped as `late`.
    * Counted where it runs: time the main thread is held is never the
-   * program's, and a program that answered meanwhile keeps its answer.
+   * program's, and a program that answered meanwhile keeps its answer. One
+   * that ended but left another program holding its output is answered then.
    */
   limitMs?: number;
   /** Maximum silence in milliseconds; stderr redraws do not count toward its output limit. */
@@ -70,7 +78,7 @@ export type ProgramEnd = {
 export type ProgramRun = {
   /** Its end, a failed one included: this never rejects. */
   ended: Promise<ProgramEnd>;
-  /** Ends it with SIGTERM; nothing once it ended or was stopped. */
+  /** Ends it with SIGTERM; once it ended, only stops waiting for programs that still hold its output. */
   stop(): void;
 };
 
@@ -175,9 +183,21 @@ function programs(spawn, answer) {
     function letGo() {
       for (const stream of ["stdout", "stderr"]) if (child[stream]) child[stream].destroy();
     }
+    // What a program wrote before it ended is still to be read. A turn of the
+    // loop that brings nothing more says all of it was.
+    function letGoOnceRead(read) {
+      const now = bytes.stdout + bytes.stderr;
+      if (over || now === read) letGo();
+      else setImmediate(letGoOnceRead, now);
+    }
     function end() {
-      if (ending || child.exitCode !== null || child.signalCode !== null) return false;
+      if (ending) return false;
       ending = true;
+      if (child.exitCode !== null || child.signalCode !== null) {
+        // Only a program it left running can still hold the pipes, for as long as that one lives.
+        letGoOnceRead();
+        return false;
+      }
       // Programs it started hold these pipes too: the run ends when it does.
       letGo();
       try {
@@ -189,7 +209,8 @@ function programs(spawn, answer) {
       return true;
     }
     try {
-      child = spawn(order.file, order.args, { env: order.env, detached: order.ownGroup === true });
+      const { cwd, env } = order;
+      child = spawn(order.file, order.args, { cwd, env, detached: order.ownGroup === true });
     } catch (error) {
       settle(null, null, error);
       return undefined;
@@ -301,7 +322,13 @@ export class ProgramThread {
 
   /** `ended` hears once that this thread takes no more programs. */
   constructor(ended: () => void) {
-    this.thread = new Worker(`${CORE}\n${THREAD}`, { eval: true, env: hostEnv() });
+    const descriptors = descriptorsForThread();
+    this.thread = new Worker(`${THREAD_DESCRIPTORS_SOURCE}\n${CORE}\n${THREAD}`, {
+      eval: true,
+      env: hostEnv(),
+      workerData: { descriptors },
+    });
+    endAfterKoffi(this.thread, descriptors);
     this.thread.on("message", (answer: Answer) => {
       const settle = this.waiting.get(answer.id);
       if (!settle) return;

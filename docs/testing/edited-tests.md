@@ -60,4 +60,13 @@ the status stays with the commit,
 so the later push of the same commit to its own branch carries it.
 A branch that holds this rule needs no request: each push's branch check runs the rounds.
 A branch built on another change's version, or on a batch's, repeats the test files of everything it adds to `main`.
+A fix built on a held batch's version makes neither this request nor those rounds in its branch check:
+its focused request on the commit it proposes names the unit test files it edits and runs their three rounds (`docs/testing/first-repair.md`).
 `tests/unit-repeats-workflow.test.ts` holds the request to its own jobs and the status to every way they can end.
+
+## Focused timing checks
+
+An edited test can hold one real operation at a known boundary until it checks what is still pending.
+The saved-work test holds the setup fetch's cleanup before pruning; the three Secrets journeys hold End access or its custody write.
+They release the operation even if an assertion fails, then check the real completion rather than waiting a fixed time.
+They add no test round or scheduled run.

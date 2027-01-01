@@ -19,12 +19,14 @@ import { shownCard, shownEntry } from "./stack";
  * finger on a card's body, which the door's frame keeps from the page, turns
  * the card under the door's own policy; Tasks shows the captain's tasks, with
  * search as its only button; Settings says the first mate's computer is live; and a choice pressed on
- * the phone reaches the first mate's computer. The layout itself is
+ * the phone is taken back by Undo beside the message box (outside issue #2904's approved plan), and
+ * reaches the first mate's computer once left alone. The layout itself is
  * tests/browser/phone-layout.test.tsx's.
  */
 
 const FIRST = "Choose the harbour for Friday";
 const SECOND = "Read the tide table";
+const THIRD = "Fuel the survey boat";
 const TASK = "Paint the harbour wall";
 
 /** Drags one finger sideways over the shown card's body, as a phone sends it. */
@@ -48,7 +50,7 @@ test("a paired phone shows the iPhone app's screens, and a finger on a card's bo
   const userDataDir = scratchDir("infinitary-browser-phone-");
   const db = openDatabase(userDataDir);
   const cards = new CardStore(db);
-  for (const [index, title] of [FIRST, SECOND].entries())
+  for (const [index, title] of [FIRST, SECOND, THIRD].entries())
     cards.upsert({
       id: `harbour-${index + 1}`,
       title,
@@ -80,8 +82,30 @@ test("a paired phone shows the iPhone app's screens, and a finger on a card's bo
       hasTouch: true,
       isMobile: true,
     });
-    await pairTab(launched.page, tab);
+    // What the tab asks for, in order, and what the door says of the Tasks panel's own modules: the
+    // web page's report, that it "took a long time to load on my phone".
+    const asked: string[] = [];
+    tab.on("websocket", (socket) =>
+      socket.on("framesent", ({ payload }) => {
+        const said = /^\{"t":"invoke","id":\d+,"channel":"([^"]+)"/.exec(String(payload));
+        if (said?.[1]) asked.push(said[1]);
+      }),
+    );
+    const modules: { keeps: string | undefined; packed: string | undefined }[] = [];
+    tab.on("response", (answer) => {
+      if (/\/frame\/[^/]+\/lib\//.test(answer.url()))
+        modules.push({
+          keeps: answer.headers()["cache-control"],
+          packed: answer.headers()["content-encoding"],
+        });
+    });
+    await pairTab(launched.app, launched.page, tab);
     await expect(shownCard(tab, FIRST)).toBeVisible();
+    await expect
+      .poll(() => asked.filter((channel) => channel === "inf:tasks:board"))
+      .toHaveLength(1);
+    expect(asked.indexOf("inf:cards:list")).toBeGreaterThanOrEqual(0);
+    expect(asked.indexOf("inf:cards:list")).toBeLessThan(asked.indexOf("inf:tasks:board"));
     await expect(tab.locator("[data-rail]")).toHaveCount(0);
 
     await swipeBody(tab, FIRST, -170);
@@ -96,6 +120,10 @@ test("a paired phone shows the iPhone app's screens, and a finger on a card's bo
     await tasks.getByRole("button", { name: /^backlog/i }).tap();
     // The panel's own box can clip its frame to nothing, which only the viewport's reading sees.
     await expect(tasks.getByText(TASK, { exact: true })).toBeInViewport({ ratio: 1 });
+    expect(asked.filter((channel) => channel === "inf:tasks:board")).toHaveLength(1);
+    expect(modules.length).toBeGreaterThan(0);
+    for (const each of modules)
+      expect(each).toEqual({ keeps: "max-age=31536000, immutable", packed: "br" });
     await expect(board.locator("header").getByRole("button")).toHaveCount(1);
     await tab.getByRole("button", { name: m.phoneCommonSettings(), exact: true }).tap();
     const settings = tab.getByRole("dialog", { name: m.phoneCommonSettings(), exact: true });
@@ -103,7 +131,22 @@ test("a paired phone shows the iPhone app's screens, and a finger on a card's bo
     await settings.getByRole("button", { name: m.phoneCommonDone(), exact: true }).tap();
 
     await tab.getByRole("tab", { name: m.phoneTabHome(), exact: true }).tap();
-    await shownEntry(tab).getByRole("button", { name: "Take the east harbour", exact: true }).tap();
+    const east = shownEntry(tab).getByRole("button", {
+      name: "Take the east harbour",
+      exact: true,
+    });
+    await east.tap();
+    // The first card not read yet comes up (design skill CardStack), and the second one was.
+    await expect(shownCard(tab, THIRD)).toBeVisible();
+    const undo = tab.locator("[data-phone-undo] [data-card-undo]");
+    await expect(undo).toBeVisible();
+    // The arrows stay beside Undo (card-undo.spec.ts, the maintainer's ruling).
+    await tab.locator("[data-phone-undo] [data-phone-page=next]").tap();
+    await expect(shownCard(tab, SECOND)).toBeVisible();
+    await undo.tap();
+    await expect(shownCard(tab, FIRST)).toBeVisible();
+    await expect(tab.locator("[data-phone-undo]")).toHaveCount(0);
+    await east.tap();
     await expect(shownCard(tab, SECOND)).toBeVisible();
     await expect
       .poll(() =>

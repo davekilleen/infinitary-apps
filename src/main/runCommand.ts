@@ -93,6 +93,8 @@ export const RUN_WORDS = {
   started: "Infinitary is running here with no window, started by a command.",
   stopped: "Infinitary stopped.",
   movedAway: "Your first mate moved to another computer, so this run ends for good.",
+  /** After `movedAway`, while another program keeps the record it leaves in place. */
+  recordLeft: (path: string) => [m.devicesRecordLeft({ path }), m.devicesRecordLeftNext()],
   /** A reset this run took (docs/reset.md): nothing starts this run again, and the next start wipes the folder. */
   reset: () => m.resetRunEnded(),
   /** Why a run on Windows stopped: a stop asked through its data folder, where no signal can ask one. */
@@ -923,6 +925,17 @@ export function lockHolder(
   }
   const pid = Number(link.slice(link.lastIndexOf("-") + 1));
   return Number.isInteger(pid) && pid > 0 ? pid : null;
+}
+
+/**
+ * Whether another program holds the folder's lock. Asked before this one asks for the lock, or once
+ * it was refused: Chromium on Linux writes the lock's link before it makes the lock's socket, so a
+ * lock that failed for lack of a temporary folder is left naming this process, which holds nothing.
+ */
+export function lockHeldByAnother(dataDir: string): boolean {
+  const holder = lockHolder(dataDir);
+  if (holder === undefined) return true;
+  return holder !== null && holder !== process.pid && processAlive(holder);
 }
 
 export function processAlive(pid: number): boolean {

@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import type { Card } from "@shared/cards";
 import type { FeedLine } from "@shared/feed";
 import type { StoreValue } from "@shared/personal/contracts";
@@ -13,6 +12,7 @@ import {
   phonePanelStore,
   phoneReads,
 } from "../../../../../ios/Infinitary/CardRuntime/phoneReads";
+import { phoneFile } from "../../../../../tests/helpers/phoneFiles";
 import { FrameController } from "../frames/frameController";
 
 /**
@@ -345,7 +345,7 @@ describe("the pushes both apps hand a panel's page for its reads", () => {
     [...text.matchAll(/"(inf:[^"]+)"/g)].flatMap((found) => found[1] ?? []).sort();
   const lines = Object.entries(contracts).map(([phone, path]) => ({
     phone,
-    lines: readFileSync(path, "utf8").split("\n"),
+    lines: phoneFile(path).split("\n"),
   }));
   const channels = channelsIn(
     lines[0]?.lines.find((line) => line.includes("static let pagePushes")) ?? "",

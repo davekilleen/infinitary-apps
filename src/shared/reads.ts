@@ -100,6 +100,11 @@ export type ReadInvalidation<A> = {
   presentation?: boolean;
   pollMs?: number;
   /**
+   * The poll rests while the window cannot be seen and runs at once when it
+   * can again: for a poll whose asking is itself what keeps the home working.
+   */
+  pollWhileSeen?: true;
+  /**
    * When a re-run's value says the same thing as the one the subscriber
    * holds, it is not delivered: a read re-run on every event would
    * otherwise hand a subscriber the same answer many times a second.
@@ -223,6 +228,7 @@ export const readCatalog = {
       valueFromPush: "inf:computers:resources",
       // Renew the shared core source's demand lease, never sample per subscription.
       pollMs: RESOURCE_DEMAND_RENEW_MS,
+      pollWhileSeen: true,
     },
     description:
       "Current CPU, memory and disk space readings for the computers that run work, with age or why unavailable.",
@@ -744,7 +750,8 @@ export const readCatalog = {
     args: knowledgeRefsArgsSchema,
     toRequest: (args) => [args],
     invalidate: { events: (event) => KNOWLEDGE_EVENTS.has(event.type) },
-    description: "The concepts and findings among the ids a card names, with where each stands.",
+    description:
+      "The concepts, findings and standing directions among the ids a card names, with where each stands.",
   }),
   "knowledge.uses": entry({
     channel: "inf:knowledge:uses",

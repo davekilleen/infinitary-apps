@@ -285,6 +285,61 @@ describe("the task channel and the infinitary-browser-axi launcher", () => {
     expect(browser.calls.filter((call) => call.op === "inspect")).toEqual([]);
   });
 
+  // Outside request #2029: a stop asked while an open hung answered BUSY.
+  it("runs a stop at once past an open still running, and drops that open's answer", async () => {
+    const channel = await openChannel();
+    const browser = standIn("Members");
+    browser.navigate = () => new Promise<BrowserAnswer>(() => undefined);
+    const granted = channel.grant("task-a", { browser });
+    const limit = { [SHELL_CAP_ENV]: "1500" };
+
+    const open = await shell(granted, ["open", "https://members.example"], limit);
+    expect(decode(open.stdout)).toMatchObject({ running: "open" });
+    const busy = await shell(granted, ["snapshot"], limit);
+    expect(decode(busy.stdout)).toMatchObject({ code: "BUSY" });
+    expect(busy.stdout).toContain("`infinitary-browser-axi stop` ends it now");
+
+    const stop = await shell(granted, ["stop"], limit);
+    expect(stop.exitCode).toBe(0);
+    expect(browser.calls).toEqual([{ op: "close", input: {} }]);
+    const look = await shell(granted, [], limit);
+    expect(look.stdout).not.toContain("earlier:");
+  });
+
+  // Outside request #2029: a click asked while an open hung kept the stop out too.
+  it("runs a stop at once past an open still running with a click waiting behind it, but reads a finished click back first", async () => {
+    const channel = await openChannel();
+    const browser = standIn("Members");
+    browser.navigate = vi.fn(() => new Promise<BrowserAnswer>(() => undefined));
+    let finish: (() => void) | undefined;
+    browser.act = () =>
+      new Promise<BrowserAnswer>((done) => {
+        finish = () => done(page("Members", 'Clicked button "Send" [g1:e2].'));
+      });
+    const granted = channel.grant("task-a", { browser });
+    const overlap = async (opens: number) => {
+      // One start for both shells, so the click is asked before the open is kept.
+      const limit = { [SHELL_CAP_ENV]: "6000", [SHELL_STARTED_ENV]: String(Date.now()) };
+      const open = shell(granted, ["open", "https://members.example"], limit);
+      await vi.waitFor(() => expect(browser.navigate).toHaveBeenCalledTimes(opens), 5_000);
+      return Promise.all([open, shell(granted, ["click", "@g1:e2"], limit)]);
+    };
+    const limit = { [SHELL_CAP_ENV]: "1500" };
+
+    for (const each of await overlap(1)) expect(each.stdout).toContain("running:");
+    const stop = await shell(granted, ["stop"], limit);
+    expect(stop.exitCode).toBe(0);
+    expect(browser.calls).toEqual([{ op: "close", input: {} }]);
+
+    await overlap(2);
+    finish?.();
+    const first = await shell(granted, ["stop"], limit);
+    expect(first.stdout).toContain("Your earlier click finished, so this stop was not run");
+    expect(browser.calls).toHaveLength(1);
+    await shell(granted, ["stop"], limit);
+    expect(browser.calls).toHaveLength(2);
+  });
+
   it("keeps the answer of each overlapping command that runs past the shell's limit and reads each back once", async () => {
     // INF-18683: two commands of one tool that both ran past the limit kept
     // one answer, so the first's was lost though it had printed running.

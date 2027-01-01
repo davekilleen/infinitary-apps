@@ -5,6 +5,7 @@ import type { ForgeWriteAsk } from "@shared/writeAsk";
 import { afterEach, expect, it } from "vitest";
 import { freshDatabase } from "../../../../../tests/helpers/database";
 import { scratchDir } from "../../../../../tests/helpers/scratchDirs";
+import { clickKeptWrite } from "../../../../../tests/helpers/taskDelivery";
 import { GithubGatewayService } from "../../../orchestrator/githubGateway";
 import { seedTask } from "../../../tasks/seedTask";
 import { TaskService } from "../../../tasks/taskService";
@@ -209,7 +210,8 @@ const PATHS: Record<string, Path> = {
   "github_write from the project's task": async (f, input) => {
     const answer = await f.service.write("task-1", input);
     const asks = f.tasks.get("task-1")?.delivery?.writeAsks ?? [];
-    for (const ask of asks) if (!ask.outcome) await f.service.sendAsk("task-1", ask.id);
+    for (const ask of asks)
+      if (!ask.outcome) await clickKeptWrite(f.service, f.tasks, "task-1", ask.id);
     return answer;
   },
   "the integration, allowed": (f, input) =>
@@ -229,7 +231,7 @@ const PATHS: Record<string, Path> = {
       at: 1,
     };
     f.tasks.delivery.keepWriteAsk("task-1", ask);
-    return f.service.sendAsk("task-1", ask.id);
+    return clickKeptWrite(f.service, f.tasks, "task-1", ask.id);
   },
 };
 

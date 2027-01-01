@@ -14,11 +14,13 @@ public enum PhoneSwipeToDecide {
     }
 }
 
-/// The motion and timing constants from INF-9611's submitted `swipe-settings`.
+/// The motion and timing constants from INF-9611's submitted `swipe-settings`, but for the decide distance.
 public enum PhoneSwipeDecideMotion {
     public static let leanDeg: Double = 8
-    public static let decidePercent: Double = 0.40
-    public static let decideCapPt: Double = 160
+    /// INF-20912, the captain's "it takes too much finger movement to trigger": the distance alone is short. The flick
+    /// keeps INF-9611's speed, so a hesitant drag let go before the line still glides back.
+    public static let decidePercent: Double = 0.30
+    public static let decideCapPt: Double = 120
     public static let flickPtPerSecond: Double = 800
     public static let flickMinPercent: Double = 0.10
     public static let undoHoldSeconds: Double = 4
@@ -26,7 +28,6 @@ public enum PhoneSwipeDecideMotion {
     public static let flySeconds: Double = 0.30
     public static let peekPt: Double = 8
     public static let peekScale: Double = 0.97
-    public static let startPt: Double = 10
     public static let fadeSeconds: Double = 0.16
     public static let menuWakeSeconds: Double = 0.30
 
@@ -180,6 +181,8 @@ public struct PhoneSwipeCardState: Equatable, Sendable {
     public var requiredUnanswered: Bool
     public var carryHolds: Bool
     public var isSecretsApproval: Bool
+    /// An ended card that holds what the captain has not sent. A throw either way would close it and delete that.
+    public var unsentAnswers: Bool
 
     public init(
         canChange: Bool = true,
@@ -188,7 +191,8 @@ public struct PhoneSwipeCardState: Equatable, Sendable {
         showsBack: Bool = false,
         requiredUnanswered: Bool = false,
         carryHolds: Bool = false,
-        isSecretsApproval: Bool = false
+        isSecretsApproval: Bool = false,
+        unsentAnswers: Bool = false
     ) {
         self.canChange = canChange
         self.changing = changing
@@ -197,6 +201,7 @@ public struct PhoneSwipeCardState: Equatable, Sendable {
         self.requiredUnanswered = requiredUnanswered
         self.carryHolds = carryHolds
         self.isSecretsApproval = isSecretsApproval
+        self.unsentAnswers = unsentAnswers
     }
 }
 
@@ -301,6 +306,7 @@ public enum PhoneSwipeDecision {
 
         // Live note (no footer actions)
         if card.actions.isEmpty {
+            if state.unsentAnswers { return .resist(.takesATap) }
             switch side {
             case .towardMain:
                 guard let label = card.noteDone?.label else { return .resist(.takesATap) }

@@ -1,8 +1,16 @@
 import { spawn } from "node:child_process";
 import { arch, totalmem } from "node:os";
-import { type Isolation, type Platform, providerFailed, refused } from "../../lib/protocol.ts";
+import {
+  type Capabilities,
+  type Isolation,
+  type Platform,
+  providerFailed,
+  refused,
+} from "../../lib/protocol.ts";
 
-export type RuntimeName = "docker" | "podman" | "container";
+export type EngineName = "docker" | "podman" | "container";
+export type RuntimeName = EngineName | "wsl" | "hyperv";
+export type Size = { cpus: number; memoryMiB: number };
 
 /** What the runtime's computer has, and which limits it can hold a container to. */
 export type RuntimeHost = {
@@ -11,6 +19,12 @@ export type RuntimeHost = {
   memoryMiB: number;
   limitsCpus: boolean;
   limitsMemory: boolean;
+  /** Whether it can give an environment a network. Absent, it can. */
+  hasNetwork?: boolean;
+  /** The guests' systems, the first for a spec that names none; absent, Linux alone. */
+  systems?: Platform["os"][];
+  /** Where it differs from what every container runtime here can do. */
+  capabilities?: Partial<Capabilities>;
 };
 
 export type Mount = { source: string; path: string };
@@ -18,6 +32,7 @@ export type Mount = { source: string; path: string };
 export type NewContainer = {
   name: string;
   image: string;
+  os: Platform["os"];
   arch: Platform["arch"];
   cpus: number;
   memoryMiB: number;
@@ -36,21 +51,38 @@ export type Found = {
   handle: string;
   labels: Record<string, string>;
   running: boolean;
+  /** Its memory and its programs are kept, and nothing runs. */
+  paused?: boolean;
   startedAt?: string;
 };
 
 /** The few operations of a container runtime the driver needs. None of them stops or changes the shared runtime. */
 export interface Runtime {
-  readonly name: RuntimeName;
+  readonly name: RuntimeName | "tart";
   readonly isolation: Isolation;
   readonly wholeCpus: boolean;
+  /** Whether a folder of the host's can stand inside under its own path. Absent, it can. */
+  readonly shares?: boolean;
+  /** The size of a guest whose spec names none, and the least it can have; absent, a container's. */
+  sizeOf?(os: Platform["os"]): { usual: Size; least: Size };
   host(): Promise<RuntimeHost>;
   create(container: NewContainer): Promise<void>;
   start(handle: string): Promise<void>;
   inspect(name: string): Promise<Found | undefined>;
   list(label: string, value: string): Promise<Found[]>;
-  run(handle: string, script: string, args?: readonly string[]): Promise<Output>;
+  /** `asKeeper` runs it as root, and not as the image's own user. */
+  run(
+    handle: string,
+    script: string,
+    args?: readonly string[],
+    asKeeper?: boolean,
+  ): Promise<Output>;
   remove(handle: string): Promise<void>;
+  /** Makes the workspace folder after each start or resume; absent, one script does it in every container. */
+  prepare?(handle: string, path: string): Promise<void>;
+  /** Two calls can arrive at once, so each leaves a machine that is already so as it is. */
+  pause?(handle: string): Promise<void>;
+  resume?(handle: string): Promise<void>;
 }
 
 export type Output = { code: number; stdout: string; stderr: string };
@@ -129,11 +161,14 @@ export class Questions {
   }
 }
 
-async function call(
+/** Runs a program to its end. */
+export async function call(
   command: string,
   args: readonly string[],
   env?: RuntimeEnv,
   questions?: Questions,
+  /** Milliseconds after which it is ended, for a question that can go unanswered. */
+  timeout?: number,
 ): Promise<Output> {
   questions?.refuseEnded();
   // Podman asks other programs, such as dpkg-query, so what it started ends only with its group.
@@ -142,6 +177,7 @@ async function call(
     stdio: ["ignore", "pipe", "pipe"],
     windowsHide: true,
     detached: ownGroup,
+    ...(timeout !== undefined && { timeout, killSignal: "SIGKILL" }),
     ...(env && { env: env() }),
   });
   const answer = new Promise<Output>((resolve, reject) => {
@@ -164,14 +200,24 @@ async function call(
   return questions.follow(answer, kill, command === "podman" && process.platform === "linux");
 }
 
-const lastLine = (text: string) => text.trim().split("\n").at(-1) ?? "";
+export const lastLine = (text: string) => text.trim().split("\n").at(-1) ?? "";
+
+/** Whether a process of this computer still runs. */
+export function alive(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code === "EPERM";
+  }
+}
 
 const ABSENT = /no such (?:container|object)|not found/i;
 const NO_IMAGE =
   /not found|no such image|manifest|access denied|unauthorized|invalid reference|does not exist|name unknown|unable to find image/i;
 
 abstract class CommandLine {
-  abstract readonly name: RuntimeName;
+  abstract readonly name: EngineName;
   readonly #env: RuntimeEnv | undefined;
   protected readonly questions: Questions | undefined;
 
@@ -237,8 +283,14 @@ abstract class CommandLine {
     throw providerFailed(`${this.name} start: ${lastLine(stderr)}`, true);
   }
 
-  run(handle: string, script: string, args: readonly string[] = []): Promise<Output> {
-    return this.call(["exec", handle, "/bin/sh", "-c", script, "workenv", ...args]);
+  run(
+    handle: string,
+    script: string,
+    args: readonly string[] = [],
+    asKeeper = false,
+  ): Promise<Output> {
+    const user = asKeeper ? ["--user", "0"] : [];
+    return this.call(["exec", ...user, handle, "/bin/sh", "-c", script, "workenv", ...args]);
   }
 }
 
@@ -393,7 +445,7 @@ class AppleContainers extends CommandLine {
  * `questions` ends the program answering `host` or `list`, and what that started,
  * and no such program starts after it. Work on a container is left to finish.
  */
-export const RUNTIMES: Record<RuntimeName, (env?: RuntimeEnv, questions?: Questions) => Runtime> = {
+export const RUNTIMES: Record<EngineName, (env?: RuntimeEnv, questions?: Questions) => Runtime> = {
   docker: (env, questions) => new Docker(env, questions),
   podman: (env, questions) => new Podman(env, questions),
   container: (env, questions) => new AppleContainers(env, questions),

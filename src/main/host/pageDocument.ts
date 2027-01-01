@@ -57,7 +57,7 @@ export async function guardDocument(
       {
         source: pickerGuard(
           state.pickerBinding,
-          state.answerName,
+          page.grants.answerName,
           state.holding.key,
           page.windowsReady !== undefined,
         ),
@@ -67,7 +67,12 @@ export async function guardDocument(
     ),
     sendTo(
       "Target.setAutoAttach",
-      { autoAttach: true, waitForDebuggerOnStart: true, flatten: true },
+      {
+        autoAttach: true,
+        waitForDebuggerOnStart: true,
+        flatten: true,
+        ...(page.framesOnly ? { filter: [{ type: "iframe" }] } : {}),
+      },
       sessionId,
     ),
     holdReady(page, state, sessionId),

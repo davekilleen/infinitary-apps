@@ -62,9 +62,10 @@ import { phoneBackgroundWaits } from "./phoneBackgroundWaits";
 import { phoneBigHome } from "./phoneBigHome";
 import { crewAsks, olderHome, phoneBrowser } from "./phoneBrowser";
 import { startPhoneCall } from "./phoneCall";
+import { phoneCapture } from "./phoneCapture";
 import { keepHarbourCardFiles } from "./phoneCardFiles";
 import { phoneCardReadControls } from "./phoneCardReads";
-import { carriedHeard, raiseCarriedCard, showCarriedPast } from "./phoneCarried";
+import { carriedHeard, raiseCarriedCard, raiseLateCard, showCarriedPast } from "./phoneCarried";
 import { phoneCatchUpCommands } from "./phoneCatchUp";
 import { keepChoiceEngine, phoneChoiceBody, STALL_SCRIPT } from "./phoneChoiceCard";
 import {
@@ -74,13 +75,24 @@ import {
   controlListener,
 } from "./phoneControlBody";
 import { clearPhoneCards, phoneCrewCardCommand, raiseGoogleQuestionCard } from "./phoneCrewCards";
+import {
+  draftCardPlace,
+  draftCardReplies,
+  raiseDraftCard,
+  withdrawDraftCard,
+} from "./phoneDraftCard";
 import { raiseEndedCard, raiseTaskEndedCard } from "./phoneEndedCards";
 import { phoneGoogleControls, startPhoneGoogle } from "./phoneGoogle";
 import { phoneHeavyCards } from "./phoneHeavyCards";
 import { type PhoneHomeControls, phoneFaceCommand, phoneHomeKeys } from "./phoneHomeControls";
 import { type PhoneHomeStarts, setPhoneHomeEnv } from "./phoneHomeEnv";
 import { phoneHomeUpdateStandIn } from "./phoneHomeUpdate";
-import { LAUNCH_HOME_NAME, phoneLaunchWorld, prepareLaunchHome } from "./phoneLaunchWorld";
+import {
+  LAUNCH_HOME_NAME,
+  MAP_PART,
+  phoneLaunchWorld,
+  prepareLaunchHome,
+} from "./phoneLaunchWorld";
 import { raiseMoveCard, showMoveCardPast } from "./phoneMoveCard";
 import { phoneMoveReachControls } from "./phoneMoveReach";
 import { phoneNewCards } from "./phoneNewCards";
@@ -119,14 +131,6 @@ import { raiseConversationCard, seedReplyReading, THREAD_WORDS } from "./replyRe
 import { startScriptedClient } from "./scriptedClient";
 import { bundleSqlProcess } from "./sqlProcessBundle";
 
-/** INF-3881: the map part as the Advanced architecture runbook ships it, which a card copies whole. */
-const MAP_PART = readFileSync(
-  new URL(
-    "../../resources/runbooks/architecture/skills/advanced-architecture/parts/map.html",
-    import.meta.url,
-  ),
-  "utf8",
-);
 /** The crewmate's summary on the merge card that came back after the captain saw it (INF-5035). */
 const MERGE_SINCE_SEEN_SUMMARY =
   "I added the evening tide you asked about. The north entrance change is unchanged.";
@@ -305,9 +309,11 @@ export async function startPhoneHome(
   const views = new Set<string>();
   const cardRequests: { channel: string; args: unknown }[] = [];
   const newCards = phoneNewCards(core);
+  const capture = phoneCapture(core, cardRequests);
   /** INF-5445 piece 2: each change the phone sent to a card's draft, as it arrived. */
   const draftChanges: unknown[] = [];
   let draftCardId = "";
+  let draftCards = 0;
   let leaks = 0;
   const cardIDs = {
     choice: "",
@@ -375,8 +381,8 @@ export async function startPhoneHome(
       readings.stalledCuts += 1;
     });
   });
-  await new Promise<void>((resolve) => stalledServer.listen(0, "127.0.0.1", resolve));
-  const stalledPort = (stalledServer.address() as { port: number }).port;
+  const stalledPort = await claimedPort();
+  await new Promise<void>((resolve) => stalledServer.listen(stalledPort, "127.0.0.1", resolve));
   // INF-1168: every TCP connection to the home's own port, whatever its handshake becomes. When the
   // phone's own handshake deadline cuts a slow but genuine handshake here, no request arrives, so
   // only this count sees that attempt.
@@ -501,8 +507,8 @@ export async function startPhoneHome(
       if (!relayFrozen) end();
     });
   });
-  await new Promise<void>((resolve) => relayServer.listen(0, "127.0.0.1", resolve));
-  const relayPort = (relayServer.address() as { port: number }).port;
+  const relayPort = await claimedPort();
+  await new Promise<void>((resolve) => relayServer.listen(relayPort, "127.0.0.1", resolve));
   subscribe("net.server.socket", countAttempt);
   // A refusal is a connection request pairing admits no device for: the 401 a removed phone reads.
   const pairing = core.services.devices;
@@ -1507,7 +1513,7 @@ export async function startPhoneHome(
               },
             },
             actions: [
-              { id: "later", label: "Not yet" },
+              { id: "later", label: "Not yet", follows: "The chart waits on its branch." },
               {
                 id: "merge",
                 label: "Merge",
@@ -1584,7 +1590,7 @@ export async function startPhoneHome(
             sinceSeenLabel: englishOf(sinceSeenSaid(sinceSeen)),
             sinceSeenSummary: MERGE_SINCE_SEEN_SUMMARY,
             why: "Why",
-            blast: `${RISK_WORDS.blast.label} · ${RISK_WORDS.blast.levels.low}`,
+            blast: `${RISK_WORDS.blast.label}\u2003${RISK_WORDS.blast.levels.low}`,
             sentLead: PAST_CARD_WORDS_LEAD,
             anythingElse: ANYTHING_ELSE_ANSWER,
             requiredLead: REQUIRED_ACTIONS_LEAD,
@@ -1852,8 +1858,8 @@ export async function startPhoneHome(
               [card.id],
             );
           const said = await controlBody(request);
-          const { id } = (said ? JSON.parse(said) : {}) as { id?: string };
-          const raised = raiseCarriedCard(core, id);
+          const { id, late } = (said ? JSON.parse(said) : {}) as { id?: string; late?: boolean };
+          const raised = late ? raiseLateCard(core) : raiseCarriedCard(core, id);
           cardIDs.carried = raised.id;
           turnsBeforeRelease = firstmateTurnsEnded;
           result = raised;
@@ -1872,9 +1878,9 @@ export async function startPhoneHome(
         case "POST carried-past":
           result = await showCarriedPast(core, cardIDs.carried);
           break;
-        // A computer from before a change: this build's home whose welcome leaves it out.
         case "POST carried-older-home":
         case "POST browser-older-home":
+        case "POST community-older-home":
           await connection.close();
           connection = connect(PROTOCOL_VERSION, true, undefined, olderHome(command));
           await connection.settled();
@@ -1903,33 +1909,26 @@ export async function startPhoneHome(
           result = raiseGoogleQuestionCard(core);
           break;
         }
-        // INF-5445 piece 2: a decision with two required questions, whose draft the phone shares with every other screen.
         case "POST draft-card": {
-          await clearPhoneCards(core);
-          const title = "Book the harbour survey";
-          const part = "The harbour survey needs two answers before the crew books the boat.";
-          // The core names the card itself (`card-fm-` before the id given), and every draft command reads it by that name.
-          draftCardId = core.services.supervisor.addFirstmateCard({
-            id: "phone-draft-card",
-            title,
-            body: `<p>${part}</p>
-              <fieldset data-inf-options-only><legend>Which day should the survey run?</legend>
-              <label><input type="radio" name="day" required value="tuesday"> Tuesday</label>
-              <label><input type="radio" name="day" required value="thursday"> Thursday</label></fieldset>
-              <fieldset data-inf-options-only><legend>Which boat goes out?</legend>
-              <label><input type="radio" name="boat" required value="pilot"> The pilot boat</label>
-              <label><input type="radio" name="boat" required value="launch"> The survey launch</label></fieldset>`,
-            actions: [
-              { id: "book", label: "Book the survey", default: true },
-              { id: "wait", label: "Not now" },
-            ],
-          });
-          core.services.supervisor.cards.closeOut({ kind: "firstmate" }, "turn-end");
-          core.services.supervisor.cards.flushBroadcast();
+          const raised = await raiseDraftCard(core, draftCards++, request);
+          draftCardId = raised.cardId;
           draftChanges.length = 0;
-          result = { title, part, cardId: draftCardId };
+          result = raised;
           break;
         }
+        case "POST draft-withdraw":
+          result = withdrawDraftCard(core, draftCardId);
+          break;
+        case "GET draft-place":
+          result = draftCardPlace(core, draftCardId);
+          break;
+        case "POST draft-forward":
+          core.services.supervisor.cards.showOpenCard(draftCardId);
+          result = draftCardPlace(core, draftCardId);
+          break;
+        case "GET draft-replies":
+          result = draftCardReplies(core, draftCardId);
+          break;
         case "GET draft-state": {
           const draft =
             core.services.cardDrafts.read().find((one) => one.cardId === draftCardId) ?? null;
@@ -3076,6 +3075,7 @@ export async function startPhoneHome(
           result ??= await bigHome.command(`${request.method} ${command}`, () =>
             controlBody(request),
           );
+          result ??= await capture.command(`${request.method} ${command}`);
           result ??= await newCards.command(
             `${request.method} ${command}`,
             await controlBody(request),
@@ -3089,8 +3089,8 @@ export async function startPhoneHome(
   };
   const control = createServer(controlListener(answer));
   keepControlConnection(control);
-  await new Promise<void>((resolve) => control.listen(0, "127.0.0.1", resolve));
-  const controlPort = (control.address() as { port: number }).port;
+  const controlPort = await claimedPort();
+  await new Promise<void>((resolve) => control.listen(controlPort, "127.0.0.1", resolve));
   return {
     url: `http://127.0.0.1:${controlPort}/${token}`,
     observations: () => [

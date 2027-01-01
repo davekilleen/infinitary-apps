@@ -3,8 +3,10 @@ name: waiting-on-author
 # The waiting-on-author timer (scripts/waiting-on-author.mjs;
 # docs/public-ci.md, "Intake"): once a day it reminds an issue or pull request
 # that has waited on its author for 14 days, and closes one 14 days after
-# that reminder with a note saying how to pick it up again. It touches only
-# items labeled "waiting on author".
+# that reminder with a note saying how to pick it up again. A draft its author
+# left for 14 days waits on them the same way, and a reviewed version that
+# lacks only main goes back to the maintainers instead. It touches only items
+# labeled "waiting on author" and open drafts.
 #
 # It checks out only its scripts and the page that holds the crew's opening
 # line, runs no pull request's code, uses no secret beyond its own token, and

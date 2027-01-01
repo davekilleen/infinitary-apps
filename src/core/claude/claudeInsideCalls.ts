@@ -71,10 +71,10 @@ export function insideCallRefusal(tool: string, input: unknown): string | undefi
   if (STANDS_FOR.has(tool) || tool.startsWith(CLAUDE_SEAT_TOOL_PREFIX)) return undefined;
   // i18n-exempt: served to a crewmate's model in English
   if (Object.hasOwn(CLAUDE_INSIDE_ALIASES, tool))
-    return `This ${tool} call did not run: Claude's client would have run it on the computer, and this task's working copy is inside its container.`;
+    return `This ${tool} call did not run: Claude's client would have run it on the computer, and this task's working copy is inside its container or virtual machine.`;
   if (!TOUCHES_NO_FILE.has(tool))
     // i18n-exempt: served to a crewmate's model in English
-    return `${tool} works on the computer, and this task's working copy is inside its container, so it did not run. ${INSTEAD[tool] ?? "Use Read, Edit, Write or Bash, which work inside."}`;
+    return `${tool} works on the computer, and this task's working copy is inside its container or virtual machine, so it did not run. ${INSTEAD[tool] ?? "Use Read, Edit, Write or Bash, which work inside."}`;
   if (
     (tool === "Agent" || tool === "Task") &&
     typeof input === "object" &&
@@ -83,7 +83,7 @@ export function insideCallRefusal(tool: string, input: unknown): string | undefi
     input.isolation
   )
     // i18n-exempt: served to a crewmate's model in English
-    return "An agent with isolation would work in a copy on the computer or elsewhere, so it was not started. Leave isolation out: it then works in this task's container.";
+    return "An agent with isolation would work in a copy on the computer or elsewhere, so it was not started. Leave isolation out: it then works in this task's container or virtual machine.";
   return undefined;
 }
 

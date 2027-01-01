@@ -3,7 +3,7 @@ import { HERE } from "@shared/deviceNames";
 import * as m from "@shared/i18n/messages.generated";
 import { said } from "@shared/i18n/said";
 import { FRESH_LOOK_WORDS } from "@shared/taskBrowser";
-import { FORM_RESEND, type HostLoadOutcome } from "../host";
+import { CLIENT_CERTIFICATE_REFUSED, FORM_RESEND, type HostLoadOutcome } from "../host";
 import { KEY_HIDDEN } from "../keyFormats";
 import { auditSender } from "./browserAudit";
 import { browserPolicyRefusal } from "./browserPolicy";
@@ -30,6 +30,7 @@ import { crewmateEngineRefusal } from "./engineRefusal";
 import { captureFileName, writePicture } from "./evidenceFiles";
 import { pageKeyRule } from "./keyShapes";
 import {
+  CLICKABLE,
   HIDDEN_VALUE_WORDS,
   keysHidden,
   marksById,
@@ -41,12 +42,13 @@ import {
   type RefEntry,
   type RefStanding,
   refusedRefWords,
+  rowPassage,
   typedHidden,
   unreadKeyOn,
   unreadTypedOn,
 } from "./outline";
-import { clip, guardRefusalLead } from "./pageNotices";
-import { foundWords, nextBlock, type WindowAsk, windowOf } from "./window";
+import { clip, guardRefusalLead, refusalWords } from "./pageNotices";
+import { foundWords, holdsWords, nextBlock, type WindowAsk, windowOf } from "./window";
 
 /**
  * A crewmate's browser commands (docs/task-browser.md, "What a crewmate
@@ -156,6 +158,25 @@ export function refused(text: string): BrowserAnswer {
   return { text, refused: "refused" };
 }
 
+/** What a command answers when its crewmate's stop came before it finished. */
+export function stoppedFirst(begun: boolean): BrowserAnswer {
+  return refused(
+    begun
+      ? // i18n-exempt: a command answer served to the crewmate, not shown to a person
+        "Your stop ended this command: this task's browser stopped before it finished."
+      : // i18n-exempt: a command answer served to the crewmate, not shown to a person
+        "Your stop came first, so this command was not run.",
+  );
+}
+
+/** What the stop itself answers when it ended an open whose browser had not opened yet. */
+export function stoppedOpening(): BrowserAnswer {
+  return {
+    // i18n-exempt: a command answer served to the crewmate, not shown to a person
+    text: `Stopped the open that was still running, so no browser is open for this task. ${browserCommand("open <url>")} opens a fresh one.`,
+  };
+}
+
 /** A refusal because of who holds the browser, typed so nothing reads its words. */
 export function heldRefusal(text: string, held: "waiting" | "captain"): BrowserAnswer {
   return { text, refused: "refused", held };
@@ -249,7 +270,8 @@ export const DID_NAME_MAX = 40;
 
 /** A control in the captain's line: its name quoted, or its kind. */
 export function nameOf(entry: RefEntry): string {
-  return entry.name ? quoted(clip(entry.name, DID_NAME_MAX)) : `a ${entry.role || "control"}`;
+  if (entry.name) return quoted(clip(entry.name, DID_NAME_MAX));
+  return `a ${entry.role === CLICKABLE ? "control" : entry.role || "control"}`;
 }
 
 /** The host an address names, lower case, for the guard's record of it. */
@@ -356,7 +378,12 @@ export async function answer(
   // Read after the page: Chrome says a load stopped before it says that load
   // brought the hidden page back.
   if (entry.hidden) return hiddenAnswer(browser, notice, lead);
-  const outline = outlinePage(nodes, entry.refs, outlineOptions(browser));
+  const outline = outlinePage(nodes, entry.refs, {
+    ...outlineOptions(browser),
+    ...(ask.kind === "find"
+      ? { found: (words, line) => line >= (ask.from ?? 1) && holdsWords(words, ask.words) }
+      : {}),
+  });
   const window = windowOf(outline.lines, ask);
   const samePage = action?.entry === entry && action.refs === entry.refs;
   const head = pageHead(browser);
@@ -438,6 +465,14 @@ function loadLead(browser: Browser, outcome: HostLoadOutcome, done: string, href
   const notices = browser.notices;
   const host = siteOf(href);
   const hostname = hostnameOf(href);
+  // A site that ends the connection over it gives a code of its own choosing.
+  const asked = refusalWords({ kind: "client-certificate", url: href });
+  if (outcome.code === CLIENT_CERTIFICATE_REFUSED || notices.refusals.includes(asked)) {
+    const others = notices.refusals.filter((line) => line !== asked);
+    notices.refusals.splice(0, notices.refusals.length, ...others);
+    // i18n-exempt: a command answer served to the crewmate, not shown to a person
+    return `The page did not open: ${host}, or where it led, asked for a client certificate, which this browser never offers. If the task needs this site, say so in your report.`;
+  }
   if (/^ERR_CERT_|^ERR_SSL_/.test(outcome.code)) {
     // The lead says it; the refusals below need not say it again.
     const own = notices.refusals.filter((line) => !line.startsWith(`${host}:`));
@@ -599,6 +634,8 @@ export class CrewmateCommands {
       const inProfile = await this.core.grants.openIn(taskId, opened, href);
       if (cancelled()) return browserPolicyRefusal();
       const outcome = inProfile ?? (await loadOwn(opened.current, opened.current.page.load(href)));
+      // A browser that stopped ends its load, which can read as one that finished.
+      if (this.core.browsers.get(taskId) !== opened) return this.noBrowser(taskId);
       return answer(opened, () => `${fresh}${loadLead(opened, outcome, `Opened ${href}.`, href)}`);
     });
   }
@@ -956,7 +993,10 @@ export class CrewmateCommands {
         `${labelOf(entry)} is not on the page now (hidden or removed); run ${browserCommand("snapshot")} to see the page as it is.`,
       );
     }
-    const passage = passageOf(onPage, browser.current.refs, options, pageKeyRule(page));
+    const passage =
+      entry.role === CLICKABLE
+        ? { hidden: false as const, ...rowPassage(read, browser.current.refs, entry.ref, options) }
+        : passageOf(onPage, browser.current.refs, options, pageKeyRule(page));
     if (passage.hidden) {
       return answer(browser, `${labelOf(entry)} ${HIDDEN_VALUE_WORDS}.`, {
         kind: "around",
@@ -968,7 +1008,7 @@ export class CrewmateCommands {
       mark?.datetime ? `time: ${mark.datetime}` : undefined,
       mark?.title ? `title: ${quoted(mark.title)}` : undefined,
     ].filter((line): line is string => line !== undefined);
-    const more = passage.omitted > 0 ? `\n(${passage.omitted} more characters not shown.)` : "";
+    const more = passage.omitted ? `\n(${passage.omitted} more characters not shown.)` : "";
     const lead = [
       `Full text of ${labelOf(entry)}:`,
       passage.text || "(This line has no text.)",

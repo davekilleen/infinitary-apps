@@ -51,6 +51,7 @@ import {
   type InstallItem,
 } from "./installTree";
 import { goneAtClick, type ListedAdd, listedAdd, notAsListed, notListedWords } from "./listedAdd";
+import type { CountedAdds } from "./listedCount";
 import type { ListingIndex } from "./listingIndex";
 import type {
   PluginInstallSource,
@@ -160,6 +161,8 @@ export type PluginInstallerOptions = {
   fetch?: PluginFetcher;
   /** The public list a listed add is resolved by; absent, none is. */
   listings?: Pick<ListingIndex, "newest" | "still">;
+  /** Which adds are counted, and the word that one finished; absent, none is. */
+  counted?: CountedAdds;
   /**
    * The home's administrator policy, whose `allowedInstallSources` says
    * where an add may come from (docs/managed-policy.md, "Install sources").
@@ -473,6 +476,7 @@ export class PluginInstaller {
         capabilities: checked.capabilities,
         ...(registry ? { registry } : {}),
         ...(listed ? { listing: listed.added } : {}),
+        ...this.countedOf(id, listed?.added),
         stagedAt: Date.now(),
       };
       const stagedDir = join(this.options.stagingDir, id);
@@ -643,6 +647,7 @@ export class PluginInstaller {
         ...(panelGrants.length ? { panels } : {}),
         ...(registry ? { registry } : {}),
         ...(listed ? { listing: listed.added } : {}),
+        ...this.countedOf(id, listed?.added),
         stagedAt: Date.now(),
       };
       const existing = this.options.records.get(id);
@@ -673,6 +678,7 @@ export class PluginInstaller {
           ...(replacement ? { replacement } : {}),
           panels: panelGrants,
           ...(update ? { update } : {}),
+          ...(staged.counted ? { counted: true } : {}),
         }),
         actions: [
           {
@@ -756,6 +762,14 @@ export class PluginInstaller {
       }
     }
     await this.commit(id, staged, record);
+    // Only what the card said is counted, and only once the add is whole.
+    if (staged.counted)
+      this.options.counted?.finished({ listing, installedAt: record.installedAt });
+  }
+
+  private countedOf(id: string, listing: AddedListing | undefined): { counted?: true } {
+    const installedAt = this.options.records.get(id)?.installedAt;
+    return this.options.counted?.counts({ listing, installedAt }) ? { counted: true } : {};
   }
 
   private async commit(id: string, staged: StagedPlugin, previous?: PluginRecord): Promise<void> {
@@ -950,6 +964,7 @@ function consentCard(
     source: consentSource(staged),
     capabilities: staged.capabilities,
     ...(update ? { update } : {}),
+    ...(staged.counted ? { counted: true } : {}),
   });
   return {
     id: consentCardId(id),

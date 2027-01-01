@@ -15,6 +15,7 @@ import {
   RETRY_SILENT_MARKER,
   SILENT_ANSWER_MARKER,
 } from "../e2e/mockProvider";
+import { AFTER_HANG_LINE, HANGS_ONCE_WORDS } from "../e2e/scenarios/interruptFirstmate";
 import { EARLIER_WORD, EARLIER_WORK } from "./earlierWork";
 
 /** The board as the phone reads it: each row with the moves its record's rule allows. */
@@ -149,6 +150,8 @@ export function seedTalkFixture(tasks: TaskService, heroId: string) {
     text: `Read my harbour note and ${ANSWER_PROMPT_MARKER}`,
     // Edit waits for this message's own notice, so neither its first turn nor its retry may cover it.
     takeBackWords: `Chart the buoys by colour; ${SILENT_ANSWER_MARKER}, ${RETRY_SILENT_MARKER}`,
+    hangWords: HANGS_ONCE_WORDS,
+    hangAnswer: AFTER_HANG_LINE,
     // The hero's creator owns its identity, independent of its title.
     visibleCardId: heroId,
     steer: CLAUDE_STEER_MARKER,

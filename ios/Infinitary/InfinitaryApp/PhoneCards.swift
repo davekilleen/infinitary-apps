@@ -294,7 +294,7 @@ struct PhoneCards<Content: View>: View {
                 desk: desks.desk(card.id, session),
                 onSeen: { session.markSeen(card) },
                 onRead: { newRead.insert(Self.newKey(card)) },
-                onHide: { past = nil },
+                onHide: { past = nil; messageContext.hidPast(card.id) },
                 onSent: { sent += 1 },
                 placed: inDeck ? .init(shown: false, visible: false) : .init(shown: shown, visible: visible),
                 inDeck: inDeck,
@@ -383,6 +383,7 @@ struct PhoneCards<Content: View>: View {
         .clipShape(PhoneCardRowClip(room: PhoneTheme.space4))
         .overlay(alignment: .topLeading) {
             if let probe = PhoneCardRowProbe.shared {
+                let _ = probe.bodiesMade
                 PhoneCardRowProbeReading(probe: probe, beside: bodies.drawn(rowCards.filter { $0.slot != 0 }.map(\.card)), row: row)
             }
         }
@@ -392,7 +393,10 @@ struct PhoneCards<Content: View>: View {
         }, began: {
             rebase(); began(); swipedFrom = card?.id; buildBeside(); row.settle(); row.grabbed = card?.id
             PhoneCardRowProbe.shared?.began(drawn: drawnBodies)
-        }, moved: { swiped($0) }, ended: { released($0, $1) }))
+        }, moved: { swiped(PhoneCardRowMotion.along($0, rightToLeft: isRightToLeft)) }, ended: {
+            released(PhoneCardRowMotion.along($0, rightToLeft: isRightToLeft),
+                     $1.map { PhoneCardRowMotion.along($0, rightToLeft: isRightToLeft) })
+        }))
     }
 
     /// INF-3460: the body of a card beside the shown one, loading behind its edge with its fact strip.
@@ -462,12 +466,11 @@ struct PhoneCards<Content: View>: View {
         let progress = min(1, abs(moved) / (row.width * PhoneCardRowMotion.slideOn))
         if reduceMotion {
             row.dim = PhoneCardRowMotion.dim * progress
-            row.heading = moved < 0 ? 1 : -1
+            row.heading = PhoneCardRowMotion.heading(moved)
             row.hint = (moved < 0 ? canPageNext : canPagePrevious) ? progress : progress * PhoneCardRowMotion.hintAtEnd
         } else {
             row.offset = moved
-            row.lean = PhoneCardRowMotion.lean * Double(max(-PhoneCardRowMotion.leanReach,
-                min(PhoneCardRowMotion.leanReach, moved / (row.width * PhoneCardRowMotion.slideOn))))
+            row.lean = PhoneCardRowMotion.leaning(moved, width: row.width)
         }
     }
 
@@ -476,7 +479,7 @@ struct PhoneCards<Content: View>: View {
     private func released(_ dx: CGFloat, _ speed: CGFloat?) {
         defer { swipedFrom = nil }
         let moved = travel(dx)
-        let toward = moved < 0 ? 1 : -1
+        let toward = PhoneCardRowMotion.heading(moved)
         let room = toward > 0 ? canPageNext : canPagePrevious
         let far = abs(moved) >= row.width * PhoneCardRowMotion.slideOn
         let flick = speed.map { abs($0) >= PhoneCardRowMotion.flick && ($0 < 0) == (moved < 0) && moved != 0 } ?? false
@@ -557,11 +560,11 @@ struct PhoneCards<Content: View>: View {
                     PhoneSwipeUndoCapsule(label: held.label, startedAt: deck.holdStartedAt ?? Date(),
                                           duration: PhoneSwipeDecideMotion.undoHoldSeconds,
                                           reduceMotion: reduceMotion, inPill: undoInPill, undo: undoHeld)
-                        .frame(maxWidth: undoInPill ? max(0, messageContext.pillRoom(call: session.call.on) - 2 * (44 + PhoneTheme.space2)) : nil)
+                        .frame(maxWidth: undoInPill ? max(0, messageContext.pillRoom(call: session.call.onAnywhere) - 2 * (44 + PhoneTheme.space2)) : nil)
                 } else if let words = deck.notSent {
                     // INF-11143: a held choice that was not sent says why, in the count's place, for the length of a hold.
-                    Text(words).font(PhoneFont.mono).foregroundStyle(PhoneTheme.muted).lineLimit(1).minimumScaleFactor(0.8)
-                        .frame(maxWidth: notSentInPill ? messageContext.pillRoom(call: session.call.on) : nil)
+                    Text(words).font(PhoneFont.caption).foregroundStyle(PhoneTheme.muted).lineLimit(1).minimumScaleFactor(0.8)
+                        .frame(maxWidth: notSentInPill ? messageContext.pillRoom(call: session.call.onAnywhere) : nil)
                         .frame(minHeight: 44).accessibilityIdentifier("swipe-not-sent")
                 } else {
                     PhoneCardPagerButton(items: visibleStack.map { .init(id: $0.id, title: $0.title) }, label: pagerLabel) { id in
@@ -594,7 +597,8 @@ struct PhoneCards<Content: View>: View {
             if !undoInPill, !notSentInPill, !unshown.isEmpty {
                 Button { showNew() } label: {
                     let words = PhoneMessages.uiCardStackNew(count: fresh.count)
-                    Text(words).textCase(.uppercase).font(PhoneFont.micro).fontWeight(.medium).tracking(PhoneFont.labelTracking)
+                    // Digits of one width: Space Grotesk's own differ, so the pill beside the message box would move as the count changes.
+                    Text(words).font(PhoneFont.caption.monospacedDigit()).fontWeight(.medium)
                         .foregroundStyle(PhoneTheme.accent)
                         .padding(.horizontal, PhoneTheme.space2).padding(.vertical, 3)
                         .background(PhoneTheme.accentDim, in: RoundedRectangle(cornerRadius: 6, style: .continuous))

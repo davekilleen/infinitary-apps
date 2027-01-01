@@ -78,6 +78,7 @@ if (fs.readFileSync(${JSON.stringify(signature)}, 'utf8') === 'hold') {
   let mode: "success" | "corrupt" | "fail" | "hang" = "success";
   let knownSize = true;
   let statedSize: number | undefined;
+  let lastMayGo = () => true;
   let requests = 0;
   let active = 0;
   const server = createServer({ key: readFileSync(key), cert: readFileSync(cert) }, (req, res) => {
@@ -111,6 +112,7 @@ if (fs.readFileSync(${JSON.stringify(signature)}, 'utf8') === 'hold') {
     const piece = Math.ceil(body.length / 24);
     const timer = setInterval(() => {
       const end = Math.min(offset + piece, body.length);
+      if (end === body.length && !lastMayGo()) return;
       res.write(body.subarray(offset, end));
       offset = end;
       if (offset === body.length) {
@@ -177,6 +179,10 @@ if (fs.readFileSync(${JSON.stringify(signature)}, 'utf8') === 'hold') {
     /** States another size than the zip's, as a release of a realistically sized app does, for a download that hangs. */
     stateSize: (bytes: number) => {
       statedSize = bytes;
+    },
+    /** Keeps a paced download's last piece back until `until` answers true, for a count said before the end. */
+    holdLast: (until: () => boolean) => {
+      lastMayGo = until;
     },
     requests: () => requests,
     active: () => active,

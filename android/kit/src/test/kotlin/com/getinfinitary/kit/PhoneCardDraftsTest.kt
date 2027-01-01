@@ -11,6 +11,9 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.IOException
 import kotlin.math.roundToInt
@@ -61,10 +64,13 @@ class PhoneCardDraftsTest {
      * a part changed after a request's `since` keeps the newer value, and every part taken moves to one new revision.
      */
     private class Kept(var draft: PhoneCardDraft) {
+        /** The card ended, and this computer keeps no ended card's draft. */
+        var closed = false
         private val revisions = mutableMapOf<String, Int>()
 
         /** The computer's answer to the phone's `inf:cards:draft` request. */
         fun change(asked: JsonElement): JsonElement {
+            if (closed) return json(mapOf("refused" to "closed"))
             val since = asked["since"].numeric?.toInt() ?: 0
             fun current(part: String) = (revisions[part] ?: 0) <= since
             val taken = asked["answers"].list.filter { current("answer:" + it["name"].text) }
@@ -80,10 +86,12 @@ class PhoneCardDraftsTest {
             if (words != null) revisions["words"] = revision
             val pick = asked["reviewModel"]?.takeIf { current("reviewModel") }
             if (pick != null) revisions["reviewModel"] = revision
-            draft = draft.copy(revision = revision, answers = answers, words = words ?: draft.words, reviewModel = pick ?: draft.reviewModel)
+            draft = draft.copy(revision = revision, answers = answers, words = words ?: draft.words, reviewModel = pick ?: draft.reviewModel,
+                broughtOver = draft.broughtOver - taken.mapNotNull { it["name"].text }.toSet())
             return JsonObject(mapOf("draft" to json(mapOf(
                 "cardId" to draft.cardId, "lifecycle" to draft.lifecycle, "revision" to draft.revision,
-                "answers" to draft.answers, "words" to draft.words, "notes" to draft.notes,
+                "answers" to draft.answers, "words" to draft.words, "notes" to draft.notes, "unsentPicks" to draft.unsentPicks,
+                "broughtOver" to draft.broughtOver,
             ) + if (draft.reviewModel is JsonNull) emptyMap() else mapOf("reviewModel" to draft.reviewModel))))
         }
 
@@ -550,14 +558,134 @@ class PhoneCardDraftsTest {
         assertEquals(medium, PhoneReviewPick.read(home.drafts.reviewModels.value["card-2"]))
     }
 
+    /**
+     * Intent (docs/card-authoring.md, "What you left on a card that ended"): words typed as the card ends go to its draft,
+     * and the phone offers Send my answers while a pick, words or a note is not sent, on an ended card only.
+     */
+    @Test fun anEndedCardKeepsWhatWasTypedAsItEndedAndOffersToSendIt() = runTest {
+        val (home, kept) = typedIn("Bring the chart")
+        assertFalse(home.drafts.sendsAnswers(CARD))
+        home.drafts.type(CARD, "After the morning tide")
+        home.drafts.cards(listOf(open(CARD, ended = true)))
+        kept.draft = kept.draft.copy(unsentPicks = 2)
+        home.drafts.welcome(listOf(kept.draft))
+        assertEquals("After the morning tide", home.drafts.words.value[CARD])
+        home.quiet()
+        assertEquals("After the morning tide", kept.draft.words)
+        assertEquals(2, home.drafts.unsentPicks.value[CARD])
+        assertTrue(home.drafts.sendsAnswers(CARD))
+        // The reply took the words, and then the computer counts its picks as sent.
+        home.drafts.type(CARD, "")
+        home.quiet()
+        assertTrue(home.drafts.sendsAnswers(CARD))
+        kept.draft = kept.draft.copy(revision = kept.draft.revision + 1, unsentPicks = 0)
+        home.drafts.heard(kept.draft)
+        assertFalse(home.drafts.sendsAnswers(CARD))
+        // Close takes the card from the computer's cards, and all it held here goes with it.
+        home.drafts.cards(emptyList())
+        assertNull(home.drafts.answers.value[CARD])
+        assertNull(home.drafts.unsentPicks.value[CARD])
+    }
+
+    /**
+     * Intent (the same section): a computer that keeps no ended card's draft leaves the phone's own picks and words as they
+     * are, and the phone offers Close alone.
+     */
+    @Test fun anEndedCardWithNoDraftOnTheComputerKeepsWhatThePhoneHolds() = runTest {
+        val (home) = typedIn("Bring the chart")
+        home.drafts.type(CARD, "After the morning tide")
+        home.quiet()
+        home.drafts.cards(listOf(open(CARD, ended = true)))
+        home.drafts.welcome(emptyList())
+        home.quiet()
+        assertEquals(setOf(SOUTH, crewNote("Bring the chart")), home.drafts.answers.value[CARD].list.toSet())
+        assertEquals("After the morning tide", home.drafts.words.value[CARD])
+        assertFalse(home.drafts.sendsAnswers(CARD))
+    }
+
+    /** Intent (the same section): such a computer refuses words typed after the card ended, and the phone keeps them. */
+    @Test fun wordsTypedAfterACardEndedStayWhenTheComputerKeepsNoDraftForIt() = runTest {
+        val (home, kept) = typedIn("Bring the chart")
+        home.drafts.cards(listOf(open(CARD, ended = true)))
+        kept.closed = true
+        home.drafts.type(CARD, "After the morning tide")
+        home.quiet()
+        assertEquals(1, home.sent.size)
+        home.drafts.welcome(emptyList())
+        home.quiet()
+        assertEquals("After the morning tide", home.drafts.words.value[CARD])
+        assertEquals(setOf(SOUTH, crewNote("Bring the chart")), home.drafts.answers.value[CARD].list.toSet())
+    }
+
+    /**
+     * Intent (the same section, and the captain's pick "Put the card aside with its picks; Close stays below"): an ended
+     * card's minus puts it aside while anything is unsent. A pick made just before the press goes to the computer first,
+     * whose count is the phone's only word that it is unsent.
+     */
+    @Test fun anEndedCardsMinusPutsItAsideWhileAPickJustMadeIsUnsentAndClosesItOnceNothingIs() = runTest {
+        val (home, kept) = typedIn("Bring the chart")
+        home.drafts.cards(listOf(open(CARD, ended = true)))
+        kept.draft = kept.draft.copy(unsentPicks = 1)
+        home.drafts.read(CARD, JsonArray(listOf(NORTH, crewNote("Bring the chart"))))
+        assertEquals(emptyList<JsonElement>(), home.sent)
+        assertTrue(home.drafts.minusPutsAside(CARD))
+        assertEquals(listOf(listOf(NORTH)), home.sent.map { it["answers"].list })
+        kept.draft = kept.draft.copy(revision = kept.draft.revision + 1, unsentPicks = 0)
+        home.drafts.heard(kept.draft)
+        assertFalse(home.drafts.minusPutsAside(CARD))
+        assertEquals(1, home.sent.size)
+    }
+
+    /**
+     * Intent (docs/card-authoring.md, "A question asked again", and the captain's answer to its plan: "Filled with your
+     * earlier picks, marked as brought over"): the phone says which picks were brought over, and Clear empties those
+     * questions alone and sends that.
+     */
+    @Test fun picksBroughtOverFromAnEndedCardAreMarkedUntilTheyAreCleared() = runTest {
+        val pilot = answer("boat", "pilot", "The pilot boat")
+        val kept = Kept(PhoneCardDraft(CARD, "open-1", 1, listOf(SOUTH, pilot), broughtOver = listOf("harbour")))
+        val home = Home(this, kept)
+        home.drafts.cards(listOf(OPEN))
+        home.drafts.welcome(listOf(kept.draft))
+        home.settle()
+        assertEquals(listOf("harbour"), home.drafts.broughtOver.value[CARD])
+        val filled = mutableListOf<JsonElement>()
+        val detach = home.drafts.attach(CARD) { filled.add(it) }
+        home.drafts.clearBroughtOver(CARD)
+        // The body hears that this is the captain's Clear, which applies even with the caret in that question.
+        assertEquals(
+            listOf(json(listOf(mapOf(
+                "name" to "harbour", "values" to emptyList<String>(), "changed" to false, "skipped" to true, "cleared" to true,
+            )))),
+            filled,
+        )
+        detach()
+        assertNull(home.drafts.broughtOver.value[CARD])
+        val none = json(mapOf("name" to "harbour", "values" to emptyList<String>(), "changed" to false))
+        assertEquals(setOf(none, pilot), home.drafts.answers.value[CARD].list.toSet())
+        home.quiet()
+        assertEquals(listOf(listOf(none)), home.sent.map { it["answers"].list })
+        assertNull(home.drafts.broughtOver.value[CARD])
+        // A card that leaves takes its mark along.
+        home.drafts.heard(kept.draft.copy(revision = kept.draft.revision + 1, broughtOver = listOf("harbour")))
+        home.drafts.cards(emptyList())
+        assertNull(home.drafts.broughtOver.value[CARD])
+    }
+
     private companion object {
         const val CARD = "card-1"
         val OPEN = open(CARD)
 
-        fun open(id: String) = PhoneCard.read(json(mapOf(
-            "id" to id, "lifecycleId" to "open-1", "title" to "Pick one", "author" to "firstmate",
-            "body" to "<p>Pick one</p>", "actions" to emptyList<Any>(),
-        )))
+        fun open(id: String, ended: Boolean = false): PhoneCard = PhoneCard.read(json(buildMap {
+            putAll(mapOf(
+                "id" to id, "lifecycleId" to "open-1", "title" to "Pick one", "author" to "firstmate",
+                "body" to "<p>Pick one</p>", "actions" to emptyList<Any>(),
+            ))
+            if (ended) put("ended", mapOf(
+                "by" to "firstmate", "at" to 2000, "line" to "Your first mate ended this card. Nothing on it waits on you.",
+            ))
+        }))
+
         val SOUTH = answer("harbour", "south", "South Basin")
         val NORTH = answer("harbour", "north", "North Basin")
 

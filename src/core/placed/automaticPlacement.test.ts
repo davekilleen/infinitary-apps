@@ -1323,8 +1323,8 @@ describe("Automatic asks the decision model which computer starts a new task", (
       pick: async () => {
         asks += 1;
         return {
-          computerId: macMini.id,
-          mode: "wait",
+          pick: { computerId: macMini.id, mode: "wait" },
+          depends: { notNow: false, someone: false },
           reread: (computers) => {
             reread.push([...computers]);
             return freed

@@ -1,6 +1,6 @@
 import type { BatchChange } from "@shared/batches";
 import { expect, it } from "vitest";
-import { setup } from "../../../tests/helpers/batchesHarness";
+import { failed, REPO, setup } from "../../../tests/helpers/batchesHarness";
 import { countOwn, emptyTally } from "../forge/callOwners";
 
 // Intent: INF-21726's approved plan, part 3, "each hour's line in the app's call log also say how
@@ -36,4 +36,18 @@ it("counts what a pass asks the host as the batch line's, and nothing after it",
   settle();
   await after;
   expect(tally).toMatchObject({ batchLine: 1, app: 1 });
+});
+
+it("counts what Try again's combine asks as the batch line's, though it runs after the press's turn", async () => {
+  const home = setup();
+  home.approve(PARSER);
+  await home.pass();
+  home.host.report([failed("build")]);
+  await home.pass();
+  const { head } = home.open();
+  const tally = emptyTally();
+  home.whileCombining(() => countOwn(tally));
+  await home.batches.answer(REPO, { action: "try-again", head });
+  expect(home.record().goesUp).toBeUndefined();
+  expect(tally).toMatchObject({ batchLine: 1, app: 0 });
 });

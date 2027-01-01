@@ -5,7 +5,7 @@ import type { CardNote } from "@shared/cardNotes";
 import { TURN_IMAGES_MAX, type TurnImage } from "@shared/cards";
 import type { AskedResponsePolicy, ResponsePolicy } from "@shared/crewResponses";
 import type { CrewSendResult } from "@shared/crewTranscript";
-import { said, saidLine } from "@shared/i18n/said";
+import { said, saidLine, saidPart } from "@shared/i18n/said";
 import { isTurnReferencedFile, ridingAndMore, type TurnFile } from "@shared/pictureSets";
 import { CREWMATE_TAB_VIA, type TASK_CARD_VIA } from "@shared/provenance";
 import type { CrewStop } from "@shared/tasks";
@@ -13,11 +13,12 @@ import { keepFiles, keepImages } from "../attachments";
 import { seatTool } from "../axi/appToolWords";
 import { OrderTooLongError } from "../connection/orderFrame";
 import { capWithOverflow, type MessageFile, withPastedFiles } from "../overflow";
-import { NotOpenThere } from "../placed/crewMachines";
+import { KeptUntilBack, NotOpenThere } from "../placed/crewMachines";
 import type { LiveRunFacts } from "../placed/graphicsRunNotice";
 import type { SecretAnswerFacts, SecretUseConsent } from "../secrets/requesters";
 import type { EndedUseReceipt } from "../secrets/requests";
 import { LOCAL_MACHINE_ID, type ModelSession, type SessionEvent } from "../session/session";
+import { FROM_FIRSTMATE } from "../storage/inboxStore";
 import { withoutOutsideWords } from "../storage/outsideDataScrub";
 import type { TaskRecord } from "../storage/taskRecords";
 import { entryNote, inputNote } from "../tasks/crewTranscript";
@@ -45,6 +46,7 @@ import {
 } from "./handedPictures";
 import { isCaptainGuidance } from "./mergeAuthorization";
 import { crewmateFiles, filesRefusal, pictureHost, pictureSetRefusal } from "./messageHandover";
+import { folderGone, folderGoneText } from "./missingFolder";
 import type { CardAuthorLane } from "./namedTaskWakes";
 import { HANDOVER_UPDATE_REFUSED, handOverFiles, handOverMore } from "./pictureHandover";
 import { markNoticesRead } from "./priorityNotice";
@@ -589,6 +591,8 @@ export class CrewSteer {
       return `Task ${taskId} has no session to resume. Spawn a follow-up instead.`;
     const retired = this.core.sessions.retiredProviderOf(taskId);
     if (retired) return retiredResumeText(taskId, retired);
+    if (folderGone(record, this.core.options.tasks))
+      return folderGoneText(record, actor === "captain" ? "captain" : "tool");
     return undefined;
   }
 
@@ -968,7 +972,7 @@ export class CrewSteer {
         this.core.restarts.recordRestartOutcome(
           taskId,
           "stopped",
-          "new guidance arrived before automatic recovery was confirmed",
+          saidPart("restartWhyNewGuidance"),
         );
         this.core.restarts.forget(taskId);
       }
@@ -1073,7 +1077,13 @@ export class CrewSteer {
         message = renderWake(durable);
         notice = "";
       }
-      if (response?.mode !== "expected") return this.enqueueSteer(taskId, durable);
+      // A card's outcome steered as the first mate's is no message of theirs.
+      if (response?.mode !== "expected")
+        return this.enqueueSteer(
+          taskId,
+          durable,
+          given.actor === "firstmate" && given.via !== "card",
+        );
       const requested = this.core.options.inbox.requestResponse(
         taskId,
         renderWake(body),
@@ -1168,6 +1178,12 @@ export class CrewSteer {
             return "mid-turn";
           })
           .catch((caught: unknown): SteerDelivery => {
+            // Its computer went out of reach before it answered: the order is kept and goes once
+            // it is back, so the row stays given, as the out-of-reach hold above would keep it.
+            if (caught instanceof KeptUntilBack) {
+              this.recordSteer(taskId, message, source, "recorded-held", id);
+              return "recorded-held";
+            }
             // A conversation that did not open there again: it goes back unspent.
             if (caught instanceof NotOpenThere) this.core.options.inbox.reparkUndelivered([id]);
             else if (caught instanceof OrderTooLongError)
@@ -1275,6 +1291,8 @@ export class CrewSteer {
     if (record?.status !== "active" || record.backlogSince == null) return;
     const once = `backlog-news:${record.backlogSince}`;
     if (this.core.options.inbox.woken(taskId, once)) return;
+    // A saved plan waits for the captain alone; its crewmate reads the news once it reopens.
+    if (this.core.cards.putOffs.savedOn(taskId).length > 0) return;
     this.core.routeCrewEvent(
       taskId,
       {
@@ -1295,12 +1313,15 @@ export class CrewSteer {
 
   /**
    * A steer's durable row. A host steer that goes out once per fact (the
-   * check watch's) records its name with the row (`enqueueSteerOnce`).
+   * check watch's) records its name with the row (`enqueueSteerOnce`), and
+   * so does one the app sends for the first mate (a kept direction): that is
+   * no question of theirs, so it never carries their mark.
    */
-  private enqueueSteer(taskId: string, body: WakeBody): number {
+  private enqueueSteer(taskId: string, body: WakeBody, fromFirstmate: boolean): number {
+    const { inbox } = this.core.options;
     return typeof body !== "string" && body.once !== undefined
-      ? this.core.options.inbox.enqueueSteerOnce(taskId, { ...body, once: body.once })
-      : this.core.options.inbox.enqueue(taskId, body);
+      ? inbox.enqueueSteerOnce(taskId, { ...body, once: body.once })
+      : inbox.enqueue(taskId, body, undefined, fromFirstmate ? FROM_FIRSTMATE : undefined);
   }
 
   /**
@@ -1361,8 +1382,8 @@ export class CrewSteer {
     const input = candidates.length === 1 ? candidates[0] : undefined;
     if (!input) return;
     task.turn.noteHeard(input);
-    task.heardRows ??= new Set();
-    for (const row of input.rows) task.heardRows.add(row);
+    task.heardRows ??= new Map();
+    for (const row of input.rows) task.heardRows.set(row, this.core.now());
     markNoticesRead(this.core.options.inbox, input.rows);
     input.taken?.();
     // A prompt an earlier run handed has no words here: its read places it by its entry alone, and
@@ -1420,9 +1441,12 @@ export class CrewSteer {
       else if (order) await session.steer(text, undefined, order);
       else await session.steer(text);
     } catch (caught) {
-      undo();
-      task.unreadSteers = task.unreadSteers.filter((steer) => steer !== handed);
-      task.handedInputs = task.handedInputs?.filter((given) => given !== input);
+      // A kept steer still reaches this turn once its computer is back: its rows stay the turn's.
+      if (!(caught instanceof KeptUntilBack)) {
+        undo();
+        task.unreadSteers = task.unreadSteers.filter((steer) => steer !== handed);
+        task.handedInputs = task.handedInputs?.filter((given) => given !== input);
+      }
       throw caught;
     } finally {
       for (const id of ids) this.steeringRows.delete(id);
@@ -1458,7 +1482,9 @@ export class CrewSteer {
     // before going on; Pi's plain steer awaits before queueing, so its retry
     // after a fold could start without it.
     const steer = session.steerFirst ? session.steerFirst(text) : session.steer(text);
-    steer.catch(() => {
+    steer.catch((caught: unknown) => {
+      // Kept for its computer's return, it is still on its way.
+      if (caught instanceof KeptUntilBack) return;
       // Not taken: no read can witness it, so the next input tells it.
       if (task.foldSteer !== text) return;
       task.foldSteer = undefined;
@@ -1488,6 +1514,12 @@ export class CrewSteer {
       filesAt < 0
         ? message
         : message.slice(0, filesAt) + message.slice(filesAt + 1 + (source.filesBlock?.length ?? 0));
+    const { cards } = this.core;
+    // A card its author ended keeps its reply field (INF-3071).
+    const under =
+      source.via === "thread" && source.cardId
+        ? (cards.get(source.cardId) ?? cards.ended.get(source.cardId))
+        : undefined;
     try {
       this.core.options.tasks.turns.recordSteer(taskId, {
         text,
@@ -1497,6 +1529,7 @@ export class CrewSteer {
         via: source.via,
         decision: source.decision,
         cardId: source.cardId,
+        ...(under && cards.asksOwnPermission(under) ? { permission: true } : {}),
         inboxId,
         ...(source.panel ? { panel: source.panel } : {}),
         ...(source.words ? { words: source.words } : {}),

@@ -65,6 +65,8 @@ export const conversationRoundSchema = z.discriminatedUnion("kind", [
     you: z.string(),
     /** The first mate's reply, as the strip keeps it; null while none was given. */
     reply: lastTurnReplySchema.nullable(),
+    /** The message's own id while an interrupt sets it aside, which Try again names; `id` is only the page's. */
+    askId: z.string().optional(),
     through: throughSchema.optional(),
     /** Spoken on a call with the first mate (docs/live-voice.md), not typed. */
     spoken: z.literal(true).optional(),
@@ -106,6 +108,8 @@ export const conversationRoundSchema = z.discriminatedUnion("kind", [
      * is also a message (null while none was given); absent on any other line.
      */
     reply: lastTurnReplySchema.nullable().optional(),
+    /** That message's own id while an interrupt sets it aside, which Try again names. */
+    askId: z.string().optional(),
     /** The pictures the line sent. */
     sent: sentPicturesSchema.optional(),
     ...sentFilesFields,
@@ -275,6 +279,7 @@ export function stripRounds(input: StripInput): StripRound[] {
       round: {
         you: read.you,
         reply: read.reply ?? null,
+        ...(read.askId !== undefined ? { askId: read.askId } : {}),
         ...(read.files ? { files: read.files } : {}),
         ...(read.words !== undefined ? { words: read.words } : {}),
         ...(read.kind === "message" && read.through ? { through: read.through } : {}),

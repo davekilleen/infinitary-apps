@@ -2,6 +2,7 @@ import type { KeymapSnapshot } from "@shared/keymap";
 import type { FrameLibPins } from "@shared/plugins/frameLib";
 import type { ResourceMemory, ResourceMemoryGate } from "@shared/resources";
 import type { SecretsDesktop } from "@shared/secrets";
+import type { SecretsUnlock } from "@shared/secretsUnlock";
 import type { TaskBrowserField, TaskBrowserInput } from "@shared/taskBrowser";
 import type { BuildFlavor } from "@shared/userDataFolders";
 import type { VoiceDownloadProgress } from "@shared/voice";
@@ -12,6 +13,7 @@ import type { MediaProbe, TypefaceProbe } from "./pi/cardImages";
 import type { FreshAuthentication } from "./secrets/approvals";
 import type { SecretCustody } from "./secrets/custody";
 import type { MacUpdateDriver } from "./update/macUpdates";
+import type { UnsentWords } from "./update/unsentWords";
 /**
  * The host seam (daemon study D0, data/fm3000-daemon-process-study-s1
  * sections 1.6 and 4.5).
@@ -148,7 +150,8 @@ export type HostKeychainOutcome =
 
 export type HostKeychainUnlockOutcome =
   | { kind: "unlocked" }
-  | { kind: "failed"; code?: number; message: string };
+  /** `timedOut`: the dialog's allowance ran out, so macOS gave no code. */
+  | { kind: "failed"; code?: number; message: string; timedOut?: true };
 
 export type HostKeychain = {
   /** Attribute probe: never reads the secret, so it never raises the grant dialog. */
@@ -208,8 +211,30 @@ export type HostLoadOutcome = { ok: true; status?: number } | { ok: false; code:
  */
 export const FORM_RESEND = "form-resend";
 
+/**
+ * Chromium's own code for a load a site ended over its client certificate,
+ * which an installed browser's page answers too once its question is refused.
+ */
+export const CLIENT_CERTIFICATE_REFUSED = "ERR_BAD_SSL_CLIENT_AUTH_CERT";
+
 /** An element's place on the page, in the page's own viewport pixels. */
 export type HostBrowserBox = { x: number; y: number; width: number; height: number };
+
+/** A place on a task browser page's viewport. */
+export type HostBrowserPoint = { x: number; y: number };
+
+/** What choosing an option from the element a ref names came to. */
+export type HostChosen =
+  /** A native list took it. */
+  | { kind: "chosen" }
+  /** A list the page draws itself: the option to press with real input. */
+  | { kind: "option"; target: number }
+  /** A closed list, which shows its options once pressed. */
+  | { kind: "closed" }
+  | { kind: "no-match"; options: string[] }
+  /** `apart`: the options of that label sit in different lists. */
+  | { kind: "ambiguous"; apart: boolean }
+  | { kind: "not-a-list" | "disabled" | "covered" };
 
 export type HostConsoleLevel = "log" | "debug" | "info" | "warning" | "error";
 /** Only diagnostic metadata crosses the host seam, never payloads or headers. */
@@ -240,7 +265,8 @@ export type HostPageEvents = {
   /**
    * The page raised a dialog (docs/task-browser.md, "A page's dialog"): the
    * host holds the page's call until the core answers, then answers the
-   * dialog in the frame that raised it.
+   * dialog in the frame that raised it. A leave question the host kept from
+   * being drawn is over as it is told, and takes no answer.
    */
   onDialog: (dialog: HostPageDialog) => Promise<HostDialogAnswer>;
   /**
@@ -280,7 +306,8 @@ export type HostPageEvents = {
 /**
  * A page's dialog (`HostPageEvents.onDialog`): its kind as the engine names
  * it (`alert`, `confirm`, `prompt` or `beforeunload`), its message, the
- * address of the frame that raised it, a prompt's own filled-in answer, and
+ * address of the frame that raised it (the page's own, for a leave question
+ * the host kept from being drawn), a prompt's own filled-in answer, and
  * `ended`, which settles once the dialog is gone however it closed.
  */
 export type HostPageDialog = {
@@ -350,7 +377,25 @@ export type HostBrowserRefusal =
  * this Mac's own loopback: its connection guard, and the sign-in the
  * session answers it with (`src/core/browser/connectionGuard.ts`).
  */
-export type HostBrowserProxy = { host: string; port: number; username: string; password: string };
+export type HostBrowserProxy = {
+  host: string;
+  port: number;
+  username: string;
+  password: string;
+  /** Watch for the opening browser's own sign-in; absent where a stand-in guard has none. */
+  checkSignIn?: () => HostSignInCheck;
+};
+
+/**
+ * One browser's sign-in to its guard, watched by the guard: the browser asks
+ * for `url`, which no other caller knows, and `answer` says whether it was
+ * asked for signed in, asked for only without the sign-in, or never.
+ */
+export type HostSignInCheck = {
+  url: string;
+  answer: () => "signed-in" | "unanswered" | "never-asked";
+  end: () => void;
+};
 
 /**
  * What the core asks of a browser it opens (docs/task-browser.md). Policy
@@ -439,12 +484,15 @@ export type HostKeptProfiles = {
   /**
    * In each kept profile, remove the cookies `pick` chooses from all it
    * holds, and clear the local storage, page databases and caches of each
-   * of `origins`. A profile whose engine is not on this computer is left
-   * alone.
+   * of `origins`, on its own pages and inside any other site's. `shownIn`
+   * holds the origins of the pages the profiles showed, for an engine that
+   * clears what a site kept inside another's page only by naming that page's
+   * site. A profile whose engine is not on this computer is left alone.
    */
   forget: (
     pick: (cookies: readonly HostCookie[]) => HostCookie[],
     origins: readonly string[],
+    shownIn: readonly string[],
   ) => Promise<void>;
   /**
    * Empty each kept profile: every cookie and every origin's site data,
@@ -495,13 +543,23 @@ export type HostBrowserPage = {
   nodes: () => Promise<BrowserNode[]>;
   /** Scroll an element into view and answer its box; null when it has none. */
   box: (target: number) => Promise<HostBrowserBox | null>;
+  /**
+   * Scroll an element into view and move the pointer to a part of it that no
+   * control, frame or other clickable part inside it, and nothing over it,
+   * covers: a click there reaches the element alone. `covered` when it has no
+   * such part, null when it has no box.
+   */
+  clearPoint: (target: number) => Promise<HostBrowserPoint | "covered" | null>;
   /** Give a file field these files, as a person's pick in a picker would. */
   setFiles: (target: number, paths: readonly string[]) => Promise<void>;
   /** A real left click at a point of the viewport. */
   click: (point: { x: number; y: number }) => Promise<void>;
   hover: (point: { x: number; y: number }) => Promise<void>;
-  /** Drag between elements sharing the viewport; false when either is absent. */
-  drag: (source: number, destination: number) => Promise<boolean>;
+  /**
+   * Drag between elements sharing the viewport; false when either is absent.
+   * With `clear`, the source is held as `clearPoint` finds it.
+   */
+  drag: (source: number, destination: number, options?: { clear?: boolean }) => Promise<boolean>;
   /** Focus an element; `selectAll` selects what it holds, so typing replaces it. */
   focus: (target: number, options?: { selectAll?: boolean }) => Promise<void>;
   /** Text typed into whatever has focus, as a person's typing would arrive. */
@@ -509,15 +567,10 @@ export type HostBrowserPage = {
   press: (key: BrowserKey) => Promise<void>;
   scroll: (direction: "up" | "down" | "top" | "bottom") => Promise<void>;
   /**
-   * Choose a list's option by its label or value: `chosen`, the option
-   * labels when none matched, or `not-a-list` for an element that is not one.
+   * Choose a list's option by its label or value. With `orType`, a field
+   * that takes typed words answers `not-a-list`, for the typing to fill.
    */
-  choose: (
-    target: number,
-    option: string,
-  ) => Promise<
-    { kind: "chosen" } | { kind: "no-match"; options: string[] } | { kind: "not-a-list" }
-  >;
+  choose: (target: number, option: string, options?: { orType?: boolean }) => Promise<HostChosen>;
   capture: (options: {
     fullPage: boolean;
     /** Photograph only this element; null when it has no visible box. */
@@ -531,7 +584,10 @@ export type HostBrowserPage = {
   watch: (onFrame: (frame: HostBrowserFrame) => void) => () => void;
   /**
    * The visible page as a JPEG at two pixels per point, as base64, or
-   * nothing where the engine cannot take one safely. The page sees no
+   * nothing where the engine cannot take one safely, or when the page changed
+   * its size or document meanwhile or never answered: the page may then be
+   * asked for another. Rejects when the browser refuses one on a page that
+   * stayed, where asking again would only be refused again. The page sees no
    * resize. A watched page's still is answered only after the page's next
    * picture was handed to the watcher, so a page that changed around it is
    * known to have. One at a time: the caller waits for the last to answer.
@@ -599,6 +655,13 @@ export type HostBrowserPage = {
    */
   showWindow?: (shown: boolean) => Promise<void>;
   /**
+   * The guard heard this page's browser wait for someone to choose a client
+   * certificate for a host: a page waiting for that host stops loading and
+   * tells of the refusal (docs/task-browser.md, "Installed browser
+   * engines"). Absent on the built-in engine, which refuses it itself.
+   */
+  certificateAsked?: (asker: { host: string; port: number }) => void;
+  /**
    * Which engine draws it, on a browser's first page (docs/task-browser.md,
    * "Installed browser engines"). Absent on a second page, which is
    * always its opener's engine.
@@ -609,14 +672,20 @@ export type HostBrowserPage = {
 /**
  * Why an installed engine could not be used for a task browser:
  * `debugging-off` when that browser's own managed policy sets
- * RemoteDebuggingAllowed to false, `extension-missing` when an extension its
- * policy force-installs did not start in time.
+ * RemoteDebuggingAllowed to false, `sign-in-off` when the browser answers no
+ * sign-in its connection guard offers, as a policy on BasicAuthOverHttpEnabled
+ * or AuthSchemes makes it, `guard-bypassed` when its requests never
+ * reach that guard, as a policy that sets its proxy makes it (ProxySettings,
+ * ProxyMode), `extension-missing` when an extension its policy
+ * force-installs did not start in time.
  */
 export type HostChromeFallback =
   | "not-installed"
   | "too-old"
   | "would-not-start"
   | "debugging-off"
+  | "sign-in-off"
+  | "guard-bypassed"
   | "extension-missing";
 export type InstalledBrowser = "chrome" | "edge";
 
@@ -825,6 +894,12 @@ export type HostCapabilities = {
   needsLinger?: () => Promise<boolean>;
   /** Signed Mac update effects; absent outside an installed release. */
   macUpdates?: MacUpdateDriver;
+  /**
+   * The words this program's own windows hold, which its updates wait for
+   * (docs/alpha.md, "Words not yet sent"), and those a window beside a command
+   * says on its connection. Absent, the core keeps a record of its own.
+   */
+  unsentWords?: UnsentWords;
   readonly notifications: HostNotifications;
   readonly presence: HostPresence;
   /** Desktop-served voice model; absent on hosts without voice capture. */
@@ -845,8 +920,8 @@ export type HostCapabilities = {
   readonly secrets?: {
     custody: SecretCustody;
     authentication?: FreshAuthentication;
-    /** The person's explicit Unlock gesture; ordinary reads must never prompt. */
-    unlock?: () => Promise<boolean>;
+    /** The person's explicit Unlock gesture and what it came to; ordinary reads must never prompt. */
+    unlock?: () => Promise<SecretsUnlock>;
     /**
      * GNOME Keyring's own password methods (docs/secrets.md, "From a window
      * on another computer"), which Unlock and Set up keyring use with a
@@ -896,6 +971,11 @@ export type HostCapabilities = {
    * answers no library.
    */
   readonly frameLib?: { readonly dir: string; readonly pins: FrameLibPins };
+  /**
+   * Draws a shared panel from made-up answers alone, in a hidden window of its own
+   * (docs/listing-share.md, "A panel's pictures"); absent on a host that opens no window.
+   */
+  readonly panelPreviewer?: import("./listings/panelPreview").PanelPreviewer;
   /** A screenshot of a docked panel; absent on a host with no window. */
   readonly capture?: HostPanelCapture;
   /**
@@ -967,8 +1047,8 @@ export type HostCapabilities = {
   readonly recordProcess?: HostChildSpawner;
   readonly diskDiscovery?: import("./placed/diskVolumes").DiskDiscovery;
   /**
-   * Starts the process that reads the graphics chip's use on a Mac
-   * (src/core/placed/graphicsProcess.ts): a fault in those reads ends the
+   * Starts the program that reads the graphics chip's use on a Mac
+   * (src/core/placed/macGraphics.ts): a fault in those reads ends the
    * process that makes them. Absent, no reading carries graphics figures.
    */
   readonly graphicsProcess?: HostChildSpawner;

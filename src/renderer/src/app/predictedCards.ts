@@ -1,9 +1,12 @@
 import type { Card, CardMessage } from "@shared/cards";
-import type { ChangeEvent, ChangeOutcome } from "@shared/changePresses";
+import type { ChangeEvent, ChangeOutcome, ChangePress } from "@shared/changePresses";
+import type { ThisMac } from "@shared/devices";
 import * as m from "@shared/i18n/messages.generated";
 import { retainCardReadingPlaces } from "../cards/cardReadingPlace";
 import { noteMessageDrawn } from "../cards/drawnMessages";
 import { requestCharacterNotice } from "../character/emoteSignal";
+import { changesOffWords, firstMatePlace, isView } from "../devices/viewWords";
+import { isCardOverlayPage } from "../overlay/overlayPage";
 import { askThread } from "./askThread";
 import { readCardsAgain } from "./cardsReadAgain";
 import { pressesSoFar } from "./presses";
@@ -21,7 +24,17 @@ import {
   stepLedger,
   type ThreadLine,
 } from "./pressLedger";
-import { heldEntryId, reconcileStack, shownEntry, stackOf } from "./stack";
+import {
+  type DropReason,
+  stepWait,
+  type WaitCard,
+  type WaitEvent,
+  type WaitingPress,
+  type WaitOutput,
+  waitLeft,
+} from "./pressWait";
+import { linkNow, noteChange, sendWatched } from "./sentChanges";
+import { heldEntryId, LIST_LEAST, listRests, reconcileStack, shownEntry, stackOf } from "./stack";
 import type { ShellGet, ShellSet, ShellState } from "./store";
 import { typingInShownCard } from "./typingInCard";
 
@@ -41,9 +54,32 @@ export type PredictionSlice = {
   homeThreads: Record<string, ThreadLine[]>;
   /** Cards a refusal brought back behind the one being read: new until shown. */
   returnedCardIds: string[];
-  /** What became of a press whose card is not on the stage to say it, such as a refused bring back. */
-  pressNotice: { card: string; words: string } | null;
+  /**
+   * What became of a press whose own place is not on screen to say it: a
+   * refused bring back, or with no card a change in a part of Settings since left.
+   */
+  pressNotice: { card: string | null; words: string } | null;
   dismissPressNotice: () => void;
+  /**
+   * The press Undo can take back, drawn in `presses` and not sent yet
+   * (./pressWait.ts); `label` is the choice's own words.
+   */
+  waitingPress: (WaitingPress & { label: string }) | null;
+  /**
+   * Draws a press that closes its card and sends it once its wait is over.
+   * False when the window draws nothing of it, so its caller sends it now.
+   */
+  holdPress: (hold: PressHold) => boolean;
+  /** Undo: the card is back as it was, and nothing is sent. */
+  undoPress: () => void;
+  /** The pointer or the keyboard came to Undo, or left it: the time stands still while either is there. */
+  restOnUndo: (on: boolean) => void;
+  /** A press on `cardId` goes at once: one waiting on another card goes first. */
+  pressGoesNow: (cardId: string) => void;
+  /** The window is going: what waits is sent now. Settles once it has been answered. */
+  letPressGo: () => Promise<void>;
+  /** The link went: what waits is dropped, and its card says why. */
+  dropWaitingPress: () => void;
   /** One change request left or settled (`FirstmateApi.changes`). */
   followChange: (event: ChangeEvent) => void;
   /** The home's own cards list: pushed, or read when `reading` says so. */
@@ -64,7 +100,29 @@ export type PressAnswer<T> =
   /** `made` says whether a list showed it made, once the press has ended. */
   | { lost: true; made: Promise<boolean> };
 
+/** A press that waits for Undo, as its control hands it over (./cardActions.ts). */
+export type PressHold = {
+  /** The card and the version of it that was pressed. */
+  card: WaitCard;
+  change: Extract<ChangePress, { card: string }>;
+  label: string;
+  /** Sends it, within its own call: a closing page has no later turn. */
+  send: () => Promise<unknown>;
+  /** It was taken back or dropped, and is never sent; `gone` says why when its question no longer stands. */
+  ended: (gone?: string) => void;
+};
+
+type Held = PressHold & {
+  id: number;
+  /** The captain's presses counted as it was made. */
+  pressesThen: number;
+  /** It was pressed from the resting list, where its row comes back. */
+  listed: boolean;
+};
+
 type Heard = { cards?: Card[]; thread?: { cardId: string; messages: CardMessage[] } };
+
+type ReleasedEvent = Extract<PressEvent, { kind: "released" }>;
 
 type SentEvent = Extract<ChangeEvent, { phase: "sent" }>;
 
@@ -85,12 +143,17 @@ type Sent = {
 };
 
 const sentRequests = new Map<number, Sent>();
-/** The requests leaving right now, for the sender whose call they answer. */
-let leaving: number[] | null = null;
 /** Presses held until everything pressed together has left, so the stage moves once. */
 let gathering: { event: SentEvent; at: number }[] | null = null;
 /** Draws what gathered: set by the slice, which alone writes the store. */
 let drawGathered: (sent: readonly { event: SentEvent; at: number }[]) => void = () => {};
+/** The press Undo can take back: what sends it and what its card is told. The machine's own state is in the store. */
+let held: Held | null = null;
+/** Counts down, so no waiting press shares a number with a request's. */
+let holdIds = 0;
+let waitTimer: ReturnType<typeof setTimeout> | undefined;
+/** The press count a waited press was made at, while it is being sent: a refusal is told as of the press, not the send. */
+let pressesAtHold: number | undefined;
 let readings = 0;
 let confirming = false;
 /** An answer was lost while a confirming read was out, which cannot speak for it. */
@@ -107,6 +170,19 @@ export function askingFor(of: Reading["of"]): Reading {
 export function homeCardsOf(s: Pick<ShellState, "cards" | "homeCards">): Card[] {
   return s.homeCards ?? s.cards;
 }
+
+const waitCardOf = ({ id, lifecycleId, offerId, ended }: Card): WaitCard => ({
+  id,
+  lifecycle: lifecycleId,
+  offer: offerId,
+  ...(ended ? { ended: true } : {}),
+});
+
+/** Why a waiting press was not sent as the link went, in words that still stand once it is back. */
+const linkLostWords = (mac: ThisMac | null): string =>
+  isView(mac) && mac.readOnly !== null
+    ? changesOffWords(mac)
+    : m.phoneCardsSwipeNotSentOutOfReach({ computer: firstMatePlace(mac).this });
 
 /** The home's own thread of one card, or nothing while it has not been read. */
 export function homeThreadOf(
@@ -125,24 +201,23 @@ export async function sendPress<T>(
   send: () => Promise<T>,
   unconfirmed?: () => void,
 ): Promise<PressAnswer<T>> {
-  const outer = leaving;
-  const mine: number[] = [];
-  leaving = mine;
-  let answered: Promise<T>;
-  try {
-    answered = send();
-  } finally {
-    leaving = outer;
-  }
-  const sent = mine[0] === undefined ? undefined : sentRequests.get(mine[0]);
+  const { answered, request } = sendWatched(send);
+  const sent = request.id === undefined ? undefined : sentRequests.get(request.id);
   if (sent) sent.unconfirmed = unconfirmed;
   try {
     return { answer: await answered };
   } catch (error) {
-    if (sent?.outcome !== "lost") throw error;
-    if (sent.drawn) return { lost: true, made: sent.made };
+    if (request.outcome !== "lost") throw error;
+    if (sent?.drawn) return { lost: true, made: sent.made };
     throw new Error(m.phoneJoinUnconfirmed());
   }
+}
+
+/** Whether a press whose answer was lost may still put back what it took from its field. */
+export function lostPressCarries({ presses }: Pick<ShellState, "presses">): boolean {
+  return presses.some(
+    (press) => press.state === "lost" && sentRequests.get(press.id)?.unconfirmed !== undefined,
+  );
 }
 
 const cardPressIds = (presses: readonly Press[]): string =>
@@ -165,7 +240,12 @@ function keptFor(s: ShellState, homeCards: readonly Card[]): Partial<ShellState>
     cardActionErrors: keyedBy(s.cardActionErrors, has),
     cardAnswers: keyedBy(s.cardAnswers, has),
     reviewModelPicks: keyedBy(s.reviewModelPicks, has),
+    buildSettings: keyedBy(s.buildSettings, has),
+    allowPicks: keyedBy(s.allowPicks, has),
+    unsentPicks: keyedBy(s.unsentPicks, has),
+    broughtOver: keyedBy(s.broughtOver, has),
     cardDrags: keyedBy(s.cardDrags, hasEntry),
+    menuReads: keyedBy(s.menuReads, hasEntry),
     closedThreadIds: s.closedThreadIds.filter(has),
     openedThreadIds: s.openedThreadIds.filter(has),
     requestColumns: keyedBy(s.requestColumns, hasEntry),
@@ -232,9 +312,12 @@ export function predictionSlice(
   };
 
   /** The one step: what happened moves the ledger, and the window draws its lists again. */
-  const advance = (event: PressEvent, heard: Heard = {}): void => {
+  const advance = (event: PressEvent, heard: Heard = {}, released?: ReleasedEvent): void => {
     const home = homeOf(get(), heard);
-    const { presses, ended } = stepLedger(get().presses, event, home);
+    const first = stepLedger(get().presses, event, home);
+    const then = released && stepLedger(first.presses, released, home);
+    const presses = then?.presses ?? first.presses;
+    const ended = [...first.ended, ...(then?.ended ?? [])];
     if (heard.cards) retainCardReadingPlaces(new Set(heard.cards.map((card) => card.id)));
     for (const { press, end } of ended) {
       if (end !== "held" || press.intent.kind !== "reply") continue;
@@ -244,7 +327,7 @@ export function predictionSlice(
     }
     const back = ended.filter(
       ({ press, end }) =>
-        (end === "refused" || end === "unconfirmed") &&
+        (end === "refused" || end === "unconfirmed" || end === "undone" || end === "dropped") &&
         press.intent.kind !== "reply" &&
         press.intent.kind !== "seen" &&
         press.intent.kind !== "bringBack",
@@ -271,8 +354,12 @@ export function predictionSlice(
       const after = { ...s, ...reconciled.state, cards: drawn };
       const front = shownEntry(after)?.id;
       const onStack = new Set(stackOf(after).map((entry) => entry.id));
+      // One the captain took back comes to the front by their own press, so it is never new.
+      const undone = new Set(
+        back.flatMap(({ press, end }) => (end === "undone" ? [press.intent.card] : [])),
+      );
       const returned = [...new Set([...s.returnedCardIds, ...returning])].filter(
-        (id) => id !== front && onStack.has(id),
+        (id) => id !== front && onStack.has(id) && !undone.has(id),
       );
       return {
         ...next,
@@ -314,6 +401,21 @@ export function predictionSlice(
     else requestCharacterNotice();
   };
 
+  /**
+   * Lets an accepted press go once `PRESS_WAIT_MS` pass with no list showing
+   * it. Its answer may have gone ahead of the very list that does, which a slow
+   * link takes minutes to bring, so while one is on its way the wait starts over,
+   * as it does while the window reads the cards again after a drop that ended
+   * with no replay, until that read lands or fails.
+   */
+  const waitForList = (id: number, sent: Sent): void => {
+    sent.timer = setTimeout(() => {
+      const { cardsSnapshotLoaded, cardsReadFailed } = get();
+      if (linkNow().behind || (!cardsSnapshotLoaded && !cardsReadFailed)) waitForList(id, sent);
+      else advance({ kind: "waited", id });
+    }, PRESS_WAIT_MS);
+  };
+
   /** What an earlier press on these cards was answered with no longer stands once they are pressed or answered again. */
   const clearWords = (sent: readonly { event: SentEvent }[]): void => {
     const again = new Set(
@@ -322,7 +424,7 @@ export function predictionSlice(
     if (again.size === 0) return;
     set((s) => ({
       cardActionErrors: keyedBy(s.cardActionErrors, (id) => !again.has(id)),
-      pressNotice: s.pressNotice && again.has(s.pressNotice.card) ? null : s.pressNotice,
+      pressNotice: s.pressNotice?.card && again.has(s.pressNotice.card) ? null : s.pressNotice,
     }));
   };
 
@@ -342,6 +444,139 @@ export function predictionSlice(
   };
   drawGathered = draw;
 
+  /** Rings when the time is up; a rest or an end of the wait stops it. */
+  const armWait = (): void => {
+    clearTimeout(waitTimer);
+    const waiting = get().waitingPress;
+    if (waiting && waiting.since !== null)
+      waitTimer = setTimeout(
+        () => stepHeld({ kind: "time" }),
+        Math.max(1, waitLeft(waiting, performance.now())),
+      );
+  };
+
+  /** Sends a press whose wait is over: its request's own press is drawn before the waiting one goes, so nothing moves. */
+  const sendHeld = (hold: Held): Promise<void> => {
+    pressesAtHold = hold.pressesThen;
+    let answered: Promise<unknown>;
+    try {
+      answered = hold.send();
+    } finally {
+      pressesAtHold = undefined;
+    }
+    advance({ kind: "released", id: hold.id, end: "sent" });
+    return answered.then(
+      () => {},
+      () => {},
+    );
+  };
+
+  const undoHeld = (hold: Held): void => {
+    // A list pressed down to its last card gave way to that card, open (`LIST_LEAST`).
+    const gaveWay = stackOf(get()).length < LIST_LEAST;
+    advance({ kind: "released", id: hold.id, end: "undone" });
+    hold.ended();
+    const index = stackOf(get()).findIndex((entry) => entry.id === hold.card.id);
+    // Put aside in another window meanwhile: it is back there, and Undo sends nothing.
+    if (index < 0) return;
+    if (get().view !== "home") set({ view: "home" });
+    if (hold.listed && gaveWay && stackOf(get()).length >= LIST_LEAST) set({ listOpen: false });
+    if (hold.listed && listRests(get())) get().lightListRow(index);
+    else get().focusCard(hold.card.id, pressesSoFar(), true);
+  };
+
+  /** A dropped press's card is back already, with the list or the link's word that ended it. */
+  const endDropped = (hold: Held, why: DropReason): void => {
+    if (why === "forgotten") {
+      hold.ended();
+      return;
+    }
+    const { id, lifecycle } = hold.card;
+    const words =
+      why === "changed"
+        ? m.phoneCardsSwipeNotSentChanged()
+        : why === "closed"
+          ? m.phoneCardsSwipeNotSentClosed()
+          : linkLostWords(get().thisMac);
+    const now = homeCardsOf(get()).find((card) => card.id === id);
+    // Another question under the same id is not what was pressed, so it says nothing of the press.
+    if (!now || (lifecycle !== undefined && now.lifecycleId !== lifecycle)) {
+      set({ pressNotice: { card: null, words } });
+      hold.ended(words);
+      return;
+    }
+    hold.ended();
+    set((s) => ({ cardActionErrors: { ...s.cardActionErrors, [id]: words } }));
+    if (!stackOf(get()).some((entry) => entry.id === id)) return;
+    if (pressesSoFar() === hold.pressesThen) get().focusCard(id, hold.pressesThen);
+    else requestCharacterNotice();
+  };
+
+  /** Does what the wait says, in order; settles once what it sent has been answered. */
+  const obey = (out: readonly WaitOutput[], hold: Held | null): Promise<void> => {
+    let sent = Promise.resolve();
+    for (const one of out) {
+      if (!hold || one.press !== String(hold.id)) continue;
+      if (one.do === "send") sent = sendHeld(hold);
+      else if (one.do === "back") undoHeld(hold);
+      else {
+        advance({ kind: "released", id: hold.id, end: "dropped" });
+        endDropped(hold, one.why);
+      }
+    }
+    return sent;
+  };
+
+  /** One step of the wait (./pressWait.ts) for the press held now. */
+  const stepHeld = (event: WaitEvent): Promise<void> => {
+    const before = get().waitingPress;
+    const { waiting, out } = stepWait(before, event, performance.now());
+    if (waiting === before && out.length === 0) {
+      if (event.kind === "time") armWait();
+      return Promise.resolve();
+    }
+    const hold = held;
+    if (!waiting) held = null;
+    set({ waitingPress: waiting && before ? { ...waiting, label: before.label } : null });
+    armWait();
+    return obey(out, hold);
+  };
+
+  const hold = (press: PressHold): boolean => {
+    const id = -(holdIds + 1);
+    const at = Date.now();
+    const drawnAs = drawnPress(press.change, id, at, homeOf(get()), get().presses);
+    if (!drawnAs) return false;
+    const { waiting, out } = stepWait(
+      get().waitingPress,
+      { kind: "press", press: String(id), card: press.card, waits: true },
+      performance.now(),
+    );
+    // Its card already waits: the press is an echo, and ends as nothing.
+    if (waiting?.press !== String(id)) {
+      press.ended();
+      return true;
+    }
+    holdIds += 1;
+    const earlier = held;
+    held = null;
+    void obey(out, earlier);
+    held = { ...press, id, pressesThen: pressesSoFar(), listed: listRests(get()) };
+    set((s) => ({
+      waitingPress: { ...waiting, label: press.label },
+      cardActionErrors: keyedBy(s.cardActionErrors, (card) => card !== press.card.id),
+      pressNotice: s.pressNotice?.card === press.card.id ? null : s.pressNotice,
+    }));
+    advance({ kind: "pressed", presses: [{ ...drawnAs, state: "waiting" }] });
+    armWait();
+    // What changed between the press and here is told now, not when the time is up.
+    void stepHeld({ kind: "cards", cards: homeCardsOf(get()).map(waitCardOf) });
+    if (linkNow().off !== null) void stepHeld({ kind: "unreachable" });
+    // The panel over another app goes with its last card, and Undo with it (docs/card-overlay.md).
+    if (isCardOverlayPage() && stackOf(get()).length === 0) void stepHeld({ kind: "leave" });
+    return true;
+  };
+
   return {
     presses: [],
     homeCards: null,
@@ -349,7 +584,16 @@ export function predictionSlice(
     returnedCardIds: [],
     pressNotice: null,
     dismissPressNotice: () => set({ pressNotice: null }),
+    waitingPress: null,
+    holdPress: hold,
+    undoPress: () => void stepHeld({ kind: "undo" }),
+    restOnUndo: (on) => void stepHeld({ kind: "rest", on }),
+    pressGoesNow: (cardId) =>
+      void stepHeld({ kind: "press", press: "now", card: { id: cardId }, waits: false }),
+    letPressGo: () => stepHeld({ kind: "leave" }),
+    dropWaitingPress: () => void stepHeld({ kind: "unreachable" }),
     followChange: (event) => {
+      noteChange(event);
       if (event.phase === "sent") {
         let settle: Sent["settle"] = () => {};
         const made = new Promise<boolean>((resolve) => {
@@ -359,10 +603,9 @@ export function predictionSlice(
           drawn: false,
           made,
           settle,
-          pressesThen: pressesSoFar(),
+          pressesThen: pressesAtHold ?? pressesSoFar(),
           together: gathering !== null,
         });
-        leaving?.push(event.id);
         const one = { event, at: Date.now() };
         if (gathering) gathering.push(one);
         else draw([one]);
@@ -378,11 +621,32 @@ export function predictionSlice(
       }
       advance({ kind: "settled", id: event.id, outcome: event.outcome, readings });
       if (!waits()) return;
-      if (event.outcome === "accepted")
-        sent.timer = setTimeout(() => advance({ kind: "waited", id: event.id }), PRESS_WAIT_MS);
+      if (event.outcome === "accepted") waitForList(event.id, sent);
       else get().confirmLost();
     },
-    applyCards: (cards, reading) => advance({ kind: "heard", reading }, { cards }),
+    applyCards: (cards, reading) => {
+      const { out } = stepWait(
+        get().waitingPress,
+        { kind: "cards", cards: cards.map(waitCardOf) },
+        performance.now(),
+      );
+      const [dropped] = out;
+      const hold = held;
+      if (dropped?.do !== "drop" || !hold) {
+        advance({ kind: "heard", reading }, { cards });
+        return;
+      }
+      // One move: the list that ends the wait also draws its card again.
+      held = null;
+      set({ waitingPress: null });
+      armWait();
+      advance(
+        { kind: "heard", reading },
+        { cards },
+        { kind: "released", id: hold.id, end: "dropped" },
+      );
+      endDropped(hold, dropped.why);
+    },
     applyThread: (cardId, messages, reading) =>
       advance({ kind: "heard", reading }, { thread: { cardId, messages } }),
     noteReading: (reading, heard) =>
@@ -413,6 +677,7 @@ export function predictionSlice(
       });
     },
     forgetCards: () => {
+      void stepHeld({ kind: "forget" });
       for (const sent of sentRequests.values()) {
         clearTimeout(sent.timer);
         sent.settle(false);
@@ -427,6 +692,7 @@ export function predictionSlice(
         cards: [],
         threads: {},
         threadsLoaded: {},
+        menuReads: {},
       });
     },
   };

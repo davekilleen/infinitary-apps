@@ -63,12 +63,14 @@ it("continues a crewmate whose turn overflowed in one fresh conversation that ke
   const opened = sessionSpecs[1]?.shape;
   expect(opened?.turns === "rolling" && opened.record.resume).toBeUndefined();
   expect(crewmate.dispose).toHaveBeenCalled();
-  // Its first turn says why, carries the brief, and the guidance the failed
-  // turn held goes once into the new conversation.
+  // Its first turn says why, carries the brief and then the goal as it stands
+  // now (#3666), and the guidance the failed turn held goes once into the new
+  // conversation.
   await vi.waitFor(() => expect(fresh.promptCalls).toHaveLength(1));
   const told = fresh.promptCalls[0] ?? "";
   expect(told).toContain("context limit");
-  expect(told.split("Goal: read every log part and report")).toHaveLength(2);
+  expect(told.split("Your task's brief, as you first received it:")).toHaveLength(2);
+  expect(told.split("Goal: read every log part and report")).toHaveLength(3);
   expect(told.split("include the second log folder too")).toHaveLength(2);
   expect(legacyStateOf(tasks.get(taskId))).toBe("running");
   // The recovery is not an outage of the provider, and nobody is woken for it.
@@ -150,5 +152,48 @@ it("says what happens next to a crewmate's full conversation, whatever words the
       words,
       "Problem: the conversation grew too long for the model, so it stopped - a message or Nudge starts a new one",
     ],
+  ]);
+});
+
+// A custom model whose window cannot hold the crewmate's instructions, tools
+// and output limit (#1509): a fresh conversation would fail the same way.
+it("opens no fresh conversation for a window too small for any, and says to move models", async () => {
+  const crewmate = fakeCrewmate();
+  const fresh = fakeCrewmate({
+    sessionId: "s2",
+    resume: { backend: "pi", sessionFile: "/tmp/s2.jsonl" },
+  });
+  const { supervisor, sessionSpecs, ops, tasks } = setup(crewmate, { crewmates: [fresh] });
+  const { taskId } = await supervisor.intake.commission({
+    title: "Read the big logs",
+    intent: intentOf("read every log part and report"),
+  });
+  await vi.waitFor(() => expect(crewmate.promptCalls).toHaveLength(1));
+  crewmate.emit({
+    type: "turn_failed",
+    taskId,
+    error: OVERFLOW,
+    contextOverflow: true,
+    windowTooSmall: true,
+  });
+  crewmate.emit({ type: "turn_end", taskId });
+  crewmate.finishPrompt();
+  await tick();
+
+  for (let round = 0; round < 2; round++) await waitOutRetries(supervisor);
+  expect(sessionSpecs).toHaveLength(1);
+  expect(crewmate.dispose).not.toHaveBeenCalled();
+  const told = ops.filter((line) => line.includes(OVERFLOW));
+  expect(told).toHaveLength(1);
+  expect(told[0]).toContain("needs a model with a larger context window");
+  expect(told[0]).toContain("override_model_id");
+  expect(told[0]).not.toContain("starts it in a new conversation");
+  const record = tasks.get(taskId) as TaskRecord;
+  const lines = tasks
+    .timeline(taskId)
+    .filter((event) => event.kind === "failed")
+    .map((event) => taskFeedLine(record, event)?.text);
+  expect(lines).toEqual([
+    "Problem: the model's context window is too small for the crewmate's instructions - it needs a model with a larger window",
   ]);
 });

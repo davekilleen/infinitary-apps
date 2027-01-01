@@ -16,7 +16,10 @@
  * is labeled "waiting on author", the label comes off and "needs triage"
  * goes on, so the next round reads the answer. On an issue the crew filed
  * from Discord its author has no account here: only a comment that carries
- * their words over is their reply, and a triage mark in one never acts.
+ * their words over is their reply, and a triage mark in one never acts. On a
+ * pull request the waiting-on-author timer closed, the author's reply opens it
+ * again; where GitHub refuses, as for a branch that is gone or was rewritten
+ * since, one comment says to open a new one.
  *
  * The workflow that runs it (triage-mark.yml) checks out only this project's
  * own copy of this file and the two it imports, never a pull request's code,
@@ -27,6 +30,7 @@
 
 import {
   ACCEPTED,
+  CLOSED_BY_TIMER,
   HANDOFF_LABELS,
   NEEDS_TRIAGE,
   PR_WELCOME,
@@ -37,12 +41,15 @@ import {
 } from "./intake-labels.mjs";
 import { discordAuthor, relayedFor } from "./intake/discord-mark.mjs";
 
+/** The account the timer closes a pull request as. */
+const TIMER = "github-actions[bot]";
+
 const MARK = /<!-- infinitary-triage v1 disposition=([a-z-]+)(?: [^>]*)?-->/;
 
 /**
  * What each disposition does: labels to add, labels to take off beside the
  * labels every one takes, and whether and why it closes. Every one takes
- * "needs triage" and both hand-off labels off, and every one that does not
+ * "needs triage", "closed by timer" and both hand-off labels off, and every one that does not
  * wait on the author takes "waiting on author" off too.
  */
 export const DISPOSITIONS = Object.freeze({
@@ -111,6 +118,7 @@ export async function applyDisposition({ github, owner, repo, issue, disposition
   const { add, remove } = labeler({ github, owner, repo, issue });
   await remove([
     NEEDS_TRIAGE,
+    CLOSED_BY_TIMER,
     ...HANDOFF_LABELS.filter((name) => !keep.includes(name)),
     ...(rule.add.includes(WAITING) ? [] : [WAITING]),
     ...(rule.remove ?? []),
@@ -134,6 +142,37 @@ export async function applyDisposition({ github, owner, repo, issue, disposition
 }
 
 /**
+ * Opens a pull request the timer closed again for its author's reply. The label alone does not say who
+ * closed it last, so GitHub is asked: one a person closed stays closed. Whatever the answer, the label comes off,
+ * so a second reply does nothing twice.
+ */
+async function reopen({ github, core, owner, repo, issue }) {
+  const target = { owner, repo, issue_number: issue.number };
+  const { data } = await github.rest.issues.get(target);
+  const { add, remove } = labeler({ github, owner, repo, issue });
+  if (data.state !== "closed" || data.closed_by?.login !== TIMER) {
+    await remove([CLOSED_BY_TIMER]);
+    return "not closed by the timer";
+  }
+  let answer = "opened again";
+  try {
+    await github.rest.issues.update({ ...target, state: "open" });
+  } catch (error) {
+    // GitHub answers 422 when it cannot open one again; any other failure is not its answer to that.
+    if (error?.status !== 422) throw error;
+    core.info(`GitHub cannot open #${issue.number} again: ${error.message}`);
+    answer = "cannot open again";
+    await github.rest.issues.createComment({
+      ...target,
+      body: `Thank you for coming back. GitHub cannot open this pull request again, which happens when its branch is gone or was rewritten after it closed. Please open a new pull request that links #${issue.number}, and it goes on from there.`,
+    });
+  }
+  await remove([CLOSED_BY_TIMER, WAITING]);
+  await add([NEEDS_TRIAGE]);
+  return answer;
+}
+
+/**
  * Runs for one new comment, through actions/github-script's `github` client
  * and `context`.
  */
@@ -143,7 +182,7 @@ export async function applyMark({ github, context, core }) {
   if (!issue || !comment) return "no comment";
 
   const onDiscord = discordAuthor(issue);
-  const relayed = relayedFor(comment, onDiscord);
+  const relayed = relayedFor(comment);
   const disposition = relayed ? null : readMark(comment.body);
   if (disposition && (await canWrite({ github, owner, repo, login: comment.user?.login }))) {
     const applied = await applyDisposition({ github, owner, repo, issue, disposition });
@@ -152,9 +191,11 @@ export async function applyMark({ github, context, core }) {
     return applied;
   }
 
-  const waits = (issue.labels ?? []).some((label) => label.name === WAITING);
-  const byAuthor = onDiscord ? relayed === onDiscord : issue.user?.id != null && comment.user?.id === issue.user.id;
-  if (byAuthor && waits) {
+  const has = (name) => (issue.labels ?? []).some((label) => label.name === name);
+  const byAuthor = onDiscord ? relayed === onDiscord : !relayed && issue.user?.id != null && comment.user?.id === issue.user.id;
+  if (byAuthor && issue.pull_request && issue.state === "closed" && has(CLOSED_BY_TIMER))
+    return reopen({ github, core, owner, repo, issue });
+  if (byAuthor && has(WAITING)) {
     const { add, remove } = labeler({ github, owner, repo, issue });
     await remove([WAITING]);
     await add([NEEDS_TRIAGE]);

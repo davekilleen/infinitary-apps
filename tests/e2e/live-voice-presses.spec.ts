@@ -142,7 +142,7 @@ test("a call's voice picks, types and presses on the card in front, and presses 
         {
           id: "monday",
           label: "Ask me Monday",
-          until: { kind: "date", at: Date.UTC(2027, 0, 4, 17) },
+          until: { kind: "date", at: Date.now() + 7 * 24 * 60 * 60_000 },
         },
       ],
     };

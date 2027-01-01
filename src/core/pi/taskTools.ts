@@ -8,15 +8,20 @@ import type { PlacementRequirements } from "@shared/placement";
 import { type PlanEvent, planEventSchema } from "@shared/planEvent";
 import type { PlanChange } from "@shared/planParts";
 import type { RequiredActionRevisionInput } from "@shared/requiredActions";
-import { type ReviewWindow, reviewWindowOf } from "@shared/reviewWindow";
+import { type ReviewWindow, reviewWindowMoments, reviewWindowOf } from "@shared/reviewWindow";
 import { CLASSIFIABLE_KINDS, type WorkShapeAsk } from "@shared/routingPolicy";
 import type { TaskPolicyEdits } from "@shared/taskPolicies";
 import { CAPTAIN_GIVES, type CaptainGives } from "@shared/tasks";
 import { SHORT_TITLE_MAX, SHORT_TITLE_WORDS } from "@shared/taskTitle";
+import type { TasksRead } from "@shared/workTools";
 import { type Static, type TSchema, Type } from "typebox";
 import { z } from "zod";
 import { seatTool } from "../axi/appToolWords";
-import { answerKindRefusal, parseSpawnIntent, type SpawnIntent } from "../orchestrator/intentBrief";
+import {
+  parseSpawnIntent,
+  type SpawnIntent,
+  undeclaredWorkRefusal,
+} from "../orchestrator/intentBrief";
 import { CAPTAIN_WAIT_WORDS } from "../prompts/captainWait";
 import { openedField } from "../session/toolArgs";
 import {
@@ -47,6 +52,7 @@ import {
   placementAsk,
   RESULT_SCHEMA_PARAM,
 } from "./crewTools";
+import { fieldPagingLost, fieldVersions } from "./fieldVersions";
 import { carriedWords, handOverTitle, type NamedWords } from "./handOver";
 import {
   LIST_NOTE,
@@ -213,7 +219,11 @@ export type TaskToolsDelegate = NamedWords & {
   /** Correct a required action's words, keeping its filing (docs/required-actions.md). */
   reviseRequiredAction?(input: RequiredActionRevisionInput): string;
   /** File an approved plan's parts and steps in one write (docs/task-graph.md, "An approved plan's chain"). */
-  startPlan?(input: { task: string; changes: PlanChange[]; careful?: string[] }): string;
+  startPlan?(input: {
+    task: string;
+    changes: PlanChange[];
+    careful?: string[];
+  }): string | Promise<string>;
   /**
    * Record the captain's override (docs/delivery-rigor.md, "The holds"):
    * his words from this turn, or from the message `from` cites - his reply
@@ -481,8 +491,8 @@ export function createTaskTools(delegate: TaskToolsDelegate) {
         ...(params.constraints ? { constraints: params.constraints } : {}),
         ...(params.delivery_note !== undefined ? { delivery_note: params.delivery_note } : {}),
       });
-      const contradicts = answerKindRefusal(intent, params.kind);
-      if (contradicts) return { text: `Nothing was filed. ${contradicts}` };
+      const undeclared = undeclaredWorkRefusal(intent, params);
+      if (undeclared) return { text: `Nothing was filed. ${undeclared}` };
       const waitsFor =
         params.waits_for === undefined ? undefined : planEventSchema.safeParse(params.waits_for);
       if (waitsFor && !waitsFor.success)
@@ -681,7 +691,7 @@ export function createTaskTools(delegate: TaskToolsDelegate) {
       runs_on: Type.Optional(
         Type.String({
           description:
-            "Before start, for task and parts: computer name/id, this-mac, automatic, or project to reset. Name a computer only when the captain names one for this task or crew reports a need; a direction about where work runs keeps automatic, which follows it while the computer decision use is on. Never pin for a computer's hours: set its device-hours.",
+            "Before start, for task and parts: computer name/id, this-mac, automatic, cloud (a cloud sandbox), or project to reset. Name a computer or cloud only when the captain names one for this task or crew reports a need; a direction about where work runs keeps automatic, which follows it while the computer decision use is on. Never pin for a computer's hours: set its device-hours.",
         }),
       ),
       direction: Type.Optional(
@@ -925,10 +935,17 @@ export function createTaskTools(delegate: TaskToolsDelegate) {
       }
       if (params.start_plan) {
         if (!delegate.startPlan) return { text: "A plan cannot be started here." };
+        const beside = (["into", "branch", "branch_from"] as const).filter((field) =>
+          params[field]?.trim(),
+        );
+        if (beside.length)
+          return {
+            text: `Nothing was filed. start_plan files several tasks, so ${beside.join(" and ")} beside it names none of them. For the branch a part's work goes into, give {id, into} for that part in start_plan's changes, one entry for each part the captain's words cover; the start-plan guide says how a new branch is made.`,
+          };
         const changes = parsePlanChanges(params.start_plan.changes ?? []);
         if ("refused" in changes) return { text: `Nothing was filed. ${changes.refused}` };
         return {
-          text: delegate.startPlan({
+          text: await delegate.startPlan({
             task: params.task,
             changes,
             ...(params.start_plan.careful ? { careful: params.start_plan.careful } : {}),
@@ -1004,6 +1021,7 @@ export function createTaskTools(delegate: TaskToolsDelegate) {
         into: params.into ?? "",
         task: params.task,
         ...(params.branch ? { branch: params.branch } : {}),
+        ...(policies.delivery !== undefined ? { delivery: policies.delivery } : {}),
       });
       if (into && "refused" in into) return { text: `Nothing changed. ${into.refused}` };
       const edits = {
@@ -1176,10 +1194,11 @@ export const TASKS_QUERY_TOOL_DESCRIPTION = [
 export const TASK_OVERVIEW_FIELD_CHARACTERS = 1_000;
 /**
  * Kept at any length while the read fits: the captain's closing choice and
- * answers (INF-439: a hidden answer was missed) and a plan's declared parts,
- * which a builder's goal is written from.
+ * answers (INF-439: a hidden answer was missed), where each consent card
+ * stands (#2906: an unanswered one read as a yes) and a plan's declared
+ * parts, which a builder's goal is written from.
  */
-const OVERVIEW_KEEPS = new Set(["resolution", "plan_parts"]);
+const OVERVIEW_KEEPS = new Set(["resolution", "consents", "plan_parts"]);
 
 /** What a named field holds, said beside its length when its name alone does not. */
 type FieldRoles = Readonly<Record<string, string>>;
@@ -1391,10 +1410,16 @@ const BATCHES_PARAMETER = Type.Optional(
   }),
 );
 
-export const TIMELINE_PAGING_RESTART =
-  "This timeline read is no longer retained. Read field timeline from offset 1.";
+export const TIMELINE_PAGING_RESTART = fieldPagingLost("timeline");
 export const LIST_PAGING_RESTART =
   "This list's earlier read is no longer retained. Read it again from its first page, without next.";
+
+/**
+ * Lists one conversation keeps to continue, the ones read last. Each holds
+ * the id of every task it matched, thousands on a long record, and the home
+ * keeps them for its crew on every computer.
+ */
+export const KEPT_LISTS = 16;
 
 /** The window `since` and `until` name, refused where they do not read a task list. */
 function windowParams(params: {
@@ -1419,6 +1444,14 @@ function windowParams(params: {
   );
 }
 
+/** A list's one cut, as its first page's read took it, and the filters it was taken under. */
+type ListCut = {
+  id: string;
+  filters: Omit<TaskQueryInput, "ids">;
+  order: string[];
+  size: number;
+};
+
 function tasksQueryRun(
   onQueryTasks: NonNullable<CrewmateToolDelegate["onQueryTasks"]>,
   onReadCard: CrewmateToolDelegate["onReadCard"],
@@ -1434,18 +1467,23 @@ function tasksQueryRun(
   // show one twice. A `next` whose cut is no longer kept is refused, never
   // read from the live order. One cut is kept per query, with the filters
   // it was taken under, so `next` alone continues it.
-  const cuts = new Map<
-    string,
-    { id: string; filters: Omit<TaskQueryInput, "ids">; order: string[]; size: number }
-  >();
+  const cuts = new Map<string, ListCut>();
+  const keepCut = (query: string, cut: ListCut) => {
+    cuts.delete(query);
+    cuts.set(query, cut);
+    for (const old of [...cuts.keys()].slice(0, -KEPT_LISTS)) cuts.delete(old);
+  };
+  const fields = fieldVersions();
   const entryReads = taskEntryReads();
   const batches = batchReads();
   // A cut entry, on the first page or an older one, names the character offset that reads it
   // whole, and a later timeline offset reads only the copy kept here.
-  const entryPage = (read: EntryRead | { text: string }) => {
-    if ("cut" in read && read.cut && read.field === "timeline") {
-      timelines.clear();
-      timelines.set(read.row.task_id, read.row);
+  const entryPage = async (read: EntryRead | { text: string }) => {
+    if ("cut" in read && read.cut) {
+      if (read.field === "timeline") {
+        timelines.clear();
+        timelines.set(read.row.task_id, read.row);
+      } else await fields.name(read.row, read.field);
     }
     return { text: read.text };
   };
@@ -1530,8 +1568,9 @@ function tasksQueryRun(
         // Capture the cut before any await: a concurrent read may replace
         // the query's kept cut, and this page reads only the one it names.
         const at = listCursor(params.next);
-        const cut = at && [...cuts.values()].find((kept) => kept.id === at.cut);
-        if (!at || !cut) return { text: LIST_PAGING_RESTART };
+        const [kept, cut] = [...cuts].find(([, one]) => one.id === at?.cut) ?? [];
+        if (!at || !cut || kept === undefined) return { text: LIST_PAGING_RESTART };
+        keepCut(kept, cut);
         const ids = cut.order.slice(at.skip, at.skip + (params.limit ?? cut.size));
         const page =
           ids.length > 0
@@ -1585,7 +1624,7 @@ function tasksQueryRun(
           order: first.order ?? first.rows.map((row) => row.task_id),
           size: Math.max(1, first.rows.length),
         };
-        cuts.set(query, cut);
+        keepCut(query, cut);
         return {
           text: await windowListPage(cut, 0, first.rows.length, first.rows, window, first.summary),
         };
@@ -1605,7 +1644,7 @@ function tasksQueryRun(
           first.rows,
           params.limit ?? TASK_QUERY_DEFAULT_LIMIT,
         );
-        if (MORE_PAGES.test(text)) cuts.set(query, cut);
+        if (MORE_PAGES.test(text)) keepCut(query, cut);
         else cuts.delete(query);
         return { text };
       }
@@ -1621,7 +1660,7 @@ function tasksQueryRun(
         order: first.order,
         size: Math.max(1, first.rows.length),
       };
-      cuts.set(query, cut);
+      keepCut(query, cut);
       return { text: `${text}\n${morePagesLine(listNext(cut.id, after))}` };
     }
     const continuing = params.field === "timeline" && (params.offset ?? 1) > 1;
@@ -1666,12 +1705,11 @@ function tasksQueryRun(
           ? await inTurns(entryReads.first(row, params.field, params.limit))
           : undefined;
       if (newest) return entryPage(newest);
-      const text = await inTurns(tasksFieldPageParts(row, params.field, params.offset ?? 1));
-      if (params.field === "timeline" && params.key) {
-        const page = parseTasksFieldPage(text);
-        timelines.clear();
-        if (page?.nextOffset) timelines.set(row.task_id, row);
-      }
+      const { field, offset = 1 } = params;
+      if (field !== "timeline") return { text: await fields.page(row, field, offset) };
+      const text = await inTurns(tasksFieldPageParts(row, field, offset));
+      timelines.clear();
+      if (parseTasksFieldPage(text)?.nextOffset) timelines.set(row.task_id, row);
       return { text };
     }
     return {
@@ -1680,27 +1718,62 @@ function tasksQueryRun(
   };
 }
 
+const TASKS_READ_PARAMETERS = Type.Object({
+  ...TASKS_QUERY_PARAMETERS,
+  projects: PROJECTS_PARAMETER,
+  batches: BATCHES_PARAMETER,
+  skip: Type.Optional(
+    Type.Integer({
+      minimum: 0,
+      description: "Skip this many task-list rows.",
+    }),
+  ),
+  // A list's More line names `next` with its value, so it needs no description.
+  next: Type.Optional(Type.String()),
+});
+
+type None<T extends never> = T;
+
+/**
+ * Fails the build, naming the parameter, for one the home would never hear
+ * from another computer: `tasksReadSchema` would drop it and the read answer
+ * as if it were not given. `card` crosses in a request of its own.
+ */
+export type TasksReadCoverage = None<
+  Exclude<keyof Static<typeof TASKS_READ_PARAMETERS>, keyof TasksRead | "card">
+>;
+
 const tasksQueryTool = (overview: OverviewForm) =>
   crewmateTool({
     name: TASKS_QUERY_TOOL_NAME,
     label: "Tasks",
     description: TASKS_QUERY_TOOL_DESCRIPTION,
-    parameters: Type.Object({
-      ...TASKS_QUERY_PARAMETERS,
-      projects: PROJECTS_PARAMETER,
-      batches: BATCHES_PARAMETER,
-      skip: Type.Optional(
-        Type.Integer({
-          minimum: 0,
-          description: "Skip this many task-list rows.",
-        }),
-      ),
-      // A list's More line names `next` with its value, so it needs no description.
-      next: Type.Optional(Type.String()),
-    }),
-    bind: ({ onQueryTasks, onReadCard }) =>
-      onQueryTasks && tasksQueryRun(onQueryTasks, onReadCard, overview),
+    parameters: TASKS_READ_PARAMETERS,
+    bind: ({ onQueryTasks, onReadCard, onReadTasks }) => {
+      if (!onQueryTasks) return undefined;
+      const run = tasksQueryRun(onQueryTasks, onReadCard, overview);
+      if (!onReadTasks) return run;
+      return async (params, signal) => {
+        const { card, ...read } = params;
+        const words =
+          card === undefined
+            ? await callWithSignal(onReadTasks, [reviewWindowMoments(read, Date.now())], signal)
+            : undefined;
+        return words === undefined ? run(params, signal) : { text: words };
+      };
+    },
   });
+
+/**
+ * One conversation's `tasks` reads answered in their words, so a crewmate on
+ * any computer is sent only those, with its later pages kept here.
+ */
+export function tasksReadWords(
+  query: NonNullable<CrewmateToolDelegate["onQueryTasks"]>,
+): (read: TasksRead, signal?: AbortSignal) => Promise<string> {
+  const run = tasksQueryRun(query, undefined, "full");
+  return async (read, signal) => (await run(read, signal)).text;
+}
 
 /**
  * The `tasks` query, one entry of the crewmate tool spec: every crewmate

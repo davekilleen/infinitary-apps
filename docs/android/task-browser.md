@@ -9,6 +9,8 @@ Android's own parts of it:
   A page taken on another screen asks the same question once before it can be used here.
 - **Typing** goes through the view's own input connection, so the phone's keyboard commits whole words to the page; the field's kind picks the keyboard and what the phone's password app may fill.
   It asks the keyboard for no suggestions and no learning.
+  Android can call the keyboard hidden for a moment while it opens, so one that leaves counts as hidden by the person only after 2 seconds without coming back (`KeyboardLeaves`);
+  until then the button still says Hide keyboard, and a tap on a field brings the keyboard at once.
 - **The address** opens over the site's name with the whole of it selected, so typing replaces it.
 - **A long press** offers Copy, Paste and Select all in Android's floating toolbar.
 - **The recent apps screen** shows no page:

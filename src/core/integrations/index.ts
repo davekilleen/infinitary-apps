@@ -29,6 +29,7 @@ export {
   INFINITARY_COMMAND,
   INTEGRATIONS_COMMAND,
 } from "./commandWords";
+export { replacedWhy } from "./connectionRows";
 export { withRan } from "./keptAsks";
 export {
   ClaudeFiles,

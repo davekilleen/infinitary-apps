@@ -6,10 +6,11 @@ import { BrowserViews } from "@core/browser/browserViews";
 import { HIDDEN_PAGE_WORDS } from "@core/browser/crewmateCommands";
 import { decidePageRequest, headersOf } from "@core/browser/destinations";
 import { TaskBrowsers } from "@core/browser/taskBrowsers";
-import { cookiesOfSite, siteOrigins } from "@core/browser/webSignIns";
+import { cookiesOfSite, siteOrigins, WebSignIns } from "@core/browser/webSignIns";
 import {
   FORM_RESEND,
   type HostAskKind,
+  type HostBrowserFrame,
   type HostBrowserOpen,
   type HostBrowserPage,
   type HostCookie,
@@ -28,10 +29,12 @@ import {
   displaylessLinux,
   engine,
   guarded,
+  holdings,
   local,
   openedPorts,
   opening,
   other,
+  PAGE_STORAGE,
   PUBLIC_ADDRESS,
   PUBLIC_NAME,
   press,
@@ -39,6 +42,7 @@ import {
   seen,
   serveChromeEngineSite,
   site,
+  storesAt,
   targetNamed,
   textOf,
   UNCLAIMED,
@@ -755,13 +759,13 @@ describe.skipIf(!chrome)("Google Chrome as the task browser's second engine", ()
     await one.load(local("/show"));
     expect(await until(() => textOf(one, "stored"))).toBe("stored sam");
     // Remove while a task's page is open in the kept profile.
-    await kept.forget?.(() => [], [origin]);
+    await kept.forget?.(() => [], [origin], []);
     await one.load(local("/show"));
     expect(await until(() => textOf(one, "stored"))).toBe("stored null");
     await one.load(local("/stored"));
     one.close();
     // Remove with no page open there.
-    await kept.forget?.(() => [], [origin]);
+    await kept.forget?.(() => [], [origin], []);
     const two = await kept.open(open);
     await two.load(local("/show"));
     expect(await until(() => textOf(two, "stored"))).toBe("stored null");
@@ -799,7 +803,7 @@ describe.skipIf(!chrome)("Google Chrome as the task browser's second engine", ()
       if (chromeIs === "stopped") await signedIn.stop();
       const removing = chromeIs === "stopped" ? engine(dir, { kept: true }) : signedIn;
       const removed = `localhost:${site.port}`;
-      await removing.forget?.((all) => cookiesOfSite(all, removed), siteOrigins(removed));
+      await removing.forget?.((all) => cookiesOfSite(all, removed), siteOrigins(removed), []);
       const two = await removing.open(open);
       expect(await sentEmbedded(two)).toEqual({ localhost: "", "127.0.0.1": "sid=sam" });
       two.close();
@@ -856,10 +860,150 @@ describe.skipIf(!chrome)("Google Chrome as the task browser's second engine", ()
     await page.cookies.set(cookies);
     expect(cookies).toHaveLength(120);
     expect(listed(await page.cookies.all())).toEqual(listed(cookies));
-    await kept.forget?.((all) => cookiesOfSite(all, "club.example"), siteOrigins("club.example"));
+    await kept.forget?.(
+      (all) => cookiesOfSite(all, "club.example"),
+      siteOrigins("club.example"),
+      [],
+    );
     expect(listed(await page.cookies.all())).toEqual(
       listed(cookies.filter((cookie) => cookie.domain.endsWith("shop.example"))),
     );
+    page.close();
+  });
+
+  // INF-21959: Remove said a site was signed out while what it stored in a
+  // frame on another site's page stayed, so that frame was still signed in.
+  it.each(["running", "stopped"])(
+    "clears what a removed site stored inside another site's page, with the kept profile's Chrome %s",
+    { timeout: 60_000 },
+    async (chromeIs) => {
+      const dir = scratchDir("chrome-engine-");
+      const list = scratchDir("chrome-sign-ins-");
+      const names = ["localhost", "127.0.0.1"];
+      const plain = engine();
+      const start = () => {
+        const kept = engine(dir, { kept: true });
+        const signIns = new WebSignIns(list);
+        const browsers = new TaskBrowsers({
+          host: {
+            open: (input) => (input.kept ? kept : plain).open(input),
+            kept: {
+              forget: async (...asked) => kept.forget?.(...asked),
+              forgetAll: async () => kept.forgetAll?.(),
+            },
+          },
+          signIns,
+          evidenceDir: () => scratchDir("chrome-sign-ins-evidence-"),
+        });
+        onTestFinished(() => browsers.closeAll());
+        const browser = browsers.forTask("t1");
+        /** What each name holds on its own page and in its frame on the other's. */
+        const held = async (act: "keeps" | "looks"): Promise<Record<string, string>> => {
+          for (const name of names) {
+            signIns.record(`${name}:${site.port}`, { automatic: true });
+            // A frame reaches only a server its crewmate opened. The first open of
+            // the second name leaves the kept profile, and the next enters it by the rule.
+            await browser.navigate({ url: storesAt(name, "looks") });
+            await browser.navigate({ url: storesAt(name, "looks") });
+          }
+          const all: Record<string, string> = {};
+          for (const name of names) {
+            const url = storesAt(
+              name,
+              act,
+              names.filter((one) => one !== name),
+            );
+            Object.assign(all, await holdings((to) => browser.navigate({ url: to }), url, 2));
+            expect(browsers.fact("t1")).toHaveProperty("kept", true);
+          }
+          // Off the list, as a site only passed through is: what the profile showed still names its page.
+          signIns.remove(`127.0.0.1:${site.port}`);
+          return all;
+        };
+        return { kept, browsers, held };
+      };
+      const signedIn = start();
+      expect(await signedIn.held("keeps")).toEqual({
+        localhost: PAGE_STORAGE,
+        "localhost in 127.0.0.1": PAGE_STORAGE,
+        "127.0.0.1": PAGE_STORAGE,
+        "127.0.0.1 in localhost": PAGE_STORAGE,
+      });
+      if (chromeIs === "stopped") {
+        signedIn.browsers.closeAll();
+        await signedIn.kept.stop();
+      }
+      const removing = chromeIs === "stopped" ? start() : signedIn;
+      expect(await removing.browsers.removeSavedSignIn(`localhost:${site.port}`)).toEqual({
+        ok: true,
+      });
+      expect(await removing.held("looks")).toEqual({
+        localhost: "",
+        "localhost in 127.0.0.1": "",
+        "127.0.0.1": PAGE_STORAGE,
+        "127.0.0.1 in localhost": PAGE_STORAGE,
+      });
+    },
+  );
+
+  // INF-21959's rule, over every way three sites' pages can hold four sites'
+  // frames up to two deep: told the removed site's names and the pages shown,
+  // the clearing takes what those names stored, whichever pages they were
+  // inside, and nothing else. `SavedSignInGrants.remove` picks both, which
+  // `taskBrowsers.signInSites.test.ts` covers by example.
+  it("clears everything a removed site stored and nothing another did, whichever pages it was inside", {
+    timeout: 60_000,
+  }, async () => {
+    const kept = engine(undefined, { kept: true });
+    const { open } = await opening();
+    const page = await kept.open(open);
+    const pages = ["club.localhost", "shop.localhost", "notclub.localhost"];
+    const frames = [...pages, "members.club.localhost"];
+    const held = async (act: "keeps" | "looks"): Promise<Record<string, string>> => {
+      const all: Record<string, string> = {};
+      for (const host of pages) {
+        const url = storesAt(host, act, frames, 2);
+        Object.assign(all, await holdings((to) => page.load(to), url, 1 + 4 + 16));
+      }
+      return all;
+    };
+    const before = await held("keeps");
+    expect(Object.keys(before)).toHaveLength(63);
+    expect(new Set(Object.values(before))).toEqual(new Set([PAGE_STORAGE]));
+    const origins = (hosts: string[]) =>
+      hosts.flatMap((host) => siteOrigins(`${host}:${site.port}`));
+    await kept.forget?.(
+      () => [],
+      origins(["club.localhost", "members.club.localhost"]),
+      origins(pages),
+    );
+    const after = await held("looks");
+    expect(after).toEqual(
+      Object.fromEntries(
+        Object.keys(before).map((where) => [
+          where,
+          /^(members\.)?club\.localhost( |$)/.test(where) ? "" : PAGE_STORAGE,
+        ]),
+      ),
+    );
+    page.close();
+  });
+
+  // INF-21959: what was stored before the app kept a list of the pages shown.
+  it("clears what a site stored inside a page only its cookies there name", async () => {
+    const kept = engine(undefined, { kept: true });
+    const { open } = await opening();
+    const page = await kept.open(open);
+    const load = (to: string) => page.load(to);
+    await page.load(local("/embeds-sign-in"));
+    await until(() => seen.some(({ path }) => path === "/embedded-sign-in") || undefined);
+    await holdings(load, storesAt("127.0.0.1", "keeps", ["localhost"]), 2);
+    const removed = `localhost:${site.port}`;
+    await kept.forget?.((all) => cookiesOfSite(all, removed), siteOrigins(removed), []);
+    expect(await holdings(load, storesAt("127.0.0.1", "looks", ["localhost"]), 2)).toEqual({
+      "127.0.0.1": PAGE_STORAGE,
+      "localhost in 127.0.0.1": "",
+    });
     page.close();
   });
 });
@@ -1118,15 +1262,49 @@ describe.skipIf(!chrome)("a page hidden at Return control in Google Chrome", () 
 // work carry a small view's options, and one without the change sends its
 // stream, which the home still paces.
 describe.skipIf(!chrome)("a work computer's page in Google Chrome, watched from the home", () => {
+  /** How long the app waits for the focused field before it sends a picture without it (`FIELD_WAIT_MS`, pagePictures.ts). */
+  const APP_WAITS_MS = 300;
+
+  /**
+   * Chrome's page, whose own answer on its focused field is in before the app
+   * is handed a picture. A busy computer's Chrome sometimes answers later than
+   * the app waits, and a picture then rightly says nothing of the field
+   * (docs/task-browser.md, "Pictures for a small view").
+   */
+  const answersFirst = (page: HostBrowserPage, tookMs: number[]): HostBrowserPage => {
+    const { watch, field } = page;
+    let answer = field;
+    page.field = () => answer();
+    page.watch = (onFrame) => {
+      const waiting: HostBrowserFrame[] = [];
+      return watch((frame) => {
+        waiting.push(frame);
+        // The reading on its way serves this picture too.
+        if (waiting.length > 1) return;
+        const asked = performance.now();
+        const read = field();
+        void read
+          .catch(() => undefined)
+          .then(() => {
+            tookMs.push(performance.now() - asked);
+            answer = () => read;
+            for (const each of waiting.splice(0)) onFrame(each);
+          });
+      });
+    };
+    return page;
+  };
+
   it.each([
     { there: "with the change", changes: ["paced-browser-pictures"] },
     { there: "without the change", changes: [] },
   ])("paces a phone's pictures beside a window's stream, $there", async ({ changes }) => {
     const chromeEngine = engine();
+    const tookMs: number[] = [];
     const { home, computer } = await workComputerBrowsers({
       url: local("/ticking"),
       changes,
-      open: (input) => chromeEngine.open(input),
+      open: async (input) => answersFirst(await chromeEngine.open(input), tookMs),
     });
     const views = new BrowserViews(() => home);
     const watched = () => {
@@ -1147,6 +1325,8 @@ describe.skipIf(!chrome)("a work computer's page in Google Chrome, watched from 
     expect(
       phone.seen.every((frame) => (changes.length ? frame.field === null : !("field" in frame))),
     ).toBe(true);
+    // A Chrome that never answers within the app's wait would leave every picture without its field.
+    expect(Math.min(...tookMs)).toBeLessThan(APP_WAITS_MS);
     await computer.browsers.forTask("t1").navigate({ url: local("/rests") });
     // Only a Mac takes a still; elsewhere, and without the change, the stream's last picture stands.
     const sharp = changes.length > 0 && process.platform === "darwin";

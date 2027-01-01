@@ -1,6 +1,6 @@
 import Foundation
 
-/// An open card's unsent draft as the first mate's computer keeps it for every screen that shows the card
+/// A shown card's unsent draft as the first mate's computer keeps it for every screen that shows the card
 /// (docs/card-authoring.md, "Unsent picks follow you"; `CardDraft` in src/shared/cardDrafts.ts): the body's answers by
 /// question, the words in the card's own field and the notes waiting to go with them.
 public struct PhoneCardDraft: Equatable, Sendable {
@@ -13,11 +13,19 @@ public struct PhoneCardDraft: Equatable, Sendable {
     public var notes: [PhoneJSON]
     /// The model picked on the card's review button (`PhoneReviewPick`), as the computer keeps it; `.null` is Auto.
     public var reviewModel: PhoneJSON
+    /// On an ended card, how many picks the captain has not sent, as the computer counts them; nil on an open card, and
+    /// from a computer that keeps no ended card's draft.
+    public var unsentPicks: Int?
+    /// On an open card, the questions that still hold a pick brought over from an ended card that asked the same
+    /// (docs/card-authoring.md, "A question asked again").
+    public var broughtOver: [String]
 
     public init(cardID: String, lifecycle: String? = nil, revision: Int = 0, answers: [PhoneJSON] = [], words: String = "",
-                notes: [PhoneJSON] = [], reviewModel: PhoneJSON = .null) {
+                notes: [PhoneJSON] = [], reviewModel: PhoneJSON = .null, unsentPicks: Int? = nil,
+                broughtOver: [String] = []) {
         self.cardID = cardID; self.lifecycle = lifecycle; self.revision = revision
         self.answers = answers; self.words = words; self.notes = notes; self.reviewModel = reviewModel
+        self.unsentPicks = unsentPicks; self.broughtOver = broughtOver
     }
 
     /// A draft as the computer sent it; nil for anything else in its place.
@@ -28,7 +36,9 @@ public struct PhoneCardDraft: Equatable, Sendable {
               answers.allSatisfy({ $0["name"].text != nil }) else { return nil }
         if value["lifecycle"] != .null && value["lifecycle"].text == nil { return nil }
         self.init(cardID: cardID, lifecycle: value["lifecycle"].text, revision: Int(revision), answers: answers, words: words,
-                  notes: notes, reviewModel: value["reviewModel"])
+                  notes: notes, reviewModel: value["reviewModel"],
+                  unsentPicks: value["unsentPicks"].numeric.map { Int($0) },
+                  broughtOver: value["broughtOver"].list.compactMap(\.text))
     }
 }
 
@@ -76,7 +86,13 @@ public struct PhoneDraftLocal: Equatable, Sendable {
 @MainActor public struct PhoneDraftDeps {
     public var local: @MainActor (String) -> PhoneDraftLocal
     public var opening: @MainActor (String) -> PhoneDraftOpening
+    /// Whether the card ended and is still up.
+    public var ended: @MainActor (String) -> Bool
     public var apply: @MainActor (String, PhoneDraftParts) -> Void
+    /// The picks not sent of the draft the phone just took; nil for an open card's.
+    public var unsentPicks: @MainActor (String, Int?) -> Void
+    /// The questions of the draft the phone just took that hold a pick brought over from an ended card.
+    public var broughtOver: @MainActor (String, [String]) -> Void
     /// Sends one change (`inf:cards:draft`) and returns the computer's answer; throws when it did not go or its answer
     /// was lost.
     public var send: @MainActor (String, PhoneJSON) async throws -> PhoneJSON
@@ -86,9 +102,12 @@ public struct PhoneDraftLocal: Equatable, Sendable {
     public var later: @MainActor (@escaping @MainActor () -> Void) -> PhoneDraftTimer
 
     public init(local: @escaping @MainActor (String) -> PhoneDraftLocal, opening: @escaping @MainActor (String) -> PhoneDraftOpening,
-                apply: @escaping @MainActor (String, PhoneDraftParts) -> Void, send: @escaping @MainActor (String, PhoneJSON) async throws -> PhoneJSON,
+                ended: @escaping @MainActor (String) -> Bool, apply: @escaping @MainActor (String, PhoneDraftParts) -> Void,
+                unsentPicks: @escaping @MainActor (String, Int?) -> Void, broughtOver: @escaping @MainActor (String, [String]) -> Void,
+                send: @escaping @MainActor (String, PhoneJSON) async throws -> PhoneJSON,
                 canSend: @escaping @MainActor () -> Bool, later: @escaping @MainActor (@escaping @MainActor () -> Void) -> PhoneDraftTimer) {
-        self.local = local; self.opening = opening; self.apply = apply; self.send = send; self.canSend = canSend
+        self.local = local; self.opening = opening; self.ended = ended; self.apply = apply
+        self.unsentPicks = unsentPicks; self.broughtOver = broughtOver; self.send = send; self.canSend = canSend
         self.later = later
     }
 
@@ -126,6 +145,8 @@ public struct PhoneDraftLocal: Equatable, Sendable {
     final class Flight {
         let parts: Parts
         let bases: [String: Base]
+        /// Ends once the computer answered, or the request did not go.
+        var done: Task<Void, Never>?
         init(parts: Parts, bases: [String: Base]) { self.parts = parts; self.bases = bases }
     }
 
@@ -168,6 +189,8 @@ public struct PhoneDraftLocal: Equatable, Sendable {
             if deps.opening(cardID) == .unknown { continue }
             let read = byCard[cardID]
             if let read, !current(read) { continue }
+            // A computer that keeps no ended card's draft reads none, which says nothing of what the phone shows.
+            if read == nil, deps.ended(cardID) { flush(cardID); continue }
             // A card with no draft has an empty one.
             adopt(read ?? PhoneCardDraft(cardID: cardID))
             flush(cardID)
@@ -218,6 +241,18 @@ public struct PhoneDraftLocal: Equatable, Sendable {
         heard[cardID] = nil; early[cardID] = nil; dirty[cardID] = nil; picked[cardID] = nil; flying[cardID] = nil
         refused[cardID] = nil; placed[cardID] = nil
         timers.removeValue(forKey: cardID)?.cancel()
+    }
+
+    /// Sends what still waits out the captain's pause on this card and waits for the computer's answers, so what is
+    /// unsent counts a pick made a moment ago, as the Mac's `DraftSync.settle` does.
+    public func settle(_ cardID: String) async {
+        timers.removeValue(forKey: cardID)?.cancel()
+        flush(cardID)
+        while let flight = flying[cardID] {
+            await flight.done?.value
+            // A request that comes back can send the card's next group; one whose owner went never comes back.
+            if flying[cardID] === flight { return }
+        }
     }
 
     private func schedule(_ cardID: String) {
@@ -272,7 +307,7 @@ public struct PhoneDraftLocal: Equatable, Sendable {
             }
             self.dirty[cardID] = again
         }
-        Task { @MainActor [weak self] in
+        flight.done = Task { @MainActor [weak self] in
             let answer: PhoneJSON
             do { answer = try await self?.deps.send(cardID, change) ?? .null }
             catch {
@@ -336,7 +371,11 @@ public struct PhoneDraftLocal: Equatable, Sendable {
             if was == nil && local[part] == value { continue }
             take[part] = value
         }
-        if !stale { heard[cardID] = draft }
+        if !stale {
+            heard[cardID] = draft
+            deps.unsentPicks(cardID, draft.unsentPicks)
+            deps.broughtOver(cardID, draft.broughtOver)
+        }
         guard !take.isEmpty else { return }
         deps.apply(cardID, Self.draftParts(take))
         notePlaced(cardID, take, local)

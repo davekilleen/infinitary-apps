@@ -59,6 +59,7 @@ import {
   SOURCE_LANGUAGE,
   textDirection,
 } from "../src/shared/i18n/languages.ts";
+import { FACT_GAP } from "../src/shared/factGap.ts";
 import { opensRightToLeft } from "../src/shared/i18n/direction.ts";
 import { PHONE_LAYOUT_MESSAGES } from "../src/shared/i18n/phoneLayoutMessages.ts";
 import { printErrors } from "./github-errors.ts";
@@ -850,7 +851,8 @@ export function compileCatalogs(sources: Record<string, string>, infoPlist?: str
       "/** Every language is in this module already, so none loads. */",
       "export const TRANSLATIONS = {};",
       "",
-      ...shared.map(([id, message]) => `${compiledFunction(id, message, languages, led)}\n`),
+      // The browser door's page words with the window's own functions, the phone layout's included.
+      ...windowed.map(([id, message]) => `${compiledFunction(id, message, languages, led)}\n`),
       tables,
     ].join("\n");
   const translatedModules = Object.fromEntries(
@@ -1034,13 +1036,19 @@ function panelModule(panel: string, own: [string, Message][], languages: [string
 export type CatalogFiles = Record<string, Record<string, string>>;
 
 /**
+ * An object keyed by names a contributor chose. It inherits nothing, so a folder or a message named
+ * `__proto__` or `constructor` is one more key and never the object every other one shares.
+ */
+export const byAnyName = <T>(): Record<string, T> => Object.create(null) as Record<string, T>;
+
+/**
  * Every language's area files, and any file left from before the catalogs
  * were folders (`messages/<tag>.json`), which `scripts/move-catalogs.ts`
  * folds into its language's folder.
  */
 export function readCatalogFiles(root = "."): { files: CatalogFiles; strays: string[] } {
   const dir = join(root, CATALOG_DIR);
-  const files: CatalogFiles = {};
+  const files: CatalogFiles = byAnyName();
   const strays: string[] = [];
   for (const entry of readdirSync(dir, { withFileTypes: true }).sort((a, b) => byName(a.name, b.name))) {
     if (entry.isDirectory()) {
@@ -1059,10 +1067,10 @@ export function joinCatalogFiles(files: CatalogFiles): {
   catalogs: Record<string, Record<string, unknown>>;
   problems: string[];
 } {
-  const catalogs: Record<string, Record<string, unknown>> = {};
+  const catalogs = byAnyName<Record<string, unknown>>();
   const problems: string[] = [];
   for (const [tag, areas] of Object.entries(files)) {
-    const messages: Record<string, unknown> = {};
+    const messages = byAnyName<unknown>();
     for (const [area, text] of Object.entries(areas)) {
       const file = `${CATALOG_DIR}/${tag}/${area}.json`;
       let entries: unknown;
@@ -1096,18 +1104,20 @@ export function readCatalogs(root = "."): Record<string, string> {
  * A language's messages as the compiler lays them out: one file per area,
  * each one JSON object with its messages in name order, so two changes that
  * add different messages write different lines (docs/i18n.md, "The catalog").
+ * The space between two facts is written `\\u2003`, which a reader can tell from
+ * a plain space.
  */
 export function catalogLayout(messages: Record<string, unknown>): Record<string, string> {
-  const areas: Record<string, Record<string, unknown>> = {};
+  const areas = byAnyName<Record<string, unknown>>();
   for (const id of Object.keys(messages).sort(byName)) {
     const area = areaOf(id);
-    areas[area] ??= {};
+    areas[area] ??= byAnyName();
     areas[area][id] = messages[id];
   }
   return Object.fromEntries(
     Object.entries(areas)
       .sort(([a], [b]) => byName(a, b))
-      .map(([area, entries]) => [area, `${JSON.stringify(entries, null, 2)}\n`]),
+      .map(([area, entries]) => [area, `${JSON.stringify(entries, null, 2).replaceAll(FACT_GAP, "\\u2003")}\n`]),
   );
 }
 

@@ -5,10 +5,12 @@ import { speaksRecordRefresh } from "@shared/contractFeatures";
 import { SESSION_COPY_FROM_MAX, type WorkOrderResponse } from "@shared/work";
 import { isCrewSignIn, isCrewStore } from "../antigravity/antigravityHomes";
 import { contractChange, listsChange } from "../connection/contractChanges";
+import { clearOlderPieces, completeGitFolders } from "../files/heldTogether";
 import { kindAt, moveInside, plainFiles, writeInside } from "../files/noFollow";
 import { dueIn, rewriteOutsideData, textFilesUnder } from "../integrations";
 import { errorText } from "../personal/errorText";
 import { lstat } from "../plainFs";
+import { removeTreeSync } from "../removeWhole";
 import { removeStaging, SHARED_STAGING, STAGED_FOLDER } from "../session/stagingFolders";
 import { claudeCallsBetween } from "../storage/sessionReader";
 import type { WorkDevices } from "./workDevices";
@@ -268,9 +270,12 @@ export class RecordCopy {
     try {
       await new RecordCopy(this.options, sessions).copy();
       await prepare?.(incoming);
-      for (const name of await plainFiles(sessions, isCrewStore))
+      const names = await plainFiles(sessions, isCrewStore);
+      const strayLogs = await clearOlderPieces(names, this.dir);
+      for (const name of names.filter((each) => !strayLogs.has(each)))
         if (!(await moveInside(join(sessions, ...name.split("/")), this.dir, name)))
           throw new Error("its record did not come home whole");
+      await completeGitFolders(names, this.dir);
     } finally {
       await rm(incoming, { recursive: true, force: true });
     }
@@ -423,7 +428,7 @@ export class RecordCopy {
   /** These staged skills, which that computer no longer holds, leave this Mac's copy. */
   private forget(dir: string, sets: readonly string[]): void {
     for (const set of sets) {
-      rmSync(join(dir, ...set.split("/")), { recursive: true, force: true });
+      removeTreeSync(join(dir, ...set.split("/")));
       const [top, folder] = set.split("/");
       if (top === STAGED_FOLDER && folder && this.staged?.dir === dir)
         this.staged.folders.delete(folder);

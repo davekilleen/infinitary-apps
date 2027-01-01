@@ -1,8 +1,9 @@
 /**
  * Trusted bridge code for a card body's form, spliced into
  * `FRAME_BRIDGE_SCRIPT` (./frameScript.ts), whose message listener starts,
- * fills and reads it. `FRAME_QUESTION_SCRIPT` and `FRAME_TAG_SCRIPT` are
- * spliced in here, where they read the form's own helpers.
+ * fills and reads it. `FRAME_QUESTION_SCRIPT`, `FRAME_TAG_SCRIPT` and
+ * `FRAME_KEPT_SCRIPT` are spliced in here, where they read the form's own
+ * helpers.
  *
  * A card body's FORM is the bridge's to watch (inline decisions, contract
  * 4.22; docs/card-authoring.md "Questions in the body"). Once the host says
@@ -20,7 +21,9 @@
  * bounds what it sends. The `form` message carries the shell's draft back
  * to every new document of the card, which the bridge reapplies by name
  * where the captain changed a pick, so a pick survives a revision that
- * keeps its question and a renamed question starts fresh. A document whose
+ * keeps its question and a renamed question starts fresh; words typed in one
+ * that is renamed or gone show at the body's end instead
+ * (`FRAME_KEPT_SCRIPT`). A document whose
  * form has not started, such as a page held off screen, keeps each change
  * another window makes and applies them in turn as it starts. The reading
  * names the preview settings the page set itself (`pageSet`), which are
@@ -44,6 +47,7 @@
  * body script, runs it, so the host's gap checklist (docs/delivery-rigor.md)
  * carries no script of its own.
  */
+import { FRAME_KEPT_SCRIPT } from "./frameKeptScript";
 import { FRAME_QUESTION_SCRIPT } from "./frameQuestionScript";
 import { FRAME_TAG_SCRIPT } from "./frameTagScript";
 
@@ -128,8 +132,9 @@ export const FRAME_FORM_SCRIPT = `  function kindOf(control) {
   }
   // Words past WRITTEN_MAX stay whole in the field (#1505), and the
   // question waits on it until the captain shortens them. A footer click's
-  // reading leaves them out, so no button sends them cut; the draft keeps
-  // their first WRITTEN_MAX, so a redrawn body loses no more than before.
+  // reading leaves them out, so no button sends them cut; the draft's answer
+  // holds their first WRITTEN_MAX and an entry beside it all of them
+  // (\`carryWords\`), so a redrawn body gets them back whole.
   function writtenOf(row, sending) {
     var typed = typedOf(row);
     if (typed.length <= WRITTEN_MAX) return typed;
@@ -362,14 +367,15 @@ ${FRAME_QUESTION_SCRIPT}
     });
     return entries;
   }
-  // Where the captain is in the body, as entries of the draft beside its
-  // questions: the question last used, then the opened texts. The question
+  // What the draft keeps beside the questions: words with no field, then where
+  // the captain is in the body - the question last used, then the opened
+  // texts. The question
   // reads as unchanged, so a window keeps it to fill its own next version and
   // never sends it: another window's place is not this one's.
   function placeEntries() {
     var entries = openedTexts();
     if (form.current) entries.unshift({ name: LAST_QUESTION, values: [], labels: [form.current], changed: false });
-    return entries;
+    return keptEntries().concat(entries);
   }
   function fillPlace(answers) {
     var open = {};
@@ -436,6 +442,7 @@ ${FRAME_QUESTION_SCRIPT}
     var message = { type: "answers", answered: answered, of: answers.length, steps: form.steps, changed: changed, picked: picked, defaults: defaults, answers: answers };
     var pageSet = pageSettings(groups);
     if (pageSet.length > 0) message.pageSet = pageSet;
+    carryWords(groups, answers);
     var place = placeEntries().slice(0, ANSWERS_MAX - answers.length);
     if (seq === undefined) message.answers = answers.concat(place);
     var key = JSON.stringify(message);
@@ -495,11 +502,18 @@ ${FRAME_QUESTION_SCRIPT}
     });
     if (due.length > 0) fillForm(due, true);
   }
+  function asWritten(control) {
+    var kind = kindOf(control);
+    if (kind === "radio" || kind === "checkbox") control.checked = control.defaultChecked;
+    else if (kind === "select") for (var i = 0; i < control.options.length; i++) control.options[i].selected = control.options[i].defaultSelected;
+    else control.value = (kind === "hidden" ? form.first.get(control) : control.defaultValue) || "";
+  }
   // A draft by name: a new document's (\`live\` false), or another window's
   // change to the body on screen (\`live\` true), which waits on the
   // question being typed in and takes back a field emptied to its proposal.
   function fillForm(answers, live) {
     fillPlace(answers);
+    takeKept(answers);
     var byName = {};
     questions().forEach(function (group) { byName[group.name] = group; });
     var touched = [];
@@ -528,17 +542,33 @@ ${FRAME_QUESTION_SCRIPT}
         } catch (error) {}
         return;
       }
-      if (!group || group.staged) return;
+      if (!group || group.staged || hidesWords(group)) return;
       if (live) delete form.waiting[answer.name];
-      if (live && typingIn(group)) {
+      // A clear is the captain's own press on this screen, so it takes even the question they were typing in.
+      if (live && !answer.cleared && typingIn(group)) {
         form.waiting[answer.name] = { answer: answer, over: JSON.stringify(answerOf(group)) };
         return;
       }
       delete form.unshown[answer.name];
       // A skip is the card's own proposal: a live form leaves the question
       // untouched, so it still shows and sends its Default; a past card
-      // draws the Default the skip sent.
-      if (answer.skipped && !form.locked) return;
+      // draws the Default the skip sent. One that held a pick had it cleared,
+      // as if never made (Clear on picks brought over): unlike a question a
+      // person emptied, it stands as the card wrote it, and may be skipped.
+      if (answer.skipped && !form.locked) {
+        if (!live || form.touched[answer.name] !== true) return;
+        form.touched[answer.name] = false;
+        group.controls.forEach(function (control) {
+          asWritten(control);
+          touched.push(control);
+        });
+        // A field that hides keeps its words for its row's next pick; brought over, they go with the pick.
+        if (answer.cleared) writeInRows(group).forEach(function (row) {
+          var emptied = form.fields.get(row);
+          if (emptied) emptied.value = "";
+        });
+        return;
+      }
       if (!live && !answer.changed && group.controls.every(function (control) { var kind = kindOf(control); return kind === "text" || kind === "hidden"; })) return;
       var values = answer.values.map(String);
       // A restored change the captain made is still the captain's: an
@@ -607,8 +637,13 @@ ${FRAME_QUESTION_SCRIPT}
     } finally {
       form.applying = false;
     }
-    if ((applied.length > 0 || unshown) && form.on) readForm();
+    if (!live && !form.locked) keepUnheld(answers);
+    drawKept();
+    // Words a reply took leave the draft, so an author is not told of them.
+    var sent = answers.some(function (answer) { return answer && starts(answer.name, SENT); });
+    if ((applied.length > 0 || unshown || sent) && form.on) readForm();
   }
+${FRAME_KEPT_SCRIPT}
 ${FRAME_TAG_SCRIPT}
   // The field under a Something else row: the app's own, with no name, so
   // its words ride the row's question as "written" and never a question of
@@ -769,6 +804,7 @@ ${FRAME_TAG_SCRIPT}
       };
       document.addEventListener("input", checkAll, true);
       document.addEventListener("input", touch, true);
+      document.addEventListener("input", function (event) { noteTyped(event.target); }, true);
       // The captain's words in a preview's field outrank a setting waiting on them.
       document.addEventListener("input", function (event) {
         if (form.filling || form.applying || !event.target || !takesWords(event.target)) return;

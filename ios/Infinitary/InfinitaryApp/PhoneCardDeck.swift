@@ -13,6 +13,16 @@ struct PhoneSwipePreparedSend: Equatable, Sendable {
     let photos: [PhonePhoto]
     let notes: [PhoneJSON]
     let clearsDraft: Bool
+    /// All it carries but its photos, as a message reads it (`PhoneRefusedPress`).
+    var message = ""
+
+    /// Puts all it carried in the message box once its question is gone, since that card's field left with it; false
+    /// while the question stands, whose field takes it back.
+    @MainActor func goesToMessageBox(_ session: ReadOnlySession, _ box: PhoneMessageContext) -> Bool {
+        guard clearsDraft, !session.stands(intent) else { return false }
+        box.takeBack(message, photos)
+        return true
+    }
 
     static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.cardID == rhs.cardID && lhs.label == rhs.label && lhs.channel == rhs.channel && lhs.args == rhs.args
@@ -580,7 +590,7 @@ struct PhoneSwipeMenuPopover: View {
 }
 
 /// Undo capsule taking the count's place in the pager during the 4-second hold:
-/// revert icon (`arrow.uturn.backward`), `Undo · <choice>`, or `Undo` alone in the pill beside the message box, and a
+/// revert icon (`arrow.uturn.backward`), `Undo`, a gap and the choice, or `Undo` alone in the pill beside the message box, and a
 /// draining ring.
 struct PhoneSwipeUndoCapsule: View {
     let label: String
@@ -849,11 +859,10 @@ extension PhoneCards {
         }
     }
 
-    /// Drag moved by `dx` in Swipe to decide mode.
-    func deckSwiped(_ dx: CGFloat) {
+    /// Drag moved to `moved` in Swipe to decide mode: the finger's travel already less the first points, which
+    /// `PhoneCardPan.drag` takes off for the row and the deck alike.
+    func deckSwiped(_ moved: CGFloat) {
         guard !deck.inFlight, let card, swipedFrom == card.id, row.width > 0 else { return }
-        let start = CGFloat(PhoneSwipeDecideMotion.startPt)
-        let moved: CGFloat = dx > 0 ? max(0, dx - start) : min(0, dx + start)
         guard moved != 0, let side = PhoneSwipeSide.from(horizontalDelta: Double(moved), rightToLeft: isRightToLeft) else {
             deck.resetDrag()
             return
@@ -898,15 +907,14 @@ extension PhoneCards {
         }
     }
 
-    /// Drag ended at `dx` with horizontal `velocity` (nil if cancelled) in Swipe to decide mode.
-    func deckReleased(_ dx: CGFloat, _ velocity: CGFloat?) {
+    /// Drag ended at `moved`, measured as in `deckSwiped`, with horizontal `velocity` (nil if cancelled) in Swipe to
+    /// decide mode.
+    func deckReleased(_ moved: CGFloat, _ velocity: CGFloat?) {
         defer { swipedFrom = nil }
         guard !deck.inFlight, let card, swipedFrom == card.id, row.width > 0 else {
             if !deck.inFlight { glideDeckBack(speed: nil) }
             return
         }
-        let start = CGFloat(PhoneSwipeDecideMotion.startPt)
-        let moved: CGFloat = dx > 0 ? max(0, dx - start) : min(0, dx + start)
         guard moved != 0, let side = PhoneSwipeSide.from(horizontalDelta: Double(moved), rightToLeft: isRightToLeft) else {
             glideDeckBack(speed: velocity)
             return
@@ -1355,10 +1363,17 @@ extension PhoneCards {
         if hold != deck.hold { deck.hold = hold }
         if case .dropped(let entry) = effect {
             deck.cancelHoldTimer()
+            giveBack(entry.payload)
             let open = stack.contains(where: { $0.id == entry.version.cardID })
             bringBack(entry.version.cardID,
                       words: open ? PhoneMessages.phoneCardsSwipeNotSentChanged() : PhoneMessages.phoneCardsSwipeNotSentClosed())
         }
+    }
+
+    /// A held choice that never went took nothing from its card's field, whose words and notes went with the question.
+    private func giveBack(_ prepared: PhoneSwipePreparedSend) {
+        guard prepared.goesToMessageBox(session, messageContext) else { return }
+        desks.desk(prepared.cardID, session).photos.removeAll { photo in prepared.photos.contains { $0.id == photo.id } }
     }
 
     /// Why a held choice did not go when the phone cannot change: out of reach, or nothing for a phone in reach that may
@@ -1397,6 +1412,7 @@ extension PhoneCards {
         let live = stack.first(where: { $0.id == id })
         guard session.canChange, let live, PhoneSwipeCardVersion(live) == entry.version else {
             deck.hold.settled(id)
+            giveBack(entry.payload)
             let words = !session.canChange ? notSentForReach
                 : live == nil ? PhoneMessages.phoneCardsSwipeNotSentClosed() : PhoneMessages.phoneCardsSwipeNotSentChanged()
             bringBack(id, words: words)
@@ -1415,7 +1431,9 @@ extension PhoneCards {
             if !prepared.photos.isEmpty { desks.desk(cardID, session).photos = [] }
             if !prepared.notes.isEmpty { session.cardDrafts.note(cardID, notes: []) }
         }
+        let box = messageContext
         let restore: (@MainActor () -> Void)? = prepared.clearsDraft ? { @MainActor in
+            if prepared.goesToMessageBox(session, box) { return }
             if !prepared.words.isEmpty && (session.cardDrafts.words[cardID]?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ?? true) {
                 session.cardDrafts.type(cardID, words: prepared.words)
             }

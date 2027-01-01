@@ -19,6 +19,7 @@ import { ControlOffNotice } from "./ControlOffNotice";
 import { scrollShownCard } from "./cardStage";
 import { mainInputHeld, recordingIntoMain } from "./composer";
 import { DiagnosticsNotice } from "./DiagnosticsNotice";
+import { useGateUp } from "./FirstRunGate";
 import { focusTakenElsewhere } from "./focusRecovery";
 import { interruptFromField, useMessageBoxInterrupt } from "./interrupt";
 import { useCommandKeys } from "./keyHints";
@@ -26,6 +27,7 @@ import { LastTurn, useCardUp } from "./LastTurn";
 import { usePromptFoot } from "./promptFoot";
 import { lastTurnLane, lastTurnRise, promptFoldsRails, promptShellMax } from "./promptGeometry";
 import { QuietNotice } from "./QuietNotice";
+import { RecordLeftNotice } from "./RecordLeftNotice";
 import { foldRails, useShellLayout } from "./shellLayout";
 import { shownEntry } from "./stack";
 import { useShellStore } from "./store";
@@ -185,6 +187,7 @@ export const HomePrompt = memo(function HomePrompt({
   const transcribing = useShellStore((s) => s.transcribing && s.voiceField === null);
   const firstRun = useShellStore((s) => s.firstRun);
   const held = useShellStore(mainInputHeld);
+  const gateUp = useGateUp();
   const typingMark = useTypingMark(!held && !focused);
   const returnToMessageKey = useReturnToMessageKey(focused, held);
   const view = useShellStore((s) => s.view);
@@ -326,6 +329,8 @@ export const HomePrompt = memo(function HomePrompt({
       <div
         ref={dockRef}
         data-prompt-dock=""
+        // The first launch hides the box while its gate shows (./firstRunGate.css).
+        data-gate-up={gateUp ? "" : undefined}
         data-voice-transcribing={transcribing ? "true" : "false"}
         // One of the window's parts F6 moves between (./regions.ts).
         data-window-region="main-message"
@@ -446,6 +451,7 @@ export const HomePrompt = memo(function HomePrompt({
         <VoiceNotice width={noticeWidth} />
         <DiagnosticsNotice width={noticeWidth} />
         <WorkSetupNotice width={noticeWidth} />
+        <RecordLeftNotice width={noticeWidth} />
         <ControlOffNotice width={noticeWidth} />
         <QuietNotice width={noticeWidth} leavesFocusTo={() => inputRef.current} />
       </div>

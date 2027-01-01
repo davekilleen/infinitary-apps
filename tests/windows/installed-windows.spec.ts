@@ -40,6 +40,7 @@ import { LINK_WORDS } from "../../src/main/linkCommand";
 import { PERSON_WORD_ARG, WORD_TEMP_DIR } from "../../src/main/personWordArg";
 import { commandPipe, commandPipeHeld, RUN_LAST_STOP, RUN_MARKER } from "../../src/main/runCommand";
 import { BOOT_WORDS } from "../../src/main/startAtBoot";
+import { TAILSCALE_USAGE } from "../../src/main/tailscaleCommand";
 import { GIT_SETUP_WORDS } from "../../src/main/windowsGitSetup";
 import { windowsAppUserModelId } from "../../src/main/windowsStartup";
 import * as m from "../../src/shared/i18n/messages.generated";
@@ -443,10 +444,11 @@ test("the Windows installer installs for this person, offers Git, starts the com
     // between the walk and the kill (a helper the app had already closed), so
     // the claim is the poll after it: no program of the window is left.
     const closeWindow = async (pid: number) => {
+      const seen = Date.now();
       try {
         execFileSync("taskkill", ["/PID", String(pid), "/T", "/F"], { stdio: "ignore" });
       } catch {}
-      await expect.poll(() => stillRunning([pid]), { timeout: 30_000 }).toEqual([]);
+      await expect.poll(() => stillRunning([pid], seen), { timeout: 30_000 }).toEqual([]);
     };
 
     // The first window found no Git, so it offered it and ran its own first
@@ -595,17 +597,19 @@ test("the Windows installer installs for this person, offers Git, starts the com
           // Asked once by its own refused ask, then read by its pipe again and again with nothing
           // shown: a command may hold the lock before it notes itself.
           await expect.poll(() => pipeReads, { timeout: 60_000 }).toBeGreaterThanOrEqual(3);
+          const seen = Date.now();
           expect(holder.asks()).toBe(1);
           expect(
             childApps(turnover.pid).filter((app) => app.commandLine.includes(PERSON_WORD_ARG)),
           ).toEqual([]);
-          expect(stillRunning([turnover.pid])).toEqual([turnover.pid]);
+          expect(stillRunning([turnover.pid], seen)).toEqual([turnover.pid]);
         } finally {
           await new Promise((done) => pipe.close(done));
         }
         // The pipe gone while the lock stays held: another holder, never read, so it is asked once
         // more, and, still showing nothing on its next read, the person is asked.
         const copy = await wordCopy(turnover.pid);
+        const asked = Date.now();
         expect(holder.asks()).toBe(2);
         // The copy's own profile and its temporary folder, inside the data folder.
         const profile = userDataDirOf(copy.commandLine);
@@ -621,7 +625,7 @@ test("the Windows installer installs for this person, offers Git, starts the com
         expect(await turnover.ended, turnover.said()).toBe(0);
         expect(turnover.said()).toContain(ANSWERED);
         // Taken away with no press: the copy ended with its launch.
-        await expect.poll(() => stillRunning([copy.pid]), { timeout: 30_000 }).toEqual([]);
+        await expect.poll(() => stillRunning([copy.pid], asked), { timeout: 30_000 }).toEqual([]);
         expect(readFileSync(kept, "utf8")).toBe("kept\n");
         for (const folder of [profile, scratch]) {
           const sddl = ps<string>("(Get-Acl -LiteralPath $env:WORD_DIR).Sddl", {
@@ -637,6 +641,7 @@ test("the Windows installer installs for this person, offers Git, starts the com
         // Read the children while their parent still exists. After the parent exits,
         // the process snapshot counts children still shutting down as top-level apps.
         const children = childApps(window.pid).map((app) => app.pid);
+        const seen = Date.now();
         // The person quits that window on purpose with its own key, which runs the tray's Quit.
         const quitKey = pressQuitKey(window.pid);
         const quitReading = JSON.stringify({ ...quitKey, children }, null, 2);
@@ -645,7 +650,7 @@ test("the Windows installer installs for this person, offers Git, starts the com
         expect(await window.ended, window.said()).toBe(0);
         if (children.length > 0) {
           await expect
-            .poll(() => stillRunning(children), {
+            .poll(() => stillRunning(children, seen), {
               message: "The takeover window's own children also exit",
               timeout: 30_000,
             })
@@ -659,15 +664,16 @@ test("the Windows installer installs for this person, offers Git, starts the com
         const opening = startLaunch("refused-launch-open-here.txt");
         launches.push(opening);
         const copy = await wordCopy(opening.pid);
+        const asked = Date.now();
         await expect
           .poll(() => pressDialogButton(copy.pid, m.dialogOpenOnceClosed()), {
             timeout: 60_000,
             intervals: [500],
           })
           .toBe(true);
-        await expect.poll(() => stillRunning([copy.pid]), { timeout: 30_000 }).toEqual([]);
+        await expect.poll(() => stillRunning([copy.pid], asked), { timeout: 30_000 }).toEqual([]);
         // Answered, it still waits for the holder: no window of its own while the folder is held.
-        expect(stillRunning([opening.pid])).toEqual([opening.pid]);
+        expect(stillRunning([opening.pid], asked)).toEqual([opening.pid]);
         expect(topAppProcesses().map((app) => app.pid)).toEqual([opening.pid]);
         await holder.letGo();
         expect(await opening.ended, opening.said()).toBe(0);
@@ -743,6 +749,45 @@ test("the Windows installer installs for this person, offers Git, starts the com
     await expectRunning("on");
     keepTask("task-from-start-at-boot.json");
 
+    await test.step("infinitary tailscale asks the running command: off, then on up to Tailscale's sign-in, then off", async () => {
+      const said = (args: string[], code = 0) => {
+        const run = spawnSync(executable, args, { encoding: "utf8", timeout: 60_000 });
+        const text = `${run.stdout ?? ""}${run.stderr ?? ""}`;
+        keep(`${args.join("-")}.txt`, `exit ${run.status}\n${text}`);
+        expect(run.status, text).toBe(code);
+        return text;
+      };
+      expect(said(["tailscale", "status"])).toContain(m.tailscaleIsOff());
+      expect(said(["tailscale", "up"], 2)).toContain(TAILSCALE_USAGE[0]);
+      // The start at sign-in is set, so only the address a phone away can reach is left.
+      const phone = said(["link", "--phone"]);
+      expect(phone).toContain("Infinitary.exe' tailscale on");
+      expect(phone).not.toContain("Infinitary.exe' start-at-boot");
+      // The installed app runs its own Tailscale helper. No one signs in: its page, or Tailscale's
+      // refusal of this PC's network, is as far as the command goes here.
+      const on = spawn(executable, ["tailscale", "on"], { stdio: "pipe" });
+      let page = "";
+      for (const stream of [on.stdout, on.stderr])
+        stream.on("data", (chunk) => {
+          page += String(chunk);
+        });
+      try {
+        await expect
+          .poll(
+            () =>
+              page.includes(m.tailscaleWaits()) ||
+              page.includes(m.settingsDevicesTailscaleSignInUnreachable()),
+            { timeout: 90_000 },
+          )
+          .toBe(true);
+        expect(on.exitCode).toBeNull();
+      } finally {
+        on.kill();
+        keep("tailscale-on.txt", page);
+      }
+      expect(said(["tailscale", "off"])).toContain(m.tailscaleIsOff());
+    });
+
     // Windows suspends the installed run whole (the captain on INF-17278: "this should only happen
     // when we're 100% sure the app is indeed bricked"). Its guard, at its real times, wakes it once
     // and it goes on in the same process, as it does when only the last wake before an end brings it
@@ -775,9 +820,12 @@ test("the Windows installer installs for this person, offers Git, starts the com
     await new Promise((resolve) => setTimeout(resolve, 30_000));
     expect(guardNotes().slice(beforeLast)).not.toContain("and is ended");
     expect(runProcesses().map((run) => run.pid)).toEqual([guarded.pid]);
+    const goesOn = Date.now();
     suspended.held();
     try {
-      await expect.poll(() => stillRunning([guarded.pid]), { timeout: 8 * 60_000 }).toEqual([]);
+      await expect
+        .poll(() => stillRunning([guarded.pid], goesOn), { timeout: 8 * 60_000 })
+        .toEqual([]);
       await expectRunning("on");
     } finally {
       keep("guard.log", guardNotes());
@@ -824,9 +872,10 @@ test("the Windows installer installs for this person, offers Git, starts the com
         ),
       ).toBe("withdrawn");
       expect(runProcesses().length).toBe(1);
+      const seen = Date.now();
       expect(await endRunByForce(dataDir, marked)).toBe("ended");
-      expect(stillRunning([marked.pid])).toEqual([]);
-      expect(stillRunning([bystander.pid ?? -1])).toEqual([bystander.pid]);
+      expect(stillRunning([marked.pid], seen)).toEqual([]);
+      expect(stillRunning([bystander.pid ?? -1], seen)).toEqual([bystander.pid]);
     } finally {
       bystander.kill();
     }
@@ -928,10 +977,11 @@ test("the Windows installer installs for this person, offers Git, starts the com
       const pidsFile = await jobPidsFile(join(gitRoot, "cmd", "git.exe"), repo);
       const pids = readFileSync(pidsFile, "utf8").trim().split(" ").map(Number);
       keep("job-pids.txt", pids.join(" "));
-      expect(stillRunning(pids)).toEqual(pids);
+      const seen = Date.now();
+      expect(stillRunning(pids, seen)).toEqual(pids);
       await input.fill(`${CANCEL_PROMPT_MARKER}${title}`);
       await input.press("Enter");
-      await expect.poll(() => stillRunning(pids), { timeout: 60_000 }).toEqual([]);
+      await expect.poll(() => stillRunning(pids, seen), { timeout: 60_000 }).toEqual([]);
     } finally {
       await launched.close();
     }
@@ -1067,9 +1117,11 @@ async function suspendedRunForce(): Promise<void> {
     },
   });
   const pid = run.pid ?? -1;
+  let seen = Date.now();
   try {
     await expect.poll(() => existsSync(heartbeat), { timeout: 30_000 }).toBe(true);
     await expect.poll(() => existsSync(reading), { timeout: 30_000 }).toBe(true);
+    seen = Date.now();
     const birth = readWindowsTable()?.find((row) => row.pid === pid)?.started;
     expect(birth).toMatch(/^win:/);
     const kernel32 = koffi.load("kernel32.dll");
@@ -1110,7 +1162,7 @@ async function suspendedRunForce(): Promise<void> {
     // asked or woken, and the program stays suspended. Only the birth differs from the case below.
     record("win:1");
     expect(await stopRunAgent(context, { forget: false, force: run0 })).toBe("untouched");
-    expect(stillRunning([pid])).toEqual([pid]);
+    expect(stillRunning([pid], seen)).toEqual([pid]);
     expect(beat()).toBe(suspendedAt);
     // The wake's own check of the birth, at the native handle: a program under the run's number
     // since the first look whose birth is not the one asked for is not let go on, through the
@@ -1119,14 +1171,14 @@ async function suspendedRunForce(): Promise<void> {
     wakeRun(folder, run0, "win:1");
     expect(resumeWindowsRun(pid, "win:1")).toBe("other");
     await new Promise((resolve) => setTimeout(resolve, 1_000));
-    expect(stillRunning([pid])).toEqual([pid]);
+    expect(stillRunning([pid], seen)).toEqual([pid]);
     expect(beat()).toBe(suspendedAt);
 
     record(birth as string);
     expect(await stopRunAgent(context, { forget: false, force: run0 })).toBe("ended");
-    expect(stillRunning([pid])).toEqual([]);
+    expect(stillRunning([pid], seen)).toEqual([]);
   } finally {
-    if (stillRunning([pid]).length > 0) run.kill();
+    if (stillRunning([pid], seen).length > 0) run.kill();
   }
 }
 

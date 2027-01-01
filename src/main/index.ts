@@ -1,20 +1,23 @@
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { takeUpCarriedProxy } from "../core/helper/carriedProxy";
 import { hostPlatform } from "../core/platform";
+import { giveProgramsOnlyTheirDescriptors } from "../core/programDescriptors";
 import { computerTrustSettled, trustComputerRootsInBackground } from "../core/trustedRoots";
 import { appExecutable } from "./appExecutable";
 import { keepFaultSignalsFatal } from "./faultSignals";
 import { preferHybridKeyExchange } from "./hybridKeyExchange";
 import { linkCommand, runLinkCommand } from "./linkCommand";
-import { hasNoScreen, NO_SCREEN_WORDS } from "./noScreen";
+import { hasNoScreen, NO_SCREEN_WORDS, unknownWord } from "./noScreen";
 import { personWordArg } from "./personWordArg";
 import { errorText, installMainProcessErrorHandlers } from "./processErrors";
 import { resetCommand } from "./reset/command";
-import { askLoginShellEarly, RUN_WORDS, runCommand } from "./runCommand";
+import { askLoginShellEarly, RUN_WORDS, runCommand, runOptions } from "./runCommand";
 import { takeRunAgentMark } from "./runEnvironment";
 import { statusCommand } from "./runStatus";
 import { helpCommand, startAtBootCommand } from "./startAtBoot";
 import { windowStartFailed } from "./startFailed";
+import { runTailscaleCommand, tailscaleCommand } from "./tailscaleCommand";
 import { commandWords, workCommand } from "./workCommand";
 
 /**
@@ -24,6 +27,8 @@ import { commandWords, workCommand } from "./workCommand";
  * `<app> run`, it is the app itself with no window (./runCommand.ts,
  * docs/run.md); `<app> status` and `<app> link` read that app's status or ask
  * it for a link, and start nothing (./runStatus.ts, ./linkCommand.ts);
+ * `<app> tailscale` turns that app's built-in Tailscale on and off
+ * (./tailscaleCommand.ts);
  * `<app> allow [name]` answers a managed local approval in the running core;
  * `<app> start-at-boot` sets that run up to start at boot, and `<app> help`
  * says how to start it (./startAtBoot.ts); `<app> reset` resets Infinitary
@@ -45,6 +50,9 @@ installMainProcessErrorHandlers();
 // loaded later listens for its signal (./faultSignals.ts): a listener would
 // freeze it at full processor use instead.
 keepFaultSignalsFatal();
+
+// Before any mode below starts a program (../core/programDescriptors.ts).
+giveProgramsOnlyTheirDescriptors();
 
 // Every mode below, the app, its windowless run and the work mode included,
 // makes its TLS contexts after this line, and each reads the default when it
@@ -72,6 +80,7 @@ const help =
   work || run || status || link || boot
     ? null
     : helpCommand(process.argv, Boolean(process.defaultApp));
+const tailscale = work || run ? null : tailscaleCommand(process.argv, Boolean(process.defaultApp));
 const reset =
   work || run || status || link || boot || help
     ? null
@@ -139,7 +148,7 @@ if (word) {
   // reaches the uncaught-exception listeners, which log it (./processErrors.ts), and the
   // process stays running with nothing on stdout or in its work log.
   try {
-    const { prepareWorkMode, runWorkMode } = await import("./work");
+    const { prepareWorkMode, runWorkMode, takeUpWorkProxy } = await import("./work");
     // On Linux with no display, the work mode's own starts here, before
     // Chromium opens one (./ownDisplay.ts).
     if (await prepareWorkMode(work)) {
@@ -147,6 +156,7 @@ if (word) {
       // only once no early end is left: Electron on Linux can crash with a signal when the
       // process exits while the reading thread is still starting.
       await trustComputerRootsInBackground();
+      await takeUpWorkProxy(work);
       runWorkMode(work, dirname(fileURLToPath(import.meta.url)));
     }
   } catch (error) {
@@ -177,20 +187,39 @@ if (word) {
   const { POLICY_ADDRESS_FOLDER, policyUserAgent } = await import("../core/policy/policyAddress");
   const { readStandIns } = await import("../core/standIns");
   const dataDir = await commandDataDir();
-  const result = await runLinkCommand(link, dataDir, undefined, async () => {
-    const policy = await readManagedPolicy({
-      standIns: readStandIns(app.isPackaged, process.env),
-      address: {
-        folder: join(dataDir, POLICY_ADDRESS_FOLDER),
-        userAgent: policyUserAgent(app.getVersion()),
-        loadOnly: true,
-      },
-    });
-    return policy.effective;
-  });
+  const { ownCommandLine, ownStartLeft } = await import("./startAtBootContext");
+  const result = await runLinkCommand(
+    link,
+    dataDir,
+    undefined,
+    async () => {
+      const policy = await readManagedPolicy({
+        standIns: readStandIns(app.isPackaged, process.env),
+        address: {
+          folder: join(dataDir, POLICY_ADDRESS_FOLDER),
+          userAgent: policyUserAgent(app.getVersion()),
+          loadOnly: true,
+        },
+      });
+      return policy.effective;
+    },
+    async () => ({
+      // i18n-exempt: the command's own words, the same in every language
+      turnOn: ownCommandLine("tailscale on"),
+      start: await ownStartLeft(dataDir),
+    }),
+  );
   if (result.out) await new Promise((done) => process.stdout.write(result.out, done));
   if (result.error) await new Promise((done) => process.stderr.write(result.error, done));
   process.exit(result.code);
+} else if (tailscale) {
+  // Asked at the running app's local door, as link asks its own: no screen, Dock icon, lock or core.
+  if (hostPlatform() === "darwin") (await import("electron")).app.setActivationPolicy("prohibited");
+  const { ownCommandLine } = await import("./startAtBootContext");
+  const dataDir = await commandDataDir();
+  // Awaited here through the whole sign-in: a finished module lets Chromium open a display, which a server has none of.
+  const code = await runTailscaleCommand(tailscale, dataDir, ownCommandLine);
+  process.exit(code);
 } else if (reset) {
   // Reset Infinitary from a terminal (./reset/command.ts): no Dock icon or
   // window, and readiness awaited off this module's own top level.
@@ -229,6 +258,9 @@ if (word) {
   // uncaught-exception listeners, which log it (./processErrors.ts), and the run stays up saying
   // nothing. `endRun` itself lives in the app's code, which may be what failed to load.
   try {
+    // Only its own agent's run: one started by hand has its own terminal's environment.
+    if (agentMark !== undefined || runOptions(run)?.agent !== undefined)
+      await takeUpCarriedProxy(await commandDataDir());
     if (await finishAskedReset(true)) {
       // Armed before the app's own code loads; a window arms its own only as it starts its own core.
       (await import("./freezeArming")).armFreezeRecorder();
@@ -246,7 +278,13 @@ if (word) {
   }
 } else if (hasNoScreen(hostPlatform(), process.env, process.argv)) {
   // The window cannot open with no screen: say what to do instead, with no crash.
-  process.stderr.write(`${NO_SCREEN_WORDS.join("\n")}\n`);
+  const unknown = unknownWord(terminal);
+  const { answerUnknownCommand, ownCommandLine } = await import("./startAtBootContext");
+  if (unknown) {
+    process.stderr.write(answerUnknownCommand(unknown));
+    process.exit(2);
+  }
+  process.stderr.write(`${NO_SCREEN_WORDS(ownCommandLine("help")).join("\n")}\n`);
   process.exit(1);
 } else {
   // A start that throws before the app is ready - loading the app's code, or making and keeping

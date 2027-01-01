@@ -96,6 +96,8 @@ export const LINUX_SKIPS: Readonly<Record<string, string>> = {
   "src/core/claude/claudeTimedWait.live.test.ts": "runs only when asked, on a signed-in Claude",
   "src/core/claude/claudeTurnFreed.integration.test.ts":
     "needs an installed Claude client from 2.1.354, which the branch check's machines lack",
+  "src/core/environments/windowsLinux.integration.test.ts":
+    "needs WSL or Hyper-V on Windows, which only worker-environments.yml's machines have",
   "src/main/host/chrome/installedBrowserPolicy.integration.test.ts":
     "needs a policy file only installed-browser-policy.yml writes",
 };

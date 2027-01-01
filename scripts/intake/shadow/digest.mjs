@@ -1,8 +1,8 @@
 /**
  * The schema of the reader's digest (docs/outside-intake.md, "The read"), checked by a script so the
- * reader's words reach the drafter only in the digest's fields. Keys outside the schema are dropped;
- * an item whose fields break the schema, or hold a link outside its quoted errors, leaves the digest
- * and is named unread.
+ * reader's words reach the drafter only in the digest's fields. Keys outside the schema are dropped,
+ * and text or a list past its limit is cut to it; an item whose fields break the schema, or hold a
+ * link outside its quoted errors, leaves the digest and is named unread.
  */
 
 import { readFileSync, writeFileSync } from "node:fs";
@@ -13,7 +13,7 @@ export const READINGS = ["bug", "idea", "idea-number", "question", "security", "
 /** Where the reporter saw it; null when the item does not say. */
 export const PLATFORMS = ["mac", "windows", "linux", "phone"];
 const STATUS_STATES = ["success", "failure", "error", "pending", "missing"];
-/** A digest field is the reader's own short words; a longer one is an item's words carried over. */
+/** A digest field is the reader's own short words; past this it is an item's words carried over, so it is cut. */
 const TEXT = 1_500;
 const QUOTE = 600;
 const LIST = 20;
@@ -29,26 +29,22 @@ const ADDRESS = new RegExp(`(?:${LINK.source})${ADDRESS_REST.source}`, "gi");
 
 class Refused extends Error {}
 
+/**
+ * Length is no reason to lose the item. The link check reads the whole value before the cut: a cut
+ * inside an address would leave part of it.
+ */
 const text = (value, field, max = TEXT, { nullable = false } = {}) => {
   if (value === null && nullable) return null;
   if (typeof value !== "string") throw new Refused(`${field} is not text`);
-  if (value.length > max) throw new Refused(`${field} is longer than ${max} characters`);
   if (LINK.test(value)) throw new Refused(`${field} holds a link`);
-  return value;
+  return value.length > max ? `${value.slice(0, max - 1)}…` : value;
 };
-/**
- * An error is the item's own text, quoted, so a link or its length is no reason to lose the item.
- * Links go before the cut: a cut inside one would leave part of its address.
- */
-const quote = (value) => {
-  if (typeof value !== "string") return value;
-  const plain = value.replace(ADDRESS, "[link]");
-  return plain.length > QUOTE ? `${plain.slice(0, QUOTE - 1)}…` : plain;
-};
+/** An error is the item's own text, quoted, so a link in it is no reason to lose the item either. */
+const quote = (value) => (typeof value === "string" ? value.replace(ADDRESS, "[link]") : value);
+/** Entries past the limit are checked before they are dropped, as the text past a cut is. */
 const list = (value, field, each) => {
   if (!Array.isArray(value)) throw new Refused(`${field} is not a list`);
-  if (value.length > LIST) throw new Refused(`${field} holds more than ${LIST} entries`);
-  return value.map((entry, i) => each(entry, `${field}[${i}]`));
+  return value.map((entry, i) => each(entry, `${field}[${i}]`)).slice(0, LIST);
 };
 const oneOf = (value, field, allowed) => {
   if (!allowed.includes(value)) throw new Refused(`${field} is not one of ${allowed.join(", ")}`);

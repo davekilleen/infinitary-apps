@@ -1126,6 +1126,35 @@ describe("put every card aside or bring them back (INF-4002)", () => {
     ]);
   });
 
+  // docs/card-authoring.md, "What you left on a card that ended": only sending or closing ends it.
+  it("puts an ended card aside while something on it is unsent, and closes one with nothing", async () => {
+    const ended = (id: string) =>
+      ready(id, {
+        actions: [],
+        ended: { by: "crewmate", at: 2_000, line: "The crewmate withdrew it." },
+      });
+    const cards = [ended("picked"), ended("typed"), ended("picture"), ended("sent"), ready("open")];
+    const close = vi.fn(async (_id: string, _submission?: unknown) => ({ ok: true as const }));
+    const minimize = vi.fn(async (_id: string, _aside: boolean) => ({ ok: true as const }));
+    vi.stubGlobal("window", {
+      infinitary: throughDoor({ cards: { close, minimize, list: async () => cards } }),
+    });
+    state().applyCards(cards);
+    useShellStore.setState({
+      unsentPicks: { picked: 1, typed: 0, picture: 0, sent: 0 },
+      replyDrafts: { typed: "Only if the boat is back" },
+      replyImages: { picture: [picture("chart")] },
+    });
+    state().putEveryCardAside();
+    // The rest leave in one move; only this window holds the picture, so its card stays.
+    expect(stackIds()).toEqual(["picture"]);
+    expect(minimize.mock.calls).toEqual([
+      ["picked", true],
+      ["typed", true],
+    ]);
+    expect(close.mock.calls.map(([id]) => id).toSorted()).toEqual(["open", "sent"]);
+  });
+
   it("returns to the resting list when bringing back multiple put-aside cards in list view", async () => {
     const first = card({ id: "first", status: "ready" });
     const second = card({ id: "second", status: "ready" });

@@ -3,6 +3,7 @@ import { inLanguage } from "@shared/i18n/current";
 import { wordSaid } from "@shared/i18n/said";
 import {
   HELD_ROOM_WAIT,
+  LEVELS_WAIT,
   MODEL_WAIT,
   type PlacementRequirements,
   type PlacementWait,
@@ -256,6 +257,7 @@ describe("placementWait names the check that refused a start", () => {
         name: row.computerId === null ? HERE.This : "Mac mini",
         rejections: row.rejections,
         capacity: row.capacity,
+        levelsWait: row.model?.result.levelsWait,
       })),
       standard.demand,
       named,
@@ -302,6 +304,55 @@ describe("placementWait names the check that refused a start", () => {
       model: { ...(thisMac.model as RoutePreview), preferenceRank: Number.POSITIVE_INFINITY },
     };
     expect(waitFor([noModel])).toEqual(MODEL_WAIT);
+  });
+
+  // The captain: with none of a person's placed models available, work waits and says why,
+  // though this computer could open on its runtime's own default.
+  it("waits for the person's own levels, over a runtime default, once every computer refused for them", () => {
+    const { result, ...preview } = thisMac.model as RoutePreview;
+    const { choice: _choice, ...unrouted } = result;
+    const levelsEmpty: PlacementCandidate = {
+      ...thisMac,
+      runtimeDefault: true,
+      model: { ...preview, result: { ...unrouted, levelsWait: true } },
+    };
+    expect(waitFor([levelsEmpty])).toEqual(LEVELS_WAIT);
+    // A computer that lacks the model for another reason keeps the plain words.
+    const elsewhere: PlacementCandidate = {
+      ...levelsEmpty,
+      computerId: "device-mini",
+      physicalComputerId: "b".repeat(64),
+      runtimeDefault: false,
+      model: { ...preview, result: unrouted },
+    };
+    expect(waitFor([levelsEmpty, elsewhere])).toEqual(MODEL_WAIT);
+  });
+
+  // INF-20903: the runtime's own default never takes work the person's levels leave no model for.
+  // A spent allowance is let through, since the start itself shows its card.
+  it("starts on the runtime default only where the person's own levels leave it a model or a spent allowance", () => {
+    const { result, ...preview } = thisMac.model as RoutePreview;
+    const { choice: _choice, ...unrouted } = result;
+    const refused = (extra: Partial<RoutePreview["result"]>) =>
+      evaluatePlacement({
+        requirements: standard,
+        candidates: [
+          {
+            ...thisMac,
+            runtimeDefault: true,
+            model: { ...preview, result: { ...unrouted, ...extra } },
+          },
+        ],
+        reservations: [],
+      }).candidates[0]?.rejections;
+    expect(refused({ ownLevels: true })).toEqual(["model-unavailable"]);
+    expect(refused({ runtimeModel: { provider: "local-lab", id: "llama-9" } })).toEqual([]);
+    expect(
+      refused({
+        ownLevels: true,
+        spent: { providers: ["anthropic-claude"], room: [], withRoom: [] },
+      }),
+    ).toEqual([]);
   });
 
   // INF-7765: a wait reads in the person's chosen language wherever it is

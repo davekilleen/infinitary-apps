@@ -1,8 +1,15 @@
-import type { CardDraft, CardDraftChange, CardDraftChanged } from "@shared/cardDrafts";
+import {
+  broughtOverCleared,
+  type CardDraft,
+  type CardDraftChange,
+  type CardDraftChanged,
+} from "@shared/cardDrafts";
 import type { Card } from "@shared/cards";
+import { PUT_OFF_BY_REPLY_ACTION_ID } from "@shared/endedCard";
 import type { FrameAnswer } from "@shared/plugins/bridge";
 import { describe, expect, it } from "vitest";
 import { CardDrafts } from "../src/core/orchestrator/cardDrafts";
+import { EndedCards } from "../src/core/orchestrator/endedCards";
 import { CardStore } from "../src/core/storage/cardStore";
 import { openInMemoryDatabase } from "../src/core/storage/db";
 import {
@@ -90,7 +97,7 @@ type Home = ReturnType<typeof home>;
 type Clock = ReturnType<typeof clock>;
 
 class Window {
-  local: DraftLocal = { answers: null, words: null, notes: null };
+  local: DraftLocal = { answers: null, words: null, notes: null, allow: null };
   reachable = true;
   /** Live frames reach this window after the answer to its own request, as two routes over the link may. */
   liveAfterAnswer = false;
@@ -106,6 +113,11 @@ class Window {
   readonly bases = new Map<string, DraftBase>();
   /** The card's opening as this window's stack holds it. */
   lifecycle: string | null | undefined = card.lifecycleId;
+  /** Whether this window's stack shows the card as ended. */
+  ended = false;
+  unsentPicks: number | undefined;
+  /** The questions whose pick this window says was brought over from an ended card. */
+  broughtOver: readonly string[] = [];
   readonly sync: DraftSync;
 
   constructor(
@@ -115,6 +127,13 @@ class Window {
     this.sync = new DraftSync({
       local: () => this.local,
       lifecycle: () => this.lifecycle,
+      ended: () => this.ended,
+      unsentPicks: (_cardId, picks) => {
+        this.unsentPicks = picks;
+      },
+      broughtOver: (_cardId, names) => {
+        this.broughtOver = names;
+      },
       apply: (_cardId, parts: DraftParts) => {
         this.applied.push(parts);
         if (this.typing) {
@@ -127,6 +146,7 @@ class Window {
           answers: [...answers.values()],
           words: parts.words ?? this.local.words,
           notes: parts.notes ?? this.local.notes,
+          allow: parts.allow === undefined ? this.local.allow : parts.allow,
         };
       },
       send: (cardId, change) => {
@@ -185,6 +205,39 @@ function twoWindows() {
   desk.welcome();
   laptop.welcome();
   return { at, time, desk, laptop };
+}
+
+/** Its author ends the card while it is in front of the captain, through the first mate's real ending. */
+function withdraw(at: Home, putOff = false) {
+  const store = new CardStore(at.db);
+  const ended = new EndedCards(
+    store,
+    { snapshot: () => [{ ...card, seen: true }], scheduleBroadcast: () => {} },
+    undefined,
+    { tasks: { together: (write) => write() }, endedDrafts: at.drafts },
+  );
+  const left = ended.leaving(card.id);
+  const draft = at.drafts.kept(card.id);
+  const kept = at.db.transaction(() => {
+    store.resolve(card.id, "withdrawn");
+    if (putOff)
+      store.keepPutOff(card.id, {
+        action: PUT_OFF_BY_REPLY_ACTION_ID,
+        until: { kind: "word" },
+        at: 2000,
+        ...(draft ? { draft } : {}),
+      });
+    return ended.end(
+      left,
+      putOff
+        ? { by: "crewmate", putOff: { line: "Put off by your reply." } }
+        : { by: "crewmate", reason: "Asked again elsewhere." },
+      2000,
+    );
+  })();
+  ended.hold(card.id, kept);
+  for (const w of at.windows) w.ended = true;
+  return ended;
 }
 
 const stored = (at: Home): CardDraft | undefined => at.drafts.read()[0];
@@ -281,6 +334,7 @@ describe("DraftSync", () => {
       answers: [pick("format", "csv"), pick("when", "monthly")],
       words: null,
       notes: null,
+      allow: null,
     };
     restarted.welcome();
     await settle();
@@ -300,6 +354,93 @@ describe("DraftSync", () => {
     expect(at.drafts.read()).toEqual([]);
     expect(desk.bases.has(card.id)).toBe(false);
   });
+  // Intent (INF-19801's approved plan, "The window"): words being typed as the
+  // card ends are saved to the ended card's draft, and no window blanks them.
+  it("saves words typed as the card ends to its draft, and shows both windows the picks not sent", async () => {
+    const { at, time, desk, laptop } = twoWindows();
+    desk.edit({ answers: [pick("format", "csv")] });
+    await time.advance(DRAFT_QUIET_MS);
+    desk.edit({ words: "Keep the header row" });
+    withdraw(at);
+    desk.welcome();
+    await time.advance(DRAFT_QUIET_MS);
+    expect(desk.local.words).toBe("Keep the header row");
+    expect(stored(at)).toMatchObject({ words: "Keep the header row", unsentPicks: 1 });
+    expect(laptop.local.words).toBe("Keep the header row");
+    expect([desk.unsentPicks, laptop.unsentPicks]).toEqual([1, 1]);
+  });
+
+  // Intent (same plan): what is entered on an ended card stays until it is sent, whatever its put-off holds.
+  it("keeps what is entered on a card their reply put off, beside what it held, and counts the newer pick", async () => {
+    const { at, time, desk, laptop } = twoWindows();
+    desk.edit({ words: "Ask me tomorrow" });
+    await time.advance(DRAFT_QUIET_MS);
+    desk.edit({ answers: [pick("format", "csv")], words: "Keep the header row" });
+    await time.advance(DRAFT_QUIET_MS);
+    withdraw(at, true);
+    desk.edit({ answers: [pick("format", "json")] });
+    await time.advance(DRAFT_QUIET_MS);
+    for (const window of [desk, laptop]) {
+      expect(window.answer("format")).toEqual(["json"]);
+      expect(window.local.words).toBe("Keep the header row");
+      expect(window.unsentPicks).toBe(1);
+    }
+    desk.edit({ words: "Keep the header row, please" });
+    await time.advance(DRAFT_QUIET_MS);
+    expect(desk.local.words).toBe("Keep the header row, please");
+    expect(stored(at)).toMatchObject({
+      answers: [{ values: ["json"] }],
+      words: "Keep the header row, please",
+    });
+  });
+
+  // Intent (same plan): a home without the change leaves the window's own picks as today.
+  it("keeps this window's own picks and words when the first mate's computer keeps no ended card's draft", async () => {
+    const { at, time, desk } = twoWindows();
+    desk.edit({ answers: [pick("format", "csv")], words: "Keep the header row" });
+    await time.advance(DRAFT_QUIET_MS);
+    // An older home resolves the card and drops its draft, and still shows it ended.
+    new CardStore(at.db).resolve(card.id, "withdrawn");
+    desk.ended = true;
+    expect(at.drafts.read()).toEqual([]);
+    desk.applied.splice(0);
+    desk.welcome();
+    desk.edit({ words: "Keep the header row, please" });
+    await time.advance(DRAFT_QUIET_MS);
+    desk.welcome();
+    await time.advance(DRAFT_QUIET_MS);
+    expect(desk.applied).toEqual([]);
+    expect(desk.answer("format")).toEqual(["csv"]);
+    expect(desk.local.words).toBe("Keep the header row, please");
+    expect(desk.unsentPicks).toBeUndefined();
+  });
+
+  // Intent (INF-19801's approved plan, part carry-picks, and the captain's answer to it: "Filled with your earlier
+  // picks, marked as brought over"): every window shows the mark, and Clear in one empties the question in all.
+  it("shows picks brought over from an ended card as such in both windows until one clears them", async () => {
+    const { at, time, desk, laptop } = twoWindows();
+    const csv = pick("format", "csv");
+    desk.edit({ answers: [pick("when", "nightly")] });
+    await time.advance(DRAFT_QUIET_MS);
+    at.drafts.giveBack(
+      card.id,
+      card.lifecycleId,
+      { answers: [csv] },
+      { from: "card-0", picks: [{ answer: csv, options: ["csv", "json"] }] },
+    );
+    for (const window of [desk, laptop]) {
+      expect(window.answer("format")).toEqual(["csv"]);
+      expect(window.broughtOver).toEqual(["format"]);
+    }
+    laptop.edit({ answers: [pick("when", "nightly"), ...broughtOverCleared(["format"])] });
+    await time.advance(DRAFT_QUIET_MS);
+    for (const window of [desk, laptop]) {
+      expect(window.answer("format")).toEqual([]);
+      expect(window.answer("when")).toEqual(["nightly"]);
+      expect(window.broughtOver).toEqual([]);
+    }
+  });
+
   it("sends a change undone while the change before it is on its way", async () => {
     const { at, time, desk, laptop } = twoWindows();
     desk.hold = true;

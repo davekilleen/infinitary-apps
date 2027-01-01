@@ -63,8 +63,9 @@ class BrowserJourney : SecretsJourney() {
         waitUntilEnabled(By.res(SIGN_IN), "Open browser and sign in")
         reveal(SIGN_IN).tapWhenStill()
         answerScreenLock()
-        requireVisible(PAGE, "the task's page", 40_000)
-        requireVisible(By.res("browser-return"), "Return control")
+        // The page is watched at once; it is the person's once the computer has it in the profile that keeps their sign-in.
+        requireVisible(By.res("browser-return"), "Return control", 40_000)
+        requireVisible(PAGE, "the task's page")
         requireVisible(By.res("browser-hidden"), "that the crewmate cannot see the page")
 
         // Held, the page has this phone's room, so a place on the page is that place on the picture.
@@ -109,6 +110,11 @@ class BrowserJourney : SecretsJourney() {
         typed(password)
         tap(By.res("browser-keyboard"))
         eventually("The keyboard never came back for the password") { imeUp() }
+        // The app waits before it takes a keyboard that left for hidden by the person, and a tap on the field asks at once.
+        device.pressBack()
+        eventually("Back left the keyboard up") { !imeUp() }
+        tapOnPage("password", laidOut)
+        eventually("The keyboard never came for a field tapped right after Back") { imeUp() }
         device.executeShellCommand("input keyevent 66")
         val asksCode = page("the code's page") { it.optString("path") == "/code" && box("code", it) != null }
         tapOnPage("code", asksCode)

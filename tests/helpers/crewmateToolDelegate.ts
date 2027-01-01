@@ -88,6 +88,8 @@ export function crewmateToolDelegate(): Required<
       calls.push({ callback: "onReadConversation", input });
       return { rounds: [], more: false };
     },
+    // As a home without `read-tasks.md` answers, so a read reaches `onQueryTasks`.
+    onReadTasks: () => undefined,
     onQueryTasks: (input) => {
       calls.push({ callback: "onQueryTasks", input });
       return { rows: [], total: 0 };
@@ -100,6 +102,22 @@ export function crewmateToolDelegate(): Required<
     onPlacePanel: async (input) => {
       calls.push({ callback: "onPlacePanel", input });
       return { ok: true as const, waitedMs: 0, panels: [] };
+    },
+    onPreviewPanel: async (input) => {
+      calls.push({ callback: "onPreviewPanel", input });
+      return {
+        ok: true as const,
+        cut: false,
+        unanswered: [],
+        images: (["dark", "light"] as const).map((theme) => ({
+          theme,
+          path: `${input.folder}/preview-${theme}.png`,
+          width: 640,
+          height: 460,
+          data: "aGk=",
+          mimeType: "image/png" as const,
+        })),
+      };
     },
     onCapturePanel: async (input) => {
       calls.push({ callback: "onCapturePanel", input });

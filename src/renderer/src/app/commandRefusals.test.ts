@@ -68,6 +68,7 @@ const HOME: RefusalState = {
   callsShown: true,
   pendingCardActions: {},
   lastTurn: { you: "Is it done?", reply: { text: "Not yet." } },
+  waitingPress: null,
 };
 const CLEAR: WindowFacts = { dialogOpen: false };
 
@@ -101,6 +102,25 @@ describe("why a window command cannot run now", () => {
     }
   });
 
+  // INF-19801's approved plan: while something is unsent, an ended card shows Send my answers
+  // on the first choice key beside Close on the second; with nothing unsent it shows Close alone.
+  it("takes a second choice on an ended card only while its Send my answers shows", () => {
+    const ended = card("a", {
+      ended: { by: "crewmate", at: 2, line: "Its crewmate ended this card." },
+      noteDone: {
+        label: "Close",
+        restWords: "Close\u2003nothing on it waits on you",
+        closesTask: false,
+      },
+    });
+    const state = { ...HOME, cards: [ended] };
+    const unsent = { ...CLEAR, answersToSend: true };
+    expect(commandRefusal("cards.choice-1", state, CLEAR)).toBeNull();
+    expect(commandRefusal("cards.choice-2", state, CLEAR)).toBe(m.refuseThisCardHasNoSuchChoice());
+    expect(commandRefusal("cards.choice-2", state, unsent)).toBeNull();
+    expect(commandRefusal("cards.choice-3", state, unsent)).toBe(m.refuseThisCardHasNoSuchChoice());
+  });
+
   // INF-7928, approved part 2: the selection does not take per-card commands before it arrives.
   it("refuses commands on the arriving card but keeps stack navigation available", () => {
     const arriving = { ...CLEAR, cardArriving: true };
@@ -111,6 +131,7 @@ describe("why a window command cannot run now", () => {
       "cards.choice-3",
       "cards.choice-4",
       "cards.done",
+      "cards.share-version",
       "cards.decline",
       "cards.minimize",
       "cards.maximize",

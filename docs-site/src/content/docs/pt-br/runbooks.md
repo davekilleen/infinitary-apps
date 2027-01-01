@@ -85,10 +85,11 @@ Sete começam desativados até você ativá-los: **Batched pull requests**, **Pu
   Ela leva fatos sobre o app e o seu sistema, nunca seus nomes, caminhos ou projetos.
 - **Compartilhar**: pressione **Compartilhar** em um painel ou manual que você fez, ou peça ao seu imediato, e um tripulante o prepara para qualquer pessoa adicionar.
   Um cartão mostra cada arquivo e a ficha como ficarão públicos, e nada é enviado antes de você pressionar **Compartilhar publicamente**.
+  Um painel só é compartilhado com duas imagens dele, escura e clara, que o Infinitary desenha com dados inventados; quando não consegue desenhá-las, o cartão diz por quê e nada é compartilhado.
 - **Advanced architecture**: mapeia as partes de um projeto e como elas se conectam, e mostra o que uma mudança mexe nesse mapa.
   É um experimento.
 - **Formal verification**: quando uma mudança cria ou altera uma regra que precisa valer em todos os casos, como quem pode fazer o quê ou em que ordem as coisas podem acontecer, um tripulante verifica essa regra no código real do seu projeto, com o método mais forte que servir: uma prova, uma verificação de cada ordem de eventos ou de cada caso até um limite, ou então em muitos casos gerados, e o cartão de merge dele nomeia a regra, como ela foi verificada e o que ficou sem verificar.
-  O cartão mostra isso em um bloco chamado Formal verification que lista cada regra em uma linha que começa, em inglês, por como ela foi verificada, como Property test · 2,000 cases tried, e só escreve Proof para uma prova de verdade; tocar na linha mostra o que a verificação encontrou, cada ponto sem verificar tem sua própria linha Not checked, e o rodapé do cartão conta as regras verificadas.
+  O cartão mostra isso em um bloco chamado Formal verification que lista cada regra em uma linha que começa, em inglês, por como ela foi verificada, como Property test 2,000 cases tried, e só escreve Proof para uma prova de verdade; tocar na linha mostra o que a verificação encontrou, cada ponto sem verificar tem sua própria linha Not checked, e o rodapé do cartão conta as regras verificadas.
   Uma mudança sem uma regra assim custa só uma linha no relatório.
   É um experimento.
 
@@ -136,6 +137,8 @@ Peça ao seu imediato para copiar um manual incluído, como “Copie Common work
 1. Seu imediato copia o manual inteiro para **Sua pasta de manuais**, com um nome novo.
 2. A cópia aparece em **Seus** e começa desativada, então nada muda ainda.
 3. Mude a cópia você mesmo, ou peça ao seu imediato para mudá-la.
+   Testing rules, Rigor levels e Commit and PR naming guardam regras separadas, mais curtas, para os tripulantes que mudam seus projetos, nos arquivos cujo nome começa com `builder`.
+   Faça sua mudança ali também, ou esses tripulantes não vão segui-la.
 4. Ative a cópia.
    O manual incluído é desativado ao mesmo tempo.
 

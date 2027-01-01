@@ -27,7 +27,7 @@ import {
   validMemoryUsedBytes,
   validResourceMemory,
 } from "@shared/resources";
-import { type RunsIn, runtimeTool } from "@shared/runsIn";
+import { CLOUD, type RunsIn, runtimeTool } from "@shared/runsIn";
 import type { ComputerResourceReading } from "../placed/computerResources";
 import { resourceCapacity } from "../placed/resourceCapacity";
 import type { RoutePreview, RouteResult } from "./router";
@@ -85,7 +85,7 @@ export function resolvePlacementRequirements(input: {
     tools: [
       ...new Set([
         ...(input.workingCopy ? ["git"] : []),
-        ...(input.runsIn ? [runtimeTool(input.runsIn)] : []),
+        ...(input.runsIn && input.runsIn !== CLOUD ? [runtimeTool(input.runsIn)] : []),
         ...(project?.tools ?? []),
         ...(task?.tools ?? []),
       ]),
@@ -131,7 +131,8 @@ export type PlacementCandidate = {
    * This computer starts a task its routing names no model for on its own
    * runtime default, as a This computer project's task starts. The caller
    * declares it; absent, a computer needs a model its own sign-ins serve,
-   * and so does one where Use on alone leaves none (`keptByUseOn`).
+   * and so does one where Use on alone (`keptByUseOn`) or the person's own
+   * levels (`RouteResult.ownLevels`) leave none.
    */
   runtimeDefault?: boolean;
 };
@@ -290,7 +291,11 @@ export function evaluatePlacement(input: {
     else if (
       candidate.model.result.choice
         ? !Number.isFinite(candidate.model.preferenceRank)
-        : !candidate.runtimeDefault || keptByUseOn(candidate.model)
+        : !candidate.runtimeDefault ||
+          keptByUseOn(candidate.model) ||
+          candidate.model.result.levelsWait ||
+          // A spent allowance's start goes on, to show its own card there.
+          (candidate.model.result.ownLevels && !candidate.model.result.spent)
     )
       rejections.push("model-unavailable");
     else if (candidate.model.requiresReasoningWait) rejections.push("model-floor");

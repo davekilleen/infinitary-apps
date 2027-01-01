@@ -215,6 +215,10 @@ export function renderReply(
         "BUSY",
         [
           `Run \`${BROWSER_COMMAND}\` to read the earlier answer once it finishes, then run this again`,
+          ...(reply.ends
+            ? // i18n-exempt: a command refusal read in the crewmate's shell
+              [`\`${BROWSER_COMMAND} stop\` ends it now, and the browser with it`]
+            : []),
         ],
       );
   }
@@ -302,7 +306,7 @@ export function browserCommands(): Record<string, AxiCommand<BrowserConnection>>
     ),
     snapshot: command(
       "snapshot [@ref] [--from <line>] [--find <words>] [--full]",
-      `Read the page again as an outline window: from the top, from a line, or around some words. --full shows every line. With a ref, read a passage marked cut short in full. Text you did not type yourself once the captain handed the page back reads ${HIDDEN_VALUE_WORDS}.`,
+      `Read the page again as an outline window: from the top, from a line, or around some words, whose lines then have refs. --full shows every line. With a ref, read a passage marked cut short in full. Text you did not type yourself once the captain handed the page back reads ${HIDDEN_VALUE_WORDS}.`,
       async (args, browser) => {
         const spec = "snapshot [@ref] [--from <line>] [--find <words>] [--full]";
         const [first, ...rest] = args.positional;
@@ -346,7 +350,7 @@ export function browserCommands(): Record<string, AxiCommand<BrowserConnection>>
     ),
     click: command(
       "click @ref",
-      `Click a control by its ref. A click on a link waits for the page it opens. ${rules.payment}. ${rules.review}. ${rules.document}.`,
+      `Click a control, or anything else on the page that has a ref. A click on a link waits for the page it opens. ${rules.payment}. ${rules.review}. ${rules.document}.`,
       async (args, browser) => {
         if (args.positional.length !== 1)
           invalid("click needs one ref", usage("click", "click @ref"));
@@ -555,7 +559,7 @@ export function browserCommands(): Record<string, AxiCommand<BrowserConnection>>
     ),
     stop: command(
       "stop",
-      "Stop this task's browser: its pages, history and site data are gone, while the captain's sign-ins this task may use stay for its next browser. A request waiting for the captain is withdrawn.",
+      "Stop this task's browser: its pages, history and site data are gone, while the captain's sign-ins this task may use stay for its next browser. An open or a read still running ends with it. A request waiting for the captain is withdrawn.",
       async (args, browser) => {
         none(args, "stop", "stop");
         return ask(browser, "stop", "close", {}, []);

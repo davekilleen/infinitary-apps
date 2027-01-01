@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import * as m from "../../src/shared/i18n/messages.generated";
+import { keepNames } from "../helpers/keptNames";
 import { cardBody } from "./frames";
 import { launchApp } from "./launch";
 import { within } from "./layout";
@@ -84,10 +85,11 @@ test("a card's block of text to take out copies whole with one press on its Copy
     }
 
     if (!DISPOSABLE_DESKTOP) return;
+    const names = await keepNames(email);
     // e2e-frame-actions: native -- Copy copies only on a person's trusted press, which an in-frame event is not.
     await email.click();
     await expect.poll(() => clipboardWords(a.app)).toBe(BLOCK_COPY_EMAIL);
-    await expect(email).toHaveAccessibleName(m.cardNoteCopied());
+    await expect.poll(names).toContain(m.cardNoteCopied());
     await expect(email).toHaveAccessibleName(m.cardNoteCopy(), { timeout: 5000 });
     // e2e-frame-actions: native -- Copy copies only on a person's trusted press, which an in-frame event is not.
     await command.click();

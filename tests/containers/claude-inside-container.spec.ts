@@ -3,9 +3,8 @@ import { readdirSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { launchClaudeCrew } from "../e2e/claudeCrew";
 import type { LaunchedApp } from "../e2e/launch";
-import { SPAWN_PROMPT_MARKER } from "../e2e/mockProvider";
-import { promptInput } from "../e2e/prompt";
-import { reportLine, taskKey } from "../e2e/rails";
+import { pressRow, recordBar } from "../e2e/rails";
+import { pressKey, runFromSearch } from "../e2e/windowKeys";
 import { cleanGitEnv } from "../helpers/gitHttpHost";
 import {
   CLAUDE_INSIDE_COMMIT,
@@ -15,6 +14,7 @@ import {
   claudeInsideCrew,
   reading,
 } from "./containerCrew";
+import { reportedTask } from "./crewTask";
 import { containers, mountCount, RUNTIME, runtimeEnv } from "./runtime";
 
 /**
@@ -54,23 +54,7 @@ test("a Claude crewmate's own file and command tools work in a container that sh
     const base = git(repo.path, "rev-parse", "HEAD");
     const files = readdirSync(repo.path).sort();
 
-    const input = promptInput(page);
-    await expect(input).toBeEnabled({ timeout: 30_000 });
-    await input.fill(`${SPAWN_PROMPT_MARKER} ${CLAUDE_INSIDE_TITLE}`);
-    await input.press("Enter");
-    const key = await taskKey(page, CLAUDE_INSIDE_TITLE);
-    const reported = reportLine(page, key).filter({ hasText: CLAUDE_INSIDE_REPORT });
-    // A start the app refused says why here, where a report that never comes would not.
-    const refusal = () =>
-      page.evaluate(async (key) => {
-        const { tasks } = await window.infinitary.tasks.board();
-        return tasks.find((task) => task.key === key)?.startNotice?.reason ?? "no report yet";
-      }, key);
-    await expect
-      .poll(async () => ((await reported.isVisible()) ? CLAUDE_INSIDE_REPORT : refusal()), {
-        timeout: 4 * 60_000,
-      })
-      .toBe(CLAUDE_INSIDE_REPORT);
+    const key = await reportedTask(page, CLAUDE_INSIDE_TITLE, CLAUDE_INSIDE_REPORT);
 
     await test.step("its calls ran in a container with no folder of this computer", () => {
       expect(
@@ -78,17 +62,18 @@ test("a Claude crewmate's own file and command tools work in a container that sh
           .filter((name) => !before.includes(name))
           .map(mountCount),
       ).toEqual([0]);
-      const [first = "", read = "", edited = "", shell = ""] = answered;
-      expect(reading(first, "os")).toBe("Linux");
+      const [first = "", written = "", read = "", edited = "", shell = ""] = answered;
+      expect(reading(first, "os")).toBe(RUNTIME === "tart-macos" ? "Darwin" : "Linux");
+      expect(written).toContain("created successfully");
       expect(read).toContain("<p>Draft</p>");
       expect(edited).toContain("has been updated successfully");
       expect(reading(shell, "page")).toBe(CLAUDE_INSIDE_PAGE.trim());
     });
 
     await test.step("nothing on the computer changed until the app fetched the commit", () => {
-      // Before the read, the edit, the commit and the report.
-      expect(here.slice(0, 4)).toEqual(
-        Array(4).fill(`${[".git", ...files.filter((name) => name !== ".git")].sort()} ${base}`),
+      // Before the write, the read, the edit, the commit and the report.
+      expect(here.slice(0, 5)).toEqual(
+        new Array(5).fill(`${[".git", ...files.filter((name) => name !== ".git")].sort()} ${base}`),
       );
     });
 
@@ -100,6 +85,15 @@ test("a Claude crewmate's own file and command tools work in a container that sh
       expect(git(repo.path, "rev-parse", `${tip}~1`)).toBe(base);
       expect(git(repo.path, "show", `${tip}:page.html`)).toBe(CLAUDE_INSIDE_PAGE.trim());
       expect(git(repo.path, "rev-parse", "HEAD")).toBe(base);
+    });
+
+    // INF-18976's goal: "close removes only that container". A quit of the app keeps it.
+    await test.step("closing the task removes its container", async () => {
+      const { app, page } = launched as LaunchedApp;
+      await pressRow(page, key);
+      await runFromSearch(app, page, "task.close-done");
+      await pressKey(recordBar(page).locator("[data-record-close-done-confirm]"), "Enter");
+      await expect.poll(containers, { timeout: 90_000 }).toEqual(before);
     });
   } finally {
     await launched?.close();

@@ -263,7 +263,11 @@ export function buildFirstmateTools(
     host.replyEmote("nod");
   };
   const delegate: CrewDelegate = {
-    checkInto: intoChecker({ repos: host.options.repos, tasks: host.options.tasks }),
+    checkInto: intoChecker({
+      repos: host.options.repos,
+      tasks: host.options.tasks,
+      hostDefault: host.options.hostDefaultBranch,
+    }),
     namedWords: () => host.asks.namedWords(host.heldSources().messages),
     escalationEligible: (taskId) => supervisor.escalationEligible(taskId),
     premiumCanServe: () => premiumCanServe(host.options),
@@ -653,6 +657,10 @@ export function buildFirstmateTools(
           ? withNote(noted, linkLineRelated(host.options.tasks, others, names))
           : noted;
       }
+      const dropped = supervisor.cards.droppedWords(
+        card.id && resolveFirstmateCardId(card.id),
+        card.body,
+      );
       const written: OwnCardWrite = {};
       const cardId = supervisor.addFirstmateCard(
         card,
@@ -678,7 +686,8 @@ export function buildFirstmateTools(
         answeredAsks(cardId, written.line?.answered),
       );
       // The receipt says what the line did, so one answer is never written twice.
-      return written.line ? { shown: cardId, line: ownCardLineWords(written) } : cardId;
+      const line = [ownCardLineWords(written), dropped.trim()].filter(Boolean).join(" ");
+      return line ? { shown: cardId, line } : cardId;
     },
     (card) => {
       // Someone else's card keeps its own rules: the contribution refuses
@@ -1070,6 +1079,7 @@ export function buildFirstmateTools(
       ...(host.options.platform ? { platform: host.options.platform } : {}),
       ...(host.options.installedKeys ? { installedKeys: host.options.installedKeys } : {}),
       ...(host.options.runbooks ? { runbooks: host.options.runbooks } : {}),
+      ...(host.options.lowDiskTasks ? { lowDiskTasks: host.options.lowDiskTasks } : {}),
       dispatch: (channel, args, actor) => {
         const appDispatch = host.appDispatch();
         if (!appDispatch) throw new Error("App actions are not connected.");

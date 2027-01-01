@@ -238,11 +238,17 @@ function firstmateMove({ body }: ScenarioRequest): ScenarioAnswer | undefined {
  * limit answers with a job receipt, and its exit comes back later as a
  * wake quoting the command, which names the task. Read through the
  * browser's reader, the receipt is no answer and the exit is the commit's
- * answer, never a new assignment that starts the task over.
+ * answer, never a new assignment that starts the task over. Words that came
+ * in the exit's own message are an assignment only when they are one of the
+ * steers below: the host's question about the command quotes it too.
  */
 function sinceLastAssignment(body: string) {
   const { readings, pending } = browserShellMessages(providerMessages(body));
-  const at = readings.findLastIndex((message) => message.role === "user");
+  const steers = [REACH_RERUN_REPLY, REACH_RERUN_STEER];
+  const at = readings.findLastIndex(
+    ({ role, text, broughtEnd }) =>
+      role === "user" && (!broughtEnd || steers.some((words) => text.includes(words))),
+  );
   return {
     user: readings[at]?.text ?? "",
     results: readings

@@ -85,6 +85,7 @@ Bảy quy trình bắt đầu ở trạng thái tắt cho đến khi bạn bật
   Nó mang thông tin về ứng dụng và hệ thống của bạn, không bao giờ có tên, đường dẫn hay dự án của bạn.
 - **Chia sẻ**: nhấn **Chia sẻ** ở một bảng hoặc quy trình do bạn tạo, hoặc nhờ thuyền phó, và một thủy thủ sẽ chuẩn bị để ai cũng có thể thêm.
   Một thẻ cho thấy mọi tệp và mục đăng đúng như khi được công khai, và không có gì được gửi trước khi bạn nhấn **Chia sẻ công khai**.
+  Một bảng chỉ được chia sẻ khi có đủ hai hình ảnh của nó, tối và sáng, do Infinitary vẽ từ dữ liệu bịa ra; khi không vẽ được, thẻ nói rõ lý do và không có gì được chia sẻ.
 - **Kiến trúc nâng cao**: vẽ sơ đồ các phần của một dự án và cách chúng kết nối, và cho thấy một thay đổi dịch chuyển những gì trên sơ đồ đó.
   Đây là một tính năng thử nghiệm.
 - **Kiểm chứng hình thức**: khi một thay đổi tạo ra hoặc thay đổi một quy tắc phải đúng trong mọi trường hợp, chẳng hạn ai được làm gì hay mọi việc được xảy ra theo thứ tự nào, một thủy thủ kiểm tra quy tắc đó với mã thực của dự án bạn, bằng phương pháp mạnh nhất phù hợp: một chứng minh, một lần kiểm tra mọi thứ tự sự kiện hoặc mọi trường hợp đến một giới hạn, hoặc nếu không thì nhiều trường hợp được tạo tự động, và thẻ gộp của nó nêu quy tắc, cách quy tắc được kiểm tra và những gì chưa được kiểm tra.
@@ -136,6 +137,8 @@ Hãy nhờ thuyền phó sao chép một quy trình tích hợp sẵn, chẳng h
 1. Thuyền phó sao chép toàn bộ quy trình vào **Thư mục quy trình của bạn**, dưới một tên mới.
 2. Bản sao được liệt kê dưới **Của bạn** và bắt đầu ở trạng thái tắt, nên chưa có gì thay đổi.
 3. Tự thay đổi bản sao, hoặc nhờ thuyền phó thay đổi nó.
+   Quy tắc kiểm thử, Các mức độ kỹ lưỡng và Đặt tên commit và PR giữ các quy tắc riêng, ngắn hơn, cho những thủy thủ thay đổi dự án của bạn, trong các tệp có tên bắt đầu bằng `builder`.
+   Hãy thay đổi cả ở đó, nếu không những thủy thủ ấy sẽ không làm theo.
 4. Bật bản sao.
    Quy trình tích hợp sẵn sẽ tắt cùng lúc.
 

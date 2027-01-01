@@ -1,9 +1,11 @@
 import { join } from "node:path";
 import { englishOf } from "@shared/i18n/said";
 import type { TaskBrowserField } from "@shared/taskBrowser";
+import { onTestFinished } from "vitest";
 import { taskBrowserLimit } from "../../src/core/browser/browserLimit";
 import type { ConnectionGuardOptions } from "../../src/core/browser/connectionGuard";
 import type { BrowserNode } from "../../src/core/browser/outline";
+import type { ProjectServer } from "../../src/core/browser/projectServer";
 import {
   type BrowserReturned,
   type BrowserSlotFree,
@@ -20,6 +22,7 @@ import type {
   HostBrowserInputAnswer,
   HostBrowserOpen,
   HostBrowserPage,
+  HostChosen,
   HostCookie,
   HostDialogAnswer,
   HostEngineRefused,
@@ -260,6 +263,16 @@ export class FakePage implements HostBrowserPage {
     await this.pendingBox;
     return this.boxes.get(target) ?? null;
   };
+  /** Elements a click has no clear part of, as one whose own controls cover it. */
+  covered = new Set<number>();
+  clearPoint = async (target: number) => {
+    const box = this.boxes.get(target);
+    if (!box) return null;
+    if (this.covered.has(target)) return "covered" as const;
+    const point = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    this.effects.push(`clear ${target}`);
+    return point;
+  };
   click = async (point: { x: number; y: number }) => {
     this.effects.push(`click ${point.x},${point.y}`);
   };
@@ -269,8 +282,9 @@ export class FakePage implements HostBrowserPage {
   hover = async (point: { x: number; y: number }) => {
     this.effects.push(`hover ${point.x},${point.y}`);
   };
-  drag = async (source: number, destination: number) => {
-    this.effects.push(`drag ${source} ${destination}`);
+  drag = async (source: number, destination: number, options?: { clear?: boolean }) => {
+    if (options?.clear && this.covered.has(source)) return false;
+    this.effects.push(`drag ${source} ${destination}${options?.clear ? " clear" : ""}`);
     return this.boxes.has(source) && this.boxes.has(destination);
   };
   focus = async (target: number, options?: { selectAll?: boolean }) => {
@@ -285,9 +299,9 @@ export class FakePage implements HostBrowserPage {
   scroll = async (direction: "up" | "down" | "top" | "bottom") => {
     this.effects.push(`scroll ${direction}`);
   };
-  choose = async (target: number, option: string) => {
+  choose = async (target: number, option: string): Promise<HostChosen> => {
     this.effects.push(`choose ${target} ${option}`);
-    if (target !== 17) return { kind: "not-a-list" as const };
+    if (target !== 17) return { kind: "not-a-list" };
     return option === "Window"
       ? { kind: "chosen" as const }
       : { kind: "no-match" as const, options: ["Aisle", "Window"] };
@@ -405,6 +419,8 @@ export function harness(
     installedOnly?: TaskBrowsersOptions["installedOnly"];
     /** The organization's rules for the browser (docs/task-browser.md, "An organization's rules"); none when absent. */
     rules?: TaskBrowsersOptions["rules"];
+    /** Whether an administrator turned task browsers off (docs/task-browser.md, "When an administrator turns task browsers off"); on when absent. */
+    disabled?: TaskBrowsersOptions["disabled"];
     /** Why no installed browser opens, as the host refuses an open that may use only one; one opens when absent. */
     installedRefusal?: HostEngineRefused;
     /** Which engine the host says draws each browser's first page; none when absent. */
@@ -429,6 +445,10 @@ export function harness(
     timer?: TaskBrowsersOptions["timer"];
   } = {},
 ) {
+  const { signIns } = options;
+  // The list writes the sites its pages showed after their loads began: past the
+  // file's end, that would make its removed scratch folder again.
+  if (signIns) onTestFinished(async () => void (await signIns.shownSites()));
   const pages: FakePage[] = [];
   const notes: string[] = [];
   const changes: string[] = [];
@@ -450,9 +470,11 @@ export function harness(
   const kept: {
     cookies: FakeJar;
     store: FakeStore;
+    /** What sites stored inside other sites' pages: the storing origin, then the page's. */
+    embedded: [string, string][];
     /** Set to hold Remove all's emptying, as a real profile takes time, or to make it fail. */
     emptying?: () => Promise<void>;
-  } = { cookies: new FakeJar(), store: new FakeStore() };
+  } = { cookies: new FakeJar(), store: new FakeStore(), embedded: [] };
   const host: HostTaskBrowser = {
     open: async (input) => {
       unsignedAtOpen.push(guards.some((guard) => guard.unsigned.some((window) => window.open)));
@@ -467,14 +489,19 @@ export function harness(
     ...(options.chooseFiles ? { chooseFiles: options.chooseFiles } : {}),
     ...(options.openApp ? { openApp: options.openApp } : {}),
     kept: {
-      forget: async (pick, origins) => {
+      forget: async (pick, origins, shownIn) => {
         await kept.cookies.remove(pick(kept.cookies.cookies));
         for (const origin of origins) kept.store.origins.delete(origin);
+        // As Chrome does, which clears what a site kept in a page only for a page it is told of.
+        kept.embedded = kept.embedded.filter(
+          ([origin, page]) => !(origins.includes(origin) && shownIn.includes(page)),
+        );
       },
       forgetAll: async () => {
         await kept.emptying?.();
         await kept.cookies.remove([...kept.cookies.cookies]);
         kept.store.origins.clear();
+        kept.embedded = [];
       },
     },
   };
@@ -505,6 +532,7 @@ export function harness(
     ...(options.privateSites ? { privateSites: options.privateSites } : {}),
     ...(options.installedOnly ? { installedOnly: options.installedOnly } : {}),
     ...(options.rules ? { rules: options.rules } : {}),
+    ...(options.disabled ? { disabled: options.disabled } : {}),
     ...(options.audit ? { audit: options.audit } : {}),
     ...(options.auditing ? { auditing: options.auditing } : {}),
     guard: async (guardOptions) => {
@@ -588,4 +616,30 @@ export function openPopup(opener: FakePage, url: string): FakePage | undefined {
   page.current = url;
   popup.opened(page);
   return page;
+}
+
+/**
+ * Project folders served as the real server does (`serveProjectFolder`,
+ * src/core/browser/projectServer.ts): each on a loopback port of its own,
+ * with whether it was closed. One `refuse` says yes to is not served.
+ */
+export function folderServers(refuse: () => boolean = () => false) {
+  const served: { folder: string; origin: string; closed: boolean }[] = [];
+  const serve = async (folder: string): Promise<ProjectServer> => {
+    if (refuse()) throw new Error("no port to listen on");
+    const record = {
+      folder,
+      origin: `http://127.0.0.1:${41_000 + served.length}`,
+      closed: false,
+    };
+    served.push(record);
+    return {
+      folder,
+      origin: record.origin,
+      close: () => {
+        record.closed = true;
+      },
+    };
+  };
+  return { served, serve };
 }

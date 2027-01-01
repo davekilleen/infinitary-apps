@@ -121,7 +121,8 @@ describe("the conversation's read", () => {
 
   // Intent: the captain's pick, the interrupted message "waits, marked
   // Interrupted, with Try again beside it", wherever Interrupt is pressed: a
-  // round for the press would take the message's place above the message box.
+  // round for the press would take the message's place above the message box,
+  // and Try again puts back the message it names by the message's own id.
   it("keeps the interrupted message newest when Interrupt was pressed on the quiet card", () => {
     const { db, cards, tasks, message, tick } = fixture();
     message("ask-1", "Which tasks wait on the release?");
@@ -137,6 +138,7 @@ describe("the conversation's read", () => {
       rounds: [
         {
           kind: "message",
+          askId: "ask-1",
           you: "Which tasks wait on the release?",
           reply: { interrupted: true },
         },

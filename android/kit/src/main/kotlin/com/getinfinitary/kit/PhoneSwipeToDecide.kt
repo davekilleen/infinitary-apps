@@ -19,11 +19,18 @@ object PhoneSwipeToDecide {
     fun save(on: Boolean, saved: PhoneSaved) = saved.write(KEY, if (on) "true" else null)
 }
 
-/** The motion and timing of INF-9611's submitted `swipe-settings`, in dp where the iPhone's are points. */
+/**
+ * The motion and timing of INF-9611's submitted `swipe-settings`, but for the decide distance, in dp where the iPhone's
+ * are points.
+ */
 object PhoneSwipeDecideMotion {
     const val LEAN_DEG = 8.0
-    const val DECIDE_SHARE = 0.40
-    const val DECIDE_CAP_DP = 160.0
+    /**
+     * INF-20912, the captain's "it takes too much finger movement to trigger": the distance alone is short. The flick keeps
+     * INF-9611's speed, so a hesitant drag let go before the line still glides back.
+     */
+    const val DECIDE_SHARE = 0.30
+    const val DECIDE_CAP_DP = 120.0
     const val FLICK_DP_PER_SECOND = 800.0
     const val FLICK_MIN_SHARE = 0.10
     const val UNDO_HOLD_MS = 4_000L
@@ -167,6 +174,8 @@ data class PhoneSwipeCardState(
     val carryHolds: Boolean = false,
     /** The card is a Secrets approval this phone may answer. */
     val isSecretsApproval: Boolean = false,
+    /** An ended card that holds what the person has not sent. A throw either way would close it and delete that. */
+    val unsentAnswers: Boolean = false,
 )
 
 /**
@@ -249,6 +258,7 @@ object PhoneSwipeDecision {
             return PhoneSwipeOutcome.Resist(PhoneSwipeBlockReason.Unavailable)
         }
         if (card.actions.isEmpty()) {
+            if (state.unsentAnswers) return PhoneSwipeOutcome.Resist(PhoneSwipeBlockReason.TakesATap)
             return when (side) {
                 PhoneSwipeSide.TowardMain -> {
                     val label = card.noteDoneLabel ?: return PhoneSwipeOutcome.Resist(PhoneSwipeBlockReason.TakesATap)

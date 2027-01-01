@@ -78,14 +78,18 @@ extension PhoneJourney {
         XCTAssertEqual(toggle.value as? String, "1", "Swipe to decide must persist locally across relaunch")
         closeComputerDetails()
 
-        // 3. Deck on Home: throw right on `direct`, see Undo capsule, tap Undo -> wait past the 4s hold window and verify home received nothing.
+        // 3. Deck on Home: a slow drag right on `direct` let go short of the decide line comes back; one just past it
+        //    shows the Undo capsule; tap Undo -> wait past the 4s hold window and verify home received nothing.
         showCard(direct)
         waitForShownBodyRevealed()
         picture("swipe-deck")
         _ = try await home("capture-start")
-        throwCard(right: true, from: cardHeading(direct))
         let undo = app.buttons["swipe-undo"].firstMatch
-        XCTAssertTrue(undo.waitForPresence(timeout: 10), "Throw right must show the Undo capsule: \(app.debugDescription)")
+        dragCardRight(cardHeading(direct), pastTheLineBy: -6)
+        try await staysTrue(0.5, "A drag let go before the decide line offered Undo") { !undo.exists }
+        waitForSteadyTarget(cardHeading(direct))
+        dragCardRight(cardHeading(direct), pastTheLineBy: 6)
+        XCTAssertTrue(undo.waitForPresence(timeout: 10), "A drag past the decide line must show the Undo capsule: \(app.debugDescription)")
         XCTAssertTrue(waitForPhonePress(undo, timeout: 10), "Undo capsule must be hittable: \(app.debugDescription)")
         // PhoneSwipeUndoCapsule's draining ring animates on TimelineView for the 4s hold, so skip steady-pixel wait.
         tapOnPhone(undo, orbiting: true)
@@ -736,7 +740,17 @@ extension PhoneJourney {
         XCTAssertTrue(!state.openIds.contains(cardID) && !state.minimizedIds.contains(cardID), "Expected the home to close \(cardID), got open \(state.openIds), aside \(state.minimizedIds)")
     }
 
-    /// Drags the shown card past the 40% / 160 pt decide line toward right (`right: true`) or left (`right: false`).
+    /// INF-20912, the captain: "right now it takes too much finger movement to trigger". A slow drag to the right, let go
+    /// this many points of finger from where the card decides: the first 10 points, which move nothing, then 30% of the
+    /// card, 120 at most. The margin stays under those 10, so taking them off the finger's travel twice fails.
+    private func dragCardRight(_ title: XCUIElement, pastTheLineBy margin: CGFloat) {
+        let card = app.windows.firstMatch.frame.width - 32
+        let start = title.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5))
+        start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 10 + min(card * 0.3, 120) + margin, dy: 0)),
+                    withVelocity: XCUIGestureVelocity(rawValue: 150), thenHoldForDuration: 0.2)
+    }
+
+    /// Drags the shown card well past the decide line toward right (`right: true`) or left (`right: false`).
     /// Uses 150 pt/s and a brief hold before lift so SpringBoard's gesture-decision delay (INF-6231) never trims the drag
     /// short of the decide line on a busy simulator.
     private func throwCard(right: Bool, from title: XCUIElement) {
