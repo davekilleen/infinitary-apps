@@ -388,6 +388,24 @@ it("leaves alone a conversation taken up again while the move read that computer
   }
 });
 
+// Only the computer that runs work may know of the hold, and then it refuses the open.
+it("records no move when a computer that runs work refuses to open after a move card click", async () => {
+  const { h, supervisor, taskId } = await endedThere({
+    held: () => false,
+    reattachOnly: true,
+    conversationOpen: false,
+    refuses: () => new NothingOpenedThere("its account holds the model"),
+  });
+  try {
+    await expect(
+      supervisor.moves.switchAccount(taskId, "pro@mac-mini", { fromOffer: true }),
+    ).rejects.toThrow("its account holds the model");
+    expect(h.tasks.timeline(taskId).filter((event) => event.data?.moved)).toEqual([]);
+  } finally {
+    await supervisor.disposeAll();
+  }
+});
+
 // Issue #1552: work left only accounts that hold its model says why once and waits, rather
 // than trying again in silence at every sweep.
 it("says once that the only accounts left hold the model, and reopens when one has room", async () => {
