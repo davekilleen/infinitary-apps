@@ -1,11 +1,9 @@
 import { withoutSignIns } from "@shared/forge";
-import { saidPart } from "@shared/i18n/said";
-import { SaidError } from "@shared/i18n/saidError";
 import type { HostChildSpawner } from "../host";
 import { processRoots } from "../placed/processRoots";
 import { hostPlatform } from "../platform";
 import { type ProgramEnd, startProgram, startProgramInline } from "../programThread";
-import { abortError, commandLine, GitHelper, type GitRun } from "./gitHelper";
+import { abortError, commandLine, GitHelper, type GitRun, GitTookTooLong } from "./gitHelper";
 
 let helper: GitHelper | undefined;
 
@@ -38,14 +36,6 @@ export function runGitProcess(
   // An aborted run starts nothing, wherever it would have run.
   const helped = signal?.aborted ? undefined : helper?.run(file, args, run, signal);
   return helped ?? runGitDirectly(file, args, options);
-}
-
-/** A git that had not answered within the `limitMs` its caller gave it, and was stopped. */
-export class GitTookTooLong extends SaidError {
-  override readonly name = "GitTookTooLong";
-  constructor() {
-    super(saidPart("crewmateGitTookTooLong"));
-  }
 }
 
 /**

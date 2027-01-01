@@ -1,3 +1,4 @@
+import { symlinkSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { build } from "vite";
 import { compileGitStartGate } from "../../scripts/build-load-supervisor";
@@ -31,6 +32,8 @@ export async function bundleGitHelper(): Promise<{ entry: string; gate: string |
       rollupOptions: { output: { format: "es", entryFileNames: "gitHelperProcess.mjs" } },
     },
   });
+  // The entry loads koffi by name, which the app finds beside itself.
+  symlinkSync(resolve(root, "node_modules"), join(outDir, "node_modules"), "junction");
   const gate = process.platform === "linux" ? join(outDir, "infinitary-git-start-gate") : undefined;
   if (gate) compileGitStartGate(gate);
   return { entry: join(outDir, "gitHelperProcess.mjs"), gate };

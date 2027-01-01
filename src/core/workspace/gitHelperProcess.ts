@@ -1,6 +1,7 @@
 import { constants } from "node:fs";
 import { access } from "node:fs/promises";
 import { hostPlatform } from "../platform";
+import { giveProgramsOnlyTheirDescriptors } from "../programDescriptors";
 import { failureOf, type GitHelperChildMessage, type GitHelperParentMessage } from "./gitHelper";
 import { runGitDirectly } from "./gitProcess";
 
@@ -52,6 +53,9 @@ function parentPort(): Port {
 // its own is to outlive the signal; both need this process to.
 process.on("SIGINT", () => {});
 process.on("SIGHUP", () => {});
+
+// This process is Chromium's too in the app, so its gits need the rule the app's own starts have.
+giveProgramsOnlyTheirDescriptors();
 
 const port = parentPort();
 const aborts = new Map<number, AbortController>();

@@ -1,3 +1,6 @@
+import { withoutSignIns } from "@shared/forge";
+import { saidPart } from "@shared/i18n/said";
+import { SaidError } from "@shared/i18n/saidError";
 import type { HostChildProcess, HostChildSpawner } from "../host";
 
 /** One git to run and its limits, as `runGitProcess` takes them, with no abort signal: a stop travels as a message. */
@@ -9,6 +12,14 @@ export type GitRun = {
   input?: string;
   ownGroup?: boolean;
 };
+
+/** A git that had not answered within the `limitMs` its caller gave it, and was stopped. */
+export class GitTookTooLong extends SaidError {
+  override readonly name = "GitTookTooLong";
+  constructor() {
+    super(saidPart("crewmateGitTookTooLong"));
+  }
+}
 
 /** A failure's class, message and own fields, since a message between processes drops an error's own fields. */
 export type GitFailure = { kind: string; message: string; fields: Record<string, unknown> };
@@ -163,7 +174,7 @@ export class GitHelper {
     for (const [id, pending] of this.pending) {
       this.forget(id, pending);
       if (pending.git) stopGit(pending.git);
-      const { cmd } = pending;
+      const cmd = withoutSignIns(pending.cmd);
       pending.reject(
         Object.assign(new Error(`Command failed: ${cmd}\nthe process that ran it ended`), {
           code: null,
@@ -195,13 +206,17 @@ export function abortError(signal: AbortSignal): Error {
 }
 
 export function failureOf(error: Error): GitFailure {
-  return { kind: error.constructor.name, message: error.message, fields: { ...error } };
+  // A minified build renames the class but not the name it gives itself.
+  const kind = error instanceof GitTookTooLong ? error.name : error.constructor.name;
+  return { kind, message: error.message, fields: { ...error } };
 }
 
 function failureFrom(failure: GitFailure, signal: AbortSignal | undefined): Error {
   // The abort's reason is the caller's own object, so its error is made here.
   if (failure.fields.name === "AbortError" && signal?.aborted)
     return Object.assign(abortError(signal), failure.fields);
+  // Callers tell this one by its class, and a window words it by its fact.
+  if (failure.kind === "GitTookTooLong") return Object.assign(new GitTookTooLong(), failure.fields);
   const Kind = { RangeError, TypeError }[failure.kind] ?? Error;
   return Object.assign(new Kind(failure.message), failure.fields);
 }

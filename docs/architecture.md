@@ -1576,6 +1576,7 @@ So on Linux the main entry has every start of a program mark the process's descr
 in one `close_range` call,
 or one by one on a system older than that call.
 It stands in Node's own start, so a library's starts are covered too, and a thread that starts programs takes the rule for itself, as the programs' thread does (`descriptorsForThread`).
+The git helper (`docs/forge.md`, "On Linux a small helper starts git") is a Chromium process of its own and takes the rule as it starts.
 A descriptor another thread opens between the mark and the start can still pass.
 A program left running holds none of an AppImage's mount, so its files go as the app quits; the keeper holds its own in memory for that (`docs/helper/leftover-parent.md`).
 

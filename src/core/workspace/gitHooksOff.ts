@@ -1,5 +1,6 @@
 import { hostPlatformProfile } from "../platform";
-import { GitTookTooLong, runGitProcess } from "./gitProcess";
+import { GitTookTooLong } from "./gitHelper";
+import { runGitProcess } from "./gitProcess";
 import { gitStarts } from "./gitStarts";
 
 /**
