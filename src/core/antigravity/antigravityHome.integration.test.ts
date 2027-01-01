@@ -576,7 +576,7 @@ describe("an Antigravity account that reaches a plan limit", () => {
     expect(held()).toBeUndefined();
   });
 
-  // INA-104: a protocol refusal with no named limits still recovers on a higher allowance reading.
+  // Intent (docs/quota.md, "Typed cut-offs"): a protocol refusal with no named limits still recovers on a higher allowance reading.
   it("releases an inferred account hold on recheck only once allowance rises", async () => {
     const now = Date.now();
     const resets = { weekly: ahead(100 * HOUR) };
