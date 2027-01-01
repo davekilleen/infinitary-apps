@@ -5,7 +5,7 @@ import { COMPUTER, HOME } from "@shared/deviceNames";
 import { isProgressTool } from "@shared/events";
 import { englishOf, said, saidLine, saidPart } from "@shared/i18n/said";
 import { NO_POLICY } from "@shared/managedPolicy";
-import { offeringKey, parseOfferingKey } from "@shared/modelSlots";
+import { parseOfferingKey } from "@shared/modelSlots";
 import type { InterruptEventData } from "@shared/provenance";
 import {
   catalogEntry,
@@ -81,7 +81,13 @@ import { CrewTurn } from "./crewTurn";
 import { customConnectionGone } from "./customConnection";
 import { dueLaneRows } from "./laneSelection";
 import { folderGone, folderGoneError } from "./missingFolder";
-import { firstToReset, heldModelPart } from "./modelHeld";
+import {
+  clientMayEndOf,
+  firstToReset,
+  heldModelPart,
+  restartWaitsOf,
+  waitingRestartRow,
+} from "./modelHeld";
 import { notePersonalRead } from "./personalRead";
 import { premiumWaitAt } from "./premiumHold";
 import { reopenedOn, resumesOn } from "./reopenedOn";
@@ -739,38 +745,12 @@ export class CrewSessions {
    * crewmate is held to hold it otherwise.
    */
   private waitingRestart(record: TaskRecord): CrewmateRestart | undefined {
-    return this.waitingRestartRow(record)?.restart;
+    return waitingRestartRow(this.core.options.inbox, record)?.restart;
   }
 
-  private waitingRestartRow(
-    record: TaskRecord,
-  ): { id: number; restart: CrewmateRestart } | undefined {
-    if (!record.sessionFile) return undefined;
-    const inbox = this.core.options.inbox;
-    for (const row of [...inbox.allFor(record.id), ...inbox.inFlight(record.id)]) {
-      const facts = row.facts;
-      if (facts?.kind !== "conversation-restart") continue;
-      const restart = facts.restart;
-      if (waitsForItsOpen(restart) && restart.from === record.sessionFile)
-        return { id: row.id, restart };
-    }
-    return undefined;
-  }
-
-  /**
-   * The restart that opens the task's new conversation, named before the open,
-   * which moves the record on from the conversation it replaces. The answer,
-   * asked once open, is whether it is still due then: a crash hold keeps it.
-   */
+  /** The restart that opens the task's new conversation, asked once open whether it is still due. */
   restartWaits(taskId: string): () => boolean {
-    const { options, now } = this.core;
-    const record = options.tasks.get(taskId);
-    const id = record && this.waitingRestartRow(record)?.id;
-    return () =>
-      id !== undefined &&
-      options.inbox
-        .pending(taskId, now(), { maxAttempts: INBOX_ATTEMPT_MAX })
-        .some((row) => row.id === id);
+    return restartWaitsOf(this.core, taskId);
   }
 
   /**
@@ -1727,24 +1707,9 @@ export class CrewSessions {
     );
   }
 
-  /**
-   * Whether a move nobody asked for may end this crewmate's client: not while
-   * it works, its client's own background work included. A computer that runs
-   * work answers from its live session, even for a conversation this home has
-   * not taken up, and one out of reach, or too old to be asked, keeps its client.
-   */
-  async clientMayEnd(taskId: string, computer?: string): Promise<boolean> {
-    const runtime = this.core.tasks.get(taskId);
-    if (!runtime) {
-      if (computer && !(await this.core.options.machines?.letGoIdle(computer, taskId)))
-        return false;
-      return !this.core.tasks.has(taskId);
-    }
-    const works = () => conversationWorking(this.facts(runtime)) || (runtime.clientJobs ?? 0) > 0;
-    if (works()) return false;
-    if (runtime.session?.letGoIdle && !(await runtime.session.letGoIdle())) return false;
-    // A turn may have begun while that computer answered.
-    return this.core.tasks.get(runtime.id) === runtime && !works();
+  /** Whether a move nobody asked for may end this crewmate's client (`clientMayEndOf`). */
+  clientMayEnd(taskId: string, computer?: string): Promise<boolean> {
+    return clientMayEndOf(this.core, (runtime) => this.facts(runtime), taskId, computer);
   }
 
   /** A live crewmate holds its conversation's files. */
