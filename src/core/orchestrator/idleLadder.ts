@@ -178,8 +178,7 @@ export type IdleLadderHost = Pick<
    * its provider. Absent = no task waits so.
    */
   waitsForUpdate?: (taskId: string) => boolean;
-  /** Deliver a task lane's due rows now, resuming the task when no runtime holds it. */
-  deliverLane(taskId: string): void;
+  recoverLane(taskId: string): Promise<boolean>;
   /**
    * End an idle builder's conversation while its approved change rests
    * (`CrewSessions.restBuilder`); false when it stays open. Absent = none ends.
@@ -581,7 +580,8 @@ export class IdleLadder {
     if (runtime ? runtime.turn.busy : !TaskService.isResumable(record)) return;
     const witnesses = this.witnesses(taskId, now);
     this.checkFinishedOpen(record, witnesses, now);
-    if (this.timedWaits.askAboutJob(record, witnesses, now)) return;
+    const recovering = this.accountHolds.recoveringLane(taskId);
+    if (!recovering && this.timedWaits.askAboutJob(record, witnesses, now)) return;
     const turn = idleTurn(witnesses);
     if (turn !== "asked" && this.rungs.endAnsweredAsk(record, now)) {
       record = this.host.tasks.get(taskId) ?? record;
@@ -607,7 +607,7 @@ export class IdleLadder {
       this.checkJobBound(record, now);
       this.checkCheckBackBound(record, now);
     }
-    this.rungs.climb(record, runtime, now, turn);
+    if (!recovering) this.rungs.climb(record, runtime, now, turn);
   }
 
   /**
@@ -827,6 +827,14 @@ export class IdleLadder {
 
   heldBy(record: TaskAccount): ReturnType<AccountHolds["heldBy"]> {
     return this.accountHolds.heldBy(record);
+  }
+
+  recoveringLane(taskId: string): boolean {
+    return this.accountHolds.recoveringLane(taskId);
+  }
+
+  laneHanded(taskId: string, read: Promise<boolean>, pictures: boolean): void {
+    this.accountHolds.laneHanded(taskId, read, pictures);
   }
 
   checkCutOffs(): void {

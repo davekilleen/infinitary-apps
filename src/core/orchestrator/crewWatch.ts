@@ -31,6 +31,7 @@ import type { WorktreeRetirement } from "../workspace/workspaceService";
 import { recordLocalTip, recordUnpushed } from "./checkedOutHead";
 import { CheckWatcher } from "./checkWatch";
 import type { CrewCore } from "./crewCore";
+import { handLaneTurn } from "./crewLane";
 import { SUPERVISOR_STEER, type TaskRuntime } from "./crewRuntime";
 import { IDLE_CLIENT_LOOK_MS } from "./crewSessions";
 import { JOB_BOUND_MS } from "./idleLadder";
@@ -243,14 +244,18 @@ export class CrewWatch {
     return this.sweeping.values();
   }
 
-  /** A lane's account serves again: its due rows go now, resuming the task if need be. */
   deliverLane(taskId: string): void {
     const task = this.core.tasks.get(taskId);
-    if (task) {
-      this.core.turns.deliverPendingToTask(task);
-      return;
-    }
-    void this.sweepTaskLane(taskId, this.core.now());
+    if (task) this.core.turns.deliverPendingToTask(task);
+    else void this.sweepTaskLane(taskId, this.core.now());
+  }
+
+  async recoverLane(taskId: string): Promise<boolean> {
+    const task = this.core.tasks.get(taskId);
+    const accepted = task
+      ? await this.core.turns.deliverPendingToTask(task, { recovering: true })
+      : await this.sweepLane(taskId, this.core.now(), true);
+    return accepted === true;
   }
 
   /**
@@ -661,6 +666,7 @@ export class CrewWatch {
         // firstmate tick drains its lane, and boot reassigns retired supervision
         // rows; neither those nor registered service work is orphan task guidance.
         if (this.core.options.inbox.isServiceRecipient(recipient)) continue;
+        if (this.core.ladder.recoveringLane(recipient)) continue;
         await this.sweepTaskLane(recipient, now);
       }
     } finally {
@@ -669,6 +675,30 @@ export class CrewWatch {
   }
 
   async sweepTaskLane(taskId: string, now: number): Promise<void> {
+    await this.sweepLane(taskId, now);
+  }
+
+  private reopenThrough(taskId: string): number | undefined {
+    return this.core.facts.inBacklog(taskId) ? (this.core.facts.admitted(taskId) ?? -1) : undefined;
+  }
+
+  private reopenProblem(record: TaskRecord | undefined, due: InboxRow[]) {
+    if (!record || TaskService.isClosed(record)) return "closed";
+    if (record.status === "open") return "dispatch";
+    if (
+      record.kind !== "work" ||
+      !TaskService.canOpen(record) ||
+      (!record.sessionFile && !this.core.facts.asksForCrewmate(record.id, due))
+    )
+      return "unavailable";
+    if (this.core.sessions.retiredProviderOf(record.id)) return "retired";
+  }
+
+  private async sweepLane(
+    taskId: string,
+    now: number,
+    recovering = false,
+  ): Promise<void | boolean> {
     if (this.core.options.inbox.isServiceRecipient(taskId)) return;
     // A steer's copies a quit cut off cross again before its lane is read, once its computer is back.
     this.core.steer.resumeOwed(taskId);
@@ -676,9 +706,8 @@ export class CrewWatch {
     if (spent.length > 0) this.escalateTaskGuidance(taskId, spent);
     // A started task in the backlog keeps its lane until a Start (INF-2062), but for rows a send
     // let through (`CrewFacts.admit`), such as one whose computer was out of reach.
-    const backlog = this.core.facts.inBacklog(taskId);
-    const admitted = backlog ? this.core.facts.admitted(taskId) : undefined;
-    if (backlog && admitted === undefined) return;
+    const admitted = this.reopenThrough(taskId);
+    if (admitted === -1) return;
     // Words that wait for a yes at its computer go again at this sweep;
     // after Not now they wait for a Start.
     this.core.facts.sweptYesWait(taskId);
@@ -708,8 +737,7 @@ export class CrewWatch {
       if (task.turn.closing || !task.session) return;
       if (this.core.facts.laneHeld(taskId)) return;
       if (!task.turn.busy) {
-        this.core.turns.deliverPendingToTask(task);
-        return;
+        return this.core.turns.deliverPendingToTask(task, { recovering });
       }
       if (!task.turn.running) return;
       // Streaming: a due row here is a failed native steer past its grace.
@@ -744,8 +772,9 @@ export class CrewWatch {
       return;
     }
     const record = this.core.options.tasks.get(taskId);
-    if (record?.status === "open") return; // waits for dispatch
-    if (!record || TaskService.isClosed(record)) {
+    const problem = this.reopenProblem(record, due);
+    if (problem === "dispatch") return;
+    if (problem === "closed" || !record) {
       this.orphanTaskGuidance(taskId, record);
       return;
     }
@@ -754,11 +783,7 @@ export class CrewWatch {
     // unfinished task can resume, rather than orphaning its entire lane.
     // One with none saved opens a new one for its brief or a person's words, never for the host's
     // own notices, which stay for the turn those bring.
-    if (
-      record.kind !== "work" ||
-      !TaskService.canOpen(record) ||
-      (!record.sessionFile && !this.core.facts.asksForCrewmate(taskId, due))
-    ) {
+    if (problem === "unavailable") {
       this.core.restarts.recordRestartOutcome(
         taskId,
         "stopped",
@@ -766,7 +791,7 @@ export class CrewWatch {
       );
       return;
     }
-    if (this.core.sessions.retiredProviderOf(taskId)) {
+    if (problem === "retired") {
       // Its session belongs to a subscription this build does not run,
       // retired or off for now: no backend can reopen it, so the guidance is
       // kept, not retried.
@@ -792,10 +817,11 @@ export class CrewWatch {
     if (this.core.facts.laneHeld(taskId)) return;
     // A task in the backlog takes its rows only once its conversation is open, as
     // `CrewSteer.handOverEnded` serves them, so a stop while it opens leaves them for Start.
-    if (backlog) {
+    if (admitted !== undefined) {
       try {
-        this.core.turns.deliverPendingToTask(
+        return await this.core.turns.deliverPendingToTask(
           await this.core.sessions.resumeTask(taskId, "lane-resume"),
+          { recovering },
         );
       } catch {
         // The rows are durable; the next sweep, a send or Start delivers them.
@@ -807,10 +833,20 @@ export class CrewWatch {
     const ids = this.core.turns.deliverRows(taskId, due);
     try {
       const resumed = await this.core.sessions.resumeTask(taskId, "lane-resume");
+      if (recovering && this.core.facts.laneHeld(taskId)) {
+        this.core.options.inbox.reparkUndelivered(ids);
+        return;
+      }
       const served = this.core.sessions.withStandingNow(taskId, due);
-      void this.core.turns.runTurn(resumed, laneTurnText(served), ids, pictures.images, {
-        rows: served,
-      });
+      return await handLaneTurn(
+        this.core,
+        resumed,
+        laneTurnText(served),
+        ids,
+        pictures.images,
+        { rows: served },
+        recovering,
+      );
     } catch (caught) {
       // Waiting for a model is no refused delivery: the rows go back
       // unspent, and the lane holds until a model can take it.

@@ -974,7 +974,7 @@ export class CrewSupervisor {
       disposed: () => this.disposed,
       outOfReach: (taskId) => this.facts.outOfReach(taskId),
       waitsForUpdate: (taskId) => this.updates.waitsForUpdateThere(taskId),
-      deliverLane: (taskId) => this.watch.deliverLane(taskId),
+      recoverLane: (taskId) => this.watch.recoverLane(taskId),
       restBuilder: (taskId) => this.sessions.restBuilder(taskId),
       accountBack: (taskId) => this.cards.hostCards.clearAuthDecisionCard(crewSignInCardId(taskId)),
       ...(options.quotaGateCleared ? { quotaGateCleared: options.quotaGateCleared } : {}),

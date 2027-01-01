@@ -1,0 +1,15 @@
+{
+  "entries": [
+    {
+      "id": "signed-out-crew-goes-on",
+      "kind": "fix",
+      "area": "crewmates",
+      "title": "Every crewmate a lost sign-in stopped goes on once you sign in again",
+      "body": "When an account is signed out while a crewmate works in a turn it began by itself, such as after a background test finished, the crewmate now goes on by itself once you sign in again. Before, only crewmates with a message waiting went on, and the others sat idle until your first mate or a later message moved them. Your first mate now also hears only of the tasks that really go on.",
+      "noPicture": "No screen changes: the crewmate goes on by itself after the sign-in.",
+      "noDocsSite": "No page describes which crewmates go on after a sign-in; this fix makes all of them do so.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

@@ -9,7 +9,6 @@
 import type { CutOff } from "@shared/authFailure";
 import type { Card } from "@shared/cards";
 import { typedFailureOf } from "@shared/plainProblem";
-import { CLAUDE_PROVIDER_ID } from "@shared/providers";
 import { threadWait } from "@shared/threadWait";
 import { describe, expect, it, vi } from "vitest";
 import {
@@ -19,9 +18,11 @@ import {
   fakeCrewmate,
   fakeCrewTimersEachTest,
   intentOf,
+  readPrompt,
   reboot,
   type SetupExtras,
 } from "../../../tests/helpers/crewHarness";
+import { deferred } from "../../../tests/helpers/deferred";
 import {
   failTurn,
   idleLadderHarness,
@@ -30,20 +31,30 @@ import {
   settle,
   wakesThroughInbox,
 } from "../../../tests/helpers/idleLadderHarness";
+import { solidPng } from "../../../tests/helpers/images";
 import { seedDelivery } from "../../../tests/helpers/taskDelivery";
-import { PI_CONTROL_PROFILE } from "../pi/controlProfile";
-import { type ModelHold, ModelHoldBook } from "../pi/modelHolds";
+import * as attachments from "../attachments";
 import {
   FIRSTMATE_RECIPIENT,
+  INBOX_ATTEMPT_MAX,
   INBOX_DEDUPE_WINDOW_MS,
   type InboxStore,
 } from "../storage/inboxStore";
 import type { CrewSupervisor } from "./crewSupervisor";
-import type { AccountAttachment } from "./crewSupervisorOptions";
 import { BACKLOG_STEER_LINE } from "./crewTurns";
 import { backlogLeftLine } from "./hostOps";
-import { type AccountServeability, JOB_BOUND_MS, STILL_DOWN_MS } from "./idleLadder";
+import { JOB_BOUND_MS, STILL_DOWN_MS } from "./idleLadder";
 import { IDLE_NUDGE_TEXT } from "./idleWakes";
+import { NotAcceptedError } from "./moveErrors";
+import {
+  CLAUDE_ACCOUNT,
+  claudeCrewmate,
+  claudeLoginAt,
+  leaveNextPromptUnread,
+  readingCrewmate,
+  restartOnLogin,
+  signedOutLanes,
+} from "./recoveryInputs.fixture";
 import { renderWake } from "./wakes";
 
 fakeCrewTimersEachTest();
@@ -222,83 +233,7 @@ describe("the idle ladder (idle crew recovery, docs/report-sort.md)", () => {
   });
 
   describe("the cut-off on crew lanes (W1 S8, docs/inbox.md)", () => {
-    const CLAUDE_ACCOUNT = "acct_claude";
-    type Standing = { class: CutOff["class"]; since: number; resetsAt?: number };
-
-    /**
-     * The one Claude login as the vault answers for it (`cutOff`,
-     * `noteCutOff`; AccountVault's own tests pin those): a cut-off stands
-     * until a fact changes, a spent allowance until its reset, and a looser
-     * cut-off never replaces one that stands.
-     */
-    function claudeLogin() {
-      let standing: Standing | undefined;
-      const current = () =>
-        standing?.class === "no_headroom" && (standing.resetsAt ?? 0) <= clock.now
-          ? undefined
-          : standing;
-      // The vault's own book of model holds, over the one login's row.
-      const row: { modelHolds?: Record<string, ModelHold> } = {};
-      const heard = { changed: () => {} };
-      const modelHolds = new ModelHoldBook({
-        row: (accountId) => (accountId === CLAUDE_ACCOUNT ? row : undefined),
-        save: () => {},
-        changed: () => heard.changed(),
-        now: () => clock.now,
-      });
-      const serveability: AccountServeability = {
-        cutOff: (accountId) => (accountId === CLAUDE_ACCOUNT ? current() : undefined),
-        modelHeld: (accountId, model) => modelHolds.held(accountId, model),
-        providerName: () => "Claude",
-      };
-      const noteCutOff = (accountId: string, cutOff: CutOff) => {
-        // A credits refusal while the plan has room (`spentAllowanceHold`).
-        if (cutOff.model && cutOff.resetsAt !== undefined) {
-          modelHolds.hold(accountId, cutOff.model, { resetsAt: cutOff.resetsAt, creditsLeft: 0 });
-          return;
-        }
-        if (accountId !== CLAUDE_ACCOUNT || current()) return;
-        if (cutOff.class === "no_headroom") {
-          if (cutOff.resetsAt === undefined || cutOff.resetsAt <= clock.now) return;
-          standing = { class: cutOff.class, since: clock.now, resetsAt: cutOff.resetsAt };
-          return;
-        }
-        standing = { class: cutOff.class, since: clock.now };
-      };
-      const accounts: AccountAttachment = {
-        selectForSpawn: () => CLAUDE_ACCOUNT,
-        // A resume keeps a withheld account: it is still connected.
-        reselectForResume: (_taskId, accountId) => ({
-          ...(accountId ? { accountId } : {}),
-          changed: false,
-        }),
-        labelOf: () => "Personal",
-      };
-      return {
-        extras: {
-          accounts,
-          routedModel: { provider: CLAUDE_PROVIDER_ID, id: "claude-opus" },
-          serveability,
-          noteCutOff,
-        } satisfies SetupExtras,
-        clear: () => {
-          standing = undefined;
-        },
-        modelHolds,
-        heard,
-      };
-    }
-
-    function claudeCrewmate(): FakeCrewmate {
-      return {
-        ...fakeCrewmate(),
-        controlProfile: {
-          ...PI_CONTROL_PROFILE,
-          backgroundWork: "client",
-          failureSignals: "typed",
-        },
-      };
-    }
+    const claudeLogin = () => claudeLoginAt(clock);
 
     async function cutOffTurn(crewmate: FakeCrewmate, taskId: string, cutOff: CutOff) {
       crewmate.emit({ type: "turn_failed", taskId, error: "Claude said no.", cutOff });
@@ -332,38 +267,16 @@ describe("the idle ladder (idle crew recovery, docs/report-sort.md)", () => {
       }
     }
 
-    /**
-     * A fresh supervisor over the same database, on the same login (an app
-     * restart): no runtime survives, the rows and the durable once-names do.
-     */
-    function restart(
+    const restart = (
       harness: Awaited<ReturnType<typeof stopped>>,
       login: ReturnType<typeof claudeLogin>,
-    ) {
-      harness.supervisor.disposeAll();
-      const ops: string[] = [];
-      const createCrewmate = vi.fn(async () => harness.crewmate);
-      const fresh = reboot(
-        { paths: harness.paths, db: harness.db, workspace: harness.workspace },
-        createCrewmate,
-        {
-          now: hostClock,
-          accounts: login.extras.accounts,
-          serveability: login.extras.serveability,
-          noteCutOff: login.extras.noteCutOff,
-          recordSort: (input) => input.effect?.(),
-        },
-      );
-      return {
-        ...wakesThroughInbox({ supervisor: fresh, inbox: harness.inbox, ops }),
-        createCrewmate,
-      };
-    }
+    ) => restartOnLogin(harness, login, hostClock);
 
     it("a refused crewmate attempts nothing across ten ticks, the Firstmate hears it once, and it goes on when cleared", async () => {
       const login = claudeLogin();
       const harness = await stopped(login.extras, claudeCrewmate());
       const { supervisor, crewmate, taskId, inbox, ops, sorts, ledgerFacts, cards } = harness;
+      leaveNextPromptUnread(crewmate);
       await supervisor.steer.steerCrewmate(taskId, "use the other library");
       await settle();
       await cutOffTurn(crewmate, taskId, { class: "refused" });
@@ -455,6 +368,7 @@ describe("the idle ladder (idle crew recovery, docs/report-sort.md)", () => {
       const login = claudeLogin();
       const harness = await stopped(login.extras, claudeCrewmate());
       const { supervisor, crewmate, taskId, events } = harness;
+      leaveNextPromptUnread(crewmate);
       await supervisor.steer.steerCrewmate(taskId, "use the other library");
       await settle();
       await cutOffTurn(crewmate, taskId, { class: "refused" });
@@ -580,6 +494,7 @@ describe("the idle ladder (idle crew recovery, docs/report-sort.md)", () => {
       });
       await settle();
       await endTurn(other, otherId, "Started on the other job.");
+      leaveNextPromptUnread(crewmate);
       await supervisor.steer.steerCrewmate(taskId, "use the other library");
       await settle();
       const resetsAt = clock.now + minutes(120);
@@ -761,6 +676,7 @@ describe("the idle ladder (idle crew recovery, docs/report-sort.md)", () => {
       const login = claudeLogin();
       const harness = await stopped(login.extras, claudeCrewmate());
       const { supervisor, crewmate, taskId, ops } = harness;
+      leaveNextPromptUnread(crewmate);
       await supervisor.steer.steerCrewmate(taskId, "use the other library");
       await settle();
       await cutOffTurn(crewmate, taskId, { class: "refused" });
@@ -797,6 +713,7 @@ describe("the idle ladder (idle crew recovery, docs/report-sort.md)", () => {
       await settle();
       expect(cutOffWakes(ops)).toEqual([]);
       expect(ops.filter((line) => line.includes("needs usage credits"))).toEqual([]);
+      leaveNextPromptUnread(crewmate);
       await supervisor.steer.steerCrewmate(taskId, "use the other library");
       await settle();
       const resetsAt = clock.now + minutes(600);
@@ -883,6 +800,340 @@ describe("the idle ladder (idle crew recovery, docs/report-sort.md)", () => {
       expect(crewmate.promptCalls.slice(prompts)).toEqual(["use the other library"]);
     });
 
+    // 23 December 2026: after a signed-out account came back, tasks whose failed
+    // turn carried no message sat idle while the first mate was told they went on.
+    describe("a turn that carried no message, failed by a lost sign-in", () => {
+      const CARRY_ON = "failed at its provider; this turn is the app's retry.";
+
+      async function ownTurnSignedOut(crewmate: FakeCrewmate) {
+        crewmate.emit({ type: "continuation_started" });
+        crewmate.emit({
+          type: "continuation_ended",
+          error: "Failed to reach Claude.",
+          cutOff: { class: "signed_out" },
+        });
+        await settle();
+      }
+
+      it("waits behind the hold as one message and goes on once when signed in again", async () => {
+        const login = claudeLogin();
+        const harness = await stopped(login.extras, claudeCrewmate());
+        const { supervisor, crewmate, taskId, inbox, ops } = harness;
+        const prompts = crewmate.promptCalls.length;
+        await ownTurnSignedOut(crewmate);
+        // The client can begin another turn by itself behind the hold.
+        await ownTurnSignedOut(crewmate);
+        await tenTicks(supervisor);
+        expect(crewmate.promptCalls).toHaveLength(prompts);
+        expect(inbox.allFor(taskId).map((row) => row.facts)).toEqual([
+          { kind: "turn-resumed", stopped: "provider" },
+        ]);
+
+        login.clear();
+        supervisor.reconcileCutOffs();
+        await settle();
+        expect(backWakes(ops)).toEqual([
+          expect.stringContaining(`so the crewmates paused on it go on: task ${taskId} "Job".`),
+        ]);
+        expect(crewmate.promptCalls.slice(prompts)).toEqual([expect.stringContaining(CARRY_ON)]);
+        await endTurn(crewmate, taskId);
+        await tenTicks(supervisor);
+        expect(inbox.allFor(taskId)).toEqual([]);
+        expect(crewmate.promptCalls.filter((prompt) => prompt.includes(CARRY_ON))).toHaveLength(1);
+      });
+
+      it("goes on after a restart that came before the sign-in", async () => {
+        const login = claudeLogin();
+        const harness = await stopped(login.extras, claudeCrewmate());
+        const { crewmate, taskId } = harness;
+        const prompts = crewmate.promptCalls.length;
+        await ownTurnSignedOut(crewmate);
+        const fresh = restart(harness, login);
+        await tenTicks(fresh.supervisor);
+        expect(crewmate.promptCalls).toHaveLength(prompts);
+
+        login.clear();
+        fresh.supervisor.reconcileCutOffs();
+        await settle();
+        await settle();
+        expect(backWakes(fresh.ops)).toEqual([expect.stringContaining(`task ${taskId} "Job"`)]);
+        expect(crewmate.promptCalls.slice(prompts)).toEqual([expect.stringContaining(CARRY_ON)]);
+      });
+
+      it("adds no carry-on message to a lane that already holds one to deliver", async () => {
+        const login = claudeLogin();
+        const harness = await stopped(login.extras, claudeCrewmate());
+        const { supervisor, crewmate, taskId } = harness;
+        const prompts = crewmate.promptCalls.length;
+        login.extras.noteCutOff(CLAUDE_ACCOUNT, { class: "signed_out" });
+        supervisor.reconcileCutOffs();
+        expect(await supervisor.steer.steerCrewmate(taskId, "use the other library")).toBe(
+          "recorded-held",
+        );
+        await ownTurnSignedOut(crewmate);
+
+        login.clear();
+        supervisor.reconcileCutOffs();
+        await settle();
+        expect(crewmate.promptCalls.slice(prompts)).toEqual(["use the other library"]);
+      });
+
+      it("leaves a carry-on when newer guidance cannot pass an older mark in its retry grace", async () => {
+        const login = claudeLogin();
+        const { inbox, supervisor, crewmate, taskId } = await stopped(
+          login.extras,
+          claudeCrewmate(),
+        );
+        const prompts = crewmate.promptCalls.length;
+        const earlier = inbox.enqueue(taskId, {
+          facts: { kind: "kept-merge-guidance", mark: 1, guidance: "Keep the existing title." },
+        });
+        inbox.markDelivered([earlier]);
+        inbox.release([earlier]);
+        inbox.enqueue(taskId, {
+          facts: { kind: "kept-merge-guidance", mark: 2, guidance: "Update the body instead." },
+        });
+        await ownTurnSignedOut(crewmate);
+        login.clear();
+        supervisor.reconcileCutOffs();
+        await settle();
+        expect(crewmate.promptCalls.slice(prompts)).toEqual([expect.stringContaining(CARRY_ON)]);
+        expect(crewmate.promptCalls.at(-1)).not.toContain("Update the body instead.");
+      });
+
+      it("keeps a spent carry-on spent and gives a later interruption its own retry", async () => {
+        const login = claudeLogin();
+        const { inbox, supervisor, crewmate, taskId } = await stopped(
+          login.extras,
+          claudeCrewmate(),
+        );
+        const prompts = crewmate.promptCalls.length;
+        await ownTurnSignedOut(crewmate);
+        const [spent] = inbox.allFor(taskId);
+        if (!spent) throw new Error("The first interruption left no retry.");
+        inbox.spend(spent.id, INBOX_ATTEMPT_MAX);
+        await ownTurnSignedOut(crewmate);
+        expect(inbox.get(spent.id)?.attempts).toBe(INBOX_ATTEMPT_MAX);
+        login.clear();
+        supervisor.reconcileCutOffs();
+        await settle();
+        expect(crewmate.promptCalls.slice(prompts)).toEqual([expect.stringContaining(CARRY_ON)]);
+      });
+
+      it("still leaves its carry-on message when only a priority notice waits", async () => {
+        const login = claudeLogin();
+        const harness = await stopped(login.extras, claudeCrewmate());
+        const { supervisor, crewmate, taskId, tasks } = harness;
+        const prompts = crewmate.promptCalls.length;
+        crewmate.emit({ type: "continuation_started" });
+        tasks.updateFields(taskId, { priority: 0 }, "firstmate");
+        expect(supervisor.notePriority(taskId, 2)).toBe(true);
+        crewmate.emit({
+          type: "continuation_ended",
+          error: "Failed to reach Claude.",
+          cutOff: { class: "signed_out" },
+        });
+        await settle();
+
+        login.clear();
+        supervisor.reconcileCutOffs();
+        await settle();
+        const told = crewmate.promptCalls.slice(prompts).join("\n");
+        expect(told).toContain("Your task's priority changed from");
+        expect(told).toContain(CARRY_ON);
+      });
+    });
+
+    const twoSignedOutLanes = signedOutLanes.bind(undefined, { clock, stopped });
+
+    async function lanesWithKeptGuidance(provisional = false) {
+      const pair = await twoSignedOutLanes(undefined, provisional);
+      const {
+        harness: { supervisor, taskId },
+        otherId,
+      } = pair;
+      await supervisor.steer.steerCrewmate(taskId, "Run the smoke check.", "captain");
+      await supervisor.steer.steerCrewmate(otherId, "Run the other check.", "captain");
+      return pair;
+    }
+
+    it("waits for a session to read its picture before checking the next lane", async () => {
+      const awaiting: FakeCrewmate[] = [];
+      let delay = false;
+      const reads = (mate: FakeCrewmate) => {
+        if (delay) awaiting.push(mate);
+        else readPrompt(mate);
+      };
+      const { login, other, otherId, harness } = await twoSignedOutLanes(reads);
+      const { supervisor, crewmate, taskId, ops } = harness;
+      const image = solidPng(100, 160, 200);
+      const otherImage = solidPng(200, 160, 100);
+      for (const [id, picture] of [
+        [taskId, image],
+        [otherId, otherImage],
+      ] as const) {
+        const refs = attachments.keepImages(id, [picture]);
+        expect(
+          await supervisor.steer.steerCrewmate(id, "Use the attached color sample.", "captain", {
+            images: [picture],
+            attachments: refs,
+          }),
+        ).toBe("recorded-held");
+      }
+      const original = attachments.loadImages;
+      const verified = vi.spyOn(attachments, "loadImages").mockImplementation(original);
+      try {
+        delay = true;
+        login.clear();
+        supervisor.reconcileCutOffs();
+        await settle();
+        await supervisor.watch.sweepInbox(clock.now);
+        await settle();
+        expect(verified).toHaveBeenCalledTimes(1);
+        expect(awaiting).toHaveLength(1);
+        expect(backWakes(ops)).toEqual([]);
+        const [first] = awaiting;
+        if (!first) throw new Error("The first lane did not submit its prompt.");
+        readPrompt(first);
+        await settle();
+        expect(verified).toHaveBeenCalledTimes(2);
+        expect(awaiting).toHaveLength(2);
+        const second = awaiting[1];
+        if (!second) throw new Error("The second lane did not submit its prompt.");
+        readPrompt(second);
+        await settle();
+        expect(backWakes(ops)[0]).toContain(taskId);
+        expect(backWakes(ops)[0]).toContain(otherId);
+        expect(crewmate.promptImageCalls.at(-1)).toEqual([image]);
+        expect(other.promptImageCalls.at(-1)).toEqual([otherImage]);
+      } finally {
+        verified.mockRestore();
+      }
+    });
+
+    // The recovery's intent: each paused task goes on once, with what waits on its lane.
+    it("asks about a running job only after recovery reached that task's lane", async () => {
+      const awaiting: FakeCrewmate[] = [];
+      let delay = false;
+      const running = new Set<string>();
+      const job = { jobId: "poll-1", command: "gh run watch", startedAt: clock.now };
+      const { login, other, otherId, harness } = await twoSignedOutLanes(
+        (mate) => {
+          if (delay) awaiting.push(mate);
+          else readPrompt(mate);
+        },
+        false,
+        { hasRunningJobs: (id) => running.has(id), oldestRunningJob: () => job },
+      );
+      const { supervisor, taskId, tasks } = harness;
+      running.add(otherId);
+      tasks.turns.leaveJobRunning(otherId);
+      await supervisor.steer.steerCrewmate(taskId, "Run the smoke check.", "captain");
+      await supervisor.steer.steerCrewmate(otherId, "Run the other check.", "captain");
+      const prompts = other.promptCalls.length;
+
+      // Past the quarter hours after which a job is asked about and kept guidance no longer reads as moving.
+      clock.now += minutes(60);
+      delay = true;
+      login.clear();
+      supervisor.reconcileCutOffs();
+      await settle();
+      const [first] = awaiting;
+      if (!first) throw new Error("The first lane did not submit its prompt.");
+      supervisor.watch.reconcileIdle(clock.now);
+      await settle();
+      expect(other.promptCalls).toHaveLength(prompts);
+
+      readPrompt(first);
+      await settle();
+      expect(other.promptCalls.slice(prompts)).toEqual(["Run the other check."]);
+    });
+
+    it("the recovered account names an accepted reopen but not a rejected reopen", async () => {
+      const { login, otherId, harness } = await lanesWithKeptGuidance();
+      const { taskId, inbox } = harness;
+
+      const fresh = restart(harness, login);
+      fresh.createCrewmate
+        .mockResolvedValueOnce(harness.crewmate)
+        .mockRejectedValueOnce(
+          new NotAcceptedError("The opened session did not accept this model."),
+        );
+      login.clear();
+      fresh.supervisor.reconcileCutOffs();
+      await settle();
+      expect(harness.crewmate.promptCalls.at(-1)).toContain("Run the smoke check.");
+      expect(backWakes(fresh.ops)).toEqual([expect.stringContaining(taskId)]);
+      expect(backWakes(fresh.ops)[0]).not.toContain(otherId);
+      expect(inbox.allFor(otherId)).toEqual([
+        expect.objectContaining({ deliveredAt: null, attempts: 0 }),
+      ]);
+    });
+
+    it.each([false, true])(
+      "reports a new sign-out during recovery without releasing the next lane (provisional first hold: %s)",
+      async (provisional) => {
+        const { login, otherId, harness } = await lanesWithKeptGuidance(provisional);
+        const { inbox } = harness;
+        const [waiting] = inbox.allFor(otherId);
+        if (!waiting) throw new Error("The second lane did not keep its guidance.");
+        inbox.markDelivered([waiting.id]);
+        const nextAttemptAt = clock.now + minutes(15);
+        inbox.holds.releaseAfterProviderFailure([waiting.id], { notBefore: nextAttemptAt });
+
+        const fresh = restart(harness, login);
+        const opening = deferred<FakeCrewmate>();
+        fresh.createCrewmate.mockReturnValueOnce(opening.promise);
+        login.clear();
+        fresh.supervisor.reconcileCutOffs();
+        await settle();
+        expect(fresh.createCrewmate).toHaveBeenCalledTimes(1);
+        clock.now += minutes(1);
+        login.extras.noteCutOff(CLAUDE_ACCOUNT, { class: "signed_out" });
+        fresh.supervisor.reconcileCutOffs();
+        expect(cutOffWakes(fresh.ops)).toHaveLength(1);
+        opening.reject(new NotAcceptedError("The session did not open before sign-out."));
+        await settle();
+        expect(inbox.get(waiting.id)).toMatchObject({ failures: 1, nextAttemptAt });
+        expect(backWakes(fresh.ops)).toEqual([]);
+      },
+    );
+
+    it("the wake for an account that is back names no task with nothing to go on with", async () => {
+      const login = claudeLogin();
+      const harness = await stopped(login.extras, claudeCrewmate());
+      const { supervisor, crewmate, taskId, ops, sorts } = harness;
+      const prompts = crewmate.promptCalls.length;
+      login.extras.noteCutOff(CLAUDE_ACCOUNT, { class: "signed_out" });
+      supervisor.reconcileCutOffs();
+      login.clear();
+      supervisor.reconcileCutOffs();
+      await settle();
+      expect(backWakes(ops)).toHaveLength(1);
+      expect(backWakes(ops)[0]).not.toContain(taskId);
+      expect(sorts.filter((sort) => sort.rule === "provider-back")).toEqual([]);
+      expect(crewmate.promptCalls).toHaveLength(prompts);
+    });
+
+    it("the wake for an account that is back names no task that only hears its new priority", async () => {
+      const login = claudeLogin();
+      const harness = await stopped(login.extras, claudeCrewmate());
+      const { supervisor, crewmate, taskId, tasks, ops } = harness;
+      const prompts = crewmate.promptCalls.length;
+      login.extras.noteCutOff(CLAUDE_ACCOUNT, { class: "signed_out" });
+      supervisor.reconcileCutOffs();
+      tasks.updateFields(taskId, { priority: 0 }, "firstmate");
+      expect(supervisor.notePriority(taskId, 2)).toBe(true);
+      login.clear();
+      supervisor.reconcileCutOffs();
+      await settle();
+      expect(backWakes(ops)).toHaveLength(1);
+      expect(backWakes(ops)[0]).not.toContain(taskId);
+      expect(crewmate.promptCalls.slice(prompts)).toEqual([
+        expect.stringContaining("Your task's priority changed from"),
+      ]);
+    });
+
     it("a cut-off with nothing held behind it is still one failed turn, as before", async () => {
       const login = claudeLogin();
       const harness = await stopped(login.extras, claudeCrewmate());
@@ -909,8 +1160,12 @@ describe("the idle ladder (idle crew recovery, docs/report-sort.md)", () => {
             ? { ...cutOff, resetsAt }
             : cutOff,
         );
-      const harness = await stopped({ ...login.extras, noteCutOff }, fakeCrewmate());
+      const harness = await stopped(
+        { ...login.extras, noteCutOff },
+        readingCrewmate(fakeCrewmate()),
+      );
       const { supervisor, crewmate, taskId, inbox, ops, tasks } = harness;
+      leaveNextPromptUnread(crewmate);
       await supervisor.steer.steerCrewmate(taskId, "use the other library");
       await settle();
       crewmate.emit({

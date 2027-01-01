@@ -183,12 +183,18 @@ function scriptedClaude() {
       parent_tool_use_id: null,
       event: { type: "message_start", message: { usage: { input_tokens: 300 } } },
     });
+  const state = (emit: (message: unknown) => void, state: "running" | "idle") =>
+    emit({ type: "system", subtype: "session_state_changed", state });
+  const signedOut = (emit: (message: unknown) => void) => {
+    emit({ type: "assistant", message: { content: [] }, error: "authentication_failed" });
+    emit({ ...result("Invalid API key - Please run /login", true), api_error_status: 401 });
+  };
   const { factory, attachments } = scriptedClaudeQuery({
     onInput: (message: SDKUserMessage, emit) => {
       const attachment = attachments.find((entry) => entry.emit === emit);
       const rolling = attachment?.options.extraArgs?.["replay-user-messages"] === null;
       if (rolling) {
-        emit({ type: "system", subtype: "session_state_changed", state: "running" });
+        state(emit, "running");
         emit({
           type: "user",
           isReplay: true,
@@ -205,8 +211,7 @@ function scriptedClaude() {
       });
       void Promise.resolve().then(() => {
         if (playing.kind === "signed_out") {
-          emit({ type: "assistant", message: { content: [] }, error: "authentication_failed" });
-          emit({ ...result("Invalid API key - Please run /login", true), api_error_status: 401 });
+          signedOut(emit);
         } else if (playing.kind === "no_headroom") {
           started(emit);
           emit({
@@ -223,13 +228,20 @@ function scriptedClaude() {
           started(emit);
           emit(result("All done."));
         }
-        if (rolling) emit({ type: "system", subtype: "session_state_changed", state: "idle" });
+        if (rolling) state(emit, "idle");
       });
     },
   });
   return {
     query: factory,
     turns,
+    continueWhileSignedOut: () => {
+      const emit = attachments.at(-1)?.emit;
+      if (!emit) throw new Error("Claude has no attached conversation.");
+      state(emit, "running");
+      signedOut(emit);
+      state(emit, "idle");
+    },
     play: (next: Play | (() => Play)) => {
       play = typeof next === "function" ? next : () => next;
     },
@@ -256,6 +268,7 @@ function startHome(options: {
   const paths = appPathsFor(options.userData);
   const tasks = new TaskService({ db, now });
   const inbox = new InboxStore(db, { now });
+  const settings = new SettingsStore(db);
   const repos = new RepoRegistry(db, paths.fleetDir);
   const devices = new WorkDevices();
   // This Mac's own Claude sign-in, which serves its Firstmate and crew here.
@@ -276,9 +289,12 @@ function startHome(options: {
     vault.noteCutOff(accountId, cutOff),
   );
   let signInsChanged: () => void = () => {};
+  let refuseRefresh = false;
   const signIns = new DeviceSignIns({
     devices: () => options.pairing().list(),
     work: devices,
+    // Give the home and the helper different cut-off timestamps.
+    now: () => now() + 5 * MINUTE,
     emit: () => {},
     broadcastEvent: (event) => events.push(event),
     changed: () => signInsChanged(),
@@ -307,14 +323,16 @@ function startHome(options: {
     projects: () => repos.list().map((repo) => repo.id),
     signIns: (deviceId) => signIns.signInsOf(deviceId),
     saidSignIns: (deviceId) => signIns.lastSaid(deviceId),
-    refreshSignIns: (deviceId) => signIns.refresh(deviceId),
+    refreshSignIns: (deviceId) =>
+      refuseRefresh ? Promise.resolve(false) : signIns.refresh(deviceId),
+    noteSignOut: (deviceId, accountId) => signIns.noteSignOut(deviceId, accountId),
+    signOutSince: (deviceId, accountId) => signIns.signOutSince(deviceId, accountId),
     catalogModels: () => CLAUDE_CATALOG,
     broadcastEvent: (event) => events.push(event),
     now,
     log: () => {},
   });
   // The Models board, whose placements a test writes as Settings does.
-  const settings = new SettingsStore(db);
   const slots = new ModelSlots({ settings, accounts: () => [], quotaModels: () => undefined });
   // This Mac's own models, with its allowance unread, as its quota catalog lists them.
   const router = new Router({
@@ -412,6 +430,10 @@ function startHome(options: {
   let connection: HomeConnection | undefined;
   return {
     settings,
+    refuseSignInRefresh: () => {
+      refuseRefresh = true;
+    },
+    readSignIns: (deviceId: string) => signIns.refresh(deviceId),
     accountOf: (deviceId: string, task: string) => placed.accountOf(deviceId, task),
     /** Waits behind the branch an idle end brings here on its own, one task at a time. */
     branchHome: (task: string) => placed.bringBranchHome(task),
@@ -816,6 +838,64 @@ async function servingHere(at: World) {
 }
 
 describe("a task on another Mac while that Mac's own sign-in is cut off", () => {
+  it("holds a typed remote sign-out through a home restart when refresh could not answer", async () => {
+    const at = await world();
+    const { home } = at;
+    await at.dispatch("t1", "website footer", "Fix the footer.");
+    expect(answered(at)).toEqual(["Fix the footer."]);
+    expect(home.inbox.allFor("t1")).toEqual([]);
+
+    const allowReport = at.reportsLate();
+    home.refuseSignInRefresh();
+    try {
+      at.claude.continueWhileSignedOut();
+      await expect.poll(() => postureOf(at, "t1").state, { timeout: 2500 }).toBe("paused");
+      expect(postureOf(at, "t1")).toMatchObject({ hold: { class: "signed_out" } });
+      expect(home.inbox.allFor("t1").map((row) => row.facts)).toEqual([
+        { kind: "turn-resumed", stopped: "provider" },
+      ]);
+      await at.tick(MINUTE);
+      expect(at.claude.turns).toHaveLength(1);
+      expect(kinds(at).filter((kind) => kind === "provider-cut-off")).toEqual(["provider-cut-off"]);
+    } finally {
+      allowReport();
+    }
+
+    await at.restartHome();
+    await expect.poll(() => at.home.ready(at.deviceId)).toBe(true);
+    await expect.poll(() => at.home.readSignIns(at.deviceId)).toBe(true);
+    expect(postureOf(at, "t1")).toMatchObject({ hold: { class: "signed_out" } });
+    expect(kinds(at)).not.toContain("provider-cut-off");
+
+    await at.signInThere();
+    expect(at.computerVault.cutOff(at.computerAccount)).toBeUndefined();
+    expect(await at.home.readSignIns(at.deviceId)).toBe(true);
+    await expect.poll(() => at.claude.turns).toHaveLength(2);
+    expect(at.claude.turns.at(-1)?.text).toContain(
+      "failed at its provider; this turn is the app's retry.",
+    );
+    await at.tick(MINUTE);
+    expect(at.claude.turns).toHaveLength(2);
+    expect(kinds(at).filter((kind) => kind === "provider-back")).toEqual(["provider-back"]);
+
+    at.claude.continueWhileSignedOut();
+    await expect.poll(() => kinds(at)).toContain("provider-cut-off");
+    const first = at.home.wakes.find((wake) => wake.facts.kind === "provider-back");
+    const next = at.home.wakes.find((wake) => wake.facts.kind === "provider-cut-off");
+    if (first?.facts.kind !== "provider-back" || next?.facts.kind !== "provider-cut-off") {
+      throw new Error("Both outages must have been reported.");
+    }
+    expect(next.facts.since).toBeLessThan(first.facts.since);
+
+    await at.signInThere();
+    expect(await at.home.readSignIns(at.deviceId)).toBe(true);
+    // Without a tick, only the recovery of the later event can release its retry.
+    await expect
+      .poll(() => kinds(at).filter((kind) => kind === "provider-back"), { timeout: 2000 })
+      .toHaveLength(2);
+    await expect.poll(() => at.claude.turns).toHaveLength(3);
+  });
+
   it("signed out there: held with one card, a second task waits, and both go on by themselves once signed in there", async () => {
     const at = await world();
     const { home } = at;

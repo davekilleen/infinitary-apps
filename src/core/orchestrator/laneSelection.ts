@@ -16,8 +16,9 @@ export function dueLaneRows(
   inbox: Pick<InboxStore, "pending">,
   taskId: string,
   now: number,
+  afterOutage = false,
 ): InboxRow[] {
-  return inbox.pending(taskId, now, { maxAttempts: INBOX_ATTEMPT_MAX });
+  return inbox.pending(taskId, now, { maxAttempts: INBOX_ATTEMPT_MAX, afterOutage });
 }
 
 /**

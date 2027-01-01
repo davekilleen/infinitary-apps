@@ -215,9 +215,8 @@ export class LaneHolds {
    * still backing off is due now, with its failures cleared. A crash hold
    * stays: the provider serving again answers nothing about the turn that
    * stopped the app twice, which only a steer, an unstick or a move the
-   * first mate or the captain asked for clears. It answers whether the lane
-   * goes on: false while a crash hold stays, so the account's back wake
-   * leaves that task out, as the crash-held wake speaks for it.
+   * first mate or the captain asked for clears. It returns false while that
+   * hold stays, not whether a session read the released lane's words.
    */
   endOutage(recipient: string): boolean {
     this.changed();

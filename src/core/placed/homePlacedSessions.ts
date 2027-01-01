@@ -114,6 +114,8 @@ export function startHomePlacedSessions({
     // task, as one on this Mac's own holds a task here.
     saidSignIns: (deviceId) => deviceSignIns.lastSaid(deviceId),
     refreshSignIns: (deviceId) => deviceSignIns.refresh(deviceId),
+    noteSignOut: (deviceId, accountId) => deviceSignIns.noteSignOut(deviceId, accountId),
+    signOutSince: (deviceId, accountId) => deviceSignIns.signOutSince(deviceId, accountId),
     catalogModels: quotaCatalogModels,
     selectors,
     runsForAnotherFirstmate: (deviceId) => runsForAnotherFirstmate(sshConnections.state(deviceId)),

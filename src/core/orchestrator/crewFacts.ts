@@ -247,7 +247,12 @@ export class CrewFacts {
     this.newerMessages = newerMessagesOf(core);
   }
 
-  deliverableRows(taskId: string, now: number, through = Number.POSITIVE_INFINITY): InboxRow[] {
+  deliverableRows(
+    taskId: string,
+    now: number,
+    through = Number.POSITIVE_INFINITY,
+    afterOutage = false,
+  ): InboxRow[] {
     // Beside the backlog's hold: a resting builder's notices go to its timeline, never to a turn.
     this.keepRestingQuiet(taskId);
     const priority = this.core.options.tasks.get(taskId)?.priority;
@@ -257,7 +262,7 @@ export class CrewFacts {
     // crew stopped hears no review handoff until a recorded start, whatever a send let through (#357).
     const stopped = this.crewStopped(taskId);
     const stopHeld = (row: InboxRow) => stopped && reviewHandoff(row.facts);
-    const rows = dueLaneRows(this.core.options.inbox, taskId, now).filter(
+    const rows = dueLaneRows(this.core.options.inbox, taskId, now, afterOutage).filter(
       (row) => row.id <= through && !stopHeld(row),
     );
     // A captain's guidance mark is read in the order of its marks, which a declaration clears

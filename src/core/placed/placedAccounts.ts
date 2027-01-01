@@ -47,6 +47,7 @@ export type PlacedAccountsOptions = {
    * Absent, nothing there ever holds one.
    */
   saidSignIns?: (deviceId: string) => ComputerSignIns | null;
+  signOutSince?: (deviceId: string, accountId: string) => number | undefined;
   /** Every model this Mac's catalog lists, provider-wide, which needs no sign-in here. */
   catalogModels?: () => readonly QuotaCatalogModel[];
   /** How the home's words place a computer (`PlacedSessions.placeOf`). */
@@ -147,7 +148,10 @@ export class PlacedAccounts
     return session instanceof PlacedSession ? session.servingAccount() : undefined;
   }
 
-  cutOffOf(account: string): AccountView["cutOff"] {
+  cutOffOf(account: string): ReturnType<CrewMachines["cutOffOf"]> {
+    const key = parseAccountKey(account);
+    const since = key && this.options.signOutSince?.(key.deviceId, key.accountId);
+    if (since !== undefined) return { class: "signed_out", since, provisional: true };
     const row = this.accountRow(account);
     return row ? standingCutOff(row, this.options.now()) : undefined;
   }

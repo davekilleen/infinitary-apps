@@ -209,6 +209,7 @@ export type PlacedSessionsOptions = {
    * cut-off ends here, so the turn ends held.
    */
   refreshSignIns?: (deviceId: string) => Promise<boolean>;
+  noteSignOut?: (deviceId: string, accountId: string) => void;
   /**
    * Whether Firstmate on a computer runs work for another Firstmate now, as
    * this Mac's own SSH connection to it found (`runsForAnotherFirstmate`):
@@ -258,7 +259,10 @@ export type PlacedSessionsOptions = {
   policyOf?: (deviceId: string) => import("@shared/managedPolicy").EffectivePolicy;
   /** Whether a computer reported its policy in this contact (`PersonalSync`). */
   policyReported?: (deviceId: string) => boolean;
-} & Pick<PlacedAccountsOptions, "signIns" | "saidSignIns" | "catalogModels" | "selectors">;
+} & Pick<
+  PlacedAccountsOptions,
+  "signIns" | "saidSignIns" | "signOutSince" | "catalogModels" | "selectors"
+>;
 
 const rosterSchema = workOrders["inf:session:roster"].response;
 

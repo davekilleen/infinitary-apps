@@ -176,6 +176,7 @@ export class DeviceSignIns {
   }
 
   private readonly said = new Map<string, Said>();
+  private readonly signOuts = new Map<string, Map<string, number>>();
   /**
    * Each computer's version as of its last contact: `WorkDevices.version`
    * drops one when the computer's last connection closes, while its rows stay.
@@ -331,6 +332,39 @@ export class DeviceSignIns {
 
   didNotAnswer(deviceId: string): boolean {
     return this.said.get(deviceId)?.unanswered === true;
+  }
+
+  /** A typed failure there is evidence of a lost sign-in even before its next account report. */
+  noteSignOut(deviceId: string, accountId: string): void {
+    const held = this.signOutsOf(deviceId);
+    if (!held.has(accountId)) {
+      const cutOff = this.said
+        .get(deviceId)
+        ?.signIns?.accounts.find((row) => row.id === accountId)?.cutOff;
+      held.set(accountId, cutOff?.class === "signed_out" ? cutOff.since : this.now());
+    }
+  }
+
+  signOutSince(deviceId: string, accountId: string): number | undefined {
+    return this.signOuts.get(deviceId)?.get(accountId);
+  }
+
+  private signOutsOf(deviceId: string): Map<string, number> {
+    const held = this.signOuts.get(deviceId) ?? new Map<string, number>();
+    this.signOuts.set(deviceId, held);
+    return held;
+  }
+
+  private reconcileSignOuts(deviceId: string, signIns: ComputerSignIns): void {
+    const held = this.signOuts.get(deviceId);
+    if (!held) return;
+    // A refusal to read confirms nothing. The first snapshot still showing the
+    // sign-out keeps its original wake identity; a snapshot showing it gone ends it.
+    for (const id of held.keys()) {
+      const row = signIns.accounts.find((account) => account.id === id);
+      if (row?.cutOff?.class !== "signed_out") held.delete(id);
+    }
+    if (!held.size) this.signOuts.delete(deviceId);
   }
 
   /**
@@ -1398,6 +1432,7 @@ export class DeviceSignIns {
   /** `inf:work:sign-ins`: that computer's sign-ins, whole, after a change. */
   changed(deviceId: string, signIns: ComputerSignIns): { ok: true } {
     this.computer(deviceId);
+    this.reconcileSignOuts(deviceId, signIns);
     this.said.set(deviceId, { signIns, asOf: this.now() });
     this.push();
     this.options.emit("inf:models:changed", { ok: true });
@@ -1479,6 +1514,7 @@ export class DeviceSignIns {
               : { ...this.said.get(deviceId), signIns: null, unanswered: true },
           );
           if (parsed.success) {
+            this.reconcileSignOuts(deviceId, parsed.data);
             this.options.emit("inf:models:changed", { ok: true });
             this.options.changed?.(deviceId);
             this.reported(deviceId);

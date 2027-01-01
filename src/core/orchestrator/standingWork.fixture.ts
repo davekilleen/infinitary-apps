@@ -99,7 +99,7 @@ export function fixture(ladder: Partial<IdleLadderHost> = {}): StandingWorkFixtu
     raiseCard: readOnly,
     withdrawCard: readOnly,
     dispatchQueuedTask: readOnly,
-    deliverLane: readOnly,
+    recoverLane: readOnly,
     wakeDeadGate: readOnly,
     completeContainers: readOnly,
     broadcastCrewCounts: readOnly,

@@ -855,11 +855,8 @@ export function working(entry: PlacedRosterTask): boolean {
   return entry.running !== undefined || entry.state?.streaming === true;
 }
 
-export function metCutOff(event: PlacedEvent): boolean {
-  if (event.type === "turn_ended") return event.failure?.cutOff !== undefined;
-  return (
-    (event.type === "turn_failed" || event.type === "continuation_ended") &&
-    "cutOff" in event &&
-    event.cutOff !== undefined
-  );
+export function cutOffMet(event: PlacedEvent) {
+  if (event.type === "turn_ended") return event.failure?.cutOff;
+  if ((event.type === "turn_failed" || event.type === "continuation_ended") && "cutOff" in event)
+    return event.cutOff;
 }

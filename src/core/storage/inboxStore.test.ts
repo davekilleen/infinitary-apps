@@ -720,6 +720,32 @@ describe("the typed wake envelope (the primitives review, P3)", () => {
       expect(restarted.wokenNames("", `${CUT_OFF_ONCE_PREFIX}acct%`)).toEqual([]);
     });
 
+    it("reads the latest recorded outage for one account and its provisional alias", () => {
+      const { inbox } = setup();
+      const account = { id: "acct_claude@work-computer", provider: "Claude" };
+      const tasks = [{ id: "t1", title: "Fix the footer" }];
+      const regular = `${CUT_OFF_ONCE_PREFIX}${account.id}`;
+      const provisional = `${regular}:provisional-sign-out`;
+      const homeSince = Date.parse("2026-12-08T19:00:00Z");
+      const remoteSince = homeSince - 60_000;
+      const wake = (since: number) =>
+        providerCutOffWake(account, { class: "signed_out", since }, tasks);
+      inbox.enqueueWake(
+        FIRSTMATE_RECIPIENT,
+        { ...wake(homeSince), once: `${provisional}:${homeSince}` },
+        "agent",
+      );
+      expect(inbox.latestWokenUnder("", regular, provisional)).toBe(`${provisional}:${homeSince}`);
+      inbox.enqueueWake(FIRSTMATE_RECIPIENT, wake(remoteSince), "agent");
+      const model = { ...account, model: "claude-opus:long-context" };
+      inbox.enqueueWake(
+        FIRSTMATE_RECIPIENT,
+        providerCutOffWake(model, { class: "no_headroom", since: homeSince }, tasks),
+        "agent",
+      );
+      expect(inbox.latestWokenUnder("", regular, provisional)).toBe(`${regular}:${remoteSince}`);
+    });
+
     it("a host steer that names one records it with its row, and always inserts", () => {
       const { inbox } = setup();
       const settled: TypedWake & { once: string } = {

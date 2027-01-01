@@ -9,7 +9,7 @@ import { TaskService } from "../tasks/taskService";
 import type { PlacedHost } from "./crewMachines";
 import { answerCall, type CallbackReach, NotHeldHere, replayReport } from "./placedCallbacks";
 import { reportOf } from "./placedLedger";
-import { metCutOff, type PlacedSession } from "./placedSession";
+import { cutOffMet, type PlacedSession } from "./placedSession";
 import type { PlacedSessionsOptions } from "./placedSessions";
 import { type Device, heldSession, type Placed } from "./placedState";
 import { NO_PLACED_TASK } from "./placedWork";
@@ -63,7 +63,14 @@ export class PlacedRequests {
   constructor(
     private readonly options: Pick<
       PlacedSessionsOptions,
-      "tasks" | "devices" | "browsers" | "refreshSignIns" | "beforeKept" | "onDisk" | "now"
+      | "tasks"
+      | "devices"
+      | "browsers"
+      | "refreshSignIns"
+      | "noteSignOut"
+      | "beforeKept"
+      | "onDisk"
+      | "now"
     >,
     private readonly reach: RequestsReach,
   ) {}
@@ -371,8 +378,14 @@ export class PlacedRequests {
       if (record.seq !== placed.through + 1) break;
       // A cut-off the turn met there is that computer's own to record, and it
       // says so with its sign-ins: heard first, so the turn ends here held.
-      if (metCutOff(record.event))
-        await this.options.refreshSignIns?.(placed.deviceId).catch(() => undefined);
+      const cutOff = cutOffMet(record.event);
+      if (cutOff) {
+        const read = await this.options.refreshSignIns?.(placed.deviceId).catch(() => false);
+        if (!read && cutOff.class === "signed_out") {
+          const account = session.servingAccount();
+          if (account) this.options.noteSignOut?.(placed.deviceId, account);
+        }
+      }
       const event = record.event;
       const type = event.type;
       if (type === "tool_start") placed.openCalls.add(event.callId);

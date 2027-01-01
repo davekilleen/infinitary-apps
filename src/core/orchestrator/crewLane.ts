@@ -1,10 +1,45 @@
+import type { TurnImage } from "@shared/cards";
 import { englishOf, said } from "@shared/i18n/said";
 import type { InboxRow } from "../storage/inboxStore";
 import type { CrewCore } from "./crewCore";
 import { carriesWorkOn, mayCarryWorkOn } from "./crewFacts";
 import { CONTEXT_CONTINUE_TEXT, type CrewRenewals } from "./crewRenewals";
 import type { TaskRuntime } from "./crewRuntime";
+import type { TurnOptions } from "./crewTurns";
 import { isPriorityNotice } from "./priorityNotice";
+
+export type LaneDelivery = {
+  announce?: boolean;
+  recovering?: boolean;
+};
+
+/**
+ * Start a lane's turn. While its account recovers, the turn also says whether its session read
+ * words that move the task on: to the recovery that asked, or to the one its lane waits in.
+ */
+export function handLaneTurn(
+  core: CrewCore,
+  task: TaskRuntime,
+  text: string,
+  ids: number[],
+  images: TurnImage[] | undefined,
+  options: TurnOptions,
+  recovering: boolean,
+): Promise<boolean> | undefined {
+  if (!recovering && !core.ladder.recoveringLane(task.id)) {
+    void core.turns.runTurn(task, text, ids, images, options);
+    return;
+  }
+  // A declined or abandoned turn can finish without its session taking the input.
+  const read = new Promise<boolean>((resolve, reject) => {
+    core.turns
+      .runTurn(task, text, ids, images, { ...options, accepted: resolve })
+      .then(() => resolve(false), reject);
+  });
+  if (recovering) return read;
+  core.ladder.laneHanded(task.id, read, !!images?.length);
+}
+
 import { BACKLOG_STEER_LINE } from "./promptContext";
 import { laneTurnText } from "./wakes";
 
@@ -79,20 +114,13 @@ export class CrewLane {
    * newest (`QUEUED_GUIDANCE_FOLD`, INF-1137). Rows are marked in-flight
    * here and acknowledged at the turn's end (runTurn -> turnComplete).
    */
-  deliverPendingToTask(task: TaskRuntime, options: { announce?: boolean } = {}): void {
-    // A runtime let go as its turn ended takes no more turns.
-    if (this.core.tasks.get(task.id) !== task) return;
-    if (task.turn.closing || !task.session || task.turn.busy) return;
-    if (this.core.facts.laneHeld(task.id)) return;
-    // In the backlog or stopped, only rows a send let through go (`CrewFacts.admit`), none after.
-    const admitted = this.core.facts.admitted(task.id);
-    // A started task in the backlog (INF-2062) takes a turn only for words sent to it, told so.
-    const backlog = this.core.facts.inBacklog(task.id);
-    const through = backlog || task.turn.stage === "stopped" ? (admitted ?? -1) : undefined;
-    const rows = this.core.facts.deliverableRows(task.id, this.core.now(), through);
-    if (rows.length === 0) return;
-    const pictures = this.core.facts.rowPictures(task.id, rows);
-    if (pictures.blocked) return;
+  deliverPendingToTask(
+    task: TaskRuntime,
+    options: LaneDelivery = {},
+  ): Promise<boolean> | undefined {
+    const pending = this.pendingTurn(task);
+    if (!pending) return;
+    const { backlog, rows, pictures } = pending;
     const announce =
       options.announce === true &&
       rows.some((row) => !OWN_LANE_KINDS.has(row.facts?.kind ?? "") && !isPriorityNotice(row));
@@ -108,11 +136,32 @@ export class CrewLane {
     const served = this.core.sessions.withStandingNow(task.id, rows);
     const text = laneTurnText(served);
     const lead = backlog ? BACKLOG_STEER_LINE : undefined;
-    void this.core.turns.runTurn(task, lead ? `${lead}\n\n${text}` : text, ids, pictures.images, {
-      announce,
-      rows: served,
-      ...(lead ? { lead } : {}),
-    });
+    return handLaneTurn(
+      this.core,
+      task,
+      lead ? `${lead}\n\n${text}` : text,
+      ids,
+      pictures.images,
+      { announce, rows: served, ...(lead ? { lead } : {}) },
+      options.recovering === true,
+    );
+  }
+
+  private pendingTurn(task: TaskRuntime) {
+    // A runtime let go as its turn ended takes no more turns.
+    if (this.core.tasks.get(task.id) !== task) return;
+    if (task.turn.closing || !task.session || task.turn.busy) return;
+    if (this.core.facts.laneHeld(task.id)) return;
+    // In the backlog or stopped, only rows a send let through go (`CrewFacts.admit`), none after.
+    const admitted = this.core.facts.admitted(task.id);
+    // A started task in the backlog (INF-2062) takes a turn only for words sent to it, told so.
+    const backlog = this.core.facts.inBacklog(task.id);
+    const through = backlog || task.turn.stage === "stopped" ? (admitted ?? -1) : undefined;
+    const rows = this.core.facts.deliverableRows(task.id, this.core.now(), through);
+    if (rows.length === 0) return;
+    const pictures = this.core.facts.rowPictures(task.id, rows);
+    if (pictures.blocked) return;
+    return { backlog, rows, pictures };
   }
 
   /**

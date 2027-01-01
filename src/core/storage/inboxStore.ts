@@ -329,7 +329,7 @@ const NOT_CRASH_HELD = `NOT EXISTS (SELECT 1 FROM inbox held WHERE held.recipien
 /** The names a wake went out once under about one ref, by their first words (`InboxStore.wokenNames`). */
 export const WOKEN_NAMES =
   // i18n-exempt: SQL, never shown to a person
-  "SELECT once_key FROM inbox_once WHERE ref = ? AND substr(once_key, 1, length(?)) = ? ORDER BY at, once_key";
+  "SELECT once_key FROM inbox_once WHERE ref = ? AND substr(once_key, 1, length(?)) = ? ORDER BY rowid";
 
 export class InboxStore {
   private readonly serviceRecipients = new Set([FIRSTMATE_RECIPIENT, SUPERVISION_RECIPIENT]);
@@ -605,10 +605,29 @@ export class InboxStore {
    * The names recorded about `ref` that start with `prefix`: the facts a
    * wake already went out once for, for an emitter that must say later
    * that such a fact ended - across a restart, when no memory holds it.
+   * Read in insertion order; the wake or home clock can move backward.
    */
   wokenNames(ref: string, prefix: string): string[] {
     const rows = this.db.prepare(WOKEN_NAMES).all(ref, prefix, prefix) as { once_key: string }[];
     return rows.map((row) => row.once_key);
+  }
+
+  /** Newest recorded member of a colon-delimited family, with an optional alias. */
+  latestWokenUnder(ref: string, family: string, alias?: string): string | undefined {
+    const bounds = (key: string | undefined) =>
+      key === undefined ? [null, null, null] : [`${key}:`, `${key};`, `${key}:`];
+    const row = prepared(
+      this.db,
+      // i18n-exempt: SQL looks up a once-name, never displayed.
+      `SELECT once_key FROM (
+        SELECT rowid, once_key FROM inbox_once WHERE ref = ? AND once_key >= ? AND once_key < ?
+          AND instr(substr(once_key, length(?) + 1), ':') = 0
+        UNION ALL
+        SELECT rowid, once_key FROM inbox_once WHERE ref = ? AND once_key >= ? AND once_key < ?
+          AND instr(substr(once_key, length(?) + 1), ':') = 0
+      ) ORDER BY rowid DESC LIMIT 1`,
+    ).get(ref, ...bounds(family), ref, ...bounds(alias)) as { once_key: string } | undefined;
+    return row?.once_key;
   }
 
   /**
@@ -653,19 +672,21 @@ export class InboxStore {
    * budget is spent; the firstmate lane omits it and retries forever at
    * the grace cadence. Every due row unless the caller names a `limit`: a
    * delivery is cut after its rules read the lane (`laneSelection.ts`), or
-   * rows that start no turn hide one that does.
+   * rows that start no turn hide one that does. `afterOutage` reads the rows
+   * `endOutage` would make due as well, without clearing the outage.
    */
   pending(
     recipient: string,
     now = this.now(),
-    options: { maxAttempts?: number; limit?: number } = {},
+    options: { maxAttempts?: number; limit?: number; afterOutage?: boolean } = {},
   ): InboxRow[] {
     const rows = this.db
       .prepare(
         `SELECT * FROM inbox
-         WHERE recipient = ? AND delivered_at IS NULL AND escalated_at IS NULL AND stuck_at IS NULL
+         WHERE recipient = ? AND delivered_at IS NULL AND escalated_at IS NULL
            AND ${NOT_CRASH_HELD}
-           AND (next_attempt_at IS NULL OR next_attempt_at <= ?)
+           AND ((stuck_at IS NULL AND (next_attempt_at IS NULL OR next_attempt_at <= ?))
+             OR (? AND (failures > 0 OR stuck_at IS NOT NULL)))
            ${options.maxAttempts !== undefined ? "AND attempts < ?" : ""}
          ORDER BY id LIMIT ?`,
       )
@@ -673,6 +694,7 @@ export class InboxStore {
         recipient,
         recipient,
         now,
+        options.afterOutage ? 1 : 0,
         ...(options.maxAttempts !== undefined ? [options.maxAttempts] : []),
         options.limit ?? -1,
       ) as Row[];

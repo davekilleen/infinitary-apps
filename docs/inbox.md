@@ -148,7 +148,12 @@ A task lane has nowhere else to go, exactly as the first mate's lane has none.
   Each attempt's measured usage is recorded either way; only the provisional failure and its closing text are withheld.
 - A turn the client began by itself, such as a Claude crewmate's turn after a background command ended (`docs/claude-client.md`), carries no lane row.
   When the provider fails it, the host leaves one carry-on row on the lane (`turn-resumed`, `stopped: "provider"`) and releases it through `releaseAfterProviderFailure` at once, so it rides the same backoff, wakes the first mate once as an outage, and goes out as the crewmate's next turn when it is due; a carry-on row already waiting from such a failure counts one more failure instead of a second row (`CrewTurns.endTurn`).
-  A lost sign-in, a turn too long for its model and a context-limit failure leave no row and keep their own paths.
+  A turn a lost sign-in failed leaves the same row behind the hold on its account instead,
+  once,
+  when nothing else on the lane would send the crewmate back to its work (a priority notice alone would not);
+  it goes out when the account serves again ("A lane on a withheld account" below).
+  A typed sign-out from another computer holds that account even if its sign-in refresh cannot answer; a later sign-in report showing the hold is gone releases it.
+  A lost sign-in without a standing cut-off or a typed remote sign-out, a turn too long for its model and a context-limit failure leave no row and keep their own paths.
   The restart's carry-on notice does not count that row, since it waits on the provider, not on a restart (`CrewWatch.announceCarryOn`).
 - The provider answering on a lane - any clean turn - ends its outage (`LaneHolds.endOutage`): every row still backing off is due at once.
 - Attempts still count what the ladder was built for: a steer or a resume that throws, and a sign-in failure (which also raises the sign-in card, once).
@@ -437,7 +442,10 @@ It stays due one grace after its cut attempt began, so the next launch's sweep d
   An update of this computer's own copy writes one before it stops the turn, naming no computer, and leaves the turn's input where it was: the words the turn read are in its conversation, and words its model never took go back on the lane (`docs/alpha.md`, "Saving work before an update").
   It is a turn of its own, served after a renewed conversation's reason and before the rest (`laneTurnText`), and never steered into a running turn (`deliverableRows`).
 - **The launch names the interrupted crew, without claiming recovery before observing it.**
-  Before the boot sweep, one feed line names each unfinished task whose lane holds a cut row or a `turn-resumed` row, and a turn still running on another computer (`CrewWatch.announceCarryOn`); a launch with none says nothing.
+  Before the boot sweep,
+  one feed line names each unfinished task whose lane holds a cut row or a `turn-resumed` row other than a provider retry,
+  and a turn still running on another computer (`CrewWatch.announceCarryOn`);
+  a launch with none says nothing.
   Each task keeps timestamped recovery observations as host notes on its existing timeline, protected from compaction by `journal`.
   The model taking in its input, a reply beginning or an observed continuation records that the crewmate carried on by itself; a withheld account, an unreachable computer, an unavailable conversation or a failed reopen records why it has not.
   While an update holds the lane, this computer's own or that of the computer the task runs on, the reason is that update in the words its pause recorded, so a lane sweep meanwhile names no other (`CrewUpdates.updateWait`).
@@ -705,8 +713,18 @@ The cut-off contract on crew lanes (W1 S8; `docs/quota.md`, "Typed cut-offs"): a
   so the first mate is told to spawn no follow-up for them;
   it replaces the failed turn's own wake (the sign-in card still goes up for a lost sign-in),
   and the lane's still-down wake does not fire while it stands.
-  `provider-back {provider, since, tasks}` goes out once when that cut-off is gone - the same one predicate; a failure after it speaks for itself (`once: provider-back:<account>:<since>`): the lanes' kept rows are due at once (`endOutage`) and delivered, and the sign-in card a held task's turn raised comes down, since nothing is left to sign in to (`crewSignInCardId`).
-  The cut-offs already told are read back from their once-names (`InboxStore.wokenNames`), so a restart neither repeats the first nor loses the second.
+  `provider-back {provider, since, tasks}` goes out once when that cut-off is gone - the same one predicate;
+  a failure after it speaks for itself (`once: provider-back:<account>:<since>`):
+  recovery makes each lane due (`endOutage`) just before delivery and stops releasing lanes if the account is held again;
+  it waits until the session reads each lane’s input or the attempt ends without delivery before preparing the next.
+  The periodic inbox sweep, the idle nudge and the ask about a job left running leave those waiting lanes to recovery; explicit delivery still uses the normal path.
+  `tasks` names only lanes whose sessions read a row that moves the task on, not one that leaves it as it was (`leavesTaskAsItWas`).
+  A lane another delivery starts while recovery still has it to reach, such as with a background job's end at a start, counts the same way once one such turn is read (`AccountHolds.laneHanded`);
+  the wake waits for that one and none after it, while the next lane waits only for a turn that carries pictures.
+  A recovery that waits only to send its wake gives way to a newer outage of the account, whose own wake speaks for its lanes.
+  The sign-in card a held task's turn raised comes down, since nothing is left to sign in to (`crewSignInCardId`).
+  The cut-offs already told are read back in the order the home recorded their once-names (`InboxStore.wokenNames`), not by the computers’ clocks.
+  A restart neither repeats the first nor loses the second.
   Both go out under no task ref, so a task closing never purges them.
   Each writes one `sort` row per task it names, with its facts (`rule:provider-cut-off`, `rule:provider-back`).
   A hold on one model goes out the same way, once per held model, with `model` in both wakes' facts and the model beside the account in their once-names (`<account>#<model>`), naming only the tasks on that model; its end - at its reset, or when a reading shows usage credits again - makes those lanes' kept rows due and delivers them.

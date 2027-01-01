@@ -31,6 +31,8 @@ export type StandingCutOff = {
   budget?: AccountBudget;
   /** The spent allowance is a limit set at the provider (`CutOff.spendingLimit`). */
   spendingLimit?: true;
+  /** A sign-out a turn met on a computer whose own sign-ins have not confirmed it yet. */
+  provisional?: true;
 };
 
 /** What holds a crewmate's lane: a typed cut-off, or its account paused or spent (`AccountStop`). */
@@ -78,8 +80,7 @@ export type AccountServeability = {
   /**
    * Whether what stands on the account can be read now; absent, always. A
    * computer that runs work that has said nothing of its sign-ins since
-   * this Mac started is not known yet, so a cut-off it told of is neither
-   * held nor called over.
+   * this Mac started is not known yet, so a cut-off it told of is not called over.
    */
   known?(accountId: string): boolean;
   /** Whether a task on the cut-off account moves by itself to another (`claudeRunOutTarget`). */
@@ -92,6 +93,28 @@ export type AccountServeability = {
  * their once-names are the account's alone.
  */
 const ACCOUNT_WAKE_REF = "";
+const PROVISIONAL_SIGN_OUT = ":provisional-sign-out";
+
+type HeardOutage = { key: string; since: number };
+
+function heardOutage(name: string): HeardOutage | undefined {
+  const split = name.lastIndexOf(":");
+  const key = name.slice(CUT_OFF_ONCE_PREFIX.length, split);
+  const since = Number(name.slice(split + 1));
+  if (key && Number.isFinite(since)) return { key, since };
+}
+
+function sameOutage(a: HeardOutage | undefined, b: HeardOutage): boolean {
+  return a?.key === b.key && a.since === b.since;
+}
+
+type Recovery = {
+  outage: HeardOutage;
+  /** The lanes recovery has not finished with. */
+  pending: Set<string>;
+  /** Every turn another delivery handed a pending lane, by task, and whether its session read it. */
+  handed: Map<string, { read: Promise<boolean>; pictures: boolean }[]>;
+};
 
 /** What of the ladder's host only the holds read: which account serves, and who hears of one that stops. */
 export type AccountHoldFacts = {
@@ -124,7 +147,7 @@ export type AccountHoldFacts = {
 export type AccountHoldsHost = AccountHoldFacts &
   Pick<
     IdleLadderHost,
-    "now" | "tasks" | "inbox" | "disposed" | "recordSort" | "notifyOp" | "deliverLane"
+    "now" | "tasks" | "inbox" | "disposed" | "recordSort" | "notifyOp" | "recoverLane"
   >;
 
 /**
@@ -143,6 +166,7 @@ export class AccountHolds {
   private readonly spentMoves = new Map<string, Map<string, SpentMove>>();
   /** Once-names whose tasks' moves are being read now. */
   private readonly reading = new Set<string>();
+  private readonly recovering = new Map<string, Recovery>();
 
   /**
    * When each hold its account's own settings or reading keep began, by
@@ -175,8 +199,13 @@ export class AccountHolds {
   heldBy(record: TaskAccount): { account: string; cutOff: LaneCutOff } | undefined {
     const account = this.servingAccount(record);
     if (!account) return undefined;
+    const held = this.accountHold(account);
+    if (held) return { account, cutOff: held };
+    const provisional = this.pendingProvisional(account);
+    if (provisional && this.host.serveability?.known?.(account) === false)
+      return { account, cutOff: { class: "signed_out", since: provisional.since } };
     const model = this.modelOf(record.id);
-    const cutOff = this.accountHold(account) ?? (model && this.modelHold(account, model));
+    const cutOff = model && this.modelHold(account, model);
     return cutOff ? { account, cutOff } : undefined;
   }
 
@@ -238,9 +267,8 @@ export class AccountHolds {
     let began = this.began.get(key);
     if (began?.class !== stop.class) {
       const told = began ? undefined : this.cutOffsHeard().get(key);
-      const stands =
-        told !== undefined && !this.host.inbox.woken(ACCOUNT_WAKE_REF, providerBackOnce(key, told));
-      began = { class: stop.class, since: stands ? told : this.host.now() };
+      const stands = told !== undefined && this.outageOpen(told);
+      began = { class: stop.class, since: stands ? told.since : this.host.now() };
       this.began.set(key, began);
     }
     return { ...stop, since: began.since };
@@ -291,8 +319,16 @@ export class AccountHolds {
         this.checkModelHolds(accountId, tasks);
         continue;
       }
-      const once = cutOffOnce(accountId, cutOff.since);
+      if (cutOff.class === "signed_out" && this.pendingProvisional(accountId)) continue;
+      const key = cutOff.provisional ? accountId + PROVISIONAL_SIGN_OUT : accountId;
+      const once = cutOffOnce(key, cutOff.since);
       if (this.host.inbox.woken(ACCOUNT_WAKE_REF, once)) continue;
+      if (
+        cutOff.provisional &&
+        this.host.inbox.woken(ACCOUNT_WAKE_REF, cutOffOnce(accountId, cutOff.since)) &&
+        this.outageOpen({ key: accountId, since: cutOff.since })
+      )
+        continue;
       const movesByItself = (task: WakeTask) =>
         serveability.movesByItself?.(task.id, accountId) === true;
       const waiting = tasks.filter((task) => !movesByItself(task));
@@ -307,16 +343,19 @@ export class AccountHolds {
       );
       this.recordAccountWake(
         tasks,
-        wake,
+        { ...wake, once },
         // i18n-exempt: the decision ledger's reason, read by no person
         `its account stopped serving (${cutOff.class}), so its lane holds with its guidance kept, or moves by itself between turns to an account with room whose Use on allows its project; the first mate heard it once for the account.`,
         "provider-cut-off",
       );
     }
-    for (const [key, since] of this.cutOffsHeard()) {
-      if (this.host.inbox.woken(ACCOUNT_WAKE_REF, providerBackOnce(key, since))) continue;
-      const heldModel = heldModelOf(key);
-      const accountId = heldModel?.accountId ?? key;
+    for (const [hold, outage] of this.cutOffsHeard()) {
+      if (!this.outageOpen(outage)) continue;
+      // A recovery with every lane released waits only to send its notice: a newer outage takes over.
+      const current = this.recovering.get(hold);
+      if (current && (current.pending.size > 0 || sameOutage(current.outage, outage))) continue;
+      const heldModel = heldModelOf(hold);
+      const accountId = heldModel?.accountId ?? hold;
       // Not known yet - a computer that has not said - is not over.
       if (serveability.known?.(accountId) === false) continue;
       // Back means the cut-off ended: the one predicate. A failure after it
@@ -326,27 +365,66 @@ export class AccountHolds {
       const tasks = (open.get(accountId) ?? []).filter(
         (task) => !heldModel || this.modelOf(task.id) === heldModel.model,
       );
-      const goingOn = tasks.filter((task) => this.host.inbox.holds.endOutage(task.id));
-      const wake = providerBackWake(
-        {
-          id: accountId,
-          provider: serveability.providerName(accountId),
-          ...(heldModel ? { model: heldModel.model } : {}),
+      const recovery: Recovery = {
+        outage,
+        pending: new Set(tasks.map((task) => task.id)),
+        handed: new Map(),
+      };
+      this.recovering.set(hold, recovery);
+      void this.recover(
+        { id: accountId, provider: serveability.providerName(accountId), model: heldModel?.model },
+        recovery,
+        tasks,
+        () => {
+          if (
+            this.host.disposed?.() ||
+            serveability.known?.(accountId) === false ||
+            this.accountHold(accountId)
+          )
+            return false;
+          if (heldModel && this.modelHold(accountId, heldModel.model)) return false;
+          const latest = this.latestOutage(hold, !heldModel);
+          return sameOutage(latest, outage);
         },
-        since,
-        goingOn,
-      );
-      this.recordAccountWake(
-        goingOn,
-        wake,
-        "its account serves again, so its kept guidance is due now; the first mate heard it.",
-        "provider-back",
-      );
-      for (const task of tasks) {
-        this.host.accountBack?.(task.id);
-        this.host.deliverLane(task.id);
-      }
+      )
+        .catch((caught) => console.warn("[crew] could not deliver recovered lanes:", caught))
+        .finally(() => {
+          if (this.recovering.get(hold) === recovery) this.recovering.delete(hold);
+        });
     }
+  }
+
+  private async recover(
+    account: { id: string; provider: string; model?: string },
+    { outage, pending, handed }: Recovery,
+    tasks: WakeTask[],
+    stillBack: () => boolean,
+  ) {
+    const wentOn = new Set<string>();
+    for (const task of tasks) {
+      if (!stillBack()) return;
+      // The outage ends before the read: a row still backing off is due only then.
+      const released = this.host.inbox.holds.endOutage(task.id);
+      this.host.accountBack?.(task.id);
+      const recovered = released && (await this.host.recoverLane(task.id));
+      if (recovered) wentOn.add(task.id);
+      // Lanes with pictures go one at a time; a turn in words holds no other lane back.
+      for (const { read, pictures } of handed.get(task.id) ?? []) if (pictures) await read;
+      pending.delete(task.id);
+    }
+    if (!stillBack()) return;
+    // One turn that moved the task on is enough: a later one there is not waited for.
+    for (const [id, turns] of handed)
+      for (const { read } of turns) if (wentOn.has(id) || (await read)) wentOn.add(id);
+    if (!stillBack()) return;
+    const goingOn = tasks.filter((task) => wentOn.has(task.id));
+    const wake = providerBackWake(account, outage.since, goingOn);
+    this.recordAccountWake(
+      goingOn,
+      { ...wake, once: providerBackOnce(outage.key, outage.since) },
+      "its account serves again, so its kept guidance is due now; the first mate heard it.",
+      "provider-back",
+    );
   }
 
   /**
@@ -485,16 +563,59 @@ export class AccountHolds {
    * account id, or a `modelHoldKey`), read back from the names its wakes
    * went out once under.
    */
-  private cutOffsHeard(): Map<string, number> {
-    const heard = new Map<string, number>();
+  private cutOffsHeard(): Map<string, HeardOutage> {
+    const heard = new Map<string, HeardOutage>();
     for (const name of this.host.inbox.wokenNames(ACCOUNT_WAKE_REF, CUT_OFF_ONCE_PREFIX)) {
-      const split = name.lastIndexOf(":");
-      const holdKey = name.slice(CUT_OFF_ONCE_PREFIX.length, split);
-      const since = Number(name.slice(split + 1));
-      if (!holdKey || !Number.isFinite(since)) continue;
-      heard.set(holdKey, Math.max(heard.get(holdKey) ?? since, since));
+      const outage = heardOutage(name);
+      if (!outage) continue;
+      const hold = outage.key.endsWith(PROVISIONAL_SIGN_OUT)
+        ? outage.key.slice(0, -PROVISIONAL_SIGN_OUT.length)
+        : outage.key;
+      heard.set(hold, outage);
     }
     return heard;
+  }
+
+  recoveringLane(taskId: string): boolean {
+    for (const { pending } of this.recovering.values()) if (pending.has(taskId)) return true;
+    return false;
+  }
+
+  /**
+   * Another delivery handed a lane its turn before recovery reached it, as a
+   * start does with a background job's end: recovery finds nothing left to
+   * deliver there, and its task goes on all the same.
+   */
+  laneHanded(id: string, read: Promise<boolean>, pictures: boolean): void {
+    for (const { pending, handed } of this.recovering.values()) {
+      if (!pending.has(id)) continue;
+      // Appended in place: recovery may be going through this task's turns now.
+      const turns = handed.get(id) ?? [];
+      turns.push({ read, pictures });
+      handed.set(id, turns);
+    }
+  }
+
+  private outageOpen({ key, since }: HeardOutage): boolean {
+    return !this.host.inbox.woken(ACCOUNT_WAKE_REF, providerBackOnce(key, since));
+  }
+
+  private latestOutage(hold: string, includeProvisional: boolean): HeardOutage | undefined {
+    const family = `${CUT_OFF_ONCE_PREFIX}${hold}`;
+    const name = this.host.inbox.latestWokenUnder(
+      ACCOUNT_WAKE_REF,
+      family,
+      includeProvisional ? family + PROVISIONAL_SIGN_OUT : undefined,
+    );
+    return name ? heardOutage(name) : undefined;
+  }
+
+  private pendingProvisional(account: string): HeardOutage | undefined {
+    const outage = this.latestOutage(account, true);
+    if (!outage?.key.endsWith(PROVISIONAL_SIGN_OUT) || !this.outageOpen(outage)) return;
+    const back = this.recovering.get(account)?.outage;
+    // Recovery starts after the account serves again, not when its last lane reads its input.
+    if (!sameOutage(back, outage)) return outage;
   }
 
   /**
