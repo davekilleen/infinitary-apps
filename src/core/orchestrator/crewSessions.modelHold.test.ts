@@ -12,7 +12,7 @@ import {
 import { fakeBinding } from "../../../tests/helpers/fakeSession";
 import { realRouting, sol, startedOnSol, waitNotes } from "../../../tests/helpers/leftModelWorld";
 import { PI_CONTROL_PROFILE } from "../pi/controlProfile";
-import type { CrewMachines } from "../placed/crewMachines";
+import { type CrewMachines, NothingOpenedThere } from "../placed/crewMachines";
 import type { Router } from "../routing/router";
 import type { SessionSpec } from "../session/session";
 import type { AccountAttachment } from "./crewSupervisorOptions";
@@ -95,6 +95,8 @@ async function endedThere(computer: {
   holder?: string;
   /** What the account rule answers once the account it ran on is turned off there. */
   accountOff?: { accountId?: string; modelHeld?: string };
+  /** It knows of a hold the home does not, and refuses every open. */
+  refuses?: boolean;
 }) {
   const model = { provider: CLAUDE_PROVIDER_ID, id: "claude-fable-5-2" };
   const original = fakeCrewmate({ model });
@@ -115,6 +117,7 @@ async function endedThere(computer: {
     controlProfile: PI_CONTROL_PROFILE,
     open: async (spec: SessionSpec) => {
       opened.push(spec);
+      if (computer.refuses) throw new NothingOpenedThere("its account holds the model");
       return there;
     },
   };
@@ -238,6 +241,24 @@ it("refuses a move to another account there that holds the model, saying why", a
       said: { m: "crewmateSpentCredits" },
     });
     expect(opened).toEqual([]);
+    expect(h.tasks.timeline(taskId).filter((event) => event.data?.moved)).toEqual([]);
+  } finally {
+    await supervisor.disposeAll();
+  }
+});
+
+// Only the computer that runs work may know of the hold, and then it refuses the open.
+it("records no move when a computer that runs work refuses to open after a move card click", async () => {
+  const { h, supervisor, taskId } = await endedThere({
+    held: () => false,
+    reattachOnly: true,
+    conversationOpen: false,
+    refuses: true,
+  });
+  try {
+    await expect(
+      supervisor.moves.switchAccount(taskId, "pro@mac-mini", { fromOffer: true }),
+    ).rejects.toThrow("its account holds the model");
     expect(h.tasks.timeline(taskId).filter((event) => event.data?.moved)).toEqual([]);
   } finally {
     await supervisor.disposeAll();

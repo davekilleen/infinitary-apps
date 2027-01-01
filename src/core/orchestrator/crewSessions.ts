@@ -1328,6 +1328,7 @@ export class CrewSessions {
       throw new Error("This task's crewmate was let go while its conversation opened.");
     }
     task.session = session;
+    move?.accepted?.();
     this.leftOutUnsaid.delete(record.id);
     this.folderMissingSaid.delete(record.id);
     this.core.moves.forgetUseOnWait(record.id);

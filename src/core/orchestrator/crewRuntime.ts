@@ -225,6 +225,8 @@ export type MoveTarget = {
    * that comes meanwhile joins the move's open rather than starting one of its own.
    */
   after?: Promise<void>;
+  /** Called once the conversation is accepted, before its account is written. */
+  accepted?: () => void;
 };
 
 /** Whether the running turn leaves its task as it was: it reads a quiet look or a priority notice, and no row that moves it (`leavesTaskAsItWas`). */
