@@ -254,7 +254,10 @@ describe("the idle ladder (idle crew recovery, docs/report-sort.md)", () => {
       const noteCutOff = (accountId: string, cutOff: CutOff) => {
         // A credits refusal while the plan has room (`spentAllowanceHold`).
         if (cutOff.model && cutOff.resetsAt !== undefined) {
-          modelHolds.hold(accountId, cutOff.model, { resetsAt: cutOff.resetsAt, creditsLeft: 0 });
+          const { resetsAt, limit, spent } = cutOff;
+          // A model group's spent limit names it (`spentCutOff`); else credits are spent.
+          if (limit) modelHolds.hold(accountId, cutOff.model, { resetsAt, limit, spent });
+          else modelHolds.hold(accountId, cutOff.model, { resetsAt, creditsLeft: 0 });
           return;
         }
         if (accountId !== CLAUDE_ACCOUNT || current()) return;
@@ -833,6 +836,41 @@ describe("the idle ladder (idle crew recovery, docs/report-sort.md)", () => {
       expect(crewmate.promptCalls.slice(prompts)).toEqual([
         "use the other library\n\nand the tests",
       ]);
+    });
+
+    // Intent: work paused on a model's spent limit goes on only once that limit
+    // resets, each task once (docs/quota.md, "A hold on one model"). A second
+    // refusal whose report names only a limit resetting sooner must not tell
+    // the first mate the model serves again at that sooner reset.
+    it("a model held on a spent limit keeps its crewmates paused past the sooner reset a repeat refusal names, then wakes them once", async () => {
+      const login = claudeLogin();
+      const harness = await stopped(login.extras, claudeCrewmate());
+      const { supervisor, crewmate, taskId, ops } = harness;
+      login.heard.changed = () => supervisor.reconcileCutOffs();
+      const model = harness.tasks.get(taskId)?.model?.split("/").pop() ?? "";
+      const servesAgain = () => ops.filter((line) => line.includes(`serves ${model} again`));
+      await supervisor.steer.steerCrewmate(taskId, "use the other library");
+      await settle();
+      const group = { class: "no_headroom" as const, model, limit: "Gemini Models" };
+      const fiveHour = clock.now + minutes(190);
+      await cutOffTurn(crewmate, taskId, { ...group, resetsAt: fiveHour, spent: ["5h"] });
+      const prompts = crewmate.promptCalls.length;
+
+      const weekly = clock.now + minutes(30);
+      login.extras.noteCutOff(CLAUDE_ACCOUNT, { ...group, resetsAt: weekly, spent: ["weekly"] });
+      supervisor.reconcileCutOffs();
+      await tenTicksUntil(supervisor, fiveHour - 1);
+      expect(clock.now).toBeGreaterThan(weekly);
+      expect(servesAgain()).toEqual([]);
+      expect(crewmate.promptCalls).toHaveLength(prompts);
+
+      clock.now = fiveHour;
+      supervisor.watch.reconcileIdle(clock.now);
+      await settle();
+      supervisor.watch.reconcileIdle(clock.now);
+      await settle();
+      expect(servesAgain()).toHaveLength(1);
+      expect(crewmate.promptCalls.slice(prompts)).toEqual(["use the other library"]);
     });
 
     it("an idle crewmate on a cut-off account is not nudged, and nothing stale waits for it", async () => {

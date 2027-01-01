@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "held-model-notice-test",
+      "reason": "Test only: checks that the first mate is not told a held model serves again, and paused work is not sent on, at the sooner reset a repeat refusal names. No app behavior changes."
+    }
+  ]
+}
