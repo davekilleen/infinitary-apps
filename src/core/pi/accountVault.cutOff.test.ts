@@ -1108,6 +1108,41 @@ describe("a typed cut-off on the account", () => {
     expect(world.open().cutOff(id)).toBeUndefined();
   });
 
+  // Intent: a limit that got room early (a larger plan, say) must not keep a
+  // model or an account held past the limits still spent. The repeat report
+  // names the weekly limit with room and the five-hour one spent, so the hold
+  // drops the weekly name and takes the nearer reset; a report that leaves the
+  // weekly limit out says nothing of it and keeps the later reset.
+  it("drops a held limit the repeat report shows with room, and keeps one it leaves out", async () => {
+    const world = claudeWorld();
+    const { vault, id } = await signedInClaude(world);
+    const hour = 60 * 60 * 1000;
+    const friday = world.facts.now + 100 * hour;
+    const soon = world.facts.now + 2 * hour;
+    const model = "gemini-4-hydrogen";
+    const group = { model, limit: "Gemini Models" };
+    const fiveHourSpent = { class: "no_headroom" as const, resetsAt: soon, spent: ["5h"] };
+
+    for (const held of [
+      { note: {}, read: () => world.open().cutOff(id) },
+      { note: group, read: () => world.open().modelHolds.held(id, model) },
+    ]) {
+      vault.noteCutOff(id, {
+        class: "no_headroom",
+        resetsAt: friday,
+        spent: ["weekly"],
+        ...held.note,
+      });
+      vault.noteCutOff(id, { ...fiveHourSpent, ...held.note });
+      expect(held.read()).toMatchObject({ resetsAt: friday, spent: ["weekly", "5h"] });
+
+      vault.noteCutOff(id, { ...fiveHourSpent, roomy: ["weekly"], ...held.note });
+      const after = held.read();
+      expect(after).toMatchObject({ resetsAt: soon, spent: ["5h"] });
+      expect(after).not.toHaveProperty("roomy");
+    }
+  });
+
   // Intent: a standing hold at the same reset learns which limits ran out when
   // saved without `spent` and adds a second limit reaching zero at the same
   // reset, for both model holds and account-wide holds.

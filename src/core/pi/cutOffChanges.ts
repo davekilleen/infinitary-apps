@@ -4,7 +4,7 @@ import { type AccountBudget, budgetPeriod, sameBudget } from "@shared/budget";
 import type { GatewayRefusal } from "@shared/claudeAccess";
 import type { CredentialStamp } from "../accounts/credentialHealth";
 import type { AccountCutOff, HoldSeen } from "./accountRecord";
-import { repeatedHold } from "./modelHolds";
+import { repeatedHold, sameSpent } from "./modelHolds";
 
 /**
  * How a cut-off on an account's row comes about and changes
@@ -55,14 +55,14 @@ export function withCredits(standing: AccountCutOff, again: CutOff): AccountCutO
   const budget = again.budget ?? standing.budget;
   if (
     resetsAt === standing.resetsAt &&
-    // Names are only ever added, so an equal count is the same names.
-    spent?.length === standing.spent?.length &&
+    sameSpent(spent, standing.spent) &&
     creditsState === standing.creditsState &&
     sameBudget(budget, standing.budget)
   )
     return standing;
+  const { spent: _named, ...rest } = standing;
   return {
-    ...standing,
+    ...rest,
     ...(resetsAt !== undefined ? { resetsAt } : {}),
     ...(spent ? { spent } : {}),
     ...(creditsState !== undefined ? { creditsState } : {}),

@@ -109,21 +109,25 @@ export function groupOf(
 /**
  * A spent allowance, by the report: the limits with nothing left whose reset
  * is still ahead, by name, and the latest of their resets, since work runs
- * again only once each spent limit has reset. Undefined when no spent limit
- * names a future reset.
+ * again only once each spent limit has reset; beside them the limits it shows
+ * with room (`roomy`), which a hold standing from an earlier report drops.
+ * Undefined when no spent limit names a future reset.
  */
 function spentOf(
   limits: readonly UsageLimit[],
   now: number,
-): { resetsAt: number; spent: string[] } | undefined {
+): { resetsAt: number; spent: string[]; roomy?: string[] } | undefined {
   let until: number | undefined;
   const spent: string[] = [];
+  const roomy: string[] = [];
   for (const limit of limits) {
+    if (limit.leftPercent > 0) roomy.push(limit.name);
     if (limit.leftPercent > 0 || limit.resetsAt === undefined || limit.resetsAt <= now) continue;
     until = Math.max(until ?? 0, limit.resetsAt);
     spent.push(limit.name);
   }
-  return until === undefined ? undefined : { resetsAt: until, spent };
+  if (until === undefined) return undefined;
+  return { resetsAt: until, spent, ...(roomy.length ? { roomy } : {}) };
 }
 
 /**
@@ -158,8 +162,11 @@ export function namesEach(
   );
 }
 
-/** What a reading holds: until when, for which spent limits by name, and the group they bound. */
-export type UsageHold = { resetsAt: number; spent: string[]; limit?: string };
+/**
+ * What a reading holds: until when, for which spent limits by name, the group
+ * they bound, and the limits the same reading showed with room.
+ */
+export type UsageHold = { resetsAt: number; spent: string[]; limit?: string; roomy?: string[] };
 
 /**
  * What a turn that ended the way the program ends a failed one holds, by

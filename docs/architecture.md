@@ -554,7 +554,7 @@ Spreading or cloning a picture block copies its bytes into memory; pass the bloc
      The engine still reads no task text.
      The user's slot record supplies each model's slot, seeded once from the starter map.
   2. Candidates = bucket ∩ `modelRuntime.getAvailable()`, minus exhausted scopes.
-  3. Order by effective runway; prefer `ahead` pace; pins (✱) always win.
+  3. Order by effective runway; prefer `ahead` pace; pins (✱) come first while they have allowance, and a spent one is passed over (`docs/routing.md`).
   4. Persist a `routing_decision` record (inputs, choice, why) - feeds the "why this model" surface.
      Since S5 it also carries `served`, the slot the ladder actually answered with, so a downgrade is a typed fact rather than a sentence in the reasons prose.
   5. **Observability** (intelligence-bucket routing S5): `scripts/interaction-metrics.ts` is the one home of the routing numbers - the tier distribution, the classifier source share, the downgrade rate and escalations per lineage - scored from dispatch records by `scoreRouting`, so the replay gate (`docs/replay-harness.md`) and the offline corpus export (`docs/corpus-export.md`, manifest `routing`) read them the same way.

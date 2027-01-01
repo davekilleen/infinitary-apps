@@ -22,30 +22,39 @@ export type ModelHold = {
   spent?: string[];
 };
 
-type NewHold = Omit<ModelHold, "since">;
+/** A hold as a refusal sets it, with the limits its report showed with room (`CutOff.roomy`). */
+type NewHold = Omit<ModelHold, "since"> & { roomy?: readonly string[] };
 
 type Row = { modelHolds?: Record<string, ModelHold> };
 
 /**
  * The reset and spent limit names a standing hold has once its refusal comes
- * again. A report that leaves out a limit the hold names says nothing of it,
- * so the hold then keeps every name and the later of the two resets; only one
- * that names them all may bring the reset nearer.
+ * again. A limit the hold names that the report shows with room (`roomy`) is
+ * spent no longer, so the hold drops it. A report that leaves out a limit the
+ * hold names says nothing of it, so the hold then keeps that name and the
+ * later of the two resets; only one that names them all may bring the reset
+ * nearer.
  */
 export function repeatedHold(
   standing: { resetsAt?: number; spent?: readonly string[] },
-  repeat: { resetsAt?: number; spent?: readonly string[] },
+  repeat: { resetsAt?: number; spent?: readonly string[]; roomy?: readonly string[] },
 ): { resetsAt?: number; spent?: string[] } {
-  const leftOut = standing.spent?.some((name) => !repeat.spent?.includes(name)) ?? false;
+  const kept = (standing.spent ?? []).filter((name) => !repeat.roomy?.includes(name));
+  const leftOut = kept.some((name) => !repeat.spent?.includes(name));
   const resetsAt =
     leftOut && standing.resetsAt !== undefined && repeat.resetsAt !== undefined
       ? Math.max(standing.resetsAt, repeat.resetsAt)
       : (repeat.resetsAt ?? standing.resetsAt);
-  const spent = [...new Set([...(standing.spent ?? []), ...(repeat.spent ?? [])])];
+  const spent = [...new Set([...kept, ...(repeat.spent ?? [])])];
   return {
     ...(resetsAt !== undefined ? { resetsAt } : {}),
     ...(spent.length ? { spent } : {}),
   };
+}
+
+/** Whether two holds name the same spent limits, in any order. */
+export function sameSpent(one: readonly string[] = [], other: readonly string[] = []): boolean {
+  return one.length === other.length && one.every((name) => other.includes(name));
 }
 
 /**
@@ -61,10 +70,9 @@ function holdModel(
 ): { began: boolean; changed: boolean } {
   const standing = row.modelHolds?.[model];
   if (standing && standing.resetsAt > now) {
-    const next = { ...standing, ...repeatedHold(standing, hold) };
-    // Names are only ever added, so an equal count is the same names.
-    const changed =
-      next.resetsAt !== standing.resetsAt || next.spent?.length !== standing.spent?.length;
+    const { spent: _named, ...rest } = standing;
+    const next = { ...rest, ...repeatedHold(standing, hold) };
+    const changed = next.resetsAt !== standing.resetsAt || !sameSpent(next.spent, standing.spent);
     if (changed) row.modelHolds = { ...row.modelHolds, [model]: next };
     return { began: false, changed };
   }

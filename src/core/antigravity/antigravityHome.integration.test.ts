@@ -493,6 +493,8 @@ describe("an Antigravity account that reaches a plan limit", () => {
         class: "no_headroom",
         resetsAt: resets.fiveHour,
         spent: ["gemini-5h"],
+        // The same report's limit with room, which a standing hold for it drops.
+        roomy: ["gemini-weekly"],
         model: "gemini-4-hydrogen",
         limit: GEMINI,
       },
@@ -761,7 +763,12 @@ describe("an Antigravity account that reaches a plan limit", () => {
     expect(world.events).toContainEqual(
       expect.objectContaining({
         type: "turn_failed",
-        cutOff: { class: "no_headroom", resetsAt: weekly, spent: ["3p-weekly"] },
+        cutOff: {
+          class: "no_headroom",
+          resetsAt: weekly,
+          spent: ["3p-weekly"],
+          roomy: ["gemini-weekly"],
+        },
       }),
     );
     expect(world.vault.cutOff(SAVED_ID)).toMatchObject({ class: "no_headroom", resetsAt: weekly });

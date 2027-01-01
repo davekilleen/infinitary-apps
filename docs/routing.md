@@ -8,6 +8,7 @@ Model lists are `docs/model-lists.md`; decision models are `docs/decision-models
 A model named for the task is tried first, then the eligible pins in the saved order, then a review's preferred model, then models ranked by the task’s level and available allowance.
 A model named for the task passes the ladder's own allowance check: where its allowance is spent and its account does not keep going on credits, nothing is chosen, since a named model is never swapped for another, while an allowance with no reading still serves it (`RoutingInput.named`).
 A saved pin whose allowance is spent there is passed over, saying so in the routing record, and the next choice is tried, since a pin is a preference and not the task's own ask.
+The record saves the passed-over pin as used up beside whichever model takes its place, so Why this model names it with its reset even when the task's level never weighed it.
 A review's preferred model (`review_model`, the reviewer question's pick from the standing directions, `docs/decision-models.md`) is taken only while it passes the ladder's own per-model checks (`preferenceMiss`), and otherwise the ladder chooses as if it were not set.
 The first mate’s own model is chosen separately in Settings → Intelligence.
 `TaskPlacement.routeTask` uses the same capability, allowance and premium rules on every start and records the result in the task’s model explanation.

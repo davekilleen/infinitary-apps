@@ -238,13 +238,18 @@ export class AntigravityHome {
   private holdGroup(accountId: string, model: { id: string } | undefined, held: UsageHold): void {
     const vault = this.vault;
     const groups = this.allowance?.lastGroups(accountId);
-    const { limit, resetsAt, spent } = held;
+    const { limit, resetsAt, spent, roomy } = held;
     if (!vault || !groups || !limit) return;
     const group = groups.find((each) => each.name === limit);
     if (!group) return;
     for (const offered of this.offers.models(accountId)) {
       if (offered.id === model?.id || groupOf(offered, groups) !== group) continue;
-      vault.modelHolds.hold(accountId, offered.id, { resetsAt, limit, spent });
+      vault.modelHolds.hold(accountId, offered.id, {
+        resetsAt,
+        limit,
+        spent,
+        ...(roomy ? { roomy } : {}),
+      });
     }
   }
 

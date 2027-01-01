@@ -198,6 +198,9 @@ export type CutOffClass = (typeof CUT_OFF_CLASSES)[number];
  * the account's limits (an Antigravity one): the limits that report showed
  * with nothing left, so a later report ends the hold early only once it names
  * them again with room.
+ * `roomy` rides beside `spent`: the limits the same report showed with room,
+ * so a hold standing for one of them drops it, while a limit the report left
+ * out stays held.
  * `credits` rides a `refused` the provider gave because this sign-in has too
  * few usage credits for what it sent, not because it declines the sign-in.
  * `gateway` rides a `signed_out` whose 401 came back from an address Claude
@@ -219,6 +222,7 @@ export type CutOff = {
   model?: string;
   limit?: string;
   spent?: string[];
+  roomy?: string[];
   credits?: true;
   creditsState?: CreditsRefusedState;
   gateway?: GatewayRefusal;
