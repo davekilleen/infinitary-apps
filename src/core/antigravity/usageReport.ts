@@ -1,3 +1,4 @@
+import type { CutOff } from "@shared/authFailure";
 import type { PushedWindow } from "../quota/pushedQuota";
 
 /**
@@ -182,6 +183,14 @@ export function spentHold(
     groups.flatMap((each) => each.limits),
     now,
   );
+}
+
+/** The cut-off a held reading is for a turn on `model`: that model's own on a group's limit, else the account's. */
+export function spentCutOff(held: UsageHold, model: { id: string } | undefined): CutOff {
+  const { limit, ...spent } = held;
+  return limit && model
+    ? { class: "no_headroom", ...spent, model: model.id, limit }
+    : { class: "no_headroom", ...spent };
 }
 
 /** Words of a group's name and its listing line that name no family. */

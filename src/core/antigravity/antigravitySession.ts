@@ -65,7 +65,7 @@ import { AntigravityRecord } from "./antigravityRecord";
 import { AGY_OLDEST_SERVED, ANTIGRAVITY_WORDS } from "./antigravityWords";
 import { CrewGate, writeCrewHooks } from "./crewHooks";
 import { agyCut, agyFieldGuide, agyNotEnabled } from "./toolBudget";
-import type { UsageHold } from "./usageReport";
+import { spentCutOff, type UsageHold } from "./usageReport";
 
 export { ANTIGRAVITY_WINDOWS_SHELL } from "./antigravityInstructions";
 export { AGY_OLDEST_SERVED, ANTIGRAVITY_WORDS } from "./antigravityWords";
@@ -1193,10 +1193,7 @@ export class AntigravitySession implements ModelSession {
       .spentUntil(binding.accountId, model ? { id: model.id } : undefined)
       .catch(() => undefined);
     if (!held || this.turn !== turn || turn.cancel) return undefined;
-    const { limit, ...spent } = held;
-    return limit && model
-      ? { class: "no_headroom", ...spent, model: model.id, limit }
-      : { class: "no_headroom", ...spent };
+    return spentCutOff(held, model);
   }
 
   /** Ends a turn on the answer that carries its end. */

@@ -400,11 +400,13 @@ describe("an Antigravity account that reaches a plan limit", () => {
     });
     let report = first;
     let reads = 0;
+    let onRead: (() => void) | undefined;
     const home = new AntigravityHome({
       launch: agy.launch,
       home: agy.person,
       readUsage: async () => {
         reads += 1;
+        onRead?.();
         return readOf(report);
       },
     });
@@ -450,6 +452,10 @@ describe("an Antigravity account that reaches a plan limit", () => {
       reads: () => reads,
       prints: (next: string) => {
         report = next;
+      },
+      // Runs while the next reports are being read.
+      duringReads: (act: () => void) => {
+        onRead = act;
       },
       model,
       // Whether the account serves crewmate work now (`AccountSelector.serving`).
@@ -575,6 +581,54 @@ describe("an Antigravity account that reaches a plan limit", () => {
     await world.home.press();
     expect(held()).toBeUndefined();
   });
+
+  // Intent: two turns refused together each find a spent limit (#3158). The
+  // first one's reading pauses the second while its own report is still read;
+  // what that report says is held all the same (docs/quota.md).
+  it.each([
+    { scope: "model", opens: undefined },
+    { scope: "account", opens: { id: "kimi-k3", name: "Kimi K3" } },
+  ])(
+    "keeps on the $scope what a refused turn stopped during its report read finds spent",
+    async ({ opens }) => {
+      const resets = { weekly: ahead(100 * HOUR), fiveHour: ahead(2 * HOUR) };
+      const naming = (left: Required<Left>, limit: "weekly" | "fiveHour") => {
+        const report = JSON.parse(usageReport(left, resets));
+        report.command.data.groups[0].buckets.splice(limit === "weekly" ? 1 : 0, 1);
+        return JSON.stringify(report);
+      };
+      const turns: AgyScenario["turns"] = [
+        [{ errorStep: "5-hour usage limit reached" }],
+        [{ errorStep: "weekly usage limit reached" }],
+      ];
+      const world = await limitWorld(
+        { turns },
+        usageReport({ weekly: 0.5, fiveHour: 0 }, resets),
+        opens,
+      );
+      await world.session.prompt("Tidy the notes.");
+
+      world.prints(naming({ weekly: 0, fiveHour: 0 }, "weekly"));
+      world.duringReads(() => void world.session.abort());
+      await world.prompt("Tidy them again.");
+      // The stopped turn ends as a pause, so no failure carries its cut-off.
+      expect(world.events.filter((event) => event.type === "turn_failed")).toHaveLength(1);
+
+      const holds = () =>
+        opens
+          ? [world.vault.cutOff(SAVED_ID)]
+          : [world.held(world.model), world.held(GEMINI_NEON.id)];
+      const both = { resetsAt: resets.weekly, spent: ["gemini-5h", "gemini-weekly"] };
+      for (const hold of holds()) expect(hold).toMatchObject(both);
+
+      world.prints(naming({ weekly: 0, fiveHour: 1 }, "fiveHour"));
+      await world.home.press();
+      for (const hold of holds()) expect(hold).toMatchObject(both);
+      world.prints(usageReport({ weekly: 1, fiveHour: 1 }, resets));
+      await world.home.press();
+      for (const hold of holds()) expect(hold).toBeUndefined();
+    },
+  );
 
   // Intent (docs/quota.md, "Typed cut-offs"): a protocol refusal with no named limits still recovers on a higher allowance reading.
   it("releases an inferred account hold on recheck only once allowance rises", async () => {

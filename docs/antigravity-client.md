@@ -331,6 +331,10 @@ the turn fails with the spent words and a `no_headroom` cut-off naming the model
 its group (`limit`),
 the limits that are spent (`spent`) and the latest of their resets (`spentHold` in `usageReport.ts`).
 A spent limit of another group never holds the turn's model.
+That hold is recorded as the report is read,
+so a turn paused or interrupted meanwhile,
+which ends with no failure,
+still leaves it.
 The host holds that model and every other offered model of its group until the reset (`docs/quota.md`, "A hold on one model"), so their crewmates wait paused while the account's other group keeps serving, and nothing is saved as a task's result.
 A model no group names is held on the whole account against every group's limits, as any spent allowance.
 A reading that shows room, or that cannot be taken, leaves the turn as the program ended it: a finished turn with the message as its closing words, or an ordinary failure.

@@ -22,7 +22,14 @@ import {
 } from "./antigravityUsage";
 import { type AntigravitySettled, settleAntigravityAccounts } from "./oneAccount";
 import { createAntigravitySessionFactory } from "./session";
-import { groupOf, namesEach, showsRoom, type UsageGroup, type UsageHold } from "./usageReport";
+import {
+  groupOf,
+  namesEach,
+  showsRoom,
+  spentCutOff,
+  type UsageGroup,
+  type UsageHold,
+} from "./usageReport";
 
 /**
  * How long an account's offers stay fresh enough that opening Subscriptions
@@ -210,7 +217,12 @@ export class AntigravityHome {
       onTurn: (running) => this.allowance?.onTurn(running),
       spentUntil: async (accountId, model) => {
         const held = await this.allowance?.spentUntil(accountId, model);
-        if (held?.limit) this.holdGroup(accountId, model, held);
+        if (held) {
+          // Recorded here as well as from the failed turn: one paused or
+          // interrupted during the read ends with no cut-off to record.
+          this.noteCutOff?.(accountId, spentCutOff(held, model));
+          this.holdGroup(accountId, model, held);
+        }
         return held;
       },
       onCutOff: (accountId, cutOff) => this.noteCutOff?.(accountId, cutOff),
@@ -221,7 +233,7 @@ export class AntigravityHome {
    * A model group's limit is spent: every other model the account offers
    * in that group is held with it until the same reset, so a crewmate on a
    * model of the group does not spend a turn to find the same limit. The
-   * turn's own model is held by its cut-off (`recordCutOff`).
+   * turn's own model is held by the cut-off recorded beside this.
    */
   private holdGroup(accountId: string, model: { id: string } | undefined, held: UsageHold): void {
     const vault = this.vault;
