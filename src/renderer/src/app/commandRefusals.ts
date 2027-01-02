@@ -1,5 +1,5 @@
 import { cardTakesReplies } from "@shared/cards";
-import { switches } from "@shared/firstMates";
+import { opensFirstMates } from "@shared/firstMates";
 import * as m from "@shared/i18n/messages.generated";
 import {
   CARD_CHOICE_COMMANDS,
@@ -404,7 +404,7 @@ const REFUSALS: Readonly<
   "first-mates.open": (s) =>
     s.view !== "home"
       ? m.refuseSettingsIsOpen()
-      : !switches(s.firstMates ?? null)
+      : !opensFirstMates(s.firstMates ?? null)
         ? m.refuseOnlyOneFirstMate()
         : null,
   "project-focus.open": (s, facts) =>

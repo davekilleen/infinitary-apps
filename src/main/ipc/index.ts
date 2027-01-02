@@ -53,6 +53,7 @@ import {
   pressMoveKey,
   recordWindowKeys,
   sendQuestionKey,
+  typesInTerminal,
 } from "../keyboard";
 import type { KeyReminderStore } from "../keyReminders";
 import { leavingWindows } from "../leavingWindows";
@@ -226,6 +227,11 @@ export function registerIpc(options: IpcOptions): void {
   handleInvoke("inf:devices:join-at", rendererSource, (_event, address, options) =>
     shell.joinAt(address, options),
   );
+  // The setup of a first mate on another computer (docs/first-launch.md, "Setting it up from here").
+  handleInvoke("inf:devices:set-up-run", rendererSource, () => shell.setUps.read());
+  handleInvoke("inf:devices:set-up-do", rendererSource, (_event, ask) => ({
+    ok: shell.setUps.ask(ask),
+  }));
   handleInvoke("inf:devices:join-held", rendererSource, (_event, choice) => shell.joinHeld(choice));
   // The first mates this computer keeps, each with its link's reach (docs/view.md, "Several first mates").
   handleInvoke("inf:devices:first-mates", rendererSource, () => shell.readFirstMates());
@@ -300,6 +306,11 @@ export function registerIpc(options: IpcOptions): void {
       sender.once("destroyed", () => shell.windowUnsent(id, false));
     }
     shell.windowUnsent(id, holds);
+    return { ok: true as const };
+  });
+  // What waits in the cards' reply fields of this program's pages (docs/card-authoring.md).
+  handleInvoke("inf:cards:waiting-here", rendererSource, (event, page) => {
+    shell.filesWaiting.say(event.sender, page);
     return { ok: true as const };
   });
   // The size and movement keys chosen by name in command search run their
@@ -402,6 +413,10 @@ export function registerIpc(options: IpcOptions): void {
     recordWindowKeys(event.sender, recording);
     return { ok: true as const };
   });
+  handleInvoke("inf:keyboard:terminal", rendererSource, (event, typing) => {
+    typesInTerminal(event.sender, typing);
+    return { ok: true as const };
+  });
 
   // A refusal or a failure leaves a quiet line (docs/ui-plugins.md, "A
   // frame's links"); refusal returns `{ ok: false, refused: true }` so the
@@ -477,6 +492,7 @@ export function registerIpc(options: IpcOptions): void {
     return true;
   });
   handleInvoke("inf:app:restart-command", rendererSource, () => shell.restartCommand());
+  handleInvoke("inf:app:restart-here", rendererSource, () => shell.restartHere());
   handleInvoke("inf:app:stop-command", rendererSource, () => shell.stopCommand());
   // Only this window's own Reset Infinitary row asks it. On a computer that
   // controls another's first mate, it resets that computer first, then this

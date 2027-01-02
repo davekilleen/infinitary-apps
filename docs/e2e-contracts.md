@@ -95,6 +95,9 @@ Construct `TaskService` only while the fixture app is stopped: its constructor p
 A poll against a running app uses typed IPC or an existing reader, never a new `TaskService`.
 `dependency-wait.spec.ts` constructs its service before launch and keeps its observation connection under `PRAGMA query_only` while the app runs; only the offline recovery setup may write.
 This guard catches accidental observer writes directly, rather than waiting for a database-lock race under parallel load.
+A journey that reads a crewmate's report waits for the report's own words (`reportedTask` in `tests/e2e/crewReport.ts`),
+never for the task's first idle alone:
+a command past the shell's limit (`SYNC_CAP_MS`) ends the turn without a word until its job exits.
 
 ## Context and feed assertions
 
@@ -519,7 +522,10 @@ Moved verbatim from `AGENTS.md` on 2026-09-24; `docs/README.md` lists this page.
   Together they put speech in the helper on every computer the suite runs on, so dictation is offered under a virtual screen on Linux arm64 too, whose library lists no graphics provider and would leave the answer to the window's own adapter.
   A spec names `absent` in `env` to see dictation hide, and a check with the real model on disk passes `useAppVoiceHelper` to run the app's own helper on this computer's library (`voice-freeze.check`).
   A voice journey presses the dictation key and reads its words through `tests/e2e/dictation.ts`: right ⌥ on a Mac and right Ctrl on Linux, from `desktopConventions`.
-  `INFINITARY_MEMORY_PRESSURE=normal` stands in macOS's memory pressure level, so a loaded Mac running the suite never wakes a journey's first mate about its own memory, which with no signed-in model puts up a sign-in card the journey never asked for (INF-2108); a spec names another level in `env`.
+  `INFINITARY_MEMORY_PRESSURE=normal` stands in the computer's memory pressure level,
+  so a loaded computer running the suite never wakes a journey's first mate about its own memory,
+  which with no signed-in model puts up a sign-in card the journey never asked for (INF-2108);
+  a spec names another level in `env`.
   The journey runner's setup (`tests/e2e/globalSetup.ts`) names it too for a work computer's helper a spec runs in its own process, so that helper's resources are stand-ins as well: it starts no crew groups, which on a Linux runner would set the runner's own crew slice (`startCrewWatch`, `tests/e2e-worker-crew-groups.test.ts`).
   `INFINITARY_DISK_FREE_GIB=200` stands in every disk's free space, in the launched app and, through `tests/e2e/globalSetup.ts`, in a work computer's helper a spec runs in its own process, so a nearly full computer running the suite never puts a Disk low line among the Activity lines a journey counts, nor wakes its first mate about the disk; a spec names another amount in `env`.
   `INFINITARY_COMPUTER_SIZE=16gb/8` stands in the computer's memory and processors, so every runner runs the four task browsers a 16 GB computer does, where a small runner's own size would allow one or two (`docs/task-browser.md`, "What a crewmate has"); a spec names another size in `env`.

@@ -62,10 +62,11 @@ const START_MS = 60_000;
 const REGISTRY = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Lxss";
 /**
  * Every look at more than one distribution, by a name or for a list, fails
- * with this while WSL makes or removes another one, so it says nothing about
- * the one asked for. Its words are in the person's language, and this is not.
+ * with one of these while WSL makes or removes another one, so it says nothing
+ * about the one asked for. Its words are in the person's language, and these
+ * are not. The number is Windows' own for a registry key that is being deleted.
  */
-const BUSY = /\bWSL_E_DISTRO_NOT_FOUND\b/;
+const BUSY = /\bWSL_E_DISTRO_NOT_FOUND\b|\bReadDistroConfig\/0xd000017c\b/i;
 /** WSL ends every failure it says with its code, but not the one of having no distribution at all. */
 const CODED = /\bWsl\/\S+/;
 
@@ -366,6 +367,24 @@ export class Wsl implements WindowsRuntime {
       { words: [...words, ...START], log },
       () => this.#spawnEnv(),
     );
+  }
+
+  /**
+   * Ends every program in the distribution, and WSL writes its files out first.
+   * It looks for the name as for any other (`BUSY`), and a command that comes
+   * just then starts the distribution again, so this asks until it is over.
+   */
+  async stop(name: string): Promise<void> {
+    const deadline = Date.now() + START_MS;
+    for (;;) {
+      const { stdout, stderr } = await this.#call(["--terminate", name]);
+      if (!(await this.#running()).includes(name)) return;
+      if (Date.now() > deadline) {
+        const why = reasonIn(stdout + stderr) || "it runs on";
+        throw providerFailed(`wsl --terminate: ${why}`, true);
+      }
+      await setTimeout(PAUSE_MS);
+    }
   }
 
   async #run(id: string, whose: For, script: string, args: readonly string[]): Promise<Output> {

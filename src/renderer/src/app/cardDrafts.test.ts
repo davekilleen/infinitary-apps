@@ -72,6 +72,7 @@ function windowWith(
     replyNotes: {},
     reviewModelPicks: {},
     unsentPicks: {},
+    waitingElsewhere: {},
     broughtOver: {},
     buildSettings: {},
     allowPicks: {},

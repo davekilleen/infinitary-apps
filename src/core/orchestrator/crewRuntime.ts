@@ -520,6 +520,8 @@ export type TaskRuntime = {
    * without this the failure would report as an empty "(no report)".
    */
   lastTurnError?: string;
+  /** Steers the session handed back unheard as the turn ended, until that end is saved (`UnsavedWrites.saveEnd`). */
+  unheardSteers?: readonly string[];
   lastTurnCutOff?: CutOff;
   /** `lastTurnError` is the model's context limit, as the backend typed it. */
   lastTurnContextOverflow?: true;

@@ -142,6 +142,8 @@
   "commandFocusMainMessage": "Go to the main message",
   "commandHomeUpdate": "Update the first mate's computer",
   "commandHomeUpdateWords": "update, computer, remote, restart, version",
+  "commandKeptCopyLine": "Your first mate runs from an older copy of Infinitary that cannot update itself. Restart it from this copy in Applications; running work pauses while it restarts.",
+  "commandKeptCopyRestart": "Restart from this copy",
   "commandMessageDeleteToLineEnd": "Delete to the end of the line",
   "commandMessageDeleteToLineStart": "Delete back to the start of the line",
   "commandMessageDeleteWordBefore": "Delete the word before the cursor",

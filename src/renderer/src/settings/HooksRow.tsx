@@ -118,6 +118,10 @@ export function HooksRow() {
             data-hooks-list=""
             style={{
               flexBasis: "100%",
+              // As a flex item its automatic minimum is the longest unbreakable
+              // matcher or path, which would stretch every hook card past the row.
+              minWidth: 0,
+              overflowWrap: "break-word",
               display: "flex",
               flexDirection: "column",
               gap: "var(--space-3)",

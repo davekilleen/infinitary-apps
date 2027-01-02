@@ -66,6 +66,11 @@ try {
   // INF-4239 piece 4: the phone draws an ask's masked fields, so its hello lists the change and the home sends Keep.
   const secretsAskChange = "secrets-ask";
   if (!existsSync(join(REPO_ROOT, `src/shared/contract-changes/${secretsAskChange}.md`))) throw new Error(`No contract change ${secretsAskChange}`);
+  // The phone reads what a Linux home's secret store needs and sends its password, so its hello lists the change.
+  const keyringFromPhoneChange = "keyring-from-phone";
+  if (!existsSync(join(REPO_ROOT, `src/shared/contract-changes/${keyringFromPhoneChange}.md`))) throw new Error(`No contract change ${keyringFromPhoneChange}`);
+  const { secretAskCardId } = await runner.import<typeof import("../src/core/secrets/askCard.ts")>(join(REPO_ROOT, "src/core/secrets/askCard.ts"));
+  const secretAskCardPrefix = secretAskCardId("", "").replace(/-$/, "");
   // The phone draws a bring card's tick rows, so its hello lists the change and the home keeps Bring into Secrets on its copy.
   const secretsBringChange = "secrets-bring";
   if (!existsSync(join(REPO_ROOT, `src/shared/contract-changes/${secretsBringChange}.md`))) throw new Error(`No contract change ${secretsBringChange}`);
@@ -90,6 +95,14 @@ try {
   // this change: a home without it reads a press and a draft strictly.
   const { REVIEW_MODEL_MENU: reviewModelMenuChange } = await runner.import<typeof import("../src/shared/reviewModels.ts")>(join(REPO_ROOT, "src/shared/reviewModels.ts"));
   if (!existsSync(join(REPO_ROOT, `src/shared/contract-changes/${reviewModelMenuChange}.md`))) throw new Error(`No contract change ${reviewModelMenuChange}`);
+  // The phone draws a host card's yeses as one Allow button with a menu and shares its pick with the card's draft, once
+  // both list this change.
+  const { ALLOW_KINDS, ALLOW_LINES_HIDDEN, ALLOW_MENU: allowMenuChange, lastsUntilEnded } = await runner.import<typeof import("../src/shared/allowMenu.ts")>(join(REPO_ROOT, "src/shared/allowMenu.ts"));
+  if (!existsSync(join(REPO_ROOT, `src/shared/contract-changes/${allowMenuChange}.md`))) throw new Error(`No contract change ${allowMenuChange}`);
+  const allowLasting = ALLOW_KINDS.filter(lastsUntilEnded);
+  // The same three for the settings menu on a ready plan card's approval.
+  const { BUILD_MENU: buildMenuChange } = await runner.import<typeof import("../src/shared/buildMenu.ts")>(join(REPO_ROOT, "src/shared/buildMenu.ts"));
+  if (!existsSync(join(REPO_ROOT, `src/shared/contract-changes/${buildMenuChange}.md`))) throw new Error(`No contract change ${buildMenuChange}`);
   // INF-6817 piece 2: a phone lists it, and tells a home that lists it too how long its catch-up took to show.
   const { CATCH_UP_SHOWN: catchUpShownChange } = await runner.import<typeof import("../src/shared/connection.ts")>(join(REPO_ROOT, "src/shared/connection.ts"));
   if (!existsSync(join(REPO_ROOT, `src/shared/contract-changes/${catchUpShownChange}.md`))) throw new Error(`No contract change ${catchUpShownChange}`);
@@ -194,7 +207,14 @@ try {
   // home that lists the third, and for a panel's picture only one that lists the fourth.
   const communityFindChange = "community-find", communityTabsChange = "community-tabs";
   const communityItemPagesChange = "community-item-pages", listedPicturesChange = "listed-pictures";
-  for (const change of [communityFindChange, communityTabsChange, communityItemPagesChange, listedPicturesChange])
+  // Mine asks how the shared copies stand, and changes a link, only through a home that lists the first; Bring it in only
+  // through one that lists the second; and Share new version beside a change on GitHub only through one that lists the third.
+  const { HOME_TAKES_BY_NAME: homeTakes } = await runner.import<typeof import("../src/shared/homeTakes.ts")>(join(REPO_ROOT, "src/shared/homeTakes.ts"));
+  const { linksCopies: linkedCopiesChange, bringsShared: bringSharedChange, versionsKeepGitHub: versionKeepsGitHubChange } = homeTakes;
+  for (const change of [
+    communityFindChange, communityTabsChange, communityItemPagesChange, listedPicturesChange,
+    linkedCopiesChange, bringSharedChange, versionKeepsGitHubChange,
+  ])
     if (!existsSync(join(REPO_ROOT, `src/shared/contract-changes/${change}.md`))) throw new Error(`No contract change ${change}`);
   // The phone lists it, so its home sends the rules a repository's own files declare, with Apply (docs/project-files.md).
   const projectFileRulesChange = "project-file-rules";
@@ -307,10 +327,12 @@ try {
   const welcomeTitle = (JSON.parse(readFileSync(join(REPO_ROOT, "src/shared/i18n/messages/en/welcome.json"), "utf8")) as Record<string, unknown>).welcomeTitle;
   if (typeof welcomeTitle !== "string") throw new Error("The catalog has no welcomeTitle");
   const { HERE, PLACE_SAID, placesAs } = await runner.import<typeof import("../src/shared/deviceNames.ts")>(join(REPO_ROOT, "src/shared/deviceNames.ts"));
+  const { CLOUD_NAMES, CLOUD_PROVIDERS } = await runner.import<typeof import("../src/shared/cloudSandboxes.ts")>(join(REPO_ROOT, "src/shared/cloudSandboxes.ts"));
   // What the generated file's first line says it was made from, one a line, so two changes that each add one do not clash.
   const sources = [
     "src/shared/feed.ts",
     "src/shared/deviceNames.ts",
+    "src/shared/cloudSandboxes.ts",
     "src/shared/nowPanel.ts",
     "src/panels/now/words.ts",
     "the task record's word owners",
@@ -356,6 +378,8 @@ public enum PhoneContract {
     public static let cardAnnotations = ${JSON.stringify(annotationsChange)}
     public static let boardWithoutClosed = ${JSON.stringify(boardWithoutClosedChange)}
     public static let secretsAsk = ${JSON.stringify(secretsAskChange)}
+    public static let keyringFromPhone = ${JSON.stringify(keyringFromPhoneChange)}
+    public static let secretAskCardPrefix = ${JSON.stringify(secretAskCardPrefix)}
     public static let secretsBring = ${JSON.stringify(secretsBringChange)}
     public static let secretBringCardPrefix = ${JSON.stringify(bringCardPrefix)}
     public static let cardAnswerSkipped = ${JSON.stringify(answerSkippedChange)}
@@ -363,8 +387,15 @@ public enum PhoneContract {
     public static let settingsCurrent = ${JSON.stringify(settingsCurrentChange)}
     public static let cardDrafts = ${JSON.stringify(cardDraftsChange)}
     public static let reviewModelMenu = ${JSON.stringify(reviewModelMenuChange)}
+    public static let buildMenu = ${JSON.stringify(buildMenuChange)}
     public static let endedCardDrafts = ${JSON.stringify(endedCardDraftsChange)}
     public static let broughtOverPicks = ${JSON.stringify(broughtOverPicksChange)}
+    public static let allowMenu = ${JSON.stringify(allowMenuChange)}
+    /// Every kind of yes on a card's Allow menu, narrowest first, and those that last until the person ends them.
+    public static let allowKinds = ${JSON.stringify(ALLOW_KINDS)}
+    public static let allowLasting = ${JSON.stringify(allowLasting)}
+    /// The rule a view that draws the Allow menu adds to a card's body, which hides the lines its rows and reach line say.
+    public static let allowLinesHidden = ${JSON.stringify(ALLOW_LINES_HIDDEN)}
     public static let feedPushStamp = ${JSON.stringify(feedPushStampChange)}
     public static let choiceAttachments = ${JSON.stringify(choiceAttachmentsChange)}
     public static let catchUpShown = ${JSON.stringify(catchUpShownChange)}
@@ -409,12 +440,17 @@ ${Object.entries(browserFacts).map(([name, value]) => `    public static let ${n
     public static let themeLooks = ${JSON.stringify(themeLooksChange)}
     public static let crewGrouping = ${JSON.stringify(crewGroupingChange)}
     public static let crewGroupingNone = ${JSON.stringify(crewGroupingNoneChange)}
+    /// The cloud sandbox providers a task's row may name, in the order Settings lists them.
+    public static let cloudProviders: [(id: String, name: String)] = [${CLOUD_PROVIDERS.map((id) => `(id: ${JSON.stringify(id)}, name: ${JSON.stringify(CLOUD_NAMES[id])})`).join(", ")}]
     public static let automationSeveralTimes = ${JSON.stringify(automationSeveralTimesChange)}
     public static let automationPreviewRule = ${JSON.stringify(automationPreviewRuleChange)}
     public static let communityFind = ${JSON.stringify(communityFindChange)}
     public static let communityTabs = ${JSON.stringify(communityTabsChange)}
     public static let communityItemPages = ${JSON.stringify(communityItemPagesChange)}
     public static let listedPictures = ${JSON.stringify(listedPicturesChange)}
+    public static let linkedCopies = ${JSON.stringify(linkedCopiesChange)}
+    public static let bringShared = ${JSON.stringify(bringSharedChange)}
+    public static let versionKeepsGitHub = ${JSON.stringify(versionKeepsGitHubChange)}
     public static let projectFileRules = ${JSON.stringify(projectFileRulesChange)}
     public static let integrationUseOn = ${JSON.stringify(integrationUseOnChange)}
     public static let automationEventFact = ${JSON.stringify(automationEventFactChange)}
@@ -535,8 +571,8 @@ ${Object.entries(browserFacts).map(([name, value]) => `    public static let ${n
   const rowsTuple = ROWS_DECISION_USE.map((binding) => `${binding}: ${decisionTypes[binding]}`).join(", ");
   const rowsHeadParameters = ROWS_DECISION_HEAD.map((binding) => `${binding}: ${decisionTypes[binding]}`).join(", ");
   // The approval card's own words, so the phone's Allow and Deny read as the Mac's.
-  const { SECRETS_WORDS, SECRET_ROW_FIELD, SECRET_ROW_VALUE } = await runner.import<typeof import("../src/shared/secrets.ts")>(join(REPO_ROOT, "src/shared/secrets.ts"));
-  const decision = `\npublic enum PhoneDecision {\n    public static let format = ${JSON.stringify(DECISION_FORMAT)}\n    public static let allow = ${JSON.stringify(DECISION_ALLOW)}\n    public static let allowWords = ${swiftWords(SECRETS_WORDS.once)}\n    public static let denyWords = ${swiftWords(SECRETS_WORDS.deny)}\n    /// A shared Secrets card's row box: its answer name is this prefix and the use's request, ticked when it holds \`rowValue\`.\n    public static let rowField = ${JSON.stringify(SECRET_ROW_FIELD)}\n    public static let rowValue = ${JSON.stringify(SECRET_ROW_VALUE)}\n    /// The exact bytes the home's verifier checks, one binding per line in its order.\n    public static func message(${decisionParameters}) -> String {\n        [format, ${decisionLines}, allow].joined(separator: "\\n")\n    }\n    /// The first line of one signature over a shared card's ticked rows.\n    public static let rowsFormat = ${JSON.stringify(ROWS_DECISION_FORMAT)}\n    /// What the computer lists beside \`rowsFormat\` when it reads the same list signed as Allow for this task.\n    public static let taskFormat = ${JSON.stringify(ROWS_DECISION_TASK)}\n    /// The last line of a list signed as Allow for this task: each use runs and its task holds the allowance.\n    public static let allowTask = ${JSON.stringify(DECISION_ALLOW_TASK)}\n    /// The exact bytes the home's verifier checks for several uses: the head's lines, their count, then each use's lines in order, then \`allow\`, or \`allowTask\` with \`task\`.\n    public static func rowsMessage(${rowsHeadParameters}, uses: [(${rowsTuple})], task: Bool = false) -> String {\n        ([rowsFormat, ${rowsHead}, "uses:\\(uses.count)"] + uses.flatMap { [${rowsUse}] } + [task ? allowTask : allow]).joined(separator: "\\n")\n    }\n}\n`;
+  const { SECRETS_WORDS, SECRET_ROW_FIELD, SECRET_ROW_VALUE, SECRET_USE_CARD } = await runner.import<typeof import("../src/shared/secrets.ts")>(join(REPO_ROOT, "src/shared/secrets.ts"));
+  const decision = `\npublic enum PhoneDecision {\n    public static let format = ${JSON.stringify(DECISION_FORMAT)}\n    public static let allow = ${JSON.stringify(DECISION_ALLOW)}\n    public static let allowWords = ${swiftWords(SECRETS_WORDS.once)}\n    public static let denyWords = ${swiftWords(SECRETS_WORDS.deny)}\n    /// A shared Secrets card's row box: its answer name is this prefix and the use's request, ticked when it holds \`rowValue\`.\n    public static let rowField = ${JSON.stringify(SECRET_ROW_FIELD)}\n    public static let rowValue = ${JSON.stringify(SECRET_ROW_VALUE)}\n    /// What the id of a card asking for uses of secrets starts with.\n    public static let useCard = ${JSON.stringify(SECRET_USE_CARD)}\n    /// The exact bytes the home's verifier checks, one binding per line in its order.\n    public static func message(${decisionParameters}) -> String {\n        [format, ${decisionLines}, allow].joined(separator: "\\n")\n    }\n    /// The first line of one signature over a shared card's ticked rows.\n    public static let rowsFormat = ${JSON.stringify(ROWS_DECISION_FORMAT)}\n    /// What the computer lists beside \`rowsFormat\` when it reads the same list signed as Allow for this task.\n    public static let taskFormat = ${JSON.stringify(ROWS_DECISION_TASK)}\n    /// The last line of a list signed as Allow for this task: each use runs and its task holds the allowance.\n    public static let allowTask = ${JSON.stringify(DECISION_ALLOW_TASK)}\n    /// The exact bytes the home's verifier checks for several uses: the head's lines, their count, then each use's lines in order, then \`allow\`, or \`allowTask\` with \`task\`.\n    public static func rowsMessage(${rowsHeadParameters}, uses: [(${rowsTuple})], task: Bool = false) -> String {\n        ([rowsFormat, ${rowsHead}, "uses:\\(uses.count)"] + uses.flatMap { [${rowsUse}] } + [task ? allowTask : allow]).joined(separator: "\\n")\n    }\n}\n`;
   // INF-3454's phone part: Google's notice, its waiting words and the pasted return say what the Mac's Settings says,
   // and the phone lists the same contract change before a sign-in's return may cross (docs/ios.md, "Google in Settings").
   for (const push of ["inf:app:sign-in-page", "inf:app:sign-in-ended"]) {
@@ -675,9 +711,9 @@ ${Object.entries(browserFacts).map(([name, value]) => `    public static let ${n
     ktConst("maxFrameBytes", contract.connection.maxFrameBytes),
     ...Object.entries({
       frameParts: partsChange, cardAnnotations: annotationsChange, boardWithoutClosed: boardWithoutClosedChange,
-      secretsAsk: secretsAskChange, secretsBring: secretsBringChange, secretBringCardPrefix: bringCardPrefix,
+      secretsAsk: secretsAskChange, keyringFromPhone: keyringFromPhoneChange, secretAskCardPrefix, secretsBring: secretsBringChange, secretBringCardPrefix: bringCardPrefix,
       cardAnswerSkipped: answerSkippedChange, cardAnsweredByCrewmate: answeredByCrewmateChange, settingsCurrent: settingsCurrentChange,
-      cardDrafts: cardDraftsChange, endedCardDrafts: endedCardDraftsChange, broughtOverPicks: broughtOverPicksChange, reviewModelMenu: reviewModelMenuChange, feedPushStamp: feedPushStampChange, choiceAttachments: choiceAttachmentsChange, catchUpShown: catchUpShownChange,
+      cardDrafts: cardDraftsChange, endedCardDrafts: endedCardDraftsChange, broughtOverPicks: broughtOverPicksChange, reviewModelMenu: reviewModelMenuChange, allowMenu: allowMenuChange, buildMenu: buildMenuChange, allowLinesHidden: ALLOW_LINES_HIDDEN, feedPushStamp: feedPushStampChange, choiceAttachments: choiceAttachmentsChange, catchUpShown: catchUpShownChange,
       removalNotice: removalNoticeChange,
     }).map(([name, value]) => ktConst(name, value)),
     ktConst("draftQuietMs", DRAFT_QUIET_MS),
@@ -693,6 +729,8 @@ ${Object.entries(browserFacts).map(([name, value]) => `    public static let ${n
     ...Object.entries(browserFacts).map(([name, value]) => ktConst(name, value)),
     ktConst("homeUpdateSaveMinutes", UPDATE_SAVE_LIMIT_MS / 60_000),
     ktConst("connectionPort", CONNECTION_PORT),
+    "    /** The cloud sandbox providers a task's row may name, each with its name, in the order Settings lists them. */",
+    `    val cloudProviders = listOf(${CLOUD_PROVIDERS.map((id) => `${kt(id)} to ${kt(CLOUD_NAMES[id])}`).join(", ")})`,
     ...Object.entries({
       callsOffered: callsOfferedChange, liveVoiceSources: liveVoiceSourcesChange, callVoiceMoves: callVoiceMovesChange,
       callVoiceHeldPresses: callVoiceHeldPressesChange, callOutput: callOutputChange, callVoiceCardIds: callVoiceCardIdsChange, callVoiceSections: callVoiceSectionsChange, callBetweenParts: callBetweenPartsChange, cardsDelta: cardsDeltaChange, changedCards: CARDS_DELTA_CHANNEL, callTurns: callTurnsChange, callElsewhere: callElsewhereChange, callTurnsKept: CALL_TURNS_KEPT, callEndLimited: callEndLimitedChange, callLive, firstmateTurn, callAudioInRate: CALL_AUDIO_IN_RATE, callAudioOutRate: CALL_AUDIO_OUT_RATE,
@@ -700,6 +738,7 @@ ${Object.entries(browserFacts).map(([name, value]) => `    public static let ${n
       automationSeveralTimes: automationSeveralTimesChange, automationPreviewRule: automationPreviewRuleChange,
       communityFind: communityFindChange, communityTabs: communityTabsChange,
       communityItemPages: communityItemPagesChange, listedPictures: listedPicturesChange,
+      linkedCopies: linkedCopiesChange, bringShared: bringSharedChange, versionKeepsGitHub: versionKeepsGitHubChange,
       projectFileRules: projectFileRulesChange, integrationUseOn: integrationUseOnChange, automationEventFact: automationEventFactChange,
       sentPictures: sentPicturesChange, sentFiles: sentFilesChange,
       pictureSets: pictureSetsChange, crewmateTabFiles: crewmateTabFilesChange,
@@ -722,6 +761,8 @@ ${Object.entries(browserFacts).map(([name, value]) => `    public static let ${n
     ktConst("cards", reads.cards),
     ktConst("feed", reads.feed),
     `    val hereWords = ${ktStrings([HERE.This, HERE.this])}`,
+    `    val allowKinds = ${ktStrings([...ALLOW_KINDS])}`,
+    `    val allowLasting = ${ktStrings(allowLasting)}`,
     ktConst("placeThis", PLACE_SAID.this.m),
     ktConst("placeHere", PLACE_SAID.here.m),
     ktConst("welcomeBodyMark", WELCOME_BODY_MARK),
@@ -815,7 +856,7 @@ ${Object.entries(browserFacts).map(([name, value]) => `    public static let ${n
   const ktDecisionTypes: Record<(typeof DECISION_BINDINGS)[number], string> = {
     home: "String", device: "String", generation: "Int", request: "String", digest: "String", nonce: "String", expires: "Long",
   };
-  const ktDecision = `\nobject PhoneDecision {\n${ktConst("format", DECISION_FORMAT)}\n${ktConst("allow", DECISION_ALLOW)}\n${ktWord("allowWords", ktWords(SECRETS_WORDS.once))}\n${ktWord("denyWords", ktWords(SECRETS_WORDS.deny))}\n\n    /** The exact bytes the home's verifier checks, one binding per line in its order. */\n    fun message(${DECISION_BINDINGS.map((binding) => `${binding}: ${ktDecisionTypes[binding]}`).join(", ")}): String =\n        listOf(format, ${DECISION_BINDINGS.map((binding) => `${kt(`${binding}:`).slice(0, -1)}\${${binding}}"`).join(", ")}, allow).joinToString("\\n")\n\n    /** A shared Secrets card's row box: its answer name is this prefix and the use's request, ticked when it holds \`rowValue\`. */\n${ktConst("rowField", SECRET_ROW_FIELD)}\n${ktConst("rowValue", SECRET_ROW_VALUE)}\n    /** The first line of one signature over a shared card's ticked rows. */\n${ktConst("rowsFormat", ROWS_DECISION_FORMAT)}\n    /** What the computer lists beside \`rowsFormat\` when it reads the same list signed as Allow for this task. */\n${ktConst("taskFormat", ROWS_DECISION_TASK)}\n    /** The last line of a list signed as Allow for this task: each use runs and its task holds the allowance. */\n${ktConst("allowTask", DECISION_ALLOW_TASK)}\n\n    /** One use a rows signature covers, in the card's order. */\n    data class Use(${ROWS_DECISION_USE.map((binding) => `val ${binding}: ${ktDecisionTypes[binding]}`).join(", ")})\n\n    /** The exact bytes the home's verifier checks for several uses: the head's lines, their count, then each use's lines in order, then \`allow\`, or \`allowTask\` with \`task\`. */\n    fun rowsMessage(${ROWS_DECISION_HEAD.map((binding) => `${binding}: ${ktDecisionTypes[binding]}`).join(", ")}, uses: List<Use>, task: Boolean = false): String =\n        (listOf(rowsFormat, ${ROWS_DECISION_HEAD.map((binding) => `${kt(`${binding}:`).slice(0, -1)}\${${binding}}"`).join(", ")}, "uses:\${uses.size}") + uses.flatMap { listOf(${ROWS_DECISION_USE.map((binding) => `${kt(`${binding}:`).slice(0, -1)}\${it.${binding}}"`).join(", ")}) } + (if (task) allowTask else allow)).joinToString("\\n")\n}\n`;
+  const ktDecision = `\nobject PhoneDecision {\n${ktConst("format", DECISION_FORMAT)}\n${ktConst("allow", DECISION_ALLOW)}\n${ktWord("allowWords", ktWords(SECRETS_WORDS.once))}\n${ktWord("denyWords", ktWords(SECRETS_WORDS.deny))}\n\n    /** The exact bytes the home's verifier checks, one binding per line in its order. */\n    fun message(${DECISION_BINDINGS.map((binding) => `${binding}: ${ktDecisionTypes[binding]}`).join(", ")}): String =\n        listOf(format, ${DECISION_BINDINGS.map((binding) => `${kt(`${binding}:`).slice(0, -1)}\${${binding}}"`).join(", ")}, allow).joinToString("\\n")\n\n    /** A shared Secrets card's row box: its answer name is this prefix and the use's request, ticked when it holds \`rowValue\`. */\n${ktConst("rowField", SECRET_ROW_FIELD)}\n${ktConst("rowValue", SECRET_ROW_VALUE)}\n    /** What the id of a card asking for uses of secrets starts with. */\n${ktConst("useCard", SECRET_USE_CARD)}\n    /** The first line of one signature over a shared card's ticked rows. */\n${ktConst("rowsFormat", ROWS_DECISION_FORMAT)}\n    /** What the computer lists beside \`rowsFormat\` when it reads the same list signed as Allow for this task. */\n${ktConst("taskFormat", ROWS_DECISION_TASK)}\n    /** The last line of a list signed as Allow for this task: each use runs and its task holds the allowance. */\n${ktConst("allowTask", DECISION_ALLOW_TASK)}\n\n    /** One use a rows signature covers, in the card's order. */\n    data class Use(${ROWS_DECISION_USE.map((binding) => `val ${binding}: ${ktDecisionTypes[binding]}`).join(", ")})\n\n    /** The exact bytes the home's verifier checks for several uses: the head's lines, their count, then each use's lines in order, then \`allow\`, or \`allowTask\` with \`task\`. */\n    fun rowsMessage(${ROWS_DECISION_HEAD.map((binding) => `${binding}: ${ktDecisionTypes[binding]}`).join(", ")}, uses: List<Use>, task: Boolean = false): String =\n        (listOf(rowsFormat, ${ROWS_DECISION_HEAD.map((binding) => `${kt(`${binding}:`).slice(0, -1)}\${${binding}}"`).join(", ")}, "uses:\${uses.size}") + uses.flatMap { listOf(${ROWS_DECISION_USE.map((binding) => `${kt(`${binding}:`).slice(0, -1)}\${it.${binding}}"`).join(", ")}) } + (if (task) allowTask else allow)).joinToString("\\n")\n}\n`;
   const ktNoticeGroups = notice.groups.map((group) => `            Group(${kt(group.heading)}, listOf(${group.items.map((item) => `Item(${item.name ? kt(item.name) : "null"}, ${kt(item.text)})`).join(", ")})),`).join("\n");
   const clientFileLimit = integrationWords.integrationClientFileSchema.maxLength;
   if (clientFileLimit === null) throw new Error("The client file schema has no size limit");

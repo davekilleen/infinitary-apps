@@ -83,8 +83,9 @@ import {
   forgetTaskClone,
   giveToClone,
   strayCloneTips,
+  syncTaskClone,
 } from "../workspace/taskClone";
-import { taskCloneAt } from "../workspace/taskCloneFile";
+import { keptCloneAt, taskCloneAt } from "../workspace/taskCloneFile";
 import { type MovedFolders, packWork, readManifest, unpackWork } from "../workspace/workMove";
 import {
   type DependencyInstall,
@@ -340,25 +341,31 @@ export class WorkingCopies {
     }
   }
 
-  /** Whether the task has a working copy here to retire: its folder, or its branch left with none. */
+  /**
+   * Whether the task has a working copy here to retire: its folder, its
+   * clone's work in a container with that folder gone, or its branch left
+   * with neither.
+   */
   holdsCopy(task: string): boolean {
     const folder = this.has(task);
     if (!folder) this.notCopies.delete(task);
-    return (folder && !this.notCopies.has(task)) || this.leftover(task);
+    const stands = folder ? !this.notCopies.has(task) : keptCloneAt(this.dir(task)) !== null;
+    return stands || this.leftover(task);
   }
 
   /**
    * What still needs the task's data folder: its own working copy (`copy`),
-   * or, with another folder in the place of its clone, a copy inside its
-   * container (`inside`). That data names the container, and the next start
+   * or, with its clone's folder gone or another in its place, a copy inside
+   * its container (`inside`). That data names the container, and the next start
    * destroys one nothing names, with work only it may hold. The folder is
    * read each time: a retire answered from memory after a restart notes
    * nothing in `notCopies`.
    */
   needsTaskData(task: string): Promise<"copy" | "inside" | undefined> {
     return this.serial(task, async () => {
-      if (!this.has(task)) return undefined;
-      if (!(await this.copyToGo(task)).left) return "copy";
+      if (this.has(task)) {
+        if (!(await this.copyToGo(task)).left) return "copy";
+      } else if (!keptCloneAt(this.dir(task))) return undefined;
       return (await mayBeInside(task)) ? "inside" : undefined;
     });
   }
@@ -1265,6 +1272,8 @@ export class WorkingCopies {
    */
   discard(task: string): Promise<FolderLeft> {
     return this.serial(task, async () => {
+      // What a container still holds goes unread, so its clone is not made again for it.
+      if (!this.has(task)) await forgetTaskClone(this.dir(task));
       const { workspace, left } = await this.copyToGo(task);
       if (workspace) {
         await this.removeCopy(workspace);
@@ -1572,7 +1581,7 @@ export class WorkingCopies {
       if (found) return { taskId: task, cwd: "", branch: found.branch, repoDir, strays };
     }
     this.leftoverTasks.delete(task);
-    const clone = strays.length > 0 ? taskCloneAt(this.dir(task)) : undefined;
+    const clone = strays.length > 0 ? keptCloneAt(this.dir(task)) : undefined;
     return clone ? { taskId: task, cwd: "", branch: "", repoDir: clone.repoDir, strays } : null;
   }
 
@@ -1653,8 +1662,13 @@ export class WorkingCopies {
     return dirs;
   }
 
-  /** Null only when the folder is absent or empty; unreadable existing work refuses every consumer. */
+  /**
+   * Null only when the folder is absent or empty; unreadable existing work
+   * refuses every consumer, as does work in a container whose clone's folder
+   * is gone and could not be made again for it.
+   */
   private async workspaceOf(task: string): Promise<TaskWorkspace | null> {
+    if (!this.has(task)) await syncTaskClone(this.dir(task));
     if (!this.has(task)) return null;
     const workspace = await this.workspace.workspaceAt(checked(task));
     // The empty folder a failed `worktree add` can leave holds nothing: it

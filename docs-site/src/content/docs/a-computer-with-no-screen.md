@@ -235,6 +235,7 @@ Your first mate's saved work stays on that computer.
 If Secrets is still locked when your first mate starts on Linux, a card appears in every window.
 Until you unlock it, the crew can’t use saved secrets, sign-ins from Integrations, or Google and MCP keys.
 With GNOME Keyring, enter the keyring password on the card, even from another computer.
+On a phone or tablet, press **Unlock** in the notice under the message box and type the password there.
 With KWallet or KeePassXC, unlock the store on the Linux computer itself.
 The card disappears from every window as soon as Secrets opens.
 

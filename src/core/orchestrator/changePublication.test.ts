@@ -494,6 +494,7 @@ describe("the route a held batch's fix is published on", () => {
             record: () => record,
             revise: async () => {},
             standing: () => undefined,
+            placeOf: () => undefined,
             status: () => undefined,
             sentBack: () => [],
             enqueue: async (_repo: string, change: BatchChange) => {

@@ -38,7 +38,14 @@ import { GIT_FOR_WINDOWS } from "../../src/core/windowsGit";
 import { START_HERE_ARG } from "../../src/main/besideRun";
 import { LINK_WORDS } from "../../src/main/linkCommand";
 import { PERSON_WORD_ARG, WORD_TEMP_DIR } from "../../src/main/personWordArg";
-import { commandPipe, commandPipeHeld, RUN_LAST_STOP, RUN_MARKER } from "../../src/main/runCommand";
+import {
+  commandPipe,
+  commandPipeHeld,
+  RUN_LAST_STOP,
+  RUN_MARKER,
+  type RunMarker,
+  RunMarkerSchema,
+} from "../../src/main/runCommand";
 import { BOOT_WORDS } from "../../src/main/startAtBoot";
 import { TAILSCALE_USAGE } from "../../src/main/tailscaleCommand";
 import { GIT_SETUP_WORDS } from "../../src/main/windowsGitSetup";
@@ -52,9 +59,11 @@ import {
 import { expectOpaqueVoid } from "../e2e/opaqueVoid";
 import { promptInput } from "../e2e/prompt";
 import { dockFrameElement, reportLine, startedLine, taskKey } from "../e2e/rails";
+import { keyboard } from "../e2e/terminalStepCard";
 import { pausesOf, suspendOnWindows } from "../helpers/pausedProcess";
 import { scratchDir } from "../helpers/scratchDirs";
 import { launchInstalled } from "../installed/installedApp";
+import { runStepInInstalledApp } from "../installed/stepInCard";
 import { checkHomeJoins } from "./homeJoins";
 import { verifyPowerShellTaskCommands } from "./powershellAxiCheck";
 import {
@@ -70,8 +79,8 @@ import {
   holdLockAsStandIn,
   keepWorkRunStacks,
   messageWindows,
+  pressDesktopKey,
   pressDialogButton,
-  pressQuitKey,
   ps,
   removalEntries,
   runProcesses,
@@ -408,6 +417,15 @@ test("the Windows installer installs for this person, offers Git, starts the com
     const label = runLabelOf("release");
     const user = userInfo().username;
     const keepTask = (name: string) => keep(name, JSON.stringify(runTask(label), null, 2));
+    // The command's own note, which names its process and how far its start has come.
+    const readMarker = (): RunMarker | null => {
+      try {
+        const noted = JSON.parse(readFileSync(join(dataDir, RUN_MARKER), "utf8"));
+        return RunMarkerSchema.safeParse(noted).data ?? null;
+      } catch {
+        return null;
+      }
+    };
     const expectRunning = async (signInTriggers: string) => {
       await expect.poll(() => runTask(label)?.state, { timeout: 120_000 }).toBe("Running");
       const task = runTask(label);
@@ -419,7 +437,20 @@ test("the Windows installer installs for this person, offers Git, starts the com
       expect(task?.signInTriggers).toBe(signInTriggers);
       // One command, which Task Scheduler started, never the window.
       await expect.poll(() => runProcesses().length, { timeout: 60_000 }).toBe(1);
-      expect(runProcesses()[0]?.parent).not.toBe("explorer.exe");
+      const [command] = runProcesses();
+      expect(command?.parent).not.toBe("explorer.exe");
+      // Its program runs seconds before its doors open: a command asked sooner is told Infinitary
+      // is open here but did not answer, and a stop asked before its note is never read. A command
+      // that ended by force leaves its note behind, so the note must name this process.
+      await expect
+        .poll(
+          () => {
+            const marker = readMarker();
+            return marker && marker.pid === command?.pid ? marker.progress?.step : null;
+          },
+          { timeout: 120_000 },
+        )
+        .toBe("connected");
     };
     const stopRun = async () => {
       // What the window's Stop does on Windows: ask through the data folder.
@@ -643,7 +674,7 @@ test("the Windows installer installs for this person, offers Git, starts the com
         const children = childApps(window.pid).map((app) => app.pid);
         const seen = Date.now();
         // The person quits that window on purpose with its own key, which runs the tray's Quit.
-        const quitKey = pressQuitKey(window.pid);
+        const quitKey = pressDesktopKey(window.pid, "Ctrl+Q");
         const quitReading = JSON.stringify({ ...quitKey, children }, null, 2);
         keep("takeover-quit-input.json", quitReading);
         expect(quitKey.status, quitReading).toBe("sent");
@@ -838,16 +869,6 @@ test("the Windows installer installs for this person, offers Git, starts the com
     // withdrawn, and the stop is called ended only once no program runs under the run's number.
     // A bystander program the stop does not name keeps running. The run is named only once its
     // own note names the one command Task Scheduler started.
-    const readMarker = (): { pid: number; startedAt: string } | null => {
-      try {
-        const marker = JSON.parse(readFileSync(join(dataDir, RUN_MARKER), "utf8"));
-        return typeof marker?.pid === "number" && typeof marker.startedAt === "string"
-          ? { pid: marker.pid, startedAt: marker.startedAt }
-          : null;
-      } catch {
-        return null;
-      }
-    };
     await expect
       .poll(
         () => {
@@ -858,7 +879,8 @@ test("the Windows installer installs for this person, offers Git, starts the com
         { timeout: 60_000 },
       )
       .toBe(true);
-    const marked = readMarker() as { pid: number; startedAt: string };
+    const { pid, startedAt } = readMarker() as RunMarker;
+    const marked = { pid, startedAt };
     const bystander = spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)"], {
       stdio: "ignore",
     });
@@ -1049,6 +1071,26 @@ test("the Windows installer installs for this person, offers Git, starts the com
   });
 
   await checkHomeJoins({ executable, appData, localAppData, gitRoot, evidence, keep });
+
+  await test.step("a step runs in a terminal inside its card, and quitting ends its command", async () => {
+    await runStepInInstalledApp(async ({ page, process: app }) => {
+      const pid = app.pid as number;
+      const children = childApps(pid).map((child) => child.pid);
+      const seen = Date.now();
+      // Ctrl+Q is the shell's while the terminal holds the keyboard (docs/keyboard.md, "In a terminal").
+      const leaveKey = pressDesktopKey(pid, "F6");
+      expect(leaveKey.status, JSON.stringify(leaveKey)).toBe("sent");
+      await expect(keyboard(page)).not.toBeFocused();
+      const quitKey = pressDesktopKey(pid, "Ctrl+Q");
+      const reading = JSON.stringify({ ...quitKey, children }, null, 2);
+      keep("terminal-quit-input.json", reading);
+      expect(quitKey.status, reading).toBe("sent");
+      await expect
+        .poll(() => app.exitCode, { message: "Ctrl+Q ends the app", timeout: 60_000 })
+        .not.toBeNull();
+      await expect.poll(() => stillRunning(children, seen), { timeout: 30_000 }).toEqual([]);
+    });
+  });
 
   await test.step("removing it in Windows Settings' way keeps the saved work", async () => {
     const [entry] = removalEntries();

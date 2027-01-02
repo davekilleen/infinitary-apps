@@ -19,6 +19,7 @@ import { fakeHost, quotaFixture, waitFor } from "../../../tests/helpers/bootedCo
 import { requestDeadlinesOnLoadClock, unitLoadClock } from "../../../tests/helpers/budgets";
 import { claimedPort } from "../../../tests/helpers/claimedPort";
 import { mulberry32, pick } from "../../../tests/helpers/generatedCalls";
+import { runInLimit } from "../../../tests/helpers/runInLimit";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { withCrewShell } from "../claude/claudeCrewShell";
 import { startConnection } from "../connection/connection";
@@ -298,7 +299,7 @@ async function leftRunning(
   if (by === "claude") expect(await asClaudeRuns(command, dir, shell)).toBe(0);
   else
     expect(
-      await core.services.jobs.run({ ownerId: owner, command, cwd: dir, shell }),
+      await runInLimit(core.services.jobs, { ownerId: owner, command, cwd: dir, shell }),
     ).toMatchObject({ kind: "done", exitCode: 0 });
   return {
     go: async () => {

@@ -41,6 +41,7 @@ import {
   saveNoIndexes,
   saveNoneInFlight,
   saveNoPushes,
+  saveNoRounds,
 } from "./helpers/savedReads";
 
 const OWED_CLI = fileURLToPath(new URL("../scripts/intake/owed-items.mjs", import.meta.url));
@@ -312,6 +313,7 @@ describe("owed-items.mjs, what a round lists", () => {
       ].join("\n"),
     );
     saveNoneInFlight(dir);
+    saveNoRounds(dir);
     saveEmpty(dir, ["closed-1", "closed-timer-1", "pulls-1"]);
     saveNoPushes(dir);
     saveNoIndexes(dir);
@@ -378,6 +380,7 @@ describe("owed-items.mjs, what a round lists", () => {
         ]),
       ].join("\n"),
     );
+    saveNoRounds(dir);
     const refused = spawnSync(
       process.execPath,
       [OWED_CLI, "batches", "--dir", dir, "--since", "none today"],
@@ -464,6 +467,7 @@ describe("owed-items.mjs, what a round lists", () => {
     const later = "2026-12-14T12:00:00Z";
     expect(run("in-flight", later)).not.toContain("tasks-unheld");
     saveNoneInFlight(dir);
+    saveNoRounds(dir);
     writeFileSync(
       join(dir, "tasks-unheld-1"),
       "columns[1]: item\nrow_count: 1\nrows[1]{item}:\n  371\n",
@@ -599,6 +603,7 @@ describe("owed-items.mjs, what a round lists", () => {
     expect(reads().stdout).toBe("All 12 GitHub reads are saved.\n");
 
     saveNoneInFlight(dir);
+    saveNoRounds(dir);
     const out = execFileSync(
       process.execPath,
       [OWED_CLI, "batches", "--dir", dir, "--since", "none today"],
@@ -732,6 +737,7 @@ describe("what GitHub's recheck of whose turn it is changes in the list", () => 
     saveEmpty(dir, ["closed-1", "closed-timer-1", "comments-1"]);
     saveNoPushes(dir);
     saveNoneInFlight(dir);
+    saveNoRounds(dir);
     saveNoIndexes(dir);
     writeFileSync(
       join(dir, "turns-run"),
@@ -1039,6 +1045,7 @@ describe("what a local round lists beside GitHub's side", () => {
     saveNoPushes(dir);
     saveNoIndexes(dir);
     saveNoneInFlight(dir);
+    saveNoRounds(dir);
     const run = (command: string, ...extra: string[]) =>
       spawnSync(
         process.execPath,
@@ -1105,6 +1112,7 @@ describe("what a local round lists beside GitHub's side", () => {
     saveNoPushes(dir);
     saveNoIndexes(dir);
     saveNoneInFlight(dir);
+    saveNoRounds(dir);
     save(`permission-${FILING_ACCOUNT}`, { permission: "admin" });
     expect(files()).toEqual(["All 11 GitHub reads are saved."]);
     expect(run("batches").stdout).toContain("Batch 1: 1801");

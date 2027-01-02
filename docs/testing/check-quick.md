@@ -26,7 +26,10 @@ Then it runs groups of checks side by side:
   pages that grow by files,
   words outside the desktop and phone catalogs,
   and phone files with no owning part.
-- Synchronous waits in the main process (`main-thread-waits.ts`), the limits ledger (`limits.ts`), and witnesses for phone ownership (`phone-owner-witnesses.ts`).
+- Synchronous waits in the main process (`main-thread-waits.ts`),
+  a page's answer converted on a phone's main thread (`page-answers.ts`),
+  the limits ledger (`limits.ts`),
+  and witnesses for phone ownership (`phone-owner-witnesses.ts`).
 - Review records (`generate-review-fingerprints.ts --write --check`), then docs site languages (`docs-site-languages.ts --check`) in the same group.
   The generator can repair stale fingerprints for changes with a record; it never adds a record.
 - `second-copies.ts` and `lint-e2e-frames.ts` only when the change touches their inputs (see below).

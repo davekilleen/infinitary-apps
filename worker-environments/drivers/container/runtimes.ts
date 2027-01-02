@@ -68,6 +68,8 @@ export interface Runtime {
   host(): Promise<RuntimeHost>;
   create(container: NewContainer): Promise<void>;
   start(handle: string): Promise<void>;
+  /** Ends every program inside, and keeps its files for the next start. */
+  stop(handle: string): Promise<void>;
   inspect(name: string): Promise<Found | undefined>;
   list(label: string, value: string): Promise<Found[]>;
   /** `asKeeper` runs it as root, and not as the image's own user. */
@@ -281,6 +283,10 @@ abstract class CommandLine {
     if (code === 0) return;
     if (stderr.includes("/bin/sh")) throw refused("base.image", "the image has no /bin/sh");
     throw providerFailed(`${this.name} start: ${lastLine(stderr)}`, true);
+  }
+
+  async stop(handle: string): Promise<void> {
+    await this.must(["stop", handle]);
   }
 
   run(

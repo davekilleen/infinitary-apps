@@ -32,10 +32,16 @@ A desktop looks for an icon only in the size folders that index lists, and none 
 Each package carries only Linux's own speech library and koffi's Linux addon, unpacked from the archive.
 The electron fuses are the Mac's (`docs/architecture.md` section 4).
 The build rebuilds no native module for Electron (`npmRebuild: false` in `electron-builder.linux.yml`).
-The one native module the app ships with a `binding.gyp`, better-sqlite3, carries Node-API builds for Linux x64 and arm64 that Electron loads as they are, and its `binding.gyp` builds nothing beside those builds.
+Two native modules the app ships have a `binding.gyp`.
+The terminals' node-pty (`docs/terminals.md`) comes without a Linux build,
+so the install compiles its Node-API addon for the chip it runs on (`scripts/ready-node-pty.ts`).
+The database's better-sqlite3 carries Node-API builds for Linux x64 and arm64 that Electron loads as they are,
+and its `binding.gyp` builds nothing beside those builds.
 So a rebuild would only download Electron's headers to build nothing, and that download fails when the network stalls for half a second.
 Its client, node-gyp, gives each of the server's IPv4 addresses a quarter of a second (Node's address-family autoselection), the IPv6 addresses fail at once on a machine with no IPv6 route, such as the PC's virtual machines, and it does not try again after a connection times out.
-`tests/linux-native-modules.test.ts` holds every production dependency with a `binding.gyp` to a Node-API build of its own for Linux x64 and arm64, since one built for a single Node's ABI would load in Node and fail in the packaged app, and checks that `electron-builder.linux.yml` keeps only the target chip's Linux glibc native files.
+`tests/linux-native-modules.test.ts` holds node-pty's addon to that install step and every other production dependency with a `binding.gyp` to a Node-API build of its own for Linux x64 and arm64,
+since one built for a single Node's ABI would load in Node and fail in the packaged app,
+and checks that `electron-builder.linux.yml` keeps only the target chip's Linux glibc native files.
 
 ## The old program path
 
@@ -294,7 +300,11 @@ The install, open and crew-turn step has a 30-minute limit on x64 and arm64, sep
 On each, `tests/installed/installed-package.spec.ts` opens the installed app as its desktop entry does, on the runner's virtual screen with a throwaway HOME, profile and mock model provider (`playwright.installed.config.ts`, never the journey suite's).
 The release's fuses turn off the Node inspector Playwright's Electron launcher needs, so it reaches the window through Chromium's debugging port (`tests/installed/installedApp.ts`).
 It checks that no process of the app runs with `--no-sandbox`, that the app reports the package's version, and that a crewmate takes a task on a project in a worktree the system's git made and reports.
-Before it, on every system but the AppImage and Nix, the check reads the system's own hicolor index and requires each installed picture of the desktop entry's icon to sit in a folder the index lists, the 48-pixel one among them.
+`tests/installed/installed-terminal.spec.ts` then runs a step in a terminal inside its card (`docs/terminals.md`, "The installed app").
+Before them,
+on every system but the AppImage and Nix,
+the check reads the system's own hicolor index and requires each installed picture of the desktop entry's icon to sit in a folder the index lists,
+the 48-pixel one among them.
 After the journey, the Ubuntu machine jobs upgrade the package while the app runs (`scripts/linux-upgrade-case.sh`; "The profile over an upgrade" above).
 They unpack it over the published 0.8.24, pinned by its checksum since its removal script takes the profile away on an upgrade.
 The running app must keep the profile, and a run and the menu entry's program started before the package is configured must have it, as must the run once it starts again for the new version.

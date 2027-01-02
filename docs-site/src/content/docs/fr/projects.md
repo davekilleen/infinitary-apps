@@ -201,6 +201,7 @@ Cela vaut pour une tâche que vous ou son projet y avez envoyée.
 Une tâche qu’une consigne permanente y envoie démarre plutôt sur un ordinateur, y compris tant que son projet attend votre **Autoriser**.
 La carte qui le demande cite la consigne, et **Exécuter sur un ordinateur** fait aussi cesser la question pour ce projet jusqu’à ce qu’une autre consigne y envoie du travail.
 Ses détails disent pourquoi elle attend, puis quel fournisseur l’exécute et ce qu’elle a coûté jusqu’ici.
+Dans l’animation de l’équipage, groupée par ordinateur, les équipiers de chaque fournisseur tournent ensemble sous son nom, et le résumé d’un équipier dit quand sa sandbox est arrêtée.
 Une tâche commencée reste chez son fournisseur jusqu’à ce que vous l’en sortiez.
 Pour cela, appuyez sur **Déplacer vers un ordinateur** dans sa fiche, ou dites-le à votre second.
 Ses fichiers et ses commits arrivent sur l’ordinateur où vit votre second, la sandbox est supprimée une fois qu’ils sont arrivés, et la même conversation continue là.
@@ -261,6 +262,7 @@ Les détails de la tâche nomment cette branche, et chaque carte de fusion nomme
 
 - **demandes de tirage** : chaque changement est proposé en demande de tirage sur GitHub, GitLab ou Bitbucket.
 - **demandes de tirage groupées** : vos changements approuvés sont réunis en une seule demande de tirage groupée, un commit pour chaque changement, et fusionnés une fois ses vérifications réussies.
+  Sur GitHub, une demande de tirage ouverte que votre équipage a relue rejoint le lot quand vous l’approuvez, ses propres commits inchangés, si les règles du projet autorisent les commits de fusion.
 - **fusion locale** : le changement est fusionné dans le projet sur l’ordinateur où vit votre second, sans demande de tirage.
 
 Un projet qui n’existe que sur l’ordinateur où vit votre second ne propose que **fusion locale**.

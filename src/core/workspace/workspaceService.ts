@@ -2,7 +2,6 @@ import { randomUUID } from "node:crypto";
 import { existsSync, readdirSync } from "node:fs";
 import { mkdir, realpath, rm } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
-import type { UnremovedMounts } from "@shared/folderMounts";
 import type { FolderRefreshRefusal } from "@shared/folderRefresh";
 import type { KnownForgeHost } from "@shared/forge";
 import * as m from "@shared/i18n/messages.generated";
@@ -12,7 +11,7 @@ import type { ProjectFileChange, ProjectSettingChange } from "@shared/projectFil
 import { cutText } from "@shared/textCut";
 import { COMMITS_UNDER_READ, type SinceRead } from "@shared/work";
 import type { ChangeOnBatch, CopyHooks, OwnEarlierAt } from "@shared/workCopies";
-import { retireCopy } from "../computers/copies";
+import { type CopyRetirement, retireCopy } from "../computers/copies";
 import { homeCopies } from "../computers/homeCopies";
 import { holdsNoFiles } from "../files/holdsNoFiles";
 import { refuseMounts } from "../folderMounts";
@@ -30,6 +29,7 @@ import {
   defaultBranchName,
   isAncestor,
   readChangeReading,
+  readFilesTree,
   resolveCommit,
   reviewDiffBase,
 } from "./changeReading";
@@ -40,13 +40,16 @@ import { forgetCopy } from "./copyNote";
 import { DefaultRepo } from "./defaultRepo";
 import { deleteTree, removeInPlace } from "./deleteTree";
 import {
+  askCleanup,
+  askRemotesCleanup,
   git,
   gitFailure,
   inheritWorktreeRemotes,
-  readFilesTree,
+  NO_LAZY_FETCH,
   releaseTaskRemote,
   taskRemoteName,
 } from "./git";
+import { KeptReadings } from "./keptReadings";
 import { saveKeptCommit } from "./keptSave";
 import { batchCountBase, countChangeLines, type LineTotals } from "./lineCount";
 import { linkOutOf, NODE_MODULES_LEADS_OUT } from "./linkOut";
@@ -108,8 +111,9 @@ import {
   makeTaskClone,
   repositoryAt,
   syncTaskClone,
+  takeCloneAway,
 } from "./taskClone";
-import { taskCloneAt } from "./taskCloneFile";
+import { keptCloneAt, taskCloneAt } from "./taskCloneFile";
 import { trackedIntegrationRefs } from "./trackedIntegrationRefs";
 import {
   assertCheckoutRoot,
@@ -269,7 +273,7 @@ export {
  */
 export type WorktreeRetirement =
   | { outcome: "removed"; kept: KeptWork | null; left?: true }
-  | { outcome: "kept"; reason: string; mounts?: UnremovedMounts; inUse?: true };
+  | Extract<CopyRetirement, { outcome: "kept" }>;
 
 /**
  * Where a repair works while its project's folder is missing (INF-572): the
@@ -294,6 +298,7 @@ export class WorkspaceService {
   private readonly reviewBases: ReviewBases;
   private readonly defaultRepo: DefaultRepo;
   private readonly managedCheckout: ManagedCheckout;
+  private readonly readings = new KeptReadings();
 
   constructor(
     private readonly paths: WorkspacePaths,
@@ -600,14 +605,22 @@ export class WorkspaceService {
         defaultBranch,
         this.options.workingBranch?.(repoDir),
       );
-      const listed = await git(repoDir, [
-        "rev-list",
-        "--topo-order",
-        `--max-count=${COMMITS_UNDER_READ}`,
-        `${headSha}^@`,
-        `^${base}`,
-      ]);
-      return listed.split("\n").filter(Boolean);
+      const tip = await resolveCommit(repoDir, base);
+      if (!tip) return [];
+      return await this.readings.take(repoDir, headSha, { above: tip }, async () => {
+        const listed = await git(
+          repoDir,
+          [
+            "rev-list",
+            "--topo-order",
+            `--max-count=${COMMITS_UNDER_READ}`,
+            `${headSha}^@`,
+            `^${tip}`,
+          ],
+          { env: NO_LAZY_FETCH },
+        );
+        return listed.split("\n").filter(Boolean);
+      });
     } catch {
       return [];
     }
@@ -633,34 +646,65 @@ export class WorkspaceService {
     /** Those of `batchBases` that carried the change's own earlier versions (`batchCountBase`). */
     ownEarlier: readonly OwnEarlierAt[] = [],
   ): Promise<ChangeLineCount | null> {
-    if (!(await resolveCommit(repoDir, headSha))) return null;
+    if (!(await this.readings.holds(repoDir, headSha))) return null;
     try {
-      const main = await reviewDiffBase(
+      const main = await resolveCommit(
         repoDir,
-        defaultBranch,
-        this.options.workingBranch?.(repoDir),
+        await reviewDiffBase(repoDir, defaultBranch, this.options.workingBranch?.(repoDir)),
       );
-      const batch = await nearestAncestor(repoDir, headSha, batchBases);
-      const under = batch
-        ? await batchCountBase(repoDir, { batch, head: headSha, main, ownEarlier })
-        : undefined;
-      const base = await stackedBase(repoDir, {
+      if (!main) return null;
+      const approved = typeof builtOn === "string" ? [{ head: builtOn }] : builtOn;
+      const batches = await this.readings.here(repoDir, batchBases);
+      const here = await this.readings.here(
+        repoDir,
+        approved.flatMap(({ head, landed }) => (landed ? [head, landed] : [head])),
+      );
+      // A commit that is not in this clone has no part in the count, until it arrives.
+      const from = {
         head: headSha,
         main,
-        fork: await git(repoDir, ["merge-base", main, headSha]),
-        ...(under ? { batch: under.base } : {}),
-        versions: typeof builtOn === "string" ? [{ head: builtOn }] : builtOn,
-      });
-      const lines = await countChangeLines(repoDir, base, headSha);
-      return {
-        base,
-        ...(under?.ownLeftIn ? { ownLeftIn: true } : {}),
-        ...lines,
-        ...(await projectFolderChanges(repoDir, base, headSha)),
+        batchBases: batchBases.filter((version) => batches.has(version)),
+        ownEarlier: ownEarlier.filter(({ version }) => batches.has(version)),
+        versions: approved.flatMap(({ head, landed }) =>
+          here.has(head) ? [landed && here.has(landed) ? { head, landed } : { head }] : [],
+        ),
       };
+      return await this.readings.take(repoDir, headSha, from, () =>
+        this.countedLines(repoDir, from),
+      );
     } catch {
       return null;
     }
+  }
+
+  private async countedLines(
+    repoDir: string,
+    from: {
+      head: string;
+      main: string;
+      batchBases: readonly string[];
+      ownEarlier: readonly OwnEarlierAt[];
+      versions: readonly ApprovedVersion[];
+    },
+  ): Promise<ChangeLineCount> {
+    const { head, main, ownEarlier, versions } = from;
+    const batch = await nearestAncestor(repoDir, head, from.batchBases);
+    const under = batch
+      ? await batchCountBase(repoDir, { batch, head, main, ownEarlier })
+      : undefined;
+    const base = await stackedBase(repoDir, {
+      head,
+      main,
+      fork: await git(repoDir, ["merge-base", main, head]),
+      ...(under ? { batch: under.base } : {}),
+      versions,
+    });
+    return {
+      base,
+      ...(under?.ownLeftIn ? { ownLeftIn: true } : {}),
+      ...(await countChangeLines(repoDir, base, head)),
+      ...(await projectFolderChanges(repoDir, base, head)),
+    };
   }
 
   /** The ref a review measures from with a working branch set (`ReviewBases.workingReviewBase`). */
@@ -1078,17 +1122,20 @@ export class WorkspaceService {
    * comes (`landInTurn`). `onSigning` hears that the person's signing
    * program is about to be asked, in a project that signs its commits.
    */
-  landTaskWork(
+  async landTaskWork(
     workspace: TaskWorkspace & { authored?: { head: string; subject: string; body: string } },
     beforeDispatch?: (head?: string) => string | undefined,
     onSigning?: () => void,
   ): Promise<{ mode: "fast-forward" | "merge"; into: string; landed?: LocalLanding }> {
     const signer = new MergeSigner(workspace.repoDir, onSigning, this.options.signingWaitMs);
-    return landInTurn(
+    const land = await landInTurn(
       workspace.repoDir,
       () => this.landTaskWorkNow(workspace, signer, beforeDispatch),
       this.options.heldLockWaitMs,
     );
+    // A project that lands its work here can have no remote, so no fetch would ever ask.
+    if (land.landed) askCleanup(workspace.repoDir);
+    return land;
   }
 
   private async landTaskWorkNow(
@@ -1186,8 +1233,9 @@ export class WorkspaceService {
    * ref, `trackedIntegrationRefs`) nor are in `kept`. Without `strict`, a
    * missing worktree or branch counts as nothing to lose, so a discard can
    * still clean up the bookkeeping. Naming `kept`, null included, is a
-   * removal's last reading, so it also refuses, with `CopyHoldsUnreadFiles`,
-   * a container's copy with files that can be neither read nor kept.
+   * removal's last reading, so it also refuses, with `CopyHoldsUnreadFiles`
+   * or `CopyHoldsRepositories`, a container's copy with work that can be
+   * neither read nor kept.
    */
   async taskWorkStatus(
     workspace: TaskWorkspace,
@@ -1268,7 +1316,13 @@ export class WorkspaceService {
     console.warn(
       `[workspace] kept ${workspace.cwd}: ${inUse ? "it is in use" : "its work could not be saved"}: ${reason}`,
     );
-    return { outcome: "kept", reason, ...(inUse ? { inUse } : {}) };
+    const refusal = retired.outcome === "kept" ? retired.refusal : undefined;
+    return {
+      outcome: "kept",
+      reason,
+      ...(refusal ? { refusal } : {}),
+      ...(inUse ? { inUse } : {}),
+    };
   }
 
   /**
@@ -1328,6 +1382,9 @@ export class WorkspaceService {
     }
     const parents = [...new Set([...tips, earlier].filter(Boolean))].flatMap((sha) => ["-p", sha]);
     const sha = await saveKeptCommit(workspace, { tree, parents, ref, unlandedCommits, dirty });
+    // A project none of whose work ever lands would otherwise be asked for by nothing.
+    askCleanup(repoDir);
+    askRemotesCleanup(repoDir);
     return { ref, sha, dirty, unlandedCommits };
   }
 
@@ -1439,9 +1496,8 @@ export class WorkspaceService {
     await letGoOf(workspace.cwd);
     await refuseMounts(workspace.cwd);
     if ((await folderAtCopy(workspace)) === "foreign") return this.leaveFolder(workspace, options);
-    if (taskCloneAt(workspace.cwd)) {
-      await this.takeFromPath(workspace.cwd);
-      await forgetTaskClone(workspace.cwd);
+    if (keptCloneAt(workspace.cwd)) {
+      await takeCloneAway(workspace.cwd, () => this.takeFromPath(workspace.cwd));
     } else if (!(await this.parkInPool(workspace))) {
       if (dirname(resolve(workspace.cwd)) === resolve(this.paths.worktreesDir)) {
         await this.takeFromPath(workspace.cwd);
@@ -1480,7 +1536,11 @@ export class WorkspaceService {
     // i18n-exempt: a log line
     console.warn(`[workspace] left ${cwd}: it is not the task's own copy`);
     await forgetReplacedClone(cwd);
-    if (!keepBranch && branch) {
+    if (keepBranch) {
+      // Git's notes on the copy that stood there still hold the branch, and
+      // git refuses to replace a branch a working copy holds.
+      await pruneWorktrees(repoDir);
+    } else if (branch) {
       const gone = await removeLeftBranch(repoDir, branch).catch(() => false);
       if (gone) await releaseTaskRemote(repoDir, branch).catch(() => undefined);
     }

@@ -12,6 +12,7 @@ import { scratchDir } from "../helpers/scratchDirs";
 import { BUILDER } from "./deviceFixtures";
 import { askFirstmate } from "./lastTurn";
 import { type LaunchedApp, launchApp } from "./launch";
+import { endLoadRun } from "./loadRunEnd";
 import { APP_CATALOG_PROMPT_MARKER, SPAWN_PROMPT_MARKER } from "./mockProvider";
 import { failHomeReading } from "./placementMemory";
 import { taskKey } from "./rails";
@@ -64,11 +65,12 @@ test("the scheduler's card says a run waits, and the press turns it off and star
     await expect.poll(async () => (await home())?.runs[0]?.state).toBe("waiting");
     const { tasks } = await page.evaluate(() => window.infinitary.tasks.board());
     const task = tasks.find((each) => each.key === key);
+    if (!task) throw new Error("Missing declared-run task");
     work = readSavedData(
       run.userDataDir,
       (db) =>
         (
-          db.prepare("SELECT worktree_dir AS dir FROM tasks WHERE id = ?").get(task?.id) as {
+          db.prepare("SELECT worktree_dir AS dir FROM tasks WHERE id = ?").get(task.id) as {
             dir: string;
           }
         ).dir,
@@ -89,6 +91,7 @@ test("the scheduler's card says a run waits, and the press turns it off and star
     await expect
       .poll(async () => (await feed(page)).filter((text) => text === line))
       .toEqual([line]);
+    await endLoadRun(run.userDataDir, task.id, join(work, LOAD_RUN_RELEASE));
   } finally {
     if (work) writeFileSync(join(work, LOAD_RUN_RELEASE), "done");
     await run.close();

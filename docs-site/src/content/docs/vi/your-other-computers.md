@@ -160,8 +160,15 @@ Các thuyền phó khác của bạn vẫn ở lại, và thuyền phó được
 Ở lần mở đầu tiên khi chưa có gì được thiết lập, việc tham gia sẽ thay thế thuyền phó riêng của máy tính bạn đang dùng, và câu hỏi trước khi tham gia cho biết điều nào sẽ xảy ra.
 Một máy tính có thuyền phó riêng, hoặc chạy công việc cho một thuyền phó, chỉ điều khiển các thuyền phó mà nó thêm, và công việc của các thuyền phó đó không chạy ở đó.
 
-Khi có nhiều hơn một thuyền phó, góc trên bên trái của cửa sổ ghi tên thuyền phó đang hiển thị.
-Nhấn vào đó, hoặc ⌘I (Ctrl+I trên Linux và Windows), để chuyển: menu liệt kê từng thuyền phó và liệu thuyền phó đó có trả lời từ đây hay không, rồi đến **Thêm một thuyền phó khác** và **Quản lý thuyền phó**.
+Để cho một máy Mac hoặc máy tính Linux khác có thuyền phó riêng, chọn **Trên máy tính khác** bên cạnh **Thiết lập thuyền phó mới** ở cùng chỗ đó, rồi nhập địa chỉ của máy tính ấy đúng như cách bạn đăng nhập vào nó bằng SSH.
+Máy tính bạn đang dùng thực hiện việc thiết lập và vẫn tiếp tục khi bạn đóng Cài đặt hoặc hiển thị thuyền phó khác; thoát Infinitary sẽ dừng việc này.
+Menu ở góc trên bên trái cho biết việc thiết lập đến đâu và khi nào cần bạn trả lời.
+Khi thuyền phó đã sẵn sàng, nhấn **Hiện và đăng nhập** để kết nối gói đăng ký cho thuyền phó đó; cho đến lúc ấy cửa sổ vẫn giữ thuyền phó đang hiển thị.
+Tài khoản đã chạy công việc cho một thuyền phó không thể có thuyền phó riêng: hãy dùng tài khoản khác ở đó.
+
+Góc trên bên trái của cửa sổ ghi tên thuyền phó đang hiển thị.
+Nhấn vào đó, hoặc ⌘I (Ctrl+I trên Linux và Windows), để mở menu: menu liệt kê từng thuyền phó và liệu thuyền phó đó có trả lời từ đây hay không để bạn chuyển, rồi đến **Thiết lập thuyền phó mới**, **Kết nối với thuyền phó hiện có**, mục này mở **Tham gia bằng địa chỉ**, và **Quản lý thuyền phó**.
+Ở nơi việc tham gia sẽ thay thế thuyền phó của máy tính bạn đang dùng, góc đó để trống.
 Mỗi thuyền phó bạn giữ mà đang không hiển thị sẽ gửi các thẻ của nó đến đây dưới dạng thông báo, mỗi thông báo mang tên thuyền phó của nó; nhấp vào một thông báo để hiển thị thuyền phó đó và thẻ của nó.
 
 Hàng của mỗi thuyền phó trong Cài đặt → **Thiết bị** đều có **Rời khỏi**, dù nó có đang hiển thị hay không.
@@ -282,6 +289,7 @@ Khi đó hồ sơ tác vụ cho thấy lượt chạy đang chờ đến lượt
 Tắt nó khi có lượt chạy đang chờ sẽ hỏi trước và cho biết bao nhiêu lượt bắt đầu ngay.
 Các lượt chạy đang diễn ra vẫn tiếp tục trong cả hai trường hợp.
 Sau bản cập nhật bổ sung nó, máy tính nào có thủy thủ đoàn đang có lượt chạy chờ hoặc đang chạy thì vẫn giữ nó bật; các máy còn lại bắt đầu với nó tắt.
+Khi bật, thủy thủ đoàn cũng bắt đầu một lượt tải xuống vài gigabyte theo cách biết nhường đường: khi bạn đang dùng máy tính đó, hoặc trên máy tính của thuyền phó khi bạn đang ở bất kỳ cửa sổ hay điện thoại nào, mọi thứ khác trên kết nối của máy vẫn nhanh, và khi không có ai thì lượt tải chạy hết tốc độ. Tải lên và một số công cụ, như kéo image Docker, không nhường đường.
 
 Khi một máy tính khác có thể nhận công việc đó ngay, nó không phải chờ hàng giờ.
 Sau khi một lượt chạy đã chờ 30 phút, ứng dụng chuyển tác vụ của nó sang một máy tính nhận công việc, còn hơn 30 phút trong khung giờ của mình, không có lượt chạy nặng nào đang chờ và còn chỗ cho nó, trừ khi bạn đã chọn hoặc giữ máy tính của tác vụ hay chỉ dẫn của bạn nói khác.
@@ -306,6 +314,8 @@ Một tác vụ đã bắt đầu có thể chuyển sang một máy tính khác
 Mở hồ sơ của nó và nhấn **Chuyển sang một máy tính**, rồi chọn nơi nó sẽ đến.
 Tác vụ giữ nguyên mã, nhánh, tệp và hồ sơ của nó.
 Tác vụ chuyển đi khi thủy thủ của nó làm xong việc đang làm; cho đến lúc đó bạn có thể nhấn **Hủy chuyển**.
+Trong hoạt ảnh thủy thủ đoàn, khi nhóm theo máy tính, thủy thủ của nó vẫn làm việc tại chỗ trong lúc việc chuyển còn chờ, và vài đường nét của thủy thủ vươn về phía máy tính kia.
+Khi công việc đang chuyển sang, thủy thủ được vẽ một nửa ở mỗi máy tính cho đến khi tới nơi, và phần tóm tắt của thủy thủ cho biết đang chuyển đến đâu.
 
 Khi máy tính mà một tác vụ đang chạy trên đó bị tắt hoặc ở ngoài tầm với, **Chuyển sang một máy tính** vẫn hoạt động.
 Khi đó tác vụ tiếp tục từ commit mới nhất mà máy tính nơi thuyền phó của bạn sống đã mang về từ máy đó.

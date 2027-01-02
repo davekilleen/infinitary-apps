@@ -142,6 +142,8 @@
   "commandFocusMainMessage": "メインのメッセージ欄へ移動",
   "commandHomeUpdate": "一等航海士のコンピューターをアップデート",
   "commandHomeUpdateWords": "アップデート, コンピューター, リモート, 再起動, バージョン",
+  "commandKeptCopyLine": "一等航海士は、自分でアップデートできない古い Infinitary のコピーから動いています。アプリケーションフォルダーにあるこのコピーから再起動してください。再起動のあいだ、実行中の作業は一時停止します。",
+  "commandKeptCopyRestart": "このコピーから再起動",
   "commandMessageDeleteToLineEnd": "行末まで削除",
   "commandMessageDeleteToLineStart": "行頭まで削除",
   "commandMessageDeleteWordBefore": "カーソルの前の単語を削除",

@@ -67,7 +67,7 @@ import { MergeDirections } from "./mergeDirections";
 import { approvalOwner } from "./mergeIssuerWords";
 import { momentsUnsaid } from "./momentsUnsaid";
 import { type OrganizationWaits, organizationWaitsOf } from "./organizationWaits";
-import { endCritiqueAway, PLAN_CRITIQUE } from "./planCritiques";
+import { endCritiqueAway, PLAN_CRITIQUE, redrawPlanCards } from "./planCritiques";
 import {
   checkPlanDeclaration,
   type PlanStartHost,
@@ -95,6 +95,7 @@ import { eventWatchGoneWake } from "./startWakes";
 import { heldMergeFact, StoryNoteReads } from "./storyNoteReads";
 import { TaskMoves } from "./taskMoves";
 import { TaskPlacement } from "./taskPlacement";
+import { UnsavedWrites } from "./unsavedWrites";
 import { firstmateGapQuestion } from "./validationQuestion";
 import type { TypedWake } from "./wakes";
 import { WorkPostures } from "./workPosture";
@@ -200,6 +201,7 @@ export class CrewSupervisor {
   readonly mergeDirections?: MergeDirections;
   /** What a crewmate's session calls back into: its tools' hooks and its session events. */
   readonly toolHooks: CrewToolHooks;
+  private readonly unsaved: UnsavedWrites;
   /** Every background job's end the crew waits on, and each Claude client's background tasks. */
   readonly jobEnds: JobEnds;
   /** The app is quitting: a turn that settles now is not the crew's to act on. */
@@ -306,6 +308,9 @@ export class CrewSupervisor {
       get toolHooks() {
         return toolHooks;
       },
+      get unsaved() {
+        return unsaved;
+      },
       get briefs() {
         return supervisor.briefs;
       },
@@ -398,6 +403,8 @@ export class CrewSupervisor {
     const hostOps = new HostOps(core);
     const facts = new CrewFacts(core);
     const toolHooks = new CrewToolHooks(core);
+    const unsaved = new UnsavedWrites(core);
+    this.unsaved = unsaved;
     this.sessions = sessions;
     this.turns = turns;
     this.steer = steer;
@@ -619,6 +626,8 @@ export class CrewSupervisor {
         options.hasRunningJobs?.(taskId) === true ||
         this.starts.clientJobStart(taskId) !== undefined,
       announceReach: (taskId) => this.steer.announceReach(taskId),
+      attempt: (taskId, what, write) => this.unsaved.attempt(taskId, what, write),
+      saveTurnEnd: (taskId) => this.unsaved.saveTurnEnd(taskId),
       ...(options.killJobs ? { killJobs: options.killJobs } : {}),
       ...(options.leftovers ? { leftovers: options.leftovers } : {}),
       ...(options.step ? { step: options.step } : {}),
@@ -727,6 +736,7 @@ export class CrewSupervisor {
         tasks: options.tasks,
         workspace: options.workspace,
         stopRuntime: (taskId) => this.sessions.stopRuntime(taskId),
+        saveTurnEnd: (taskId) => this.unsaved.saveTurnEnd(taskId),
         ...(options.killJobs ? { killJobs: options.killJobs } : {}),
         endLiveTask: (taskId) => options.personal?.endLiveTask(taskId),
         ...(machines ? { placedStatus: (taskId: string) => machines.workStatus(taskId) } : {}),
@@ -891,6 +901,7 @@ export class CrewSupervisor {
       forgetRuntime: (taskId) => {
         this.tasks.delete(taskId);
       },
+      saveTurnEnd: (taskId) => this.unsaved.saveTurnEnd(taskId),
       recordInterrupt: (taskId, mode, source, effect) =>
         this.sessions.recordInterrupt(taskId, mode, source, effect),
       personalFacts: () => this.facts.personalFacts(),
@@ -1025,6 +1036,7 @@ export class CrewSupervisor {
     this.holdReadable = true;
     this.starts.spent.withdrawLeftovers();
     endReadsCutOff(options.tasks, this.cards, [PLAN_CRITIQUE, REVIEW_ADVICE]);
+    redrawPlanCards(options.tasks, this.cards);
     this.cards.recheckHeld("restart");
   }
 
@@ -1672,6 +1684,7 @@ export class CrewSupervisor {
    */
   disposeAll(): Promise<void> {
     this.disposed = true;
+    this.unsaved.flush();
     this.cards.dispose();
     this.stopAllowedLinks();
     this.stopReportsHeard();
@@ -1697,7 +1710,11 @@ export class CrewSupervisor {
         task.turn.pause?.row === undefined &&
         this.facts.machineOf(task.id) === LOCAL_MACHINE_ID
       )
-        this.options.inbox.enqueue(task.id, { facts: { kind: "turn-resumed", stopped: "quit" } });
+        this.unsaved.attempt(task.id, "quit-wake", () => {
+          this.options.inbox.enqueue(task.id, {
+            facts: { kind: "turn-resumed", stopped: "quit" },
+          });
+        });
       this.sessions.releaseSession(task);
     }
     this.tasks.clear();

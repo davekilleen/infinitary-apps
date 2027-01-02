@@ -201,6 +201,7 @@ Isso vale para uma tarefa que você ou o projeto dela enviou para lá.
 Uma tarefa que uma diretriz permanente envia para lá começa em um computador no lugar disso, também enquanto o projeto dela ainda precisa do seu **Permitir**.
 O cartão que pede isso cita a diretriz, e **Rodar em um computador** também faz com que ele pare de perguntar sobre esse projeto até outra diretriz enviar trabalho para lá.
 Os detalhes dela dizem por que ela espera e, depois, qual provedor a roda e quanto ela custou até agora.
+Na animação da tripulação, agrupada por computador, os tripulantes de cada provedor orbitam juntos sob o nome dele, e o resumo de um tripulante diz quando o sandbox dele está parado.
 Uma tarefa já iniciada fica com o provedor dela até você tirá-la de lá.
 Para isso, aperte **Mover para um computador** no registro dela ou diga ao seu imediato.
 Os arquivos e commits dela vão para o computador onde seu imediato mora, o sandbox é excluído depois que eles chegam, e a mesma conversa continua lá.
@@ -261,6 +262,7 @@ Os detalhes da tarefa nomeiam esse branch, e todo cartão de mesclagem nomeia o 
 
 - **solicitações de pull**: cada mudança é oferecida como uma solicitação de pull no GitHub, no GitLab ou no Bitbucket.
 - **solicitações de pull em lote**: suas mudanças aprovadas são combinadas em uma única solicitação de pull em lote, com um commit para cada mudança, e mescladas assim que as verificações dela passam.
+  No GitHub, uma solicitação de pull aberta que sua tripulação revisou entra no lote quando você a aprova, com os próprios commits inalterados, se as regras do projeto permitirem commits de mesclagem.
 - **mesclagem local**: a mudança é mesclada no projeto no computador onde seu imediato mora, sem solicitação de pull.
 
 Um projeto que fica só no computador onde seu imediato mora oferece apenas **mesclagem local**.

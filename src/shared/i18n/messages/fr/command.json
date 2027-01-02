@@ -142,6 +142,8 @@
   "commandFocusMainMessage": "Aller au message principal",
   "commandHomeUpdate": "Mettre à jour l’ordinateur du second",
   "commandHomeUpdateWords": "mise à jour, ordinateur, distance, redémarrer, version",
+  "commandKeptCopyLine": "Votre second s’exécute depuis une ancienne copie d’Infinitary qui ne peut pas se mettre à jour. Redémarrez-le depuis cette copie dans Applications ; le travail en cours se met en pause pendant le redémarrage.",
+  "commandKeptCopyRestart": "Redémarrer depuis cette copie",
   "commandMessageDeleteToLineEnd": "Supprimer jusqu’à la fin de la ligne",
   "commandMessageDeleteToLineStart": "Supprimer jusqu’au début de la ligne",
   "commandMessageDeleteWordBefore": "Supprimer le mot avant le curseur",

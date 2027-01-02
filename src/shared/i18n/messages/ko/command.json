@@ -142,6 +142,8 @@
   "commandFocusMainMessage": "메인 메시지 칸으로 이동",
   "commandHomeUpdate": "일등항해사의 컴퓨터 업데이트",
   "commandHomeUpdateWords": "업데이트, 컴퓨터, 원격, 다시 시작, 버전",
+  "commandKeptCopyLine": "일등항해사가 스스로 업데이트할 수 없는 이전 Infinitary 사본에서 실행되고 있어요. 응용 프로그램 폴더에 있는 이 사본에서 다시 시작하세요. 다시 시작하는 동안 진행 중인 작업은 일시 정지돼요.",
+  "commandKeptCopyRestart": "이 사본에서 다시 시작",
   "commandMessageDeleteToLineEnd": "줄 끝까지 지우기",
   "commandMessageDeleteToLineStart": "줄 처음까지 지우기",
   "commandMessageDeleteWordBefore": "커서 앞 단어 지우기",

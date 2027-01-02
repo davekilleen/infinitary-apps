@@ -22,6 +22,7 @@ import type { KeptCardDraft, KeptPutOff } from "@shared/putOff";
 import type { StoredReviewModelPick } from "@shared/reviewModelPick";
 import { sentAnswers } from "../storage/cardEvidenceStore";
 import type { AppDatabase } from "../storage/db";
+import { FilesWaitingAtHome, WAITING, type WaitingDevices } from "./filesWaiting";
 import { ownWords, typedValues, type UnsentWords } from "./unsentWords";
 
 /**
@@ -39,6 +40,10 @@ import { ownWords, typedValues, type UnsentWords } from "./unsentWords";
  * write (`leaving`, `stay`) until they close it, when a trigger deletes it too.
  * A change for a card that is neither open nor ended there is refused, so a deleted draft
  * never comes back.
+ * Beside them it keeps how many pictures and files wait in the card's field
+ * on each device (`waiting`, `FilesWaitingAtHome`): counts a window reads and
+ * nothing else does, so they never count as unsent here, keep a card up or
+ * move a revision.
  * No agent, published view, card evidence or export reads a draft: a pick
  * sends nothing until the captain presses a button. A call's voice reads and
  * changes the draft of the card in front as the captain's own hand would
@@ -175,10 +180,22 @@ function partsOf(change: Partial<CardDraftChange>): Map<string, string> {
 }
 
 export class CardDrafts {
+  /** The pictures and files that wait in the cards' fields, by device. */
+  readonly waiting: FilesWaitingAtHome;
+
   constructor(
     private readonly db: AppDatabase,
-    private readonly push: (draft: CardDraft) => void,
-  ) {}
+    private readonly send: (draft: CardDraft) => void,
+    devices: WaitingDevices = { own: () => "", known: () => undefined },
+  ) {
+    this.waiting = new FilesWaitingAtHome(db, devices, (cardId) => this.push(this.of(cardId)));
+  }
+
+  /** Tells every window a card's draft; one that takes its last waiting line back says so. */
+  private push({ waiting, ...draft }: CardDraft): void {
+    const said = this.waiting.telling(draft.cardId, draft.lifecycle, waiting ?? []);
+    this.send(said ? { ...draft, waiting: said } : draft);
+  }
 
   /** Every shown card's draft that holds anything. Only open and ended cards have rows. */
   read(): CardDraft[] {
@@ -188,7 +205,8 @@ export class CardDrafts {
         `SELECT d.card_id, d.part, d.value_json, d.revision, c.lifecycle_id,
            c.ended_json IS NOT NULL AS ended,
            json_extract(c.put_off_json, '$.draft.answers') AS put_off_answers
-         FROM card_drafts d JOIN cards c ON c.id = d.card_id ORDER BY d.card_id, d.part`,
+         FROM card_drafts d JOIN cards c ON c.id = d.card_id
+         WHERE d.part NOT LIKE '${WAITING}%' ORDER BY d.card_id, d.part`,
       )
       .all();
     const byCard = new Map<string, { card: DrawnCard; rows: Row[] }>();
@@ -197,7 +215,14 @@ export class CardDrafts {
       if (held) held.rows.push(row);
       else byCard.set(row.card_id, { card: row, rows: [row] });
     }
-    return [...byCard].map(([cardId, held]) => this.drawn(cardId, held.card, held.rows));
+    return [
+      ...[...byCard].map(([cardId, held]) => this.drawn(cardId, held.card, held.rows)),
+      ...this.waiting
+        .cards()
+        .filter((cardId) => !byCard.has(cardId))
+        .map((cardId) => this.of(cardId))
+        .filter((draft) => draft.waiting),
+    ];
   }
 
   /**
@@ -265,7 +290,7 @@ export class CardDrafts {
 
   /** Tells every window what an ended card still holds unsent, once its ending is saved. */
   ended(cardId: string): void {
-    if (this.rows(cardId).length > 0) this.push(this.of(cardId));
+    if (this.rows(cardId).length > 0 || this.waiting.wasTold(cardId)) this.push(this.of(cardId));
   }
 
   /** Whether an open card holds unsent reply words or queued notes in its reply field. */
@@ -628,10 +653,15 @@ export class CardDrafts {
 
   /**
    * A draft as a window reads it: an ended card's says how many picks are
-   * not sent, and an open card's which were brought over from an ended one.
+   * not sent, and an open card's which were brought over from an ended one,
+   * each with what waits for it on every device.
    */
   private drawn(cardId: string, card: DrawnCard | undefined, rows: readonly Row[]): CardDraft {
-    const draft = draftOf(cardId, card?.lifecycle_id ?? null, rows);
+    const waiting = this.waiting.of(cardId);
+    const draft: CardDraft = {
+      ...draftOf(cardId, card?.lifecycle_id ?? null, rows),
+      ...(waiting.length > 0 ? { waiting } : {}),
+    };
     if (card?.ended) {
       const { picks } = unsentIn(rows, this.elsewhere(cardId, card));
       return { ...draft, unsentPicks: picks.length };
@@ -695,7 +725,8 @@ export class CardDrafts {
     return this.db
       .prepare<[string], Row>(
         // i18n-exempt: SQL, never shown
-        "SELECT card_id, part, value_json, revision FROM card_drafts WHERE card_id = ? ORDER BY part",
+        `SELECT card_id, part, value_json, revision FROM card_drafts
+         WHERE card_id = ? AND part NOT LIKE '${WAITING}%' ORDER BY part`,
       )
       .all(cardId);
   }

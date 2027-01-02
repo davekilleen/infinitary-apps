@@ -19,6 +19,8 @@ export type HomeLate = {
   /** A sign-in or sign-out first holds the Firstmate's seat off the account it rewrites (W1 S9). */
   holdSeat: ((accountId: string) => Promise<() => void>) | undefined;
   atHome: () => boolean;
+  /** Until the windows can say, someone may be at one. */
+  someoneAnywhere: () => boolean;
   /** Holds the presentation pass while a pass sweeps; the answer lets it go. */
   holdUpdates: () => () => void;
   /** Runs one read of task facts with every store it narrows held to a single reading. */
@@ -58,6 +60,7 @@ export function homeLate(): HomeLate {
     modelNews: async () => {},
     holdSeat: undefined,
     atHome: () => false,
+    someoneAnywhere: () => true,
     holdUpdates: () => () => {},
     readTaskFacts: (read) => read(),
     closingResolutionOf: () => undefined,

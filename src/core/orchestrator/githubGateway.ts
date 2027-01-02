@@ -51,6 +51,7 @@ import { ANSWER_WHOLE_MAX_CHARACTERS } from "../session/answerFiles";
 import { fitsWhole } from "../session/answerPages";
 import { progressCounter } from "../session/requestLimit";
 import { storyLedgers } from "../storage/changeProjection";
+import { wordsCardFact } from "../storage/choiceLine";
 import { isOwnRun } from "../tasks/ownRuns";
 import type { TaskService } from "../tasks/taskService";
 import type { RepoRegistry } from "../workspace/repoRegistry";
@@ -61,6 +62,7 @@ import {
   type KeepReason,
   MODE_WORDS,
   modeKeepOf,
+  type StandingYes,
   shapeFacts,
   standingYes,
 } from "../yeses/outsideYeses";
@@ -248,7 +250,7 @@ export class GithubGatewayService {
         write: ValidationForgeWrite,
       ) => Promise<void>;
       sleep?: (ms: number) => Promise<void>;
-      /** The standing directions, whose heard captain-origin rows a kept write may name as its yes. */
+      /** The standing directions, whose confirmed rows a kept write may name as its yes. */
       directions?: Pick<StandingDirections, "standing">;
     },
   ) {
@@ -1206,7 +1208,7 @@ export class GithubGatewayService {
     taskId: string,
     target: Target,
     route: ApiRoute,
-    yes: { card: string; words: string },
+    yes: Omit<StandingYes, "gate">,
     call: { body?: string; file?: string; validationEffect?: string },
   ): Promise<string> {
     const ask = this.askOf(target, route, call, yes.card);
@@ -1224,7 +1226,7 @@ export class GithubGatewayService {
         news: false,
         feed: true,
         actor: "host",
-        data: { said: line.said },
+        data: { said: line.said, ...wordsCardFact(yes.wordsCard) },
       });
     }
     return sentOnYesWords(sent, yes.card);

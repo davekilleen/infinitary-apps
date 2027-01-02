@@ -61,6 +61,7 @@ import {
 } from "./cardThreads";
 import { CarriedPicks } from "./carriedPicks";
 import { costCardId } from "./costLimits";
+import type { KeptWords } from "./directionClicks";
 import { ENDED_STAYS, EndedCards } from "./endedCards";
 import { cardsEndedWith, putOffsEndedWith } from "./endedWithTask";
 import { HostCardStack } from "./hostCardStack";
@@ -72,6 +73,7 @@ import {
   type StillAsking,
 } from "./keepsOpen";
 import type { AskingCards } from "./lostQuestions";
+import { followApproval, onApproval } from "./planCards";
 import { refreshPlanCard } from "./planCritiques";
 import { PutOffs } from "./putOffs";
 import type { WakeCard } from "./reportWakes";
@@ -229,7 +231,7 @@ export class CardService {
         // A critique can end while its plan is put off, when no redraw reaches the card.
         if (card.taskId) refreshPlanCard(host.tasks, this, card.taskId);
         const back = this.cards.get(card.id);
-        if (left && back) host.giveBackDraft?.(card.id, back.lifecycleId, left);
+        if (left && back) host.giveBackDraft?.(card.id, back.lifecycleId, onApproval(left, back));
       },
       ended: (taskId, entries) => putOffsEndedWith(this.host, this.ended, taskId, entries),
     });
@@ -1201,6 +1203,17 @@ export class CardService {
     return this.keepReachOf?.(cardId, actionId);
   }
 
+  private keptWordsOf: ((cardId: string, actionId: string) => KeptWords | undefined) | undefined;
+
+  setKeptWords(wordsOf?: (cardId: string, actionId: string) => KeptWords | undefined): void {
+    this.keptWordsOf = wordsOf;
+  }
+
+  /** What a Keep on an open correction offer card showed the captain (`CorrectionCases.keptWords`). */
+  keptWords(cardId: string, actionId: string): KeptWords | undefined {
+    return this.keptWordsOf?.(cardId, actionId);
+  }
+
   refreshRequiredActionWaiters(taskId: string): void {
     this.requiredActions.refreshRequiredActionWaiters(taskId);
   }
@@ -1312,6 +1325,7 @@ export class CardService {
       });
     });
     this.cards.set(card.id, card);
+    if (open && options.revise) followApproval(this.host, open, card);
     this.placed(card);
     this.scheduleBroadcast();
   }

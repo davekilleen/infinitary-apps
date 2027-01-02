@@ -3,7 +3,11 @@ import { TaskBrowsers } from "@core/browser/taskBrowsers";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { chromiumTempEnv } from "../../../../tests/helpers/browserChromiumTemp";
 import { readProgram, starts } from "../../../../tests/helpers/browserProgram";
-import { installed, NO_CLIPBOARD } from "../../../../tests/helpers/chromeEngineSite";
+import {
+  browsersRefused,
+  installed,
+  NO_CLIPBOARD,
+} from "../../../../tests/helpers/chromeEngineSite";
 import {
   clickEachRow,
   EACH_ROW_HEARD,
@@ -16,7 +20,8 @@ import { createChromeEngine } from "./chromeEngine";
  * The rows a page makes clickable, clicked by their refs in this computer's
  * own Chrome and Edge through the real core (outside issue #2065;
  * docs/task-browser.md, "What a crewmate reads" and "Input actions"). Edge
- * ships with Windows, so it is always driven there. On Linux
+ * ships with Windows, so it is always driven there where a run may start a
+ * browser. On Linux
  * `installed-browser-policy.yml` drives it, on a machine whose Edge starts.
  */
 
@@ -25,7 +30,7 @@ vi.setConfig({ testTimeout: 60_000 });
 
 const BROWSERS = (["chrome", "edge"] as const).flatMap((browser) => {
   const executable = installed(browser);
-  return starts(browser) || (browser === "edge" && process.platform === "win32")
+  return starts(browser) || (browser === "edge" && process.platform === "win32" && !browsersRefused)
     ? [{ browser, executable }]
     : [];
 });

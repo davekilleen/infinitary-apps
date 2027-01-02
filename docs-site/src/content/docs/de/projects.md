@@ -201,6 +201,7 @@ Das gilt für eine Aufgabe, die du oder ihr Projekt dorthin geschickt habt.
 Eine Aufgabe, die eine Vorgabe dorthin schickt, startet stattdessen auf einem Computer, auch solange ihrem Projekt noch dein **Erlauben** fehlt.
 Die Karte, die danach fragt, zitiert die Vorgabe, und mit **Auf einem Computer ausführen** fragt sie für dieses Projekt auch nicht mehr, bis eine andere Vorgabe Arbeit dorthin schickt.
 Ihre Details sagen, warum sie wartet, und später, welcher Anbieter sie ausführt und was sie bisher gekostet hat.
+In der Crew-Animation kreist die Crew bei jedem Anbieter, nach Computer gruppiert, gemeinsam unter seinem Namen, und die Zusammenfassung eines Crewmitglieds sagt, wenn seine Sandbox gestoppt ist.
 Eine begonnene Aufgabe bleibt bei ihrem Anbieter, bis du sie von dort wegholst.
 Drücke dafür **Auf Computer verschieben** in ihrem Protokoll, oder sag es deinem ersten Offizier.
 Ihre Dateien und Commits kommen auf den Computer, auf dem dein erster Offizier lebt, die Sandbox wird gelöscht, sobald sie angekommen sind, und dieselbe Unterhaltung geht dort weiter.
@@ -261,6 +262,7 @@ Die Details der Aufgabe nennen diesen Branch, und jede Merge-Karte nennt den Bra
 
 - **Pull Requests**: Jede Änderung wird als Pull Request auf GitHub, GitLab oder Bitbucket angeboten.
 - **Gebündelte Pull Requests**: Deine bestätigten Änderungen werden zu einem Bündel-Pull-Request zusammengefasst, mit einem Commit je Änderung, und zusammengeführt, sobald seine Überprüfungen erfolgreich sind.
+  Auf GitHub kommt ein offener Pull Request, den deine Crew geprüft hat, mit deiner Freigabe ins Bündel, seine eigenen Commits bleiben unverändert, sofern die Regeln des Projekts Merge-Commits erlauben.
 - **Lokal zusammenführen**: Die Änderung wird auf dem Computer, auf dem dein erster Offizier lebt, in das Projekt zusammengeführt, ohne Pull Request.
 
 Ein Projekt, das nur auf dem Computer liegt, auf dem dein erster Offizier lebt, bietet allein **Lokal zusammenführen**.

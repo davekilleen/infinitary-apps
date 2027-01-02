@@ -1410,6 +1410,8 @@ export class ComputerMoves {
         const left = await this.options.leftovers?.leave?.(taskId);
         if (left && reportsAnything(left))
           this.tellLeftComputer(taskId, RUNS_ON_THIS_MAC, left, String(move.at));
+        // The branch here is what this Mac holds of the task from now on, and
+        // the first turn there may be bringing it home already: only the tree goes.
         if (move.fromDir)
           end = await this.options.workspace.removeMovedCopy(
             {
@@ -1419,8 +1421,15 @@ export class ComputerMoves {
               repoDir: record.repoDir,
             },
             move.at,
+            { keepBranch: true },
           );
         if (end?.stands) this.noteNotInPlace(taskId, end);
+        // Git refuses to replace a branch the old tree still had checked out, so a turn that
+        // ended before the tree went left its commits there. Beside the move: that computer
+        // may be slow to answer.
+        void Promise.resolve()
+          .then(() => this.options.machines?.bringBranchHome(taskId))
+          .catch(() => undefined);
       } else {
         if (!this.options.machines?.retireMoved)
           throw new Error(`${this.computerName(move.from)} cannot remove it`);

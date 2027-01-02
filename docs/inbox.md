@@ -203,7 +203,13 @@ The same provider refusal in a row is no outage that waiting ends: the retry wou
 - Each task-lane row counts the provider refusals in a row that met the same words (`refusal`, their hash, and `refusals`, migration `addProviderRefusals`); a failure in other words starts the count again, and a turn that goes through clears it (`endOutage`).
   A refusal is a request the provider refused (`isProviderRefusal`, the same reading as the crewmate's feed line, `crewProblem`), compared without the provider's per-response request id (`refusalWords`): an outage, such as an overloaded provider, keeps the honest retry however often its words repeat, and a sign-in failure, a typed cut-off and a full conversation keep their own ways back.
   It is read by its HTTP status where the client reports one, in Pi's words or the Claude client's: a 4xx other than those with a way back of their own (401, 403 and 407 a sign-in, 408 a timeout, 413 the context limit, 429 slow down).
-  A client that drops the status, as Pi's Codex client throws only the body's message ("The '<model>' model is not supported when using Codex with a ChatGPT account."), is read by its words that the model is not available to the signed-in account: not supported, not found, does not exist, or no access to it.
+  A failure whose words name no status,
+  as Pi's Codex client passes on only the body's message ("The '<model>' model is not supported when using Codex with a ChatGPT account."),
+  is read by its words that the model is not available to the signed-in account:
+  not supported,
+  not found,
+  does not exist,
+  or no access to it.
   A request too big for the provider's connection ("WebSocket closed 1009 message too big", `isMessageTooBig`) is the whole conversation, so it takes the context limit's path (`contextOverflow` on `turn_failed`), never the outage retry.
   A model's safety filter refusing the conversation is a refusal too, read only from the typed fact the Claude client attaches, the turn's own assistant message stopping with `stop_reason` `refusal` (`ClaudeTurnFailure.refused`, carried on `turn_failed`), and compared by that fact and its category (`modelRefusalWords`), never by its words, which name a fresh message id each time.
   The recorded failure keeps that fact (`TypedFailure.refused`), so its feed line reads the provider refusing the crewmate's request, as a refused 400's does.
@@ -901,7 +907,12 @@ the store's side is `InboxStore`).
   Start, a drag to Working, Start again and a host card's start-task press hold the task as Starting (`HostOps.askFirstmateFirst`) and queue `captain-start {move: "start"}` on the first mate's lane with the press's `via` and `panel`.
   A held Start bypasses the operational wake-coalescing window, so an idle first mate reads it without the three-second batching delay.
   A Start on a task assigned to the first mate is held by no one and queues no `captain-start`: it hands the task to the first mate at once and queues `firstmate-task-handed` (`docs/task-graph.md`, "A task assigned to the first mate"), which bypasses the window the same way.
-  With the merge decision use on, Start leaves standing merge directions for the merge offer, except one heard from the person whose item names this task's kind, which the first mate cites with `direction` and `direction_item` to set merging before the task starts (`docs/delivery-rigor.md`, "Merging set at start from a direction"); otherwise only the person’s explicit words set merging for this task.
+  With the merge decision use on,
+  Start leaves standing merge directions for the merge offer,
+  except one the person confirmed whose item names this task's kind,
+  which the first mate cites with `direction` and `direction_item` to set merging before the task starts (`docs/delivery-rigor.md`,
+  "Merging set at start from a direction");
+  otherwise only the person’s explicit words set merging for this task.
   The first mate applies the other standing directions that bear on the task with `update_task` (`direction` names each one on the history line), then `start_now`, which finishes the held Start as the captain's own.
   The inbox row is the saved copy: after a quit the next shared tick (`resumePendingStarts`) shows the task Starting again, and the row is redelivered as every in-flight row is.
   Once `start_now` has finished it, the start runs behind the first mate's answer with the task queued (`docs/task-board.md`), so a quit before the crewmate begins leaves it for the next launch's ready sweep after its row is spent.
@@ -945,7 +956,9 @@ the store's side is `InboxStore`).
   `review-orphan`),
   a failed turn with no guidance to retry (`turn-failed`),
   a personal workspace commit that failed at a turn's end (`commit-failed`,
-  `docs/personal-panels.md`) and a failed task (`task-failed`);
+  `docs/personal-panels.md`),
+  a task whose record could not be saved (`record-refused`,
+  `docs/architecture.md`, "A refused write of a crewmate's record") and a failed task (`task-failed`);
   a settle the captain chose (`settled`:
   refusals,
   failures and discards,

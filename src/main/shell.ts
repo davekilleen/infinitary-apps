@@ -18,6 +18,7 @@ import { UnsentWords } from "@core/update/unsentWords";
 import { COMPUTER, HERE } from "@shared/deviceNames";
 import type { JoinOutcome, TakeOverOffer, ThisMac } from "@shared/devices";
 import { DEFAULT_DICTATION } from "@shared/dictation";
+import type { FmEvent } from "@shared/events";
 import type { FirstMateReach, FirstMatesView, ShowFirstMateAnswer } from "@shared/firstMates";
 import {
   type CoreInvokeChannel,
@@ -28,21 +29,24 @@ import {
 import type { JoinAtAnswer, JoinAtOptions } from "@shared/joinByAddress";
 import { REMOTE_ACCESS_DISABLED, remoteRefusal } from "@shared/managedPolicy";
 import type { PanelFiles, PanelFilesRequest, PanelLibrary } from "@shared/personal/panelFiles";
-import { remoteAllowed } from "@shared/remoteAccess";
+import { allowedRemoteKinds, remoteAllowed } from "@shared/remoteAccess";
 import { VIEW_PUSHES } from "@shared/viewPushes";
 import type { WorkSetupReport } from "@shared/workSetup";
 import { Attendance } from "./attendance";
 import { type BesideOptions, BesideWindow } from "./besideWindow";
+import { FilesWaitingHere } from "./filesWaiting";
 import type { PictureSource } from "./frames/frameProtocol";
 import { InstalledKeymap, type SizeCommandHandlers } from "./keyboard";
 import { OwnLookOver } from "./ownLookOver";
 import { PresenceWatch } from "./presenceWatch";
 import { RecordLeft } from "./recordLeft";
 import type { OwnedRun } from "./runCommand";
+import type { SetUpRuns } from "./setUpRun";
 import { closeHome, ShellHome } from "./shellHome";
 import { runsWorkHere, ShellJoins } from "./shellJoin";
 import { SwitchablePreferences } from "./shellLooks";
 import type { BesideMode, HomeMode, ShellOptions, ViewMode } from "./shellOptions";
+import { ShellSetUp } from "./shellSetUp";
 import { ShellTailscale } from "./shellTailscale";
 import type { AdminConnection } from "./view/adminSteps";
 import { ViewBackend } from "./view/viewBackend";
@@ -62,6 +66,9 @@ const FIRST_MATE_PUSHES: ReadonlySet<PushChannel> = new Set<PushChannel>([
   ...VIEW_PUSHES,
   "inf:cards:draft",
 ]);
+
+/** The window of a first mate it asks with no connection of its own, which goes only with this program. */
+const DIRECT_WINDOW: BrowserViewer = { show: () => {}, onGone: () => {} };
 
 /**
  * What this app is on its Mac, and the one place the rest of the main
@@ -101,6 +108,10 @@ export class Shell {
   private attendance: Attendance | null = null;
   /** The windows that hold words not yet sent, as each last said (`windowUnsent`). */
   private readonly unsent: UnsentWords;
+  /** What waits in the cards' reply fields of this program's pages. */
+  readonly filesWaiting = new FilesWaitingHere(() => this.sayWaiting());
+  /** Whether this computer's own first mate was last told that something waits here. */
+  private ownHasWaiting = false;
   /**
    * The times the window on this computer had to read everything again
    * after a gap in what its first mate told it (docs/view.md, "The window
@@ -138,6 +149,12 @@ export class Shell {
   private keepsNow = false;
   /** Joining another first mate, by its link or its address, and following along. */
   private readonly joins: ShellJoins;
+  /** Setting a first mate up on another computer from here. */
+  private readonly settingUp: ShellSetUp;
+  /** The one such setup under way, which the windows read and press. */
+  readonly setUps: SetUpRuns;
+  /** Whether each kept first mate waits for a subscription, as its own link last said while not shown. */
+  private readonly unsubscribed = new Map<string, boolean>();
   /** This computer's own first mate's start, stop and move. */
   private readonly home: ShellHome;
   /** What a first mate that moved off this computer left in place. */
@@ -173,14 +190,28 @@ export class Shell {
       tailscale: this.tailscale,
       dispatch: (channel, rawArgs) => this.dispatch(channel, rawArgs),
       showsAnother: () => this.showsAnother(),
+      nameOfHome: (pin, own) => this.nameOfHome(pin, own),
       switchToView: (owned) => this.switchToView(owned),
       showNow: (id) => this.showNow(id),
+      openLinks: () => this.openLinks(),
     });
     this.recordLeft = new RecordLeft({
       dataDir: options.dataDir,
       workDir: options.work?.dataDir,
       changed: () => options.broadcast("inf:devices:this-mac", this.thisMac()),
     });
+    this.settingUp = new ShellSetUp(options, {
+      get mode() {
+        return shell.mode;
+      },
+      joins: this.joins,
+      remoteOff: () => this.remoteOff(),
+      nameOfHome: (pin, own) => this.nameOfHome(pin, own),
+      broadcast: options.broadcast,
+      notifications: options.notifications,
+      show: (id) => this.show(id),
+    });
+    this.setUps = this.settingUp.runs;
     this.home = new ShellHome(options, {
       get mode() {
         return shell.mode;
@@ -197,6 +228,7 @@ export class Shell {
       ownPush: (channel, payload) => this.ownPush(channel, payload),
       readAgainHere: () => this.readAgainHere(),
       linkBackHere: () => this.linkBackHere(),
+      sayWaitingToOwn: () => this.sayWaitingToOwn(),
       dropLinks: () => this.dropLinks(),
     });
   }
@@ -228,8 +260,10 @@ export class Shell {
     this.stopPolicy = this.options.policy?.subscribe((policy) => {
       if (!remoteAllowed(policy.effective, "computer-windows")) {
         void this.tailscale.stopView(true).catch((error: unknown) => console.warn(String(error)));
+        this.setUps.leave();
         this.stopRemoteView();
       } else this.openLinks();
+      this.tellFirstMates();
     });
     if (!this.options.headless) {
       const attendance = new Attendance({
@@ -399,6 +433,9 @@ export class Shell {
       ...(this.homeLinkBack ? { linkBack: this.homeLinkBack } : {}),
       ...(command ? { command } : {}),
       ...(beside ? { byCommand: true as const } : {}),
+      ...(this.mode?.kind === "beside" && this.mode.beside.offersRestartHere()
+        ? { keptCopy: true as const }
+        : {}),
     };
   }
 
@@ -427,6 +464,16 @@ export class Shell {
    */
   stopCommand(): boolean {
     return this.mode?.kind === "beside" ? this.mode.beside.stop() : false;
+  }
+
+  /**
+   * Restart from this copy, beside a first mate that runs from the work's
+   * kept copy (`ThisMac.keptCopy`; docs/run.md, "A first mate on the work's
+   * kept copy"). False where nothing offers it.
+   */
+  restartHere(): boolean {
+    if (this.switching) return false;
+    return this.mode?.kind === "beside" ? this.mode.beside.restartHere() : false;
   }
 
   /**
@@ -662,6 +709,8 @@ export class Shell {
         ? said.name
         : ((said ? null : this.firstMates.store(id).read()?.name) ?? `the other ${COMPUTER.one}`);
     const next = this.firstMates.leave(id, { name, reason, at: this.now() });
+    this.unsubscribed.delete(id);
+    this.setUps.over(id);
     const mode = this.mode;
     if ((mode?.kind === "home" || mode?.kind === "beside") && mode.shown?.id === id) {
       await this.switchTo(async () => {
@@ -708,6 +757,7 @@ export class Shell {
     const current = this.shownView()?.id ?? OWN;
     if (id === current) return { shown: true };
     if (!this.firstMates.show(id, this.now())) return { shown: false, refused: "not-kept" };
+    this.setUps.over(id);
     await this.showNow(id);
     return { shown: true };
   }
@@ -751,6 +801,8 @@ export class Shell {
         open.front(this.inFront);
         // Shown, its reach is no row's mark; the next time it is in the background, any is news.
         this.reachTold.delete(id);
+        // Its subscription may be connected while it is shown.
+        this.unsubscribed.delete(id);
       }
       return open;
     }
@@ -855,8 +907,10 @@ export class Shell {
         runsWork: cannotControl || working.includes(id),
         listedAsWork: !cannotControl && !working.includes(id) && record.grant.kind === "mac",
         takeOver: id === shown ? undefined : this.rowTakeOver(id),
+        ...(id !== shown && this.unsubscribed.get(id) ? { needsSubscription: true as const } : {}),
       });
     }
+    const effective = this.options.policy?.current().effective;
     return {
       shown,
       rows,
@@ -865,13 +919,43 @@ export class Shell {
       joinsByAddress:
         this.joins.joinable() || (this.mode?.kind === "view" && this.options.signIn !== undefined),
       keeps: this.keepsNow,
+      ...(this.settingUp.offered() ? { setsUp: true as const } : {}),
+      ...(effective && !remoteAllowed(effective, "computer-windows")
+        ? { organizationAllows: allowedRemoteKinds(effective) }
+        : {}),
     };
+  }
+
+  /** The kept first mate whose home has this public pin, or this computer's own, by its computer's name. */
+  private nameOfHome(pin: string, own: boolean): string | null {
+    if (own) return this.ownName ?? HERE.this;
+    const kept = this.firstMates.kept().find(({ record }) => record.grant.homeKey === pin);
+    return kept ? (this.keptName(kept.id) ?? kept.record.grant.at) : null;
   }
 
   /** The list as `firstMatesView` says it, with whether a join keeps the others read again now. */
   async readFirstMates(): Promise<FirstMatesView> {
     this.keepsNow = await this.joins.keepsOthers();
+    for (const id of this.links.keys()) this.readSubscribed(id);
     return this.firstMatesView();
+  }
+
+  /**
+   * Whether a kept first mate this window does not show waits for a
+   * subscription (`FirstMateRow.needsSubscription`), as its welcome would
+   * say, asked over its own link once it answers.
+   */
+  private readSubscribed(id: string): void {
+    const link = this.links.get(id);
+    if (!link || this.shownView()?.id === id || this.reachOf(id) !== "answers") return;
+    void link
+      .dispatch("inf:app:first-run", [])
+      .then(({ gateOpen }) => {
+        if (this.links.get(id) !== link || this.unsubscribed.get(id) === gateOpen) return;
+        this.unsubscribed.set(id, gateOpen);
+        this.tellFirstMates();
+      })
+      .catch(() => undefined);
   }
 
   private tellFirstMates(): void {
@@ -917,7 +1001,7 @@ export class Shell {
    */
   private besideFront(): void {
     const mode = this.mode;
-    if (mode?.kind === "beside") mode.beside.front(this.inFront && !mode.shown);
+    if (mode?.kind === "beside") mode.beside.says.front(this.inFront && !mode.shown);
   }
 
   /**
@@ -998,7 +1082,7 @@ export class Shell {
   private tellHere(here: boolean): void {
     const mode = this.mode;
     if (mode?.kind === "home") mode.core.services.someoneHere.own(here);
-    if (mode?.kind === "beside") mode.beside.here(here);
+    if (mode?.kind === "beside") mode.beside.says.here(here);
     // Every kept first mate's link, shown or not: someone here sees its cards here either way.
     for (const link of this.links.values()) link.here(here);
   }
@@ -1018,6 +1102,33 @@ export class Shell {
 
   windowHoldsWords(windowId: number): boolean {
     return this.unsent.holds(windowId);
+  }
+
+  /**
+   * What waits in this program's reply fields goes to the first mate the
+   * windows show; every other kept one hears that nothing does
+   * (docs/card-authoring.md, "Files that wait elsewhere").
+   */
+  private sayWaiting(): void {
+    const shown = this.shownView()?.id;
+    this.sayWaitingToOwn();
+    for (const [id, link] of this.links) link.waiting(id === shown ? this.filesWaiting.all() : []);
+  }
+
+  /** The same for this computer's own first mate, which hears it again at each welcome too. */
+  private sayWaitingToOwn(): void {
+    const mode = this.mode;
+    const pages = this.shownView() ? [] : this.filesWaiting.all();
+    if (mode?.kind === "beside") mode.beside.says.waiting(pages);
+    if (mode?.kind !== "home") return;
+    // It keeps nothing past this program's connection, so with nothing said there is nothing to take back.
+    if (pages.length === 0 && !this.ownHasWaiting) return;
+    this.ownHasWaiting = pages.length > 0;
+    const said = mode.window
+      ? mode.window.dispatch("inf:cards:waiting", [pages])
+      : mode.core.dispatch("inf:cards:waiting", [pages], { kind: "captain" }, DIRECT_WINDOW);
+    // Out of reach: the next welcome says it again.
+    said.catch(() => {});
   }
 
   /** The Mac woke. */
@@ -1080,6 +1191,8 @@ export class Shell {
 
   /** Stops whatever this app is running, for a quit. */
   async dispose(): Promise<void> {
+    // A setup on another computer stops at its next step while what signs in there still runs.
+    await this.setUps.close();
     this.stopPolicy?.();
     // A start still going on finishes first, so its first mate is stopped too.
     await this.home.homing;
@@ -1135,8 +1248,8 @@ export class Shell {
       now: this.now,
     });
     this.mode = { kind: "beside", beside, shown: null };
-    if (this.inFront) beside.front(true);
-    if (this.attendance) beside.here(this.attendance.here());
+    if (this.inFront) beside.says.front(true);
+    if (this.attendance) beside.says.here(this.attendance.here());
     this.preferences.use(beside.preferences);
     await beside.start();
   }
@@ -1150,6 +1263,8 @@ export class Shell {
    * is this computer's own.
    */
   private ownPush(channel: PushChannel, payload: unknown): void {
+    // Its setup on another computer is this app's, whichever first mate the window shows.
+    if (channel === "inf:event") this.setUps.heard(payload as FmEvent);
     if (this.showsAnother() && FIRST_MATE_PUSHES.has(channel)) return;
     this.options.broadcast(channel, this.windowPush(channel, payload));
   }
@@ -1276,6 +1391,7 @@ export class Shell {
       phoneActed: () => this.attendance?.phoneActed(),
     });
     if (this.inFront && !background) view.front(true);
+    if (!background) view.waiting(this.filesWaiting.all());
     if (this.attendance) view.here(this.attendance.here());
     return view;
   }
@@ -1291,6 +1407,7 @@ export class Shell {
     ]);
     if (this.reachTold.get(id) === reach) return;
     this.reachTold.set(id, reach);
+    this.readSubscribed(id);
     this.tellFirstMates();
   }
 
@@ -1456,6 +1573,8 @@ export class Shell {
    * window that home's view, the role a restart would give it.
    */
   private switchToView(owned?: OwnedRun | null): Promise<void> {
+    // What signs in to another computer from here stops with this computer's own first mate.
+    this.setUps.leave();
     return this.switchTo(async () => {
       await this.options.windowsLeave?.();
       // Answer the window first; the switch starts it over.
@@ -1478,6 +1597,7 @@ export class Shell {
         await change();
       } finally {
         this.switching = null;
+        this.sayWaiting();
         if (this.mode && !keepWindows) this.options.restartWindows();
       }
     })();

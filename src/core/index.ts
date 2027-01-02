@@ -239,7 +239,7 @@ export async function startCore(given: HostCapabilities, options: CoreOptions = 
   // Until saved work whose ref is gone is named again (`nameSavedWork` below),
   // the app cleans up no project: git's cleanup deletes a save no ref names,
   // and a ref made midway through one is left naming nothing. Held from before
-  // the services start, since their first commits and merges would start git's.
+  // the services start, since their first fetches and merges would ask for one.
   const letCleanupsRun = paused ? () => {} : holdCleanups();
   const services = await createServices(host, events.emit, {
     ...(options.policy ? { policy: options.policy } : {}),
@@ -386,6 +386,7 @@ export async function startCore(given: HostCapabilities, options: CoreOptions = 
   else if (!ownWindow) recordStartAtLogin(services.paths.userData, host.presence.getStartAtLogin());
   services.projectSetups.bindDispatch(pressed);
   services.projectChanges.bindDispatch(pressed);
+  services.directionCards.bindDispatch(pressed);
   services.settingPress.bindDispatch(pressed, () => standbys !== undefined && !remoteOff());
   // Each project's address is read against git in the background, so a
   // folder or a git that does not answer never keeps the door shut: a run
@@ -506,6 +507,7 @@ export async function startCore(given: HostCapabilities, options: CoreOptions = 
       // even when the shell's limit ends the process before it finishes.
       services.runNote.end();
       services.stopContainerAsks();
+      services.terminals.dispose();
       cancelDeferredIndexes();
       cancelEventSets();
       cancelSearchIndex();

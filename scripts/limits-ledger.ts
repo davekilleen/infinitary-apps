@@ -765,6 +765,12 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
   "src/shared/usageReadArgs.ts": {
     USAGE_TASKS_MAX: physical("none yet: Show more stops at 5,000; older tasks are not listed"),
   },
+  "src/shared/secrets.ts": {
+    // The same bound as a window's password field (`src/shared/remoteLogin.ts`).
+    KEYRING_PASSWORD_MAX: physical(
+      "none needed: no one types a longer one; the request's schema refuses it, as it does a window's",
+    ),
+  },
   "src/shared/sessionOrders.ts": {
     // The count of pictures a computer that runs work takes in one prompt or steer, by its schema.
     SESSION_IMAGES_MAX: physical(

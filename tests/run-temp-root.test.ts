@@ -13,11 +13,12 @@ import {
   writeFileSync,
 } from "node:fs";
 import { basename, dirname, join } from "node:path";
-import { describe, expect, it, onTestFinished } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished } from "vitest";
 import { hostEnv } from "../src/core/hostEnv";
 import { findFolderHolders } from "../src/core/placed/folderHolders";
 import { stopWithWorker, workerWatcher } from "./e2e/workerApps";
 import { CHROMIUM_TEMP } from "./helpers/browserChromiumTemp";
+import { requestDeadlinesOnLoadClock, unitLoadClock } from "./helpers/budgets";
 import { withoutLoadLine } from "./helpers/noLoadLine";
 import { reachMark } from "./helpers/reachMark";
 import { SCRATCH_FOLDERS_FILE } from "./helpers/runScratchFolders";
@@ -33,6 +34,11 @@ import { scratchDir } from "./helpers/scratchDirs";
 const repoRoot = join(__dirname, "..");
 const config = join(__dirname, "fixtures", "temp-leak", "vitest.config.ts");
 const browserConfig = join(__dirname, "fixtures", "temp-leak", "vitest.browser.config.ts");
+
+// Cases here read a folder's holders in this process, through lsof and ps
+// within the app's read limits. On a loaded computer those limits run on this
+// test's load clock, so a starved ps is not read as a table that cannot be read.
+beforeEach(() => requestDeadlinesOnLoadClock(unitLoadClock()));
 
 type Program = readonly [string, ...string[]];
 

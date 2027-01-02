@@ -17,7 +17,7 @@ import type {
   Failure,
   Platform,
 } from "../lib/protocol.ts";
-import { EnvironmentError } from "../lib/protocol.ts";
+import { EnvironmentError, PROTOCOL_VERSION } from "../lib/protocol.ts";
 
 export function expect(holds: unknown, otherwise: string): asserts holds {
   if (!holds) throw new Error(otherwise);
@@ -135,7 +135,7 @@ export class Bench {
     for (const owner of [this.owner, ...this.#others]) {
       const connection = this.connect();
       try {
-        await connection.request("initialize", { protocolVersion: "0.1" });
+        await connection.request("initialize", { protocolVersion: PROTOCOL_VERSION });
         const { environments } = await connection.request("environment/list", { owner });
         await Promise.all(
           environments.map(({ id }) => connection.request("environment/destroy", { id, owner })),

@@ -12,6 +12,7 @@ import { afterEach, beforeAll, describe, expect, it, onTestFinished, vi } from "
 import { belowTaskScore } from "../../../tests/helpers/belowTaskScore";
 import { freshDatabase as openInMemoryDatabase } from "../../../tests/helpers/database";
 import { waitCap } from "../../../tests/helpers/loadClock";
+import { refuseWrites } from "../../../tests/helpers/refusedWrites";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { captureLoginPath, resetLoginPathForTests } from "../hostEnv";
 import { plantProgram, writeLoginShellStub } from "../loginShellStub";
@@ -630,6 +631,29 @@ describe("JobManager (R2: the exit is the wake)", () => {
     },
     20_000,
   );
+
+  // Outside issue #2718: on a full disk a command past its limit never answered, so no stop ended its turn.
+  it("answers a command past its limit and ends its owner's jobs while the disk refuses their rows", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { jobs, db } = manager();
+    const disk = refuseWrites(db);
+    onTestFinished(() => {
+      disk.restore();
+      jobs.disposeAll();
+      vi.restoreAllMocks();
+    });
+    disk.arm(1, Number.POSITIVE_INFINITY);
+    const outcome = await jobs.run({
+      ownerId: "t1",
+      command: "sleep 60",
+      cwd: "/tmp",
+      capMs: 20,
+    });
+    expect(outcome.kind).toBe("job");
+    jobs.killForOwner("t1");
+    await vi.waitFor(() => expect(jobs.hasRunningJobs("t1")).toBe(false));
+    expect(disk.seen.refused).toBe(2);
+  });
 
   it("names an owner's longest-running job, the reading the idle ladder bounds", async () => {
     // Stamped on the host's one clock, the one the ladder's job bound reads.

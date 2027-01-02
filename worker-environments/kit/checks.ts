@@ -15,6 +15,7 @@ import {
   type DriverFacts,
   EnvironmentError,
   type EnvironmentSpec,
+  PROTOCOL_VERSION,
   requireShape,
   specDigest,
 } from "../lib/protocol.ts";
@@ -448,7 +449,7 @@ const last: Check = {
     const { id } = bench.shared;
     const again = bench.connect();
     try {
-      await again.request("initialize", { protocolVersion: "0.1" });
+      await again.request("initialize", { protocolVersion: PROTOCOL_VERSION });
       const { environments } = await again.request("environment/list", { owner: bench.owner });
       expect(
         environments.some((one) => one.id === id),
@@ -533,7 +534,7 @@ const rules: Check[] = [
       );
       const second = bench.connect();
       try {
-        await second.request("initialize", { protocolVersion: "0.1" });
+        await second.request("initialize", { protocolVersion: PROTOCOL_VERSION });
         await Promise.all([bench.create(spec, id), bench.create(spec, id)]);
         await bench.sh(id, "echo kept >/tmp/kept");
         const again = await second.request("environment/create", { id, spec });
@@ -988,6 +989,50 @@ const rules: Check[] = [
       };
       // An offline guest can wait for its absent network on both the initial boot and the restart.
       return leased ? phase("leased restart", () => run((_name, step) => step())) : run(phase);
+    },
+  },
+  {
+    id: "stop",
+    level: "core",
+    title: "An environment its owner stopped runs nothing, keeps its files and starts again",
+    claimed: ({ capabilities }) => capabilities.methods.includes("environment/stop"),
+    async runPhases(bench, phase) {
+      const { owner, connection } = bench;
+      const { id } = await phase("initial boot", () => bench.create(bench.spec()));
+      const stopping = await phase("stopping", async () => {
+        const stranger = { id, owner: bench.otherOwner() };
+        const notStopped = await failureOfCall(
+          connection.request("environment/stop", stranger),
+          "another owner's stop",
+        );
+        expect(notStopped.field === "owner", `it was refused as ${notStopped.field}`);
+        // The last thing it does before its stop, so that nothing else has written the file out.
+        await bench.sh(id, "echo kept >kept.txt");
+        const from = performance.now();
+        const stopped = await Promise.all(
+          [1, 2].map(() => connection.request("environment/stop", { id, owner })),
+        );
+        const took = ms(from);
+        expect(
+          stopped.every(({ state }) => state === "stopped"),
+          "it did not stop",
+        );
+        expect(
+          (await bench.list()).some((one) => one.id === id && one.state === "stopped"),
+          "it is not listed as stopped",
+        );
+        expect((await bench.run(id, ["true"])).failure, "a command ran in it");
+        return took;
+      });
+      const starting = await phase("restart", async () => {
+        const back = performance.now();
+        const again = await connection.request("environment/start", { id, owner });
+        expect(again.state === "ready", `its state is ${again.state}`);
+        const took = ms(back);
+        expect((await bench.sh(id, "cat kept.txt")) === "kept", "its file is gone");
+        return took;
+      });
+      return `stopped in ${stopping}, started in ${starting}`;
     },
   },
   {

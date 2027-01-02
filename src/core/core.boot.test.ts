@@ -981,8 +981,9 @@ describe("the knowledge browser's reads, gated at the protocol", () => {
 /**
  * Directions saved before Infinitary recorded where it heard the captain
  * (INF-6987's approved plan, piece P, and the captain's pick to confirm
- * them once on one card): the first start that finds them asks the first
- * mate once, through the real boot, and a later start does not ask again.
+ * them once on one card, which INF-23140 made the app's own): the first
+ * start that finds them asks once, none ticked, through the real boot, and a
+ * later start does not ask again.
  */
 describe("directions saved before heard marks", () => {
   let core: Core | undefined;
@@ -998,7 +999,7 @@ describe("directions saved before heard marks", () => {
     delete process.env.INFINITARY_QUOTA_FIXTURE_DIR;
   });
 
-  it("ask the first mate to confirm them at the first start, and not after a restart", async () => {
+  it("ask the captain to confirm them on the app's one card at the first start, and not after a restart", async () => {
     userDataDir = scratchDir("infinitary-core-heard-");
     quotaDir = quotaFixture("infinitary-core-heard-quota-");
     process.env.PI_OFFLINE = "1";
@@ -1014,46 +1015,40 @@ describe("directions saved before heard marks", () => {
     earlier.close();
     // The collection as a build before heard marks left it.
     const older = new Database(join(dir, "knowledge.db"));
-    older.exec(
-      "DROP TABLE direction_heard; DELETE FROM schema_migrations WHERE version IN (5, 7);",
-    );
+    older.exec(`DROP TABLE direction_heard; DROP TABLE direction_confirmed;
+      DROP TABLE direction_waiting; DROP TABLE direction_left;
+      DELETE FROM schema_migrations WHERE version IN (5, 7, 8);`);
     older.close();
     const asks = (booted: Core) =>
-      (
-        booted.services.recordDatabase
-          .prepare("SELECT id, payload FROM inbox ORDER BY id")
-          .all() as {
-          id: number;
-          payload: string;
-        }[]
-      )
-        .filter((row) => JSON.parse(row.payload).facts?.kind === "directions-to-confirm")
-        .map((row) => ({
-          id: row.id,
-          directions: JSON.parse(row.payload).facts.directions.sort(),
-        }));
+      booted.services.supervisor.cards
+        .snapshot()
+        .filter((card) => card.id.startsWith("app-direction"));
+    const yeses = (booted: Core) =>
+      booted.services.knowledge?.directions
+        .standing({ kind: "firstmate", origin: "agent", canCreate: false })
+        .filter((row) => row.confirmed)
+        .map((row) => row.id);
 
     const first = await startCore(fakeHost(userDataDir, true).host);
     core = first;
-    const asked = asks(first);
-    expect(asked).toEqual([{ id: expect.any(Number), directions: ["d:quiet", "d:squash"] }]);
-    await first.dispose();
-    // The captain ticked one on the confirm card; the other stays unmarked,
-    // and the next start still asks nothing.
-    const answered = new KnowledgeService({ dir, projects });
-    answered.directions.change({
-      op: "revise",
-      id: "d:squash",
-      expectedRevision: 1,
-      text: "Squash-merge every pull request.",
-      reason: "The captain ticked it.",
-      heard: { from: "card", card: "card-confirm-directions" },
+    const [asked, ...more] = asks(first);
+    expect(more).toEqual([]);
+    expect(asked?.body).toContain("Squash-merge every pull request.");
+    expect(asked?.body).toContain("Never post to the team channel.");
+    expect(asked?.body).not.toContain("checked");
+    expect(yeses(first)).toEqual([]);
+    const confirm = asked?.actions.find((action) => action.default);
+    if (!asked || !confirm) throw new Error("The upgrade raised no card to press.");
+    first.services.supervisor.cardActions.act(asked.id, confirm.id, "chrome", {
+      answers: [{ name: "directions", values: ["d:squash"], changed: true }],
     });
-    answered.close();
+    await expect.poll(() => yeses(first)).toEqual(["squash"]);
+    await first.dispose();
 
     const next = await startCore(fakeHost(userDataDir, true).host);
     core = next;
-    expect(asks(next)).toEqual(asked);
+    expect(asks(next)).toEqual([]);
+    expect(yeses(next)).toEqual(["squash"]);
   }, 60_000);
 });
 

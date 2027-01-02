@@ -201,6 +201,7 @@ Tác vụ mà không nhà cung cấp nào nhận được sẽ chờ, chẳng h�
 Tác vụ mà một chỉ dẫn cố định gửi đến đó thì bắt đầu trên một máy tính thay vào đó, kể cả khi dự án của nó còn cần bạn nhấn **Cho phép**.
 Thẻ hỏi việc này trích dẫn chỉ dẫn đó, và **Chạy trên máy tính** cũng khiến thẻ thôi hỏi về dự án đó cho đến khi một chỉ dẫn khác gửi công việc đến đó.
 Phần chi tiết của tác vụ cho biết vì sao tác vụ chờ, rồi sau đó nhà cung cấp nào đang chạy và đến giờ đã tốn bao nhiêu.
+Trong hoạt ảnh thủy thủ đoàn, khi nhóm theo máy tính, các thành viên ở mỗi nhà cung cấp quay cùng nhau dưới tên của nhà cung cấp đó, và phần tóm tắt của một thành viên cho biết khi nào sandbox của họ đã dừng.
 Tác vụ đã bắt đầu ở lại với nhà cung cấp của nó cho đến khi bạn chuyển nó ra.
 Để chuyển, nhấn **Chuyển sang một máy tính** trong hồ sơ của tác vụ, hoặc bảo thuyền phó.
 Các tệp và commit của tác vụ về máy tính nơi thuyền phó của bạn sống, sandbox bị xóa sau khi chúng đến nơi, và cuộc trò chuyện đó tiếp tục ở đấy.
@@ -261,6 +262,7 @@ Phần chi tiết của tác vụ ghi tên nhánh đó, và mọi thẻ gộp đ
 
 - **Pull request**: mỗi thay đổi được đề xuất dưới dạng một pull request trên GitHub, GitLab hoặc Bitbucket.
 - **Pull request theo lô**: các thay đổi bạn đã duyệt được kết hợp vào một pull request theo lô, mỗi thay đổi một commit, và được gộp khi các kiểm tra của nó đạt.
+  Trên GitHub, một pull request đang mở mà thủy thủ đoàn của bạn đã rà soát sẽ vào lô khi bạn duyệt, giữ nguyên các commit của nó, nếu quy tắc của dự án cho phép commit gộp.
 - **Gộp cục bộ**: thay đổi được gộp vào dự án trên máy tính nơi thuyền phó của bạn sống, không có pull request.
 
 Một dự án chỉ nằm trên máy tính nơi thuyền phó của bạn sống chỉ có lựa chọn **Gộp cục bộ**.

@@ -309,9 +309,9 @@ async function moveWithHeldCleanup(to: string, from: string) {
   }
 }
 
-// INF-13489: a launch fetches and fast-forwards a project's folder and commits
-// files of its own, git cleans up after each, and a cleanup deletes what no ref
-// named for two weeks. The launch starts none until the saves are named again.
+// INF-13489: a launch fetches in a project's folder and may end a local merge
+// there, the app cleans the project up after each, and a cleanup deletes what no
+// ref named for two weeks. The launch starts none until the saves are named again.
 it("names a moved project's old saves before any cleanup its launch would start", async () => {
   const root = scratchDir("infinitary-saved-work-due-");
   userDataDir = scratchDir("infinitary-saved-work-");
@@ -333,11 +333,6 @@ it("names a moved project's old saves before any cleanup its launch would start"
     ["gc.autoPackLimit", "1"],
     // Git 2.54's default one drops old history on a schedule of its own.
     ["maintenance.strategy", "gc"],
-    // Git's own cleanup after a command the app runs here, such as the
-    // launch's fast-forward, stays inside that command: one that detaches
-    // drops its maintenance lock (git 2.53) before its gc takes `gc.pid`, so
-    // for a moment no lock says a gc is about to start (INF-14733).
-    ["gc.autoDetach", "false"],
   ] as const)
     await git(shop, ["config", name, value]);
   await git(shop, ["symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/main"]);

@@ -476,6 +476,24 @@ if ($vm.State -ne 'Running') { Start-VM -VM $vm -WarningAction SilentlyContinue 
     await this.#kept.markStarted(name);
   }
 
+  /**
+   * Ends the environment's first process, as the end of its lease does, and the
+   * machine then writes its files out and turns itself off (guest/first.sh).
+   */
+  async stop(name: string): Promise<void> {
+    const more = await this.#more(name);
+    const end = `kill -KILL "$(cat ${RUN}/pid)"`;
+    // Its exit code may be lost with the machine, so only Hyper-V is believed.
+    const { stderr } = await this.#outside(name, more, ["sh", "-c", end]);
+    const deadline = Date.now() + ANSWER_MS;
+    while ((await this.#state(more.vm)) === "Running") {
+      if (Date.now() > deadline) {
+        throw providerFailed(`the stop: ${lastLine(stderr) || "the machine runs on"}`, true);
+      }
+      await setTimeout(250);
+    }
+  }
+
   /** Whether the machine is up and its environment could not start, which it then says in its log. */
   async #refuseFailed(name: string, more: More): Promise<void> {
     const { stdout } = await this.#outside(name, more, ["cat", "/run/workenv.log"]);

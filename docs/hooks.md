@@ -494,6 +494,22 @@ A hook's stop, ask or failed result is a line on the task's timeline, with step 
 ## Where it runs
 
 Hooks run on the computer that runs the crewmate, under its task's process root, with the system shell, or with none for a hook with `args` (`runHook`, `src/core/hooks/hookRunner.ts`).
+On a Mac or Linux the shell starts with one fixed line,
+the same for every hook,
+which reads the hook's own line from the shell's environment (`shellForLine`,
+`src/core/hooks/hookLine.ts`);
+what the hook starts does not inherit that variable.
+The hook's line prints and ends as it does when `-c` names it whole:
+a line the shell cannot read stops the call,
+as does a program's signal where the shell ends on it too,
+and a program's own exit of 129 does not.
+Two rare endings differ under bash, which is also the Mac's `sh`.
+When the last command goes over several lines with a command substitution in it,
+or is broken after a backslash in a hook with a here-document or a comment,
+and its program ends on a signal,
+the shell exits 128 plus that signal,
+so the call goes on.
+When a quote is left open after a command that failed, and a comment before it ends in a backslash, the call stops, where bash 5 gives the failed command's exit for the whole line.
 On Windows that shell is `cmd.exe`, which answers a program it cannot find or start with exit 1, the code a hook's own failure gives, where `sh` answers 126 or 127.
 So before a line runs there,
 the runner looks for the program of its last command,

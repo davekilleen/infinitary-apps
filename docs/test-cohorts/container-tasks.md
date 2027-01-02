@@ -18,6 +18,9 @@ It starts the container driver's exec script over a stand-in runtime, about 15 s
 `tests/worker-environments/cloudExecFace.integration.test.ts` keeps the runner's 5 s.
 It starts the cloud driver's exec script once or twice a case, about 25 short programs each time.
 
+`src/core/environments/copyInside.integration.test.ts` has a budget of 60 s.
+It works in copies inside stand-in containers with real git; its longest case takes 36 tasks, four at a time, through a clone's folder that is gone, in about 40 s on a busy Mac, and has 180 s.
+
 `src/core/environments/cloudTask.integration.test.ts` has a budget of 60 s.
 It takes a task through a cloud machine's life with the real driver, gate and git over a stand-in for E2B's requests, some hundred processes a case.
 

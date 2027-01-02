@@ -142,6 +142,8 @@
   "commandFocusMainMessage": "前往主消息框",
   "commandHomeUpdate": "更新大副所在的电脑",
   "commandHomeUpdateWords": "更新, 电脑, 远程, 重启, 版本",
+  "commandKeptCopyLine": "你的大副正在从一份无法自行更新的旧版 Infinitary 副本运行。请从“应用程序”里的这份副本重启它；重启期间，正在进行的工作会暂停。",
+  "commandKeptCopyRestart": "从这份副本重启",
   "commandMessageDeleteToLineEnd": "删除到行尾",
   "commandMessageDeleteToLineStart": "删除到行首",
   "commandMessageDeleteWordBefore": "删除光标前的词",

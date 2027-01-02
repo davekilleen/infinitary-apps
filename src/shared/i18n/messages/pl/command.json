@@ -142,6 +142,8 @@
   "commandFocusMainMessage": "Przejdź do głównej wiadomości",
   "commandHomeUpdate": "Zaktualizuj komputer pierwszego oficera",
   "commandHomeUpdateWords": "aktualizacja, komputer, zdalny, uruchom ponownie, wersja",
+  "commandKeptCopyLine": "Twój pierwszy oficer działa ze starszej kopii Infinitary, która nie może sama się zaktualizować. Uruchom go ponownie z tej kopii w folderze Aplikacje; trwająca praca wstrzyma się na czas ponownego uruchomienia.",
+  "commandKeptCopyRestart": "Uruchom ponownie z tej kopii",
   "commandMessageDeleteToLineEnd": "Usuń do końca wiersza",
   "commandMessageDeleteToLineStart": "Usuń wstecz do początku wiersza",
   "commandMessageDeleteWordBefore": "Usuń słowo przed kursorem",

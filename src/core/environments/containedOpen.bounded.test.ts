@@ -10,6 +10,7 @@ import {
 } from "@shared/runsIn";
 import { describe, expect, it, vi } from "vitest";
 import { codingSpec } from "../../../tests/helpers/codingSession";
+import { runInLimit } from "../../../tests/helpers/runInLimit";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { AXI_ADDRESS_ENV, AXI_KEY_ENV } from "../axi/channel";
 import { withCrewShell } from "../claude/claudeCrewShell";
@@ -88,7 +89,7 @@ async function runCommand(spec: SessionSpec, persons: string | undefined): Promi
   const { shell, cwd } = spec;
   if (spec.binding.backend === "pi") {
     const jobs = new JobManager({ onExit: () => {}, belowUi: false });
-    const done = await jobs.run({
+    const done = await runInLimit(jobs, {
       ownerId: spec.owner,
       command: "echo ran",
       cwd,

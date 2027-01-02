@@ -32,10 +32,17 @@ import {
   enterInside,
   forgetInside,
   type InsideCopy,
-  submodulesInside,
   takeOverInside,
+  type Uncarried,
+  uncarriedInside,
 } from "../workspace/insideCopy";
-import { syncTaskClone, withCloneTurn } from "../workspace/taskClone";
+import {
+  CopyHoldsRepositories,
+  CopyHoldsUnreadFiles,
+  holdsBrought,
+  syncTaskClone,
+  withCloneTurn,
+} from "../workspace/taskClone";
 import { UnsupportedWork } from "../workspace/workMove";
 import { pathExists } from "../workspace/worktreeLink";
 import type { CloudHosts, Hosts } from "./cloudDriver";
@@ -65,12 +72,20 @@ type Kept = At & {
   /**
    * All that a reading carries came here, and no command ran in it since
    * (`#rest`). What none carries was asked then too, while the machine still
-   * ran; `true` alone says that this has no answer.
+   * ran; `true` alone says that this has no answer, and one from before
+   * `repositories` was asked has none of that. A container or virtual machine
+   * here has it once its task's close refused to end it (`#setAside`), with
+   * the files git there cannot read where it refused for those, and its file
+   * says so as `aside` (`Saved`).
    */
-  home?: true | Uncarried;
+  home?: true | (Partial<Uncarried> & { unread?: readonly string[] });
 };
-/** What a move off it needs to know of its working copy: the submodules to check out here, or why the work must stay. */
-type Uncarried = { submodules?: string[]; stays?: string };
+/**
+ * The record as its file has it. An app from before `aside` takes any `home`
+ * for word that all the work is here, and would destroy a container of this
+ * computer with the files it was kept for.
+ */
+type Saved = Kept & { aside?: Kept["home"] };
 const KEPT_FILE = "environment.json";
 /** The same record of a cloud sandbox its task has left, until it is deleted. */
 const LEFT_FILE = "environment-left.json";
@@ -131,15 +146,24 @@ export type EnvironmentClouds = {
   hosts(connection: string, hooks: MachineHooks): CloudHosts | undefined;
   /** As the person knows it, or nothing once they removed it. */
   name(connection: string): string | undefined;
+  /** The provider's own name where it deletes a stopped machine after 14 days (`CLOUD_FORGETS`), or nothing. */
+  forgets(connection: string): string | undefined;
   /** The one a task with no sandbox starts in. It throws the reason when none takes it. */
   choose(taskId: string): string;
   /** Why a task's commands cannot run now, in the sandbox it has or in a new one; undefined when they can. */
   refusal(taskId: string, at?: { connection: string; id: string }): SaidPart | undefined;
 };
 
-/** The tasks whose work could not be brought home, so nothing of where it is was given up. */
+/**
+ * The tasks whose work could not be brought home, so nothing of where it is
+ * was given up. `repositories` names, for each that stays for them, those no
+ * reading carries.
+ */
 export class TasksStay extends Error {
-  constructor(readonly tasks: readonly string[]) {
+  constructor(
+    readonly tasks: readonly string[],
+    readonly repositories: ReadonlyMap<string, readonly string[]> = new Map(),
+  ) {
     // i18n-exempt: a log line; its caller words the refusal
     super(`the work of ${tasks.join(", ")} did not come home`);
   }
@@ -213,6 +237,8 @@ export class TaskEnvironments {
   readonly #live = new Map<string, Live>();
   readonly #rooms = new Map<string, ContainerRoom>();
   readonly #closing = new Set<string>();
+  /** Why a closed task's environment stopped here with work that did not come home, until the app's next start asks again. */
+  readonly #aside = new Map<string, unknown>();
   /** One for each environment, so that every reading and writing of its files takes its turn. */
   readonly #files = new Map<string, TaskFiles>();
   readonly #probes = new Map<string, Promise<AnswerReading>>();
@@ -350,6 +376,12 @@ export class TaskEnvironments {
     this.#letGo(task.taskId);
     const file = this.#keptFile(task.taskId);
     let kept = await readKept(file);
+    this.#aside.delete(task.taskId);
+    // One here runs from now on, so it may no longer hold what it did.
+    if (kept?.home && kept.runtime !== CLOUD) {
+      kept = unasked(kept);
+      await writeKept(file, kept);
+    }
     const at = await this.#placeOf(task, kept);
     const hosts = this.#host(at);
     const mode = await this.#copyMode(hosts.work);
@@ -474,6 +506,9 @@ export class TaskEnvironments {
 
   #copyIn(kept: Kept): InsideCopy {
     const { id, spec, home } = kept;
+    const { repositories, unread } = saidOf(kept);
+    const forgottenBy =
+      kept.runtime === CLOUD ? this.#options.cloud?.forgets(kept.connection) : undefined;
     const hosts = this.#host(kept);
     const host = () => (this.#resting.has(id) ? hosts.quiet : hosts.look);
     const path = spec.workspace?.path as string;
@@ -483,6 +518,9 @@ export class TaskEnvironments {
       start: (command) => host().exec(id, command),
       address: (options) => host().gitAddress(id, path, options),
       ...(home ? { home: true } : {}),
+      ...(repositories ? { repositories } : {}),
+      ...(unread ? { unread } : {}),
+      ...(forgottenBy ? { forgottenBy } : {}),
     };
   }
 
@@ -513,36 +551,91 @@ export class TaskEnvironments {
    * The task's working copy inside its container, for the app to bring its
    * work from, or nothing while the clone on this computer is the copy that
    * counts: a task with none inside, or whose container is gone for good. A
-   * runtime that does not answer throws, since that says nothing of either.
+   * runtime that does not answer throws, since that says nothing of either,
+   * and so does one that stopped here with work that could not be read, or
+   * whose work came to a clone that is gone since: nobody starts it again for
+   * a reading.
    */
   async copyInside(taskId: string): Promise<InsideCopy | undefined> {
     const kept = await readKept(this.#keptFile(taskId));
     const hosts = kept?.entered && this.#hostOf(kept);
-    if (!hosts || !(await found(hosts.work, kept))) return undefined;
+    if (this.#aside.has(taskId)) throw this.#aside.get(taskId);
+    const environment = hosts && (await found(hosts.work, kept));
+    if (!environment) return undefined;
+    if (kept.runtime !== CLOUD && environment.state === "stopped" && !(await isHome(kept))) {
+      const { repositories = [], unread } = saidOf(kept);
+      throw unread ? new CopyHoldsUnreadFiles(unread) : new CopyHoldsRepositories(repositories);
+    }
     return this.#copyIn(kept);
   }
 
   /**
    * Destroys a container once everything inside that only it holds is here:
    * the work, and the task's folders. One that cannot be read, or that holds
-   * a file git there cannot, is not destroyed.
+   * a file git there cannot or a repository's work that comes with no reading
+   * (`syncTaskClone`'s `whole`), is not destroyed.
    */
   async #end(taskId: string, kept: Kept): Promise<void> {
     const host = this.#hostOf(kept)?.work;
-    if (!kept.home) await this.#bringAll(taskId, kept);
+    const { repositories, unread = repositories } = saidOf(kept);
+    // One that stopped with its work home starts again only when it did not say what would be lost, or that work is no longer here.
+    if (!unread || !(await isHome(kept)) || (await this.#startedSince(kept)))
+      await this.#bringAll(taskId, unasked(kept), { whole: true });
+    else if (unread.length) await this.#bringAll(taskId, kept, { whole: true });
     await host?.destroy(kept.id);
     this.#files.delete(kept.id);
     forgetInside(kept.id);
   }
 
+  /** Whether a container here runs again since it was set aside, so that a person may have changed what it holds. */
+  async #startedSince(kept: Kept): Promise<boolean> {
+    if (kept.runtime === CLOUD) return false;
+    return (await found(this.#host(kept).work, kept))?.state !== "stopped";
+  }
+
+  /**
+   * `#end` for a task nobody works in. One that stays is stopped, so that it
+   * uses nothing of this computer's until something here needs it. What the
+   * refusal named is kept, so that the next start of the app need not start
+   * it to hear the same. A cloud machine stops by its lease.
+   */
+  async #endClosed(taskId: string, kept: Kept): Promise<void> {
+    try {
+      await this.#end(taskId, kept);
+    } catch (error) {
+      if (kept.runtime !== CLOUD) await this.#setAside(taskId, kept, error);
+      throw error;
+    }
+  }
+
+  async #setAside(taskId: string, kept: Kept, why: unknown): Promise<void> {
+    let home: Kept["home"];
+    if (why instanceof CopyHoldsRepositories) home = { repositories: [...why.repositories] };
+    if (why instanceof CopyHoldsUnreadFiles) home = { unread: why.left };
+    try {
+      // What one that stayed stopped said still holds, whatever else failed here.
+      if (kept.home && !(await this.#startedSince(kept))) return;
+      await this.#host(kept).work.stop(kept.id);
+      await writeKept(this.#keptFile(taskId), home ? { ...kept, home } : unasked(kept));
+      if (home) this.#aside.delete(taskId);
+      else this.#aside.set(taskId, why);
+    } catch (error) {
+      // One that an earlier close stopped is still started for no reading, which says what kept it last.
+      if (this.#aside.has(taskId)) this.#aside.set(taskId, why);
+      // i18n-exempt: a log line
+      this.#options.log?.(`${kept.id} runs on: ${String(error)}`);
+    }
+  }
+
   /**
    * All that only the environment holds, brought here; nothing for one that
    * is gone for good, which it answers. `keep` names files git ignores that come too.
+   * `whole` is `syncTaskClone`'s.
    */
   async #bringAll(
     taskId: string,
     kept: Kept,
-    keep: readonly string[] = [],
+    { keep = [], whole }: { keep?: readonly string[]; whole: true | "files" },
   ): Promise<"brought" | "gone"> {
     const host = this.#hostOf(kept)?.work;
     if (!host || !kept.entered || !(await found(host, kept))) return "gone";
@@ -550,8 +643,8 @@ export class TaskEnvironments {
     const cwd = pathHere(copy.path);
     if (!cwd) throw new Error(WORDS.noClone);
     const files = this.#filesIn(taskId, cwd, kept);
-    await files.bringKept();
-    await syncTaskClone(cwd, { copy, whole: true });
+    if (!kept.home) await files.bringKept();
+    await syncTaskClone(cwd, { copy, whole });
     if (keep.length) await files.bringIgnored(keep);
     return "brought";
   }
@@ -564,20 +657,22 @@ export class TaskEnvironments {
    * own in the working copy, for a merge or the like under way in it,
    * and for one that is gone with work in it: the task's next turn there opens
    * another from what is here, and can move. One that stopped with its work
-   * home starts only for `keep`, or when it was not asked before it stopped,
-   * since the account may start none now.
+   * home starts only for `keep`, when it was not asked before it stopped, or
+   * when that work's folder here is gone since, as the account may start none
+   * now.
    */
   bringHome(taskId: string, keep: readonly string[] = []): Promise<void> {
     return this.#inTurn(taskId, async () => {
       const kept = await readKept(this.#keptFile(taskId));
       if (kept?.runtime !== CLOUD) return;
+      const home = await isHome(kept);
       let held = kept.home;
-      if (keep.length || typeof held !== "object") {
+      if (keep.length || !home || typeof held !== "object") {
         // Without `home`, so that the sandbox itself is read.
         const { home: _, ...whole } = kept;
-        if ((await this.#bringAll(taskId, whole, keep)) === "brought")
+        if ((await this.#bringAll(taskId, whole, { keep, whole: "files" })) === "brought")
           held = await this.#uncarried(whole);
-        else if (keep.length || (kept.entered && !kept.home)) throw new Error(WORDS.sandboxGone);
+        else if (keep.length || (kept.entered && !home)) throw new Error(WORDS.sandboxGone);
       }
       const { stays, submodules = [] } = typeof held === "object" ? held : {};
       if (stays !== undefined) throw new UnsupportedWork(stays);
@@ -586,14 +681,8 @@ export class TaskEnvironments {
     });
   }
 
-  /** What no reading of the sandbox carries (`submodulesInside`). */
-  async #uncarried(kept: Kept): Promise<Uncarried> {
-    try {
-      return { submodules: await submodulesInside(this.#copyIn(kept), kept.entered?.kept ?? []) };
-    } catch (error) {
-      if (error instanceof UnsupportedWork) return { stays: error.message };
-      throw error;
-    }
+  #uncarried(kept: Kept): Promise<Uncarried> {
+    return uncarriedInside(this.#copyIn(kept), kept.entered?.kept);
   }
 
   /**
@@ -655,7 +744,7 @@ export class TaskEnvironments {
     const taskId = taskOfEnvironment(id);
     const file = this.#keptFile(taskId);
     const kept = await readKept(file);
-    if (kept?.id !== id || !kept.entered || kept.home) return;
+    if (kept?.id !== id || !kept.entered || saidOf(kept).repositories) return;
     let home: NonNullable<Kept["home"]>;
     this.#resting.add(id);
     try {
@@ -663,9 +752,9 @@ export class TaskEnvironments {
       const cwd = pathHere(copy.path);
       if (!cwd) throw new Error(WORDS.noClone);
       await this.#filesIn(taskId, cwd, kept).bringKept();
-      await syncTaskClone(cwd, { copy, whole: true });
+      await syncTaskClone(cwd, { copy, whole: "files" });
       home = await this.#uncarried(kept).catch((error: unknown) => {
-        // The work is here all the same, so a close need not start the machine again.
+        // The work is here all the same, so the app reads it here; only a close or a move asks again.
         // i18n-exempt: a log line
         this.#options.log?.(`${id}: ${String(error)}`);
         return true;
@@ -914,7 +1003,7 @@ export class TaskEnvironments {
       this.#lost.delete(taskId);
       const kept = await readKept(this.#keptFile(taskId));
       if (kept) {
-        await this.#end(taskId, kept);
+        await this.#endClosed(taskId, kept);
         await this.#forget(taskId);
       }
       await this.#deleteLeft(taskId);
@@ -923,6 +1012,7 @@ export class TaskEnvironments {
 
   /** Removes what the app keeps of a container that is gone. */
   async #forget(taskId: string): Promise<void> {
+    this.#aside.delete(taskId);
     await rm(this.#keptFile(taskId), { force: true });
     await rm(join(this.#options.folderOf(taskId), CROSSED_FILE), { force: true });
     await rm(this.#enterPath(taskId), { force: true });
@@ -951,7 +1041,7 @@ export class TaskEnvironments {
             if ((await readKept(this.#leftFile(taskId)))?.id === id)
               return await this.#deleteLeft(taskId);
             if (kept?.id !== id) return await host.destroy(id);
-            await this.#end(taskId, kept);
+            await this.#endClosed(taskId, kept);
             await this.#forget(taskId);
           } catch (error) {
             // It may still hold work, and the next start tries again.
@@ -1006,6 +1096,7 @@ export class TaskEnvironments {
     this.#leaving.add(connection);
     try {
       const stay: string[] = [];
+      const repositories = new Map<string, readonly string[]>();
       for (const taskId of tasks)
         await this.#inTurn(taskId, async () => {
           const kept = await readKept(this.#keptFile(taskId));
@@ -1016,6 +1107,8 @@ export class TaskEnvironments {
             // i18n-exempt: a log line
             this.#options.log?.(`${kept.id} stays: ${String(error)}`);
             stay.push(taskId);
+            if (error instanceof CopyHoldsRepositories)
+              repositories.set(taskId, error.repositories);
             return;
           }
           const task = this.#live.get(taskId)?.task;
@@ -1023,7 +1116,7 @@ export class TaskEnvironments {
           await this.#forget(taskId);
           if (task) this.#lost.set(taskId, task);
         });
-      if (stay.length) throw new TasksStay(stay);
+      if (stay.length) throw new TasksStay(stay, repositories);
       const left = await cloud.work.list().catch((error: unknown) => {
         if (refused) return [];
         throw error;
@@ -1044,6 +1137,15 @@ export class TaskEnvironments {
     for (const cloud of this.#clouds.values()) void cloud.close();
     return ended;
   }
+}
+
+/** What a copy that stopped said would be lost with it, or nothing where it was not asked. */
+const saidOf = ({ home }: Kept) => (typeof home === "object" ? home : {});
+
+/** The record of one that is to be asked itself. */
+function unasked<K extends Kept>(kept: K): K {
+  const { home: _, ...rest } = kept;
+  return rest as K;
 }
 
 const sameAt = (one: At, other: At) =>
@@ -1102,11 +1204,17 @@ async function sharedFolders({ cwd, folders }: OpenTask): Promise<HostSpec["fold
   return [...own, ...real.filter(({ path, source }) => path !== source)];
 }
 
+/** Whether all a stopped machine holds is in the clone here, as its rest noted (`#rest`), and that clone still holds it. */
+async function isHome({ home, spec }: Kept): Promise<boolean> {
+  const cwd = pathHere(spec.workspace?.path ?? "");
+  return Boolean(home && cwd && (await holdsBrought(cwd)));
+}
+
 async function found(
   host: DriverHost,
-  { id, spec, entered }: Kept,
+  { id, spec, entered, home }: Kept,
 ): Promise<Environment | undefined> {
-  if (entered) return holding(host, id);
+  if (entered) return holding(host, id, home !== undefined);
   try {
     // Creating again finishes what an app that ended in between had begun.
     const environment = await host.create(id, spec);
@@ -1120,11 +1228,15 @@ async function found(
 
 /**
  * The environment that holds a task's working copy, running unless it costs
- * something to run, or nothing once it is gone for good. Anything else throws,
+ * something to run or is `home`, or nothing once it is gone for good. Anything else throws,
  * so that no failure is taken for an empty hand and another environment made
  * beside the one with the work.
  */
-async function holding(host: DriverHost, id: string): Promise<Environment | undefined> {
+async function holding(
+  host: DriverHost,
+  id: string,
+  home = false,
+): Promise<Environment | undefined> {
   let environment: Environment;
   try {
     environment = await host.get(id);
@@ -1133,6 +1245,7 @@ async function holding(host: DriverHost, id: string): Promise<Environment | unde
     if (error instanceof EnvironmentError && error.failure.kind === "spec") return undefined;
     throw error;
   }
+  if (home) return environment;
   if (environment.state === "paused") return host.resume(id);
   if (environment.state !== "stopped") return environment;
   const { capabilities } = await host.facts();
@@ -1148,11 +1261,14 @@ async function readKept(file: string): Promise<Kept | undefined> {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return undefined;
     throw error;
   }
-  return JSON.parse(text) as Kept;
+  const { aside, ...kept } = JSON.parse(text) as Saved;
+  return { ...(kept as Kept), ...(aside && { home: aside }) };
 }
 
 async function writeKept(file: string, kept: Kept): Promise<void> {
   const draft = `${file}.${randomUUID().slice(0, 8)}`;
-  await writeFile(draft, JSON.stringify(kept), { mode: 0o600 });
+  const saved: Saved =
+    kept.home && kept.runtime !== CLOUD ? { ...unasked(kept), aside: kept.home } : kept;
+  await writeFile(draft, JSON.stringify(saved), { mode: 0o600 });
   await rename(draft, file);
 }

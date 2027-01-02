@@ -2,7 +2,7 @@ import { said } from "@shared/i18n/said";
 import { type HooksGap, hooksGap } from "../workspace/copyHooks";
 import { installSaid } from "../workspace/installText";
 import type { DependencyInstall } from "../workspace/workspaceService";
-import type { CrewSupervisorOptions } from "./crewSupervisorOptions";
+import type { CrewCore } from "./crewCore";
 
 /**
  * Records how a working copy's install went, a first turn's or a moved
@@ -12,7 +12,11 @@ import type { CrewSupervisorOptions } from "./crewSupervisorOptions";
  * closes the record (`disposed`), so nothing is read or written after one.
  */
 export async function recordInstall(
-  { options, disposed }: { options: CrewSupervisorOptions; disposed: () => boolean },
+  {
+    options,
+    disposed,
+    unsaved,
+  }: Pick<CrewCore, "options" | "disposed"> & Partial<Pick<CrewCore, "unsaved">>,
   taskId: string,
   install: DependencyInstall,
 ): Promise<string | undefined> {
@@ -23,20 +27,27 @@ export async function recordInstall(
     : null;
   // It can close while the project's folder is read.
   if (disposed() || !options.tasks.get(taskId)) return undefined;
+  // A first turn goes on when the disk refuses a line; a moved task's caller hears it.
+  const save = (what: string, write: () => void) =>
+    unsaved ? unsaved.attempt(taskId, what, write) : write();
   if (install.outcome !== "skipped")
     // A failed install is news: the crewmate's turn runs without it.
-    options.tasks.note(taskId, installSaid(install), {
-      news: install.outcome === "failed",
-      data: {
-        install: install.outcome,
-        ms: install.ms,
-        ...(install.outcome === "failed" ? { error: install.error } : {}),
-      },
+    save("install-line", () => {
+      options.tasks.note(taskId, installSaid(install), {
+        news: install.outcome === "failed",
+        data: {
+          install: install.outcome,
+          ms: install.ms,
+          ...(install.outcome === "failed" ? { error: install.error } : {}),
+        },
+      });
     });
   if (gap)
-    options.tasks.note(taskId, said("recordNoteCrewHooksMissing"), {
-      news: true,
-      data: { hooksGap: gap },
+    save("hooks-line", () => {
+      options.tasks.note(taskId, said("recordNoteCrewHooksMissing"), {
+        news: true,
+        data: { hooksGap: gap },
+      });
     });
   const told = [
     ...(install.outcome === "failed" ? [installFailedNote(install.error)] : []),

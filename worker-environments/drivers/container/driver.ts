@@ -143,6 +143,7 @@ export class ContainerDriver {
         await this.destroy(id, owner);
         return {};
       },
+      "environment/stop": ({ id, owner }) => this.stop(id, owner),
       "environment/start": ({ id, owner }) => this.start(id, owner),
       "environment/pause": ({ id, owner }) => this.pause(id, owner),
       "environment/resume": ({ id, owner }) => this.resume(id, owner),
@@ -172,7 +173,7 @@ export class ContainerDriver {
         paid: false,
         setup: true,
         disk: false,
-        methods: ["environment/start", "lease/renew"],
+        methods: ["environment/stop", "environment/start", "lease/renew"],
         ...host.capabilities,
       },
     };
@@ -469,6 +470,23 @@ export class ContainerDriver {
       }
       throw error;
     }
+  }
+
+  /** Ends every program inside and keeps the files, for a later start. A stopped one is left as it is. */
+  async stop(id: string, owner: string): Promise<Environment> {
+    await this.#refuseDestroyed(id);
+    const { found } = await this.#owned(id, owner);
+    if (found.paused) throw refused("id", "this environment is paused");
+    await this.#refuseUnready(id);
+    if (!found.running) return this.get(id);
+    return this.#changed(id, async () => {
+      try {
+        await this.#runtime.stop(found.handle);
+      } catch (error) {
+        // Another caller's stop, or its lease, can end it first.
+        if ((await this.#runtime.inspect(nameOf(id)))?.running) throw error;
+      }
+    });
   }
 
   /** Starts a stopped environment again with everything in it, and its lease anew. A running one is left as it is. */

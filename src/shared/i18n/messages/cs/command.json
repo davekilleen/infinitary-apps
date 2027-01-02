@@ -142,6 +142,8 @@
   "commandFocusMainMessage": "Přejít na hlavní zprávu",
   "commandHomeUpdate": "Aktualizovat počítač prvního důstojníka",
   "commandHomeUpdateWords": "aktualizace, počítač, vzdálený, restart, verze",
+  "commandKeptCopyLine": "Váš první důstojník běží ze starší kopie Infinitary, která se nedokáže sama aktualizovat. Restartujte ho z této kopie ve složce Aplikace; rozpracovaná práce se během restartu pozastaví.",
+  "commandKeptCopyRestart": "Restartovat z této kopie",
   "commandMessageDeleteToLineEnd": "Smazat do konce řádku",
   "commandMessageDeleteToLineStart": "Smazat zpět na začátek řádku",
   "commandMessageDeleteWordBefore": "Smazat slovo před kurzorem",

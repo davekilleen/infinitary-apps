@@ -1,4 +1,6 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
+import type { CardDraft } from "@shared/cardDrafts";
+import { FILES_WAITING } from "@shared/filesWaiting";
 import {
   CORE_INVOKE_CHANNELS,
   type CoreInvokeChannel,
@@ -10,7 +12,9 @@ import { cutText } from "@shared/textCut";
 import { zodRefusal } from "@shared/zodRefusal";
 import { z } from "zod";
 import { asTheCommand } from "../askedFromTheCommand";
+import { CONTRACT_CHANGES } from "../connection/contractChanges";
 import { EventJournal, type JournalEntry, type JournalLimits } from "../connection/journal";
+import { draftFor, draftsFor } from "../connection/reviewModelDraftCompatibility";
 import { type CoreDispatch, VIEWER_CHANNELS } from "../dispatcher";
 import type { CoreEventBus } from "../events";
 import { INFINITARY_COMMAND, type Inbox } from "../integrations";
@@ -142,6 +146,9 @@ export function commandReaches(channel: CoreInvokeChannel): boolean {
   );
 }
 
+/** Every change but the one that says what waits in a card's field on another screen. */
+const NOT_WAITING = CONTRACT_CHANGES.names.filter((name) => name !== FILES_WAITING);
+
 /** The pushes `watch` never prints: Secrets stay the window's alone. */
 function watchSees(channel: string): boolean {
   return !channel.includes("secret") && channel !== "inf:browser:frame";
@@ -267,8 +274,12 @@ export class CommandDoor {
   constructor(private readonly options: CommandDoorOptions) {
     this.now = options.now ?? Date.now;
     this.on = options.inbox.on;
-    this.detach = options.events.subscribe((channel, payload) => {
+    this.detach = options.events.subscribe((channel, pushed) => {
       if (!watchSees(channel)) return;
+      // What waits in a card's field on another screen is a window's to read, never a program's.
+      const payload =
+        channel === "inf:cards:draft" ? draftFor(pushed as CardDraft, NOT_WAITING) : pushed;
+      if (payload === null) return;
       if (channel === "inf:integrations") this.on = options.inbox.on;
       // Off, a push is numbered and nothing is kept, so a cursor from before reloads.
       const { on } = this;
@@ -342,7 +353,7 @@ export class CommandDoor {
     const value = await asTheCommand(() =>
       this.options.dispatch(channel, parsed.data, { kind: "captain" }),
     );
-    return { value: value as unknown };
+    return { value: draftsFor(channel, value, NOT_WAITING) };
   }
 
   private channels(input: CaptainOpInput["captain.channels"]): Record<string, unknown> {

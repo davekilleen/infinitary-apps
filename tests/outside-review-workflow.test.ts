@@ -83,21 +83,52 @@ describe("the workflow that reviews outside pull requests", () => {
 
   // Only the jobs named here may reach a cache, which an earlier run can have written. An action of
   // this repository's own can hold one unseen, so each counts as one.
-  it("uses a cache in the checks job alone, for pnpm, before the change is on the machine", () => {
+  it("uses a cache in the jobs that install main's packages alone, for pnpm, before the change or a try is there", () => {
     const reaches = (step: Step) =>
       /^\.|cache/i.test(step.uses ?? "") || step.with?.cache !== undefined;
     expect(
       jobs.flatMap(([id, { steps }]) => steps.filter(reaches).map(({ uses }) => `${id} ${uses}`)),
-    ).toEqual([`checks ${SHARED}`]);
+    ).toEqual([`checks ${SHARED}`, "try ./.github/actions/pnpm"]);
     expect(shared.filter(reaches).map(({ uses }) => uses)).toEqual(["./.github/actions/pnpm"]);
-    const at = (match: (step: Step) => boolean) => shared.findIndex(match);
-    const fetched = at((step) => step.name === "Fetch the version as git objects");
-    expect(fetched).toBeGreaterThan(-1);
-    expect(at(reaches)).toBeLessThan(fetched);
-    // Main's own packages, with no install script, before the change is there too.
-    const install = at((step) => /pnpm .*install/.test(step.run ?? ""));
-    expect(shared[install]!.run).toContain("install --frozen-lockfile --ignore-scripts");
-    expect(install).toBeLessThan(fetched);
+    for (const [steps, name] of [
+      [shared, "Fetch the version as git objects"],
+      [workflow.jobs.try!.steps, "Try them, behind the fence"],
+    ] as const) {
+      const starts = steps.findIndex((step) => step.name === name);
+      expect(starts, name).toBeGreaterThan(-1);
+      expect(steps.findIndex(reaches), name).toBeLessThan(starts);
+      // Main's own packages, with no install script, before the change or a try is there too.
+      const install = steps.findIndex((step) => /pnpm .*install/.test(step.run ?? ""));
+      expect(steps[install]!.run, name).toContain("install --frozen-lockfile --ignore-scripts");
+      expect(install, name).toBeLessThan(starts);
+    }
+  });
+
+  // The maintainer's choice of Dec 31, 2026, "Close the gap": the readers get "a way to try main's own
+  // code", and GitHub "never runs the author's code".
+  it("tries main's code on a machine that gets the vetted tries alone, behind the fence", () => {
+    const { steps, permissions, environment } = workflow.jobs.try!;
+    expect([permissions, environment]).toEqual([{ contents: "read" }, undefined]);
+    const downloads = steps.filter((step) => step.uses?.startsWith("actions/download-artifact@"));
+    expect(downloads.map((step) => step.with?.pattern ?? step.with?.name)).toEqual([
+      "outside-review-tries-${{ matrix.pick.index }}",
+    ]);
+    const names = JSON.stringify(steps);
+    for (const never of ["matrix.pick.head", "matrix.pick.number", "outside-review-list"])
+      expect(names).not.toContain(never);
+    const runs = steps.filter((step) => /vitest|try-fence/.test(step.run ?? ""));
+    expect(runs.map((step) => step.run)).toEqual([
+      'bash scripts/intake/review/try-fence.sh /srv/tries "$RUNNER_TEMP/ran"',
+    ]);
+    // What it gets, the reviewer's job vetted beside the change.
+    const { steps: before } = workflow.jobs.review!;
+    const kept = before.find(
+      (step) => step.with?.name === "outside-review-tries-${{ matrix.pick.index }}",
+    );
+    expect(kept?.with?.path).toBe("${{ runner.temp }}/tries");
+    expect(before.filter((step) => step.run?.includes("/tries/")).map((step) => step.name)).toEqual(
+      ["Vet what it asks to try, with no model"],
+    );
   });
 
   it("gives a write to the posting job alone, on main alone, and only once something is to be said", () => {
@@ -142,7 +173,7 @@ describe("the workflow that reviews outside pull requests", () => {
     for (const role of ["reviewer", ...LOOKS, "confirmer"]) {
       const { tools, model } = ROLES[role as keyof typeof ROLES];
       expect(tools).toEqual(["Read", "Glob", "Grep"]);
-      expect(model).toBe("claude-opus-5-5");
+      expect(model).toBe("claude-opus-5-6");
       const { allow, deny } = settingsFor(role, "/work/checkout").permissions;
       expect(allow).toEqual(["Read(./**)", "Glob", "Grep"]);
       expect(deny).toEqual(expect.arrayContaining([...FORBIDDEN_TOOLS, "Read(./.git/**)"]));
@@ -163,7 +194,7 @@ describe("the workflow that reviews outside pull requests", () => {
     expect(WORKFLOW).toBe("outside-review.yml");
     expect(named("list")).toBe(`Manual request · ${JOBS.list}`);
     expect(named("review")).toMatch(JOBS.unit);
-    for (const id of ["list", "checks", "look", "second", "decide", "post"])
+    for (const id of ["list", "checks", "try", "look", "second", "decide", "post"])
       expect(named(id), id).not.toMatch(JOBS.unit);
   });
 });

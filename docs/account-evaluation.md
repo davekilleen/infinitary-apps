@@ -645,7 +645,7 @@ A write whose body is not JSON text gets the gateway's own refusal, `body must b
   pointing to the kept rule as the app does (the Outside intake thank-yous rule for a thank-you send task's report),
   answers its `app_state` read of `automation.rule` with that rule,
   and checks what it starts from those lines.
-  The mixed picks case serves the heard direction, checks two routine choices and shows only the consequential, unclear one.
+  The mixed picks case serves the confirmed direction, checks two routine choices and shows only the consequential, unclear one.
   The picks cases' answer cap is 16,384 tokens, since a card with all 8 places takes more than the default in one answer.
   A drop that names its replacement passes when the follow-up is closed as done, superseded by that task, as the app records it.
   Every proposer,

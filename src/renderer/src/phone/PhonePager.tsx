@@ -8,6 +8,30 @@ import { useShellStore } from "../app/store";
 import { RowMenu } from "../design/core/RowMenu";
 import { CHECK, CHEVRON } from "./icons";
 
+/** Which card of how many shows, as the pager and the card's top line say it. */
+function useCardPlace(): { shown: ReturnType<typeof stackOf>; index: number } {
+  const cards = useShellStore((s) => s.cards);
+  const heldBackCardIds = useShellStore((s) => s.heldBackCardIds);
+  const records = useShellStore((s) => s.records);
+  const cardIndex = useShellStore((s) => s.cardIndex);
+  const shown = stackOf({ cards, heldBackCardIds, records });
+  return { shown, index: Math.min(cardIndex, shown.length - 1) };
+}
+
+/**
+ * The count in the card's top line while the bars stand aside (./reading.ts).
+ * The pager, away with its bar, still says it to a screen reader.
+ */
+export function CardCount() {
+  const { shown, index } = useCardPlace();
+  if (shown.length < 2) return null;
+  return (
+    <span aria-hidden="true" data-card-count="">
+      {`${index + 1}/${shown.length}`}
+    </span>
+  );
+}
+
 /**
  * The pager beside the message box (design skill PhoneView): two chevrons
  * around the count, which opens the current titles, and "N new". It drives
@@ -16,23 +40,18 @@ import { CHECK, CHEVRON } from "./icons";
  * once fewer than two cards are left.
  */
 export function PhonePager() {
-  const cards = useShellStore((s) => s.cards);
-  const heldBackCardIds = useShellStore((s) => s.heldBackCardIds);
-  const records = useShellStore((s) => s.records);
-  const cardIndex = useShellStore((s) => s.cardIndex);
+  const { shown, index } = useCardPlace();
   const unreadCardIds = useShellStore((s) => s.unreadCardIds);
   const newPass = useShellStore((s) => s.newPass);
   const lightListRow = useShellStore((s) => s.lightListRow);
   useSyncExternalStore(subscribeCardStage, cardStageUnreadSnapshot);
   const undoes = useShellStore((s) => s.waitingPress !== null);
-  const shown = stackOf({ cards, heldBackCardIds, records });
   if (shown.length < 2)
     return undoes ? (
       <div className="phone-pager" data-phone-undo="">
         <UndoPress short />
       </div>
     ) : null;
-  const index = Math.min(cardIndex, shown.length - 1);
   const visibleId = cardStage()?.visibleId;
   const visible = shown.findIndex((entry) => entry.id === visibleId);
   const origin = newCardOrigin(false, visible < 0 ? index : visible);

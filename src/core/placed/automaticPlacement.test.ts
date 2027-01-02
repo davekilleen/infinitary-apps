@@ -1521,6 +1521,7 @@ describe("Automatic asks the decision model which computer starts a new task", (
         preview: (_prompt: string, _shape: WorkShape, prepared: { pool?: unknown }) =>
           prepared.pool ? there : here,
         commit: (_taskId: string, preview: RoutePreview) => preview.result,
+        propose: (_taskId: string, preview: RoutePreview) => preview.result,
       }) as unknown as Router;
 
     it("starts where it is served, never on the Mac mini the decision model would pick", async () => {

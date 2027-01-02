@@ -2,14 +2,20 @@ import { realpath, stat } from "node:fs/promises";
 import { basename, resolve, sep } from "node:path";
 import { appTool } from "../axi/appToolWords";
 import type { HostBrowserPage, HostBrowserPoint, HostFileChooser } from "../host";
-import { type Browser, type BrowsersCore, pageWords, quoted } from "./browserRecord";
+import {
+  type Browser,
+  type BrowsersCore,
+  pageWords,
+  quoted,
+  TASK_BROWSER_COMMAND_MS,
+} from "./browserRecord";
 import { browserCommand } from "./commandWords";
 import {
   answer,
   type BrowserActInput,
   type BrowserAnswer,
   DID_NAME_MAX,
-  HIDDEN_PAGE_WORDS,
+  hiddenWords,
   invalid,
   labelOf,
   nameOf,
@@ -18,7 +24,7 @@ import {
   WAIT_POLL_MS,
 } from "./crewmateCommands";
 import { BROWSER_KEYS, type BrowserKey } from "./keys";
-import type { RefEntry } from "./outline";
+import { type RefBook, type RefEntry, typedInto } from "./outline";
 import { clip } from "./pageNotices";
 
 function optionsOf(browser: Browser, options: readonly string[]): string {
@@ -46,6 +52,35 @@ const CLICK_NAV_POLLS = 8;
 const OPEN_POLLS = 8;
 /** Polls after the address or title changes, for the page to finish drawing. */
 const POST_NAV_POLLS = 2;
+/** How long after its command began typing at the cursor may start a character: the command's bound, less the time the last key and the answer take. */
+const TYPE_KEYS_MS = TASK_BROWSER_COMMAND_MS - 10_000;
+/** Characters that are keys of their own: a line break is Enter, which can send a form, and a tab moves on. */
+const CONTROL_KEYS = /[\p{Cc}\u2028\u2029]/u;
+
+/** The captain's line says where the crewmate typed, never what. */
+const typedWords = (field: RefEntry, text: string): string =>
+  `${text ? "typed into" : "cleared"} ${nameOf(field)}`;
+
+// i18n-exempt: command answers served to the crewmate, not shown to a person
+const STOPPED_BY = {
+  focus: "the page took the cursor out of it. Read the page before typing more",
+  password: "it became a password field, which typeat never types into",
+  time: "the page is slow to answer. Type the rest with another command",
+};
+
+/** What the crewmate reads after typing at a field's cursor, or why nothing was typed. */
+// i18n-exempt: command answers served to the crewmate, not shown to a person
+const TYPE_ANSWERS = {
+  empty: "typeat needs the text to add.",
+  controlKeys:
+    "typeat adds one line of text: a line break or a tab would press Enter or Tab. Nothing was typed.",
+  notAField: (label: string) => `${label} is not an editable text field; nothing was typed.`,
+  password: (label: string) =>
+    `${label} is a password field, so nothing was typed. ${browserCommand("fill @ref <text>")} fills one on a page of your own project; any other sign-in is the captain's: ask on a card with ${appTool("emit_card")} browser_handoff.`,
+  typed: (label: string) => `Typed at the cursor of ${label}.`,
+  stopped: (label: string, typed: number, all: number, by: keyof typeof STOPPED_BY) =>
+    `Stopped after ${typed} of ${all} characters in ${label}: ${STOPPED_BY[by]}.`,
+};
 
 export class PageActions {
   constructor(private readonly core: BrowsersCore) {}
@@ -55,7 +90,7 @@ export class PageActions {
     const browser = this.core.browsers.get(taskId);
     if (!browser) return commands.noBrowser(taskId);
     // Nothing is pressed or typed on a page the crewmate cannot see.
-    if (browser.current.hidden) return refused(HIDDEN_PAGE_WORDS);
+    if (browser.current.hidden) return refused(hiddenWords(browser.current));
     const actedPage = browser.current;
     const page = actedPage.page;
     const needsRef = ["click", "type", "select", "set", "hover", "drag"].includes(input.action);
@@ -116,6 +151,7 @@ export class PageActions {
       );
     }
     return commands.guarded(taskId, browser, `${input.action} on the page`, async () => {
+      const began = Date.now();
       const gone = (): BrowserAnswer =>
         refused(
           `${entry ? labelOf(entry) : "That element"} is not on the page now (hidden or removed); run ${browserCommand("snapshot")} to see the page as it is.`,
@@ -155,13 +191,7 @@ export class PageActions {
           const nodes = await page.nodes();
           for (const field of fields) {
             const node = nodes.find((node) => node.target === field.entry.target);
-            if (
-              !node ||
-              !(
-                node.properties.editable ||
-                ["textbox", "searchbox", "spinbutton"].includes(node.role)
-              )
-            )
+            if (!node || !typedInto(node))
               return refused(
                 `${labelOf(field.entry)} is not an editable text field; no fields were filled.`,
               );
@@ -221,6 +251,13 @@ export class PageActions {
           if (input.text === undefined)
             return invalid(`${input.action} needs text: what to enter.`);
           const text = input.text;
+          if (input.at === "cursor") {
+            if (!(await page.box(target.target))) return gone();
+            const typed = await this.typeAtCursor(browser, page, refs, target, text, began);
+            if (typeof typed !== "string") return typed;
+            lead = typed;
+            break;
+          }
           // Clearing a field presses at its middle, which in a list picks whatever is there.
           if (input.action === "set" && !text && target.role === "listbox")
             // i18n-exempt: served to a crewmate model, not shown to a person
@@ -241,8 +278,7 @@ export class PageActions {
               `${labelOf(target)} is a list whose options could not be read, so nothing was picked. Move in it with press on its ref (ArrowDown, then Enter), then run ${browserCommand("snapshot")}.`,
             );
           const clicked = await this.clickAt(browser, page, target, () => {
-            // What was typed never reaches the captain's line, only where.
-            browser.did = `${text ? "typed into" : "cleared"} ${nameOf(target)}${input.submit ? " and pressed Enter" : ""}`;
+            browser.did = `${typedWords(target, text)}${input.submit ? " and pressed Enter" : ""}`;
             refs.noteTyped(target.target, text);
           });
           if (clicked === "covered") return covered(target);
@@ -309,6 +345,38 @@ export class PageActions {
         refs,
       });
     });
+  }
+
+  /**
+   * Type at a field's own cursor (docs/task-browser.md, "Typing at the
+   * cursor"): how the answer opens, or the refusal when nothing was typed.
+   */
+  private async typeAtCursor(
+    browser: Browser,
+    page: HostBrowserPage,
+    refs: RefBook,
+    field: RefEntry,
+    text: string,
+    began: number,
+  ): Promise<string | BrowserAnswer> {
+    const label = labelOf(field);
+    if (!text) return invalid(TYPE_ANSWERS.empty);
+    if (CONTROL_KEYS.test(text)) return invalid(TYPE_ANSWERS.controlKeys);
+    const node = (await page.nodes()).find((node) => node.target === field.target);
+    if (!node || !typedInto(node)) return refused(TYPE_ANSWERS.notAField(label));
+    const left = began + TYPE_KEYS_MS - Date.now();
+    const { typed, stopped } = await page.typeKeys(field.target, text, left);
+    if (stopped === "password" && !typed) return refused(TYPE_ANSWERS.password(label));
+    const characters = Array.from(text);
+    refs.noteAdded(
+      field.target,
+      node.value === undefined ? "" : String(node.value),
+      characters.slice(0, typed).join(""),
+    );
+    if (typed) browser.did = typedWords(field, text);
+    return stopped
+      ? TYPE_ANSWERS.stopped(label, typed, characters.length, stopped)
+      : TYPE_ANSWERS.typed(label);
   }
 
   /**

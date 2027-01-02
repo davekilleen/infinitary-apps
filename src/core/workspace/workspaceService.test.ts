@@ -14,7 +14,7 @@ import { BATCH_BRANCH_PREFIX } from "@shared/batches";
 import * as m from "@shared/i18n/messages.generated";
 import { said } from "@shared/i18n/said";
 import { plainProblem } from "@shared/plainProblem";
-import { describe, expect, it, onTestFinished, vi } from "vitest";
+import { afterAll, describe, expect, it, onTestFinished, vi } from "vitest";
 import { giveToAnother, takeBack } from "../../../tests/helpers/anothersFolders";
 import { heldProgram } from "../../../tests/helpers/heldProgram";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
@@ -25,7 +25,7 @@ import { appPathsFor } from "../paths";
 import { processRoots } from "../placed/processRoots";
 import { removeAll } from "../removeWhole";
 import * as gitCommands from "./git";
-import { APP_GIT_IDENTITY, git } from "./git";
+import { APP_GIT_IDENTITY, cleanupsSettled, git } from "./git";
 import { installSaid } from "./installText";
 import { checkLocalMergeTree, LocalMergeConflict } from "./localLand";
 import { branchNameRefusal, nameTaskBranch, taskBranchStem } from "./taskBranches";
@@ -45,6 +45,10 @@ vi.mock("../utilityQos", async (importOriginal) =>
  * and a whole install each time. */
 const INSTALL =
   "install --frozen-lockfile --config.confirm-modules-purge=false --config.enable-global-virtual-store=false --config.optimistic-repeat-install=false";
+
+// A local merge leaves the app's cleanup of the project running, and the
+// file's end removes the folders, so it waits for that cleanup first.
+afterAll(cleanupsSettled);
 
 /**
  * A pnpm stand-in that logs its arguments and answers each attempt the way

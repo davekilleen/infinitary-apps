@@ -12,6 +12,7 @@ import { ENVIRONMENTS_DIR } from "../environments/environmentFolders";
 import { folderEntries, holdsNoFiles, isFindersNote } from "../files/holdsNoFiles";
 import { refuseMounts } from "../folderMounts";
 import { HOME_ARRIVING_DIR } from "../homeMove/arriving";
+import { RECEIVER_SETTINGS_FILE } from "../paths";
 import { removeUnlocking } from "../removePastRefusals";
 import { workSecretRunsDir, workSecretRunsLeft } from "../secrets/runFolder";
 import { STANDBY_DIR } from "../standby/keeper";
@@ -132,7 +133,8 @@ const CLONES = ["repos", "default-workspace"] as const;
 /**
  * What a finished removal also takes, beside the route the home's SSH
  * connection published: the logs, the `logs/` folder's records, Electron's own files, the
- * display's key with any part file a start left beside it (`isDisplayKeyPart`), and the
+ * display's key with any part file a start left beside it (`isDisplayKeyPart`), what a push into a
+ * folder is received with, with any draft of it (`receiverSettings`), and the
  * `launch-fact.json` protocol 9.0 kept, which nothing reads now. None of it
  * is the person's.
  */
@@ -142,6 +144,7 @@ const LEFTOVERS = [
   "logs",
   "chromium",
   DISPLAY_KEY_FILE,
+  RECEIVER_SETTINGS_FILE,
   "launch-fact.json",
 ] as const;
 
@@ -293,8 +296,10 @@ export async function cleanUp(options: CleanUpOptions): Promise<CleanUpResult> {
   } catch {
     unremoved.push(join(dataDir, ROUTE_FILE));
   }
-  for (const name of [...LEFTOVERS, ...namesIn(dataDir).filter(isDisplayKeyPart)])
-    await remove(join(dataDir, name));
+  const drafts = namesIn(dataDir).filter(
+    (name) => isDisplayKeyPart(name) || name.startsWith(`${RECEIVER_SETTINGS_FILE}.`),
+  );
+  for (const name of [...LEFTOVERS, ...drafts]) await remove(join(dataDir, name));
   // The agent, and the copy it starts, go only once the rest is gone: until
   // then its next run is what finishes the removal. Its file goes first, in
   // one step, so one that stays still has the copy it starts.

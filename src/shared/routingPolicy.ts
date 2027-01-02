@@ -267,8 +267,8 @@ export const workShapeSchema = z.object({
    */
   autonomy_ask: z.boolean().optional(),
   /**
-   * The captain's heard standing direction, with its item, that the first
-   * mate cited for `autonomy_ask` true at the start (`startDirectionSchema`);
+   * The standing direction the captain confirmed, with its item, that the
+   * first mate cited for `autonomy_ask` true at the start (`startDirectionSchema`);
    * the host sets it only after checking the direction, never from the ask.
    */
   autonomy_direction: startDirectionSchema.optional(),

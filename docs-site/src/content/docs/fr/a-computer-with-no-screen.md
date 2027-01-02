@@ -235,6 +235,7 @@ Le travail enregistré de votre second reste sur cet ordinateur.
 Si Secrets reste verrouillé au démarrage de votre second sous Linux, une carte apparaît dans chaque fenêtre.
 Tant que vous ne les déverrouillez pas, l’équipage ne peut pas utiliser les secrets enregistrés, les connexions des Intégrations ni les clés Google et MCP.
 Avec GNOME Keyring, saisissez le mot de passe du trousseau sur la carte, même depuis un autre ordinateur.
+Sur un téléphone ou une tablette, appuyez sur **Déverrouiller** dans l'avis sous la zone de message et saisissez-y le mot de passe.
 Avec KWallet ou KeePassXC, déverrouillez le stockage sur l’ordinateur Linux lui-même.
 La carte disparaît de toutes les fenêtres dès que Secrets s’ouvre.
 

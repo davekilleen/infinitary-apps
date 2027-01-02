@@ -780,11 +780,11 @@ The shared feed samples every two seconds while crew work goes on - a crewmate's
   Process-time deltas use the corresponding process endpoints, so local declared-run accounting and task Use cover the same refresh interval.
   A missing CPU list, changed processor count, reset counter, empty delta or interrupted window is unknown, never idle.
 - The desktop host supplies memory facts in bytes through `HostCapabilities.resourceMemory`; work mode supplies the same adapter (`src/main/host/resourceMemory.ts`).
-  Linux supplies `MemAvailable` separately from free memory.
+  Linux supplies `MemAvailable` separately from free memory, and a level it works out ([its rule](helper/linux-memory-level.md)).
   On Windows, Electron's free memory is Windows' available physical memory, the same estimate, so the adapter supplies it as both, with no swap (`docs/windows.md`, "Automatic on a Windows home").
   On macOS, the adapter supplies free, purgeable and file-backed memory from Electron, and inactive memory, speculative memory and macOS's pressure level read fresh with each sample from the kernel's own answers (`host_statistics64`, `host_page_size` and `kern.memorystatus_vm_pressure_level`, through Koffi on its worker threads, `src/main/host/macMemoryNative.ts`), without starting a program.
   A field whose native answer fails its checks, such as its size, return code or bounds, or an Intel build under Rosetta, reads from its own bounded command instead (`vm_stat` or `sysctl`).
-  A development or end-to-end run stands in the pressure level with `INFINITARY_MEMORY_PRESSURE` (`normal`, `warning` or `critical`) in place of that read; a packaged build always reads macOS.
+  A development or end-to-end run stands in the pressure level with `INFINITARY_MEMORY_PRESSURE` (`normal`, `warning` or `critical`) in place of that read; a packaged build never does.
   The sampler awaits that read.
   A failed system read omits those facts and keeps Electron's.
   The sampler does not add the Mac figures or claim they are Linux's available-memory estimate.
@@ -796,7 +796,9 @@ The shared feed samples every two seconds while crew work goes on - a crewmate's
 - Every connection transition discards that computer's cached observation and sequence history and invalidates its pending read.
   A late answer from an earlier connection cannot populate the new one, and an epoch change without reconnect is refused.
 - Concurrent readers share one request per computer.
-  A request that has not answered within five seconds returns unknown; it stays single-flight until it answers or disconnects, so an unresponsive computer cannot accumulate requests.
+  A request that has not answered within five seconds of the main thread's free time returns unknown (`docs/helper/time-that-ages-no-reading.md`);
+  it stays single-flight until it answers or disconnects,
+  so an unresponsive computer cannot accumulate requests.
   Disposal releases listeners, clears readings and invalidates pending answers.
 - A computer that is out of reach or speaks an older protocol is not asked.
   It remains available for the existing manual placement paths; missing observations never change its task placement.
@@ -825,7 +827,7 @@ The published startup entry also carries `startup: true` and a name in the home�
 Viewers use the marker to translate that name locally, leaving other disk names unchanged.
 The existing mount walk identifies the startup root (including the Mac’s data volume and Windows system drive) and recognizes disk names under `/Volumes` on a Mac and per-user media folders on Linux.
 It never adds a probe: an unwatched startup disk, any other Windows drive letter or an arbitrary mount folder supplies no entry.
-A panel is handed installed memory, that figure, Mac pressure, known disks and graphics use, not the raw memory counts (`docs/personal-panels.md`).
+A panel is handed installed memory, that figure, memory pressure, known disks and graphics use, not the raw memory counts (`docs/personal-panels.md`).
 A failed refresh retains its refusal in memory, so a cached reader sees the same unknown reason as the reader that requested it, once no last good reading stands in for it.
 An expired refusal or observation reads stale; no raw history is kept.
 
@@ -989,7 +991,10 @@ infinitary.slice                          CPUWeight=20
 - **Which programs.**
   The same ones that start at score 500 above, through the same seam (`asTaskProgram`); the first mate's own shell commands go in a slice of their own.
   The app's own processes, the first mate's model client, git, installs and sign-in checks stay in the app's group.
-  `systemd-run` makes the scope, moves itself into it and execs the keeper, so the keeper and every leftover it holds are in the scope too.
+  `systemd-run` makes the scope,
+  moves itself into it and execs the keeper,
+  so the keeper and every leftover it holds are in the scope too;
+  `--expand-environment=no` has it pass the program's words on exactly as given ([helper/task-program-words.md](helper/task-program-words.md)).
 - **Processor.**
   `infinitary.slice` runs at `CPUWeight=20` against the default 100 of its siblings, the app's own service and the desktop's session, Linux's counterpart of the Mac's below-the-UI clamp.
   A weight divides processor time only among siblings, so it sits on `infinitary.slice`, whose one child is the crew slice, which carries the same weight.
@@ -1021,7 +1026,14 @@ infinitary.slice                          CPUWeight=20
   [helper/memory-guard.md](helper/memory-guard.md) names the cases where it can still reach the app.
   A program held at the ceiling is therefore stopped once its stall outlasts systemd-oomd's window, and the ceiling no longer holds it for minutes.
 - **Where it does not apply.**
-  Without a user systemd (a container, WSL without systemd, a login with no user manager), without memory delegated to it, without `systemd-run`, or when systemd refuses the crew slice or a test scope at startup, every program starts as above with only its higher score, and the app logs which step was missing (`[crew-groups] off: <why>`).
+  Without a user systemd (a container,
+  WSL without systemd,
+  a login with no user manager),
+  without memory delegated to it,
+  without `systemd-run`,
+  or when systemd refuses the crew slice or a test scope at startup or changes that scope's words,
+  every program starts as above with only its higher score,
+  and the app logs which step was missing (`[crew-groups] off: <why>`).
   A systemd before 253 (Ubuntu 22.04's 249, Debian 12's 252) refuses `OOMPolicy` on a scope, so there the scopes start without it; that systemd already leaves a scope's other programs running after the kernel stops one.
   A launch before that startup check finishes starts the same way.
   A journey's isolated resources skip the groups, so no journey touches a real systemd.
@@ -1366,8 +1378,16 @@ Its parts sit beside it in `src/core/placed/`: what the crew reads of the comput
   The home answers each request of the app's own crewmate tools within five minutes without progress (`REQUEST_QUIET_MS`, `RequestLimit` in `src/core/session/requestLimit.ts`), at the hooks `CrewToolHooks` gives a crewmate's session, so it holds for a crewmate on this Mac and on a computer that runs work alike.
   Progress is a step the handler names as it goes (`noteStep`, such as `check_change`'s reading of the default branch's checks, `open_change`'s confirming of a story or a story's media upload) or bytes a transfer moves (`noteProgress`, an artifact download's parts and a release file's upload); the limit counts from the request's start or its latest progress.
   At the limit a read answers that nothing was changed and it may be asked again, and a change answers the warning a begun change gets after a restart, naming the operation and what to check before trying again (`src/core/session/workRecovery.ts`).
-  On a computer that runs work that answer is kept under its call id like any other (`PlacedLedger`), so a repeat of the same call reads it and a new call runs afresh; a late end of the work behind it changes nothing the crewmate heard.
-  At the limit the request's signal aborts, and the GitHub fetches inside it that join it (`requestSignal`, `requestAbort`) stop; a `show_merge_card` whose card is not yet written writes none.
+  On a computer that runs work that answer is kept under its call id like any other (`PlacedLedger`),
+  so a repeat of the same call reads it and a new call runs afresh;
+  a late end of the work behind it changes nothing the crewmate heard,
+  unless it is a declared repair (`docs/helper/repair-ends-late.md`).
+  At the limit the request's signal aborts,
+  and the GitHub fetches inside it that join it (`requestSignal`,
+  `requestAbort`) and the git reading a version of the task's change (`readChangeReading`,
+  `readFilesTree`) stop,
+  while a declared repair's go on with its work for up to an hour (`docs/helper/repair-ends-late.md`);
+  a `show_merge_card` whose card is not yet written writes none.
   Work that holds a mark until it settles, such as `show_merge_card`'s hold on the app's redraws of that task's merge card (`CrewmateCards.whileShowing`), lets the mark go at the limit (`untilLimit`).
   The timeline notes each request answered this way with the step it stopped at; the quiet note, its wakes and the crew status name the step a request the home still works on is at; and the same tool reaching the limit twice in a row on one task, with no answer of its own between, wakes the first mate once (`request-limit`).
   A write to a project's batch record asked inside a request reads that request through `currentRequest` and, while it waits its turn, names what it waits behind as the step (`BatchTurns`, `src/core/batches/turns.ts`), so the limit counts from there.
@@ -1480,13 +1500,20 @@ The home's own working copies and each computer's that runs work go by the same 
   and the record follows the same way (`retireClosedCopy`,
   `src/core/computers/copyClose.ts`):
   removed with a quiet note naming what was saved first,
-  or kept with the same feed line on either computer,
-  "working copy kept - its work could not be saved first;
+  or kept with a feed line by the same rule on either computer:
+  what its side refused to delete,
+  such as a file or a repository only its container holds (`Refusal`, another computer's in that computer's words),
+  else "working copy kept - its work could not be saved first;
   discard to remove it",
   or what is mounted in it,
   said once and told to the first mate (`docs/task-record.md`,
   "After the close answers").
-  A kept copy is listed once in the feed at the next boot here, or, for one on a computer that runs work, at the first contact with that computer since this Mac started, and the person's drop of the closed task removes it on either computer.
+  A kept copy is listed once in the feed at the next boot here,
+  or,
+  for one on a computer that runs work,
+  at the first contact with that computer since this Mac started,
+  and the person's drop of the closed task removes it on either computer,
+  with the container it stayed in.
   A copy on another computer that is kept is tried again the next time that computer is back, and a save or a removal the link cut off is no refusal: nothing is said, and the next contact tries again.
   An answer task's work is saved first like any other task's, and a superseded attempt's is saved even when all of it merged, so its stronger-model retry's brief names a kept ref that exists.
 - **An empty folder** a task left, such as one a failed `worktree add` leaves, holds nothing and is removed on either computer.
@@ -1578,7 +1605,7 @@ The home's own working copies and each computer's that runs work go by the same 
   An older computer must update before continuing placed project work because it cannot verify the working copy’s effective fetch and push destinations.
 - **Reading its branch here.**
   Before this Mac's own git reads a placed task's branch - to open its change, to check a declared repair, to merge it, to merge it locally - the branch is brought home as a bundle of only the commits this Mac lacks, into `refs/heads/<branch>` of the task's repository here (`bringBranchHome`, called by `ChangeContext`, `ChangePublication` and `SettleService`).
-  The verified bundle arrives on a private ref first.
+  The bundle, checked as `docs/helper/bundles-in-a-partial-clone.md` says, arrives on a private ref first.
   The home marks the task’s own branch, refuses a name another branch occupies, and updates only the ref value it checked.
   Older transfers can reuse the task’s recorded home commit.
   When a rebuild returns to a former branch, its recorded home commit for this repository allows the same local ref to be reused, never a different tip.
@@ -1850,9 +1877,16 @@ A Windows home's own system is one a project cannot declare, so its tasks inheri
 The resolver marks each platform field it filled that way (`inherited`), and the start's snapshot keeps the mark and what each computer said it runs.
 
 `inf:computer:placement` collects fresh compatibility separately from resource sampling: execution system/architecture, executable identities, read-only access to the exact credential-stripped project origin, and that computer's actual served model list.
-Its facts expire after ten seconds, include request travel, and invalidate on every connection transition; a timeout or missing fact is unknown, never spare capacity.
+Its facts expire after ten seconds (`docs/helper/time-that-ages-no-reading.md`),
+include request travel,
+and invalidate on every connection transition;
+a timeout or missing fact is unknown,
+never spare capacity.
 Every computer reads each fact side by side and answers with what it has when its limit ends the read: a check still waiting, such as the project's host answering slowly, reads unknown on its own, and the facts already read still count.
-This computer's limit is Automatic's five seconds; a computer that runs work ends its read a second sooner (`PLACEMENT_FACTS_ANSWER_MS`), since the home's five seconds run from before the ask leaves and cover its way there and the answer's way back, and sign-ins it has not listed by then read as unknown.
+This computer's limit is Automatic's five seconds of its main thread's free time;
+a computer that runs work ends its read a second sooner (`PLACEMENT_FACTS_ANSWER_MS`),
+since the home's five seconds run from before the ask leaves and cover its way there and the answer's way back,
+and sign-ins it has not listed by then read as unknown.
 A project check the limit cut short says so (`projectUnanswered`), apart from a listing git refused or failed on its own: the computer stays out, but it is compared for room too, so while room also refuses it the task waits for room, as it would had the host answered in time (`waitRejections`).
 A project host that answers sometimes under the limit and sometimes over it then never switches a room wait to another kind, which Activity would say again and which would start the wait's time again (outside issue #1161).
 A computer's identity names the system whose CPU and memory its readings measure, the same for every user of it, never a username, pairing id, address or display name.
@@ -2208,7 +2242,14 @@ a heavy run waits too long ([Declared heavy runs](heavy-runs.md),
   The task keeps its cards, threads, policies and limits, and no consent carries over that it did not already have.
 - **The old copy goes** (phase `retiring`).
   Once the new conversation has opened, the working copy left on the computer it moved off is removed: here with its worktree, on a computer that runs work by closing its conversation there, removing its copy and then its task folder (`PlacedCopies.retireMoved`), so a later move back starts from nothing it left; a move off a computer out of reach leaves its copy until the task moves back or closes (below, "Moving a task off a computer that is out of reach").
-  That close, one order for every try of the move, runs the task's stops there and leaves each job the captain asked to keep running, listed under Kept running until the task's own close decides it, and the crewmate hears what it ran (docs/leftover-programs.md, "A job the captain asked to keep"); a move off this computer leaves the stops in its folder here for the task's close.
+  That close,
+  one order for every try of the move,
+  runs the task's stops there and leaves each job the captain asked to keep running,
+  listed under Kept running until the task's own close decides it,
+  and the crewmate hears what it ran (docs/leftover-programs.md,
+  "A job the captain asked to keep");
+  a move off this computer leaves the stops in its folder here for the task's close,
+  and its branch in its repository here ([why](helper/branch-through-a-move.md)).
   An unreachable computer is tried again on each tick, and the record's footer says so; the leftover sweep never touches a task while a move names that computer, except one that left its copy on a computer out of reach (below).
   Once removed, the move ends with a timeline line and no card.
   The quit includes in-flight crossing, reopening and copy removal in its existing bounded settlement; tests also await the move’s recorded completion before draining pool returns and deleting their fixtures.
@@ -2297,7 +2338,7 @@ The typecheck fails on a record field about a stay that no row names, and on a f
 | The task browser's stopped page and signed-in sites | **Stays behind**: each computer keeps its own browser sign-ins, and nothing of them crosses (docs/task-browser.md) | **Stays behind**: each computer keeps its own browser sign-ins, and nothing of them crosses (docs/task-browser.md) | **Stays behind**: each computer keeps its own browser sign-ins, and nothing of them crosses (docs/task-browser.md) | **Crosses**: the task's browser was always on the first mate's computer |
 | Card pictures staged for the first mate's computer | **Made again**: the first mate's computer holds every picture a card showed; the destination stages its own | **Made again**: the first mate's computer keeps them in the task's folder; the destination stages its own | **Made again**: the first mate's computer holds every picture a card showed; the destination stages its own | **Crosses**: they are on the first mate's computer already |
 | The move's own record | **Made again**: the commit names the destination once, the step that ends the move writes its one ending, and the move's record goes when the old copy is retired | **Made again**: the commit names the destination once, the step that ends the move writes its one ending, and the move's record goes when the old copy is retired | **Made again**: the commit names the destination once, the step that ends the move writes its one ending, and the move's record goes once the new conversation opens | **Made again**: the commit says once that the task runs on the first mate's computer, the step that ends the move writes its one ending, and the move's record goes when the sandbox is deleted |
-| The commit the first mate's computer holds of the task | **Made again**: cleared at the commit; the next turn's end where it lands brings the branch home again | **Made again**: cleared at the commit; the next turn's end where it lands brings the branch home again | **Made again**: cleared at the commit; the next turn's end where it lands brings the branch home again | **Made again**: cleared at the commit; the working copy itself is on the first mate's computer |
+| The commit the first mate's computer holds of the task | **Made again**: cleared at the commit; the next turn's end where it lands brings the branch home again | **Made again**: cleared at the commit; the branch stays when the old copy goes, and that removal and each turn's end where it lands bring it home again | **Made again**: cleared at the commit; the next turn's end where it lands brings the branch home again | **Made again**: cleared at the commit; the working copy itself is on the first mate's computer |
 | Copies kept on a computer the task left while out of reach | **Stays behind**: each stays listed until the task moves back to that computer or closes | **Stays behind**: each stays listed until the task moves back to that computer or closes | **Crosses**: the commit adds the copy it leaves there | **Stays behind**: each stays listed until the task moves back to that computer or closes |
 | A switch to another model waiting for the turn's end | **Waits**: its switch to another model ends | **Waits**: its switch to another model ends | **Crosses**: nothing on a computer out of reach can be waited for; the switch waits on the task's record and goes on where the task lands | **Waits**: its switch to another model ends |
 | A change of reasoning effort waiting for the turn's end | **Crosses**: the task's own effort took the change at once; the first open where the task lands opens at it and spends the waiting change | **Crosses**: the task's own effort took the change at once; the first open where the task lands opens at it and spends the waiting change | **Crosses**: the task's own effort took the change at once; the first open where the task lands opens at it and spends the waiting change | **Crosses**: the task's own effort took the change at once; the next open spends the waiting change |

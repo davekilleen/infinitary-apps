@@ -31,7 +31,7 @@ import {
 import { NETWORK_KINDS, type RemotePolicy, someRemoteAllowed } from "@shared/remoteAccess";
 import { remotePolicyLine } from "@shared/remoteAccessWords";
 import { GET_APP_PAGE } from "@shared/sitePages";
-import { lockHolder, processAlive } from "./runCommand";
+import { lockHolder } from "./runCommand";
 import { commandWords } from "./workCommand";
 
 /**
@@ -105,7 +105,7 @@ export type NoDoor = "not-running" | "no-answer" | "controls";
 export async function askForLink(
   dataDir: string,
   asked: LinkCommandFor,
-  alive: (pid: number) => boolean = processAlive,
+  alive?: (pid: number) => boolean,
   platform: string = hostPlatform(),
 ): Promise<LinkAnswer> {
   const door = readDoor(join(dataDir, PHONE_DOOR_FOLDER));
@@ -119,12 +119,11 @@ export async function askForLink(
 /** What a data folder whose door gave no answer says of its app, for every command that asks one. */
 export function noDoorAnswers(
   dataDir: string,
-  alive: (pid: number) => boolean = processAlive,
+  alive?: (pid: number) => boolean,
   platform: string = hostPlatform(),
 ): NoDoor {
   if (existsSync(join(dataDir, "joined", "home.json"))) return "controls";
-  const holder = lockHolder(dataDir, platform);
-  return holder === undefined || (holder !== null && alive(holder)) ? "no-answer" : "not-running";
+  return lockHolder(dataDir, platform, alive) === null ? "not-running" : "no-answer";
 }
 
 type Door = { address: string; key: string };

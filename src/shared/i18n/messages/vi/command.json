@@ -142,6 +142,8 @@
   "commandFocusMainMessage": "Đi tới tin nhắn chính",
   "commandHomeUpdate": "Cập nhật máy tính của thuyền phó",
   "commandHomeUpdateWords": "cập nhật, máy tính, từ xa, khởi động lại, phiên bản",
+  "commandKeptCopyLine": "Thuyền phó của bạn đang chạy từ một bản sao Infinitary cũ hơn, không thể tự cập nhật. Hãy khởi động lại nó từ bản sao này trong Ứng dụng (Applications); công việc đang chạy sẽ tạm dừng trong lúc khởi động lại.",
+  "commandKeptCopyRestart": "Khởi động lại từ bản sao này",
   "commandMessageDeleteToLineEnd": "Xóa đến cuối dòng",
   "commandMessageDeleteToLineStart": "Xóa ngược về đầu dòng",
   "commandMessageDeleteWordBefore": "Xóa từ trước con trỏ",

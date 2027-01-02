@@ -20,7 +20,12 @@ import {
 } from "@shared/placement";
 import type { Reasoning } from "@shared/reasoning";
 import type { RepoView } from "@shared/repos";
-import { type HostStamp, stampOnto, type WorkShape } from "@shared/routingPolicy";
+import {
+  HOST_STAMP_FIELDS,
+  type HostStamp,
+  stampOnto,
+  type WorkShape,
+} from "@shared/routingPolicy";
 import { CLOUD, type RunsIn } from "@shared/runsIn";
 import type { MoveEnding, StayHold, StayTaker } from "@shared/workStay";
 import type { TaskGate, TaskRecord } from "../storage/taskRecords";
@@ -829,6 +834,19 @@ export class TaskPlacement {
         difficulty,
         updatedAt: this.writer.now(),
       });
+    });
+    run();
+  }
+
+  /** Takes a stamp back: each field it wrote that still holds its value reads as `before` did, and nothing else moves. */
+  takeBackShape(id: string, stamp: HostStamp, before: TaskRecord["shape"]): void {
+    const earlier = before ?? { kind: "unclear" as const };
+    const run = this.writer.write(() => {
+      const shape: Record<string, unknown> = { ...(this.writer.mustGet(id).shape ?? earlier) };
+      for (const field of HOST_STAMP_FIELDS)
+        if (stamp[field] !== undefined && shape[field] === stamp[field])
+          shape[field] = earlier[field];
+      this.writer.patch(id, { shape: shape as WorkShape, updatedAt: this.writer.now() });
     });
     run();
   }

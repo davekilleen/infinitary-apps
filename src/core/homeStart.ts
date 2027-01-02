@@ -20,6 +20,7 @@ import { StartTimings } from "./startTimings";
 import type { AppDatabase } from "./storage/db";
 import { assertSavedDataCompatible, openDatabaseForStart } from "./storage/db";
 import { adoptBundledGit } from "./workspace/bundledGit";
+import { configureReceiverSettings } from "./workspace/receiverSettings";
 
 /**
  * The start's first part: the saved-data check, the administrator's policy, the accounts and
@@ -79,6 +80,7 @@ export async function openHomeStart({
   // The app's own git (git integration phase 2): every host git runs it and
   // a crewmate's shell finds it first, before anything below runs git.
   adoptBundledGit(host.app);
+  configureReceiverSettings(paths.receiverSettingsPath);
   const auth = await PiAuthService.create(paths);
   // A check answers only once the news has taken its read in, so it names
   // the models the board marks new by then: this computer's own accounts'

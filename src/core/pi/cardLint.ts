@@ -21,13 +21,16 @@ import {
 } from "@shared/cardQuestions";
 import { ANYTHING_ELSE_ANSWER, type CardAnswer } from "@shared/cards";
 import { hasHook } from "@shared/codeNames";
+import { declaresPlan } from "@shared/planParts";
 import { asksSecondRead } from "@shared/reviewAdvice";
 import type { Rigor } from "@shared/rigor";
 import { cutText } from "@shared/textCut";
 import { tradeoffProblem } from "@shared/tradeoffChart";
 import { ElementType, parseDocument } from "htmlparser2";
 import { inSeatCommands, seatTool } from "../axi/appToolWords";
+import { directionMarksProblem } from "../orchestrator/directionClicks";
 import { languageCompletionHeadings } from "../prompts/captainLanguage";
+import { CardRefusedError } from "../session/tools";
 import type { EmittedCard } from "./cardTool";
 
 /**
@@ -171,7 +174,7 @@ const DECISION_ACTIONS_MAX = 3;
 
 function decisionActionsRefusal(all: EmittedCard["actions"]): string | undefined {
   // The host's Review carefully rides beside its merge and discard
-  // (INF-562), its Critique beside a ready plan's choices (#426) and its
+  // (INF-562), its Critique beside a plan card's choices (#426) and its
   // Advise beside a review finding's: each is the app's offer, never a choice the author counts.
   const actions = all.filter((action) => !action.care && !asksSecondRead(action));
   const count = actions.length;
@@ -921,6 +924,10 @@ export function lintCardShape(card: ShapedCard): string | undefined {
   // A product fact: no figure text under 11 px, in a preview too.
   const figureRefusal = figureTypeRefusal(card.body);
   if (figureRefusal) return figureRefusal;
+  // A product fact: a figure whose words a click makes the captain's standing
+  // direction is drawn with the app's line only from its structure.
+  const direction = directionMarksProblem(card.body, card.actions);
+  if (direction) return direction;
   const unpaired = unpairedCompare(card.body);
   if (unpaired !== undefined) return unpairedCompareRefusal(unpaired);
   // A named control is a question on every card, whatever its shape
@@ -1299,4 +1306,45 @@ export function lintCrewmateCard(
     return COMPLETION_PICTURES_REFUSAL;
   }
   return undefined;
+}
+
+/**
+ * Whether a card's tool leaves its buttons' lines to the app, which draws a
+ * plan card's own. A card with an effect, such as a merge that files steps, is
+ * no plan: its author owes its other buttons' lines at once.
+ */
+export function leavesFollowsToApp(
+  declared: Parameters<typeof declaresPlan>[0],
+  actions: readonly { effect?: unknown }[],
+): boolean {
+  return declaresPlan(declared) && !actions.some((action) => action.effect);
+}
+
+/**
+ * Refuses a card with a button that does not say what follows its press. The
+ * app words the line of an action whose effect or put-off it carries out
+ * (`appFollowsOf`), and every button of a plan card (`planCards.ts`), so only
+ * an action that returns to its author owes one. The tool asks it, and the
+ * home only of a card whose own computer's tool took it for a plan, so a
+ * computer on an older version still gets its cards up.
+ */
+export function refuseMissingFollows(
+  actions: readonly {
+    id: string;
+    label?: string;
+    effect?: unknown;
+    until?: unknown;
+    follows?: string;
+  }[],
+): void {
+  const silent = actions.filter(
+    (action) => !action.effect && !action.until && !action.follows?.trim(),
+  );
+  if (silent.length === 0) return;
+  const named = silent
+    .map((action) => `"${action.label?.trim() || action.id}" (${action.id})`)
+    .join(", ");
+  // i18n-exempt: a refusal served only to the model that emits the card
+  const why = `${silent.length === 1 ? "button" : "buttons"} ${named} ${silent.length === 1 ? "has" : "have"} no follows. Give each one its own line of at most 20 words: what the press starts, what stays as it is, what waits and what brings it back.`;
+  throw new CardRefusedError(`Card refused: ${why}`, "shape", why);
 }

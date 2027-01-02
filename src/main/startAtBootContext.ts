@@ -10,16 +10,21 @@ import { type Schtasks, windowsAccount } from "@core/helper/windowsTask";
 import { hostEnv } from "@core/hostEnv";
 import { hostPlatform } from "@core/platform";
 import { findOnPath } from "@core/userBin";
+import { BOOT_CLOSED_EXIT } from "@shared/bootOptions";
 import { runLabelOf } from "@shared/codeNames";
 import { SETTING_PREFIXES, settingFrom } from "@shared/envSettings";
 import * as m from "@shared/i18n/messages.generated";
 import { ALLOW_UPDATES, ALLOW_UPDATES_LINE, ROOT_UPDATER } from "@shared/passwordFreeUpdates";
+import { remoteAllowed } from "@shared/remoteAccess";
+import { remotePolicyLine } from "@shared/remoteAccessWords";
 import { app } from "electron";
 import type { StartEntry } from "./besideRun";
+import { commandPolicy } from "./commandPolicy";
 import {
   BOOT_WORDS,
   type BootResult,
   bootAsked,
+  bootForWindow,
   helpWords,
   MAC_DAEMONS_DIR,
   macHandAgentFile,
@@ -163,8 +168,14 @@ export async function answerBootCommand(
       ? { code: 0, out: text, error: "" }
       : { code: answer.code, out: "", error: text };
   }
-  const words = bootAsked(asked.boot ?? []);
+  const given = bootForWindow(asked.boot ?? []);
+  const words = bootAsked(given.words);
   if (!words) return { code: 2, out: "", error: `${BOOT_WORDS.usage.join("\n")}\n` };
+  if (given.forWindow) {
+    const policy = await commandPolicy(dataDir);
+    if (!remoteAllowed(policy, "computer-windows"))
+      return { code: BOOT_CLOSED_EXIT, out: "", error: `${remotePolicyLine(policy)}\n` };
+  }
   const flavor = ownRunFlavor();
   const platform = hostPlatform();
   return runStartAtBoot(words, {

@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import { RISK_DIMENSIONS, type RiskDeclaration, type RiskDimension } from "@shared/cards";
 import type { ChangeFileStat } from "@shared/changeFileStat";
 import type { DecisionAnswer, DecisionQuestion, DecisionState } from "@shared/decisions";
-import type { KnowledgeDirectionRow } from "@shared/knowledge";
+import { type KnowledgeDirectionRow, standsAsYes } from "@shared/knowledge";
 import { fenced } from "@shared/outsideData";
 import type { ReviewVerdict, Rigor } from "@shared/rigor";
 import { RISK_WORDS } from "@shared/risk";
@@ -24,6 +24,20 @@ export type MergeDirection = Pick<
   KnowledgeDirectionRow,
   "id" | "origin" | "heard" | "revision" | "scope" | "text"
 >;
+/**
+ * A direction as the merge question reads it: `heard` is the mark of the
+ * person's yes, there only while the direction stands as one (`standsAsYes`),
+ * so an unconfirmed or paused direction never merges a change while its ban
+ * or ask-first words still hold one.
+ */
+export function mergeDirectionOf(row: KnowledgeDirectionRow): MergeDirection {
+  const { id, origin, revision, scope, text, confirmed } = row;
+  if (!standsAsYes(row) || !confirmed) return { id, origin, revision, scope, text };
+  const { from, card, title } = confirmed;
+  const heard = row.heard ?? { from, ...(card ? { card } : {}), ...(title ? { title } : {}) };
+  return { id, origin, heard, revision, scope, text };
+}
+
 /**
  * How a merge where the project lives is made. On a host with change requests
  * the app's own sign-in makes it: `login` is null while the app holds none it

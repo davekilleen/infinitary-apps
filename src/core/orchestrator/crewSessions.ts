@@ -1449,6 +1449,18 @@ export class CrewSessions {
     this.disposeSession(runtime, ended);
   }
 
+  /** Whether the task's conversation is opening now. */
+  opening(taskId: string): boolean {
+    return this.resuming.has(taskId);
+  }
+
+  /** A turn that ended without its record: a session at rest takes the next one, any other goes (`UnsavedWrites`). */
+  releaseLost(runtime: TaskRuntime): void {
+    if (runtime.session && !runtime.session.isStreaming()) return;
+    this.releaseSession(runtime);
+    this.core.tasks.delete(runtime.id);
+  }
+
   /**
    * `releaseSession` for a move to another account or model, which reopens
    * the task at once: what its client still ran is told as the move's own
@@ -1498,7 +1510,10 @@ export class CrewSessions {
         .catch(() => {})
         .then(() => {
           unsubscribe();
-          if (hears) this.core.jobEnds.clientEnded(runtime.id);
+          if (hears)
+            this.core.unsaved.attempt(runtime.id, "job-ends", () =>
+              this.core.jobEnds.clientEnded(runtime.id),
+            );
           this.releasing.delete(released);
         });
       this.releasing.add(released);
@@ -1511,8 +1526,12 @@ export class CrewSessions {
     // told its client's background tasks ended, and one that stops or
     // closes has nobody waiting, so their rows go (`JobEnds`). A quit marked
     // them first (`CrewSupervisor.disposeAll`).
-    if (ended || runtime.turn.closing) this.core.jobEnds.clientClosed(runtime.id);
-    else if (!hears) this.core.jobEnds.clientEnded(runtime.id);
+    if (!hears || ended || runtime.turn.closing)
+      this.core.unsaved.attempt(runtime.id, "job-ends", () =>
+        ended || runtime.turn.closing
+          ? this.core.jobEnds.clientClosed(runtime.id)
+          : this.core.jobEnds.clientEnded(runtime.id),
+      );
     if (following) {
       const released = following.finally(() => this.releasing.delete(released));
       this.releasing.add(released);

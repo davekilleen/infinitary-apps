@@ -94,7 +94,7 @@ function programOutsideSandbox(): string {
 }
 
 /** The load command's run and the requests only its wrapper makes about the run's process group. */
-const LOAD_WRAPPER_VERBS = new Set(["run", "claim", "receipt", "peak"]);
+const LOAD_WRAPPER_VERBS = new Set(["run", "claim", "receipt", "peak", "pace"]);
 
 /**
  * Whether a bring's `--from` names a file, or a key the task's own page

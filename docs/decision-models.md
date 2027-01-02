@@ -449,7 +449,7 @@ The listed uses are:
   so one direction no model can read would hold the other changes in it.
   Each answer keeps the card's words it read and a hash of each fact apart, so an approval the app took under a direction is asked again at the same version, with those words, once a direction is added, revised or retired or another fact changes, rather than ended (`MergeDirections.recheck`).
   The approval stands on an answer naming a current,
-  heard direction;
+  confirmed direction;
   any other answer,
   a direction still unread after those three asks,
   a timeout or a failed call ends it,
@@ -466,7 +466,7 @@ The listed uses are:
   a timeout or a failed call adds nothing to the card.
   A contributor’s fork review stays with the maintainer and asks no merge question.
   No patch text goes to the model, and no change category has special standing.
-  Only one current, heard direction from the person can permit the whole change; a contrary requirement to ask keeps the decision on the card.
+  Only one current direction the person confirmed can permit the whole change; a contrary requirement to ask keeps the decision on the card.
   The project setting stands while the use is off, and when no direction decides, including after a timeout or a failure, except where a ban holds the merge as above:
   a project that merges by itself still merges on an unsure or failed answer while no direction whose words were read forbids it (INF-15048, the maintainer's choice).
   A direction still out to be read for the first time,
@@ -629,7 +629,7 @@ The card links that task and says the direction stays after its merge or, when `
 `fileTask` only draws that line and saves nothing on the direction; a revised offer keeps it while the task is open, and an empty one drops it.
 A revised offer that gives neither field also keeps an `untilTask` naming that same task, so the card's promise to retire the direction stands.
 When the offer replaces a direction, its body holds the current and the proposed wording in the old and new wording figure any card may carry (`docs/card-authoring.md`, "Old and new wording"), which every reader draws side by side, stacked on a narrow card, with the words the new wording removes struck through and the words it adds highlighted.
-A keep choice resolves the card normally but leaves that operation pending until the existing direction writer's exact identifier, wording, scope, revision and heard mark read back successfully.
+A keep choice resolves the card normally but leaves that operation pending until the existing direction writer's exact identifier, wording, scope, revision and confirmation read back successfully.
 The pressed Keep binds the case to its reach: a save at any other reach is never confirmed, and while the case is open the captain's click on its card hears a direction only at that reach, so the host refuses any other, saving nothing (`CardService.keepReach`, read by `CaptainOverrides.directionWords`).
 The kept confirmation names the reach: Kept for Harbor, Kept everywhere or Kept for your first mate only.
 The selected-case wake carries the recovery pointer across a quit before saving; readback also handles a quit after saving and before confirmation.

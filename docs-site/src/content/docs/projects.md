@@ -201,6 +201,7 @@ That holds for a task that you or its project sent there.
 One that a standing direction sends there starts on a computer instead, also while its project still needs your **Allow**.
 The card that asks for it quotes the direction, and **Run on a computer** then also stops it asking about that project until another direction sends work there.
 Its details say why it waits, and later which provider runs it and what it has cost so far.
+In the crew animation, grouped by computer, the crew at each provider orbit together under its name, and a crewmate's summary says when its sandbox is stopped.
 A task that has started stays with its provider until you move it out.
 To do that, press **Move to a computer** on its record, or tell your first mate.
 Its files and commits come to the computer where your first mate lives, the sandbox is deleted once they arrive, and the same conversation goes on there.
@@ -261,6 +262,7 @@ The task's details name that branch, and every merge card names the branch its c
 
 - **pull requests**: each change is offered as a pull request on GitHub, GitLab or Bitbucket.
 - **batched pull requests**: your approved changes are combined into one batch pull request, one commit for each change, and merged once its checks pass.
+  On GitHub, an open pull request your crew reviewed joins the batch when you approve it, its own commits unchanged, where the project's rules allow merge commits.
 - **local merge**: the change is merged into the project on the computer where your first mate lives, with no pull request.
 
 A project that lives only on the computer where your first mate lives offers **local merge** alone.

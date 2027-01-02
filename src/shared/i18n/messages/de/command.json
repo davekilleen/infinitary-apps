@@ -142,6 +142,8 @@
   "commandFocusMainMessage": "Zur Hauptnachricht gehen",
   "commandHomeUpdate": "Computer des ersten Offiziers aktualisieren",
   "commandHomeUpdateWords": "aktualisieren, Computer, Fernzugriff, Neustart, Version",
+  "commandKeptCopyLine": "Dein erster Offizier läuft aus einer älteren Kopie von Infinitary, die sich nicht selbst aktualisieren kann. Starte ihn aus dieser Kopie im Ordner „Programme“ neu; laufende Arbeit pausiert während des Neustarts.",
+  "commandKeptCopyRestart": "Aus dieser Kopie neu starten",
   "commandMessageDeleteToLineEnd": "Bis zum Zeilenende löschen",
   "commandMessageDeleteToLineStart": "Bis zum Zeilenanfang löschen",
   "commandMessageDeleteWordBefore": "Wort vor dem Cursor löschen",

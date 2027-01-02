@@ -1,5 +1,6 @@
 import { type BrowserNode, type DrawnPiece, isFrame } from "@core/browser/outline";
 import type { HostBrowserBox } from "@core/host";
+import { namedScript } from "./namedScripts";
 
 /**
  * A task page's frames (docs/task-browser.md, "Frames"): the browser runs
@@ -552,9 +553,7 @@ export class PageFrames {
       "Runtime.callFunctionOn",
       {
         objectId: object.objectId,
-        // i18n-exempt: a script the page runs
-        functionDeclaration:
-          "function () { this.ownerDocument.documentElement.getBoundingClientRect(); }",
+        functionDeclaration: namedScript("layOut"),
       },
       sessionId,
     );

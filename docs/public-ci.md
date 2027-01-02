@@ -197,6 +197,10 @@ The conditions it reads again before each start, and its limits, are in `docs/ou
 - It has no model.
   It checks out only its own scripts, never the pull request's code, reads what a contributor wrote as data and uses no secret beyond its own token.
 - It passes over a version that conflicts with `main`, which spends no start and keeps its place in line until `main` is brought in.
+  Once fewer than three versions stand before such a version, it hands it over to the crew, which then brings `main` in ("A version that conflicts with main" in `docs/outside-intake.md`).
+  It does so by starting `outside-conflict.yml`, whose run holds the pull request's number and the version in its name, and it reads those names to hand no version over twice.
+  That workflow runs no model, checks out nothing, and its token can read and write nothing: its success is the event the app's rule waits for.
+  It looks for such versions in every look, also while every place is taken, and reads nothing more for them while none conflicts.
 - It starts a version only when its files are certain ("The files a pull request changes"), none is in `.github/`, and git's own id of that folder is the same as in the `main` the version holds.
   A version whose files GitHub cannot give waits alone, and the line goes on.
 - Its token's only write is Actions runs, so it cannot merge, push, approve a review, comment or label; the note it starts can comment and label.
@@ -233,7 +237,9 @@ The conditions it reads again before each start, and its limits, are in `docs/ou
 
 `GITHUB_STARTS` in `scripts/intake/sending.mjs`, read from `main` just before each version is started or rerun, turns it off.
 Started by hand with a pull request number, it is a dry run that says what it would start or rerun, and why not; with none, it looks at every pull request as the timer does.
-`tests/outside-start.test.ts` runs the workflow's own step, and `tests/outside-start.bounded.test.ts` checks the rule in every combination of its facts and every order of six events.
+`tests/outside-start.test.ts` runs the workflow's own step,
+and `tests/outside-start.bounded.test.ts` checks the rule in every combination of its facts and every order of six events,
+hand-overs among them.
 
 ### The failed-check note
 
@@ -474,6 +480,10 @@ GitHub sorts each new outside issue and pull request with no model, and a mainta
   "Reviewed on GitHub").
   While that is so it starts by hand alone, never on a pull request event, and every job checks out `main` alone: a list with no model writes the change as text from git.
   A job with no key lays the change over `main` as data and runs `main`'s own checks there, loading none of it as code (`scripts/intake/review/load-guard.mjs`).
+  Another job with no key runs what the reviewer asks to try on `main`'s own code,
+  as an account with no network, no rights and none of this machine's folders (`scripts/intake/review/try-fence.sh`).
+  That job is handed the tries alone,
+  and a script on the reviewer's machine refuses a try that holds a line the change adds.
   Five readers run Claude Code with file reads inside that checkout,
   or a trial's folder of `main` as it was,
   and no shell,

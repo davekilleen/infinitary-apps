@@ -33,7 +33,7 @@ import { heldMerges } from "@shared/mergeHeld";
 import { pastCardEndingSaid } from "@shared/pastCard";
 import { type KeptPutOff, keptPutOffSchema } from "@shared/putOff";
 import type { TaskCardRow } from "@shared/tasks";
-import { type MarkedThrough, markedThroughOf } from "@shared/through";
+import { type MarkedThrough, markedThroughOf, THROUGH_THE_VOICE } from "@shared/through";
 import { throughNow } from "../askedFromTheCommand";
 import { atOnce, type Parts } from "../turnParts";
 import {
@@ -243,6 +243,30 @@ function fromRow(row: Row): Card | undefined {
     ...(row.offer_id ? { offerId: row.offer_id } : {}),
   });
   return parsed.success ? parsed.data : undefined;
+}
+
+/** A closed card's row beside the put-off kept on it, the card itself not decoded yet. */
+type PutOffRow = { row: Row; putOff: KeptPutOff };
+type PutOffRows = {
+  all: readonly PutOffRow[];
+  /** The rows whose put-off names a task, by that task. */
+  byTask: ReadonlyMap<string, readonly PutOffRow[]>;
+};
+
+/** The card and its put-off; none when the card's schema refuses the row. */
+function putOffCard({ row, putOff }: PutOffRow): { card: Card; putOff: KeptPutOff }[] {
+  const card = fromRow(row);
+  return card ? [{ card, putOff }] : [];
+}
+
+/** A put-off as saved; none when its JSON or its schema refuses it. */
+function keptPutOffOf(json: string | null | undefined): KeptPutOff | undefined {
+  if (!json) return undefined;
+  try {
+    return keptPutOffSchema.safeParse(JSON.parse(json)).data;
+  } catch {
+    return undefined;
+  }
 }
 
 function refOf(row: Row): DuplicateCardRef {
@@ -464,34 +488,43 @@ export class CardStore {
     const row = prepared(this.db, "SELECT put_off_json FROM cards WHERE id = ?").get(cardId) as
       | { put_off_json: string | null }
       | undefined;
-    if (!row?.put_off_json) return undefined;
-    try {
-      const parsed = keptPutOffSchema.safeParse(JSON.parse(row.put_off_json));
-      return parsed.success ? parsed.data : undefined;
-    } catch {
-      return undefined;
-    }
+    return keptPutOffOf(row?.put_off_json);
   }
 
-  /** Every closed card with a kept put-off, oldest first, as `PutOffs` reads them by task. */
+  /** Every closed card with a kept put-off, oldest first. */
   listPutOff(): { card: Card; putOff: KeptPutOff }[] {
-    const rows = presentationRead(this.db, "cards", "", "putOff", () =>
-      prepared(
+    return this.putOffRows().all.flatMap(putOffCard);
+  }
+
+  /**
+   * The put-offs on one task's closed cards, oldest first. Every active task's
+   * posture asks several times a pass and most tasks have none, so only the
+   * cards whose put-off names the task are decoded: decoding each kept card,
+   * body and all, for every active task took most of a pass's time.
+   */
+  listPutOffOn(taskId: string): { card: Card; putOff: KeptPutOff }[] {
+    return (this.putOffRows().byTask.get(taskId) ?? []).flatMap(putOffCard);
+  }
+
+  private putOffRows(): PutOffRows {
+    return presentationRead(this.db, "cards", "", "putOff", () => {
+      const rows = prepared(
         this.db,
         "SELECT * FROM cards WHERE put_off_json IS NOT NULL ORDER BY created_at",
-      ).all(),
-    ) as Row[];
-    return rows.flatMap((row) => {
-      if (row.resolved_at === null) return [];
-      const card = fromRow(row);
-      let putOff: KeptPutOff | undefined;
-      try {
-        const parsed = keptPutOffSchema.safeParse(JSON.parse(row.put_off_json ?? "null"));
-        putOff = parsed.success ? parsed.data : undefined;
-      } catch {
-        putOff = undefined;
+      ).all() as Row[];
+      const all: PutOffRow[] = [];
+      const byTask = new Map<string, PutOffRow[]>();
+      for (const row of rows) {
+        const putOff = row.resolved_at === null ? undefined : keptPutOffOf(row.put_off_json);
+        if (!putOff) continue;
+        const entry = { row, putOff };
+        all.push(entry);
+        if (!putOff.task) continue;
+        const onTask = byTask.get(putOff.task);
+        if (onTask) onTask.push(entry);
+        else byTask.set(putOff.task, [entry]);
       }
-      return card && putOff ? [{ card, putOff }] : [];
+      return { all, byTask };
     });
   }
 
@@ -708,6 +741,15 @@ export class CardStore {
       if (resolution) byCard.set(row.id, resolution);
     }
     return byCard;
+  }
+
+  /** Whether a call's voice made the choice that closed the card; undefined for a card still open or unknown. */
+  resolvedByVoice(cardId: string): boolean | undefined {
+    const row = this.db
+      // i18n-exempt: SQL, never shown to a person
+      .prepare("SELECT resolved_through FROM cards WHERE id = ? AND resolved_at IS NOT NULL")
+      .get(cardId) as { resolved_through: string | null } | undefined;
+    return row && row.resolved_through === THROUGH_THE_VOICE;
   }
 
   private resolutionOfRow(

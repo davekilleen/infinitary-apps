@@ -327,10 +327,15 @@ describe.skipIf(!chrome)("Google Chrome as the task browser's second engine", ()
     const { open, recorded } = await opening();
     const page = await engine().open(open);
     await page.load(local("/"));
-    await page.focus(await targetNamed(page, "Name", "textbox"));
+    const name = await targetNamed(page, "Name", "textbox");
+    await page.focus(name);
     await page.insertText("Ada");
     await press(page, "Go");
     expect(await until(() => textOf(page, "hi Ada"))).toBe("hi Ada");
+    // Typing at the cursor adds to what the field holds (issue #2335, part 1).
+    expect(await page.typeKeys(name, " B.", 5_000)).toEqual({ typed: 3 });
+    await press(page, "Go");
+    expect(await until(() => textOf(page, "hi Ada B."))).toBe("hi Ada B.");
     seen.length = 0;
     await page.load(local("/picture"));
     await until(() => seen.some((hit) => hit.path === "/allowed.png") || undefined);

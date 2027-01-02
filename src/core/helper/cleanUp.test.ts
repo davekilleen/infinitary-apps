@@ -266,6 +266,17 @@ describe("removing what Firstmate set up on a computer that runs work", () => {
     expect(readdirSync(at.dataDir).sort()).toEqual(["notes.txt"]);
   });
 
+  it("takes the settings a push into a folder is received with, and a draft a stopped write left", async () => {
+    const at = await computer();
+    writeFileSync(join(at.dataDir, "push-receiver.gitconfig"), "");
+    writeFileSync(join(at.dataDir, "push-receiver.gitconfig.1a2b3c4d"), "");
+
+    expect(await cleanUp({ dataDir: at.dataDir, background: at.background })).toEqual({
+      kept: [],
+    });
+    expect(readdirSync(at.dataDir).sort()).toEqual(["notes.txt"]);
+  });
+
   it("removes the route between the home's SSH connection's writes, so a renewal under way never writes it back", async () => {
     const at = await computer();
     const service = readInstalled(at.dataDir).service;

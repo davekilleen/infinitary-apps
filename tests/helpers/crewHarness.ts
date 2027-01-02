@@ -44,6 +44,7 @@ import { SettingsStore } from "@core/storage/settingsStore";
 import { UsageStore } from "@core/storage/usageStore";
 import { SETTLE_FOLD } from "@core/tasks/taskFeed";
 import { TaskService } from "@core/tasks/taskService";
+import { cleanupsSettled } from "@core/workspace/git";
 import { RepoRegistry } from "@core/workspace/repoRegistry";
 import {
   WorkspaceService as RealWorkspaceService,
@@ -348,6 +349,7 @@ export function readSteers(crewmate: FakeCrewmate): void {
  * pool's folder under the app folder: one still running when the file's scratch folders are
  * removed makes the app folder again, and the run's temp check fails on it. Each step can start
  * the next, a retire its park and a park its deletion, so they are waited for in that order.
+ * The cleanup a local merge or a fetch leaves running is waited for last (`cleanupsSettled`).
  */
 function closesEndWithTheCase(supervisor: CrewSupervisor, workspace: WorkspaceService): void {
   if (!(workspace instanceof RealWorkspaceService)) return;
@@ -355,6 +357,7 @@ function closesEndWithTheCase(supervisor: CrewSupervisor, workspace: WorkspaceSe
     await supervisor.settling.closing.workspacesRetired();
     await workspace.poolSettled();
     await workspace.deletionsSettled();
+    await cleanupsSettled();
   });
 }
 
@@ -549,6 +552,7 @@ export type SetupExtras = {
   captainTimeZone?: CrewSupervisorOptions["captainTimeZone"];
   /** The commit name a crewmate session's shell carries (`workspace/commitName.ts`). */
   commitName?: CrewSupervisorOptions["commitName"];
+  folderRemotes?: CrewSupervisorOptions["folderRemotes"];
   /** A panel's held call was answered: the panel hears the choice (`HomeIntegrations`). */
   panelAskAnswered?: CrewSupervisorOptions["panelAskAnswered"];
   checkCi?: CrewSupervisorOptions["checkCi"];
@@ -595,6 +599,9 @@ export type SetupExtras = {
   savedCards?: Card[];
   /** The computers that run work for this one, as the crew reads them. */
   machines?: CrewMachines;
+  /** What the home holds of each computer's heavy-run line, and its asking that line again; absent, unknown. */
+  lineWait?: import("@core/orchestrator/crewSupervisorOptions").CrewSupervisorOptions["lineWait"];
+  askLine?: import("@core/orchestrator/crewSupervisorOptions").CrewSupervisorOptions["askLine"];
   prepareReturnedFiles?: CrewSupervisorOptions["prepareReturnedFiles"];
   /** The crew's approval where a task runs (docs/managed-policy.md, "Approval modes"). */
   crewApproval?: CrewSupervisorOptions["crewApproval"];
@@ -867,6 +874,11 @@ export function setup(crewmate: FakeCrewmate, extras: SetupExtras = {}) {
             (taskId: string, preview: { result: import("@core/routing/router").RouteResult }) =>
               routed(taskId, preview.result),
           ),
+          propose: (
+            taskId: string,
+            preview: { result: import("@core/routing/router").RouteResult },
+          ) => routed(taskId, preview.result),
+          claimed: () => {},
           // The builder's served provider (R9): the routed model's, as the
           // real router reads it off routing_decisions.
           servedProvider: () => extras.routedModel?.provider,
@@ -925,6 +937,8 @@ export function setup(crewmate: FakeCrewmate, extras: SetupExtras = {}) {
     ...(extras.accountlessServes ? { accountlessServes: extras.accountlessServes } : {}),
     ...(extras.accountlessModels ? { accountlessModels: extras.accountlessModels } : {}),
     ...(extras.machines ? { machines: extras.machines } : {}),
+    ...(extras.lineWait ? { lineWait: extras.lineWait } : {}),
+    ...(extras.askLine ? { askLine: extras.askLine } : {}),
     ...(extras.prepareReturnedFiles ? { prepareReturnedFiles: extras.prepareReturnedFiles } : {}),
     ...(extras.personal
       ? {
@@ -939,6 +953,7 @@ export function setup(crewmate: FakeCrewmate, extras: SetupExtras = {}) {
       : {}),
     ...(extras.crewApproval ? { crewApproval: extras.crewApproval } : {}),
     ...(extras.commitName ? { commitName: extras.commitName } : {}),
+    ...(extras.folderRemotes ? { folderRemotes: extras.folderRemotes } : {}),
     ...(extras.recallUpdateCard ? { recallUpdateCard: extras.recallUpdateCard } : {}),
     ...(extras.programProcess ? { programProcess: extras.programProcess } : {}),
     ...(extras.answerJson ? { answerJson: extras.answerJson } : {}),

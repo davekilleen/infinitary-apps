@@ -35,20 +35,22 @@ import { type KeysReady, keysReadyGate } from "./integrations/keysReady";
 import { startHomeKnowledge } from "./knowledge/homeKnowledge";
 import { homeSharedCopies } from "./listings/homeSharedCopies";
 import { SETTINGS_READ_GAP_TICKS } from "./models/accountStore";
-import { CardDrafts } from "./orchestrator/cardDrafts";
 import type { CrewSupervisor } from "./orchestrator/crewSupervisor";
+import { confirmEarlierDirections } from "./orchestrator/directionsUpgrade";
 import type { FirstmateAgent } from "./orchestrator/firstmateAgent";
 import { startHomeAutomation } from "./orchestrator/homeAutomation";
 import { startHomeChangeDelivery } from "./orchestrator/homeChangeDelivery";
 import { startHomeCrew } from "./orchestrator/homeCrew";
 import { attachHomeCrewDevices } from "./orchestrator/homeCrewDevices";
 import { openHomeCrewTools } from "./orchestrator/homeCrewTools";
+import { startHomeDirectionCards } from "./orchestrator/homeDirectionCards";
 import { startHomeFirstmate } from "./orchestrator/homeFirstmate";
 import { openHomeInbox } from "./orchestrator/homeInbox";
 import { settleRestoredCards } from "./orchestrator/homeRestoredCards";
 import { startHomeSeat } from "./orchestrator/homeSeat";
 import { homeWorkCapacity } from "./orchestrator/homeWorkCapacity";
 import { OfferAnswers } from "./orchestrator/offerAnswers";
+import { openCardDrafts } from "./orchestrator/openCardDrafts";
 import { TheirStories } from "./orchestrator/theirStory";
 import { printSlowPass } from "./orchestrator/ticker";
 import type { TypedWake } from "./orchestrator/wakes";
@@ -90,6 +92,7 @@ import { attachCrewFacts } from "./tasks/homeTaskProtocol";
 import { startHomeWorkPresentation } from "./tasks/homeWorkPresentation";
 import { HomeAdminSteps } from "./terminalStep/homeAdminSteps";
 import { startTerminalSteps } from "./terminalStep/startTerminalSteps";
+import { homeTerminals } from "./terminals/terminalRoutes";
 import { DEV_STARTER_SETTING, readStarterSession } from "./update/devStarter";
 import { startHomeUpdateChecker } from "./update/homeUpdateChecker";
 import { UnsentWords } from "./update/unsentWords";
@@ -146,7 +149,9 @@ async function buildServices(
     now: ticker.now,
   });
   const { saved: onDisk } = new OnDisk(() => [db, knowledge.openConnection()]);
+  record.services.settledBeforeAct.keptOnDisk(onDisk);
   const inbox = openHomeInbox({ db, now: ticker.now, standIns });
+  confirmEarlierDirections({ directions: knowledge.directions, inbox, cards: cardStore });
   // This run's note, and what reads how the run before it ended.
   const work = startHomeWork({
     host,
@@ -268,6 +273,7 @@ async function buildServices(
     laid: laidBudgets,
     // Late-bound: the board's presentation refresh is set up with the crew below.
     scheduleWorkPresentation: () => late.scheduleWorkPresentation("devices"),
+    someoneAnywhere: () => late.someoneAnywhere(),
     step,
     // The build this Mac runs, which each computer is matched to (docs/devices.md, "Matching the home's build").
     ...(starter ? { homeBuild: starterBuild(starter) } : {}),
@@ -383,6 +389,7 @@ async function buildServices(
     homeName,
   });
   late.atHome = () => someoneHere.atHome();
+  late.someoneAnywhere = () => someoneHere.anywhere();
   const sourceLocation = ownSourceLocation(host.app, sourceComputer, starter);
   const source = () => readSelfSource(sourceLocation);
   const selfSourceDir = runbookSource;
@@ -552,7 +559,7 @@ async function buildServices(
   const { shareHost, sharedCopies, newVersions } = shares;
   // A call's voice reads the card in front with its picks, so a change to its draft reaches the call too.
   let draftChanged = () => {};
-  const cardDrafts = new CardDrafts(db, (draft) => {
+  const cardDrafts = openCardDrafts({ db, ownName: homeName, devices, paired }, (draft) => {
     emit("inf:cards:draft", draft);
     draftChanged();
   });
@@ -813,6 +820,7 @@ async function buildServices(
       late.awakeBackgroundMoved = started.backgroundMoved;
     },
   });
+  const directionCards = startHomeDirectionCards({ knowledge, tasks, supervisor });
   sweepAtBoot({ supervisor, workspace, now: ticker.now, version: host.app.version });
   void sweepHomeContainers({ environments, tasks, homeData: paths.userData });
   // What a closed task left on disk goes on its owners' clocks (docs/task-retention.md).
@@ -951,6 +959,7 @@ async function buildServices(
     projectSetups,
     projectChanges,
     settingPress,
+    directionCards,
   });
   firstmateForSeat = firstmate;
   notifyFirstmate = (wake, origin) => firstmate.notifyOp(wake, origin);
@@ -978,30 +987,24 @@ async function buildServices(
   sayOnCall = (askId, words) => calls.say(askId, words);
   draftChanged = () => calls.cardsChanged();
   homeDevices.cardAdds.attach((wake) => firstmate.notifyOp(wake, "agent"));
+  const homeUse = { homeName, tasks, supervisor, devices, workDevices, standIns };
   // Cards shared as links (docs/card-links.md): built, sealed and sent here, whichever window asked.
   const { cardLinks, cardLinkInput } = startHomeCardLinks({
+    ...homeUse,
     db,
     paths,
     emit,
     policy,
-    tasks,
-    card: (cardId) => cardStore.get(cardId),
-    ending: (cardId) => cardStore.ending(cardId),
-    homeKey: () => devices.identity().key,
-    computerNames: () => [
-      homeName(),
-      sourceComputer,
-      ...devices.list().map((device) => device.name),
-    ],
-    version: host.app.version,
-    created: () => sharing.record({ name: "card_link_created", data: {} }),
-    ...(host.linkPreview ? { drawer: host.linkPreview } : {}),
-    ...(standIns.shareServiceUrl ? { serviceAddress: standIns.shareServiceUrl } : {}),
+    cardStore,
+    host,
+    sourceComputer,
+    sharing,
+    directionCards,
   });
-  supervisor.cards.setAnsweredListener((card, said) => void cardLinks.answered(card.id, said));
-  const terminalStepsUse = { homeName, tasks, supervisor, devices, workDevices, standIns };
+  const terminals = homeTerminals(workDevices, devices);
   const terminalSteps = startTerminalSteps({
-    ...terminalStepsUse,
+    ...homeUse,
+    terminals,
     tell: (wake) => firstmate.notifyOp(wake, "agent"),
   });
   const end = await endHomeStart({
@@ -1101,6 +1104,8 @@ async function buildServices(
       return Promise.all([usageStopped, browsersSaved]).then(() => {});
     },
     stopWorkPresentation: () => workPresentation.dispose(),
+    terminalSteps,
+    terminals,
     stopContainerAsks: () => void environments.questions.end(),
     stopGitRoute: () => {
       // Each container's relay carries to that endpoint, so it goes first.
@@ -1135,6 +1140,7 @@ async function buildServices(
     projectSetups,
     projectContributions,
     projectChanges,
+    directionCards,
     settingPress,
     teamQueueLeft,
     ...ownBatches,

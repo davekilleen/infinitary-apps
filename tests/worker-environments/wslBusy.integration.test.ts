@@ -10,7 +10,8 @@ import { scratchDir } from "../helpers/scratchDirs";
 // Intent: the plan's "a command that could not run is told apart from one that failed", and a task's
 // work is never called gone while it is there (worker-environments/README.md, "The exec face"). Found on
 // a Windows machine: while WSL makes or removes one distribution, a look for another one by its name, or
-// for the list, fails with the words below, 26 times in 2,958 commands, and none of them ran.
+// for the list, fails with the words below, 26 times in 2,958 commands, and none of them ran. The kit's
+// own run on GitHub met the second of them, as it read the list for an environment's lease.
 // Not reached: WSL itself, which the conformance kit runs against.
 
 // Integration budget (docs/test-cohorts.md): some 40 short real processes.
@@ -20,6 +21,10 @@ const ID = "5a1c0e7b-3f0d-4b52-9d3e-6c1f0a2b4d18";
 const SAID = [
   "There is no distribution with the supplied name.",
   "Error code: Wsl/Service/ReadDistroConfig/WSL_E_DISTRO_NOT_FOUND",
+].join("\r\n");
+const KEY_GOES = [
+  "Illegal operation attempted on a registry key that has been marked for deletion.",
+  "Error code: Wsl/EnumerateDistros/Service/ReadDistroConfig/0xd000017c",
 ].join("\r\n");
 
 /** A WSL that is busy for its next `busy` looks at every distribution, and never for one asked by its id. */
@@ -35,10 +40,11 @@ if [ "$left" -gt 0 ]; then
   exit 255
 fi
 [ "$1" = --list ] && cat "$FAKE/running"
+[ "$1" = --terminate ] && echo Ubuntu >"$FAKE/running"
 exit 0
 `;
 
-function oneRunning(busy: number) {
+function oneRunning(busy: number, said = SAID) {
   const folder = scratchDir("wsl-busy-");
   const bin = join(folder, "bin");
   const records = join(folder, "records");
@@ -49,7 +55,7 @@ function oneRunning(busy: number) {
   writeFileSync(join(bin, "wsl.exe"), WSL);
   chmodSync(join(bin, "wsl.exe"), 0o755);
   writeFileSync(join(folder, "busy"), String(busy));
-  writeFileSync(join(folder, "said"), `${SAID}\r\n`);
+  writeFileSync(join(folder, "said"), `${said}\r\n`);
   writeFileSync(join(folder, "running"), `Ubuntu\r\n${name}\r\n`);
   writeFileSync(join(records, name, "disk", "ext4.vhdx"), "");
   writeFileSync(join(records, name, "started"), "");
@@ -65,14 +71,23 @@ function oneRunning(busy: number) {
 }
 
 describe.skipIf(process.platform === "win32")("a WSL that is busy with other distributions", () => {
-  it("does not make a running environment look stopped or gone", async () => {
-    const { wsl, name } = oneRunning(3);
+  it.each([
+    ["finds no distribution", SAID],
+    ["meets one that is being removed", KEY_GOES],
+  ])("does not make a running environment look stopped or gone as it %s", async (_, said) => {
+    const { wsl, name } = oneRunning(3, said);
     expect((await wsl.inspect(name))?.running).toBe(true);
   });
 
   it("does not make a stopped environment look gone", async () => {
     const { wsl, name, folder } = oneRunning(3);
     writeFileSync(join(folder, "running"), "");
+    expect((await wsl.inspect(name))?.running).toBe(false);
+  });
+
+  it("does not keep an environment its owner stopped running", async () => {
+    const { wsl, name } = oneRunning(3);
+    await wsl.stop(name);
     expect((await wsl.inspect(name))?.running).toBe(false);
   });
 

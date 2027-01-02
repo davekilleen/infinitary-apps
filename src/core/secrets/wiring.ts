@@ -232,6 +232,7 @@ export function startSecrets(options: {
             : {}),
           ...(host.unlock ? { unlock: host.unlock } : {}),
           ...(host.keyringPassword ? { keyringPassword: host.keyringPassword } : {}),
+          ...(host.storeInstall ? { storeInstall: host.storeInstall } : {}),
           ...(host.screen ? { screen: host.screen } : {}),
           ...(host.desktop ? { desktop: host.desktop } : {}),
           ...(host.recovery ? { recovery: host.recovery } : {}),

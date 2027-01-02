@@ -84,9 +84,9 @@ export async function openHomeRecord({
   const { settings, runbooks } = settingsAndRunbooks;
   late.settings = () => settings;
   // The app's own sign-ins and forges where projects live (docs/forge.md).
-  // The wait before an act that cannot be taken back, which the copies on
-  // other computers follow while they run (docs/devices.md, "Before an act
-  // that cannot be undone").
+  // The wait before an act that cannot be taken back, for the home's own
+  // disk and the copies on other computers while they run (docs/devices.md,
+  // "Before an act that cannot be undone").
   const settledBeforeAct = new SettledBeforeAct();
   const beforeAct = () => settledBeforeAct.settled();
   const forges = startHomeForges({

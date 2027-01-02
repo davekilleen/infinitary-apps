@@ -235,6 +235,7 @@ El trabajo guardado de tu primer oficial se queda en esa computadora.
 Si Secretos sigue bloqueado cuando tu primer oficial se inicia en Linux, aparece una tarjeta en cada ventana.
 Hasta que lo desbloquees, la tripulación no puede usar los secretos guardados, los inicios de sesión de Integraciones ni las claves de Google y MCP.
 Con GNOME Keyring, escribe la contraseña del llavero en la tarjeta, incluso desde otra computadora.
+En un teléfono o una tableta, pulsa **Desbloquear** en el aviso debajo del cuadro de mensaje y escribe ahí la contraseña.
 Con KWallet o KeePassXC, desbloquea el almacén en la propia computadora con Linux.
 La tarjeta desaparece de todas las ventanas en cuanto se abre Secretos.
 

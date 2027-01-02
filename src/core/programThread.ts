@@ -44,6 +44,12 @@ export type Program = {
   env: NodeJS.ProcessEnv;
   /** The most bytes kept of each of stdout and stderr; more stops the program. */
   maxBuffer: number;
+  /**
+   * Keeps only the lines of stdout this matches, each read without its
+   * newline, and drops the rest on the thread before they count toward
+   * `maxBuffer`. An expression because a function cannot cross threads.
+   */
+  keepLines?: RegExp;
   /** What it reads on its standard input. */
   input?: string;
   /** Leads a process group of its own, which a stop then ends whole. */
@@ -179,6 +185,45 @@ function programs(spawn, answer) {
       if (error) Object.assign(end, { error, facts: { ...error } });
       answer(end);
     }
+    function tooMuch(stream) {
+      over = over || stream;
+      end();
+    }
+    function write(stream, chunk) {
+      const room = order.maxBuffer - bytes[stream];
+      bytes[stream] += chunk.length;
+      written[stream].push(chunk.length > room ? chunk.subarray(0, Math.max(room, 0)) : chunk);
+      if (bytes[stream] > order.maxBuffer) tooMuch(stream);
+    }
+    // The start of a line whose newline has not arrived.
+    let arriving = [];
+    let arrivingBytes = 0;
+    function writeKept(lines) {
+      const text = lines.toString("utf8");
+      let kept = "";
+      for (let start = 0, next; start < text.length; start = next) {
+        const newline = text.indexOf("\\n", start);
+        const stop = newline === -1 ? text.length : newline;
+        next = stop + 1;
+        // Unlike test(), search() starts at the line's start whatever the expression's flags.
+        if (text.slice(start, stop).search(order.keepLines) !== -1) kept += text.slice(start, next);
+      }
+      if (kept) write("stdout", Buffer.from(kept, "utf8"));
+    }
+    // A newline byte is never part of a longer UTF-8 character, so whole lines decode whole.
+    function writeLines(chunk) {
+      const whole = chunk.lastIndexOf(10) + 1;
+      if (whole > 0) {
+        writeKept(Buffer.concat([...arriving, chunk.subarray(0, whole)]));
+        arriving = [];
+        arrivingBytes = 0;
+      }
+      if (whole === chunk.length) return;
+      arriving.push(chunk.subarray(whole));
+      arrivingBytes += chunk.length - whole;
+      // Held whole until it can be judged, so it is bounded too.
+      if (arrivingBytes > order.maxBuffer) tooMuch("stdout");
+    }
     // A start refused for want of file descriptors leaves no pipes at all.
     function letGo() {
       for (const stream of ["stdout", "stderr"]) if (child[stream]) child[stream].destroy();
@@ -236,7 +281,11 @@ function programs(spawn, answer) {
       letGo();
       settle(null, null, error);
     });
-    child.once("close", (code, signal) => settle(code, signal));
+    child.once("close", (code, signal) => {
+      // A stopped program's last line may be cut, so only one that ended by itself is judged.
+      if (!ending && arrivingBytes > 0) writeKept(Buffer.concat(arriving));
+      settle(code, signal);
+    });
     if (order.input !== undefined && child.stdin) {
       // A program that ended before it read all of it breaks the pipe; its exit says why.
       child.stdin.on("error", () => {});
@@ -246,21 +295,17 @@ function programs(spawn, answer) {
       if (!child[stream]) continue;
       // Unheard, a pipe that fails would end this thread and every program's run with it.
       child[stream].on("error", () => {});
+      const byLine = stream === "stdout" && order.keepLines;
       child[stream].on("data", (chunk) => {
         if (stall) {
           clearImmediate(stallCheck);
           stall.refresh();
         }
-        if (stream === "stderr" && redraws) bytes.stderr = redraws.add(chunk);
-        else {
-          const room = order.maxBuffer - bytes[stream];
-          bytes[stream] += chunk.length;
-          written[stream].push(chunk.length > room ? chunk.subarray(0, Math.max(room, 0)) : chunk);
-        }
-        if (bytes[stream] > order.maxBuffer) {
-          over = over || stream;
-          end();
-        }
+        if (stream === "stderr" && redraws) {
+          bytes.stderr = redraws.add(chunk);
+          if (bytes.stderr > order.maxBuffer) tooMuch("stderr");
+        } else if (byLine) writeLines(chunk);
+        else write(stream, chunk);
       });
     }
     return child.pid;

@@ -526,7 +526,9 @@ ${FRAME_CAPTURE_SCRIPT}  // A window this page is or made, however deep. A sende
         if (document.body) document.body.getBoundingClientRect();
         return latePictures ? fontsIn() : document.fonts.ready;
       }).then(function () {
-        requestAnimationFrame(function () { requestAnimationFrame(function () {
+        // One frame, so the first drawing is measured in a frame that has laid the page out. A busy window
+        // gives an unseen page about one frame a second, so each frame more would hold the card back that long.
+        requestAnimationFrame(function () {
           initialized = true;
           if (rebuild) {
             rebuildsFills = true;
@@ -534,8 +536,10 @@ ${FRAME_CAPTURE_SCRIPT}  // A window this page is or made, however deep. A sende
             // The flip changes nothing drawn, so it is neither a live change nor a reason to measure again.
             sizeWatch.takeRecords();
           }
-          resize();
-        }); });
+          cutFacts();
+          refreshSteps();
+          reportDrawing();
+        });
       });
     } else if (data.type === "response") {
       if (data.document !== documentId) return;
@@ -1120,9 +1124,10 @@ ${FRAME_FORM_SCRIPT}
       liveChange = false;
     });
   }
-  // A released page reports its drawing at once, without waiting for a
-  // frame: a hidden frame's frames are throttled, and the stage shows the
-  // card on this report. What its scripts changed is that drawing.
+  // A page's first drawing and a released page's are reported at once,
+  // without waiting for a frame: a hidden frame's frames are throttled, and
+  // the stage shows the card on this report. What the released page's
+  // scripts changed is that drawing.
   function reportDrawing() {
     capFigures();
     if (!initialized || !document.body) {
@@ -1138,6 +1143,8 @@ ${FRAME_FORM_SCRIPT}
     liveChange = false;
     var message = { type: "resize", height: height, width: width, initialized: true, live: false, scrolls: scrollsItself() };
     if (line !== undefined) message.line = line;
+    // A held page's drawing: prepared, its own behavior not started.
+    if (hold) message.held = true;
     post(message);
   }
   // From the first drawing on, for a host that asked for the rebuild.
@@ -1254,4 +1261,4 @@ ${FRAME_KEYBOARD_SCRIPT}
  * to the script moves it: re-pin it in the same change, or
  * frameBridgeHash.test.ts fails and every frame's CSP blocks the script.
  */
-export const FRAME_BRIDGE_SHA256 = "sha256-wQNiuelX3tSiDy28BVm4b+JvaOUvdaYu2yalM7DI6xA=";
+export const FRAME_BRIDGE_SHA256 = "sha256-fRfOUMfPjs5VpPUW/DpWnYQgHsDhDlwMD24+XGxOINs=";

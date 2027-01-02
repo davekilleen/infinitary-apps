@@ -93,6 +93,7 @@ import { repoViewSchema } from "../repos";
 import { computerResourcesSchema, RESOURCE_TASK_USE_DEMAND } from "../resources";
 import { guestsTooSchema, runtimeFactSchema } from "../runsIn";
 import { remoteProofSchema } from "../secrets";
+import { setUpAskSchema, setUpRunSchema } from "../setUpRun";
 import {
   deviceSignInsSchema,
   forgeHostSchema,
@@ -201,9 +202,10 @@ export const deviceChannels = {
     request: z.tuple([remoteLoginAddressSchema, remoteLoginAddOptionsSchema.optional()]),
     response: remoteLoginAddAnswerSchema,
   },
-  // Setting the first mate up on another computer over SSH, from the
-  // welcome screen's Another computer (docs/first-launch.md, "Setting it up
-  // from here"): one step each call - its key line, the password once, the
+  // Setting a first mate up on another computer over SSH
+  // (docs/first-launch.md, "Setting it up from here"), asked by a window's
+  // program for the one run it holds, never by its page
+  // (`PROGRAM_ONLY_CHANNELS`): one step each call - its key line, the password once, the
   // question before making an account, the offer to connect where it already
   // runs - until the first mate there started. `home-at-cancel` stops the
   // one under way at its next step.
@@ -1061,6 +1063,22 @@ export const deviceChannels = {
     surface: "host",
     request: z.tuple([z.enum(["join", "forget"])]),
     response: joinOutcomeSchema,
+  },
+  // The one setup of a first mate on another computer this app runs, which
+  // its program holds (docs/first-launch.md, "Setting it up from here"):
+  // read as a window starts, and each press on it, false when it no longer
+  // applies. Every change is pushed as `inf:devices:set-up`.
+  "inf:devices:set-up-run": {
+    effect: "read",
+    surface: "host",
+    request: z.tuple([]),
+    response: setUpRunSchema.nullable(),
+  },
+  "inf:devices:set-up-do": {
+    effect: "change",
+    surface: "host",
+    request: z.tuple([setUpAskSchema]),
+    response: z.strictObject({ ok: z.boolean() }),
   },
   // Set up from your first mate's computer, at this app's first launch
   // (docs/view.md, "Joining"): this computer's addresses, its Remote Login

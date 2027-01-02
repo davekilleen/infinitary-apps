@@ -7,11 +7,11 @@ import { agentRunExit } from "@core/helper/background";
 import { bootedAt } from "@core/helper/lock";
 import { forgetRunAgentFiles, restartOwnJob } from "@core/helper/runAgent";
 import { type RunPipes, watchRunForce } from "@core/helper/runForce";
+import { ownBirth } from "@core/helper/runHolder";
 import { userUnitsDir } from "@core/helper/serviceLifecycle";
 import { RunStops, stopRequested, UNASKED_STOP_EXIT } from "@core/helper/unaskedStop";
 import { type RunInstance, watchRunStop } from "@core/helper/windowsTask";
 import { configureSettingsPath } from "@core/hostEnv";
-import { ownWindowsBirth } from "@core/placed/windowsProcesses";
 import { restClock } from "@core/restClock";
 import type { StartsAgain } from "@core/silence/messages";
 import {
@@ -275,7 +275,7 @@ export class RunLife {
     exitOf = (code) => agentRunExit(code, agentManager);
     // Restart it is offered over this run only while a force stop can end it (`watchRunForce`):
     // on Windows only with the birth a wake goes through, without which a frozen run stays frozen.
-    const birth = byAgent && hostPlatform() === "win32" ? ownWindowsBirth() : null;
+    const birth = byAgent || hostPlatform() !== "win32" ? ownBirth() : null;
     let noteRecovers: (can: boolean, pipes?: RunPipes) => void = () => {};
     const finish = markRunning(
       app.getPath("userData"),

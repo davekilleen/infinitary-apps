@@ -235,6 +235,7 @@ Công việc đã lưu của thuyền phó vẫn ở trên máy tính đó.
 Nếu Bí mật vẫn bị khóa khi thuyền phó khởi động trên Linux, một thẻ sẽ xuất hiện trong mỗi cửa sổ.
 Cho đến khi bạn mở khóa, thủy thủ đoàn không thể dùng các bí mật đã lưu, các tài khoản đã đăng nhập trong Tích hợp hay khóa Google và MCP.
 Với GNOME Keyring, hãy nhập mật khẩu chuỗi khóa trên thẻ, kể cả từ máy tính khác.
+Trên điện thoại hoặc máy tính bảng, nhấn **Mở khóa** ở thông báo bên dưới ô tin nhắn và nhập mật khẩu tại đó.
 Với KWallet hoặc KeePassXC, hãy mở khóa kho ngay trên máy tính Linux.
 Thẻ biến mất khỏi mọi cửa sổ ngay khi Bí mật mở được.
 

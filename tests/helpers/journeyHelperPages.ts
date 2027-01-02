@@ -206,14 +206,15 @@ export async function pressOnNewPicture(context: BrowserCommandContext): Promise
 /**
  * Sends `key` with `pressKey` of `tests/e2e/windowKeys.ts` to a button that
  * is marked off, as Secrets' Clear now is until the copy's own reply
- * arrives: it takes focus and drops a press. The button comes on once a key
- * reached it or 30 frames passed, so a helper that does not wait is always
- * heard while it is still off.
+ * arrives: it takes focus and drops a press. With `comesOn` the button comes
+ * on by itself after 30 frames, for a press that waits for it. Without it the
+ * button stays off, so a key that goes at once is heard while it is off
+ * however slow the machine, and one that waits never arrives.
  */
 export async function keyOnMarkedOff(
   context: BrowserCommandContext,
   key: string,
-  whileOff = false,
+  { comesOn = false, whileOff = false }: { comesOn?: boolean; whileOff?: boolean } = {},
 ): Promise<MarkedOffReading> {
   const { pressKey } = await context.project.import<typeof import("../e2e/windowKeys")>(
     join(context.project.config.root, "tests/e2e/windowKeys.ts"),
@@ -223,7 +224,7 @@ export async function keyOnMarkedOff(
       '<!doctype html><button aria-disabled="true">Clear now</button><button>Next</button>',
     );
     const button = page.getByRole("button", { name: "Clear now" });
-    await button.evaluate((node) => {
+    await button.evaluate((node, comesOn) => {
       const isOff = () => node.getAttribute("aria-disabled") === "true";
       node.dataset.presses = "0";
       node.addEventListener("click", () => {
@@ -232,6 +233,7 @@ export async function keyOnMarkedOff(
       node.addEventListener("keydown", () => {
         node.dataset.heard = isOff() ? "off" : "on";
       });
+      if (!comesOn) return;
       let frames = 0;
       const frame = () => {
         if (node.dataset.heard !== undefined) return;
@@ -240,7 +242,7 @@ export async function keyOnMarkedOff(
         else node.removeAttribute("aria-disabled");
       };
       requestAnimationFrame(frame);
-    });
+    }, comesOn);
     await pressKey(button, key, { whileOff });
     return {
       heard: await button.getAttribute("data-heard"),

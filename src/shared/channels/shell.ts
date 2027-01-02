@@ -134,6 +134,15 @@ export const shellChannels = {
     request: z.tuple([]),
     response: z.boolean(),
   },
+  // Restart from this copy, beside a first mate that runs from the work's kept
+  // copy (docs/run.md, "A first mate on the work's kept copy"): false where
+  // nothing offers it.
+  "inf:app:restart-here": {
+    effect: "change",
+    surface: "host",
+    request: z.tuple([]),
+    response: z.boolean(),
+  },
   // Stop, in Settings → General beside Infinitary started by a command
   // (docs/run.md, "Quit and Stop"): its first mate and crew stop cleanly
   // until the person starts Infinitary again; false where none runs beside.
@@ -344,6 +353,14 @@ export const shellChannels = {
   },
   // While recording, keys go only to Keyboard settings, never to a command.
   "inf:keyboard:record": {
+    effect: "change",
+    surface: "host",
+    request: z.tuple([z.boolean()]),
+    response: okSchema,
+  },
+  // The person types in a terminal (docs/keyboard.md, "In a terminal"): its
+  // Control keys reach the shell instead of running a command, until they leave it.
+  "inf:keyboard:terminal": {
     effect: "change",
     surface: "host",
     request: z.tuple([z.boolean()]),

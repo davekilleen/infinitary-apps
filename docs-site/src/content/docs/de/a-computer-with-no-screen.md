@@ -235,6 +235,7 @@ Die gespeicherte Arbeit deines ersten Offiziers bleibt auf diesem Computer.
 Sind die Geheimnisse beim Start deines ersten Offiziers unter Linux noch gesperrt, erscheint in jedem Fenster eine Karte.
 Bis du sie entsperrst, kann die Crew gespeicherte Geheimnisse, Anmeldungen aus Integrationen sowie Google- und MCP-Schlüssel nicht nutzen.
 Bei GNOME Keyring gibst du das Schlüsselbund-Passwort auf der Karte ein, auch von einem anderen Computer aus.
+Auf einem Telefon oder Tablet drückst du **Entsperren** im Hinweis unter dem Nachrichtenfeld und gibst das Passwort dort ein.
 Bei KWallet oder KeePassXC entsperrst du den Speicher auf dem Linux-Computer selbst.
 Sobald sich die Geheimnisse öffnen, verschwindet die Karte aus allen Fenstern.
 

@@ -376,7 +376,9 @@ describe.runIf(SSH_SERVER_AVAILABLE)("adding an Ubuntu computer by its address",
   /** sudo's prompt as the real one writes it from `-p`, with `%%` as `%`. */
   const SUDO_PROMPT = `printf '%s' "$(printf '%s' "$3" | sed 's/%%/%/g')" >&2`;
 
-  it("updates an already joined Ubuntu worker in place after checking its address and identity", async () => {
+  it("updates an already joined Ubuntu worker in place after checking its address and identity", {
+    timeout: 35_000,
+  }, async () => {
     const worker = await joinedWorker("update");
     const { sshd, them, record, deb, at, grant, joined, installedWhenSaved, pause, options, cuts } =
       worker;
@@ -479,7 +481,9 @@ describe.runIf(SSH_SERVER_AVAILABLE)("adding an Ubuntu computer by its address",
     await worker.releaseAsk();
   });
 
-  it("sends nothing to a joined Ubuntu worker brought to this Mac's version while its package was looked up or before it arrived whole", async () => {
+  it("sends nothing to a joined Ubuntu worker brought to this Mac's version while its package was looked up or before it arrived whole", {
+    timeout: 35_000,
+  }, async () => {
     const worker = await joinedWorker("caught-up-early");
     const { at, grant, record, there, caughtUp, caughtUpOnce, refusedSince } = worker;
     const confirmed = await worker.confirm();

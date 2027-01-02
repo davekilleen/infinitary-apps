@@ -22,7 +22,7 @@ type Container = NewContainer & {
 export type Event = {
   by: string;
   /** `answered` is written by a test, when a destroy has told its caller it is done. */
-  did: "create" | "start" | "pause" | "resume" | "remove" | "run" | "answered";
+  did: "create" | "start" | "stop" | "pause" | "resume" | "remove" | "run" | "answered";
   handle: string;
   /** What a run's script was given. */
   args?: readonly string[];
@@ -92,6 +92,13 @@ export class MemoryComputer {
         one.running = true;
         one.startedAt ??= "2026-12-26T00:00:00Z";
         saw("start", handle);
+      },
+      stop: async (handle) => {
+        await step();
+        const one = this.#byHandle(handle);
+        if (!one.running) throw providerFailed("not running", true);
+        one.running = false;
+        saw("stop", handle);
       },
       pause: async (handle) => {
         await step();

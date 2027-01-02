@@ -49,6 +49,7 @@ import {
   tailscaleTargetsOf,
 } from "@shared/tailscale";
 import { TERMINAL_STEP_ORDER, terminalStepOrders } from "@shared/terminalStep";
+import { isTerminalOrderChannel } from "@shared/terminals";
 import { worktreesDirOf } from "@shared/work";
 import { browserOrders, isBrowserOrderChannel } from "@shared/workBrowsers";
 import {
@@ -94,6 +95,7 @@ import { containerAppsHere } from "../placed/containerApps";
 import { guardsCrewPrograms } from "../placed/crewPrograms";
 import { startCrewWatch } from "../placed/crewWatch";
 import { diskPausesAt } from "../placed/diskPauses";
+import { nobodyHere } from "../placed/downloadPresence";
 import { readAutoRestart, withAutomatic } from "../placed/fseventsdAutoRestart";
 import { fseventsdFixture, fseventsdSampler, readFseventsd } from "../placed/fseventsdReading";
 import {
@@ -137,6 +139,8 @@ import { keptRoots, runKeptJobHere } from "../tasks/keptRunning";
 import { FIRST_MATE_LEFT_DIR } from "../tasks/leftBehind";
 import { leftBehindHere } from "../tasks/leftoverPrograms";
 import { runInTerminal } from "../terminalStep/opener";
+import { answerTerminalOrder } from "../terminals/terminalRoutes";
+import { Terminals } from "../terminals/terminals";
 import { keepWorkBelowUi } from "../workPriority";
 import { deleteTree } from "../workspace/deleteTree";
 import { readAutomaticStartup, retireStrays, separateMac } from "./background";
@@ -423,6 +427,10 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
     ...(captureWatch ? { captureStops: captureWatch.reading } : {}),
     ...(questionWatch ? { privacyWaits: questionWatch.reading } : {}),
     owners: { shells: (group) => shellGroups.of(group) },
+    downloads: {
+      relay: () => options.downloadRelay?.() ?? null,
+      away: () => nobodyHere(options.someoneUsing?.()),
+    },
   });
   const unguardCrew = guardsCrewPrograms({ shellGroups, loadLine });
   // The one PlacedTasks of this run, which the conversations write through,
@@ -846,6 +854,7 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
       });
     return conversations;
   };
+  const terminals = new Terminals();
   const maintenance = new Set<Promise<unknown>>();
   const maintain = <T>(action: () => Promise<T>): Promise<T> => {
     const running = action().finally(() => maintenance.delete(running));
@@ -883,6 +892,7 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
     resources.dispose();
     awake?.dispose();
     takeOver?.dispose();
+    terminals.dispose();
     moveReach.close();
     loadLine.dispose();
     const lineWritten = loadLine.written();
@@ -1197,6 +1207,8 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
           ...(terminalOpener ? { standIn: terminalOpener } : {}),
         });
       }
+      // A terminal of the app's own, which the home's windows draw (docs/terminals.md).
+      if (isTerminalOrderChannel(channel)) return answerTerminalOrder(terminals, channel, args);
       if (channel === FSEVENTSD_AUTO_OFF_ORDER) {
         resourceOrders[FSEVENTSD_AUTO_OFF_ORDER].request.parse(args);
         if (!options.fseventsdHelper) return "failed";

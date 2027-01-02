@@ -26,6 +26,8 @@ import {
   type SecretEntryInput,
   type SecretKeep,
   type SecretKeepInput,
+  type SecretKeyring,
+  type SecretKeyringInput,
   type SecretRehearsal,
   type SecretRehearsalInput,
   type SecretsDesktop,
@@ -81,6 +83,7 @@ import {
   failedSeal,
   keyringPasswordHere,
   lockedCopy,
+  openFromPhone,
   restartDetails,
   sealReading,
   unlockStorage,
@@ -127,6 +130,8 @@ export type SecretsSettingsOptions = {
   unlock?: () => Promise<SecretsUnlock>;
   /** GNOME Keyring's password methods, for a password typed in another window (./keyringFromAWindow.ts). */
   keyringPassword?: KeyringPassword;
+  /** What to install where this computer has no secret store (`HostCapabilities["secrets"].storeInstall`). */
+  storeInstall?: () => Promise<{ install?: string; installRestarts?: boolean }>;
   /** Whether the store's prompt has a screen to show on now (`HostCapabilities["secrets"].screen`). */
   screen?: () => Promise<boolean>;
   /** Why this computer's own desktop cannot confirm the person (`HostCapabilities["secrets"].desktop`). */
@@ -375,6 +380,7 @@ export class SecretsSettings {
       },
       enrollments: this.enrollments,
       useCards: this.useOffers.cards,
+      restartLock: () => this.lockedStart ?? undefined,
       ask: (owner, request) => this.useOffers.ask(owner, request),
       withdrawUseCard: (receipt) => this.useOffers.withdrawUseCard(receipt),
       answerCard: (card, run) => this.useOffers.answerCard(card, run),
@@ -451,6 +457,8 @@ export class SecretsSettings {
       for (const broker of this.appServices.brokers.values())
         opened.protected.registerBroker(broker);
       this.owner = opened;
+      // An ask's card that waited on the store stands by its new reading.
+      if (still) void this.asks.storeChanged();
       // Only Linux supplies the password probe, even when its store answers no.
       if (this.lockedStart === undefined) {
         this.lockedStart =
@@ -993,6 +1001,7 @@ export class SecretsSettings {
             { remote, there },
             () => this.onlyThere(),
           );
+        void this.asks.storeChanged();
         break;
       }
       case "review-use":
@@ -1471,6 +1480,23 @@ export class SecretsSettings {
 
   resumeAsks(): Promise<void> {
     return this.asks.resumeAsks();
+  }
+
+  /**
+   * The keyring password a phone's owner typed (docs/secrets.md, "From a
+   * phone"). Only the answer leaves here: the phone words it, and reads
+   * `approvals` again for what the store needs now.
+   */
+  async openKeyring(input: SecretKeyringInput): Promise<SecretKeyring> {
+    const owner = await this.ready().catch(() => undefined);
+    if (!owner) return { answer: "unanswered" };
+    const answer = await openFromPhone(this.options, owner.protected, input);
+    if (answer === "unlocked") {
+      await this.ready().catch(() => undefined);
+      await this.asks.storeChanged();
+      this.options.changed();
+    }
+    return { answer };
   }
 
   /** Keep on an ask card, with the values typed on it (`SecretAsks.keep`). */

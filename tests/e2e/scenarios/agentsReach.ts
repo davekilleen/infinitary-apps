@@ -165,7 +165,10 @@ function firstmateMove({ body }: ScenarioRequest): ScenarioAnswer | undefined {
         calls: [
           {
             name: "update_task",
-            args: { task, override: { holds: REACH_RULE_HOLDS, until: "version" } },
+            args: {
+              task,
+              override: { holds: REACH_RULE_HOLDS, until: "version", quote: REACH_RULE_WORDS },
+            },
           },
           {
             name: "settle_task",
@@ -196,7 +199,12 @@ function firstmateMove({ body }: ScenarioRequest): ScenarioAnswer | undefined {
           name: "update_task",
           args: {
             task,
-            override: { holds: REACH_RERUN_HOLDS, until: "version", from: card ?? "missing" },
+            override: {
+              holds: REACH_RERUN_HOLDS,
+              until: "version",
+              from: card ?? "missing",
+              quote: REACH_RERUN_REPLY,
+            },
           },
         },
         { name: "steer_crewmate", args: { task_id: task, message: REACH_RERUN_STEER } },

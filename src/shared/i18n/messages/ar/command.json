@@ -142,6 +142,8 @@
   "commandFocusMainMessage": "الانتقال إلى الرسالة الرئيسية",
   "commandHomeUpdate": "تحديث حاسوب نائب القبطان",
   "commandHomeUpdateWords": "تحديث, حاسوب, عن بعد, إعادة تشغيل, نسخة",
+  "commandKeptCopyLine": "يعمل نائب القبطان من نسخة أقدم من Infinitary لا يمكنها تحديث نفسها. أعد تشغيله من هذه النسخة في التطبيقات؛ يتوقف العمل الجاري مؤقتًا أثناء إعادة التشغيل.",
+  "commandKeptCopyRestart": "إعادة التشغيل من هذه النسخة",
   "commandMessageDeleteToLineEnd": "الحذف حتى نهاية السطر",
   "commandMessageDeleteToLineStart": "الحذف حتى بداية السطر",
   "commandMessageDeleteWordBefore": "حذف الكلمة التي قبل المؤشر",

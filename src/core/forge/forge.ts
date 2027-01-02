@@ -1,5 +1,5 @@
 import type { MergeWay, MergeWays } from "@shared/batches";
-import type { ForgeCheckState } from "@shared/checkSnapshot";
+import { type ForgeCheckState, startsOnReady } from "@shared/checkSnapshot";
 import type { ForgeKind } from "@shared/forge";
 import { changeRequestHost } from "@shared/forgeKinds";
 import type { ForgeProject } from "@shared/forges";
@@ -164,6 +164,11 @@ export type ForgeCheck = {
    * marker, never a check that ran.
    */
   awaited?: true;
+  /**
+   * A draft's check that marking it ready starts (`@shared/checkSnapshot`'s `checkItemSchema`):
+   * a `skipped` one, skipped there or not run at all, is still to come, never one that passed.
+   */
+  onReady?: true;
   ref?: string;
   /** A commit status's description, as the host keeps it; the batch check's words. */
   detail?: string;
@@ -868,8 +873,8 @@ export interface Forge {
   closeWithNote?(change: ForgeChange, note: string): Promise<void>;
   /**
    * Approve pull request `number` at version `head` with a review that says
-   * nothing more, under the person's own sign-in: what an outside pull
-   * request's author sees at the captain's click when it joins the next
+   * nothing more, under the person's own sign-in: what the author of a pull
+   * request someone else opened sees at the captain's click when it joins the next
    * batch (docs/forge.md, "An outside pull request in a batch"). Sent once;
    * the caller never repeats one whose outcome is unknown.
    */
@@ -941,11 +946,13 @@ export function isFullCommitId(sha: string): boolean {
 export function describeCheckState(
   check: Pick<
     ForgeCheck,
-    "state" | "manual" | "expected" | "failureAllowed" | "status" | "conclusion"
+    "state" | "manual" | "expected" | "failureAllowed" | "onReady" | "status" | "conclusion"
   >,
 ): string {
   // i18n-exempt: a tool's words, served to the crew
   if (check.expected) return "expected / required by a rule on the base branch, not reported";
+  // i18n-exempt: a tool's words, served to the crew
+  if (startsOnReady(check)) return "not run yet / starts once the pull request is marked ready";
   if (check.manual) return "manual / waiting for a person to start it";
   if (check.failureAllowed) {
     // GitHub says how a check ended in its conclusion, GitLab in its status.

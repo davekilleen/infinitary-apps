@@ -261,7 +261,7 @@ export function owedItems({
       timedOut.push(item.number);
       return follow.push({ number: item.number, key: at(item.closed_at), act: at(item.closed_at) });
     }
-    if (!isClosed && resting.has(item.number)) {
+    if (resting.has(item.number)) {
       rested.push(item.number);
       return skipped.quiet++;
     }
@@ -347,23 +347,35 @@ export function owedItems({
 
 /**
  * The entries of `quiet` (`roundsFrom`, in-flight.mjs) nothing moved on GitHub or in the record
- * since: an accepted pull request on its own, or an issue with the pull request that says it closes
- * it, both open. Each gets the `head` its conflicts with `main` are read from (`movedByMain`). An
- * item's `updated_at` moves with every push, comment, edited comment, label and leaving of draft; an
- * entry whose facts are missing is left out, so its item is listed.
+ * since. An item's `updated_at` moves with every push, comment, edited comment, label, closing and
+ * leaving of draft. An open pull request gets the `head` its conflicts with `main` are read from
+ * (`movedByMain`). An entry whose facts are missing is left out, so its item is listed.
+ *
+ * A held issue goes by what its pull request says it closes, not by each change to it: `turns`, the
+ * recheck's index, says so of every open outside one. Without that, only an unmoved one still does.
  */
-export function quietItems({ open = [], pulls = [], quiet = [], news = [] }) {
-  const items = new Map(open.map((item) => [item.number, item]));
+export function quietItems({ open = [], closed = [], pulls = [], turns = null, quiet = [], news = [] }) {
+  const opened = new Map(open.map((item) => [item.number, item]));
+  // One that reopened between reads is in both lists, and is open.
+  const items = new Map([...closed.map((item) => [item.number, item]), ...opened]);
   const heads = new Map(pulls.map((pull) => [pull.number, pull.head?.sha ?? pull.head_sha]));
+  const closes = new Map((turns?.items ?? []).map((item) => [item.number, item.closes ?? []]));
   return quiet.flatMap((entry) => {
-    const item = items.get(entry.number);
-    const pull = items.get(entry.holder ?? entry.number);
-    const right = item?.pull_request ? entry.holder === null && labelsOf(item).includes(ACCEPTED_LABEL) : pull?.pull_request;
-    const still = (thing) => at(thing.updated_at) < entry.since;
-    const head = heads.get(pull?.number);
-    if (!right || !head || !still(item) || !still(pull)) return [];
-    if (news.some(({ number, at: time }) => number === entry.number && at(time) >= entry.since)) return [];
-    return [{ ...entry, head }];
+    const { number, holder, review, since } = entry;
+    const item = items.get(number);
+    const still = (thing) => at(thing.updated_at) < since;
+    if (!item || !still(item)) return [];
+    if (news.some((each) => each.number === number && at(each.at) >= since)) return [];
+    const isOpen = opened.has(number);
+    if (holder !== null) {
+      const pull = opened.get(holder);
+      const holds = pull?.pull_request && (still(pull) || closes.get(holder)?.includes(number));
+      return isOpen && !item.pull_request && holds ? [entry] : [];
+    }
+    if (review && !(isOpen && item.pull_request && labelsOf(item).includes(ACCEPTED_LABEL))) return [];
+    if (!isOpen || !item.pull_request) return [entry];
+    const head = heads.get(number);
+    return head ? [{ ...entry, head }] : [];
   });
 }
 
@@ -856,8 +868,8 @@ const acceptedOwed = ({ open, pages }) => {
 /**
  * What the task record is asked for: news since the previous round, when each item in flight was
  * marked, waiting tasks once an open issue was handed over or an item is in flight, on the day's
- * first round which accepted items no live task names, and what earlier rounds owed nothing once an
- * open item could be one they named.
+ * first round which accepted items no live task names, and what earlier rounds owed nothing once a
+ * saved item is a pull request or carries a label of an issue they name there.
  */
 const recordScope = (since, saved, now) => {
   const waitingTasks = saved.open.some((item) => labelsOf(item).some((name) => HANDOFF_LABELS.includes(name)));
@@ -866,7 +878,7 @@ const recordScope = (since, saved, now) => {
     newsSince: since === null ? utc(Math.floor((now - NEWS_LOOKBACK) / HOUR) * HOUR) : utc(since),
     waitingTasks,
     markings: true,
-    rounds: waitingTasks || saved.open.some((item) => item.pull_request && labelsOf(item).includes(ACCEPTED_LABEL)),
+    rounds: waitingTasks || saved.open.some((item) => item.pull_request || [PR_WELCOME, ACCEPTED_LABEL].some((name) => labelsOf(item).includes(name))) || saved.closed.some((item) => item.pull_request),
   };
 };
 
@@ -960,8 +972,8 @@ async function main() {
     // A list can wait hours in line once its reads are saved, and a label GitHub put on since is not in them.
     const local = { now: saved.openReadAt, sends: GITHUB_HANDS_OVER, news: [...flight.news, ...labNews(index)], waiting: flight.waiting };
     const fresh = saved.turns.index && now - at(saved.turns.index.readAt) <= TURNS_KEPT ? saved.turns.index : null;
-    const resting = quietItems({ ...saved, quiet: flight.quiet, news: local.news });
-    const { moved, untold } = await movedByMain(resting, process.cwd());
+    const resting = quietItems({ ...saved, turns: fresh, quiet: flight.quiet, news: local.news });
+    const { moved, untold } = await movedByMain(resting.filter((item) => item.head), process.cwd());
     const quiet = resting.map((item) => item.number).filter((number) => !moved.has(number));
     const result = splitDigests(owedItems({ ...saved, turns: fresh, since: windowOf(since), inFlight: flight.holds, quiet, local, batchSize }), index ? { run, artifact, items: index } : null, batchSize);
     // Only of what the batches left out for this alone: a live task may still hold the reply a review waits for.

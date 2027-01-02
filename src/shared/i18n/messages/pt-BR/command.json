@@ -142,6 +142,8 @@
   "commandFocusMainMessage": "Ir para a mensagem principal",
   "commandHomeUpdate": "Atualizar o computador do imediato",
   "commandHomeUpdateWords": "atualizar, computador, remoto, reiniciar, versão",
+  "commandKeptCopyLine": "Seu imediato está rodando de uma cópia mais antiga do Infinitary que não consegue se atualizar. Reinicie-o a partir desta cópia em Aplicativos; o trabalho em andamento pausa enquanto ele reinicia.",
+  "commandKeptCopyRestart": "Reiniciar a partir desta cópia",
   "commandMessageDeleteToLineEnd": "Apagar até o fim da linha",
   "commandMessageDeleteToLineStart": "Apagar até o início da linha",
   "commandMessageDeleteWordBefore": "Apagar a palavra antes do cursor",

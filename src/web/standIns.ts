@@ -326,6 +326,7 @@ const ANSWERS: Record<string, Answer> = {
   "inf:app:start-here": () => false,
   "inf:app:start-details": () => false,
   "inf:app:restart-command": () => false,
+  "inf:app:restart-here": () => false,
   "inf:app:stop-command": () => false,
   "inf:app:quit": () => ok,
 
@@ -354,6 +355,7 @@ const ANSWERS: Record<string, Answer> = {
   "inf:keyboard:letter-ran": () => ok,
   "inf:keyboard:send": () => ({ sent: false }),
   "inf:keyboard:record": () => ok,
+  "inf:keyboard:terminal": () => ok,
 
   // The card overlay is the desktop app's: its row says this window has none.
   "inf:overlay:settings": () => ({ ...DEFAULT_CARD_OVERLAY, problem: "unsupported" }),
@@ -485,6 +487,7 @@ const ANSWERS: Record<string, Answer> = {
  */
 export const HOST_NOT_ANSWERED_HERE: Readonly<Record<string, string>> = {
   "inf:keyboard:offer": "The bridge matches the key itself against the installed keymap.",
+  "inf:cards:waiting-here": "The bridge says it to the first mate on the page's own connection.",
   "inf:composer:keep":
     "Only words a card overlay hands back are kept, and a browser has no overlay: inf:composer:take-kept answers null there.",
   "inf:window:fence": "The bridge answers it once every push before it was handed on.",
@@ -499,6 +502,10 @@ export const HOST_NOT_ANSWERED_HERE: Readonly<Record<string, string>> = {
     "Only Add another first mate and the first-run gate's own choices join, which a browser never draws.",
   "inf:devices:join-held":
     "Only Add another first mate and the first-run gate's own choices join, which a browser never draws.",
+  "inf:devices:set-up-run":
+    "Refused, so the window holds no setup: only Add another first mate and the first-run gate draw one, which a browser never draws.",
+  "inf:devices:set-up-do":
+    "Only Add another first mate and the first-run gate's own choices ask it, which a browser never draws.",
   "inf:devices:set-up-here":
     "Only Add another first mate and the first-run gate's own choices ask it, which a browser never draws.",
   "inf:devices:take-over":

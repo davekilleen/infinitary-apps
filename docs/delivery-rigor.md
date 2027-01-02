@@ -370,17 +370,38 @@ The first mate applies the standing directions that bear on a task, merging incl
 
 #### Merging set at start from a direction
 
-While the decision model's merge use is on, the first mate may set a task to merge by itself before it starts, from a standing direction heard from the captain whose item names the task's kind, such as a fix for a broken main or a held batch, a file split or a backlog sweep fix (INF-15301's plan, the captain's choice "Set at start; only a named exception or risk rule holds it").
-It cites the direction with `update_task`'s `direction` and `direction_item` on a task that has not started, or with `spawn_crewmate`'s `direction` and `direction_item` beside `autonomy_ask: true`, which the batch-held wake names for a held batch's repair; the host checks only closed facts (`CaptainOverrides.startDirection`): the direction is current, its current revision was heard from the captain and the task's crew reads it.
+While the decision model's merge use is on,
+the first mate may set a task to merge by itself before it starts,
+from a standing direction the captain confirmed whose item names the task's kind,
+such as a fix for a broken main or a held batch,
+a file split or a backlog sweep fix (INF-15301's plan,
+the captain's choice "Set at start;
+only a named exception or risk rule holds it").
+It cites the direction with `update_task`'s `direction` and `direction_item` on a task that has not started,
+or with `spawn_crewmate`'s `direction` and `direction_item` beside `autonomy_ask: true`,
+which the batch-held wake names for a held batch's repair;
+the host checks only closed facts (`CaptainOverrides.startDirection`):
+the direction is current,
+it stands as the captain's yes (`docs/knowledge.md`,
+"Confirmed by a click") and the task's crew reads it.
 A task already started is refused, since only the captain's own words for that task set its merging then, and a kind known only from the finished change, such as tests only, is left to the merge question at the offer.
-A spawn starts its work in the same call, so it settles merging there (the captain's choice for a held batch's repair, "spawn takes every citation upfront, no extra turn"): while the merge use is on and a direction heard from the captain is served to the work, `spawn_crewmate` refuses a change started now in a project that asks first, which sets neither `autonomy_ask` nor `leave_merging_to_project`, files nothing and names both ways that pass (`TaskIntake.commission`, `CaptainOverrides.startDirectionServed`).
+A spawn starts its work in the same call,
+so it settles merging there (the captain's choice for a held batch's repair,
+"spawn takes every citation upfront,
+no extra turn"):
+while the merge use is on and a direction the captain confirmed is served to the work,
+`spawn_crewmate` refuses a change started now in a project that asks first,
+which sets neither `autonomy_ask` nor `leave_merging_to_project`,
+files nothing and names both ways that pass (`TaskIntake.commission`,
+`CaptainOverrides.startDirectionServed`).
 A change in a project that merges on its own is never refused, since it needs no direction to merge, nor is work that merges nothing, such as an answer, folder work, the personal workspace or work with no project, nor a spawn queued for later, whose first start waits for the first mate's go on the `ready-start` wake ([Task graph](task-graph.md), "A queued task's go").
 The spawn's `direction` may also stand behind its `rigor_ask`, `delivery_ask` and `runs_on_ask`, as `update_task`'s does behind its edits, so a direction's care, such as Careful for a repair of the app's own code, is set in the same call; the batch-held wake and the refusal of an `autonomy_ask` no direction covers name `leave_merging_to_project` for a repair no direction lets merge on its own.
 The task's policy keeps the direction's id, revision and item (`autonomyDirection`, `src/shared/taskPolicies.ts`), its history names them, and its crewmate is told to declare `asks_first`, citing the direction, when the finished change falls under an exception the direction names.
 At the merge offer the app still asks the merge question,
 and the card waits for the captain's click,
 its reason on it,
-when the cited direction changed or was retired between the task's start and the merge card,
+when the cited direction changed,
+was paused or was retired between the task's start and the merge card,
 its own words were not read as permitting merges or permit them only into a branch other than the project's main line,
 another direction forbids the merge (`banHolding`),
 its kept risk reading is missing or unsure,
@@ -397,7 +418,8 @@ and the app's approval is the task's own,
 never a direction approval asked again.
 The cited direction is read once,
 when the merge card goes up:
-a revision or retirement of it after that does not end the approval,
+a revision,
+pause or retirement of it after that does not end the approval,
 and the task's setting merges it (the captain's answer to the careful review:
 "Keep merging;
 correct the words that promise a wait").
@@ -437,7 +459,14 @@ a reading that got no answer makes the answer unsure and the offer asks again,
 so the comparison can only make the answer safer.
 A direction cannot pass asks-first, pending checks, review, proof or other holds.
 When a direction is added, revised or retired, or another fact the merge question read changes, while an approval the app took under a direction waits, the app asks the merge question again at the same version with the card's words it answered, rather than ending the approval (`MergeDirections.recheck`, `KeptMerge.runFront`).
-The approval stands on an answer naming a current direction heard from the captain, now recorded against the new answer; any other answer, a timeout or a failed call ends it as invalidated, in words naming each direction added, changed or no longer applying, each other fact that changed, and the new answer ("Ends" below).
+The approval stands on an answer naming a current direction the captain confirmed,
+now recorded against the new answer;
+any other answer,
+a timeout or a failed call ends it as invalidated,
+in words naming each direction added,
+changed or no longer applying,
+each other fact that changed,
+and the new answer ("Ends" below).
 Each recorded or changed direction runs every such approval at once (`KeptMerge.directionsChanged`), and its batch keeps the change in line while the question is asked again ([the forge seam](forge.md), "A direction approval asked again").
 
 ### Raising care from a merge card
@@ -536,22 +565,57 @@ which the card shows in a closed fold under the crew's (`docs/forge.md`,
 "Someone else's own story").
 It is display only too, and its risk table never reaches the card's risk dots or the merge decision.
 
+### A plan card's buttons
+
+The app draws every plan card's buttons; its crewmate declares only the plan.
+One module owns both questions,
+whether a card is a plan and which buttons it carries (`src/core/orchestrator/planCards.ts`),
+and the emit,
+Critique,
+the settings menu,
+the redraw and a card brought back all read it.
+
+A plan card is an open answer task's card that declares parts,
+or on a planning task a card whose steps for the captain wait on its approval,
+and no design-only preview (`isPlanCard`).
+Both are declared facts, so neither a label nor `asking` changes the answer.
+A card that declares parts files them on its default, so one from a review or an investigation is a plan card too, and carries Critique in place of Advise.
+
+Its row is the same four buttons in the same order (`planCardActions`):
+
+| Button | What it does |
+| --- | --- |
+| **Save and defer** | puts the plan's own task back in the backlog, with its card and picks |
+| **Abandon** | closes the plan; none of its tasks is filed or started |
+| **Critique** | has another model read the plan ("Critiquing a plan" below) |
+| **Approve and build**, or **Start the next step** when no part ships a change | files the tasks listed, or those the answers pick, and starts each as soon as it can |
+
+The approval is the default and carries the settings menu ("Settings picked at approval" in `docs/task-graph.md`).
+On a plan of steps alone no crewmate starts, so the menu's arrow stays, marked off, and says why.
+The words and the lines under them come from the catalog.
+
+Buttons a crewmate still writes on a plan card are replaced, as on a merge card, and the emit's answer says so.
+A plan card that also declares an effect or asks a consent is refused, since its approval gives neither (`refusePlanAsks`).
+A planning task's card with buttons that declares no parts, steps, `asking`, `continues`, `design_only` or effect is refused too, and the refusal names what passes (`refuseUndeclaredPlan`).
+A task whose kind nobody could read becomes a planning task when its crewmate declares parts before pushing anything (`becomesPlan`); a card refused for anything else leaves the kind as it was.
+Plan cards already up when the app starts are redrawn once from what they declared,
+keeping their picks,
+the settings picked on their approval among them (`followApproval`),
+place and version (`redrawPlanCards`);
+a plan that kept no declared parts or steps keeps its own buttons.
+A question, a consent, a sign-in request and findings that list no tasks keep the buttons their author gave them.
+
 ### Critiquing a plan
 
-A ready plan card carries a Critique button left of its default choice, keyed ⌘2, in every catalog language (#426).
-A ready plan card is an open answer task's decision that is a plan,
-by its task's shape or the parts it declares,
-and no design-only preview,
-with exactly one default and no host effect (`isReadyPlanCard` in `src/core/orchestrator/planCritiques.ts`).
-A card that declares parts is ready whether or not it also asks a question and whatever its planner declared in `asking`,
-since its default approves those parts and answers the question in one press;
-it keeps both Critique and the settings menu ("Settings picked at approval" in `docs/task-graph.md`).
-A card with no parts whose planner declared it `asking` only asks, so it carries neither.
-A Save and defer that puts the plan back in the backlog (`savesToBacklog` in `src/shared/putOff.ts`) is part of a ready plan;
-a card whose default is that save, or with any other put-off, is no ready plan.
-The host adds the button as the card goes up (`withPlanCritique` in `planCritiques.ts`) as an action with `critique: true` and no effect, after the plan's own choices; no agent declares it, a body's script cannot press it, and the card lint does not count it among the author's two or three choices.
-The button shows while no critique runs on the version shown and none finished at it, and reads Critique again once a finished critique read an earlier version.
-A plan card's version is a digest of what its planner wrote on it (`planCardVersion`), recorded on the planner as `delivery.planCritique.shown` when the card goes up, so the host's own redraws are the same version and a planner's revision is a new one.
+Every plan card carries a Critique button left of its approval, keyed ⌘2, in every catalog language (#426), beside the buttons "A plan card's buttons" above names.
+No agent declares it, a body's script cannot press it, and the card lint does not count it among an author's two or three choices.
+While a critique runs the button is marked off and says so, with its key and its place kept, and a press of it does nothing;
+once any critique has finished it reads Critique again, on the version it read and on every later one.
+A plan card's version is a digest of the title,
+body and declarations its planner gave it (`planCardVersion`),
+never its buttons,
+recorded on the planner as `delivery.planCritique.shown` when the card goes up,
+so the host's own redraws are the same version and a planner's revision is a new one.
 
 The press closes, approves and files nothing: `CardActions.act` starts the critique and returns, the planner hears no choice (`taskResultResponse` is false for it), and Decide automatically and a phone's swipe never press it, while it never stops them deciding the card's own choices.
 The press takes the card off the stack at once on every window and phone, as a Review carefully press does on a merge card, and the next card comes up (`CardService.sendAwayForCritique`).
@@ -581,7 +645,7 @@ The app critiques no plan on its own: a critique starts only from the press, or 
 The critique is a review child of the planner, `kind_source: host:plan-critique` (`IntakeReviews.commissionCritique`, `src/core/orchestrator/intakeReviews.ts`), working in a fresh copy of the default branch, never the planner's.
 Its brief carries the captain's words, the plan card handed over whole as a file on whichever computer the critique runs, the card's thread, the words sent with the press, the planner's report and the planner's task, whose record names its evidence folder, and never the planner's session.
 A critique started with `review_of` also serves the user words that spawn carried, when they are not the plan's own, under a line of their own after the plan's goal (`critiqueFacts`, `src/core/orchestrator/planCritiqueFacts.ts`); no press sent them, so the reviewer question, the critique's run and the planner's notice never read them as the press's words.
-`review_of` naming a planning task starts the same critique instead of refusing a task with no commits, and is refused when no ready plan card is up.
+`review_of` naming a planning task starts the same critique instead of refusing a task with no commits, and is refused when no plan card is up.
 The constraints and delivery note that spawn passed reach the critic as lines of their own after the plan's goal, each constraint in the words a builder's brief gives it (`constraintText`, `src/core/orchestrator/briefLines.ts`), since the critique's own goal replaces the spawn's.
 The critique's record keeps them beside its own read-only constraint, which a bare read-only repeats and so adds nothing to; an operation constraint is refused, since a critique makes no effect.
 Its model is the one picked on the button's menu ("Choosing the model that reviews"),
@@ -609,7 +673,7 @@ or was revised after it (`toldVersion` on the run keeps the version the card was
 The headline comes from the findings, never from the critic's word: clear beside a finding reads as findings (`planCritiqueVerdictOf`).
 The findings stay on the planner's record until the next Critique press,
 so every later version of that card shows them,
-one that asks a question or offers no Critique included (`drawnOn` beside `shown`).
+one that is no longer a plan included (`drawnOn` beside `shown`).
 A critique kept before its findings were shows its counts alone.
 Its state dot (`factDot`) is running while the critic reads, ok when nothing was raised, and warn for any finding or a critique that did not run; the card bundle both phones share draws its style.
 The host redraws it with the button through `refreshPlanCard` on the press, the start, the verdict and the critique's close.
@@ -715,7 +779,7 @@ The adviser's words and its answer shape are scored by the evaluation kept in `t
 
 ### Choosing the model that reviews
 
-Critique on a ready plan card, Advise on a Review finding card and Review carefully on a merge card are split buttons:
+Critique on a plan card, Advise on a Review finding card and Review carefully on a merge card are split buttons:
 one pill whose border wraps the words and a chevron segment,
 parted by a hairline (design skill Button,
 "A split button";
@@ -890,6 +954,11 @@ The host never infers a stop from a wait on the captain and keeps no round count
    The approved head's reading is stored when the captain approves, and each repair's reading is stored when that repair is recorded, in the read that already brought the branch home.
    Opening the pull request still carries a version that has no stored reading yet, by reading it once and storing that reading, and a quiet timeline line records that carry.
    A Careful builder's report carries the same way to the version it reads, before the Careful review wake judges that version (`ReportIntake.committedVersion`).
+   A version the project's folder on the home lacks, such as one a computer that runs work has not pushed, is read on that computer (`taskChangeReader`).
+   The home's lookup answers that from disk,
+   in a partial clone too,
+   where git would otherwise ask the place the project lives for the commit and then read through every pack (`resolveCommit`,
+   `NO_LAZY_FETCH`).
    The kept merge reads no review; its story refresh compares the stored readings for the attestation and does not read the branch again.
    A carry recorded before the reading was stored with the version still covers its head.
    The reading keeps one neighboring line and drops where the lines sit.
@@ -1070,6 +1139,7 @@ The question names the change's size against the plan and offers three ways, eac
 
 The app writes what was decided so far on a reviewed change into the reviewer's whole assignment, each entry decided since a conversation's last read into its next handoff (`docs/review-handoffs.md`), and into the first mate's findings wake (INF-993, the captain's direction B: "the app writes the history only"; `src/core/orchestrator/reviewHistory.ts`).
 It reads only typed facts the record already keeps, oldest first: each review round the host recorded, with its verdict, its head, the change's lines at that head (below) and the typed findings the reviewer reported for it, one line each (a record written before reviews were typed keeps its rounds with no findings); each answer the captain chose on a card on the builder's task, with the card's answers word for word and any notes or attachments sent with the choice; each answer the captain chose on a card of the task the builder is built on (its verified basis, which may be a plan or a reproduction), named as that task's and with the same submitted context; each answer the captain chose on a card of a task built on the builder, such as an investigation of its failed proof, named as that task's and with the same submitted context; each reply the captain typed under a crewmate's card on that task; and each live-validation request with its answer and, for an approved gap, whether that approval covers the latest run.
+When no run has observed an approved gap's check, its line says so instead: no run exists yet, or the latest run holds no observation of that check.
 It leaves out each answer on another task's card that asked a permission,
 whether that task is a review, the basis or one built on the builder,
 and each reply under one ("Whose choice a permission card's is" below).
@@ -1151,7 +1221,14 @@ The five report headings remain the report's; the review and live validation are
 
 **The autonomy hold.**
 Autonomy - who merges a task's green work - now has the shape delivery and rigor have (contract v3.9, captain ruling F7 A of 2026-09-20: "this should actually be the same - repo default, per-task ask allowed").
-The repository's `autonomy` column is the default, the first mate relays the captain's own words for one task as `autonomy_ask` on `spawn_crewmate`, or a heard direction naming the task's kind while the merge decision use is on ("Merging set at start from a direction"), and `autonomyFor` (`src/shared/repos.ts`, beside `deliveryFor`) is the one derivation: the ask, then the repository.
+The repository's `autonomy` column is the default,
+the first mate relays the captain's own words for one task as `autonomy_ask` on `spawn_crewmate`,
+with their exact words as `quote` when it is true ("The override"),
+or a confirmed direction naming the task's kind while the merge decision use is on ("Merging set at start from a direction"),
+and `autonomyFor` (`src/shared/repos.ts`,
+beside `deliveryFor`) is the one derivation:
+the ask,
+then the repository.
 The ask is read by PRESENCE, so `autonomy_ask: false` - "ask me before merging this one" on an autonomous repository - is an ask, not a silence.
 The mint stamps the effective value on `WorkShape.autonomy` the quiet way rigor is stamped, as provenance; every reader that decides anything derives it live from the record instead, so turning a repository autonomous reaches work already in flight.
 
@@ -1273,6 +1350,7 @@ A failed batch still needs a repair.
   and every path that differs between the ORIGINAL approved change and the repaired one is named,
   so drift across several repairs adds up.
   A contributor review's update that is no commit here is first fetched from its pull request's head where the project lives (docs/forge.md, "A requested merge").
+  A declaration that takes longer than the home waits for a request still runs to its end, and its crewmate hears that end in a message (`docs/helper/repair-ends-late.md`).
   Before those checks it writes each of `fromHead`, `toHead` and `newBase` given as a short commit id as the whole id of the one commit it names here, and refuses a short id that names more than one (`wholeRepairHeads`): the merge compares the branch head it reads with the recorded heads as whole ids.
   Generated files count among those paths, so the crewmate diffs the two heads before it declares.
   The ORIGINAL approved change is read from the version its approved head was built on (`approvedChangeBase` over `approvedBaseCandidates`):
@@ -1374,7 +1452,19 @@ A failed batch still needs a repair.
   A claimed review has its own bound from its claim, and the separate assessment decides when it does not: at once for a report with no impact line, and at the evidence wait's next read for a review that closed without reporting or ran past that bound.
   The assessment is a review-kind child of the builder with `kind_source: host:repair-assessment` (`isRepairAssessment`): delivery machinery like the independent review, retired with its builder, placed by the same reviewer rule as a review (another provider than the builder's when one can serve, unless the allowance exception in "Reviewer placement" keeps it on the builder's), and never counted as the task's code review.
   Its brief (`renderRepairAssessmentBrief`) names the approved head, the repair's heads, the newer base, every path either change touches and the crewmate's evidence, and asks for one read-only look answered with a first line, `impact: none|changed-work|unknown` (`parseRepairAssessment`).
-  Its first report is its verdict, and the host closes it (`decideMergeRepair`): `none` adds the repair to the lineage and the kept merge runs again under every gate; anything else - `changed-work`, `unknown`, no impact line - invalidates the approval, holding the merge only as "Ends" says, writes one feed line naming whose approval ended, and steers the crewmate once (`repair-assessed`) to put up a new merge card: the captain decides it, or the app approves it once its checks pass on a task that merges on its own, unless the card asks the captain first, or on a task the merge question decides when its answer names a current heard direction of the captain's.
+  Its first report is its verdict,
+  and the host closes it (`decideMergeRepair`):
+  `none` adds the repair to the lineage and the kept merge runs again under every gate;
+  anything else - `changed-work`,
+  `unknown`,
+  no impact line - invalidates the approval,
+  holding the merge only as "Ends" says,
+  writes one feed line naming whose approval ended,
+  and steers the crewmate once (`repair-assessed`) to put up a new merge card:
+  the captain decides it,
+  or the app approves it once its checks pass on a task that merges on its own,
+  unless the card asks the captain first,
+  or on a task the merge question decides when its answer names a current direction the captain confirmed.
   The bound is a fact the tick reads: an `evidence` wait is timed, and an assessment that could not start, stopped without reporting, or is still open an hour after it started (`ASSESSMENT_BOUND_MS`) ends the approval the same way.
   A verdict about a repair the approval no longer waits on - a newer repair, a newer approval, an ended one - records nothing.
 - **The captain's newer words (FI3-662).**
@@ -1399,7 +1489,14 @@ A failed batch still needs a repair.
 - **The gates.**
   A host-run attempt (`runMergeAuthorization`: every idle boundary, the tick's `kept-merges` rider when a timed wait comes due, the end of another settle that held the task when the approval's run met it, and boot) first checks the task and pull request are still the approved ones, no new merge card is up, no guidance of the captain's waits for its declaration, and no repair is undecided; it holds nothing on a review (INF-1876).
   The kept-merge line on a checks reading asks the crewmate to bring the branch up to date only when the merge waits on a conflict or a moved version.
-  Then every page of the checks (`GitHubForge.checks`; a suite past the pages it reads keeps a pending item), and GitHub's own readiness for the pinned pull request (`GitHubForge.pull`): only `clean` merges, so a sign-in that could bypass a required review or another branch rule never does.
+  Then every page of the checks (`GitHubForge.checks`;
+  a suite past the pages it reads keeps a pending item),
+  and GitHub's own readiness for the pinned pull request (`GitHubForge.pull`):
+  only `clean` merges,
+  so a sign-in that could bypass a required review or another branch rule never does,
+  but for the click that marked the crew's draft ready and said to merge without an approval (`clickPassesReview`;
+  [the forge seam](forge.md),
+  "A project whose merges need a review").
   The captain's own click keeps today's single attempt and reads readiness only to classify a refusal.
   GitHub's refusal because the main branch moved while it merged is the exception for both: the merge is sent again on its own, right away, once GitHub reads the pull request clean at the approved head; only a conflict or another stop it reads then waits for someone ([the forge seam](forge.md), "Failures are typed").
   Right before the last look, the guard's `held` reads the approval again, so guidance that arrives while the gates are read - or while the captain's own click waits for the crewmate's turn to end - stops the merge as a `guidance` wait and the approval stands.
@@ -1486,7 +1583,7 @@ A failed batch still needs a repair.
   host or delivery,
   or,
   for an approval the app took under a direction,
-  the merge question asked again at the same version answering with no current heard direction after the directions or facts it read changed,
+  the merge question asked again at the same version answering with no current confirmed direction after the directions or facts it read changed,
   its words naming what changed ("Changing policy on open work" above),
   or a version pushed past the one the direction answered,
   which the ended approval keeps (`MergeAuthorization.newerVersion`) so its story note stays off the stack until its crewmate offers that version;
@@ -1514,7 +1611,9 @@ A failed batch still needs a repair.
   A revoked end, and changed work from the captain's newer guidance (`captainGuidance`), `holds` the task's merge for the captain, except the app's own autonomy revoke, which holds nothing: `mergeGate` refuses a first mate merge whatever the project's autonomy, until the captain's new click.
   A repair that changed the approved work, declared by its crewmate or found by the independent assessment, holds only when the captain decides the new merge card at that moment (`changedWorkDecider`), whoever approved the earlier version.
   On a task that merges on its own (INF-9847), the new merge card goes through the one merge gate, so the app approves it once its checks pass unless the card asks the captain first, as it would a new card put up with no declaration.
-  On a task the merge question decides - the project's setting asks before merging and the decision model's merge use is on - the new card is asked like any other (INF-15301): the app approves it at green only on an answer naming a current direction heard from the captain whose kept reading allows it (`mergeChoice`), and any other answer leaves the card asking the captain.
+  On a task the merge question decides - the project's setting asks before merging and the decision model's merge use is on - the new card is asked like any other (INF-15301):
+  the app approves it at green only on an answer naming a current direction the captain confirmed whose kept reading allows it (`mergeChoice`),
+  and any other answer leaves the card asking the captain.
   A task whose own setting asks before merging, or whose merge question is off, holds the merge for the captain, since its new card is not asked.
   The task's note and the crewmate's answer name whose approval ended, the captain's or the app's, and who decides the new card: the captain, the app on its own, or the captain's standing directions.
   Contract 4.66's unversioned `delivery.mergeOrder` names no approved head, so the boot retires it and says so rather than carrying it forward.
@@ -1523,7 +1622,11 @@ A failed batch still needs a repair.
   Each approval is keyed to its own pull request (`taskPull`): the task's own change or a review it holds, never whichever change is current, so asking for another merge leaves the earlier approval standing.
   An approval of another pull request than the one in front stands beside it (`MergeAuthorization.queued`), never in its place, and each goes ahead on its own as soon as it is ready (captain: "Let each go ahead on its own").
   `KeptMerge.runMergeAuthorization` runs the approval in front once; one that waits without merging steps to the back (`KeptApproval.stepBack`), and the next runs, until every approval has run once in that pass or a settle, a working crewmate or an outstanding attempt holds the task.
-  On a batched project, the approval of the task's own change joins its batch, and each approval of a pull request named by number merges on its own.
+  On a batched project,
+  the approval of the task's own change joins its batch,
+  and so does each approval of a reviewed pull request that can go in one ("An outside pull request in a batch" in [forge](forge.md));
+  any other merges on its own.
+  The task holds one place in that line, so its second approval waits there until the first one's batch merged.
   The captain's guidance marks stay with the approval in front, and a repair declaration or assessment brings the approval it is about to the front (`standInFront`).
   When the approval in front ends, the next stands in its place (`KeptApproval.promoteQueued`) and leaves the task's current change as it is; a run that merges the task's own change makes it current just before the merge (`selectCovered`).
   An end that holds the task's merge for the captain ends the other approvals too, as do the task's close and a policy change (`KeptApproval.dropQueued`, `CrewSupervisor.policiesChanged`); each such end wakes the crewmate once, naming the merges that will not run, to put their merge cards up again.
@@ -1580,7 +1683,7 @@ The last column names exceptions, not the normal owner.
 | `escalation` | soft | made-up number | escalate | captain | a stronger model past the ladder's top | the captain names the model |
 | `program-bound` | soft | consent | file | firstmate, crewmate | a program's task() call past its bound | on the captain's words the crewmate that started it raises the bound with `start_program`, or the first mate with `update_task program_bound` |
 | `start-waits` | soft | record | start, move | firstmate, crewmate, outside, captain | a start or next move waiting on a gate, a tag, other work, an assignment or a job | the first mate removes the wait on the captain's words |
-| `card-question` | soft | consent | start | captain, firstmate | the first mate's start of unstarted work, its when-ready setting, its removal of when-ready work's last wait, another edit that leaves when-ready work waiting on nothing, or the ready sweep's first start of that work, which waits for the first mate's go, while its own open decision card still asks the captain about that task or the captain's choice on that card waits unread on the first mate's lane | the first mate has read the captain's answer on that card, the captain types their own words, or the first mate withdraws the card, and the first mate starts the task again |
+| `card-question` | soft | consent | start | captain, firstmate | the first mate's start of unstarted work, its when-ready setting, its removal of when-ready work's last wait, another edit that leaves when-ready work waiting on nothing, or the ready sweep's first start of that work, which waits for the first mate's go, while its own open decision card still asks the captain about that task or the captain's choice on that card waits unread on the first mate's lane | the first mate has read the captain's answer on that card, the first mate passes as `quote` the exact words the captain typed this turn that start it, or the first mate withdraws the card, and the first mate starts the task again |
 | `load-line` | soft | record | run | outside | a declared heavy run waiting for its computer's capacity or pressure reading | the override |
 | `room-wait` | soft | record | start | outside | a queued Automatic task waiting for a computer with room for it | the captain's Start now on that task, or the override |
 | `cost-limit` | soft | consent | run | captain | a task, and everything under it, past its cost limit (docs/usage.md, "The cost limit") | the captain's click on its card, or the override |
@@ -1601,12 +1704,43 @@ A soft hold with its own way (`escalation`, `program-bound`, `start-waits`, `car
 `fixedHoldWords(kind)` says no one's word passes it.
 
 **The override.**
-The captain's words are one recorded override on the task (`delivery.override`, `HoldOverride`): the captain's words, the soft holds the first mate declared they pass, and how long.
+The captain's words are one recorded override on the task (`delivery.override`, `HoldOverride`): the exact words the first mate quoted, the soft holds the first mate declared they pass, and how long.
 How long is the first mate's reading of the captain's words: `version`, the version it was declared at - the task's head then, of the pull request it named then, its own or one it selected to read - or `task`, the rest of the task's life.
-The first mate declares it with `update_task override` (`holds`, `until`, `from`) on the captain's own words, and the host keeps those words as its reason without reading them.
+The first mate declares it with `update_task override` (`holds`, `until`, `from`, `quote`) on the captain's own words.
+`quote` is the exact words it relies on, and the host finds them in the source named before it records anything (INF-23141, `captainWordsIn` and `quoted`, `src/core/orchestrator/captainQuote.ts`):
+whole words standing together in one message, reply, button or note beside a click, with only spacing and line breaks evened out and a curly quotation mark or apostrophe read as a straight one.
+It keeps and shows those words alone, with the captain's own marks, on the task's line and wherever its merge names the override, and never reads what they mean.
+With no quote, or one that is not there, it refuses in words and records nothing.
+What the words mean stays the first mate's judgment,
+so its guide and that refusal say that a question,
+a greeting or a remark about something else is no yes,
+and is asked on a card instead (`QUOTE_RULE`,
+`src/core/prompts/captainQuote.ts`).
+The same check reads every other record that rests on the captain's words about one task:
+`settle_task` done's `captain_words`;
+`autonomy` by `update_task`,
+only when the edit leaves the merge asking the captain less than before where the task lands,
+a move in the same call included (`mergeAsksLess`, `src/shared/taskPolicies.ts`).
+From most asking to least, a merge waits for their click each time;
+may be approved by the merge question on a direction they confirmed,
+as under a project that asks first while the merge decision use is on;
+runs on its own unless that question or its start direction holds it;
+or asks nothing.
+A task's own ask-first is always the first of these,
+so taking it back to the project's setting can need a quote even where the project asks first.
+A started task's move can still be refused after the edit is saved,
+so its edit is judged in both repositories.
+It also reads `autonomy_ask` true on `spawn_crewmate`;
+and a start of work the crew stopped or that the first mate's own open card asks about.
+An override citing a direction by its `d:` id, or `standing` on such an override, takes no quote: its words are the direction's.
+A direction cited for either autonomy record is one the captain confirmed, whether or not the merge decision use is on (`startDirection`).
 The words are the turn's own: every message of the captain's the turn carries, however it began, words typed while a crewmate's report was being read included (INF-1582 finding 2).
 Or they are the words `from` cites (INF-1216): on a card of the task (`from` is the card's id), the newer of the captain's reply in its thread and the captain's click on one of its buttons, on the first mate's cards and a crewmate's alike; the captain's newest line in its Crewmate tab (`crewmate-tab`); or the words of the override standing on the task (`standing`).
-A click reads as the button's words, the card's title and anything the captain wrote beside it (`choiceWords`), the words Merge anyway records too; a script in a card's body choosing is never the captain's click.
+A quote from a click is found in the button's words or in what the captain wrote beside it,
+never in the card's title,
+which its author wrote;
+Merge anyway records the button's words with that title (`choiceWords`);
+a script in a card's body choosing is never the captain's click.
 A click on a merge - the merge card's merge or Merge when checks pass among its words - is the captain's scoped approval of that change at that version, kept until the checks pass with the existing repair-carry rules, never a general override.
 The host reads that from the clicked action's declared effect, never from its words (`CaptainOverrides.clickApprovesMerge`), and refuses any override on that ordinary click with nothing recorded (`mergeClickRefusal`).
 Older saved overrides marked `HoldOverride.mergeClick` remain in history but never stand, pass a hold or supply words through `standing`.
@@ -1616,7 +1750,13 @@ Merge anyway passes the checks itself, and a merge past the branch rules names e
 The host reads a cited reply from the card's thread, a click from the card's recorded ending and a Crewmate tab line from the steer that carried it (`CaptainOverrides.citedCaptainWords`), so it checks only closed facts: the words are the captain's, they are on this task, and the turn is not a scheduled check that carries none of the captain's words.
 A cited card on another task, a card with none of the captain's words on the record, `standing` with no override standing, and a card, `crewmate-tab` or `standing` cited in a scheduled check that carries none of the captain's words are refused in words, with nothing recorded; a scheduled check still sees the override standing, and its refusal on `update_task` names the `d:` citation below, which `settle_task` done's never does.
 `from` may instead name a standing direction of the task's project or everywhere by its `d:` id, on any turn, a scheduled check included, since the direction's words are already recorded (INF-6987's plan, piece A2).
-The host checks only closed facts (`CaptainOverrides.citedDirection`): the direction is current, the task's crew reads it - it is kept for the task's own project or for everywhere, never First mate only or another project - and its current revision was heard from the captain (`docs/knowledge.md`, "Heard from the captain"); anything else is refused in words, with nothing recorded.
+The host checks only closed facts (`CaptainOverrides.citedDirection`):
+the direction is current,
+the task's crew reads it - it is kept for the task's own project or for everywhere,
+never First mate only or another project - and it stands as the captain's yes (`docs/knowledge.md`,
+"Confirmed by a click");
+anything else is refused in words,
+with nothing recorded.
 The override keeps the direction's text as its words and the direction's id and revision (`HoldOverride.direction`),
 and its row names the direction and each hold it passes,
 worded in the reader's language (`HOLD_SAID` in `src/shared/holds.ts`),
@@ -1723,7 +1863,10 @@ since a later revision of the card can end the ask (`docs/saved-data/permission-
 Two cards that carry a yes are still the answer:
 one its crewmate marked `answering`,
 and the plan card whose parts or steps the task's offer names (`planCardOf`; an empty list names nothing),
-so approving a plan whose Build button also carries a yes closes the plan as before.
+so approving a plan that went up before the app drew its buttons,
+whose own Build button may carry a yes,
+still closes the plan.
+A new plan card that asks a yes is refused ("A plan card's buttons" above).
 
 ### Where a consent card stands
 
@@ -1956,18 +2099,34 @@ naming the request,
 and the card stays as it was (`refuseDroppedRequest`).
 A revision with no actions withdraws the question.
 A check approval rests on the captain's consent, either through its own card or through a named current source.
-A yes the captain already gave on the work approves a check with no card at all: when the crewmate judges a yes on its Already allowed list covers everything the check declares it uses and the cost of one run, the check request names that yes's card as its `allowance`, or `standing` for the captain's standing override ("The holds" above), whose words are on the same list, or a current captain-origin direction of the task's project or everywhere heard from the captain by its `d:` id (`docs/knowledge.md`, "Heard from the captain").
-The host counts an approval only while the very yes it rests on stays on the task's Already allowed list, or remains current as a direction of the task's project or everywhere whose current revision was heard, so taking that yes back, replacing the standing override, or revising or retiring the direction ends it, and refuses an `allowance` that names no kept yes, `standing` when no override stands, or a yes the captain declined the same check after.
+A yes the captain already gave on the work approves a check with no card at all:
+when the crewmate judges a yes on its Already allowed list covers everything the check declares it uses and the cost of one run,
+the check request names that yes's card as its `allowance`,
+or `standing` for the captain's standing override ("The holds" above),
+whose words are on the same list,
+or a current captain-origin direction of the task's project or everywhere,
+confirmed by the captain,
+by its `d:` id (`docs/knowledge.md`,
+"Confirmed by a click").
+The host counts an approval only while the very yes it rests on stays on the task's Already allowed list,
+or remains current as a direction of the task's project or everywhere that stands as the captain's yes,
+so taking that yes back,
+replacing the standing override,
+or changing,
+pausing or retiring the direction ends it,
+and refuses an `allowance` that names no kept yes,
+`standing` when no override stands,
+or a yes the captain declined the same check after.
 While a question about that same check waits on a card,
-the host refuses a direction heard before the question went up as its `allowance`,
+the host refuses a direction whose yes came before the question went up as its `allowance`,
 naming the request and the card (`waitingCheckQuestion`,
 from outside request #3225):
 the captain was asked,
 so their click answers.
-A direction heard after the question went up counts, and revising the card keeps the time it first went up.
-Heard means when the captain gave the words,
-however much later the direction was saved (`docs/knowledge.md`,
-"Heard from the captain"),
+A direction confirmed after the question went up counts, and revising the card keeps the time it first went up.
+A direction's yes counts from the captain's click on its words,
+however much later it was saved (`docs/knowledge.md`,
+"Where a direction was heard"),
 and `standing` follows the same rule where the override rests on a direction.
 A check its card's list no longer names waits there no more.
 The host compares those times and still reads none of the direction's words.
@@ -2103,7 +2262,10 @@ Further actions need their own review, request and consent.
 A pre-change reproduction still asks; the host checks that the branch has no changed files before accepting that declaration.
 The builder binds an ordinary decision using `emit_card.validation_request`, naming the request and its approval action.
 Without covering consent, only the captain's exact shown chrome action grants consent; a frame action, revised offer, reviewer verdict or task approval cannot substitute.
-If a current captain-origin direction of the task's project or everywhere heard from the captain, a task's standing override or a task-long card yes covers the exact effect, the builder may name its `d:` id, `standing` or the card id in the request's `allowance`.
+If a current captain-origin direction of the task's project or everywhere the captain confirmed,
+a task's standing override or a task-long card yes covers the exact effect,
+the builder may name its `d:` id,
+`standing` or the card id in the request's `allowance`.
 The reviewer clears that effect only if the named words cover it and the exact code and action pass review.
 At the action gate the app rechecks that the same consent still stands, then records its source and consumes the request once, without a card.
 The reviewer leaves an effect that falls outside its named consent out of its clearance, with a reason; the builder submits a new request without an allowance for review and a card.

@@ -1,5 +1,6 @@
 import type { BuildMenu } from "@shared/buildMenu";
 import type { StoredBuildSettings } from "@shared/buildSettings";
+import type { BuildWaits } from "@shared/buildWaits";
 import type { Card } from "@shared/cards";
 import * as m from "@shared/i18n/messages.generated";
 import { IN_BROWSER_ATTRIBUTE } from "@shared/platform";
@@ -39,6 +40,15 @@ const MENU: BuildMenu = {
     { key: "openai/gpt-5.6", name: "GPT-5.6", level: "medium", miss: "spent" },
   ],
   merging: true,
+};
+const WAITS: BuildWaits = {
+  ok: true,
+  computers: [
+    { id: "this-mac", name: "Kestrel", waiting: 67 },
+    { id: "dev-mini", name: "Harbor mini" },
+  ],
+  plan: "this-mac",
+  builds: ["this-mac"],
 };
 const EVERY_PICK = (zone: string): StoredBuildSettings => ({
   actionId: "approve",
@@ -82,6 +92,7 @@ async function openPlan() {
   bridge.answer("inf:cards:draft", drafts.change);
   bridge.answer("inf:cards:act", { refusal: HELD });
   bridge.answer("inf:cards:build-menu", MENU);
+  bridge.answer("inf:cards:build-waits", WAITS);
   return { bridge, card, drafts };
 }
 
@@ -132,7 +143,16 @@ test("a plan's approval opens a menu of settings whose picks stand above it and 
   expect(chevron().getAttribute("aria-label")).toContain("Harbor mini");
   // The button's own line and the pick are both heard (INF-23176's ask: give the line to screen readers).
   expect(approve().getAttribute("aria-description")).toBe(
-    "Two builds start now; the old meter stays until the first merges.\u2003Harbor mini",
+    [
+      "Two builds start now; the old meter stays until the first merges.",
+      "Harbor mini",
+      m.buildMenuBuildsElsewhere({
+        builds: "Harbor mini",
+        buildsWait: m.buildMenuWaitUnknownInLine(),
+        plan: "Kestrel",
+        planWait: m.buildMenuHeavyRunsWaiting({ count: 67 }),
+      }),
+    ].join("\u2003"),
   );
   expect(bridge.requests("inf:cards:act")).toEqual([]);
   // The menu reads what that computer can run when it opens next.

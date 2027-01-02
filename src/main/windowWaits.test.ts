@@ -2,6 +2,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { cardSchema } from "@shared/cards";
 import { afterEach, expect, it, vi } from "vitest";
+import { denseText } from "../../tests/helpers/denseText";
 import { home, stopHomeLinks, stops } from "../../tests/helpers/homeLinkHarness";
 import { scratchDir } from "../../tests/helpers/scratchDirs";
 import { slowLink } from "../../tests/helpers/slowLink";
@@ -38,7 +39,7 @@ function recording(path = join(scratchDir("infinitary-window-waits-"), "window-w
 }
 
 const PRIVATE = "Sounded the next mile of the channel and noted the depth at each buoy.";
-/** 300 KB of open cards: three seconds at the rate below. */
+/** 300 KB of open cards, most of it on the link too: over two seconds at the rate below. */
 const LIST = cardSchema.array().parse(
   Array.from({ length: 12 }, (_, n) => ({
     id: `card-soundings-${n}`,
@@ -46,7 +47,7 @@ const LIST = cardSchema.array().parse(
     author: "firstmate",
     priority: 15,
     meta: "First mate",
-    body: `<p>${PRIVATE}</p>`.repeat(Math.ceil(25_000 / (PRIVATE.length + 7))),
+    body: `<p>${PRIVATE}</p>${denseText(26_000, `soundings-${n}`)}`,
     actions: [],
     status: "ready",
     createdAt: 1000,
@@ -153,4 +154,4 @@ it("takes no hold from the time its first mate was not shown", async () => {
   await new Promise((resolve) => setTimeout(resolve, 2_200));
   request?.ended("answered");
   await expect.poll(() => lines(path)).toMatchObject([{ wait: "answer" }]);
-});
+}, 15_000);

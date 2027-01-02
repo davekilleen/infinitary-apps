@@ -18,6 +18,8 @@ and the output of both names it with why (`linuxCannotProve` in `scripts/unit-re
 one on the Mac list,
 a Windows-only one (`.github/windows-tests/`) and one of `LINUX_SKIPS`,
 whose every case skips there.
+One that starts an installed browser runs no local round on a Mac or Windows PC someone uses:
+its output names it as owed to a check machine, with the request that runs its three rounds there (`docs/testing/installed-browsers.md`).
 The hosted rounds fail an edited file that passes no case on Linux and is in none of those lists, so no file goes unproved without a word.
 Before its tests start,
 each machine ends its checkout's history at the version under test,
@@ -48,7 +50,7 @@ It reads the Windows-only tests from the commit's own `.github/windows-tests/` b
 so a test file the commit adds there is named as left to the Windows job,
 whose cases skip on Linux,
 and the other files still run their three rounds.
-The rounds of a file hosted Linux cannot prove, and an unedited Mac-listed reader's round, are still owed on a Mac.
+The rounds of a file hosted Linux cannot prove, and an unedited Mac-listed reader's round, are still owed on a Mac, on a check machine where the file starts an installed browser.
 A change that needs its rounds before its own branch is pushed,
 as when a careful review reads that proof first,
 pushes the exact commit to a short-lived `tmp/` branch (`docs/testing.md`,

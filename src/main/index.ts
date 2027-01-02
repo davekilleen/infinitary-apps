@@ -1,4 +1,4 @@
-import { dirname, join } from "node:path";
+import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { takeUpCarriedProxy } from "../core/helper/carriedProxy";
 import { hostPlatform } from "../core/platform";
@@ -30,6 +30,8 @@ import { commandWords, workCommand } from "./workCommand";
  * `<app> tailscale` turns that app's built-in Tailscale on and off
  * (./tailscaleCommand.ts);
  * `<app> allow [name]` answers a managed local approval in the running core;
+ * `<app> chrome-relay <socket>` joins the person's own Chrome, which starts
+ * it, to the running app (./host/ownChrome/chromeRelay.ts);
  * `<app> start-at-boot` sets that run up to start at boot, and `<app> help`
  * says how to start it (./startAtBoot.ts); `<app> reset` resets Infinitary
  * on this computer once the person confirms (./reset/command.ts); any
@@ -163,6 +165,14 @@ if (word) {
     await new Promise((done) => process.stderr.write(`${errorText(error)}\n`, done));
     process.exit(1);
   }
+} else if (terminal?.[0] === "chrome-relay") {
+  // Chrome reads this process's output as messages, so nothing else is ever written there.
+  if (hostPlatform() === "darwin") (await import("electron")).app.setActivationPolicy("prohibited");
+  const { chromeRelay } = await import("./host/ownChrome/chromeRelay");
+  const windows = hostPlatform() === "win32";
+  const input = windows ? (await import("./windowsStdin")).windowsStdin() : process.stdin;
+  await chromeRelay(terminal[1] ?? "", { input, output: process.stdout, lineEnded: windows });
+  process.exit(0);
 } else if (terminal?.[0] === "allow") {
   const { answerLocalYes } = await import("@core/helper/cli");
   const result = await answerLocalYes(
@@ -183,26 +193,14 @@ if (word) {
   // screen, Dock icon, lock or core. The running app's door makes the link.
   const { app } = await import("electron");
   if (hostPlatform() === "darwin") app.setActivationPolicy("prohibited");
-  const { readManagedPolicy } = await import("../core/policy/managedPolicy");
-  const { POLICY_ADDRESS_FOLDER, policyUserAgent } = await import("../core/policy/policyAddress");
-  const { readStandIns } = await import("../core/standIns");
+  const { commandPolicy } = await import("./commandPolicy");
   const dataDir = await commandDataDir();
   const { ownCommandLine, ownStartLeft } = await import("./startAtBootContext");
   const result = await runLinkCommand(
     link,
     dataDir,
     undefined,
-    async () => {
-      const policy = await readManagedPolicy({
-        standIns: readStandIns(app.isPackaged, process.env),
-        address: {
-          folder: join(dataDir, POLICY_ADDRESS_FOLDER),
-          userAgent: policyUserAgent(app.getVersion()),
-          loadOnly: true,
-        },
-      });
-      return policy.effective;
-    },
+    () => commandPolicy(dataDir),
     async () => ({
       // i18n-exempt: the command's own words, the same in every language
       turnOn: ownCommandLine("tailscale on"),

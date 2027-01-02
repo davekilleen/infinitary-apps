@@ -66,6 +66,7 @@ if (fs.readFileSync(${JSON.stringify(signature)}, 'utf8') === 'hold') {
   const zip = join(dir, "app.zip");
   execFileSync("/usr/bin/ditto", ["-c", "-k", "--keepParent", bundle, zip]);
   const bytes = readFileSync(zip);
+  const size = bytes.length;
   const sha256 = createHash("sha256").update(bytes).digest("hex");
   const asset = `Infinitary-${version}-universal.zip`;
   const publicUrl = buildDownloadUrl(version, asset);
@@ -78,7 +79,7 @@ if (fs.readFileSync(${JSON.stringify(signature)}, 'utf8') === 'hold') {
   let mode: "success" | "corrupt" | "fail" | "hang" = "success";
   let knownSize = true;
   let statedSize: number | undefined;
-  let lastMayGo = () => true;
+  let maySend = (_bytes: number) => true;
   let requests = 0;
   let active = 0;
   const server = createServer({ key: readFileSync(key), cert: readFileSync(cert) }, (req, res) => {
@@ -112,7 +113,7 @@ if (fs.readFileSync(${JSON.stringify(signature)}, 'utf8') === 'hold') {
     const piece = Math.ceil(body.length / 24);
     const timer = setInterval(() => {
       const end = Math.min(offset + piece, body.length);
-      if (end === body.length && !lastMayGo()) return;
+      if (!maySend(end)) return;
       res.write(body.subarray(offset, end));
       offset = end;
       if (offset === body.length) {
@@ -145,7 +146,7 @@ if (fs.readFileSync(${JSON.stringify(signature)}, 'utf8') === 'hold') {
     zip,
     cert,
     sha256,
-    size: bytes.length,
+    size,
     publicUrl,
     verificationReady,
     // Renamed into place whole: the stand-in codesign polls this file from its
@@ -182,7 +183,11 @@ if (fs.readFileSync(${JSON.stringify(signature)}, 'utf8') === 'hold') {
     },
     /** Keeps a paced download's last piece back until `until` answers true, for a count said before the end. */
     holdLast: (until: () => boolean) => {
-      lastMayGo = until;
+      maySend = (bytes) => bytes < size || until();
+    },
+    /** Keeps a paced download at half until `counts` answers one, then its last piece back until two, for two counts said before the end. */
+    holdForTwoCounts: (counts: () => number) => {
+      maySend = (bytes) => counts() >= (bytes === size ? 2 : bytes > size / 2 ? 1 : 0);
     },
     requests: () => requests,
     active: () => active,

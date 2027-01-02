@@ -41,6 +41,11 @@ export type TurnActs = {
    */
   call?: number;
   /**
+   * The event its report was recorded as. A sort the disk refused is told later, when a newer
+   * report can be the record's last.
+   */
+  entry?: number | undefined;
+  /**
    * The report is the turn's closing text: the crewmate made no report
    * call this turn (INF-4667's finding 2).
    */
@@ -319,7 +324,7 @@ export class ReportSorting {
   reportWake(
     task: ReportSubject,
     report: string,
-    { filed, withdrawn, closingText, call }: TurnActs,
+    { filed, withdrawn, closingText, call, entry }: TurnActs,
     declared: ReportDeclaration | undefined,
     pending = false,
     returned?: ReviewReturn,
@@ -332,8 +337,12 @@ export class ReportSorting {
     // bounded by the same owner the record uses (`boundedRecoveryOf`), so
     // the relay carries them and the turn's end has nothing new to send.
     const reports = this.core.options.tasks.lastReportEntries(task.id);
-    const kept = !pending && report ? reports.at(-1) : undefined;
-    const previous = pending ? reports.at(-1) : reports.at(-2);
+    const own =
+      entry === undefined
+        ? reports.length - 1
+        : reports.findIndex(({ eventId }) => eventId === entry);
+    const kept = !pending && report ? reports[own] : undefined;
+    const previous = pending ? reports.at(-1) : reports[own - 1];
     const bounded = pending ? boundedRecoveryOf(declared) : undefined;
     const workWait = bounded ? bounded.workWait : kept?.declared.workWait;
     const record = this.core.options.tasks.get(task.id);

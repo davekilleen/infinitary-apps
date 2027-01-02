@@ -18,7 +18,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { labLines, labNews, owedItems, splitDigests } from "../scripts/intake/owed-items.mjs";
 import {
   type Answer,
@@ -401,6 +401,18 @@ describe("the watcher", () => {
     expect(early).toBe(1);
   });
 
+  async function throughRetries<T>(run: () => Promise<T>): Promise<T> {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      const result = run();
+      const advanced = vi.runAllTimersAsync();
+      const [value] = await Promise.all([result, advanced]);
+      return value;
+    } finally {
+      vi.useRealTimers();
+    }
+  }
+
   it("turns the workflow off, then cancels every run at work and its own last", async () => {
     const runs = [
       { id: 12, status: "queued" },
@@ -432,22 +444,24 @@ describe("the watcher", () => {
       "POST /runs/11/cancel",
       "POST /runs/9/cancel",
     ]);
-    expect(await pausedWith({ ok: false, status: 404 })).toEqual([
+    expect(await throughRetries(() => pausedWith({ ok: false, status: 404 }))).toEqual([
       "PUT /workflows/reproduce.yml/disable",
       "POST /runs/9/cancel",
     ]);
   });
 
   it("fails when GitHub does not turn the workflow off", async () => {
-    await expect(
-      pause({
-        repository: "infinitary-labs/reproduce-lab",
-        token: "t",
-        workflow: "reproduce.yml",
-        run: "9",
-        fetchImpl: async () => ({ ok: false, status: 403 }),
-      }),
-    ).rejects.toThrow("turn it off by hand");
+    await throughRetries(() =>
+      expect(
+        pause({
+          repository: "infinitary-labs/reproduce-lab",
+          token: "t",
+          workflow: "reproduce.yml",
+          run: "9",
+          fetchImpl: async () => ({ ok: false, status: 403 }),
+        }),
+      ).rejects.toThrow("turn it off by hand"),
+    );
   });
 });
 

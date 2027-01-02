@@ -20,6 +20,7 @@ import {
   readRunTask,
   runTaskFile,
 } from "@core/helper/windowsTask";
+import { BOOT_FOR_WINDOW } from "@shared/bootOptions";
 import * as m from "@shared/i18n/messages.generated";
 import { ALLOW_UPDATES, ALLOW_UPDATES_LINE } from "@shared/passwordFreeUpdates";
 import { describe, expect, it } from "vitest";
@@ -29,6 +30,7 @@ import {
   BOOT_WORDS,
   type BootContext,
   bootAsked,
+  bootForWindow,
   helpWords,
   macHandAgentFile,
   runStartAtBoot,
@@ -893,6 +895,11 @@ describe("the proxy a start at login uses", () => {
 });
 
 describe("the words of the command", () => {
+  it("takes the option a setup from another computer adds apart from the words", () => {
+    expect(bootForWindow([BOOT_FOR_WINDOW])).toEqual({ words: [], forWindow: true });
+    expect(bootForWindow(["--off"])).toEqual({ words: ["--off"], forWindow: false });
+  });
+
   it("reads start-at-boot and its words, and refuses any other", () => {
     expect(
       startAtBootCommand(["/opt/Infinitary/infinitary", "start-at-boot", "--off"], false),

@@ -14,6 +14,7 @@ import type { KeychainFile } from "./keychainProcess";
 import { createLinuxFreshAuthentication, linuxDesktop } from "./linuxFreshAuthentication";
 import { linuxSealedCustody } from "./linuxSealedCustody";
 import { createLinuxSecretCustody, loadLibsecretApi } from "./linuxSecretCustody";
+import { linuxStoreInstall } from "./linuxStoreInstall";
 import { createWindowsFreshAuthentication, type WindowHandle } from "./windowsFreshAuthentication";
 import { createWindowsHelloSigner, loadWindowsHelloApi } from "./windowsHelloKey";
 import { createWindowsSecretCustody, loadWindowsCustodyApi } from "./windowsSecretCustody";
@@ -403,6 +404,7 @@ export const NATIVE_SECRETS: NativeSecretsPlatforms = {
       ...(authentication ? { authentication } : {}),
       unlock: async () => ((await keyring.unlock()) ? "opened" : "locked"),
       keyringPassword: keyring.keyringPassword,
+      storeInstall: () => linuxStoreInstall(api !== undefined),
       screen: host.screen,
       desktop: linuxDesktop(),
     };

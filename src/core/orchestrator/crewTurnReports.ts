@@ -47,6 +47,8 @@ export class CrewTurnReports {
     summary?: string,
     declared?: ReportDeclaration,
   ): string | Promise<string> {
+    // A finished turn that waits to be saved keeps its own report: this one is the next turn's.
+    this.core.unsaved.saveTurnEnd(task.id);
     if (task.turn.busy) return this.recordReportInTurn(task, text, summary, declared);
     this.turn.startAutonomousTurn(task);
     const endLate = () => {
@@ -110,6 +112,7 @@ export class CrewTurnReports {
     summary?: string,
     declared?: ReportDeclaration,
   ): Promise<string> {
+    this.core.unsaved.saveTurnEnd(task.id);
     const betweenTurns = !task.turn.busy;
     try {
       return await this.recordReportFromSession(task, text, summary, declared);

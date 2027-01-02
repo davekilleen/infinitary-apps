@@ -106,6 +106,7 @@ it downloads the image from its registry (`registry.ts`), checks each part by it
   The driver starts everything in a distribution by the id WSL keeps for it, never by its name:
   while WSL makes or removes one distribution, a look for another by its name, and a list of them, can fail.
   A list that failed is asked again, and whether an environment is still there is told by its own disk file.
+  Only ending and removing one need its name, so each is asked again until WSL's list no longer has it.
 - **Hyper-V** gives each a virtual machine of its own (`hyperv.ts`), with Debian's cloud image as its system, pinned by its digest, and the same `start.pl` inside it.
   The driver reaches a machine over the socket Hyper-V has between Windows and each machine, so one with no network has a way in and no other computer has.
   It does so with the `ssh.exe` of Git for Windows, never Windows' own:
@@ -114,6 +115,7 @@ it downloads the image from its registry (`registry.ts`), checks each part by it
   A machine that turns off need not end its connections either,
   so ssh asks every 15 seconds whether it is still there,
   and a command whose machine leaves three asks unanswered ends as one that lost its connection.
+  A stop ends the environment's first process, as the end of its lease does, and the machine then turns itself off with its files written out.
   A machine that never got through its first start holds no work, and its files may be half written, so its next start gives it a new system disk.
   Its key is made for that machine alone and goes with it.
   Its network is Hyper-V's Default Switch, which a Windows Server does not have; there `WORKENV_HYPERV_SWITCH` names one, or `open` is refused by its field.
@@ -211,7 +213,8 @@ So the task gets a clone at the place its working copy would have (`src/core/wor
 with a note beside it,
 `<folder>.clone.json`,
 naming the task,
-the project's folder and the branch.
+the project's folder and the branch,
+and the same note in `copy-notes/<task>.clone.json`, which stays when the folder of working copies is cleared (`docs/saved-data/own-copy-note.md`).
 `syncTaskClone` brings the clone's commits to the project's repository after each turn,
 before each app command,
 and before a merge,
@@ -278,20 +281,52 @@ A task that was inside and opens again where its driver shares a folder has its 
 - **A close** runs the stops, brings the work and the folders out, and then destroys the container.
   Work that cannot be read keeps both the container and its record, and the next sweep tries again.
   So does a single file or folder that git inside has no right to read, and the close's failure names it.
-  What git can read is saved as at any close, but the clone stays with the container, a move to another computer waits, and only a discard lets that file go.
-- **A container that stopped** holds the only copy, so it is started again (`environment/start`), never replaced.
+  So does a git repository in the copy, or a submodule in it, whose work comes with no reading, and the failure and the closed task's timeline name its folder (`uncarriedInside`).
+  What git can read is saved as at any close, but the clone stays with the container, a move to another computer waits, and only a discard lets that file or repository go.
+  A discard ends the container as soon as the clone is gone (`LeftoverPrograms.discarded`).
+- **A container that stays after its task closed** is stopped (`environment/stop`), so it uses no processor or memory, and it keeps its files.
+  The files or repositories it stays for are kept as `aside` in `environment.json` (`docs/saved-data/left-cloud-sandboxes.md`),
+  so neither a reading nor a later start of the app starts it to hear the same.
+  When its work could not be read for another reason, each start of the app starts it once, asks and stops it again, and nothing in between does.
+  One that a person started by hand is asked anew.
+- **A container that stopped** holds the only copy, so it is started again (`environment/start`) for its open task, never replaced.
   One that is gone is made again from the mirror, which is as new as the last app command or turn.
   Only the driver's own word that there is no such environment counts as gone; a runtime that does not answer does not.
+
+#### The clone's folder is gone
+
+A person, a cleaner or a disk can take the clone's folder from the computer while the copy inside still holds commits and edits.
+That copy is then the only one, so no reading takes the missing folder for a clone with nothing to bring:
+
+- **The folder is made again** by the next thing that reads the task's work: an app command, a turn's end, a close, a machine's rest, or the next start's `sweep` of a closed task.
+  `syncTaskClone` clones it from the project once more, on the task's branch as the project holds it, and brings everything inside into it, what came out before included.
+  The branch a person committed to since stays theirs, as above.
+- **The container goes only after that.**
+  Its commits are then in the project and its edits in the folder made again, which a close saves and removes as it does any clone.
+- **If the work cannot be brought out**, as with a runtime that does not answer or a project's folder that is gone too, the container and its record stay.
+  The close says that the working copy was kept and why, and the next sweep tries again.
+  With another folder in the clone's place, that folder is left as it is and the container stays (`docs/task-record.md`, "Only the task's own copy goes").
+- **A rested cloud sandbox's `home`** counts only while the clone's folder that took its work stands, since edits on no commit are in that folder alone.
+  With the folder gone, the sandbox is started and read again before it is deleted.
+  The same holds for what a closed task's stopped container said, but no reading starts that one:
+  it fails with what the container stays for, and the app's next start brings the work into the folder made again and stops the container.
+- **On a computer that runs work** the task still counts as having a working copy there, so its home keeps asking for that work, and the task's data, which names the container, stays.
+- **A discard** reads nothing and lets the container go.
+- What git ignores in the copy, and a clone whose work was never inside, such as one a container shares, are not made good: the folder gone was their only copy.
 
 What does not come back with the work:
 
 - A git repository made inside the copy, such as a submodule's checkout, comes as the commit it is at, not its files.
+  So the container stays for any repository of its own with a file or a commit in it,
+  and for a submodule with changes, or with commits, branches or saved work that its remote does not have.
+  Git keeps those commits once the submodule is no longer checked out, so the reason then names the folder in `.git/modules`.
+  An empty repository and one git ignores go with the container, as other ignored files do.
 - Staging, hooks, settings and a half-finished merge or rebase stay in the copy, and are lost if it is made again.
 - An edit a person makes in the mirror's folder is replaced at the next reading.
 
 A move off a cloud sandbox leaves less behind, since the sandbox is deleted after it:
 it brings what is staged, checks clean submodules out again,
-and stops for a merge or rebase under way or any other repository in the copy ([Off a cloud sandbox](helper/off-a-cloud-sandbox.md)).
+and stops for a merge or rebase under way or any other repository in the copy, an empty one too ([Off a cloud sandbox](helper/off-a-cloud-sandbox.md)).
 
 A conversation stays on the computer, so nothing of the app's speaks through the journal yet: the standard's kit and its bounded check do.
 
@@ -415,6 +450,9 @@ A machine starts from the provider's own template, with the size the project's `
 At E2B a machine has its template's size, and only some accounts may ask for another as it is made.
 So the driver builds a template for each size it is first asked for, named such as `workenv-base-2x4096`, and leaves it in the person's account for the next machine.
 
+The app's own views learn only the provider of a task's sandbox and whether it stands still (`sandboxOf`, `TaskView.sandbox`), from the choice of an account until the provider lets the machine go.
+Each change, a lease that runs out included, sends the task's row again, and the crew animation groups the crew by it (`docs/crew-orbits.md`, "Crew in cloud sandboxes").
+
 ### Within the limit and the lease
 
 `CloudMachines` stands before the driver's create, start, renew and exec.
@@ -437,6 +475,7 @@ So the driver builds a template for each size it is first asked for, named such 
   `rest` brings the files and commits here and notes it in `environment.json` as `home`,
   with what no reading carries ([Off a cloud sandbox](helper/off-a-cloud-sandbox.md)).
   Until a command runs again, the app reads the task here and leaves the machine stopped.
+  A close, or the removal of its account, starts it only when it gave no answer on its repositories.
 - **The next command starts a stopped machine again**, with its files.
   What was running in it can be gone, or can still be running with nobody reading it: E2B and Agent37 freeze a machine with its programs, and boat.dev often does.
   One its provider stopped early ends git's relay, and the app then asks the provider before the next command.
@@ -465,7 +504,12 @@ At boat.dev a port has none until somebody inside opens it, and at Agent37 one a
 
 ### How it ends
 
-Closing a task destroys its machine as it does a container, after its work is home.
+Closing a task destroys its machine as it does a container, after its work is home,
+and keeps it for the same files and repositories ("The copy inside").
+Removing its account does too: the account stays, and Remove names the tasks and those repositories.
+For an open task it says to have its crew save them, and for a closed one to discard the task.
+Where the provider deletes a stopped machine after 14 days (`CLOUD_FORGETS`), both the closed task's timeline and Remove say so.
+A machine that stays stops by its lease, and its provider's own limit on a stopped one still holds ("How each is reached").
 A machine whose destroy did not reach the provider is destroyed by the next `sweep`, which asks each provider for this app's own machines.
 Until then it stops by its lease, and E2B and Agent37 delete it `KEPT_SECONDS` later.
 Without a working key nothing can be destroyed: a close waits for one, and the lease still ends the machine.

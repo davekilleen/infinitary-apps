@@ -459,6 +459,8 @@ It does nothing else, and the main thread hears each program's end as a message:
 - every git the app runs and reads once it ended, except one whose caller asks for its process number as it starts (`onStart`);
 - the readings of open files, processes and this computer's hardware and memory: `lsof`, `ps`, `top`, `pgrep`, `ioreg`, `sysctl` and `vm_stat`.
 
+A caller that reads only some lines of a long listing hands over an expression (`keepLines`),
+and the thread drops the other lines before they count toward the output limit or cross to the main thread.
 A slow collection there delays the answers of the other programs on that thread, never the window.
 That thread also makes the system call that starts each program, which held the main thread about 0.8 ms for each git.
 Since the main thread goes on meanwhile,
