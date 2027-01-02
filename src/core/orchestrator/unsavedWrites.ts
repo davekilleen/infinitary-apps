@@ -2,7 +2,7 @@ import { capWithOverflow } from "../overflow";
 import { isNoSpace } from "../session/noSpace";
 import type { TaskRecord } from "../storage/taskRecords";
 import type { CrewCore } from "./crewCore";
-import type { TaskRuntime } from "./crewRuntime";
+import { ownTurnOver, type TaskRuntime } from "./crewRuntime";
 
 /** SQLite's answers that pass with time: a full or failing disk, a locked or read-only file. */
 const REFUSED = /^SQLITE_(FULL|IOERR|BUSY|LOCKED|READONLY|CANTOPEN|NOMEM|PROTOCOL)/;
@@ -78,6 +78,15 @@ export class UnsavedWrites {
       if (refusedWrite(caught)) this.hold(taskId, { what, write });
       return false;
     }
+  }
+
+  /** A release can go on; the retry still retires this turn's row, not a later turn's. */
+  retireOwnTurn(task: TaskRuntime): void {
+    const row = task.ownTurnRow;
+    if (row !== undefined)
+      this.attempt(task.id, "retire-own-turn", () =>
+        ownTurnOver(task, this.core.options.inbox, row),
+      );
   }
 
   /** `attempt` for what someone asked for: a failure that is no refusal is theirs to hear. */

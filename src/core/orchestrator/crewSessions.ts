@@ -63,12 +63,7 @@ import { waitsForItsOpen } from "./crewFacts";
 import { type FoldToTell, foldRecoveryText, foldTold, heardFold, returnedFold } from "./crewFolds";
 import { CrewHandover } from "./crewHandover";
 import { crewHostedTools } from "./crewHostedTools";
-import {
-  type InterruptSource,
-  type MoveTarget,
-  ownTurnOver,
-  type TaskRuntime,
-} from "./crewRuntime";
+import type { InterruptSource, MoveTarget, TaskRuntime } from "./crewRuntime";
 import {
   type CrewmateRestart,
   type CrewmateSpec,
@@ -1451,7 +1446,7 @@ export class CrewSessions {
    */
   releaseSession(runtime: TaskRuntime, ended = false): void {
     // A quit leaves the row of a turn no message started for the next start.
-    if (!this.core.disposed()) ownTurnOver(runtime, this.core.options.inbox);
+    if (!this.core.disposed()) this.core.unsaved.retireOwnTurn(runtime);
     this.core.turns.turnOver(runtime.id);
     this.disposeSession(runtime, ended);
   }

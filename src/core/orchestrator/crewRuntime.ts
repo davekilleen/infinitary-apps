@@ -252,10 +252,14 @@ export function clearLastFailure(task: TaskRuntime): void {
 }
 
 /** A finished turn, or one another row carries on, must not also replay its own row. */
-export function ownTurnOver(task: TaskRuntime, inbox: Pick<InboxStore, "ack">): void {
-  if (task.ownTurnRow === undefined) return;
-  inbox.ack([task.ownTurnRow]);
-  task.ownTurnRow = undefined;
+export function ownTurnOver(
+  task: TaskRuntime,
+  inbox: Pick<InboxStore, "ack">,
+  row = task.ownTurnRow,
+): void {
+  if (row === undefined) return;
+  inbox.ack([row]);
+  if (task.ownTurnRow === row) task.ownTurnRow = undefined;
 }
 
 export type TaskRuntime = {

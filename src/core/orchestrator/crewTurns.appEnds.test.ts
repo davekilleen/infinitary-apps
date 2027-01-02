@@ -172,6 +172,40 @@ it.each([
   },
 );
 
+it.each(["Cancel", "Discard"] as const)(
+  "%s still ends a self-started turn when the disk first refuses to retire its recovery row",
+  async (action) => {
+    const { taskId, worker, supervisor, inbox, tasks, start } = await ownTurn();
+    const recovery = inbox.inFlight(taskId).map(({ id }) => id);
+    expect(recovery).toHaveLength(1);
+    const retire = vi.spyOn(inbox, "ack").mockImplementationOnce(() => {
+      throw Object.assign(new Error("database is locked"), { code: "SQLITE_BUSY" });
+    });
+    const dispose = vi.spyOn(worker, "dispose");
+    const ticker = new Ticker({ now: hostClock, timers: { repeat: () => 0, cancel: () => {} } });
+    supervisor.watch.startWatchdog(ticker);
+    try {
+      if (action === "Cancel") await supervisor.sessions.interruptCrewmate(taskId, "cancel");
+      else await supervisor.settling.settle.settleTask(taskId, "discard", true, "captain");
+      expect(retire).toHaveBeenCalledWith(recovery);
+      clock.now += 60_000;
+      await ticker.tick();
+      await settle();
+    } finally {
+      supervisor.watch.stopWatchdog();
+    }
+    expect(dispose).toHaveBeenCalledOnce();
+    expect(tasks.get(taskId)).toMatchObject({
+      status: "dropped",
+      closedReason: action === "Cancel" ? "cancelled" : "discarded",
+    });
+
+    const next = await start({ crashed: true });
+    expect(next.crewmate.promptCalls).toEqual([]);
+    await next.supervisor.disposeAll();
+  },
+);
+
 it("delivers a message the stopped turn had not read, and only that", async () => {
   const { worker, taskId, supervisor, start } = await ownTurn();
   const words = "Compare the checksum with the published manifest too.";

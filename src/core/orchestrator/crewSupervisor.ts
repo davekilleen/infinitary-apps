@@ -19,7 +19,7 @@ import type { PlacedHost } from "../placed/crewMachines";
 import type { HoursEnd } from "../placed/hoursEnd";
 import { CrewPrograms, ProgramRunner } from "../program/programRunner";
 import { JobEnds, memoryJobRows } from "../session/conversationRules";
-import { LOCAL_MACHINE_ID, type WritingModel } from "../session/session";
+import type { WritingModel } from "../session/session";
 import type { EmittedCardInput } from "../session/tools";
 import type { DuplicateResult } from "../storage/cardStore";
 import { currentChange } from "../storage/changeProjection";
@@ -39,13 +39,7 @@ import { CrewBrief } from "./crewBrief";
 import type { CrewCore } from "./crewCore";
 import { accountHoldFacts, CrewFacts } from "./crewFacts";
 import { CrewmateCards } from "./crewmateCards";
-import {
-  ownTurnOver,
-  PURGE_SETTLE_MS,
-  QUIT_SETTLE_MS,
-  SUPERVISOR_STEER,
-  type TaskRuntime,
-} from "./crewRuntime";
+import { PURGE_SETTLE_MS, QUIT_SETTLE_MS, SUPERVISOR_STEER, type TaskRuntime } from "./crewRuntime";
 import { crewSignInCardId } from "./crewServing";
 import { CrewSessionPlacement } from "./crewSessionPlacement";
 import { CrewSessions } from "./crewSessions";
@@ -903,7 +897,7 @@ export class CrewSupervisor {
       reviews: this.reviews,
       runtime: (taskId) => this.tasks.get(taskId),
       releaseSession: (runtime, ended) => this.sessions.releaseSession(runtime, ended),
-      ownTurnOver: (runtime) => ownTurnOver(runtime, this.options.inbox),
+      ownTurnOver: (runtime) => this.unsaved.retireOwnTurn(runtime),
       forgetRuntime: (taskId) => {
         this.tasks.delete(taskId);
       },
@@ -1584,7 +1578,7 @@ export class CrewSupervisor {
       const runtime = this.tasks.get(record.id);
       if (!runtime) continue;
       runtime.turn.request("cancel");
-      ownTurnOver(runtime, this.options.inbox);
+      this.unsaved.retireOwnTurn(runtime);
       const session = runtime.session;
       await session?.abort().catch(() => {});
       this.sessions.releaseSession(runtime, true);
@@ -1707,23 +1701,7 @@ export class CrewSupervisor {
       // this quit stopped them, and the next start tells each once (`JobEnds`).
       if (task.turn.closing) this.jobEnds.clientClosed(task.id);
       else this.jobEnds.clientStopping(task.id);
-      if (task.turn.closing || task.turn.pause?.row !== undefined)
-        this.unsaved.attempt(task.id, "retire-own-turn", () =>
-          ownTurnOver(task, this.options.inbox),
-        );
-      // A refused start write can leave a local turn without its recovery row.
-      else if (
-        task.ownTurnRow === undefined &&
-        task.turn.running &&
-        task.turn.end !== "stop" &&
-        task.turn.rows.length === 0 &&
-        this.facts.machineOf(task.id) === LOCAL_MACHINE_ID
-      )
-        this.unsaved.attempt(task.id, "quit-wake", () => {
-          this.options.inbox.enqueue(task.id, {
-            facts: { kind: "turn-resumed", stopped: "quit" },
-          });
-        });
+      if (task.turn.closing || task.turn.pause?.row !== undefined) this.unsaved.retireOwnTurn(task);
       this.sessions.releaseSession(task);
     }
     this.tasks.clear();

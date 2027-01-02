@@ -295,7 +295,6 @@ export class CrewStops {
     }
     // A finished task's background jobs die with it, quietly (R2).
     this.core.options.killJobs?.(task.id);
-    ownTurnOver(task, this.core.options.inbox);
     // This is a terminal close, not an idle boundary: closeRecord retires
     // its cards without presenting work the captain can no longer answer.
     // Rows the final turn consumed reached the transcript; they are not
@@ -323,6 +322,7 @@ export class CrewStops {
   }
 
   private handBackRows(task: TaskRuntime, status: "cancelled" | "failed"): void {
+    ownTurnOver(task, this.core.options.inbox);
     const unread = task.turn.running
       ? this.core.turns.undeliveredSteerRows(task)
       : [...task.turn.rows];
@@ -431,7 +431,7 @@ export class CrewStops {
     if (!runtime) return undefined;
     runtime.turn.request("settle");
     // Before the abort: a crash while it is awaited must not start the turn again.
-    ownTurnOver(runtime, this.core.options.inbox);
+    this.core.unsaved.retireOwnTurn(runtime);
     return (async () => {
       await runtime.session?.abort().catch(() => {});
       this.calls.releaseSession(runtime, true);
