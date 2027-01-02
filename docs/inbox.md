@@ -722,6 +722,7 @@ The cut-off contract on crew lanes (W1 S8; `docs/quota.md`, "Typed cut-offs"): a
   A lane another delivery starts while recovery still has it to reach, such as with a background job's end at a start, counts the same way once one such turn is read (`AccountHolds.laneHanded`);
   the wake waits for that one and none after it, while the next lane waits only for a turn that carries pictures.
   A recovery that waits only to send its wake gives way to a newer outage of the account, whose own wake speaks for its lanes.
+  A pause or a spent reading that begins while a recovery is under way is a hold of its own, told and ended as one, never a part of the outage being recovered from.
   The sign-in card a held task's turn raised comes down, since nothing is left to sign in to (`crewSignInCardId`).
   The cut-offs already told are read back in the order the home recorded their once-names (`InboxStore.wokenNames`), not by the computers’ clocks.
   A restart neither repeats the first nor loses the second.

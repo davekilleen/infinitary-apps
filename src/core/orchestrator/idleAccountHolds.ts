@@ -267,7 +267,12 @@ export class AccountHolds {
     let began = this.began.get(key);
     if (began?.class !== stop.class) {
       const told = began ? undefined : this.cutOffsHeard().get(key);
-      const stands = told !== undefined && this.outageOpen(told);
+      // An unconfirmed sign-out, or an outage whose recovery only waits to say so, is not this stop.
+      const stands =
+        told !== undefined &&
+        !told.key.endsWith(PROVISIONAL_SIGN_OUT) &&
+        !sameOutage(this.recovering.get(key)?.outage, told) &&
+        this.outageOpen(told);
       began = { class: stop.class, since: stands ? told.since : this.host.now() };
       this.began.set(key, began);
     }

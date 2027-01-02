@@ -145,6 +145,31 @@ describe("recovery beside a job's end on the same lanes", () => {
     expect(backWakes(ops)).toHaveLength(1);
   });
 
+  it("a pause while an older recovery waits only to send its notice is told, and its end restarts its tasks", async () => {
+    const { login, other, otherId, harness } = await lanes();
+    const { supervisor, crewmate, taskId, ops } = harness;
+    leaveNextPromptUnread(crewmate);
+    login.clear();
+    supervisor.reconcileCutOffs();
+    jobEnded(supervisor, taskId);
+    await settle();
+    expect(backWakes(ops)).toEqual([]);
+
+    clock.now += minutes(1);
+    const told = ops.length;
+    login.extras.serveability.stop = () => ({ class: "paused" });
+    supervisor.reconcileCutOffs();
+    await settle();
+    expect(ops.slice(told)).toEqual([expect.stringContaining("paused the Claude account")]);
+    await supervisor.steer.steerCrewmate(otherId, "Run the other check.", "captain");
+    const prompts = other.promptCalls.length;
+    delete login.extras.serveability.stop;
+    supervisor.reconcileCutOffs();
+    await settle();
+    expect(other.promptCalls.slice(prompts)).toEqual(["Run the other check."]);
+    expect(backWakes(ops)).toEqual([expect.stringContaining(otherId)]);
+  });
+
   it.each([false, true])(
     "an unread turn another delivery starts holds the next lane back only with pictures (%s)",
     async (pictures) => {
