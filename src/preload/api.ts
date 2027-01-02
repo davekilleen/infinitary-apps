@@ -707,6 +707,13 @@ export function createApi(ipc: BridgeIpc, electron: BridgeElectron): FirstmateAp
             ? invoke("inf:browser:sign-ins:remove-all", deviceId)
             : invoke("inf:browser:sign-ins:remove-all"),
         ),
+      ownChrome: () => invoke("inf:browser:own-chrome"),
+      changeOwnChrome: (change, where) =>
+        readableRequest("inf:browser:own-chrome:change", () =>
+          where
+            ? invoke("inf:browser:own-chrome:change", change, where)
+            : invoke("inf:browser:own-chrome:change", change),
+        ),
       privateSites: () => invoke("inf:browser:private-sites"),
       addPrivateSite: (site) => invoke("inf:browser:private-sites:add", site),
       removePrivateSite: (site) => invoke("inf:browser:private-sites:remove", site),

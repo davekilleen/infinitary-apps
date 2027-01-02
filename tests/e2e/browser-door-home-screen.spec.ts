@@ -1,5 +1,6 @@
 import { type Browser, chromium, expect, test } from "@playwright/test";
 import * as m from "@shared/i18n/messages.generated";
+import { chromiumLaunchOptions } from "../helpers/browserChromiumTemp";
 import { claimedPort } from "../helpers/claimedPort";
 import { openDevices } from "./deviceFixtures";
 import { launchApp } from "./launch";
@@ -26,7 +27,7 @@ test("a page on a Home Screen pairs with a pasted link, and says when a link doe
     await openDevices(page);
     const link = await linkHere(launched.app, page);
 
-    browser = await chromium.launch();
+    browser = await chromium.launch(chromiumLaunchOptions({}));
     const context = await browser.newContext();
     await context.addInitScript(() => {
       Object.defineProperty(navigator, "standalone", { value: true });

@@ -20,6 +20,10 @@ as tabs the task opened there ([`../docs/task-browser.md`](../docs/task-browser.
 "The person's own Chrome"),
 and even there it reads no cookie,
 storage or other tab.
+What the person chose about it on each computer has one owner,
+`OwnChromeHere` ([`../src/core/browser/ownChromeHere.ts`](../src/core/browser/ownChromeHere.ts)):
+ask it whether a task may open there,
+never the switch's record.
 Do not add a second store of website sign-ins: each computer's signed-in sites live in its one kept browser profile, listed by one owner, reached only through `TaskBrowsers`.
 
 ## Owner and entry points

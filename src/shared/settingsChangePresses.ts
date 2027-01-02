@@ -159,6 +159,7 @@ export const SETTINGS_CHANGE_PRESSES = {
   "inf:browser:sign-ins:remove-all": working(
     "It signs out of websites the list does not hold too, so only its answer says it is done",
   ),
+  "inf:browser:own-chrome:change": SAVED_VIEW,
   "inf:browser:private-sites:add": SAVED_VIEW,
   "inf:browser:private-sites:remove": SAVED_VIEW,
 

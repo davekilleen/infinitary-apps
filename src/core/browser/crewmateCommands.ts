@@ -32,6 +32,7 @@ import { captureFileName, writePicture } from "./evidenceFiles";
 import { hidePageKeys, pageKeyRule } from "./keyShapes";
 import {
   CLICKABLE,
+  EDITOR,
   HIDDEN_VALUE_WORDS,
   keysHidden,
   marksById,
@@ -281,7 +282,8 @@ export const DID_NAME_MAX = 40;
 /** A control in the captain's line: its name quoted, or its kind. */
 export function nameOf(entry: RefEntry): string {
   if (entry.name) return quoted(clip(entry.name, DID_NAME_MAX));
-  return `a ${entry.role === CLICKABLE ? "control" : entry.role || "control"}`;
+  const kind = entry.role === EDITOR ? "textbox" : entry.role === CLICKABLE ? "" : entry.role;
+  return `a ${kind || "control"}`;
 }
 
 /** The host an address names, lower case, for the guard's record of it. */
@@ -1078,7 +1080,8 @@ export class CrewmateCommands {
     if (!entry) return refused(this.refusedRef(taskId, browser, ref));
     const options = outlineOptions(browser);
     const read = await browser.current.page.nodes();
-    const page = options.typedOnly ? typedHidden(read, browser.current.refs).nodes : read;
+    const typing = options.typedOnly ? typedHidden(read, browser.current.refs) : undefined;
+    const page = typing?.nodes ?? read;
     const nodes = options.hideKeys ? keysHidden(page, [], browser.hiddenValues).nodes : page;
     const at = page.findIndex((item) => item.target === entry.target);
     const node = nodes[at];
@@ -1088,14 +1091,16 @@ export class CrewmateCommands {
         `${labelOf(entry)} is not on the page now (hidden or removed); run ${browserCommand("snapshot")} to see the page as it is.`,
       );
     }
+    const { refs } = browser.current;
     const passage =
       entry.role === CLICKABLE
-        ? { hidden: false as const, ...rowPassage(read, browser.current.refs, entry.ref, options) }
+        ? { hidden: false as const, ...rowPassage(read, refs, entry.ref, options) }
         : passageOf(
             onPage,
-            browser.current.refs,
+            refs,
             options,
             pageKeyRule(page, [], browser.hiddenValues),
+            typing?.kept,
           );
     if (passage.hidden) {
       return answer(browser, `${labelOf(entry)} ${HIDDEN_VALUE_WORDS}.`, {

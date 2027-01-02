@@ -32,6 +32,7 @@ function otherSystemOnly(path: string): boolean {
     path === "scripts/fseventsd-restart.c" ||
     path === "scripts/folder-watch.c" ||
     path === "scripts/graphics-use.c" ||
+    path === "scripts/network-use.c" ||
     path === "scripts/git-launcher.c"
   );
 }

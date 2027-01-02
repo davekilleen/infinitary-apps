@@ -354,6 +354,12 @@ jobs:
         run: pnpm exec vitest run --project integration src/core/environments/windowsLinux.integration.test.ts
         env:
           INFINITARY_WINDOWS_RUNTIME: ${{ matrix.runtime }}
+      # Its providers are stand-ins, with a Linux of WSL's for a machine.
+      - if: ${{ !cancelled() && matrix.runtime == 'wsl' }}
+        name: Work on a task in a cloud sandbox
+        run: pnpm exec vitest run --project integration src/core/environments/windowsCloud.integration.test.ts
+        env:
+          INFINITARY_WINDOWS_RUNTIME: ${{ matrix.runtime }}
       - if: ${{ !cancelled() }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:

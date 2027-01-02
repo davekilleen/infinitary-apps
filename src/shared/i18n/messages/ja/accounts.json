@@ -57,6 +57,7 @@
   "accountsClaudeLoginUnfinished": "Claude のサインインに失敗しました。{here} のインターネット接続を確認してから、もう一度お試しください。",
   "accountsClaudeLoginUnreadable": "Infinitary は {here} の Claude のログインを読み取れなかったため、その上に新しいサインインを始めませんでした。もう一度お試しください。繰り返し起きる場合は、Infinitary を終了して Dock から開いてください。",
   "accountsClaudeLoginUnreadableReopen": "Infinitary は {here} の Claude のログインを読み取れなかったため、その上に新しいサインインを始めませんでした。もう一度お試しください。繰り返し起きる場合は、Infinitary を終了してもう一度開いてください。",
+  "accountsClaudeNobodyLoggedIn": "Claude はまだ {here} でサインインできません。その Mac に誰もログインしていないため、macOS がキーチェーンをロックしたままにしています。その Mac でログインするか、ここで別のサブスクリプションを接続してください。",
   "accountsClaudeNotThisAccount": "このサブスクリプションのものとは別の Claude アカウントです。同じアカウントにサインインするか、このサブスクリプションの接続を解除してもう一方のアカウントを追加してください。",
   "accountsClientReady": "クライアントを使用できます。",
   "accountsCodeStepCopyAndOpen": "コードをコピーして {site} を開く",

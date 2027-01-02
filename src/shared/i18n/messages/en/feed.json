@@ -257,6 +257,7 @@
   "feedMovedOnTier": "Moved to a stronger model: {tier}; continues as {key}",
   "feedNoChecksEnded": "Project {name}: requires pull request checks again: {check} ran on {change}.",
   "feedNoChecksRecorded": "Project {name}: runs no pull request checks, as the crewmate of {task} found. Its changes merge without waiting for checks.",
+  "feedNoSubscription": "no connected subscription can run this - connect one first",
   "feedNoted": "Noted: {text}",
   "feedOpenRouterBusy": "other requests on your OpenRouter key hold the rest of its spending limit for now",
   "feedOpenRouterCredits": "your OpenRouter account has too few credits - add credits at OpenRouter",

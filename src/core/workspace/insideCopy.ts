@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { readFile, rename, rm } from "node:fs/promises";
 import { join } from "node:path";
 import {
@@ -5,9 +6,11 @@ import {
   type Start,
   scriptInside,
 } from "../../../worker-environments/lib/files.ts";
+import { FINDERS_NOTE } from "../files/holdsNoFiles";
 import { cloneSettingsDir, ownGitDir } from "./cloneSettings";
 import { git, gitConfigValue } from "./git";
 import { OPERATION_UNDER_WAY } from "./operationUnderWay";
+import { withScratchIndex } from "./scratchIndex";
 import { stashesOf } from "./stashes";
 import { checkOutSubmodules, UnsupportedWork } from "./workMove";
 import { pathExists } from "./worktreeLink";
@@ -509,6 +512,38 @@ async function seedMirrorIndex(cwd: string, env: { GIT_INDEX_FILE: string }): Pr
     git(cwd, ["read-tree", "--empty"], { env }),
   );
   await git(cwd, ["add", "-A"], { env });
+}
+
+/**
+ * How the clone at `cwd` stands, in one word, to tell later whether anyone
+ * worked in it since: its files, what is staged, its checkout, its branches
+ * and tags, and its saved work, each of which a reading replaces. What git
+ * ignores is no work, nor is Finder's note of a folder it showed. Undefined
+ * while there is no folder.
+ */
+export async function standingOf(cwd: string): Promise<string | undefined> {
+  if (!(await pathExists(cwd))) return undefined;
+  const gitDir = await ownGitDir(cwd);
+  // A checkout on no commit yet has none to compare with or to name.
+  const said = (args: string[]) => git(cwd, args).catch(() => "");
+  const files = withScratchIndex(cwd, async (index) => {
+    const env = { GIT_INDEX_FILE: index };
+    await seedMirrorIndex(cwd, env);
+    const notes = `:(glob)**/${FINDERS_NOTE}`;
+    await git(cwd, ["rm", "--cached", "--force", "--quiet", "--ignore-unmatch", "--", notes], {
+      env,
+    });
+    return git(cwd, ["write-tree"], { env });
+  });
+  const stands = await Promise.all([
+    files,
+    said(["diff-index", "--cached", "HEAD"]),
+    said(["rev-parse", "HEAD", "--symbolic-full-name", "HEAD"]),
+    // i18n-exempt: a git format
+    git(cwd, ["for-each-ref", "--format=%(objectname) %(refname)", "refs/heads", "refs/tags"]),
+    stashesOf(gitDir),
+  ]);
+  return createHash("sha256").update(JSON.stringify(stands)).digest("hex");
 }
 
 /** The saved work the last fetch brought, stored here as git's own, newest first. */

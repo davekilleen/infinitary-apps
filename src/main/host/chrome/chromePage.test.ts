@@ -159,3 +159,47 @@ describe("a Chrome page whose site asks for a client certificate", () => {
     expect(refused).toEqual([{ kind: "client-certificate", url: `${MEMBERS}logo.png` }]);
   });
 });
+
+describe("a page in the person's own Chrome", () => {
+  it("is told to the core when Chrome shows one it kept whole, and the host loads nothing in its place", async () => {
+    const BANK = "https://bank.example/";
+    const sent: string[] = [];
+    const shown: string[] = [];
+    const chrome = await driveChromePage({
+      pipe: {
+        send: async (method: string) => {
+          sent.push(method);
+          return {};
+        },
+      },
+      sessionId: SESSION,
+      targetId: TARGET,
+      events: new Proxy(
+        { onNavigated: (url: string) => shown.push(url) },
+        { get: (own, name) => Reflect.get(own, name) ?? (() => undefined) },
+      ),
+      open: { allow: () => false, onRefused: () => undefined },
+      viewport: { width: 1280, height: 800 },
+      grants: new AskGrants(),
+      pictureFromStream: false,
+      claims: () => false,
+      showWindow: async () => undefined,
+      close: () => undefined,
+      own: {
+        popup: () => undefined,
+        keepsFrom: [],
+        file: () => undefined,
+        setFiles: async () => undefined,
+      },
+    } as unknown as ChromePageInput);
+    sent.length = 0;
+    chrome.message(
+      "Page.frameNavigated",
+      { frame: { id: TARGET, loaderId: "kept", url: BANK } },
+      SESSION,
+    );
+    expect(shown).toEqual([BANK]);
+    expect(sent).not.toContain("Page.navigate");
+    expect(sent).not.toContain("Network.setBypassServiceWorker");
+  });
+});

@@ -3,6 +3,7 @@ import { existsSync, readdirSync, realpathSync } from "node:fs";
 import { access, mkdir, mkdtemp, realpath, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
+import { BackgroundWork, background } from "../background";
 import { refuseMounts } from "../folderMounts";
 import { KeyedTurns } from "../keyedTurns";
 import { git } from "./git";
@@ -113,7 +114,7 @@ export class WorktreePool {
    */
   private readonly renewing = new Set<string>();
   /** Every step under way, for `settled`. */
-  private readonly working = new Set<Promise<unknown>>();
+  private readonly working = new BackgroundWork(background);
 
   constructor(
     private readonly poolDir: string,
@@ -130,7 +131,7 @@ export class WorktreePool {
    * base and then drops the mark.
    */
   acquire(repoDir: string, target: string): Promise<boolean> {
-    return this.track(this.takeWarm(repoDir, target));
+    return this.working.keep("take-parked-copy", this.takeWarm(repoDir, target));
   }
 
   private async takeWarm(repoDir: string, target: string): Promise<boolean> {
@@ -188,7 +189,7 @@ export class WorktreePool {
    * its branch still checked out.
    */
   park(cwd: string, repoDir: string): Promise<boolean> {
-    return this.track(this.takeIn(cwd, repoDir));
+    return this.working.keep("park-working-copy", this.takeIn(cwd, repoDir));
   }
 
   private async takeIn(cwd: string, repoDir: string): Promise<boolean> {
@@ -228,7 +229,7 @@ export class WorktreePool {
    * under the pool that is not a slot of its own is retired. Never throws.
    */
   sweep(): Promise<void> {
-    return this.track(this.sweepAll());
+    return this.working.keep("sweep-parked-copies", this.sweepAll());
   }
 
   private async sweepAll(): Promise<void> {
@@ -265,8 +266,8 @@ export class WorktreePool {
   }
 
   /** Resolves once every step begun so far, and every background step those began, has finished. */
-  async settled(): Promise<void> {
-    while (this.working.size > 0) await Promise.allSettled([...this.working]);
+  settled(): Promise<void> {
+    return this.working.settled();
   }
 
   /** The idle slots of every repository, for tests and the budget. */
@@ -414,14 +415,8 @@ export class WorktreePool {
   }
 
   private inBackground(dir: string, step: () => Promise<void>): void {
-    void this.track(this.alone(dir, step));
-  }
-
-  private track<T>(work: Promise<T>): Promise<T> {
-    const done = () => this.working.delete(work);
-    this.working.add(work);
-    work.then(done, done);
-    return work;
+    // Kept, never reported: a step says its own failure, and the next start tries again.
+    this.working.keep("work-on-parked-copy", this.alone(dir, step));
   }
 }
 

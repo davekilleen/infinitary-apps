@@ -3,6 +3,16 @@ import { outside, physical, record } from "./limits-ledger.ts";
 
 /** The part of LIMITS for `src/core`. */
 export const CORE_LIMITS: Record<string, Record<string, LimitEntry>> = {
+  // A computer use tool may hang, and its command must still answer within
+  // its minute (docs/computer-use.md, "One owner").
+  "src/core/computerUse/owner.ts": {
+    LIMITS: physical(
+      "a read that gets no answer says to run the command again, an action says its outcome is unknown and to look first, a download goes on while its command says to come back, and an idle minute gives the pointer back, which front takes again",
+    ),
+  },
+  "src/core/computerUse/cuaWire.ts": {
+    ANSWER_MAX: physical("a tool's answer over 64 MiB ends the call as one that got no answer; a narrower snapshot --find reads less"),
+  },
   // A shell may write forever, and its screen is memory on the computer that
   // runs it (docs/terminals.md, "Nothing lost, nothing twice").
   "src/core/terminals/terminals.ts": {
@@ -15,6 +25,13 @@ export const CORE_LIMITS: Record<string, Record<string, LimitEntry>> = {
   "src/core/storage/temporaryFolder.ts": {
     LINUX_TEMP_MAX_BYTES: physical(
       "Linux names a socket in at most 107 bytes and Chromium aborts the app past it, so a longer temporary folder gives way to one inside the data folder, then /tmp",
+    ),
+  },
+  // What each program on Linux received, by its own socket list
+  // (docs/helper/network-use.md).
+  "src/core/placed/linuxNetwork.ts": {
+    SS_LIMIT_MS: physical(
+      "ss answers in milliseconds, and readings come two seconds apart; one still running then costs its reading what each program received, which reads unknown, and the next reading asks again",
     ),
   },
   // A task browser's guard opens each connection to a local server with one

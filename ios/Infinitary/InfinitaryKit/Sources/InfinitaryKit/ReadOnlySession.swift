@@ -217,6 +217,8 @@ import Observation
     /// Whether the computer counts a saved interval rule's preview from that rule's own next run when the phone names
     /// the rule beside its schedule (`automation-preview-rule`); a computer without it refuses the rule's id.
     public private(set) var homePreviewsRule = false
+    /// Whether the computer runs a sign-in under the name this phone gives it (`named-sign-ins`).
+    public private(set) var homeNamesSignIns = false
     /// Whether the computer searches the public list of shared runbooks and panels (`community-find`), and whether it says
     /// how the person's own stand in it (`community-tabs`); Community asks an older one for neither.
     public private(set) var homeFindsShared = false
@@ -343,6 +345,8 @@ import Observation
     /// waiting, heard live or replayed (docs/ios.md, "Google in Settings").
     public var onSignInPage: ((PhoneSignInPage) -> Void)?
     public var onSignInEnded: ((String) -> Void)?
+    /// A sign-in some phone or window named, whole after one of its steps (docs/ios.md, "Subscriptions from the phone").
+    public var onSignInFlow: ((PhoneJSON) -> Void)?
     /// The computer takes a sign-in's return from this phone (`sign-in-return`), said in its welcome or folded into major 16.
     public private(set) var homeTakesSignInReturn = false
     /// The computer removes a client file kept before its account signs in.
@@ -1312,6 +1316,7 @@ import Observation
             if !homeSaysCallNow { call.heardNow(nil) }
             homeGroupsCrew = homeChanges.contains(PhoneContract.crewGrouping)
             homePreviewsRule = homeChanges.contains(PhoneContract.automationPreviewRule)
+            homeNamesSignIns = homeChanges.contains(PhoneContract.namedSignIns)
             homeFindsShared = homeChanges.contains(PhoneContract.communityFind)
             homeKeepsOwn = homeChanges.contains(PhoneContract.communityTabs)
             homeShowsItems = homeChanges.contains(PhoneContract.communityItemPages)
@@ -1488,6 +1493,10 @@ import Observation
                 settingsRevision += 1
             }
             hearSignIn(frame, replayed: replayed)
+            // The last usable subscription came or went, which opens or closes Home's way to a first one.
+            if !replayed, frame["channel"] as? String == "inf:models:changed" {
+                try await refresh(PhoneRequest.firstRun.rawValue, on: socket)
+            }
             if frame["channel"] as? String == "inf:save:unconfirmed" { saySaveUnconfirmed() }
             if frame["channel"] as? String == "inf:cards:thread", let payload = frame["payload"] {
                 let thread = try PhoneJSON.read(payload)

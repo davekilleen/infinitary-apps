@@ -58,6 +58,19 @@ describe("an Android release request", () => {
     expect(resolveRequest({ ...dispatch, HAND_UPLOAD: "true" }).mode).toBe("hand");
   });
 
+  it("takes an iPhone submission only on a regular upload from main", () => {
+    const tagged = { ...dispatch, IPHONE_SUBMISSION: "905" };
+    expect(resolveRequest(tagged).mode).toBe("upload");
+    for (const request of [
+      { SOURCE: dispatch.GITHUB_SHA },
+      { HAND_UPLOAD: "true" },
+      { MOVE: "closed", BUILD: "6" },
+      { IPHONE_SUBMISSION: "bad" },
+    ]) {
+      expect(() => resolveRequest({ ...tagged, ...request })).toThrow("only on a regular upload");
+    }
+  });
+
   it("refuses a branch, a rerun, a version with a prefix and a build number on an upload", () => {
     expect(() => resolveRequest({ ...dispatch, GITHUB_REF: "refs/heads/inf/some-branch" })).toThrow(
       "from main",
@@ -978,6 +991,7 @@ describe("android-release.yml", () => {
           build: "",
           hand_upload: false,
           listing_run: "",
+          iphone_submission: "",
           ...inputs,
         },
         needs: {
@@ -1003,6 +1017,10 @@ describe("android-release.yml", () => {
   // GitHub starts nothing from a file whose run name does not parse, so a slip there stops uploads and moves too.
   it.each([
     [{ version: "0.3.0" }, "Infinitary for Android 0.3.0 — internal track"],
+    [
+      { version: "0.3.0", iphone_submission: "905" },
+      "Infinitary for Android 0.3.0 — internal track — iPhone submission 905",
+    ],
     [
       { version: "0.3.0", hand_upload: true },
       "Infinitary for Android 0.3.0 — build for a hand upload",

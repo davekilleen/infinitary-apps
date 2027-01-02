@@ -525,6 +525,13 @@ Appuyez sur **Site** pour en ajouter un, ou sur **Retirer** pour en enlever un.
 Votre second n’ajoute jamais un site lui-même : il vous le demande sur une carte, et seul votre **Autoriser** l’ajoute.
 Voir [Le navigateur de l’équipage](/fr/the-crews-browser/#private-sites).
 
+## Votre propre Chrome {#your-own-chrome}
+
+Le cadre **Votre propre Chrome** permet aux tâches d’un ordinateur d’ouvrir des sites web dans le Google Chrome que vous utilisez déjà, connectées en votre nom.
+Chaque ordinateur a son propre interrupteur, désactivé jusqu’à ce que vous l’activiez.
+Vous choisissez quels projets l’utilisent, quels sites vous demandent d’abord et quel profil Chrome les tâches utilisent.
+Voir [Le navigateur de l’équipage](/fr/the-crews-browser/#your-own-chrome).
+
 ## Pour la suite {#next}
 
 - [Secrets](/fr/secrets/)

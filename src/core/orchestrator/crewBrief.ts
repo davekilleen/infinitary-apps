@@ -2,7 +2,6 @@ import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { AttachmentRef } from "@shared/attachments";
 import { isBuilder } from "@shared/builder";
-import { alreadyAllowedWords } from "@shared/captainAllowances";
 import { cardPictureFiles } from "@shared/cardPictures";
 import type { TurnImage } from "@shared/cards";
 import { hasChangeRequests } from "@shared/forge";
@@ -31,6 +30,7 @@ import { LOCAL_MACHINE_ID } from "../session/session";
 import { currentReceipt } from "../storage/changeProjection";
 import type { TaskRecord } from "../storage/taskRecords";
 import { alreadyAllowed, inheritedOverride } from "../tasks/alreadyAllowed";
+import { servedAllowedWords, servedOverride } from "../tasks/servedCaptainWords";
 import { TaskGraph } from "../tasks/taskGraph";
 import { TaskService } from "../tasks/taskService";
 import { isAncestor, resolveCommit } from "../workspace/changeReading";
@@ -85,6 +85,7 @@ import {
   handOverRead,
   handoverHost,
 } from "./pictureHandover";
+import { withReaderDataReminder } from "./readerData";
 import { renderSideEffectSection } from "./sideEffectBrief";
 import { type SourceCommit, sourceCommitHere } from "./sourceCommit";
 import { renderIntoLine } from "./taskInto";
@@ -374,11 +375,7 @@ export class CrewBrief {
     // builder's list in its own brief.
     const allowed =
       record && record.shape?.kind !== "review"
-        ? alreadyAllowedWords(
-            alreadyAllowed(this.options.tasks, record),
-            "crewmate",
-            appTool("github_write"),
-          )
+        ? servedAllowedWords(alreadyAllowed(this.options.tasks, record), "crewmate")
         : "";
     if (allowed) sections.push([allowed]);
     // An override on a task this one is part of shows as a labeled fact,
@@ -387,7 +384,10 @@ export class CrewBrief {
       record && record.shape?.kind !== "review"
         ? inheritedOverride(this.options.tasks, record)
         : undefined;
-    if (inherited) sections.push([inheritedOverrideWords(inherited.override, inherited.from)]);
+    if (inherited) {
+      const override = servedOverride(inherited.override, taskId, this.options.tasks, "line");
+      sections.push([withReaderDataReminder(inheritedOverrideWords(override, inherited.from))]);
+    }
     const deliverable = deliverableOf(record);
     let base = await this.carryPreviousWork(taskId, record, renderSavedAppToolMentions(brief));
     // Whatever the brief was rendered from: a crewmate's follow-up has no

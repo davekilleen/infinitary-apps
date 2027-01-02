@@ -115,4 +115,10 @@ fi
 if [ -n "${INFINITARY_CREW_SHELL_PATH:-}" ]; then
   command='export PATH="$INFINITARY_CREW_SHELL_PATH"; '"$command"
 fi
+# zsh stops a command whose file name pattern matches nothing, so a search
+# never runs. Here the pattern reaches the command as typed, as in bash. A
+# person's own null_glob or csh_null_glob still wins over this.
+case ${shell##*/} in
+  zsh*) command="\\builtin setopt nonomatch; $command" ;;
+esac
 exec "$shell" -c "$command"

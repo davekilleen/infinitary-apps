@@ -82,6 +82,7 @@ import {
   undoHandOver,
 } from "./handOverJournal";
 import { heldFile, heldIn } from "./heldFile";
+import { forgetLeft, keepLeftToTell, type WorkLeft } from "./leftToTell";
 import { forgetMoved, keepMovedToTell } from "./movedToTell";
 import {
   type ManifestReader,
@@ -108,7 +109,7 @@ import {
 } from "./record";
 import { keepSignInsToAsk, SIGN_IN_AGAIN_FILE } from "./signInAgain";
 import { type FreeBytes, freeAt, oneDisk } from "./space";
-import { bringBackStartedWork, type WorkLeft } from "./startedWork";
+import { bringBackStartedWork, leftAtFirst } from "./startedWork";
 import { clearCutWrites, setFileAside, setProjectAside } from "./undoPlaced";
 
 export { ARRIVED_FILE, ARRIVING_FILE, arriveNeeds, arriveUnderWay } from "./arrivingState";
@@ -1070,6 +1071,7 @@ export class IncomingHomeMove {
       void this.setAtLogin(state.login.was);
       forgetMoved(homeData);
     }
+    if (state.left) await forgetLeft(homeData);
     // What a first mate wrote here is nowhere else; what only the move wrote, the old home still has.
     const written = mayBeWrittenOn(state);
     // Its database first: one a first mate still has open stays, and then so does all it works on.
@@ -1448,7 +1450,7 @@ export class IncomingHomeMove {
         }).catch((caught: unknown) => {
           // i18n-exempt: a line of the work log, never shown
           this.options.log(`could not bring back the started work: ${String(caught)}`);
-          return undefined;
+          return leftAtFirst({ manifest, projects });
         });
         keep();
       }
@@ -1467,6 +1469,8 @@ export class IncomingHomeMove {
         added.add(checked.at, checked.by, Date.now(), ownAddresses);
       }
       await this.handOver(order.move, state, keep);
+      // Before any start, this one or the one after a restart: whichever comes first says it.
+      if (state.left) keepLeftToTell(homeData, state.left);
       state.starting = true;
       const atLogin = this.options.homeAtLogin;
       // A takeover asks nothing of Start at login, and is no move to tell.

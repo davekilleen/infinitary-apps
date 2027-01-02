@@ -25,6 +25,7 @@ import { hostEnv } from "@core/hostEnv";
 import { keptBrowserFolder } from "@core/keptProfiles";
 import { hostPlatform, hostPlatformProfile } from "@core/platform";
 import { systemPolicyIo } from "@core/policy/readPolicy";
+import type { SecretCustody } from "@core/secrets/custody";
 import { settingFrom } from "@shared/envSettings";
 import { KEPT_PARTITION } from "@shared/taskBrowser";
 import {
@@ -56,7 +57,9 @@ import { answerRequest, holdFirstDocument, startRenderer } from "./firstDocument
 import { withScriptText } from "./namedScripts";
 import { inputThroughFrames } from "./offscreenInput";
 import { OpeningWindows } from "./openingWindows";
+import { ownChromeWay } from "./ownChrome/ownChromeWay";
 import { systemClipboard } from "./pageClipboard";
+import { PageMoves, WEB_NAVIGATION } from "./pageMoves";
 import { givePagePrompt } from "./pagePrompt";
 import {
   AskGrants,
@@ -145,9 +148,6 @@ function noteDocumentRequest(contents: WebContents, method: string): void {
   });
 }
 let signInsAnswered = false;
-
-/** An address a page's navigation reaches over the network, where its request is judged. */
-const WEB_NAVIGATION = /^https?:/i;
 
 /**
  * The address of the document a request came from: a page's own requests to
@@ -249,7 +249,7 @@ function codeOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-function nextLoad(contents: WebContents, bound: number): Promise<HostLoadOutcome> {
+function nextLoad(contents: WebContents, bound?: number): Promise<HostLoadOutcome> {
   return new Promise((resolve) => {
     let failed: string | undefined;
     const onFail = (
@@ -264,12 +264,15 @@ function nextLoad(contents: WebContents, bound: number): Promise<HostLoadOutcome
     const finish = (): void => {
       clearTimeout(timer);
       contents.off("did-fail-load", onFail);
-      contents.off("did-stop-loading", finish);
+      contents.off("did-stop-loading", onStop);
       resolve(failed ? { ok: false, code: failed } : { ok: true });
     };
-    const timer = setTimeout(finish, bound);
+    const onStop = (): void => {
+      if (!PageMoves.of(contents)?.betweenLoads) finish();
+    };
+    const timer = bound === undefined ? undefined : setTimeout(finish, bound);
     contents.on("did-fail-load", onFail);
-    contents.on("did-stop-loading", finish);
+    contents.on("did-stop-loading", onStop);
   });
 }
 
@@ -703,14 +706,15 @@ async function drivePage(
   contents.setUserAgent(ordinaryUserAgent(contents.getUserAgent()));
   // WebRTC reaches its peers only through the proxy, so never around the guard.
   contents.setWebRTCIPHandlingPolicy("disable_non_proxied_udp");
-  // A web address the policy refuses is refused by its request
-  // (`onBeforeRequest`), so the page shows the browser's own refusal at that
-  // address, as Google Chrome's does, and never stays put as if nothing was
-  // asked (docs/task-browser.md, "A page on a refused address"); any other
-  // scheme never reaches the network, so it is refused here, with the
-  // move's maker when this engine names it, which decides whether an app
-  // link's move asks Allow once (docs/task-browser.md, "A program on the
-  // browser's computer").
+  // A web address the policy refuses still loads, to be refused there
+  // (`PageMoves`, and `onBeforeRequest` for a frame's), so the page shows the
+  // browser's own refusal at that address, as Google Chrome's does, and never
+  // stays put as if nothing was asked (docs/task-browser.md, "A page on a
+  // refused address"); any other scheme never reaches the network, so it is
+  // refused here, with the move's maker when this engine names it, which
+  // decides whether an app link's move asks Allow once
+  // (docs/task-browser.md, "A program on the browser's computer").
+  const moves = new PageMoves(contents, (url) => open.allow({ url, topLevel: true, frame: false }));
   const refuse = (
     event: { preventDefault: () => void },
     url: string,
@@ -822,7 +826,7 @@ async function drivePage(
   const guarded = opening.guardOf(win);
   if (guarded) startRenderer(contents);
   protocol.attach("1.3");
-  if (guarded) holdFirstDocument(contents, guarded);
+  if (guarded) holdFirstDocument(contents, moves, guarded);
   // A frame from another site is a target of its own, reached through its own session.
   const { send: reach, ended: framesEnded } = endingWithFrame(
     async <T = Record<string, unknown>>(
@@ -912,12 +916,10 @@ async function drivePage(
     title: () => (contents.isDestroyed() ? "" : contents.getTitle()),
     load: async (url) => {
       lastStatus = undefined;
-      try {
-        await contents.loadURL(url);
-        return lastStatus === undefined ? { ok: true } : { ok: true, status: lastStatus };
-      } catch (error) {
-        return { ok: false, code: codeOf(error) };
-      }
+      const code = await contents.loadURL(url).then(() => undefined, codeOf);
+      if (moves.betweenLoads) return nextLoad(contents);
+      if (code !== undefined) return { ok: false, code };
+      return lastStatus === undefined ? { ok: true } : { ok: true, status: lastStatus };
     },
     history: async (direction) => {
       const history = contents.navigationHistory;
@@ -937,7 +939,7 @@ async function drivePage(
     settle: async () => {
       // A page that closed itself during the wait, as a bank's check does
       // once it is answered, has nothing left to settle.
-      if (contents.isDestroyed() || !contents.isLoading()) return;
+      if (contents.isDestroyed() || !(contents.isLoading() || moves.betweenLoads)) return;
       await nextLoad(contents, SETTLE_MS);
     },
     ...commands,
@@ -1140,6 +1142,10 @@ function cookieJar(ses: Session): HostBrowserCookies {
 export function createTaskBrowserHost(
   chooseFiles?: HostTaskBrowser["chooseFiles"],
   openApp?: HostTaskBrowser["openApp"],
+  /** Where its way to the person's own Chrome is kept, under the app's data: one for each process that makes one. */
+  ownChromeFolder = "own-chrome",
+  /** The secret store its key to the extension is kept in (./nativeSecrets.ts). */
+  ownChromeKeyStore?: SecretCustody,
 ): HostTaskBrowser {
   // A page a website opens loads its first document with the identity its
   // renderer and session start from: Electron's per-page override does not
@@ -1197,6 +1203,16 @@ export function createTaskBrowserHost(
         log: (line) => console.info(line),
       });
     },
+    own: ownChromeWay({
+      folder: join(app.getPath("userData"), ownChromeFolder),
+      keyStore: ownChromeKeyStore,
+      packaged: app.isPackaged,
+      platform: hostPlatform(),
+      appDir: app.getAppPath(),
+      clipboard: systemClipboard,
+      claims: (url) => app.getApplicationNameForProtocol(url) !== "",
+      log: (line) => console.info(`[own-chrome] ${line}`),
+    }),
     ...(chooseFiles ? { chooseFiles } : {}),
     ...(openApp ? { openApp } : {}),
     kept: {

@@ -35,6 +35,7 @@ class PhoneBrowserFact private constructor(
         }
     }
     data class Page(val site: String, val title: String)
+    data class ChromeRule(val site: String, val asks: Boolean)
     data class Ask(val id: Int, val kind: String, val site: String, val allowed: Boolean)
     data class Dialog(val id: Int, val kind: String, val site: String, val message: String, val answer: String)
     data class Reach(val id: Int, val site: String, val port: String?, val app: String?, val allowed: Boolean)
@@ -47,12 +48,26 @@ class PhoneBrowserFact private constructor(
     val held: Boolean get() = control == "captain" && confirmed
     /** The person's, by a take this phone has not confirmed. */
     val heldElsewhere: Boolean get() = control == "captain" && !confirmed
+    /**
+     * A tab of their own Chrome the browser let go of while they hold it (the desktop's `chromeLetGo`): no picture of it
+     * comes, and it takes nothing from here.
+     */
+    val letGo: Boolean get() = control == "captain" && value["chrome"]["state"].text == "in"
+    /** The page takes this phone's touches, keys and answers. */
+    val drives: Boolean get() = held && !letGo
+    /** A site that asks first, which their yes opened in their Chrome, and whether later tasks still ask for it. */
+    val chromeRule: ChromeRule?
+        get() {
+            if (!open || control == "captain") return null
+            val rule = value["chrome"]["rule"]
+            return ChromeRule(rule["site"].text ?: return null, rule["asks"].flag)
+        }
     /** Which of the person's holds of this browser it shows, from 1; null on a computer from before the count. */
     internal val hold: Int? get() = value["hold"].whole
     /** The person's own click opened it on a page from the project, so there is no crewmate to hand it to. */
     val own: Boolean get() = value["own"].flag
     val kept: Boolean get() = value["kept"].flag
-    val canHide: Boolean get() = value["canHide"].flag
+    val canHide: Boolean get() = value["canHide"].flag && !letGo
     val page: Int get() = value["page"].whole ?: 1
     val pages: List<Page> get() = value["pages"].list.map { Page(it["site"].text ?: "", it["title"].text ?: "") }
     val stopped: String? get() = if (open) null else value["stopped"].text ?: "gone"
@@ -85,7 +100,7 @@ class PhoneBrowserFact private constructor(
 
     /** The plain-http address its page rests on, for Open over http (the desktop's `heldHttpOffer`). */
     val httpOffer: String?
-        get() = url.takeIf { held && !value["unanswered"].flag && value["blocked"].text == "insecure" && !value["httpLocked"].flag }
+        get() = url.takeIf { drives && !value["unanswered"].flag && value["blocked"].text == "insecure" && !value["httpLocked"].flag }
 
     /**
      * A plain-http address off the browser's own computer, which anyone on the network between can read (the desktop's
@@ -144,8 +159,11 @@ object PhoneBrowserWords {
         else -> PhoneMessages.taskBrowserDriverNobody()
     }
 
-    /** The one line under the row: nothing answers there, an address the browser refuses, or Google's own refusal. */
-    fun notice(fact: PhoneBrowserFact, driver: String): String? {
+    /**
+     * The one line under the row: nothing answers there, an address the browser refuses, Google's own refusal, or where the
+     * page stands to the person's own Chrome on [place].
+     */
+    fun notice(fact: PhoneBrowserFact, driver: String, place: String): String? {
         if (!fact.open) return null
         val site = fact.site
         val held = fact.held
@@ -160,8 +178,25 @@ object PhoneBrowserWords {
             "private" -> return PhoneMessages.cardBrowserBlockedPrivate(site = site)
             "insecure" -> return if (held) PhoneMessages.cardBrowserBlockedInsecureHeld(site = site) else PhoneMessages.cardBrowserBlockedInsecure(site = site)
         }
-        if (!fact.value["googleRefused"].flag) return null
+        if (!fact.value["googleRefused"].flag) return chrome(fact, place)
         return if (held) PhoneMessages.cardBrowserGoogleRefusedHeld() else PhoneMessages.cardBrowserGoogleRefused()
+    }
+
+    /**
+     * The desktop's `chromeWords`: nothing while the person holds its tab, where the page's place says more, or on a page
+     * that is signed in some other way.
+     */
+    private fun chrome(fact: PhoneBrowserFact, place: String): String? {
+        val state = fact.value["chrome"]["state"].text
+        if (state == "in") return if (fact.letGo) null else PhoneMessages.cardBrowserChromeIn(computer = place)
+        if (fact.kept || fact.value["saved"].list.isNotEmpty() || fact.value["returned"].flag) return null
+        return when (state) {
+            "asks" -> PhoneMessages.cardBrowserChromeOutAsks(site = fact.site)
+            "stopped" -> PhoneMessages.cardBrowserChromeOutStopped()
+            "closed" -> PhoneMessages.cardBrowserChromeOutClosed(computer = place)
+            "away" -> PhoneMessages.cardBrowserChromeOutAway(computer = place)
+            else -> null
+        }
     }
 
     /**
@@ -169,7 +204,7 @@ object PhoneBrowserWords {
      * person holds, and never beside an ask that still waits.
      */
     fun told(fact: PhoneBrowserFact): String? {
-        if (!fact.held || fact.ask != null) return null
+        if (!fact.drives || fact.ask != null) return null
         val told = fact.value["told"]
         val reach = fact.reach?.takeIf { it.site == fact.site }
         if (told["site"].text == fact.site) {
@@ -187,7 +222,7 @@ object PhoneBrowserWords {
     data class Question(val id: Int, val words: String, val allows: Boolean, val declines: Boolean)
 
     fun question(fact: PhoneBrowserFact): Question? {
-        if (!fact.held) return null
+        if (!fact.drives) return null
         fact.ask?.let {
             val passkey = it.kind == "passkey"
             return Question(it.id, ask(it), allows = !passkey, declines = !(passkey && it.allowed))
@@ -224,6 +259,7 @@ object PhoneBrowserWords {
     fun stopped(fact: PhoneBrowserFact): Pair<String, String> {
         val kept = PhoneMessages.cardBrowserStoppedKept()
         if (fact.value["quit"].flag) return PhoneMessages.cardBrowserQuitLead() to kept
+        if (fact.value["chrome"].flag) return PhoneMessages.cardBrowserStoppedCaptain() to PhoneMessages.cardBrowserChromeStopped()
         return when (fact.stopped) {
             "captain" -> PhoneMessages.cardBrowserStoppedCaptain() to kept
             "crewmate" -> PhoneMessages.cardBrowserStoppedCrewmate() to kept

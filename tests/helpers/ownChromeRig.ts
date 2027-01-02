@@ -34,7 +34,7 @@ import { scratchDir } from "./scratchDirs";
 export const ownChromeProgram = process.env.INFINITARY_TEST_OWN_CHROME;
 
 /** A person's window on a screen, where the computer has one; none is drawn without it. */
-const ON_SCREEN = process.env.INFINITARY_TEST_OWN_CHROME_WINDOW === "1";
+export const ON_SCREEN = process.env.INFINITARY_TEST_OWN_CHROME_WINDOW === "1";
 
 /**
  * The built app's folder, whose own `chrome-relay` Chrome then starts; without
@@ -67,6 +67,8 @@ export type OwnChromeRig = {
     extension?: boolean | string;
     gap?: HostOwnChromeGap;
   }) => Promise<void>;
+  /** Open another profile of that same Chrome, which has the extension too, as its person would from Chrome's own menu; Chrome does so only where it draws windows. */
+  openProfile: (name: string) => Promise<void>;
   /** Have the extension look for the app now, as it does every half minute. */
   lookAgain: () => Promise<void>;
   /** Quit it, as its person would. */
@@ -87,7 +89,9 @@ export type PersonsChrome = {
   /** Hear every event Chrome sends a session its person's side attached. */
   on: (listener: CdpListener) => void;
   /** Every tab's address and title, a task's and the person's. */
-  tabs: () => Promise<{ targetId: string; url: string; title: string }[]>;
+  tabs: () => Promise<
+    { targetId: string; url: string; title: string; browserContextId?: string }[]
+  >;
   /** Run a script in the extension's own worker, which holds Chrome's tab and group lists. */
   inExtension: <T>(script: string) => Promise<T>;
 };
@@ -103,6 +107,7 @@ export function ownChromeRigs(): void {
 export async function ownChromeRig(
   options: {
     trusts?: (key: string) => boolean;
+    uses?: (key: string) => boolean;
     /** The port of `ownChromeSite`, which every name under `.example` leads to, its certificate taken. */
     site?: number;
     /** A program in the relay's place: what goes on, for each message an end sends. */
@@ -144,6 +149,7 @@ export async function ownChromeRig(
     platform: process.platform,
     identity: () => identityOf(keys),
     trusts: options.trusts ?? (() => true),
+    ...(options.uses ? { uses: options.uses } : {}),
     chromeRuns: own.runs,
     clipboard: NO_CLIPBOARD,
     claims: () => false,
@@ -272,6 +278,29 @@ process.exit(0);
         await new Promise((done) => setTimeout(done, 20));
       }
     },
+    openProfile: async (name) => {
+      const second = spawn(
+        program,
+        [
+          `--user-data-dir=${profile}`,
+          `--profile-directory=${name}`,
+          "--no-first-run",
+          "--use-mock-keychain",
+          "--password-store=basic",
+          ...(process.platform === "linux" ? ["--no-sandbox"] : []),
+        ],
+        { env: chromiumTempEnv(), stdio: "ignore" },
+      );
+      running.push(async () => void second.kill("SIGKILL"));
+      const until = Date.now() + 20_000;
+      const profiles = async () =>
+        new Set((await person?.tabs())?.map(({ browserContextId }) => browserContextId)).size;
+      const before = await profiles();
+      while ((await profiles()) === before) {
+        if (Date.now() > until) throw new Error("Chrome opened no other profile");
+        await new Promise((done) => setTimeout(done, 50));
+      }
+    },
     quitChrome: quit,
     person: async () => {
       if (!person) throw new Error("the person's Chrome is not open");
@@ -290,7 +319,13 @@ function sidesOf(child: ChildProcess): PersonsChrome {
     on: (listener) => void pipe.on(listener),
     tabs: async () => {
       const { targetInfos } = await send<{
-        targetInfos: { targetId: string; url: string; title: string; type: string }[];
+        targetInfos: {
+          targetId: string;
+          url: string;
+          title: string;
+          type: string;
+          browserContextId?: string;
+        }[];
       }>("Target.getTargets");
       return targetInfos.filter(({ type }) => type === "page");
     },
@@ -329,9 +364,11 @@ export async function ownOpening(
   open: HostOwnChromeOpen;
   recorded: Awaited<ReturnType<typeof opening>>["recorded"];
   stopped: { times: number };
+  pressed: { times: number };
 }> {
   const { open, recorded } = await opening(options);
   const stopped = { times: 0 };
+  const pressed = { times: 0 };
   const task = options.task ?? "T-1";
   return {
     open: {
@@ -341,8 +378,12 @@ export async function ownOpening(
       onStopped: () => {
         stopped.times += 1;
       },
+      onPressed: () => {
+        pressed.times += 1;
+      },
     },
     recorded,
     stopped,
+    pressed,
   };
 }

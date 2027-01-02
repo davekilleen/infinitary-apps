@@ -209,8 +209,8 @@ When a crewmate says that its sandbox lacks something the work needs, such as Xc
 A task that a standing direction sent there moves by itself.
 
 The API key stays in [Secrets](/secrets/) on the computer where your first mate lives, so that computer runs these tasks.
-It has to be a Mac or a Linux computer for now.
-Antigravity models cannot work there.
+It can be a Mac, a Linux computer or a Windows computer.
+Antigravity models cannot work there, and from a Windows computer Claude models cannot yet either.
 
 ## Focus on one project
 

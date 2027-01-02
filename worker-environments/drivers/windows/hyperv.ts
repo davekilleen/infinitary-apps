@@ -1,8 +1,7 @@
 import { randomUUID } from "node:crypto";
-import { existsSync } from "node:fs";
 import { mkdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import { arch } from "node:os";
-import { join, win32 } from "node:path";
+import { join } from "node:path";
 import { setTimeout } from "node:timers/promises";
 import type { Launch, Launcher } from "../../lib/client.ts";
 import { EnvironmentError, type Platform, providerFailed, refused } from "../../lib/protocol.ts";
@@ -16,6 +15,7 @@ import type {
 import { call, lastLine } from "../container/runtimes.ts";
 import { qcow2ToVhd, streamToVhd } from "./disk.ts";
 import { NO_CONNECTION, type WindowsRuntime } from "./exec.ts";
+import { gitPath, gitSsh, keygenBeside, NEEDS_GIT } from "./gitForWindows.ts";
 import { isoDisc } from "./iso.ts";
 import { foundIn, KeptFolders } from "./kept.ts";
 import { powershell } from "./powershell.ts";
@@ -73,9 +73,6 @@ $found = @(Look { $_.Name -eq $given.name -and $_.Notes -eq $given.note })`;
 /** The field of the failure that only a person can end, by letting this account use Hyper-V. */
 export const NEEDS_ACCESS = "access";
 
-/** The field of the failure of a computer without Git for Windows, or one installed without its own OpenSSH. */
-export const NEEDS_GIT = "git";
-
 /**
  * `Get-VM` finds nothing for an account without the right to look, so the host is asked first. Its refusal
  * comes with no category of its own and in Windows' language, so what this sign-in may use tells it from
@@ -129,30 +126,6 @@ type More = { network: "none" | "open"; vm: string };
  */
 export const shellWord = (word: string) =>
   `'${word.replaceAll("'", "'\\''").replace(/\\(?=\\)/g, "\\''")}'`;
-
-/**
- * Git for Windows' ssh, by the search path that leads to its git, where the
- * program that makes its keys is beside it. Never Windows' own: when input
- * arrives just as a command ends, that one can wait for good for a read that
- * nothing will end (OpenSSH_for_Windows 9.5, `syncio_close`).
- */
-export function gitSsh(
-  env: Readonly<Record<string, string | undefined>>,
-  exists: (path: string) => boolean = existsSync,
-): string | undefined {
-  // A copy of Windows' environment keeps its names' own case, and there it is Path.
-  const path = Object.entries(env).find(([name]) => name.toUpperCase() === "PATH")?.[1] ?? "";
-  return path
-    .split(win32.delimiter)
-    .filter((folder) => win32.isAbsolute(folder) && exists(win32.join(folder, "git.exe")))
-    .flatMap((folder) => ["..", "..\\.."].map((up) => win32.join(folder, up, "usr\\bin\\ssh.exe")))
-    .find((ssh) => exists(ssh) && exists(keygenBeside(ssh)));
-}
-
-export const keygenBeside = (ssh: string) => win32.join(win32.dirname(ssh), "ssh-keygen.exe");
-
-/** Git's programs take two backslashes on their command line for one. */
-const gitPath = (path: string) => path.replaceAll("\\", "/");
 
 /**
  * How a command starts in a machine: through ssh, over the socket Hyper-V has

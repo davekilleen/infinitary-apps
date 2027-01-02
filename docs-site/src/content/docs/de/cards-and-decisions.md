@@ -455,10 +455,13 @@ Wenn du einen Schritt verschiebst, bis etwas passiert, etwa ein Release, hält d
 Ein Schritt, der Administratorrechte braucht, etwa das Neuerstellen des Systems eines Macs, zeigt seinen genauen Befehl vollständig, mit **Kopieren**.
 Im Infinitary-Fenster auf einem Computer, den der Schritt nennt, öffnet **Im Terminal ausführen** den Befehl dort in deinem eigenen Terminal.
 Dein Terminal zeigt den Befehl noch einmal und führt ihn erst aus, wenn du Return drückst; das Fenster zu schließen führt nichts aus.
+Öffnet sich innerhalb von 30 Sekunden kein Terminal, kommt die Karte zurück und sagt es, und ein Fenster, das sich danach öffnet, führt nichts aus.
 **Hier ausführen** öffnet stattdessen ein Terminal in der Karte selbst, in jedem Infinitary-Fenster auf einem Computer, der deinen First Mate steuert.
 Es zeigt denselben Befehl und führt ihn auf dem Computer, den der Schritt nennt, erst aus, wenn du Return drückst.
 Beantworte dort, was der Befehl fragt, etwa ein Passwort; das Fenster zu schließen beendet nichts.
 Wie er endete, kommt mit dem Ende seiner Ausgabe in den Verlauf der Karte zurück, und ein Schritt, der mit dem Erfolg seines Befehls erledigt ist, wird von selbst erledigt.
+Bis der Schritt erledigt ist, zeigt seine Karte, wie die letzte Ausführung verlief: wo und wann, mit welchem Exit-Status oder warum nichts ausgeführt wurde, und die letzten Zeilen der Ausgabe.
+Geht ein Schritt nach seinem Befehl weiter, fragt die Karte nach dem Rest, sobald der Befehl erfolgreich war, und **Erneut ausführen** bleibt daneben.
 Nennt der Schritt den Mac oder Linux-Computer deines ersten Offiziers, kannst du auch in einem Fenster auf einem anderen Computer **Über SSH ausführen** wählen.
 Prüfe Computer, Konto und Befehl, gib bei Bedarf das Administratorpasswort ein und wähle **Befehl ausführen**.
 Nur die Anmeldung an diesem Computer und sudo erhalten das Passwort, weder der Befehl noch dein erster Offizier.

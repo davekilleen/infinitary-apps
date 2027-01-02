@@ -5,6 +5,7 @@ import type { StandIns } from "../standIns";
 import type { TaskService } from "../tasks/taskService";
 import { type CloudSandboxes, cloudSandboxes, cloudTask } from "./cloudSandboxes";
 import { computerEnvironments } from "./computerEnvironments";
+import { shippedIn } from "./environmentFolders";
 import type { TaskEnvironments } from "./taskEnvironments";
 
 type Cloud = Parameters<typeof cloudSandboxes>[0];
@@ -38,7 +39,7 @@ export function homeEnvironments({
   sample: Here["sample"];
 }): { cloud: CloudSandboxes; environments: TaskEnvironments } {
   const dataDir = paths.userData;
-  const resourcesDir = host.app.packaged ? host.app.resourcesDir : host.app.appDir;
+  const resourcesDir = shippedIn(host.app);
   const log = (line: string) => console.warn(`[environments] ${line}`);
   const cloud = cloudSandboxes({
     db,

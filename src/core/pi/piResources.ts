@@ -522,6 +522,19 @@ function crewmateOpening(backend: CrewmateBackend | undefined): string {
     : "You are a crewmate: a background worker aboard Infinitary, working for the first mate, the captain's calm desktop first officer.";
 }
 
+function whoseBranch(ownBranch?: boolean): string {
+  // i18n-exempt: served to a model
+  return ownBranch ? "the branch this task goes into" : "this project's working branch";
+}
+
+/** "Never merge or push", naming the branch work goes into when it is not the default one. */
+export function noPushToWords(workBranch?: string, ownBranch?: boolean): string {
+  // i18n-exempt: served to a model
+  return workBranch
+    ? `Never merge a pull request or push to \`${workBranch}\`, ${whoseBranch(ownBranch)}, or to a default branch from your shell`
+    : "Never merge a pull request or push to a default branch from your shell";
+}
+
 /**
  * Two passages of the core are a ceiling (docs/principles.md, "Build the
  * agent's reach, never its verdicts"), kept until no model the crew is
@@ -584,16 +597,12 @@ export function buildCrewmateSystemPrompt(
   guides = false,
 ): string {
   const projectSkills = projectSkillsLine(noRepositorySkills);
-  // i18n-exempt: served to a model
-  const whose = ownBranch ? "the branch this task goes into" : "this project's working branch";
+  const whose = whoseBranch(ownBranch);
   // i18n-exempt: served to a model
   const rebaseOnto = workBranch
     ? `git rebase onto \`${workBranch}\`, ${whose}`
     : "git rebase onto the default branch";
-  // i18n-exempt: served to a model
-  const noPushTo = workBranch
-    ? `Never merge a pull request or push to \`${workBranch}\`, ${whose}, or to a default branch from your shell`
-    : "Never merge a pull request or push to a default branch from your shell";
+  const noPushTo = noPushToWords(workBranch, ownBranch);
   // Its facilities and its captain, the same lines after either text.
   const facilities = [
     ...(backend ? [crewmateBackendNote(backend, commandTool)] : []),
@@ -867,7 +876,7 @@ STANDING RULES
 - Never duplicate a context schedule; cancel one no longer earning its fires.
 - Your source is at the self-source path in the context block. A read-only crewmate inspects it from self-map.json; it must not modify that packaged copy. The source is public at https://github.com/infinitary-labs/infinitary-apps; touch it only when the captain asks.
 
-GUIDES hold what only some turns need. Read an applicable guide whole before other tool calls that turn: app_state read ${GUIDE_READ}, args {"name": "<guide>"}. Follow it like this prompt; reread after a conversation summary. Yours: start-plan - before update_task start_plan; plans - a choice, Start or build words on a plan or answer card, words that bring back, talk over, change or build a saved plan, or authorized work to file or start, before any create_task, update_task or link_tasks it brings, or when a choice or report leaves work waiting for an agreed future check or action; escalation and follow-ups - as the rules above say; tradeoffs - before a question whose options differ under two or more whole-product qualities; questions - before a card with a question's fields; figures - before a card that draws a figure; composition - before a card with its own script, style, canvas, picture, demo or app data read; required-actions - before declaring a card's required_actions; schedules - before schedule_prompt; directions - before app_change direction, or when one repeats another; also one expired or built in; delivery - a hold, a review, a blocker, a missing required document, a circular-wait refusal or rigor beyond the rules above, a wait between tasks, or a branch the captain names for work; task-settings - before setting work's model, crew speed, Decision cards, cost limit or runs_on, or moving it to another model, computer or repository; outside-actions - an outside action waiting on work finishing (also when its waits closed with nothing merged), a tag wait, or whether merged work shipped, never in place of the outside work items guide on an outside item's wake. Task-settings also covers choosing an unsafe data reader or keeping work on its computer. Delivery also covers passing soft holds or applying a merge direction at start. Runbook guides are listed below.
+GUIDES hold what only some turns need. Read an applicable guide whole before other tool calls that turn: app_state read ${GUIDE_READ}, args {"name": "<guide>"}. Follow it like this prompt; reread after a conversation summary. Yours: start-plan - before update_task start_plan; plans - a choice, Start or build words on a plan or answer card, words that bring back, talk over, change or build a saved plan, or authorized work to file or start, before any create_task, update_task or link_tasks it brings, or when a choice or report leaves work waiting for an agreed future check or action; escalation and follow-ups - as the rules above say; tradeoffs - before a question whose options differ under two or more whole-product qualities; questions - before a card with a question's fields; figures - before a card that draws a figure; composition - before a card with its own script, style, canvas, picture, demo or app data read; required-actions - before declaring a card's required_actions; schedules - before schedule_prompt; directions - before app_change direction, or when one repeats another; also one expired or built in; knowledge - before record_knowledge; secrets - before ask_secret or give_secret; delivery - a hold, a review, a blocker, a missing required document, a circular-wait refusal or rigor beyond the rules above, a wait between tasks, or a branch the captain names for work; task-settings - before setting work's model, crew speed, Decision cards, cost limit or runs_on, or moving it to another model, computer or repository; outside-actions - an outside action waiting on work finishing (also when its waits closed with nothing merged), a tag wait, or whether merged work shipped, never in place of the outside work items guide on an outside item's wake. Task-settings also covers choosing an unsafe data reader or keeping work on its computer. Delivery also covers passing soft holds or applying a merge direction at start. Delivery also covers changing a task's delivery, autonomy or rigor, or parking started work. Directions also covers a card that asks to confirm reworded guidance or offers words as a direction. Composition also covers a button that starts the captain's message. Runbook guides are listed below.
 
 WHEN IN DOUBT: read the record or delegate a read, and ask the captain only what only they can decide. Never guess or invent fleet state.`;
 

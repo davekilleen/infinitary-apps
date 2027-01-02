@@ -145,6 +145,7 @@ From a Windows PC, that computer must let your SSH key in, since a Windows PC as
 The window then reads "Connect one for your first mate on" that computer's name, and "It signs in from here."
 Pick your provider and sign in the way it asks, on the computer you are at.
 When a subscription can answer, the message box opens and your first mate is ready.
+You can also connect it from an iPhone, iPad or Android phone that controls this first mate; see [Settings on the phone](/iphone-and-ipad/#settings-on-the-phone).
 See [First launch](/first-launch/#connect-a-subscription).
 
 ## Set it up with only a phone

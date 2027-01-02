@@ -13,7 +13,6 @@
   "placeCloudNotServedWait": "Waiting for a cloud sandbox. {provider} does not serve this project. Change its Use on in Settings → Integrations and it starts by itself.",
   "placeCloudPausedWait": "Waiting for {provider}, which is paused. Turn it on in Settings → Integrations and it starts by itself.",
   "placeCloudSandbox": "a cloud sandbox",
-  "placeCloudWindowsWait": "This computer runs Windows, where Infinitary cannot run a task in a cloud sandbox yet. Choose a computer for it under Runs on.",
   "placeDirectedAwayWait": "Waiting for {computer} to come back, as your standing direction says: “{direction}”. Existing work stays where it started.",
   "placeDirectedChose": "Automatic chose {computer}, following your standing direction “{direction}”.",
   "placeDirectedHoldWait": "Waiting until your standing direction lets {computer} take it: “{direction}”. Existing work stays where it started.",

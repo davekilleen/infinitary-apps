@@ -27,7 +27,7 @@ import type { TaskTimeline, TimelineRecord } from "./taskTimeline";
 
 type ChoiceTask = { shape?: { unsafe_data_reader?: boolean } | null };
 
-type FamilyTasks = {
+export type FamilyTasks = {
   get(id: string): ChoiceTask | undefined;
   graph: { ancestors(id: string): ChoiceTask[] };
 };
@@ -76,7 +76,7 @@ const plainCard = (card: Card | undefined, tasks: FamilyTasks): boolean =>
 function readerFence(
   cardId: string | undefined,
   taskId: string,
-  tasks: ChoiceTasks,
+  tasks: FamilyTasks,
   cards: Cards,
 ): string | undefined {
   if (cardId !== undefined && plainCard(cards.card(cardId), tasks)) return undefined;
@@ -168,14 +168,14 @@ export function quotedCard(
 }
 
 /**
- * The fence for words a line quotes as the captain's, by the card it keeps
- * for them (`WORDS_CARD_KEY`): none where they typed them.
+ * The fence for words quoted as the captain's, by the card kept for them (a
+ * line's `WORDS_CARD_KEY`): none where they typed them.
  */
-function wordsFence(
+export function wordsFence(
   words: string,
   card: unknown,
   taskId: string,
-  tasks: ChoiceTasks,
+  tasks: FamilyTasks,
   cards: Cards,
 ): string | undefined {
   if (typeof card === "string") return readerFence(card || undefined, taskId, tasks, cards);

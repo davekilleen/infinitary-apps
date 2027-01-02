@@ -28,6 +28,7 @@ import XCTest
         func answerBrowser(_ task: String, _ handle: PhoneBrowserFact.Handle, ask: Int, _ answer: String) async throws -> PhoneJSON { ok }
         func stopBrowser(_ task: String) async throws -> PhoneJSON { ok }
         func reopenBrowser(_ task: String) async throws -> PhoneJSON { ok }
+        func askFirstInChrome(_ task: String, site: String, _ ask: Bool) async throws -> PhoneJSON { ok }
         private let ok: PhoneJSON = .object(["ok": .bool(true)])
     }
 

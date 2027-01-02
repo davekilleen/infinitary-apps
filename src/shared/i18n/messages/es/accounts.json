@@ -57,6 +57,7 @@
   "accountsClaudeLoginUnfinished": "Claude no pudo iniciar sesión. Comprueba la conexión a internet en {here} y vuelve a intentarlo.",
   "accountsClaudeLoginUnreadable": "Infinitary no pudo leer el inicio de sesión de Claude en {here}, así que no inició una nueva sesión encima. Vuelve a intentarlo; si sigue pasando, cierra Infinitary y ábrelo desde el Dock.",
   "accountsClaudeLoginUnreadableReopen": "Infinitary no pudo leer el inicio de sesión de Claude en {here}, así que no inició una nueva sesión encima. Vuelve a intentarlo; si sigue pasando, cierra Infinitary y vuelve a abrirlo.",
+  "accountsClaudeNobodyLoggedIn": "Claude todavía no puede iniciar sesión en {here}. Nadie ha iniciado sesión en ese Mac, así que macOS mantiene bloqueado su llavero. Inicia sesión en ese Mac o conecta otra suscripción aquí.",
   "accountsClaudeNotThisAccount": "Esa cuenta de Claude no es la que tenía esta suscripción. Inicia sesión en la misma cuenta, o desconecta esta suscripción y añade la otra cuenta.",
   "accountsClientReady": "El cliente está listo.",
   "accountsCodeStepCopyAndOpen": "Copiar código y abrir {site}",

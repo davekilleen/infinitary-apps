@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import type { CrewApproval } from "@shared/approvalMode";
 import { startHomeBrowsers } from "./browser/homeBrowsers";
+import { startComputerUse } from "./computerUse/homeComputerUse";
 import type { CoreServices } from "./coreServices";
 import { startHomeQuestions } from "./decisions/homeQuestions";
 import { homeEnvironments } from "./environments/homeEnvironments";
@@ -11,6 +12,7 @@ import type { HostCapabilities } from "./host";
 import type { IntegrationKeys } from "./integrations";
 import { directionYeses } from "./integrations/directionYeses";
 import { startHomeIntegrations } from "./integrations/homeIntegrations";
+import { crewmateEvidenceDir } from "./paths";
 import { homePanelFiles, startHomePersonal } from "./personal/homePersonal";
 import { PanelOutsideData } from "./personal/panelOutsideData";
 import { PersonalStore } from "./personal/personalStore";
@@ -257,6 +259,21 @@ export async function openHomeCrewReach({
     environments,
   });
   late.browsersThere = browserData?.there;
+  // One app on this Mac for a task the person allows it (docs/computer-use.md).
+  const computerUseDisabled = () => policy.current().effective.disableComputerUse === true;
+  const computerUse = startComputerUse({
+    dir: paths.computerUseDir,
+    policyOff: computerUseDisabled,
+    onPolicy: (listener) => policy.subscribe(listener),
+    open: (taskId) => {
+      const task = tasks.get(taskId);
+      return (
+        task !== null && task !== undefined && task.status !== "done" && task.status !== "dropped"
+      );
+    },
+    sandboxed: (taskId) => Boolean(tasks.get(taskId)?.runsIn),
+    pictures: (taskId) => crewmateEvidenceDir(paths, taskId),
+  });
   return {
     personalStore,
     panelOutside,
@@ -282,6 +299,8 @@ export async function openHomeCrewReach({
     browserData,
     readBrowsers,
     browserDisabled,
+    computerUse: computerUse?.owner,
+    computerUseDisabled,
     services: {
       cloudSandboxes: cloud,
       integrations,
@@ -292,6 +311,7 @@ export async function openHomeCrewReach({
       decisions,
       ...(browserData ? { browserData } : {}),
       browserDisabled,
+      ...(computerUse ? { computerUse } : {}),
     } satisfies Partial<CoreServices>,
   };
 }

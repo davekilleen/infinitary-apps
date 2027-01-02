@@ -5,16 +5,21 @@ import {
   ContainerDriver,
   DEFAULT_CPUS,
   DEFAULT_MEMORY_MIB,
+  encoded,
   OWNER,
 } from "../../../worker-environments/drivers/container/driver.ts";
-import { FileLedger, ledgerFolder } from "../../../worker-environments/drivers/container/ledger.ts";
+import {
+  FileLedger,
+  ledgerFolder,
+  nameOf,
+} from "../../../worker-environments/drivers/container/ledger.ts";
 import {
   type Questions,
   RUNTIMES,
   type Runtime,
   type Size,
 } from "../../../worker-environments/drivers/container/runtimes.ts";
-import { SIZES, Tart } from "../../../worker-environments/drivers/tart/tart.ts";
+import { machineOf, SIZES, Tart } from "../../../worker-environments/drivers/tart/tart.ts";
 import { WindowsExec } from "../../../worker-environments/drivers/windows/exec.ts";
 import { KeptFolders } from "../../../worker-environments/drivers/windows/kept.ts";
 import { WINDOWS_RUNTIMES } from "../../../worker-environments/drivers/windows/runtimes.ts";
@@ -33,6 +38,8 @@ type Program = {
   os?: Platform["os"];
   /** What one gets that asks for no size, and the least it starts with. */
   size: { usual: Size; least?: Size };
+  /** What the program's own list calls an owner's environment. */
+  listedAs: (id: string, owner: string) => string;
   runtime: (records: string, questions?: Questions) => Runtime;
 };
 
@@ -40,6 +47,7 @@ const inContainers = (command: keyof typeof RUNTIMES): Program => ({
   command,
   driver: "container",
   size: { usual: { cpus: DEFAULT_CPUS, memoryMiB: DEFAULT_MEMORY_MIB } },
+  listedAs: nameOf,
   runtime: (_records, questions) => RUNTIMES[command](() => hostEnv(), questions),
 });
 
@@ -48,6 +56,7 @@ const inGuests = (os: "linux" | "macos"): Program => ({
   driver: "tart",
   os,
   size: SIZES[os],
+  listedAs: (id, owner) => machineOf(nameOf(id), encoded(owner)),
   runtime: (records, questions) => new Tart(records, OWNER, () => hostEnv(), questions),
 });
 
@@ -55,6 +64,7 @@ const onWindows = (command: WindowsRuntime): Program => ({
   command,
   driver: "windows",
   size: { usual: { cpus: DEFAULT_CPUS, memoryMiB: DEFAULT_MEMORY_MIB } },
+  listedAs: nameOf,
   // What Windows is asked ends by itself.
   runtime: (records) => WINDOWS_RUNTIMES[command](records, () => hostEnv()),
 });

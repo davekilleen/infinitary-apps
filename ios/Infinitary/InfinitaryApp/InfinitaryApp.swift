@@ -168,7 +168,7 @@ struct PhoneView: View {
                                        leave: { named in Task { await model.leave(named) } },
                                        forget: { pin in model.forgetMac(pin) }, add: { way in addWay = way },
                                        openTask: { id in settingsTask = id })
-                        .environment(model.secrets).environment(model.google).environment(model.settings).environment(model.pushes)
+                        .environment(model.secrets).environment(model.google).environment(model.subscriptions).environment(model.settings).environment(model.pushes)
                 }
             }
             .onPhoneKeyboard { up in keyboardVisible = up }
@@ -408,6 +408,8 @@ struct PhoneView: View {
             .environment(\.phoneTailscaleJoinOffer, tailscaleOffer)
             .environment(\.phoneTailscaleJoinRing, tailscaleRing)
         return workspace
+            .modifier(PhoneSubscriptionSteps(session: session, place: .home))
+            .environment(session.isSample ? nil : model.subscriptions)
             .environment(model.secrets)
             .environment(\.phoneOpenSettings) { place in openSettings(.place(place)) }
             .environment(\.phoneOpenComputer) { openSettings(.computer) }

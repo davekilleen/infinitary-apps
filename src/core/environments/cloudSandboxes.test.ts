@@ -3,6 +3,7 @@ import { integrationKeys } from "../../../tests/helpers/integrationKeys";
 import { type KeyedService, keyedService } from "../../../tests/helpers/keyedServices";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { PROVIDERS } from "../../../worker-environments/drivers/cloud/providers.ts";
+import { crewmateContainerNeedsGitHere } from "../../shared/i18n/messages.generated";
 import { wordSaid } from "../../shared/i18n/said";
 import { CloudConnectionStore } from "../storage/cloudConnectionStore";
 import { CloudSpendingStore } from "../storage/cloudSpendingStore";
@@ -25,11 +26,26 @@ const KEY = "e2b_invented-key-for-tests";
 /** Mid-month in every time zone: hours reserved near a month's end count partly in the next one. */
 const NOW = new Date("2026-06-10T09:00:00Z");
 
-const on = vi.hoisted(() => ({ platform: "darwin" as NodeJS.Platform }));
+const on = vi.hoisted(() => ({
+  platform: "darwin" as NodeJS.Platform,
+  /** What Git for Windows put on this computer. */
+  bash: undefined as string | undefined,
+  ssh: undefined as string | undefined,
+}));
 vi.mock("../platform", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../platform")>()),
   hostPlatform: () => on.platform,
 }));
+vi.mock("../pi/windowsBash", () => ({ windowsBash: () => on.bash }));
+vi.mock(
+  "../../../worker-environments/drivers/windows/gitForWindows.ts",
+  async (importOriginal) => ({
+    ...(await importOriginal<
+      typeof import("../../../worker-environments/drivers/windows/gitForWindows.ts")
+    >()),
+    gitSsh: () => on.ssh,
+  }),
+);
 
 let stand: KeyedService;
 let secrets: ReturnType<typeof integrationKeys>;
@@ -95,7 +111,7 @@ beforeEach(async () => {
   cloud = open();
 });
 afterEach(async () => {
-  on.platform = "darwin";
+  Object.assign(on, { platform: "darwin", bash: undefined, ssh: undefined });
   vi.useRealTimers();
   cloud.dispose();
   void environments.dispose();
@@ -331,19 +347,49 @@ describe("a task that no cloud provider can take", () => {
     expect(refused()).toBeUndefined();
   });
 
-  // Its live check's words: "set one for a task that runs on another computer or on Windows. Each is
-  // refused by name before anything is created, and says what can be used instead."
-  it("is refused by name on Windows", async () => {
+  // INF-25100's goal: "a person on a Windows computer can connect a cloud sandbox provider and run
+  // crew in its sandboxes, as on a Mac or Linux."
+  it("takes a task on Windows as on a Mac", async () => {
+    on.bash = "C:\\Git\\bin\\bash.exe";
     await cloud.add(e2b);
     cloud.allow(["e2b"], ["website"]);
-    expect(refused()).toBeUndefined();
     on.platform = "win32";
     cloud.dispose();
     secrets.restart();
     cloud = open();
-    expect(refused()).toBe(
-      "This computer runs Windows, where Infinitary cannot run a task in a cloud sandbox yet. In the project’s settings, set Runs on to This computer, then start the task again.",
-    );
+    expect(refused()).toBeUndefined();
+    expect(cloud.offered()).toBe(true);
+  });
+
+  // Found in review: a boat.dev task was refused only once its paid machine was made, and in English.
+  it("asks a Windows computer for the program of Git an account needs before it takes a task", async () => {
+    const needs = (runtime: string) => crewmateContainerNeedsGitHere({ runtime });
+    const store = new CloudConnectionStore(db);
+    for (const provider of ["boat", "agent37"] as const) {
+      store.add({ id: provider, provider, name: undefined, ref: provider });
+      served.add(provider);
+    }
+    cloud.allow(["boat", "agent37"], ["website"]);
+    on.platform = "win32";
+    on.bash = "C:\\Git\\bin\\bash.exe";
+    // Git without its own OpenSSH.
+    expect(refused()).toBe(needs("boat"));
+    cloud.first("agent37");
+    expect(refused()).toBe(needs("agent37"));
+    await cloud.add(e2b);
+    cloud.allow(["e2b"], ["website"]);
+    cloud.first("boat");
+    expect(chosen()).toBe("e2b");
+    on.ssh = "C:\\Git\\usr\\bin\\ssh.exe";
+    expect(chosen()).toBe("boat");
+    // No Git Bash, which every account's commands start in.
+    on.bash = undefined;
+    cloud.first("e2b");
+    expect(refused()).toBe(needs("E2B"));
+    // A task whose machine runs there already.
+    spend("e2b", 1, "task.0");
+    const said = cloud.clouds.refusal("task", { connection: "e2b", id: "task.0" } as never);
+    expect(said && wordSaid(said)).toBe(needs("E2B"));
   });
 });
 

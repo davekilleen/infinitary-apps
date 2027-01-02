@@ -604,9 +604,13 @@ export function holdNamedIn(text: string): HoldKind | undefined {
 /**
  * `text` with every hold sentence taken out, for a line the captain reads:
  * the sentences speak to the agents who act on a refusal, and his own line
- * says what happened in his words. Only the exact sentences above are taken.
+ * says what happened in his words. Only the exact sentences above are taken,
+ * and each as `reworded` serves it, for a reader whose tools have other names.
  */
-export function withoutHoldWords(text: string): string {
+export function withoutHoldWords(
+  text: string,
+  reworded: (sentence: string) => string = (sentence) => sentence,
+): string {
   let out = text;
   for (const kind of Object.keys(HOLDS) as HoldKind[]) {
     const hold = HOLDS[kind];
@@ -617,7 +621,7 @@ export function withoutHoldWords(text: string): string {
             softHoldWords(kind as Exclude<HoldKind, FixedHold>, "firstmate"),
             softHoldWords(kind as Exclude<HoldKind, FixedHold>, "crewmate"),
           ];
-    for (const sentence of sentences)
+    for (const sentence of [...sentences, ...sentences.map(reworded)])
       out = out.split(` ${sentence}`).join("").split(sentence).join("");
   }
   return out;

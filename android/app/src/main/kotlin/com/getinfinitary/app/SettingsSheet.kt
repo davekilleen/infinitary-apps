@@ -99,6 +99,7 @@ import com.getinfinitary.kit.PhoneRulePage
 import com.getinfinitary.kit.PhoneRunbooksPage
 import com.getinfinitary.kit.PhoneSettings
 import com.getinfinitary.kit.PhoneSettingsPlace
+import com.getinfinitary.kit.PhoneSubscriptions
 import com.getinfinitary.kit.PhoneUsagePage
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -307,6 +308,7 @@ fun SettingsSheet(
     }
     PhoneSheet(frosted, onClose = { if (page == SettingsPage.List) onClose() else back() }, tall = true, onKey = keys) {
         BackHandler(enabled = page != SettingsPage.List, onBack = back)
+        LocalSubscriptions.current?.let { SubscriptionSteps(session, it, PhoneSubscriptions.Place.Settings, frosted) }
         // Each page opens at its top, whatever the page it came from was scrolled to.
         val pageScroll = key(page, path.size) { rememberScrollState() }
         // Community waits under an item's page, and that under a file of it, each scrolled where it was left.
@@ -923,7 +925,7 @@ private fun ComputerSettingsPage(
             Heading(page.title)
             when (page) {
                 SettingsPage.Projects -> pages.projects?.let { ProjectsPage(it) { id -> open(SettingsDetail.Project(id), false) } }
-                SettingsPage.Intelligence -> pages.intelligence?.let { IntelligencePage(it) }
+                SettingsPage.Intelligence -> pages.intelligence?.let { IntelligencePage(it, LocalSubscriptions.current) }
                 SettingsPage.Runbooks -> pages.runbooks?.let { RunbooksPage(it, settings, changes) }
                 SettingsPage.Usage -> pages.usage?.let { UsagePage(it, settings) }
                 SettingsPage.Automation -> pages.automation?.let { automation ->

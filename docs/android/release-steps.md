@@ -7,11 +7,23 @@ It reads Google Play's own tracks, so a step done in Play Console counts.
 
 ## What starts a build
 
-- An iPhone version submitted for App Store review starts an Android build by itself, within the hour (`docs/android/soak-check.md`, "The rules").
-- A crash fix starts at once.
-- A view-breaking desktop release asks for an Android build first (`docs/alpha.md`, "The phone goes first").
+- Each iPhone and iPad version sent to App Store review owes a new Android build, even when no Android release note changed.
+  The first successful hourly look with no upload running and no build on its way to everyone offers the work to the crew.
+  A public build's five-day watch never holds up the next one.
+- A crash fix starts at once, without waiting for the owed build or the hourly look.
+- A desktop release does not trigger this rule.
+  A view-breaking desktop release has its own phone-first step (`docs/alpha.md`, "The phone goes first").
 
-Nothing starts while the last build is on its way to everyone, or when nothing changed for Android since that build.
+For an owed build, use the newest `android-build-owed` record and the next Android version.
+Before dispatch, read the current tracks and Android release runs again; an old offer is not permission to jump ahead of a build on its way or an upload already running.
+If an upload run already succeeded for that `iphone_submission` or a later one, do not dispatch it again.
+Otherwise dispatch `android-release.yml` on `main` with `move` `none`, `source` empty and `iphone_submission` from the record.
+Several submissions waiting together use one build from `main` as it stands then.
+If the run fails, check Play's internal track.
+If Play holds the build, fix the failed confirmation or tag without uploading again.
+Otherwise make a fresh request under a new version code; never rerun an upload with the same version code.
+After the upload passes, request `closed` and give testers three things to try (use basic Android checks when there are no relevant notes).
+Uploads and sending to testers need no yes; publishing to everyone always waits for the captain's own choice.
 
 ## The steps
 

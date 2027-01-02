@@ -12,6 +12,7 @@ import { resetStoreLeasesForTest, runExclusiveStoreTask } from "../claude/claude
 import type { Computer } from "../computers/computers";
 import { absentKeychain } from "../host";
 import { servedStartersFile } from "../models/servedStarters";
+import { formatServedLocalTime } from "../prompts/timeZone";
 import { startHomeRouting } from "../routing/homeRouting";
 import { PlacedWorkScores } from "../routing/placedWork";
 import { ActivityStore } from "../storage/activityStore";
@@ -449,6 +450,45 @@ it("moves the allowance line's state when an account runs out, never when only i
   expect(lower.line).not.toBe(roomy.line);
   expect(lower.state).toEqual(roomy.state);
   expect(spent.state).toEqual([{ subject: "claude/Work", out: true, credits: false, held: false }]);
+});
+
+// On Jan 1, 2027 at 1:11 AM three accounts left the line as their readings failed, and the first mate
+// asked for three sign-ins when only one had lost its own.
+it("keeps an account whose reading failed in the line, with its sign-in apart from its reading", () => {
+  using _now = vi.spyOn(Date, "now").mockReturnValue(READ_AT);
+  const weekly = [{ ...WEEKLY, percentRemaining: 34, resetsAtMs: WEEKLY_RESET }];
+  const row = (id: string, over: Partial<QuotaProviderView> = {}): QuotaProviderView => ({
+    ...claudeAllowance(weekly),
+    accountId: id,
+    accountLabel: id,
+    measuredAt: READ_AT - 600_000,
+    ...over,
+  });
+  const failed = { stale: true, reason: "credential_unavailable" };
+  const computer = {
+    limitRefused: [],
+    readerless: [],
+    allowance: {
+      fetchedAt: READ_AT,
+      generatedAt: new Date(READ_AT).toISOString(),
+      providers: [row("read"), row("failed", failed), row("lost", failed)],
+    },
+    signIns: new Map([
+      ["read", "signed in"],
+      ["failed", "signed in"],
+      ["lost", "signed out"],
+    ] as const),
+  };
+  const at = formatServedLocalTime(READ_AT - 600_000, "America/Los_Angeles");
+  const line = allowanceLine([computer], {}, "America/Los_Angeles");
+  expect(line.replaceAll(/ \(spend priority -?[\d.]+\)/g, "")).toBe(
+    `claude/read 34% (signed in, read ${at}); claude/failed unknown (signed in, last read ${at}); claude/lost unknown (signed out, last read ${at})`,
+  );
+  expect(allowanceState([computer], {})).toMatchObject([
+    { subject: "claude/read", signIn: "signed in" },
+    { subject: "claude/failed", signIn: "signed in", unread: true },
+    { subject: "claude/lost", signIn: "signed out", unread: true },
+  ]);
 });
 
 // Issue #646 asks for the five-hour limit beside the weekly one in the first mate's allowance too.

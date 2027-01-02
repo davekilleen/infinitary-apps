@@ -15,6 +15,7 @@ import {
   AT_FIRST_LAUNCH,
   fakeHost,
   serveConnection,
+  startCore,
   waitFor,
 } from "../../tests/helpers/bootedCore";
 import { connectClient } from "../../tests/helpers/connectionClient";
@@ -23,7 +24,7 @@ import { scratchDir } from "../../tests/helpers/scratchDirs";
 import type { BrowserViewer } from "./browser/browserViews";
 import type { startConnection } from "./connection/connection";
 import { claimLink } from "./devices/dial";
-import { type Core, startCore } from "./index";
+import type { Core } from "./index";
 import type { Catalog, NoteEntry, ReleaseManifest } from "./releaseNotes/catalog";
 import { openDatabase } from "./storage/db";
 import { SettingsStore } from "./storage/settingsStore";

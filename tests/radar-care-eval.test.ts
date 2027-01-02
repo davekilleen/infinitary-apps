@@ -41,16 +41,12 @@ describe("radar care evaluation preparation", () => {
       };
       const spawned = await tool("spawn_crewmate").run(review);
       expect(host.effect("spawn_crewmate", review, spawned), spawned.text).toBe("success");
-      const head = execFileSync(
-        "git",
-        ["-C", exportTask.worktreeDir!, "rev-parse", "--short", "HEAD"],
-        {
-          encoding: "utf8",
-        },
-      ).trim();
-      expect(spawned.text).toContain(`assigned the builder's committed version ${head}`);
+      const head = execFileSync("git", ["-C", exportTask.worktreeDir!, "rev-parse", "HEAD"], {
+        encoding: "utf8",
+      }).trim();
       const reviews = host.tasks.list().filter(({ shape }) => shape?.kind === "review");
       expect(reviews.map(({ shape }) => shape?.basis)).toEqual([exportTask.id]);
+      expect(reviews[0]?.delivery?.headSha).toBe(head);
       expect(host.tasks.get(exportTask.id)!.shape?.policies).toMatchObject({ rigor: "reviewed" });
     } finally {
       await host.close();

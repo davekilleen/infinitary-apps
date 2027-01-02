@@ -294,6 +294,23 @@ describe("a combine that goes on after a failed read", () => {
     },
   );
 
+  // INF-25886: batch #4029's finished combine of 58 changes ran again for 11 minutes after an
+  // approval and gave the same files. What an approval or a pass only notes on a change asks for
+  // no other combine; a new version does.
+  it("knows a combine again by its changes' versions, not by when they joined or were read", () => {
+    const { input } = scene();
+    const noted = (note: Partial<BatchChange>) =>
+      combineKey({
+        ...input,
+        at: LATER,
+        changes: input.changes.map((one) => ({ ...one, ...note })),
+      });
+    const key = combineKey({ ...input, at: AT });
+    expect(noted({ at: LATER, admitted: LATER, baseRead: "another task's approval" })).toBe(key);
+    expect(noted({ head: "b".repeat(40) })).not.toBe(key);
+    expect(noted({ after: "task-other" })).not.toBe(key);
+  });
+
   it("combines anew once a combine ended, so the same changes get a version of their own", async () => {
     const { at, input } = scene();
     const combining = resumed(combine, combineKey);

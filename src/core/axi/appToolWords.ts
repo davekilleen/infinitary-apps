@@ -1,3 +1,4 @@
+import { withoutHoldWords } from "@shared/holds";
 import { fieldToFlag } from "./appToolCommands";
 import {
   APP_TOOL_COMMANDS,
@@ -89,6 +90,11 @@ export function inSeatCommands(text: string): string {
       NAMED_SEAT_TOOL,
       (mention, named?: string) => seatCommandWords(named ?? mention) ?? mention,
     );
+}
+
+/** A refusal's words for a line the captain reads: no hold sentence, in tool names or as commands. */
+export function refusalRead(text: string): string {
+  return withoutHoldWords(text, inSeatCommands);
 }
 
 /** All 28 bridged crewmate app tool names, in registry order. */

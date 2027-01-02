@@ -286,6 +286,7 @@ The one new read channel is `inf:observe:live`: the core now holds a session's i
 
 The `computers.resources` read serves shared live CPU,
 graphics,
+network,
 memory and disk space observations,
 with receiver-owned age and unknown reasons,
 through `inf:computers:resources` and its same-named value push (`docs/helper.md`,

@@ -43,6 +43,7 @@ import {
   AT_FIRST_LAUNCH,
   fakeHost,
   serveConnection,
+  startCore,
   waitFor,
 } from "../../tests/helpers/bootedCore";
 import { claimedPort } from "../../tests/helpers/claimedPort";
@@ -62,7 +63,7 @@ import type { BrowserViewer } from "./browser/browserViews";
 import { startConnection } from "./connection/connection";
 import { replayOf } from "./connection/journal";
 import { claimLink } from "./devices/dial";
-import { type Core, startCore } from "./index";
+import type { Core } from "./index";
 import { createAppTools } from "./pi/appTools";
 import { catalogRefreshesSettled } from "./pi/modelRuntime";
 import { SIGN_IN_RETURN_WORDS } from "./signInReturns";

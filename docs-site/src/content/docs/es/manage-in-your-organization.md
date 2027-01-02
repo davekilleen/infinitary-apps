@@ -245,6 +245,7 @@ Una tarea en otra de las computadoras de la persona sigue también para estas cl
 | `browserRequestHeaders` | Encabezados que el navegador agrega a cada solicitud a las direcciones que nombra cada regla. |
 | `disableBrowserDownloads` | `true` impide que el navegador guarde cualquier archivo que ofrezca un sitio web. |
 | `disableBrowserHttpOverride` | `true` quita **Abrir por http**, así que el navegador nunca abre un sitio web público por http simple. |
+| `disableOwnChrome` | `true` desactiva el Chrome propio de la persona: cada página que abre una tarea se queda en el navegador de Infinitary, sea cual sea su ajuste. |
 
 Escribe cada dirección como lo hace la directiva `URLBlocklist` de Chrome, así una lista que mantienes para Chrome se puede pegar tal cual:
 

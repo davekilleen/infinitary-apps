@@ -112,6 +112,8 @@ const PUSHES: Record<Exclude<CorePushChannel, "inf:event">, ReadApi["onPush"]> =
   // The yes at this computer: its sheet subscribes directly.
   "inf:local-yes": (_channel, listener) => window.infinitary.localYes.onChange(listener),
   "inf:auth:prompt": (_channel, listener) => window.infinitary.auth.onPrompt(listener),
+  // A phone's own named sign-in: only the phone that started it hears it.
+  "inf:auth:flow": () => () => {},
   "inf:auth:notice": (_channel, listener) => window.infinitary.auth.onNotice(listener),
   // Personal extensions (talk-to-personalize Step 2): no read names these
   // yet; the reconciler and a panel's bound store subscribe directly.

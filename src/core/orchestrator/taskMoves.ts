@@ -14,6 +14,7 @@ import type { StayActor } from "@shared/stayDoors";
 import type { MoveOptions, TaskView } from "@shared/tasks";
 import { computerBehind } from "../connection/contractChanges";
 import { notEntered } from "../environments/runtimeFacts";
+import { hostPlatform } from "../platform";
 import { formatServedLocalTime } from "../prompts/timeZone";
 import type { PreparedRouteOptions, RoutePreview } from "../routing/router";
 import { isDowngrade } from "../routing/routingEngine";
@@ -673,7 +674,7 @@ export class TaskMoves {
     // that cannot would lose its conversation for a new one that never opens.
     const runsIn = savedRunsIn(record.runsIn);
     const backend = backendForProvider(servedProviderOf(choice.provider));
-    if (runsIn && !backendEnters(backend, runsIn)) {
+    if (runsIn && !backendEnters(backend, runsIn, hostPlatform())) {
       const { text, said: why } = saidLine(notEntered(runsIn, backend));
       return { refused: text, said: why };
     }
@@ -1186,6 +1187,14 @@ export class TaskMoves {
     return this.computers.requestComputerMove(...asked);
   }
 
+  moveOnRecord(...asked: Parameters<ComputerMoves["moveOnRecord"]>) {
+    return this.computers.moveOnRecord(...asked);
+  }
+
+  cancelOnRecord(taskId: string) {
+    return this.computers.cancelOnRecord(taskId);
+  }
+
   awayFact(record: TaskRecord): string | undefined {
     return this.computers.awayFact(record);
   }
@@ -1193,7 +1202,7 @@ export class TaskMoves {
   cancelComputerMove(
     taskId: string,
     by: "captain" | "firstmate",
-  ): Promise<{ ok: boolean; text: string }> {
+  ): ReturnType<ComputerMoves["cancelComputerMove"]> {
     return this.computers.cancelComputerMove(taskId, by);
   }
 

@@ -97,6 +97,7 @@ export function checkSteps({
     ],
     [node("main-thread-waits", "scripts/main-thread-waits.ts")],
     [node("page-answers", "scripts/page-answers.ts")],
+    [node("background-starts", "scripts/background-starts.ts")],
     [node("limits", "scripts/limits.ts")],
     [node("phone request gaps", "scripts/check-phone-gaps.ts")],
     [node("phone-owner-witnesses", "scripts/phone-owner-witnesses.ts")],

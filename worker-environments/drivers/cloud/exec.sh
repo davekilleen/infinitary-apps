@@ -1,13 +1,14 @@
 # The cloud driver's exec face:
-#   sh exec.sh <gate socket> exec [--env NAME]... [--failure-file PATH] <id> -- <command> [argument]...
+#   sh exec.sh <gate file> exec [--env NAME]... [--failure-file PATH] <id> -- <command> [argument]...
 # A shell script, so that an orchestrator needs no Node program for each
 # command it runs. The driver's gate (gate.ts) holds the provider's key and the
-# stream inside; curl carries this process's own streams to and from it.
+# stream inside; curl carries this process's own streams to and from it. The
+# gate file is curl's own settings for the way there, and the key it asks for.
 #
 # Every name this script sets is one --env refuses, as exec-arguments.sh says.
 WORKENV_GATE=$1
 if [ "$2" != exec ]; then
-  echo "sh exec.sh <gate socket> exec ..." >&2
+  echo "sh exec.sh <gate file> exec ..." >&2
   exit 64
 fi
 shift 2
@@ -15,11 +16,12 @@ shift 2
 
 WORKENV_CURL=/usr/bin/curl
 [ -x "$WORKENV_CURL" ] || WORKENV_CURL=curl
-# -q comes first, so that no settings file or proxy of the person's has a say.
+# -q comes first, so that no settings file of the person's has a say. The gate
+# file turns their proxy off, as a program of Windows may read a * here as files.
 gate() {
   WORKENV_PATH=$1
   shift
-  "$WORKENV_CURL" -q --silent --no-buffer --noproxy '*' --unix-socket "$WORKENV_GATE" "$@" "http://gate/$WORKENV_PATH"
+  "$WORKENV_CURL" -q --silent --no-buffer --config "$WORKENV_GATE" "$@" "http://gate/$WORKENV_PATH"
 }
 line() { printf %s "$1" | base64 | tr -d '\n' && echo; }
 

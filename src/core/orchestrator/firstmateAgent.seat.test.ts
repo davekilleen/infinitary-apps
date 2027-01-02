@@ -427,6 +427,20 @@ describe("the paused seat: each cut-off class through the ladder (W1 S9)", () =>
     expect(seat.prompts).toHaveLength(2);
   });
 
+  it.each([
+    { stopped: "signed_out", offers: ["move-flagship", "sign-in"] },
+    { stopped: "refused", offers: ["try-again", "open-settings"] },
+  ] as const)(
+    "a $stopped seat's card offers $offers beside a subscription whose allowance is not read yet",
+    async ({ stopped, offers }) => {
+      const t = await claudeLoginSeat({ codex: 60 });
+      t.setHeadroom("acct_codex", undefined);
+      await t.agent.converse("hello");
+      await cutOffTurn(t.sessions[0] as FakeSession, { class: stopped });
+      expect(t.cards().map((card) => card.actions.map(({ id }) => id))).toEqual([offers]);
+    },
+  );
+
   it("asks to move when another provider can serve, moves only on the click, and says so to the next turn", async () => {
     const t = await claudeLoginSeat({ codex: 60 });
     await t.agent.converse("hello");
@@ -445,7 +459,7 @@ describe("the paused seat: each cut-off class through the ladder (W1 S9)", () =>
     expect(t.ledger.at(-1)?.reasons).toEqual([
       "seat move-offered",
       "Claude: refused",
-      "offered Codex: it has headroom",
+      "offered Codex: it can serve",
     ]);
 
     await ticksPass(t.agent, 3);

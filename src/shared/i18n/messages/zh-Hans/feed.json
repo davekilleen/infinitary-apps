@@ -246,6 +246,7 @@
   "feedMovedOnTier": "已换用更强的模型：{tier}；由 {key} 继续",
   "feedNoChecksEnded": "项目 {name}：重新要求拉取请求检查：{check} 在 {change} 上运行了。",
   "feedNoChecksRecorded": "项目 {name}：不运行拉取请求检查，这是 {task} 的船员发现的。它的改动不等检查就会合并。",
+  "feedNoSubscription": "没有已连接的订阅可以运行它，请先连接一个",
   "feedNoted": "已记下：{text}",
   "feedOpenRouterBusy": "你的 OpenRouter 密钥上的其他请求暂时占用了剩余的支出上限",
   "feedOpenRouterCredits": "你的 OpenRouter 账户点数不足 - 请在 OpenRouter 充值",

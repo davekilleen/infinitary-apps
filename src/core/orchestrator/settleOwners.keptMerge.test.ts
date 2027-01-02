@@ -507,7 +507,9 @@ describe("CrewSupervisor", () => {
           headSha: REPAIRED,
           ci: "green",
         });
-      expect(await h.checkService.checks.readWatched(h.taskId)).toMatchObject({ kind: "failed" });
+      expect(await h.checkService.checks.readWatched(h.taskId)).toMatchObject({
+        kind: "superseded",
+      });
       expect(h.tasks.get(h.taskId)?.delivery).toMatchObject({
         prNumber: 8,
         headSha: REPAIRED,

@@ -165,7 +165,7 @@ describe("the change table", () => {
    */
   it("classes every Settings change", () => {
     const settings =
-      /^inf:(settings|accounts|auth|forges|integrations|devices|standby|home-|browsers|models|decisions|live-voice|quota|secrets|retention|knowledge|repos|projects|automation|browser:(sign-ins|private-sites))/;
+      /^inf:(settings|accounts|auth|forges|integrations|devices|standby|home-|browsers|models|decisions|live-voice|quota|secrets|retention|knowledge|repos|projects|automation|browser:(sign-ins|own-chrome|private-sites))/;
     const asked = changing.filter((channel) => settings.test(channel));
     expect(asked).not.toEqual([]);
     expect(asked.filter((channel) => CHANGE_PRESSES[channel as never] === undefined)).toEqual([]);

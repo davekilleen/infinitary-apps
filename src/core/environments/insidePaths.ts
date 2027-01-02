@@ -130,6 +130,22 @@ export class PathsInText {
     );
   }
 
+  /**
+   * A shell command for the inside, with each of the folders in the inside's
+   * form. What follows a folder keeps its backslashes, which the inside's shell
+   * reads as its own marks, unless the folder was written with Windows' own.
+   */
+  commandInside(command: string): string {
+    return this.#inside.reduce(
+      (said, [form, folder]) =>
+        said.replace(form, (whole: string, rest: string) => {
+          const windows = whole.slice(0, whole.length - rest.length).includes("\\");
+          return folder + (windows ? rest.replace(/[\\/]+/g, "/") : rest);
+        }),
+      command,
+    );
+  }
+
   /** Every text in a tool's own input, in this computer's form. */
   hereIn<T>(value: T): T {
     if (typeof value === "string") return this.here(value) as T;

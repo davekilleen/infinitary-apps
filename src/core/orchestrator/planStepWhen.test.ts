@@ -260,4 +260,32 @@ describe("start_plan's answer", () => {
     expect(chained.text).toContain("Filed");
     expect(chained.text).not.toContain("no filed part needs it");
   });
+
+  it("names work still open on the plan, and the field that records what replaced it", async () => {
+    const { tools, tasks } = await firstmateSeat();
+    const updateTask = tools.find((tool) => tool.name === "update_task");
+    if (!updateTask) throw new Error("the first mate has no update_task");
+    seedTask(tasks, {
+      id: "saved-plan",
+      title: "Plan the Gemini sign-in",
+      status: "completed",
+      shape: { kind: "research", deliverable: "answer" },
+    });
+    tasks.delivery.declareRequiredActions("saved-plan", {
+      cardId: "card-saved-plan",
+      offerId: "offer-saved",
+      actions: [],
+      chain: { parts: [GUARD], stepNeeds: {} },
+    });
+    seedTask(tasks, {
+      id: "saved-build",
+      title: "Build the saved plan: Gemini sign-in",
+      status: "queued",
+      shape: { kind: "implement", basis: "saved-plan" },
+    });
+    const { text } = await updateTask.run({ task: "saved-plan", start_plan: {} } as never);
+    expect(text).toMatch(
+      /Still open on .*"Build the saved plan: Gemini sign-in"; drop any .* replaced_by naming a part/,
+    );
+  });
 });

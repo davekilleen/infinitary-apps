@@ -16,6 +16,8 @@ import {
 // read out never lands on another file, and every name that Linux allows and Windows refuses still has one.
 // Rule 2: words that name a task's folder come back unchanged from one side and the other, and a path of
 // no task folder is never touched.
+// Also rule 2, INF-25100's "run crew in its sandboxes, as on a Mac or Linux": a command the app keeps and then
+// starts inside is, to the letter, the one its crewmate wrote.
 // Rule 3: a path a file tool is given reaches the file inside that Linux would find by it.
 // Property, not bounded: names have no useful length limit. Seed 18979, 4,000 paths, 4,000 tool paths and 1,000 texts; each
 // varies the drive, the depth and names built from Windows' refused letters, its devices and dots.
@@ -141,6 +143,42 @@ describe("a task's folders in a text", () => {
       expect(paths.inside(here), text).toBe(text);
       expect(here.split(/"C:\/Users\/Ann B\/App Data/).length - 1, text).toBe(named);
     }
+  });
+
+  it("are in a command that runs inside as its crewmate wrote them, a shell's own marks kept", () => {
+    const rng = mulberry32(25100);
+    const between = [
+      " ",
+      " && cp ",
+      "; (cd ",
+      " >",
+      "='",
+      '="',
+      " C:/Windows/x ",
+      " $HOME/x ",
+      "\n",
+    ];
+    const tails = [
+      "",
+      "/a.png",
+      "/a\\ b.txt",
+      "/a\\(1\\).txt",
+      "/$NAME\\'s",
+      "/*.log",
+      '\\"',
+      " \\\n-v",
+    ];
+    let marked = 0;
+    for (let turn = 0; turn < 1_000; turn++) {
+      const command = Array.from(
+        { length: 5 },
+        () => pick(rng, between) + pick(rng, [copy, proof]) + pick(rng, tails),
+      ).join("");
+      if (/evidence\/a\\/.test(command)) marked++;
+      expect(paths.commandInside(paths.here(command)), command).toBe(command);
+    }
+    expect(marked).toBeGreaterThan(100);
+    expect(paths.commandInside(`cp a '${PROOF}\\deep\\a.png'`)).toBe(`cp a '${proof}/deep/a.png'`);
   });
 
   it("are known in every form Windows writes them", () => {

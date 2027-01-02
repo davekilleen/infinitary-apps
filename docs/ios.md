@@ -836,6 +836,7 @@ so the stage keeps each card's side,
 read count and the offer its face last showed (`PhoneCardSide`),
 and a pane built while its back shows starts on its back.
 A revision that came while the back showed puts a dot on Card's chevron, with the value `updated`, until Card turns the card to its face.
+A revision that comes while the captain types on the card waits ("A revision while you type" below).
 The thread shows each message as the Mac's does: who wrote it (you, crew, mate or app) in its color, its time, its words, and a captain's settings folded on one line, then a working line while its author is at work.
 The thread's words (the count, `1 new`, Card, `updated`) are the Mac's own, from `src/renderer/src/cards/threadWords.ts`.
 An address in a message's words that the safe opener takes is a link a tap opens in the device's default browser, split where the Mac splits it (`PhoneLinkedWords`): the pattern, punctuation and hosts are `src/shared/linkify.ts`'s, generated into `PhoneAddressRule`, and the kit's test replays the Mac's own split of the same messages; task keys in a message stay words.
@@ -1099,6 +1100,35 @@ Each piece must answer the offset asked, the card's size and sha256, and at most
 One file reads at a time, and a file over 1 GB, the most a card carries, is refused before any read.
 The captain's while-open answer on INF-7850 decides where the copy waits: in a folder of its own inside `card-files` in the app's temporary folder, protected while the phone is locked unless still open, and excluded from backup as that folder is (`PhoneCardFileStore`).
 The system viewer shows it (Quick Look), whose Share hands it to another app, to Files or, for a picture or video, to Photos (`NSPhotoLibraryAddUsageDescription`); the copy goes when the viewer closes, and with the read when the rows that own it go, a card revised, answered or removed among them (`PhoneCardFileOpening`); each start of the app removes the whole folder, a copy the app was closed over included.
+
+### A revision while you type
+
+A pane built again for a new face closes the keyboard and loses the letters that follow,
+so a revision that lands while the captain types on the shown card waits until they stop (`PhoneTypedCard` in the kit).
+Typing is the caret in the card's reply on either side, in the note editor's comment, or in a text box of the body, with a hardware keyboard too; words only selected in the body are not typing.
+The waiting version comes up 300 ms after the last box lets go, so the caret moving from one box to the next is not a stop and the body reads its last letters first.
+A note's comment with words in it holds the version too, with or without the caret, until it is queued, emptied or its note closes.
+
+- **Which versions wait.**
+  Only a revision of the same opening waits.
+  A card that ended, opened anew under its id or left shows so at once, and a change that keeps the face, such as a thread line, is drawn as it comes.
+- **What shows it.**
+  The card's bar says `updated` in place of the task's key, and Card's chevron on the back carries its dot; pressing `updated` ends the typing and shows the new version.
+  A note's comment still being written then joins the queued notes, since its editor goes with the earlier version.
+- **What a press does.**
+  Nothing pressed on the version typed in goes while a newer one waits:
+  a choice in the footer or the body,
+  Send,
+  the minus,
+  a throw and a menu pick send nothing,
+  show the new version with the typed words kept,
+  and say it was not sent because the card changed (`ReadOnlySession.takesPress`).
+  The computer takes a press made on an earlier version of the same opening, so the phone holds this rule itself.
+- **Another screen's answers.**
+  An answer that arrives meanwhile for a question only the waiting version asks is kept aside and starts that version.
+
+A secret ask's masked fields and a panel's own cards do not hold a revision.
+Android holds the same rule for what a revision builds again there (`docs/android/typing-through-a-revision.md`).
 
 ### Unsent picks on the phone
 
@@ -2041,6 +2071,8 @@ without deciding readiness on the phone;
 a wait for a set time (`starts`) says when the task starts in the phone’s language,
 a wait the Mac saved with its fact (`said`) is worded in it with when the wait began, its date included as on the Mac,
 and any other keeps the Mac’s line.
+While the computer carries out what the first mate asked of an open task (`savedAsk`, `docs/task-record.md`),
+its row, its record and its status say that instead, in any group, such as Closing and since when.
 The row words come from `src/panels/now/words.ts` through the generated `PhoneTaskRowWords`, and `PhoneTaskListTests` replays the desktop panel's own reading of one board, recorded by `scripts/generate-phone-scene.ts`.
 A card put aside on the Mac lists its task under Waiting on you by the Mac's `presentTask` rule, which `PhoneBoard.presenting` follows; a card with no task gets its own row titled by the card.
 A tap follows the Mac's order (`openTask`), which `PhoneBoard.opening` holds: a row whose task has cards put aside first brings them all back on every Mac.
@@ -2218,6 +2250,8 @@ The screen's top holds the site, which opens the address field while the captain
 Under it sits every line the desktop's view says there now: a site's ask with its answers, an address the browser refused, Open over http, or The crewmate cannot see this page.
 The page's own dialog comes up as the desktop's does, and a request card's steps and its reply field sit behind one line under the page.
 Return control opens a sheet with the desktop's question about later tasks, Hide this page when the page offers it, and the return notice.
+A page in the person's own Chrome (`docs/task-browser.md`, "The person's own Chrome") says so on that line, and the two rule answers stand under it for a site their yes opened there.
+While the captain holds such a tab the phone draws where it is in the picture's place and sends it nothing (`PhoneBrowserFact.letGo`), since the browser has let go of it; Return control works as ever.
 
 One finger scrolls the page, a pinch zooms the picture and two fingers move a zoomed one; a tap presses there, and a long press offers iOS's own Copy, Paste and Select All.
 A page the captain took on another screen shows as watched, with a line saying so, until Take control is confirmed here once.
@@ -2583,6 +2617,79 @@ Its google-rows part starts on a computer that signed in by itself (`google-sign
 so Google Cloud's steps and a second account run apart from the setup and the first sign-ins,
 which together ran near one part's time limit.
 
+## Subscriptions from the phone
+
+A person with only a phone connects a first subscription, adds more, signs in again, renames, pauses and disconnects them, on every phone that controls the first mate.
+The sign-in runs on the computer that keeps the account,
+over the computer's own actions (`inf:accounts:*`,
+`inf:auth:*` and the installer of Claude Code):
+the phone draws its steps,
+passes on what the person types and keeps nothing.
+
+Where the steps open:
+
+- **Home.**
+  While the computer reports its first launch open (`firstRun.gateOpen`),
+  Home leads with "Connect a subscription to begin",
+  the computer's first-launch choices and how many more there are,
+  and the message box says to connect one first.
+- **Intelligence.**
+  Its rows and **Connect another subscription** ("Settings pages in the computer's words").
+- **A card's Sign in.**
+  A `restore-account` action opens that account's own sign-in on the phone,
+  and the card stays until the computer sees the account signed in (`PhoneSwipeDecision.signsIn`);
+  a swipe or a throw never starts one.
+  A lapsed sign-in of the first mate's own account also offers the move to another connected subscription (`move-flagship`).
+
+One script holds the steps, their order and their words for both phone apps: `signInPage` and `signInHomePage` (`src/renderer/src/settings/phoneSignIn.ts`), in the bundle Settings pages use.
+It is a pure step from what was and what happened to what is,
+what to draw and what to do;
+`PhoneSubscriptions` runs it,
+sends its requests and asks for the owner's yes,
+and `PhoneSubscriptionSheet` draws its step.
+From a keyboard the arrows and Tab walk a step's choices, its field, its links and its buttons:
+Return on the field starts typing there, Return again sends it, and Escape closes the steps.
+
+| Provider | Its steps |
+| --- | --- |
+| Codex, Grok, Kimi Code, Copilot | a code to type on the provider's page, which opens in the browser inside the app; Copilot asks first whether the account is on GitHub Enterprise, and Codex's own question between a browser and a code is answered with the code |
+| Claude | Claude Code's installer first where it is missing, then its page and the code it shows, pasted back |
+| Antigravity | Google's terms first, then its page and code; where Antigravity CLI is missing, the line that installs it, to run on that computer |
+| OpenCode Go, OpenRouter | a key |
+| Amazon Bedrock | a key or an AWS profile, and the region |
+
+Two rules hold across every order of presses, answers, drops and replies:
+
+- A request to connect,
+  renew or disconnect leaves the phone only after its owner confirmed that one request with Face ID,
+  Touch ID or the passcode;
+  a phone with no passcode is refused and told to set one.
+- What is typed reaches only the sign-in that asked for it, and a cancelled sign-in takes nothing.
+
+The phone makes up each sign-in's id and sends it with the request (`signInId`; the `named-sign-ins` change), so asking again after a lost answer is the same sign-in.
+The computer keeps each such sign-in apart (`NamedSignIns`),
+says it whole after each step (`inf:auth:flow`),
+and takes an answer only by that id and the prompt it waits on;
+the phone reads the sign-in again by its id once it is back in reach or in front.
+A typed answer goes over the paired connection straight from the field to that one prompt (`inf:auth:prompt-reply`),
+never into the script's state,
+and nothing waits to be sent later:
+out of reach,
+the step says so.
+A code that ran out offers a new one, a refusal shows the provider's own words, and a computer that restarted meanwhile says to start again.
+On a Mac nobody is logged in to, Claude's step says why Claude cannot sign in there and offers Check again or another subscription (`docs/claude-client.md`, "A Mac nobody is logged in to").
+A computer from before the change is named as the one to update, and an older phone gets the pages it had.
+Custom API connections stay on the computer, and a card's Sign in for one names that computer as the place to do it.
+An install that outlasts the connection is asked for again once the computer is back in reach, and is never called failed for that.
+
+`src/renderer/src/settings/phoneSignIn.test.ts` owns the steps,
+`tests/phone-sign-in-rules.bounded.test.ts` runs both rules through every order of events up to its bound on the real script and the home's real sign-in code,
+for accounts on the home and on a computer that runs work,
+`tests/phone-sign-in-providers.test.ts` takes the script through each provider against a real home,
+`PhoneSubscriptionsTests` holds what the app adds to the script,
+and the `subscriptions` and `subscriptions-manage` parts of the phone check drive the app against stand-in providers (`tests/helpers/phoneSignIns.ts`);
+no check signs in to a real provider.
+
 ## Settings pages in the computer's words
 
 Projects, Intelligence, Runbooks, Usage and Automation in the phone's Settings are the computer's own pages, read from the computer the phone controls and said in that computer's words (INF-3563).
@@ -2599,16 +2706,16 @@ Where the computer's sentence says this computer, the phone's names the computer
 `PhoneSettings` holds the pages: Settings reads all five as it opens, a page the computer refuses stays off the list, and out of reach each keeps its last reading.
 The open page reads again when the computer comes into reach and once the computer's words about accounts, allowance, projects or runbooks settle (`ReadOnlySession.settingsRevision`); Intelligence also reads every ten seconds and Automation every thirty.
 On a phone the computer lets only read, every page shows with its switches and buttons off.
-Signing in, and making, changing or deleting, stay on the computer, and each page's last line says where.
+A subscription is connected and changed from Intelligence ("Subscriptions from the phone"); making, changing or deleting anything else stays on the computer, and each page's last line says where.
 
-Intelligence only shows.
 It lists every account in the computer's order, each with its status dot, provider, plan and identity, the marks for the crew's preferred account and the first mate's, every allowance window as the computer's micro meter (what is left, the reset clock's tick, when it resets) and the row's one verdict.
 A window's name wraps in its column and is never cut, on Android too, since a model group's name follows the window's: session (Gemini) and session (Claude, GPT).
 Where other computers run work, a segmented pick under the summary shows one computer's accounts at a time, as the computer's own tabs do (`docs/subscriptions-tab.md`): the first mate's computer first and chosen as the page opens, then each computer that runs work, named by its place label (`computers` and each group's `label` from `phonePages.ts`).
 A computer whose accounts wait for a sign-in, or that is out of reach, connecting or updating, carries the warn dot in its segment's corner, and VoiceOver reads that segment by its name and why, in the tab's own words (`marked`, from `computerTabWhy`; `PhoneSegment.named`).
 From a keyboard the pick is the page's first stop, and the left and right arrows step it, the ends holding.
 A reading the computer could not refresh is drawn dim, and a computer out of reach keeps its last reading under its out-of-reach note.
-A row that waits for a sign-in says where to sign in, by the computer's name; the phone starts no sign-in and offers no pause, rename or remove.
+On a phone that may change things, pressing a row opens what the phone may do with that account, and **Connect another subscription** under the rows adds one on the computer the page shows.
+On a phone that only reads, a row that waits for a sign-in says where to sign in, by the computer's name; on a computer from before `named-sign-ins`, the page's last line says to update that computer.
 The computer's Web search list (`docs/web-search.md`) is not on it: the page lists accounts only.
 
 Automation lists each rule with its name and two lines: its schedule, then its next run in the rule's own time zone (`automationNextWords`) beside its term, or its state where it has none (Paused, Draft, Done).
@@ -3022,7 +3129,10 @@ Inside a part the journey asks its test home, which does it the same way, and a 
 `POST hinge-open`, `POST hinge-closed` and `GET hinge` move or read the hinge.
 `POST turn-book`, `POST turn-side-left` and `POST turn-side-right` turn the open Duo.
 `POST key-tab`, `POST key-return`, `POST key-down` and `POST key-escape` press a key.
-On any device XCTest's typist sends no key event for Escape, so a part whose row in `PHONE_PARTS` is marked `keys` gets the same key route on the iPhone and the iPad, and the gate builds the helper for it too; the `project-filter`, `talk-compose`, `talk-tasks` and `cards-carried` parts press Escape that way (`pressKeyThroughHome`).
+On any device XCTest's typist sends no key event for Escape,
+so a part whose row in `PHONE_PARTS` is marked `keys` gets the same key route on the iPhone and the iPad,
+and the gate builds the helper for it too.
+The `project-filter`, `cards-swipe`, `subscriptions-manage`, `move-reach`, `talk-compose`, `talk-tasks` and `cards-carried` parts press Escape that way (`pressKeyThroughHome`).
 An open UIKit menu ignores the arrows and Return that typist sends and takes them from the key route,
 so on the iPad `cards-swipe` and `cards-build` walk,
 pick from and close the review button's model menu and the approval's settings menu that way.

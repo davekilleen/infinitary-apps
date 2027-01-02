@@ -9,6 +9,7 @@ import {
   type StandInPull,
   setup,
 } from "../../../tests/helpers/batchesHarness";
+import { hearingEffects } from "../askEffect";
 import { batchPlaceAttempt } from "../orchestrator/batchPlaceAttempt";
 import { batchStatus } from "./line";
 import { BATCH_WORDS } from "./words";
@@ -344,7 +345,15 @@ describe("a batch the host merged at a version the app does not know (#2971)", (
   it("puts every change back in line for a new pull request on Try again", async () => {
     const { home, pushes } = await mergedByHand();
     const { branch, head } = home.open();
-    expect(await home.batches.answer(REPO, { action: "try-again", head })).toBeUndefined();
+    // A saved answer is marked in the write that records it (`askEffect.ts`).
+    const atMark: boolean[] = [];
+    const notes = home.heard.notes.length;
+    await hearingEffects(
+      () => atMark.push(home.heard.notes.length === notes),
+      async () =>
+        expect(await home.batches.answer(REPO, { action: "try-again", head })).toBeUndefined(),
+    );
+    expect(atMark[0]).toBe(true);
     await home.pass();
     expect(home.record().open?.number).toBe(32);
     expect(home.members()).toEqual(["alpha", "bravo", "charlie", "delta", "waiting"]);

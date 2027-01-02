@@ -1,15 +1,19 @@
 import { randomUUID } from "node:crypto";
 import { cpSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { englishOf } from "@shared/i18n/said";
+import type { RecordUnread } from "@shared/recordUnread";
 import { expect, it, onTestFinished, vi } from "vitest";
 import { destination, move, oldHome, sh } from "../../../tests/helpers/homeMoveHarness";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
+import { leftToTell } from "../homeMove/leftToTell";
 import { recordUnpushedUnwatched } from "../orchestrator/checkedOutHead";
 import { branchGone } from "../orchestrator/missingFolder";
 import { openDatabase } from "../storage/db";
 import { seedTask } from "../tasks/seedTask";
 import { TaskService } from "../tasks/taskService";
 import { TaskWriter } from "../tasks/taskWriter";
+import { WorkspaceService } from "../workspace/workspaceService";
 import { STANDBY_COPY, STANDBY_DIR } from "./keeper";
 import { neverSentLines } from "./stepDown";
 import { readTakeOverAnswer, TakeOverHere, writeTakeOverAsk } from "./takeOver";
@@ -28,6 +32,9 @@ async function takesOver(
   to: Destination,
   projects = () => [{ id: "r1", path: old.project }],
   name = "MacBook Pro",
+  unread?: RecordUnread,
+  /** The computer restarts once this settles, in the middle of the takeover, and takes it up again as `as`. */
+  restart?: { once: Promise<void>; as: Destination["incoming"] },
 ) {
   // The copy that computer kept: the record, and no working copy.
   const workDir = scratchDir("infinitary-take-over-work-");
@@ -37,26 +44,37 @@ async function takesOver(
     cpSync(join(old.userData, each), join(copy, each), { recursive: true });
   const { outgoing } = move(old, to, { projects, ownName: async () => name });
   const where = { stream: randomUUID(), seq: 3, at: Date.now() };
-  writeFileSync(join(workDir, STANDBY_DIR, "state.json"), JSON.stringify({ version: 1, ...where }));
+  writeFileSync(
+    join(workDir, STANDBY_DIR, "state.json"),
+    JSON.stringify({ version: 1, ...where, ...(unread ? { unread } : {}) }),
+  );
   writeFileSync(
     join(workDir, STANDBY_DIR, "home.json"),
     JSON.stringify({ ...(await outgoing.takeOverFacts()), ...where, copies: [] }),
   );
 
-  const here = new TakeOverHere({
-    workDir,
-    own: async () => ({ deviceId: "mini", name: "Mac mini" }),
-    homeNumber: () => 1,
-    inReach: () => false,
-    firstMateHere: () => to.incoming.firstMateRunning(),
-    filesOf: (id) => to.incoming.filesOf(id),
-    arrive: (order) => to.incoming.takeOver(order),
-    started: () => {},
-    log: () => {},
-  });
-  onTestFinished(() => here.dispose());
+  const takeOverAt = (incoming: Destination["incoming"]) => {
+    const here = new TakeOverHere({
+      workDir,
+      own: async () => ({ deviceId: "mini", name: "Mac mini" }),
+      homeNumber: () => 1,
+      inReach: () => false,
+      firstMateHere: () => incoming.firstMateRunning(),
+      filesOf: (id) => incoming.filesOf(id),
+      arrive: (order) => incoming.takeOver(order),
+      recover: (id, signal) => incoming.recover(id, signal),
+      started: () => {},
+      log: () => {},
+    });
+    onTestFinished(() => here.dispose());
+    here.start();
+  };
   writeTakeOverAsk(workDir, { version: 1, id: randomUUID(), at: Date.now() });
-  here.start();
+  takeOverAt(to.incoming);
+  if (restart) {
+    await restart.once;
+    takeOverAt(restart.as);
+  }
   await vi.waitFor(
     () => expect(["started", "refused"]).toContain(readTakeOverAnswer(workDir)?.state),
     { timeout: 25_000 },
@@ -112,6 +130,70 @@ it("a takeover brings a started task back at what it pushed, and its answer name
   expect(sh(record?.worktreeDir as string, "rev-parse", "HEAD")).toBe(pushed);
   // Merge stays held on the last reading the old home made.
   expect(record?.delivery?.unpushed?.commits).toEqual(commits);
+});
+
+/**
+ * Intent: #2900. A takeover from a copy that lacked a file said nothing of
+ * it, and a project that could not be cloned stayed empty for good: no task
+ * could start in it even once its host answered.
+ */
+it("a takeover names the files its copy lacked and the project it could not clone, which works again once its host answers", async () => {
+  const { old } = partlyPushed();
+  const lives = sh(old.project, "remote", "get-url", "origin");
+  renameSync(lives, `${lives}-away`);
+  const to = destination();
+  const long = `crewmates/t1/evidence/${"deep/".repeat(40)}run.log`;
+  const answer = await takesOver(old, to, undefined, undefined, {
+    count: 5,
+    paths: ["crewmates/t1/notes.txt", "fleet/plan.db", long, "a.txt", "b.txt"],
+  });
+  expect(answer?.state).toBe("started");
+  expect(answer?.text).toMatch(
+    /Could not clone website again.*Once the place it lives answers, start a task in it/,
+  );
+  expect(answer?.text).toMatch(
+    /Did not arrive: crewmates\/t1\/notes\.txt, fleet\/plan\.db, \u2026[^ ]*run\.log,? and 2 more\./,
+  );
+  // The window that asked starts over, so the new first mate's first start says both.
+  const told = (await leftToTell(to.homeData)).map(englishOf);
+  expect(told).toHaveLength(2);
+  for (const line of told) expect(answer?.text).toContain(line);
+  const landed = openDatabase(to.homeData);
+  const project = new TaskService({ db: landed }).get("task-1")?.repoDir as string;
+  landed.close();
+  const workspace = new WorkspaceService({} as never, { pool: false });
+  await expect(workspace.dispatchBase(project)).rejects.toThrow(
+    /still empty on this computer.*Try again once that place answers/,
+  );
+  renameSync(`${lives}-away`, lives);
+  const head = sh(old.project, "rev-parse", "main");
+  expect((await workspace.dispatchBase(project)).sha).toBe(head);
+  expect(sh(project, "rev-parse", "HEAD")).toBe(head);
+});
+
+it("a takeover finished after a restart still leaves the new first mate what did not arrive, and an undone one nothing", async () => {
+  const unread = { count: 1, paths: ["crewmates/t1/notes.txt"] };
+  const line = /^Did not arrive: crewmates\/t1\/notes\.txt\./;
+  let starting = () => {};
+  const once = new Promise<void>((resolve) => {
+    starting = resolve;
+  });
+  const cut = destination(() => {
+    starting();
+    return new Promise(() => {});
+  });
+  const as = cut.incomingAt(async () => true);
+  const answer = await takesOver(partlyPushed().old, cut, undefined, undefined, unread, {
+    once,
+    as,
+  });
+  expect(answer?.text).toContain("after this computer started again");
+  expect((await leftToTell(cut.homeData)).map(englishOf)).toEqual([expect.stringMatching(line)]);
+
+  const undone = destination(async () => false);
+  const refused = await takesOver(partlyPushed().old, undone, undefined, undefined, unread);
+  expect(refused?.state).toBe("refused");
+  expect(await leftToTell(undone.homeData)).toEqual([]);
 });
 
 /**

@@ -20,6 +20,9 @@ export const ORIGINS: Readonly<Record<ProviderName, string>> = {
   agent37: "https://api.agent37.com",
 };
 
+/** Those whose machines are reached by `ssh`; the others answer at an address of the web. */
+export const BY_SSH: ReadonlySet<ProviderName> = new Set(["boat", "agent37"]);
+
 const ssh = ({ folder, env }: Setting) => new Ssh(folder, env);
 
 export const PROVIDERS: Record<ProviderName, (setting: Setting) => Provider> = {

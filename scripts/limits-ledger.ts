@@ -9,6 +9,10 @@ export const physical = (way: string): LimitEntry => ({ rests: "physical limit",
  * its way out; those of `src/core` are in `limits-ledger-core.ts`.
  */
 export const LIMITS: Record<string, Record<string, LimitEntry>> = {
+  // A command in a crewmate's shell answers within its minute (docs/computer-use.md).
+  "src/shared/computerUse.ts": {
+    COMPUTER_WAIT_MAX_SECONDS: physical("a longer wait is refused in words naming 30 seconds; the crewmate waits again"),
+  },
   // A quit or a switch to another first mate waits for each window to send the choice it still holds for Undo.
   "src/main/leavingWindows.ts": {
     LEAVING_LIMIT_MS: physical(
@@ -261,6 +265,12 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
     ),
     ALLOWANCE_READER_COMMAND_MAX: physical(
       "Settings' field takes no more and the order refuses it; a longer command goes in a script the command names",
+    ),
+  },
+  "src/shared/ownChrome/setting.ts": {
+    PROFILE_NAME_MAX: physical("bounds one row of the box; its field takes no more characters than that"),
+    ASKS_FIRST_MAX: physical(
+      "bounds one computer's saved record and its request; Settings refuses one more in words naming the number",
     ),
   },
   "src/shared/plugins/panelOffers.ts": {

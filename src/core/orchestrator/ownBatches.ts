@@ -44,6 +44,7 @@ import { approvalOwner, askedHead, NEW_MERGE_OFFER, offerHead } from "./mergeIss
 import type { PullComments } from "./pullComments";
 import { approvedWhere, stackReplayFor } from "./stackApproval";
 import { TICK_PERIOD_MS, type Ticker } from "./ticker";
+import { WorkUnder } from "./workUnder";
 
 /** What a wake says of the pull request an approval named: not the task's own change, and whose branch it is on. */
 function reviewedFacts(review: MergeReview | undefined): {
@@ -288,6 +289,7 @@ export function createOwnBatches(owners: {
       const record = tasks.get(taskId);
       return record ? TaskGraph.mergedAt(record) : undefined;
     },
+    workUnder: new WorkUnder(tasks),
     unnamedBase: async (change, repo) => {
       const record = tasks.get(change.taskId);
       if (!record) return undefined;

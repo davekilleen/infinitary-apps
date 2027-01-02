@@ -42,6 +42,7 @@ const TEXT_COMMANDS: ReadonlyMap<string, RegExp | undefined> = new Map([
   ["infinitary-secrets-axi", /^--(?:reason|name|place|how)$/],
   ["infinitary-stops-axi", /^--label$/],
   ["infinitary-browser-axi", /^--reason$/],
+  ["infinitary-computer-axi", /^--reason$/],
 ]);
 
 /** The first change a shell would make to an app command's text unasked, or undefined. */

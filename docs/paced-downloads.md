@@ -95,6 +95,8 @@ A change takes effect within ten seconds, and an app restart neither ends a down
 - **A slow link asked for much at once.**
   Below about 5 MB a second, back-to-back loads leave the download less than half the link.
 
+A download that fills the link all the same, or was never started this way, is named to its crewmate ([helper/network-use.md](helper/network-use.md)).
+
 ## Checks
 
 - `tailscale-helper/pace/rules_test.go` holds the rules that stand in every case:

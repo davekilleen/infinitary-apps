@@ -892,7 +892,7 @@ export function firstmateTaskTools(host: FirstmateTaskToolsHost): TaskToolsDeleg
         );
         const standing = started.standing.length
           ? [
-              `Still open on ${record.key}: ${started.standing.map((task) => `${task.key} "${task.title}"`).join(", ")}; drop any this chain replaces with ${seatTool("update_task")} drop.`,
+              `Still open on ${record.key}: ${started.standing.map((task) => `${task.key} "${task.title}"`).join(", ")}; drop any this chain replaces with ${seatTool("update_task")} drop, a reason and replaced_by naming a part that does its work.`,
             ]
           : [];
         return `${started.again ? `${record.key} was already filed; nothing new was filed.` : `Filed ${record.key}'s approved plan in one write.`}\n${[...lines, ...(started.pressed ? [started.pressed] : []), ...left, ...unneeded, ...unwatched, ...carried, ...replaced, ...standing].join("\n")}\nFile and link none of these by hand, and put up no card for a step.`;

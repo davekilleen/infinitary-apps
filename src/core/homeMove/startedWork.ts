@@ -2,9 +2,8 @@ import { access } from "node:fs/promises";
 import { isAbsolute, join, relative, sep } from "node:path";
 import { preparedPublicationRemote } from "@shared/contributions";
 import type { HomeMoveManifestHead } from "@shared/homeMove";
-import { said, saidLine, saidPart, saidPartSchema } from "@shared/i18n/said";
+import { said, saidLine, saidPart } from "@shared/i18n/said";
 import { UNPUSHED_LIMIT } from "@shared/workCopies";
-import { z } from "zod";
 import { pathRulesOf } from "../folderMove/pathRules";
 import { appPathsFor } from "../paths";
 import { openDatabase } from "../storage/db";
@@ -17,6 +16,7 @@ import { NO_PROMPT } from "../workspace/clone";
 import { copyKeeper } from "../workspace/copyKeeper";
 import { git, REMOTE_TIMEOUT_MS } from "../workspace/git";
 import { pushedTipOf } from "../workspace/taskBranches";
+import type { WorkLeft } from "./leftToTell";
 
 /**
  * The work a takeover brings back (docs/devices.md, "What the takeover
@@ -30,15 +30,6 @@ import { pushedTipOf } from "../workspace/taskBranches";
 const REF = "refs/infinitary/brought-back/";
 /** Read by git as `git clone` is: a large project's branch may take as long. */
 const FETCH_TIMEOUT_MS = 30 * 60_000;
-
-/** What stayed behind: each task by name, with why and which computer has it, and the projects that start empty here. */
-export const workLeftSchema = z.object({
-  tasks: z.array(
-    z.object({ task: z.string(), computer: z.string(), why: z.array(saidPartSchema).min(1) }),
-  ),
-  projects: z.array(z.string()),
-});
-export type WorkLeft = z.infer<typeof workLeftSchema>;
 
 export type BringBackInput = {
   /** The data folder the record was just placed in. */
@@ -72,14 +63,23 @@ export function workStillOn(
     : undefined;
 }
 
-export async function bringBackStartedWork(input: BringBackInput): Promise<WorkLeft> {
-  const { homeData, manifest, log } = input;
-  const left: WorkLeft = {
+/** What is known to be missing before any task is looked at: the projects not cloned, and what the copy lacked. */
+export function leftAtFirst({
+  manifest,
+  projects,
+}: Pick<BringBackInput, "manifest" | "projects">): WorkLeft {
+  return {
     tasks: [],
-    projects: input.projects
+    projects: projects
       .filter((project) => !project.cloned && project.remotes.length)
       .map((project) => project.name),
+    ...(manifest.unread ? { unread: manifest.unread } : {}),
   };
+}
+
+export async function bringBackStartedWork(input: BringBackInput): Promise<WorkLeft> {
+  const { homeData, manifest, log } = input;
+  const left = leftAtFirst(input);
   const db = openDatabase(homeData);
   try {
     const writer = new TaskWriter({ db });

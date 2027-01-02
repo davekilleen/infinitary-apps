@@ -4,6 +4,7 @@ import { CONNECTION_MAX_FRAME_BYTES } from "./connection";
 import { HERE, hereWords } from "./deviceNames";
 import { FACT_GAP } from "./factGap.ts";
 import * as m from "./i18n/messages.generated.ts";
+import { OWN_CHROME_ACTS, type OwnChromeAct } from "./ownChrome/acts.ts";
 
 /**
  * The page's own size: every check's, and every view's while no maximized
@@ -121,6 +122,22 @@ export const offeredSignInSchema = z.object({
   failedAt: z.number().optional(),
 });
 export type OfferedSignIn = z.infer<typeof offeredSignInSchema>;
+
+/**
+ * How a browser stands to the person's own Chrome, on a computer whose tasks
+ * use it (docs/task-browser.md, "The person's own Chrome"): `in` it, or in
+ * Infinitary's own browser since its site asks first, the person stopped it
+ * there, Chrome is closed, or the extension there does not answer; `out` for
+ * any other page.
+ */
+export const taskBrowserChromeSchema = z.object({
+  state: z.enum(["in", "out", "asks", "stopped", "closed", "away"]),
+  /** What a request card may offer for its page. */
+  offer: z.object({ site: z.string(), act: z.enum(OWN_CHROME_ACTS) }).optional(),
+  /** The ask-first site the person's yes opened there, and whether later tasks still ask for it. */
+  rule: z.object({ site: z.string(), asks: z.boolean() }).optional(),
+});
+export type TaskBrowserChrome = z.infer<typeof taskBrowserChromeSchema>;
 
 /** One page of an open browser, as the page selector names it: its own site and title. */
 export const taskBrowserPageSchema = z.object({ site: z.string(), title: z.string() });
@@ -393,6 +410,8 @@ export const taskBrowserFactSchema = z.discriminatedUnion("state", [
      * (`disableBrowserHttpOverride`): the view never offers it.
      */
     httpLocked: z.literal(true).optional(),
+    /** Absent on a computer whose person keeps their own Chrome out of it, or for this task. */
+    chrome: taskBrowserChromeSchema.optional(),
     ...browserIdentity,
   }),
   z.object({
@@ -409,6 +428,8 @@ export const taskBrowserFactSchema = z.discriminatedUnion("state", [
      * field shows.
      */
     quit: z.literal(true).optional(),
+    /** The person ended it in their own Chrome, where its tabs are now theirs. */
+    chrome: z.literal(true).optional(),
     ...browserIdentity,
   }),
 ]);
@@ -790,6 +811,13 @@ export const SAVED_SIGN_IN_FAILED_WORDS =
   "If the site still asks for a sign-in, the kept one has ended: ask the captain again on a card with browser_handoff carrying saved_failed true and browser_sign_in true, so the next card leads with the captain signing in.";
 /** The request card's open-browser action, beside a saved sign-in. */
 export const SIGN_IN_MYSELF_LABEL = "Sign in myself";
+/** The id the host gives the action for the person's own Chrome it adds to a request card. */
+export const USE_OWN_CHROME_ACTION = "use-own-chrome";
+/** The person's own Chrome on a request card, by what the click does there. */
+export function ownChromeLabel(act: OwnChromeAct, site: string): string {
+  if (act === "open") return m.cardBrowserChromeOpen();
+  return act === "use" ? m.cardBrowserChromeUse({ site }) : m.cardBrowserChromeOpenAndUse({ site });
+}
 /** The id the host gives the saved sign-in action it adds to a request card. */
 export const USE_SAVED_SIGN_IN_ACTION = "use-saved-sign-in";
 
@@ -851,6 +879,8 @@ export function stopViewWords(fact: Extract<TaskBrowserFact, { state: "stopped" 
   lead: string;
   detail: string;
 } {
+  if (fact.chrome)
+    return { lead: m.cardBrowserStoppedCaptain(), detail: m.cardBrowserChromeStopped() };
   return fact.quit
     ? { lead: m.cardBrowserQuitLead(), detail: stoppedKeptWords() }
     : STOP_VIEW_WORDS[fact.stopped];
@@ -1072,6 +1102,43 @@ export function signInCaption(
   if (fact.saved?.length) return savedCaption(fact.saved, place);
   if (fact.kept) return keptReturnedCaption(place);
   return fact.returned ? RETURNED_CAPTION : SIGN_IN_CAPTION;
+}
+/** Whether the captain holds a tab of their own Chrome, which the browser has let go of: it takes no input and has no picture. */
+export function chromeLetGo(
+  fact: Extract<TaskBrowserFact, { state: "open" }>,
+  captain: boolean,
+): boolean {
+  return captain && fact.chrome?.state === "in";
+}
+
+/**
+ * The view's line on the captain's own Chrome (docs/task-browser.md, "The
+ * person's own Chrome"): where the page is, and why it is not in their
+ * Chrome when the switch says it would be. Nothing while they hold its tab,
+ * where the view says more, or on a page that is signed in some other way.
+ */
+export function chromeWords(
+  fact: Extract<TaskBrowserFact, { state: "open" }>,
+  captain: boolean,
+  place: FirstMatePlace = HERE,
+): string | undefined {
+  const computer = signInPlace(fact, place).this;
+  const state = fact.chrome?.state;
+  if (state === "in")
+    return chromeLetGo(fact, captain) ? undefined : m.cardBrowserChromeIn({ computer });
+  if (fact.kept || fact.saved?.length || fact.returned) return undefined;
+  switch (state) {
+    case "asks":
+      return m.cardBrowserChromeOutAsks({ site: fact.site });
+    case "stopped":
+      return m.cardBrowserChromeOutStopped();
+    case "closed":
+      return m.cardBrowserChromeOutClosed({ computer });
+    case "away":
+      return m.cardBrowserChromeOutAway({ computer });
+    default:
+      return undefined;
+  }
 }
 /** Report a problem's start in the Firstmate input, which the captain finishes. */
 export const REPORT_PROBLEM_DRAFT = "This task's browser has a problem: ";

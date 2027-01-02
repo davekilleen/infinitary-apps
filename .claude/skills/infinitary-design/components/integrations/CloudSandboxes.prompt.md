@@ -7,7 +7,7 @@ Everything about the account itself stands on its row, in the Connections box be
 
 The Connections foot has a line "Cloud sandboxes" over three chips of its own, "+ E2B", "+ boat.dev" and "+ Agent37".
 Each keeps its plus until the provider's rules allow its logo, and stays after it is connected, since a person can have two accounts there.
-A first mate's computer that runs Windows has no such line.
+It is the same on every system the first mate's computer runs.
 
 A chip opens a form in the foot's place, the same frame as Google's notice: the title "Connect E2B", "E2B API key" as a masked field, one line "Infinitary keeps the key in Secrets and sends it only to E2B.", then "Connect" filled and "Cancel".
 Connect stays disabled until a key is typed.

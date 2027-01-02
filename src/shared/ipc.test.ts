@@ -591,6 +591,7 @@ describe("ipc contract", () => {
       "inf:app:healthcheck",
       "inf:app:reset-scope",
       "inf:auth:cancel",
+      "inf:auth:flow",
       "inf:auth:install-client",
       "inf:auth:missing-clients",
       "inf:auth:prompt-reply",
@@ -613,6 +614,8 @@ describe("ipc contract", () => {
       "inf:batches:list",
       "inf:browser:ask",
       "inf:browser:input",
+      "inf:browser:own-chrome",
+      "inf:browser:own-chrome:change",
       "inf:browser:places",
       "inf:browser:private-sites",
       "inf:browser:private-sites:add",
@@ -1070,6 +1073,7 @@ describe("ipc contract", () => {
       "inf:work:github-read",
       "inf:work:github-write",
       "inf:work:handover-file",
+      "inf:work:helper-directions",
       "inf:work:image-choice",
       "inf:work:image-usage",
       "inf:work:integrations",
@@ -1143,6 +1147,8 @@ describe("ipc contract", () => {
       "inf:browser:take",
       "inf:browser:ask",
       "inf:browser:return",
+      "inf:browser:own-chrome",
+      "inf:browser:own-chrome:change",
       // Point at's outline read: a view on another computer marks the picture it already has.
       "inf:browser:places",
     ])

@@ -110,6 +110,7 @@ import com.getinfinitary.kit.PhoneMessageHint
 import com.getinfinitary.kit.PhoneCard
 import com.getinfinitary.kit.PhoneMessages
 import com.getinfinitary.kit.PhoneSettingsPlace
+import com.getinfinitary.kit.PhoneSubscriptions
 import com.getinfinitary.kit.PhoneNotice
 import com.getinfinitary.kit.PhoneOwnThemes
 import com.getinfinitary.kit.PhoneChrome
@@ -876,6 +877,7 @@ fun PhoneWorkspace(
     }
 
     browser?.let { opening -> PhoneBrowserScreen(opening, session) { browser = null } }
+    LocalSubscriptions.current?.let { SubscriptionSteps(session, it, PhoneSubscriptions.Place.Home, frosted) }
 
     when (sheet) {
         PhoneSheet.None -> {}

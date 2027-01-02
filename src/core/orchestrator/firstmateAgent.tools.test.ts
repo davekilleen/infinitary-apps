@@ -15,11 +15,12 @@ import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { seedDelivery } from "../../../tests/helpers/taskDelivery";
 import { readTaskQueryText } from "../../../tests/helpers/taskQueryText";
 import { crewmateHandoverDir } from "../paths";
+import { CHANGE_ANSWERS } from "../pi/changeAnswers";
 import { toolsFingerprint } from "../pi/piResources";
 import { READ_PROJECT_FILE_TOOL, SEARCH_PROJECT_TOOL } from "../pi/projectReadTools";
 import { piToolsOf } from "../pi/toolSpec";
 import { READ_MORE_TOOL_NAME } from "../session/answerPages";
-import { FIRSTMATE_TOOLS } from "../session/tools";
+import { FIRSTMATE_TOOLS, type FirstStep } from "../session/tools";
 import { CardStore } from "../storage/cardStore";
 import { keepHandoverFiles } from "../tasks/handoverFiles";
 import { queryTasks } from "../tasks/taskQuery";
@@ -56,6 +57,25 @@ describe("the Firstmate's served tool surface", () => {
       READ_PROJECT_FILE_TOOL,
       SEARCH_PROJECT_TOOL,
     ]);
+  });
+
+  // "We should try to make all operations for first mate non-blocking": a command
+  // that changes something says here whether it can wait, and one that says it
+  // saves first serves the step that saves it.
+  it("serves a first step for each command that says it saves first, and for no other", async () => {
+    const stepped = (await firstmateTools()).filter(({ first }) => first).map(({ name }) => name);
+    expect(stepped).toEqual(
+      FIRSTMATE_TOOLS.filter(({ answers }) => answers !== "in-place").map(({ name }) => name),
+    );
+    expect(stepped).toEqual(["spawn_crewmate", "settle_task", "move_task", "app_change"]);
+    expect(
+      Object.entries(CHANGE_ANSWERS).flatMap(([name, answers]) =>
+        answers === "saves-first" ? [name] : [],
+      ),
+    ).toEqual(["project-batch-answer"]);
+    // @ts-expect-error A first step returns no promise, so it can wait on nothing.
+    const waits: (params: unknown) => FirstStep = async () => undefined;
+    expect(waits).toBeDefined();
   });
 
   it("stamps a fingerprint that moves with any tool's name, description or schema", async () => {

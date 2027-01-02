@@ -268,6 +268,7 @@ describe("a release close rechecks after reading its delivery", () => {
     world.live.pull = undefined;
     const unread = await world.done.close(TASK, { why: "released", evidence: "Shipped in 1.4." });
     expect(unread.text).toContain(`Its own pull request #${PR} could not be read.`);
+    expect(unread.besides).toBe(true);
     expect(world.tasks.get(TASK)).toMatchObject({ status: "done", closedReason: "released" });
   });
 
@@ -276,6 +277,7 @@ describe("a release close rechecks after reading its delivery", () => {
     world.live.work = { dirty: true, unlandedCommits: 0 };
     const answer = await world.done.close(TASK, { why: "released", evidence: "Shipped in 1.4." });
     expect(answer.text).toContain("uncommitted edits, kept.");
+    expect(answer.besides).toBe(true);
     expect(world.log).toContain("retire worktree: done/none");
   });
 });

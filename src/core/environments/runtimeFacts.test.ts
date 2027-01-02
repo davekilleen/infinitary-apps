@@ -3,7 +3,8 @@ import { join } from "node:path";
 import type { ContainerRuntime, EnvironmentKind, RuntimeFact } from "@shared/runsIn";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
-import { NEEDS_ACCESS, NEEDS_GIT } from "../../../worker-environments/drivers/windows/hyperv.ts";
+import { NEEDS_GIT } from "../../../worker-environments/drivers/windows/gitForWindows.ts";
+import { NEEDS_ACCESS } from "../../../worker-environments/drivers/windows/hyperv.ts";
 import { EnvironmentError } from "../../../worker-environments/lib/protocol.ts";
 import { refuseUncontained, runtimeFact, runtimeRefusal } from "./runtimeFacts";
 
@@ -138,5 +139,17 @@ describe("a start whose commands run in a container", () => {
     expect(await refusal("cloud", "google-antigravity", open)).toMatch(
       /^Antigravity .* cloud sandbox/,
     );
+  });
+
+  // INF-25100's goal: "Say which models cannot work there", there being a Windows computer's
+  // cloud sandboxes.
+  it("goes to a cloud provider from Windows with every model but Antigravity's and Claude's", async () => {
+    vi.spyOn(process, "platform", "get").mockReturnValue("win32");
+    const open = { refusal: async () => undefined };
+    expect(await refusal("cloud", "openai-codex", open)).toBeUndefined();
+    expect(await refusal("cloud", "anthropic-claude", open)).toMatch(
+      /Claude.*cloud sandbox.*Windows/,
+    );
+    expect(await refusal("cloud", "google-antigravity", open)).toMatch(/^Antigravity/);
   });
 });

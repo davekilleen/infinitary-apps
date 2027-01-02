@@ -385,7 +385,9 @@ describe("renderWake", () => {
       providerCutOffWake(account, { class: "signed_out", since: 5 }, tasks),
     );
     expect(signedOut).toContain(paused);
-    expect(signedOut).toContain("until the captain signs in again;");
+    expect(signedOut).toContain(
+      "until the captain signs in again on the app's own card, so ask on none of yours;",
+    );
     const spent = providerCutOffWake(
       account,
       { class: "no_headroom", since: 5, resetsAt: Date.parse("2026-09-27T18:00:00Z") },

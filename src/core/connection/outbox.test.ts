@@ -301,6 +301,29 @@ describe("the outbox that paces what the home writes to a device", () => {
     expect(out.waiting).toBe(0);
   });
 
+  it("lets no order that waited for room follow its last frame, once the order ahead of it was dropped", async () => {
+    const { socket, out } = outbox({ pieceBytes: 64, aheadTrips: 2 });
+    const read = result(1, 400);
+    out.send(read.text, undefined, read.about);
+    const heard: string[] = [];
+    const order = (name: string) => () =>
+      out.sendOrder(JSON.stringify({ t: "invoke", name }), (error) =>
+        heard.push(`${name}: ${error?.message ?? "sent"}`),
+      );
+    out.whenOrderRoom(order("first"));
+    out.whenOrderRoom(order("next"));
+
+    out.last('{"t":"unpaired"}');
+    socket.answerAll();
+    await Promise.resolve();
+
+    expect(framesRead(socket, false)).toEqual([read.text, '{"t":"unpaired"}']);
+    expect(heard).toEqual([
+      "first: The connection is closing.",
+      "next: The connection is closing.",
+    ]);
+  });
+
   it("fails what was still waiting when the connection closes, and what is sent after", async () => {
     const { socket, out } = outbox({ pieceBytes: 4, aheadTrips: 2 });
     const failed: string[] = [];
@@ -331,7 +354,7 @@ describe("the outbox that paces what the home writes to a device", () => {
     expect(out.waiting).toBe(64);
     const order = '{"password":"correct horse"}';
     const written = Buffer.from(order, "utf8");
-    // Not through `whenClear`: something still waits, so the order is refused, never queued.
+    // Not through `whenOrderRoom` as secret: something still waits, so the order is refused, never queued.
     expect(out.sendSecretOrder(written)).toBe(false);
     expect(written.every((byte) => byte === 0)).toBe(true);
     expect(out.waiting).toBe(64);
@@ -416,7 +439,7 @@ describe("the order the outbox writes frames in", () => {
     expect(framesRead(socket, true)).toEqual([read.text, click.text]);
   });
 
-  it("keeps pushes in their numbered order, and frames sent with nothing said of them in place", () => {
+  it("keeps pushes in their numbered order, and lets nothing pass a frame sent with nothing said of it", () => {
     const { socket, out } = outbox({ pieceBytes: 64, aheadTrips: 2 });
     out.parts = true;
     const welcome = JSON.stringify({ t: "welcome", seq: 0, padding: "w".repeat(200) });
@@ -430,7 +453,8 @@ describe("the order the outbox writes frames in", () => {
     out.sendOrder(order);
     out.send(second.text, undefined, second.about);
     socket.answerAll();
-    // The first push goes ahead of the long read; the order holds its place, so the second push follows it.
+    // The first push goes ahead of the long read and uses up its length, so the order stays behind
+    // the read; nothing passes the order, so the second push follows it.
     expect(framesRead(socket, true)).toEqual([welcome, first.text, read.text, order, second.text]);
   });
 

@@ -13,7 +13,6 @@
   "placeCloudNotServedWait": "Wartet auf eine Cloud-Sandbox. {provider} ist nicht für dieses Projekt eingestellt. Ändere „Verwenden für“ unter Einstellungen → Integrationen, dann startet sie von selbst.",
   "placeCloudPausedWait": "Wartet auf {provider}, das pausiert ist. Schalte es unter Einstellungen → Integrationen ein, dann startet sie von selbst.",
   "placeCloudSandbox": "eine Cloud-Sandbox",
-  "placeCloudWindowsWait": "Dieser Computer läuft mit Windows, wo Infinitary noch keine Aufgabe in einer Cloud-Sandbox ausführen kann. Wähle unter „Läuft auf“ einen Computer dafür.",
   "placeDirectedAwayWait": "Wartet, bis {computer} zurück ist, wie deine dauerhafte Vorgabe sagt: „{direction}“. Bestehende Arbeit bleibt, wo sie begonnen hat.",
   "placeDirectedChose": "Automatisch hat die Aufgabe {computer} zugewiesen, nach deiner dauerhaften Vorgabe „{direction}“.",
   "placeDirectedHoldWait": "Wartet, bis deine dauerhafte Vorgabe {computer} die Aufgabe erlaubt: „{direction}“. Bestehende Arbeit bleibt, wo sie begonnen hat.",

@@ -22,6 +22,8 @@ export function seed(
   command: string,
   on: string[],
   folder?: string,
+  /** The step goes on after its command: this button completes it. */
+  byHand?: string,
 ): { key: string; id: string } {
   const db = openDatabase(userDataDir);
   try {
@@ -40,7 +42,7 @@ export function seed(
       instructions: ["Read the command in your terminal, then press Return."],
       criterion: "darwin-rebuild exits with status 0.",
       prerequisites: [],
-      completion: { kind: "terminal" },
+      completion: byHand ? { kind: "manual", label: byHand } : { kind: "terminal" },
       terminal: { command, on, ...(folder ? { folder } : {}) },
     };
     tasks.delivery.declareRequiredActions(

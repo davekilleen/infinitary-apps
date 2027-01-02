@@ -4,6 +4,7 @@ import { said, saidLine } from "@shared/i18n/said";
 import { remoteAllowed } from "@shared/remoteAccess";
 import type { UnaskedStop } from "@shared/unaskedStop";
 import { askedFromAView, askingViewHas } from "./askedFromAView";
+import { background } from "./background";
 import type { CoreServices } from "./coreServices";
 import { ownComputerName } from "./devices/computerName";
 import { type CoreDispatch, createCoreDispatcher } from "./dispatcher";
@@ -21,6 +22,7 @@ import {
   joinWorkHere,
 } from "./homeMove/joinHere";
 import { finishRecordAside, RecordLeftError } from "./homeMove/leaveRecord";
+import { forgetLeft, leftToTell } from "./homeMove/leftToTell";
 import { forgetMoved, movedToTell } from "./homeMove/movedToTell";
 import type { HomeHandOver } from "./homeMove/outgoing";
 import { movePending } from "./homeMove/pendingMove";
@@ -313,15 +315,31 @@ export async function startCore(given: HostCapabilities, options: CoreOptions = 
   // Read beside the start, never awaited in it, so the start's later steps keep their
   // order against an early quit.
   if (!paused)
-    void keptLeftOutToTell(host.app.userDataDir)
-      .then(async (leftOut) => {
-        if (!leftOut) return;
-        services.broadcastEvent({ type: "firstmate_note", ...saidLine(leftOut) });
-        await forgetKeptLeftOut(host.app.userDataDir);
+    services.startWork.start(
+      "tell-kept-jobs-left-out",
+      keptLeftOutToTell(host.app.userDataDir)
+        .then(async (leftOut) => {
+          if (!leftOut) return;
+          services.broadcastEvent({ type: "firstmate_note", ...saidLine(leftOut) });
+          await forgetKeptLeftOut(host.app.userDataDir);
+        })
+        .catch((error: unknown) =>
+          // i18n-exempt: a line of the app's own log, never shown
+          console.warn(`[core] could not tell the kept jobs left out: ${String(error)}`),
+        ),
+    );
+  // Said once, on the first start after a takeover that could not bring everything; read beside the start too.
+  if (!paused)
+    void leftToTell(host.app.userDataDir)
+      .then(async (left) => {
+        if (!left.length) return;
+        for (const each of left)
+          services.broadcastEvent({ type: "firstmate_note", ...saidLine(each) });
+        await forgetLeft(host.app.userDataDir);
       })
       .catch((error: unknown) =>
         // i18n-exempt: a line of the app's own log, never shown
-        console.warn(`[core] could not tell the kept jobs left out: ${String(error)}`),
+        console.warn(`[core] could not tell what a takeover left: ${String(error)}`),
       );
   // The connection file (docs/custom-api.md, "Connection file").
   const customApiFile = followCustomApiFile(services.settings, services.vault, () => {
@@ -391,36 +409,57 @@ export async function startCore(given: HostCapabilities, options: CoreOptions = 
   // Each project's address is read against git in the background, so a
   // folder or a git that does not answer never keeps the door shut: a run
   // opens its door only once this returns (INF-4622).
-  if (!paused) void services.projectChanges.inspectAll().catch(() => {});
+  if (!paused)
+    background.start(
+      "read-project-addresses",
+      services.projectChanges.inspectAll().catch(() => {}),
+    );
   // Each project is looked at once for files of the team queue the app once
   // shipped, in the background.
-  if (!paused) void services.teamQueueLeft.lookAll().catch(() => {});
+  if (!paused)
+    background.start(
+      "look-for-team-queue-files",
+      services.teamQueueLeft.lookAll().catch(() => {}),
+    );
   // Each project's folder is read once against where the project lives, in
   // the background, so the window opens as fast as before (INF-572).
-  if (!paused) void services.supervisor.inPlaceWork.checkFoldersAtStart();
+  if (!paused)
+    background.start(
+      "check-project-folders",
+      services.supervisor.inPlaceWork.checkFoldersAtStart(),
+    );
   // What a hand-over of this computer's work left out of a project's folder is
   // brought in once, in the background, so git's cleanup there finishes.
   if (!paused)
-    void repairHandedOver(host.app.userDataDir, (line) => console.warn(`[devices] ${line}`)).catch(
-      () => {},
+    services.startWork.start(
+      "repair-handed-over",
+      repairHandedOver(host.app.userDataDir, (line) => console.warn(`[devices] ${line}`)).catch(
+        () => {},
+      ),
     );
   // A copy of the record left by a work service that is gone from beside the
   // first mate goes, in the background, since a large one takes a minute.
   if (!paused) {
     const log = (line: string) => console.warn(`[devices] ${line}`);
-    void dropLeftCopy(host.app.userDataDir, log).catch((error: unknown) =>
-      // i18n-exempt: a line of the app's own log, never shown
-      log(`could not delete the copy left here, tried again at the next start: ${String(error)}`),
+    services.startWork.start(
+      "drop-left-copy",
+      dropLeftCopy(host.app.userDataDir, log).catch((error: unknown) =>
+        // i18n-exempt: a line of the app's own log, never shown
+        log(`could not delete the copy left here, tried again at the next start: ${String(error)}`),
+      ),
     );
   }
   // The kept working files an earlier version's hand-over set aside come back
   // to the folder Settings lists, and the hourly pass ends those due.
   if (!paused)
-    void bringKeptAside(
-      host.app.userDataDir,
-      (taskId) => services.savedOutsideData.readAgain(taskId),
-      (line) => console.warn(`[devices] ${line}`),
-    ).catch(() => {});
+    services.startWork.start(
+      "bring-back-kept-files",
+      bringKeptAside(
+        host.app.userDataDir,
+        (taskId) => services.savedOutsideData.readAgain(taskId),
+        (line) => console.warn(`[devices] ${line}`),
+      ).catch(() => {}),
+    );
   // Saved work whose ref is gone from its project's folder is named again,
   // in the background (docs/task-record.md, "Saved work named again").
   const savedWork = new AbortController();
@@ -432,21 +471,25 @@ export async function startCore(given: HostCapabilities, options: CoreOptions = 
     log: (line: string) => console.info(line),
   };
   const nameSavedWork = () =>
-    void nameSavedWorkAgain({
-      ...savedWorkIn,
-      page: (after, limit) => services.recordReader.savedWork(after, limit),
-    })
-      .then(async () =>
-        findLostSaves({
-          ...savedWorkIn,
-          lost: await services.recordReader.lostSaves(),
-          found: (taskId, save) => services.tasks.placement.nameLostSave(taskId, save),
-        }),
-      )
-      .catch((caught) => {
-        if (!savedWork.signal.aborted) console.warn("[workspace] saved work was not read:", caught);
+    services.startWork.start(
+      "name-saved-work-again",
+      nameSavedWorkAgain({
+        ...savedWorkIn,
+        page: (after, limit) => services.recordReader.savedWork(after, limit),
       })
-      .finally(letCleanupsRun);
+        .then(async () =>
+          findLostSaves({
+            ...savedWorkIn,
+            lost: await services.recordReader.lostSaves(),
+            found: (taskId, save) => services.tasks.placement.nameLostSave(taskId, save),
+          }),
+        )
+        .catch((caught) => {
+          if (!savedWork.signal.aborted)
+            console.warn("[workspace] saved work was not read:", caught);
+        })
+        .finally(letCleanupsRun),
+    );
   const stopLogFold = foldLogOffThread(services.recordDatabase, {
     repeat: restClock.every,
     log: (line) => console.warn(line),
@@ -537,12 +580,16 @@ export async function startCore(given: HostCapabilities, options: CoreOptions = 
       // the task channel with its keys.
       (services.browserData ?? services.browsers)?.closeAll();
       services.taskCommands?.close();
+      // And every computer use tool the app started.
+      const computerUse = services.computerUse?.close();
       // Every MCP server program the app started stops with it.
       void services.integrations.dispose();
       services.taskProtocol.dispose();
       services.quota.stop();
       const usageSent = services.stopLivenessSweep();
       const panels = withinQuit(services.personal.dispose());
+      // What the start began without waiting, such as a clean-up of an old folder.
+      const startWork = withinQuit(services.startWork.settled());
       // The query process holds a read snapshot while it runs: stop it.
       services.sql.dispose();
       services.agentSqlService.dispose();
@@ -579,9 +626,11 @@ export async function startCore(given: HostCapabilities, options: CoreOptions = 
         usageSent,
         logFolded,
         startReads,
+        startWork,
         panels,
         lineWritten,
         freezeStopped,
+        computerUse,
       ])
         .then(() => services.placed.answersWritten())
         .then(() => services.stopGitRoute());

@@ -109,7 +109,7 @@ import { startFirstmateMove } from "../../settings/firstmateMove";
 import { settingsPlaceWords } from "../../settings/placeWords";
 import { updatedComputer, useOpenTerminalWords } from "../../terminals/openTerminals";
 import { StepTerminalPane, useStepTerminal } from "../../terminals/StepTerminalPane";
-import { runsInCardWords, runsStep } from "../../terminals/stepTerminals";
+import { drawnRuns, runsInCardWords, runsStep } from "../../terminals/stepTerminals";
 import { homeTakesBuildMenu, homeTakesBuildWaits } from "../buildSettings";
 import type { CardMount } from "../cardActions";
 import { endedUnsent } from "../cardDrafts";
@@ -293,15 +293,16 @@ export function StackedCard({
     () => allowMenu(card.actions, armedYes ?? pickedYes),
     [card.actions, armedYes, pickedYes],
   );
+  const actions = useMemo(() => drawnRuns(card.actions, isCardOverlayPage()), [card.actions]);
   const footerActions = useMemo<readonly CardAction[]>(
     () =>
       allow
         ? [
-            ...card.actions.filter((action) => !allow.offered.some(({ id }) => id === action.id)),
+            ...actions.filter((action) => !allow.offered.some(({ id }) => id === action.id)),
             { ...allow.drawn, default: true, variant: "primary" },
           ]
-        : card.actions,
-    [card.actions, allow],
+        : actions,
+    [actions, allow],
   );
   // ⌘1 is the default wherever it sits; the rest count leftward from the
   // right edge (docs/keyboard.md).

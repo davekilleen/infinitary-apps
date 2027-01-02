@@ -8,14 +8,17 @@ import { HOME } from "@shared/deviceNames";
 import type { DeviceGrant } from "@shared/devices";
 import { PROTOCOL_VERSION } from "@shared/ipc";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { WebSocket } from "ws";
 import { connectClient } from "../../../tests/helpers/connectionClient";
-import { ANOTHER_USER, changed, home } from "../../../tests/helpers/connectionHome";
+import { ANOTHER_USER, changed, home, standInCore } from "../../../tests/helpers/connectionHome";
 import { claimLink, dialHome } from "../devices/dial";
+import type { CoreDispatch } from "../dispatcher";
 import {
   DeviceOutOfReachError,
   type ViewDeviceContact,
   type WorkDeviceContact,
 } from "./connection";
+import { FramePartsReader } from "./frameParts";
 import { FIRST_REQUEST_ID, frameRoom, orderFrameBytes, shortestChannel } from "./orderFrame";
 import { OrderUnansweredError } from "./orderLimits";
 
@@ -167,6 +170,67 @@ describe("the home's connection", () => {
       { text: "Noted." },
       { personal: { version: order.version, since: 1, files: 1 } },
     ]);
+    await mini.close();
+  });
+
+  // Crewmates on a work computer kept reading their own task, each answer over a
+  // megabyte, and the captain's message to that computer waited 61 s, until the reads stopped and
+  // nothing was left to send. A credential's order still waits for that (`sendSecretOrder`), and
+  // orders keep the order they were asked in.
+  it("sends an order ahead of long answers not yet begun, and a credential's order only once they went", async () => {
+    // Two of the sizes one crewmate's own task read came to on the real computer.
+    const reads = new Map([
+      [1, 1_266_758],
+      [2, 1_104_686],
+    ]);
+    let answered = 0;
+    const at = await home({
+      dispatch: (async (channel, args) => {
+        if (channel !== "inf:work:tasks") return standInCore().dispatch(channel, args);
+        const [{ input }] = args as [{ input: { key: string } }];
+        answered++;
+        return { text: "r".repeat(reads.get(Number(input.key.slice(4))) ?? 0) };
+      }) as CoreDispatch,
+    });
+    const grant = await at.join("work", "Mini");
+    let ws: WebSocket | undefined;
+    // What the computer read, in the order the wire carried it.
+    const wire: string[] = [];
+    const parts = new FramePartsReader();
+    const mini = await connectClient(grant, {
+      open: async () => {
+        ws = await dialHome(grant);
+        ws.on("message", (raw: Buffer) => {
+          const text = parts.read(raw);
+          if (text === undefined) return;
+          const frame = JSON.parse(text) as { t: string; id: number; args?: [{ said: string }] };
+          if (frame.t === "result") wire.push(`read ${frame.id}`);
+          if (frame.t === "invoke") wire.push(frame.args?.[0]?.said ?? "");
+        });
+        return ws;
+      },
+      answer: () => ({ ok: true }),
+    });
+    // A busy computer reads nothing, so its first answer fills the window and the second waits.
+    ws?.pause();
+    for (const id of reads.keys())
+      mini.sendRaw(
+        JSON.stringify({
+          t: "invoke",
+          id,
+          channel: "inf:work:tasks",
+          args: [{ input: { key: `ART-${id}` } }],
+        }),
+      );
+    await vi.waitFor(() => expect(answered).toBe(reads.size));
+    await new Promise((resolve) => setImmediate(resolve));
+    const order = (said: string, secret = false) =>
+      at.connection.ask(grant.deviceId, "inf:session:prompt", [{ said }], { secret });
+    const orders = [order("message"), order("credential", true), order("next message")];
+    ws?.resume();
+    await Promise.all(orders);
+    await vi.waitFor(() => expect(wire.filter((one) => one.startsWith("read"))).toHaveLength(2));
+    expect(wire).toEqual(["read 1", "message", "read 2", "credential", "next message"]);
     await mini.close();
   });
 

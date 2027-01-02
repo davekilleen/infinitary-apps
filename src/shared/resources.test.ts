@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { inLanguage } from "./i18n/current";
 import { macBookResourcesView } from "./macBookResourceReading";
 import { panelComputerResources } from "./panelResources";
-import { taskResourceWords, validMemoryUsedBytes } from "./resources";
+import { type ResourceNetwork, taskResourceWords, validMemoryUsedBytes } from "./resources";
 
 describe("panelComputerResources", () => {
   it("gives a panel installed memory, the figure and pressure, and no raw counts", () => {
@@ -34,6 +34,37 @@ describe("panelComputerResources", () => {
     const fresh = projected.computers[0]?.reading;
     expect(fresh?.status).toBe("fresh");
     expect(fresh && "memoryUsedBytes" in fresh).toBe(false);
+  });
+
+  // The captain: "the panel should display network usage as "net" as well" (network-use.md).
+  it("hands on the computer's network use and the task that fills its link, and none where it is unknown", () => {
+    const first = macBookResourcesView.computers[0];
+    if (first?.reading.status !== "fresh") throw new Error("fixture");
+    const { reading } = first;
+    const use = {
+      receivedBytesPerSecond: 11_600_000,
+      sentBytesPerSecond: 100_000,
+      link: { bytesPerSecond: 11_600_000, receivedShare: 1 },
+    };
+    const fills = {
+      taskId: "voice",
+      receivedBytesPerSecond: 10_000_000,
+      part: 0.86,
+      lateMs: 430,
+      overMs: 60_000,
+    };
+    const handed = (network: ResourceNetwork | undefined) => {
+      const observation = { ...reading.observation, ...(network ? { network } : {}) };
+      const given = panelComputerResources({
+        computers: [{ ...first, reading: { ...reading, observation } }],
+      }).computers[0]?.reading;
+      return given?.status === "fresh" ? given.observation : undefined;
+    };
+    expect(
+      handed({ ...use, filledBy: { ...fills, download: "5f0c9a1be2d47733", paced: true } })
+        ?.network,
+    ).toEqual({ ...use, filledBy: fills });
+    expect(handed(undefined)).not.toHaveProperty("network");
   });
 });
 

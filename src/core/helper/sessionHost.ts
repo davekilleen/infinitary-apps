@@ -251,6 +251,16 @@ export class SessionHost {
     return this.held.get(task)?.spec?.taskKey ?? null;
   }
 
+  /** A task's project, key and short name, as its home last opened its conversation here. */
+  placeOf(task: string): { project: string | null; key?: string; shortTitle?: string } {
+    const spec = this.held.get(task)?.spec;
+    return {
+      project: spec?.binding.project ?? null,
+      ...(spec?.taskKey ? { key: spec.taskKey } : {}),
+      ...(spec?.taskName ? { shortTitle: spec.taskName } : {}),
+    };
+  }
+
   jobsChanged(): void {
     if (this.stopped) return;
     this.tellWorking();

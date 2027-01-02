@@ -36,6 +36,7 @@ import Testing
         func answerBrowser(_ task: String, _ handle: PhoneBrowserFact.Handle, ask: Int, _ answer: String) async throws -> PhoneJSON { asked.append("answer \(ask) \(answer)"); return self.answer }
         func stopBrowser(_ task: String) async throws -> PhoneJSON { asked.append("stop"); return answer }
         func reopenBrowser(_ task: String) async throws -> PhoneJSON { asked.append("reopen"); return answer }
+        func askFirstInChrome(_ task: String, site: String, _ ask: Bool) async throws -> PhoneJSON { asked.append("ask-first \(task) \(site) \(ask)"); return answer }
     }
 
     private func fact(_ control: String?, _ more: [String: PhoneJSON] = [:]) -> PhoneJSON {
@@ -104,7 +105,9 @@ import Testing
     @Test func onlyAHeldPageOnTheScreenTakesInput() async throws {
         let held = fact("captain", ["ask": .object(["id": .number(4), "kind": .string("camera")])])
         let states: [(String, PhoneJSON, Bool)] = [
-            ("held", held, true), ("held elsewhere", held, false), ("crewmate", fact(nil), false), ("waiting", fact("waiting"), false), ("taking", fact("taking"), false),
+            ("held", held, true),
+            ("held in their own Chrome", fact("captain", ["ask": .object(["id": .number(4), "kind": .string("camera")]), "chrome": .object(["state": .string("in")])]), false),
+            ("held elsewhere", held, false), ("crewmate", fact(nil), false), ("waiting", fact("waiting"), false), ("taking", fact("taking"), false),
             ("stopped", .object(["browser": .object(["state": .string("stopped"), "stopped": .string("captain")])]), false),
             ("none", .object([:]), false),
         ]
@@ -464,6 +467,35 @@ import Testing
         #expect(PhoneBrowserWords.stale(insecure, from: first) == nil)
         #expect(PhoneBrowserWords.stale(insecure, from: .init(session: "s0", generation: 1)) == PhoneMessages.cardBrowserStaleRestarted())
         #expect(PhoneBrowserWords.stale(insecure, from: .init(session: "s1", generation: 0)) == PhoneMessages.cardBrowserStaleReplaced())
+    }
+
+    /// Where the page stands to the person's own Chrome, in the desktop's words (docs/task-browser.md, "The person's own
+    /// Chrome"); while they hold its tab there, the browser has let go of it.
+    @Test func aPageInTheirOwnChromeSaysSo() async throws {
+        func read(_ control: String?, _ state: String, _ more: [String: PhoneJSON] = [:]) throws -> PhoneBrowserFact {
+            var read = try #require(PhoneBrowserFact(fact(control, more.merging(["chrome": .object(["state": .string(state)])]) { own, _ in own })["browser"]))
+            read.confirmed = true
+            return read
+        }
+        func said(_ fact: PhoneBrowserFact) -> String? { PhoneBrowserWords.notice(fact, driver: "crewmate", place: "Studio") }
+        #expect(said(try read(nil, "in")) == PhoneMessages.cardBrowserChromeIn(computer: "Studio"))
+        #expect(said(try read(nil, "asks")) == PhoneMessages.cardBrowserChromeOutAsks(site: "accounts.example.com"))
+        #expect(said(try read(nil, "stopped")) == PhoneMessages.cardBrowserChromeOutStopped())
+        #expect(said(try read(nil, "closed")) == PhoneMessages.cardBrowserChromeOutClosed(computer: "Studio"))
+        #expect(said(try read(nil, "away")) == PhoneMessages.cardBrowserChromeOutAway(computer: "Studio"))
+        #expect(said(try read(nil, "out")) == nil)
+        #expect(said(try read(nil, "asks", ["kept": .bool(true)])) == nil)
+        let held = try read("captain", "in", ["canHide": .bool(true)])
+        #expect(held.letGo && held.held && !held.drives && !held.canHide && said(held) == nil)
+        let stopped = try #require(PhoneBrowserFact(.object(["state": .string("stopped"), "stopped": .string("captain"), "chrome": .bool(true)])))
+        #expect(PhoneBrowserWords.stopped(stopped).detail == PhoneMessages.cardBrowserChromeStopped())
+
+        let computer = Computer()
+        computer.detail = fact(nil, ["chrome": .object(["state": .string("in"), "rule": .object(["site": .string("bank.example"), "asks": .bool(true)])])])
+        let page = await shown(computer)
+        #expect(page.fact?.chromeRule == .init(site: "bank.example", asks: true))
+        await page.askFirst("bank.example", false)
+        #expect(computer.asked.contains("ask-first t1 bank.example false"))
     }
 
     /// An address https did not answer keeps its words and its Open over http until the page moves on.

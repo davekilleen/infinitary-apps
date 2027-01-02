@@ -48,6 +48,10 @@ export type ExecFace = {
   open(id: string): Promise<Launcher>;
   /** `launch` is what started the command that ended so. */
   failure(id: string, code: number | null, launch: Launch): Promise<Failure | undefined>;
+  /** Ends the command where ending its program alone would not. */
+  stop?(launch: Launch): void;
+  /** The driver's own exec face, for git, which starts its commands by itself. */
+  program?: Pick<DriverCommand, "command" | "args">;
 };
 
 type Waiting = { method: Method; resolve(result: never): void; reject(error: Error): void };
@@ -255,6 +259,7 @@ export async function startThrough(
   const kill = child.kill.bind(child);
   child.kill = (signal) => {
     asked = true;
+    face.stop?.(launch);
     return kill(signal);
   };
   // An end its own caller asked for is no failure of the driver's.

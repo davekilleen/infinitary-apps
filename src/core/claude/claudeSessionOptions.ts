@@ -16,6 +16,7 @@ import { type ClientClaudeAccess, carriedAccess } from "./claudeAccess";
 import { claudeEnvFor, compareVersions } from "./claudeCli";
 import { type ClaudeClientExit, claudeClientSpawn } from "./claudeClientProcess";
 import {
+  CLAUDE_HIDDEN_BUNDLED_SKILLS,
   CLAUDE_REMOVED_CLIENT_TOOLS,
   CLAUDE_WEB_SEARCH_TOOL,
   claudeKeptClientSkills,
@@ -24,6 +25,11 @@ import {
   claudeWebSearchResults,
 } from "./claudeClientTools";
 import { CLAUDE_FENCED_TOOLS, claudeFenceHook } from "./claudeFence";
+import {
+  type ClaudeHelperRulesHooks,
+  claudeHelperRulesHooks,
+  claudeNamesFolds,
+} from "./claudeHelperRules";
 import {
   asClientHook,
   asClientPrompt,
@@ -234,7 +240,7 @@ type ClaudeSessionOptionsInput = {
   /** The account's config folder, which the client's environment names (`claudeEnvFor`). */
   configDir?: string;
   executable: string | undefined;
-  /** The client's version, where it was read (`claudeFreesTurn`). */
+  /** The client's version, where it was read (`claudeFreesTurn`, `claudeNamesFolds`). */
   clientVersion?: string;
   stderr: (data: string) => void;
   /**
@@ -348,7 +354,8 @@ function toolServer(
  * of one by its own name (`claudeToolNameHint`), and, while hooks are on
  * beside a staged skill, the gate that refuses a skill declaring hooks
  * (`claudeSkillHooksGate`), and the session's own summary instructions
- * before each fold (`claudeSummaryInstructions`). The client asks the app's
+ * before each fold (`claudeSummaryInstructions`), and the rules each helper
+ * is given as it starts and keeps when its own conversation folds (`claudeHelperRulesHooks`). The client asks the app's
  * own hooks even with `disableAllHooks`: that switch turns off the hooks
  * settings, plugins and skills declare.
  */
@@ -385,6 +392,7 @@ function sessionHooks(
   afterGate?: HookCallback,
   summaryInstructions?: string,
   inside?: Pick<ClaudeInsideTools, "before" | "answered">,
+  helperRules?: ClaudeHelperRulesHooks,
 ): Pick<Options, "hooks"> {
   // Every hook hears a call the app's tools run as the client's own, so none judges a name it does not know.
   const heard = (hook: HookCallback) =>
@@ -396,9 +404,14 @@ function sessionHooks(
     ...(toolGate ? [toolGate] : []),
     ...(actionGate ? [actionGate] : []),
     ...(shellFolder ? [shellFolder] : []),
+    ...(helperRules?.calls ?? []),
   ].map(heard);
   // These two read the name as it came, which says whether the client sent the call inside.
   if (inside) gates.unshift(claudeInsideGate, inside.before);
+  const folds = [
+    ...(summaryInstructions ? [claudeSummaryInstructions(summaryInstructions)] : []),
+    ...(helperRules?.folds ?? []),
+  ];
   const hooks: NonNullable<Options["hooks"]> = {
     ...(gates.length > 0
       ? { PreToolUse: [{ hooks: gates, timeout: GATE_HOOK_TIMEOUT_SECONDS }] }
@@ -409,9 +422,8 @@ function sessionHooks(
     ...(afterGate
       ? { PostToolUse: [{ hooks: [heard(afterGate)], timeout: GATE_HOOK_TIMEOUT_SECONDS }] }
       : {}),
-    ...(summaryInstructions
-      ? { PreCompact: [{ hooks: [claudeSummaryInstructions(summaryInstructions)] }] }
-      : {}),
+    ...(folds.length > 0 ? { PreCompact: [{ hooks: folds }] } : {}),
+    ...(helperRules?.starts.length ? { SubagentStart: [{ hooks: helperRules.starts }] } : {}),
   };
   return Object.keys(hooks).length > 0 ? { hooks } : {};
 }
@@ -615,6 +627,10 @@ export function claudeSessionOptions(input: ClaudeSessionOptionsInput): Options 
         ...claudeCompactionSettings(compactionNow(spec.compaction) ?? SESSION_COMPACTION),
         ...(coding ? CLAUDE_CODING_SETTINGS : {}),
         ...(hooksOff ? { disableAllHooks: true } : {}),
+        // The `skills` list above reaches the crewmate alone; this reaches its helpers too.
+        ...(coding && !fenced && !project?.keepAllSkills
+          ? { skillOverrides: CLAUDE_HIDDEN_BUNDLED_SKILLS }
+          : {}),
         ...(input.mode === "auto" && input.autoReview ? autoModeSettings(input.autoReview) : {}),
       },
       // The app's tools are its own and typed, and a coding session works
@@ -659,6 +675,9 @@ export function claudeSessionOptions(input: ClaudeSessionOptionsInput): Options 
         attachment.actionGate?.after,
         spec.summaryInstructions,
         inside,
+        coding && !fenced
+          ? claudeHelperRulesHooks(spec.helpers, project, claudeNamesFolds(input.clientVersion))
+          : undefined,
       ),
       ...("resume" in attachment.session
         ? { resume: attachment.session.resume }

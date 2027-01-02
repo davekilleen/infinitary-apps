@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
 import { seatCommandsNote } from "../../src/core/axi/seatCommands.ts";
 import { appCommandsNote } from "../../src/core/axi/servedAppCommands.ts";
 import { renderAppToolMentions } from "../../src/core/axi/appToolWords.ts";
@@ -947,8 +948,10 @@ export async function approvalHost(
       ]),
     );
   // A start the first mate's tool answered before it ran (INF-3060) ends
-  // before the call returns, so an effect reads the record it left.
+  // before the call returns, so an effect reads the record it left. So does an ask the tool
+  // saved and carries out behind its answer.
   const settled = async (): Promise<void> => {
+    while (settings.getFirstmateSavedAsks().length > 0) await delay(5);
     for (const task of tasks.list()) await host.supervisor.starts.startingBehind(task.id);
   };
   // Without a source seat the disposable turn has already ended, so drop only its read

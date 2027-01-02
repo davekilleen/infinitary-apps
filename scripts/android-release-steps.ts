@@ -124,6 +124,9 @@ export function onTheWay(play: PlayView): string[] {
     .filter((build) => stageOn(play.closed, build) !== "none" || stageOn(play.production, build) !== "none");
 }
 
+/** The version and optional App Store journal watermark in android-release.yml's upload run name. */
+export const ANDROID_UPLOAD_TITLE = /^Infinitary for Android (\d+\.\d+\.\d+) — internal track(?: from [a-f0-9]{40}| — iPhone submission ([1-9]\d*))?$/;
+
 /** What this workflow's own runs say, which Play's API cannot. */
 export type Records = {
   /** A halt was asked, by any halted request, and no later resumed request passed. */
@@ -191,13 +194,12 @@ export function githubRecords(env: Environment, request: typeof fetch = fetch): 
     async fixAlone(build, stopped) {
       const all = await runs();
       // A replacement's upload also names its source (android-release.yml's run-name).
-      const uploadTitle = /^Infinitary for Android (\d+\.\d+\.\d+) — internal track(?: from [a-f0-9]{40})?$/;
       const versions = [stopped, build].map((code) => {
         const upload = all.find((run) => String(run.run_number) === code);
-        const version = uploadTitle.exec(upload?.display_title ?? "")?.[1];
+        const version = ANDROID_UPLOAD_TITLE.exec(upload?.display_title ?? "")?.[1];
         // The tag job comes last, so only an upload that passed tagged its source. A version that passed twice keeps the
         // first build's tag, which then names another build's source.
-        const tagged = all.filter((run) => run.conclusion === "success" && uploadTitle.exec(run.display_title)?.[1] === version);
+        const tagged = all.filter((run) => run.conclusion === "success" && ANDROID_UPLOAD_TITLE.exec(run.display_title)?.[1] === version);
         return tagged.length === 1 && tagged[0] === upload ? version : undefined;
       });
       if (versions.includes(undefined)) return { alone: false, why: "no android-v tag names each build's source alone" };

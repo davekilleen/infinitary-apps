@@ -3,9 +3,8 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { CARD_LOG_TYPES } from "@shared/cardPictures";
 import { expect, it, vi } from "vitest";
-import { fakeHost } from "../../tests/helpers/bootedCore";
+import { fakeHost, startCore } from "../../tests/helpers/bootedCore";
 import { scratchDir } from "../../tests/helpers/scratchDirs";
-import { startCore } from "./index";
 import { catalogRefreshesSettled } from "./pi/modelRuntime";
 
 it("returns an empty recording piece beyond the end without changing its size", async () => {

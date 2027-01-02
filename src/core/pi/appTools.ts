@@ -14,6 +14,7 @@ import {
   isProjectChange,
   OWN_WORDS_ACTIONS,
 } from "@shared/actions";
+import type { BatchAnswer } from "@shared/batches";
 import type { IntegrationsView } from "@shared/integrations";
 import type { CoreInvokeChannel } from "@shared/ipc";
 import type { KeymapSnapshot } from "@shared/keymap";
@@ -45,6 +46,7 @@ import {
   runAppRead,
   windowComputer,
 } from "./appReads";
+import { CHANGE_ANSWERS } from "./changeAnswers";
 import { listSurfaces } from "./personalizeTool";
 import { actionLines } from "./settingsLines";
 
@@ -58,6 +60,12 @@ export type AppToolsDelegate = {
    */
   propose?: (action: ActionName, value: unknown) => Promise<string>;
   changeProject?: (action: ActionName, value: unknown, actor: ActionActor) => Promise<string>;
+  /**
+   * With it, an answer to a held batch is saved and carried out behind the
+   * tool's answer (`../orchestrator/savedAsks.ts`): why the app's own record
+   * says the batch it names has ended, or nothing.
+   */
+  batchEnded?: (repoId: string, answer: BatchAnswer) => string | undefined;
   actor: () => Extract<ActionActor, { kind: "firstmate" }>;
   /**
    * Checks the captain's words a `direction` change cites (`from`, and
@@ -262,8 +270,16 @@ export function panelProjectIds(
   });
 }
 
-export function actionValue(action: ActionName, current: unknown): Record<string, unknown> {
-  return ACTIONS[action].readValue(current);
+export function actionValue(
+  action: ActionName,
+  current: unknown,
+  also?: unknown,
+): Record<string, unknown> {
+  return ACTIONS[action].readValue(current, also);
+}
+/** What a line reads beside its current value, for the first mate (`alsoReads`). */
+async function alsoOf(dispatch: CoreDispatch, line: ActionLine): Promise<unknown> {
+  return line.alsoReads ? dispatch(line.alsoReads, []) : undefined;
 }
 /**
  * A line's current value for app_state: from the named computer's window when
@@ -383,6 +399,7 @@ export function createAppTools(delegate: AppToolsDelegate) {
       current: actionValue(
         name,
         line.current ? await stateOf(delegate, line, name, namedWindow, windowReads) : null,
+        await alsoOf(delegate.dispatch, line),
       ),
     };
   };
@@ -477,6 +494,19 @@ export function createAppTools(delegate: AppToolsDelegate) {
       parameters: changeParameters,
       // A guessed action must fail preflight, before any earlier command on its line runs.
       validationFields: { action: stringEnum(ACTION_NAMES) },
+      // A held batch's answer waits for the project's batches and its host;
+      // every other action answers once it is done.
+      first: (params) => {
+        const saves = CHANGE_ANSWERS[params.action as ActionName] === "saves-first";
+        if (!saves || !delegate.batchEnded) return undefined;
+        const asked = ACTIONS["project-batch-answer"].value.safeParse(params.value);
+        // What the schema or the action's own rule refuses, its run refuses at once.
+        if (!asked.success || !(params.evidence as string | undefined)?.trim()) return undefined;
+        const { repoId, answer } = asked.data as { repoId: string; answer: BatchAnswer };
+        const on = { project: repoId };
+        const ended = delegate.batchEnded(repoId, answer);
+        return ended ? { answer: { text: ended }, on } : { save: { on, kind: "batch" } };
+      },
       run: async (params, signal) => {
         try {
           const action = params.action as ActionName;
@@ -591,9 +621,10 @@ export function createAppTools(delegate: AppToolsDelegate) {
                 : {
                     current: line.changedValue
                       ? line.changedValue(result, checkedValue(line, params.value))
-                      : actionValue(action, result),
+                      : actionValue(action, result, await alsoOf(asked, line)),
                   }),
             }),
+            ...(action === "project-batch-answer" ? { plain: true as const } : {}),
           };
         } catch (error) {
           if (error instanceof SignInRequiredError)

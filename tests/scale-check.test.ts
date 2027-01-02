@@ -34,7 +34,7 @@ import { CAPTAIN_RECORD as LONG } from "./e2e/captainSizedRecord";
 import { computerSelectors } from "./helpers/accountSelectors";
 import { freshDatabase } from "./helpers/database";
 import { fakeBinding, fakeSessionFactory } from "./helpers/fakeSession";
-import { type BatchSample, lineGrowth, measureBatches } from "./helpers/scaleBatches";
+import { type BatchSample, lineGrowth, measureBatches, measureStart } from "./helpers/scaleBatches";
 import { measureBuildWaits, scaleLine } from "./helpers/scaleBuildWaits";
 import { seedClosedReadings, seedWaitingCrew, seedWaitingReviews } from "./helpers/scaleLooks";
 import { measureLogins, measureTracker } from "./helpers/scaleOutside";
@@ -134,6 +134,17 @@ it("keeps the batch code's work within the line's growth, with a crewmate's writ
   // the tip. Finding the change it clashes with takes one read more each time the line doubles.
   const oneMore = (sample: BatchSample) => sample.work["one more approval"].git;
   expect(oneMore(longer) - oneMore(shorter)).toBeLessThanOrEqual(2);
+});
+
+// INF-25886's approved plan, "Start now opens a batch in about 5 seconds": a start asks git nothing
+// for each change, so it opens as soon behind 100 waiting changes as behind 15.
+it("opens a started batch with as many git processes behind 100 waiting changes as behind 15", async () => {
+  vi.useRealTimers();
+  const few = await measureStart(15, () => gitProcesses.started);
+  const many = await measureStart(100, () => gitProcesses.started);
+  console.info("scale start", JSON.stringify([few, many]));
+  expect([few.opened, many.opened]).toEqual([13, 84]);
+  expect(many.git).toBe(few.git);
 });
 
 async function sample(large: boolean, closed: number) {

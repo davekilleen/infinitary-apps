@@ -28,6 +28,8 @@ export const MAC_UNIT_FILES = [
   "src/main/host/macMemoryNative.integration.test.ts",
   // The kernel's answer for which file a program runs once an install moved it away.
   "src/main/installedCopy.integration.test.ts",
+  // The same answer for a program started under another name.
+  "src/core/computerUse/cuaDriver.integration.test.ts",
   // The kernel's physical footprint of a real program, and a heavy run's peak read from it.
   "src/core/placed/processResources.integration.test.ts",
   "src/core/placed/loadPeak.integration.test.ts",
@@ -35,6 +37,8 @@ export const MAC_UNIT_FILES = [
   "src/core/placed/macGraphics.integration.test.ts",
   // The graphics program, which only a Mac builds, over CoreFoundation's own values.
   "src/core/placed/macGraphics.test.ts",
+  // The system's network counts beside the netstat that prints them.
+  "src/core/placed/networkReader.integration.test.ts",
   // APFS cloning and macOS filesystem behavior.
   "src/core/folderMove/copy.test.ts",
   "src/core/folderMove/move.test.ts",
@@ -46,6 +50,7 @@ export const MAC_UNIT_FILES = [
   "src/core/workspace/sharedFiles.integration.test.ts",
   "src/core/workspace/sharedFiles.bounded.test.ts",
   "src/core/standby/keeperClones.integration.test.ts",
+  "src/core/standby/unreadClone.integration.test.ts",
   // macOS's second path to every folder on its data volume (/System/Volumes/Data).
   "src/core/files/fileReach.test.ts",
   // Real macOS tools: taskpolicy, nc, bundled git, and Mac remote commands.
@@ -104,6 +109,8 @@ export const MAC_UNIT_FILES = [
   "tests/heavy-run-place-phone.test.ts",
   // The Claude client's sandbox under a policy, which needs macOS Seatbelt (Linux runners lack bubblewrap).
   "src/core/claude/claudeBypassPolicy.integration.test.ts",
+  // A crewmate's command in zsh, which a Mac has and the Linux machines lack.
+  "src/core/claude/claudeCrewShell.integration.test.ts",
   // A configuration profile's managed preferences, read with the Mac's own plutil.
   "src/core/policy/readPolicy.plist.integration.test.ts",
   // The sample configuration profile the docs site serves, read with the Mac's own plutil.
@@ -133,6 +140,7 @@ export const MAC_UNIT_FILES = [
   // Mac's Chrome reads as maximized.
   "src/main/host/chrome/chromeEngine.integration.test.ts",
   "src/main/host/chrome/chromeEngine.ownBrowser.integration.test.ts",
+  "src/main/host/chrome/chromeEngine.pageMoves.integration.test.ts",
   "src/main/host/chrome/chromeEngine.profiles.integration.test.ts",
   // The same Chrome; each file skips where it is not installed.
   "src/main/host/chrome/chromeReach.integration.test.ts",

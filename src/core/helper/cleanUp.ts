@@ -3,12 +3,18 @@ import { access, readdir } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import type { MachineLoginOutcome } from "@shared/accounts";
 import { CLAUDE_PROVIDER_ID } from "@shared/providers";
+import { worktreesDirOf } from "@shared/work";
 import { placedTaskIdSchema } from "@shared/workIdentity";
 import { CLAUDE_FOLDER_FILE, MADE_LOGIN_FILE } from "../claude/claudeAuth";
 import { HOME_ADDRESSES_FILE, JoinedHome } from "../devices/joinedHome";
 import { DISPLAY_KEY_FILE, isDisplayKeyPart } from "../displayKey";
 import { endEveryContainer } from "../environments/computerEnvironments";
-import { ENVIRONMENTS_DIR } from "../environments/environmentFolders";
+import { containerOwner, ENVIRONMENTS_DIR, KEPT_FILE } from "../environments/environmentFolders";
+import {
+  type StayingContainer,
+  stayingIn,
+  type TaskEnvironmentsOptions,
+} from "../environments/taskEnvironments";
 import { folderEntries, holdsNoFiles, isFindersNote } from "../files/holdsNoFiles";
 import { refuseMounts } from "../folderMounts";
 import { HOME_ARRIVING_DIR } from "../homeMove/arriving";
@@ -19,7 +25,7 @@ import { STANDBY_DIR } from "../standby/keeper";
 import { KEPT_INDEX_DIR } from "../tasks/leftBehind";
 import { CLONE_SETTINGS_FOLDER } from "../workspace/cloneSettings";
 import { COPY_NOTES_DIR, copyNoteName } from "../workspace/copyNote";
-import { taskCloneAt, taskCloneFile } from "../workspace/taskCloneFile";
+import { spareCloneFile, taskCloneAt, taskCloneFile } from "../workspace/taskCloneFile";
 import { holdsUnmergedWork } from "../workspace/unmergedWork";
 import {
   type BackgroundContext,
@@ -75,9 +81,19 @@ import { WorkingCopies } from "./workingCopies";
  * (`LEFT_CLAUDE_ACCOUNTS`) for the run: until then the removal has not
  * finished, and the agent stays to finish it.
  *
- * The containers its tasks ran in go first, while the folder still says which
- * app they are of. A container app that does not answer leaves the removal
- * unfinished, with what the driver kept of them.
+ * The containers its tasks ran in go first, so that each working copy is
+ * judged with all that its container held in it, and while the folder still
+ * says which app they are of. One goes only once its work is in that working
+ * copy. One with a file or a repository that cannot come out stays, stopped,
+ * as an unmerged working copy does, and the answer names it (`containers`);
+ * the next removal asks it again. A container app that does not answer, or one
+ * whose work could not be read, leaves the removal unfinished. Once a person
+ * worked in the working copy a container stays with, no later try reads that
+ * container, which would replace what they did. Either way the record that
+ * names the container stays with its working copy and what that is a clone of,
+ * since a later try destroys one that nothing names, unread. So while those
+ * records cannot be listed no container ends, and they stay with every working
+ * copy and clone for the next try.
  *
  * What stays in the folder while a removal has not finished, or while
  * unmerged work is kept: the note of which home removed it (`left.json`,
@@ -150,6 +166,8 @@ const LEFTOVERS = [
 
 export type CleanUpOptions = {
   dataDir: string;
+  /** Where the scripts that bring a container's work out are (`shippedIn`). */
+  resourcesDir: string;
   /** Where the agent was set up; null leaves launchd alone, as a test that set none up does. */
   background: BackgroundContext | null;
   /**
@@ -159,11 +177,17 @@ export type CleanUpOptions = {
    * run.
    */
   signOutClaude?: (accountDir: string) => Promise<MachineLoginOutcome>;
+  /** A stand-in for the container apps of this computer, for a test. */
+  hostOf?: TaskEnvironmentsOptions["hostOf"];
 };
+
+/** A container that stays with work only it may hold, and the working copy that stays with it, unless that is `gone`. */
+export type KeptContainer = Omit<StayingContainer, "taskId"> & { folder: string; gone?: true };
 
 /**
  * What a removal left: `kept` the working copies and clones kept for their
- * unmerged work or unreadable history, `unreadable` the latter, and
+ * unmerged work or unreadable history, or with their container, `unreadable`
+ * those of unreadable history, `containers` the containers that stay, and
  * `unremoved` what it meant to remove and could not yet, which its next try
  * removes. `left` is what it cannot tell it made, which no try removes, and
  * `needed` the clones' folders that stay for a worktree among it. `claude`
@@ -172,12 +196,28 @@ export type CleanUpOptions = {
  */
 export type CleanUpResult = {
   kept: string[];
+  containers?: KeptContainer[];
   left?: string[];
   needed?: string[];
   unreadable?: string[];
   unremoved?: string[];
   claude?: MachineLoginOutcome | "later";
 };
+
+/** The containers a removal left here, by the records it kept with them, for `status` to name. */
+export const containersKept = async (dataDir: string): Promise<KeptContainer[]> =>
+  besideCopies(dataDir, await stayingIn(join(dataDir, "tasks"), containerOwner(dataDir)));
+
+const besideCopies = (
+  dataDir: string,
+  staying: readonly StayingContainer[],
+): Promise<KeptContainer[]> =>
+  Promise.all(
+    staying.map(async ({ taskId, ...one }) => {
+      const folder = join(worktreesDirOf(dataDir), taskId);
+      return { ...one, folder, ...((await isThere(folder)) ? {} : { gone: true as const }) };
+    }),
+  );
 
 /** Removes what Firstmate set up here; keeps unmerged work and copies it cannot safely inspect. */
 export async function cleanUp(options: CleanUpOptions): Promise<CleanUpResult> {
@@ -201,6 +241,14 @@ export async function cleanUp(options: CleanUpOptions): Promise<CleanUpResult> {
   const remove = async (path: string) => {
     if ((await removeUnlocking(path)).length > 0) unremoved.push(path);
   };
+  const { ended, staying } = await endEveryContainer({
+    dataDir,
+    resourcesDir: options.resourcesDir,
+    log: (line) => console.warn(`[work] ${line}`),
+    anew: true,
+    hostOf: options.hostOf,
+  });
+  const contained = new Set(staying?.map(({ taskId }) => taskId));
   // What an earlier try found it could remove and could not: a copy it began
   // to delete reads as unreadable now, so it is never read again.
   const begun = new Set(joinedHome.unfinished() ?? []);
@@ -211,19 +259,23 @@ export async function cleanUp(options: CleanUpOptions): Promise<CleanUpResult> {
   const beside: string[] = [];
   let clonesNeeded = false;
   let inCopies: Dirent[] = [];
-  let unlisted = false;
+  let unlisted = !staying;
   try {
-    inCopies = await entriesOf(copies.worktreesDir);
+    if (staying) inCopies = await entriesOf(copies.worktreesDir);
   } catch {
-    // Nobody can tell what any copy in it holds: the folder stays whole, with every clone.
     unlisted = true;
+  }
+  if (unlisted) {
+    // Nobody can tell what any copy in it holds: the folder stays whole, with every clone.
     kept.push(copies.worktreesDir);
     unreadable.push(copies.worktreesDir);
   }
+  // Nobody can tell what a copy lacks of its container's work.
+  for (const task of contained) kept.push(copies.dir(task));
   // Read before anything goes: the tasks' folders and the notes of the copies help tell whose each is.
   for (const entry of inCopies) {
     const path = join(copies.worktreesDir, entry.name);
-    if (isFindersNote(entry.name)) continue;
+    if (isFindersNote(entry.name) || contained.has(entry.name)) continue;
     if (begun.has(path)) going.push(path);
     else if (entry.name === CLONE_SETTINGS_FOLDER || isCloneNote(path)) beside.push(path);
     else if (entry.isDirectory() && isTaskName(entry.name)) {
@@ -252,9 +304,8 @@ export async function cleanUp(options: CleanUpOptions): Promise<CleanUpResult> {
   // Before its account's folder goes with the rest.
   const claude = await claudeLogin(dataDir, options.signOutClaude);
   const environments = join(dataDir, ENVIRONMENTS_DIR);
-  if (await endEveryContainer({ dataDir, log: (line) => console.warn(`[work] ${line}`) }))
-    await remove(environments);
-  else unremoved.push(environments);
+  if (!ended) unremoved.push(environments);
+  else if (contained.size === 0) await remove(environments);
   for (const folder of ALWAYS) await remove(join(dataDir, folder));
   for (const left of workSecretRunsLeft(dataDir, workSecretRunsDir(dataDir))) await remove(left);
   for (const path of going) await remove(path);
@@ -263,28 +314,32 @@ export async function cleanUp(options: CleanUpOptions): Promise<CleanUpResult> {
     if (!clonesNeeded) for (const folder of CLONES) await remove(join(dataDir, folder));
   }
   await removeEmptied(copies.worktreesDir, remove);
-  let inTasks: Dirent[] = [];
-  try {
-    inTasks = await entriesOf(tasksDir);
-  } catch {
-    unremoved.push(tasksDir);
-  }
-  for (const entry of inTasks) {
+  // While nobody can tell which containers stay, each record that names one stays too.
+  const inTasks = staying && (await entriesOf(tasksDir).catch(() => null));
+  if (!inTasks) unremoved.push(tasksDir);
+  for (const entry of inTasks ?? []) {
     const path = join(tasksDir, entry.name);
     if (isFindersNote(entry.name)) continue;
+    const stays = contained.has(entry.name);
     if (entry.name === KEPT_INDEX_DIR) await remove(path);
     else if (entry.isDirectory() && isTaskName(entry.name) && isTaskFolder(path)) {
-      if ((await removeTaskFolder(path)).length > 0) unremoved.push(path);
+      const refusals = await removeTaskFolder(path, stays ? KEPT_FILE : undefined);
+      if (refusals.length > 0) unremoved.push(path);
     } else if (entry.isDirectory() && holdsNoFiles(path)) await remove(path);
-    else left.push(path);
+    else if (!stays) left.push(path);
   }
   await removeEmptied(tasksDir, remove);
-  // The note stays for a copy kept and a folder left, and each note while nobody can list them:
-  // the next removal tells by it whose each is.
+  // The notes stay for a copy kept and a folder left, and each note while nobody can list them:
+  // the next removal tells by them whose each is, and what a container's work comes home to.
   const notes = join(dataDir, COPY_NOTES_DIR);
-  const keptNotes = new Set([...kept, ...left].map((path) => copyNoteName(basename(path))));
-  for (const name of unlisted ? [] : namesIn(notes))
-    if (!keptNotes.has(name)) await remove(join(notes, name));
+  const keptNotes = new Set(
+    [...kept, ...left].flatMap((path) => [
+      join(notes, copyNoteName(basename(path))),
+      spareCloneFile(path),
+    ]),
+  );
+  for (const note of unlisted ? [] : namesIn(notes).map((name) => join(notes, name)))
+    if (!keptNotes.has(note)) await remove(note);
   await removeEmptied(notes, remove);
   // The route, the logs and Electron's files are Firstmate's too. A failure
   // to take one joins the unfinished list, so the next run tries again. The
@@ -348,8 +403,10 @@ export async function cleanUp(options: CleanUpOptions): Promise<CleanUpResult> {
   if (clonesNeeded)
     for (const dir of CLONES.map((folder) => join(dataDir, folder)))
       if (await isThere(dir)) needed.push(dir);
+  const containers = await besideCopies(dataDir, staying ?? []);
   const result = {
     kept,
+    ...(containers.length > 0 ? { containers } : {}),
     ...(left.length > 0 ? { left } : {}),
     ...(clonesNeeded ? { needed } : {}),
     ...(unreadable.length > 0 ? { unreadable } : {}),

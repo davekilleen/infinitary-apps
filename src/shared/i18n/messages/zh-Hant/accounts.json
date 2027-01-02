@@ -57,6 +57,7 @@
   "accountsClaudeLoginUnfinished": "Claude 登入失敗。請檢查 {here} 的網路連線，然後再試一次。",
   "accountsClaudeLoginUnreadable": "Infinitary 無法讀取 {here} 上的 Claude 登入，因此沒有在它之上開始新的登入。請再試一次；如果持續發生，請結束 Infinitary，然後從 Dock 開啟它。",
   "accountsClaudeLoginUnreadableReopen": "Infinitary 無法讀取 {here} 上的 Claude 登入，因此沒有在它之上開始新的登入。請再試一次；如果持續發生，請結束 Infinitary，然後重新開啟它。",
+  "accountsClaudeNobodyLoggedIn": "Claude 目前無法在 {here} 上登入。那台 Mac 沒有人登入，所以 macOS 一直鎖著它的鑰匙圈。請在那台 Mac 上登入，或在這裡連結另一個訂閱方案。",
   "accountsClaudeNotThisAccount": "這不是此訂閱原本的 Claude 帳號。請登入同一個帳號，或中斷此訂閱的連接並新增另一個帳號。",
   "accountsClientReady": "用戶端已就緒。",
   "accountsCodeStepCopyAndOpen": "複製代碼並開啟 {site}",

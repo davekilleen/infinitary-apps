@@ -23,9 +23,9 @@ import {
   AMBIGUOUS_PROMPT_MARKER,
   workspaceInference,
 } from "../../tests/e2e/scenarios/workspaceInference";
-import { fakeHost, waitFor } from "../../tests/helpers/bootedCore";
+import { fakeHost, startCore, waitFor } from "../../tests/helpers/bootedCore";
 import { scratchDir } from "../../tests/helpers/scratchDirs";
-import { type Core, startCore } from "./index";
+import type { Core } from "./index";
 import { catalogRefreshesSettled } from "./pi/modelRuntime";
 import type { AskRecord } from "./storage/askStore";
 import { cleanupsSettled } from "./workspace/git";

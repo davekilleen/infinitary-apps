@@ -30,7 +30,12 @@ import { LeftoverPrograms, sweepLeftovers } from "../tasks/leftoverPrograms";
 import { APP_KEPT_PARTS, removeTaskLeftovers } from "../tasks/taskLeftovers";
 import { cloneSettingsDir } from "../workspace/cloneSettings";
 import { git } from "../workspace/git";
-import { configureInsideCopies, forgetInside, type InsideCopy } from "../workspace/insideCopy";
+import {
+  configureInsideCopies,
+  forgetInside,
+  type InsideCopy,
+  standingOf,
+} from "../workspace/insideCopy";
 import { markCopy } from "../workspace/ownCopy";
 import {
   bringTaskBranch,
@@ -451,6 +456,8 @@ describe.skipIf(process.platform === "win32")("a working copy inside its contain
         // What the closed task's line says, in the reader's language.
         refusal: expect.objectContaining({ a: { names: expect.any(String) } }),
       });
+      // A removal of this computer asks it again only beside the folder as the close left it.
+      expect(record).toMatchObject({ stood: await standingOf(cwd) });
       // What git can read is saved all the same, as each close saves it.
       const ref = keptRefFor(TASK);
       expect(await git(repo, ["show", `${ref}:open.txt`])).toBe("edit");

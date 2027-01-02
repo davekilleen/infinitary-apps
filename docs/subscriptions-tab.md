@@ -96,7 +96,13 @@ which reads each row as its group draws it,
 `groupRowView`).
 Settings opens on the first mate's computer's tab and keeps the pick while it stays open (`subscriptionsComputer` in the shell store).
 A card's landing on a row or Add account foot (`accountArrival`), a saved reset's use, a run-out card's saved resets, an account's allowance reader sheet and a host card naming `computer:<device id>` as its item, as a computer's setup card's Add a subscription does, show that computer's tab first, in the same render, so the group's own landing finds its row drawn.
-The phone's Intelligence page picks one computer at a time the same way, read only, with the same order, mark and words (`docs/ios.md`, "Settings pages in the computer's words").
+The phone's Intelligence page picks one computer at a time the same way,
+with the same order,
+mark and words (`docs/ios.md`,
+"Settings pages in the computer's words");
+a phone that controls the first mate connects,
+renews and manages subscriptions there (`docs/ios.md`,
+"Subscriptions from the phone").
 `tests/browser/subscriptions-computer-tabs.test.tsx` holds the order, the marks, the hidden panels, the keys and a landing; journeys that reach another computer's group pick its tab first (`showComputerAccounts` in `tests/e2e/deviceFixtures.ts`).
 
 ## Allowance forecasts
@@ -268,6 +274,17 @@ A new Copilot account is named by the GitHub username that signed in: once the s
 When GitHub does not answer with a username, the account keeps its positional name and the rename box opens as for any other.
 A sign-in that fails shows its reason beside the row or chip it started from (`data-settings-error="sign-in"`), not at the foot of the tab.
 `src/shared/providers.test.ts` owns the Enterprise address check, and `tests/e2e/copilot-sign-in.spec.ts` the journey.
+
+## A named sign-in
+
+A phone that starts a sign-in names it (`signInId`,
+the `named-sign-ins` change),
+and the home runs it apart from the windows' shared step:
+`NamedSignIns` on the home and the relayed sign-in on a computer that runs work,
+both told from one record (`SignInFlows`;
+`docs/ios.md`,
+"Subscriptions from the phone").
+Its prompts never show in a window, an answer reaches it only by its id and the prompt it waits on, and Cancel ends that one alone.
 
 ## A computer's own sign-ins
 

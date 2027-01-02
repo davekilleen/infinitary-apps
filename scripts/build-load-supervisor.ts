@@ -84,6 +84,15 @@ export function buildGraphicsUseHelper(): void {
 }
 
 /**
+ * The program that reads a Mac's network use (scripts/network-use.c), shipped
+ * and signed as the folder watch program is.
+ */
+export function buildNetworkUseHelper(): void {
+  if (process.platform !== "darwin") return;
+  buildNative("scripts/network-use.c", "infinitary-network-use", true, ["CoreFoundation"]);
+}
+
+/**
  * What stands between the app and each crew program (scripts/task-keeper.c),
  * Linux only, since only Linux lets a process adopt another's leftovers.
  */

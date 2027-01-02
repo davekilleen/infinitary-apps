@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { rm } from "node:fs/promises";
 import { resolve } from "node:path";
 import type { BatchChange } from "@shared/batches";
@@ -363,8 +363,19 @@ async function writeRef(repoDir: string, ref: string, commit: string): Promise<v
   });
 }
 
+/**
+ * Where the last fetch of the branch work goes into keeps it, a name of its own for each branch
+ * and address, so what was fetched before a project's branch changed never passes for the new one.
+ */
+function fetchedRef(branch: string, remote = "origin"): string {
+  const name = createHash("sha256")
+    .update(JSON.stringify([remote, branch]))
+    .digest("hex");
+  return `refs/infinitary/default/${name}`;
+}
+
 /** The default branch's version where the project lives, fetched into `ref` (`fetchInto`). */
-export function fetchDefault(input: {
+export async function fetchDefault(input: {
   repoDir: string;
   defaultBranch: string;
   ref: string;
@@ -373,7 +384,31 @@ export function fetchDefault(input: {
   /** As `readRemote`'s. */
   belowUi?: boolean | undefined;
 }): Promise<string> {
-  return fetchInto({ ...input, ref: `refs/heads/${input.defaultBranch}`, into: input.ref });
+  const { defaultBranch, ref } = input;
+  const commit = await fetchInto({ ...input, ref: `refs/heads/${defaultBranch}`, into: ref });
+  await keepFetched(input, commit);
+  return commit;
+}
+
+/** Keeps `commit`, just fetched, as that branch's own for `fetchedDefault`. */
+export const keepFetched = (
+  of: { repoDir: string; defaultBranch: string; remote?: string | undefined },
+  commit: string,
+): Promise<void> => writeRef(of.repoDir, fetchedRef(of.defaultBranch, of.remote), commit);
+
+/**
+ * The version of `defaultBranch` that `fetchDefault` fetched last, for whatever it was asked,
+ * with nothing asked of where the project lives; undefined for a branch it never fetched there.
+ */
+export function fetchedDefault(
+  repoDir: string,
+  defaultBranch: string,
+  remote?: string,
+): Promise<string | undefined> {
+  const ref = fetchedRef(defaultBranch, remote);
+  return git(repoDir, ["rev-parse", "--verify", "--quiet", `${ref}^{commit}`]).catch(
+    () => undefined,
+  );
 }
 
 /** Names no commit: a ref read at two commits in one combine stands at neither. */

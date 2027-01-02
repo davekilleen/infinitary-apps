@@ -525,6 +525,13 @@ Nhấn **Trang web** để thêm một trang, hoặc **Gỡ bỏ** để bỏ m�
 Thuyền phó không bao giờ tự thêm trang: nó hỏi bạn trên một thẻ, và chỉ **Cho phép** của bạn mới thêm trang đó.
 Xem [Trình duyệt của thủy thủ đoàn](/vi/the-crews-browser/#private-sites).
 
+## Chrome của riêng bạn {#your-own-chrome}
+
+Ô **Chrome của riêng bạn** cho phép các tác vụ trên một máy tính mở trang web trong Google Chrome bạn vẫn dùng, với đăng nhập của bạn.
+Mỗi máy tính có công tắc riêng, tắt cho đến khi bạn bật.
+Bạn chọn dự án nào dùng nó, trang nào hỏi bạn trước và các tác vụ dùng hồ sơ Chrome nào.
+Xem [Trình duyệt của thủy thủ đoàn](/vi/the-crews-browser/#your-own-chrome).
+
 ## Tiếp theo {#next}
 
 - [Bí mật](/vi/secrets/)

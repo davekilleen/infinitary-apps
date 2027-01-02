@@ -209,8 +209,8 @@ Wenn ein Crewmitglied sagt, dass seiner Sandbox etwas für die Arbeit fehlt, etw
 Eine Aufgabe, die eine Vorgabe dorthin geschickt hat, zieht von selbst um.
 
 Der API-Schlüssel bleibt in [Geheimnisse](/de/secrets/) auf dem Computer, auf dem dein erster Offizier lebt, deshalb führt dieser Computer diese Aufgaben aus.
-Er muss vorerst ein Mac oder ein Linux-Computer sein.
-Modelle von Antigravity können dort nicht arbeiten.
+Das kann ein Mac, ein Linux-Computer oder ein Windows-Computer sein.
+Modelle von Antigravity können dort nicht arbeiten, und von einem Windows-Computer aus können es Modelle von Claude bisher auch nicht.
 
 ## Auf ein Projekt konzentrieren {#focus-on-one-project}
 

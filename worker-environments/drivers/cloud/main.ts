@@ -43,7 +43,7 @@ if (face === "serve") {
   await serve(driver.handlers(), process.stdin, process.stdout);
   process.exit();
 } else if (face === "exec") {
-  const gate = new ExecGate(driver);
+  const gate = new ExecGate(driver, folder);
   await gate.open();
   const script = fileURLToPath(new URL("exec.sh", import.meta.url));
   const child = spawn("sh", [script, gate.path, face, ...rest], { env, stdio: "inherit" });

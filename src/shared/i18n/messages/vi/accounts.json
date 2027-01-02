@@ -57,6 +57,7 @@
   "accountsClaudeLoginUnfinished": "Không thể đăng nhập Claude. Hãy kiểm tra kết nối mạng trên {here}, rồi thử lại.",
   "accountsClaudeLoginUnreadable": "Infinitary không đọc được tài khoản đăng nhập Claude trên {here}, nên đã không bắt đầu đăng nhập mới đè lên. Hãy thử lại – nếu vẫn tiếp diễn, hãy thoát Infinitary và mở lại từ Dock.",
   "accountsClaudeLoginUnreadableReopen": "Infinitary không đọc được tài khoản đăng nhập Claude trên {here}, nên đã không bắt đầu đăng nhập mới đè lên. Hãy thử lại – nếu vẫn tiếp diễn, hãy thoát Infinitary và mở lại.",
+  "accountsClaudeNobodyLoggedIn": "Claude chưa thể đăng nhập trên {here}. Chưa có ai đăng nhập vào máy Mac đó, nên macOS vẫn khóa chuỗi khóa. Hãy đăng nhập ngay tại máy Mac đó, hoặc kết nối một gói đăng ký khác ở đây.",
   "accountsClaudeNotThisAccount": "Đó là một tài khoản Claude khác với tài khoản của gói đăng ký này. Hãy đăng nhập vào đúng tài khoản cũ, hoặc ngắt kết nối gói đăng ký này rồi thêm tài khoản kia.",
   "accountsClientReady": "Ứng dụng khách đã sẵn sàng.",
   "accountsCodeStepCopyAndOpen": "Sao chép mã và mở {site}",

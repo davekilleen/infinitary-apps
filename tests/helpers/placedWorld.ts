@@ -681,7 +681,7 @@ export async function world(
           }
         : {}),
       // Removed, it removes what Firstmate set up here; no agent was set up.
-      cleanUp: () => cleanUp({ dataDir, background: null }),
+      cleanUp: () => cleanUp({ dataDir, resourcesDir: ".", background: null }),
       conversations: async ({ dataDir: dir, tasks, ask, tell, homeChanges, homeVersion }) => {
         runTasks = tasks;
         const copies = new WorkingCopies(dir, {
@@ -861,6 +861,11 @@ export async function world(
   const inReach = async (taskId = "none") => {
     await until(() => home.placed.ready(deviceId, taskId), `${taskId} in reach`);
   };
+  /** Stops the computer. Until the home hears its link close, `inReach` would answer for the old one. */
+  const stopped = async () => {
+    await stall.stop(run);
+    await until(() => !home.devices.inReach(deviceId), "the stopped computer to be gone");
+  };
   if (options.protocolVersion && options.protocolVersion !== PROTOCOL_VERSION)
     await until(
       () => home.devices.version(deviceId)?.contract === options.protocolVersion,
@@ -924,11 +929,14 @@ export async function world(
       changes?: readonly string[];
       /** The version of Infinitary an Ubuntu computer's new run names. */
       appVersion?: string;
+      /** The home never hears the old link close, as after a power cut, so nothing waits for it. */
+      lossUnheard?: boolean;
     }) => {
       if (updated?.protocolVersion) protocolVersion = updated.protocolVersion;
       if (updated?.changes) changes = updated.changes;
       if (updated?.appVersion) appVersion = updated.appVersion;
-      await stall.stop(run);
+      if (updated?.lossUnheard) await stall.stop(run);
+      else await stopped();
       startComputer(updated?.tools);
     },
     /** The computer's own process quits, as when nobody is logged in there. */
@@ -943,7 +951,7 @@ export async function world(
      */
     moveComputer: async (moved?: (work: string) => void) => {
       if (!appData) throw new Error("This computer's work is in no older folder.");
-      await stall.stop(run);
+      await stopped();
       dataDir = await moveWorkFolder(appData);
       moved?.(dataDir);
       startComputer();

@@ -364,7 +364,7 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
         if (direction) {
           await expect(offer()).rejects.toThrow("without a card");
         } else {
-          const cardId = String(await offer());
+          const cardId = String(await offer()).split(" ")[0]!;
           await reportTurn(
             builder,
             taskId,
@@ -556,7 +556,7 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
             { id: "hold", label: "Keep it held" },
           ],
         }),
-      );
+      ).split(" ")[0]!;
       await reportTurn(builder, taskId, "The device check stays held until the captain answers.");
       // INF-878, approved B: consent stays open; the record starts closed with separate items.
       const gapBody = parseDocument(cards().find((card) => card.id === cardId)!.body);
@@ -938,7 +938,7 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
           validationDecision: binding,
           actions,
         }),
-      );
+      ).split(" ")[0]!;
       await reportTurn(builder, taskId, "The four gaps wait on your answer.");
       const body = parseDocument(cards().find((card) => card.id === cardId)!.body);
       const rows = DomUtils.findAll(
@@ -1053,7 +1053,7 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
             { id: "hold", label: "Keep it held" },
           ],
         }),
-      );
+      ).split(" ")[0]!;
       await specs[0]!.onReport!("The reproduction waits for an answer.", undefined, {
         wait: { reason: "Read the validation question", cardId },
       });

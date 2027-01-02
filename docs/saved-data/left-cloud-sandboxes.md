@@ -15,13 +15,20 @@ A build from before the answer reads each of these as yes, which is all it asks 
 `aside` in the same file says why a container or virtual machine on the person's own computer stayed after its task closed (`docs/worker-environments.md`, "The copy inside"):
 
 - `unread`: the files git there has no right to read.
-- `repositories`: the folders, as in `home`.
+- `repositories`: the folders, as in `home`, empty beside `unread` where there are none.
 
 It is written as the container stops, so that no later start of the app starts it to hear the same.
-It goes once the container runs for its task again or is destroyed.
+It goes once the container runs for its task again, once a removal of the computer starts it to ask it again, or once it is destroyed.
+A computer its home removed keeps the file with the container (`docs/helper/container-work-at-a-removal.md`).
 It is not `home`, which a build from before `aside` reads as yes for any task: that build would destroy the container with the files it stayed for.
 Such a build passes `aside` over, so it starts the container and asks it, and keeps it for unread files as it always did.
 A container it worked in and that stopped since can carry an `aside` from before that work, which only ever keeps the container.
+
+`stood` in the same file is one word for how the task's folder on the computer stood when a close or a removal left it to a person beside a container that stays (`standingOf`).
+While the folder stands otherwise, nothing reads the container, since that would replace what the person did there.
+It goes once the container runs for its task again.
+An `aside` with no `stood`, from a build before it or where the folder could not be judged, counts as a folder that stands otherwise, and no removal writes `stood` beside it.
+A build from before `stood` passes it over, so that build reads the container over the folder as it always did.
 
 `environment-left.json` is the same record of a sandbox its task has left, renamed from `environment.json` once the task's record says that it runs on the computer.
 It stays until the provider has deleted the sandbox.

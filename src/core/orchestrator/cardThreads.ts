@@ -199,6 +199,7 @@ export class CardThreads {
       cardStore: host.cardStore,
       openCard: (cardId) => stack.cards.get(cardId),
       mark: (card, words) => this.servedCardLine(card, words),
+      yeses: (record) => host.keptYeses?.(record) ?? [],
     });
   }
 
@@ -1764,7 +1765,7 @@ export type CardRead = {
   };
   /** Where the card stands for the captain, open or ended (`cardPlaceWords`). */
   place?: string;
-  /** Whether the yes a consent card asks for stands, and who said so (`ConsentCards`). */
+  /** Whether the yes a consent or validation card asks for stands, and who said so (`ConsentCards`). */
   consent?: ConsentStanding;
   lifecycle?: string;
   revision?: string;

@@ -122,6 +122,12 @@ import type { ModelSlotsView, ReasoningChoice, Slot } from "./modelSlots";
 import type { SwitchOptions } from "./modelSwitch";
 import type { NearbyMacsView } from "./nearbyMacs";
 import type { ObserveSessionDetail, ObserveSessionSummary } from "./observe";
+import type {
+  OwnChromeChange,
+  OwnChromeChanged,
+  OwnChromeComputers,
+  OwnChromeWhere,
+} from "./ownChrome/setting";
 import type { OwnList, OwnListRemoval } from "./ownList";
 import type { UpdateAsked } from "./ownWindow";
 import type {
@@ -1150,6 +1156,10 @@ export type FirstmateApi = SignInsApi & {
     removeSignIn: (site: string, deviceId?: string) => Promise<TaskBrowserCommandResult>;
     /** Remove every sign-in a computer keeps, listed or not: its kept profile signs out of every site. */
     removeAllSignIns: (deviceId?: string) => Promise<TaskBrowserCommandResult>;
+    /** The captain's choice about their own Chrome on each computer, for Settings. */
+    ownChrome: () => Promise<OwnChromeComputers>;
+    /** One press in a computer's box, or a task's rule for its site on the computer it runs on. */
+    changeOwnChrome: (change: OwnChromeChange, where?: OwnChromeWhere) => Promise<OwnChromeChanged>;
     /** The captain's private sites list, for Settings; `available` false where there are no task browsers. */
     privateSites: () => Promise<PrivateSitesView>;
     /** Add a name or suffix the captain typed or allowed on the app's card. */

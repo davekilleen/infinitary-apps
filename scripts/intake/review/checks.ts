@@ -27,6 +27,7 @@ import { eachOf, Objects } from "../basics.ts";
  */
 export const CHECKS = [
   "agent-memory",
+  "background-starts",
   "frame-addresses",
   "home-only",
   "limits",

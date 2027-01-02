@@ -278,7 +278,7 @@ export async function otherVersionsUnder(
  * record also keeps each pull request it only reviewed or named, whose work
  * it never puts in.
  */
-function changeHolding(
+export function changeHolding(
   tasks: TaskService,
   { id, repoId }: { id: string; repoId: string },
   head: string,
@@ -469,7 +469,7 @@ async function beyondMerged(
  * keeps it after the approval ends, and the task did not close without its work
  * merging. A task that did may have handed its work to the change built on it.
  */
-function approvedToMerge(
+export function approvedToMerge(
   tasks: TaskService,
   { taskId, change }: TaskVersion,
 ): TaskRecord | undefined {

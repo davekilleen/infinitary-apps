@@ -250,6 +250,7 @@ Antigravity はプロジェクト自身のスキルを自分で読み込むの�
 | `browserRequestHeaders` | 各ルールが挙げるアドレスへのすべてのリクエストに、ブラウザが追加するヘッダー。 |
 | `disableBrowserDownloads` | `true` にすると、Web サイトが提供するファイルをブラウザは一切保存しません。 |
 | `disableBrowserHttpOverride` | `true` にすると **http で開く** がなくなり、ブラウザは公開の Web サイトを素の http で開くことがありません。 |
+| `disableOwnChrome` | `true` にすると本人の Chrome は使われません。本人の設定にかかわらず、タスクが開くページはすべて Infinitary 自身のブラウザに留まります。 |
 
 Chrome 用に管理している一覧をそのまま貼り付けられるよう、各アドレスは Chrome の `URLBlocklist` ポリシーと同じように書きます。
 

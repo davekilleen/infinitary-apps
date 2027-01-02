@@ -977,6 +977,31 @@ import XCTest
         XCTAssertEqual(state["sent"] as? [Bool], [true], "A refusal sends nothing")
         XCTAssertEqual((state["cards"] as? [Any])?.count, 0)
 
+        // A Secrets card that lists several waiting uses: its Not now goes as the card's own choice, needs no Face ID and
+        // refuses every row, so none runs and the phone never says to do it on the computer (docs/secrets.md, "Remote decisions").
+        let refusing = try await home("secrets-request-rows-refused")
+        let refusingTitle = try XCTUnwrap(refusing["title"] as? String)
+        let refusingRequests = try XCTUnwrap(refusing["requests"] as? [String])
+        XCTAssertEqual(refusingRequests.count, 3)
+        showCard(refusingTitle)
+        let sharedDeny = app.buttons["approval-deny"]
+        XCTAssertTrue(sharedDeny.waitForPresence(timeout: 20), app.debugDescription)
+        for row in 1...3 { XCTAssertTrue(body("Check nightly build \(row)").waitForPresence(timeout: 20), app.debugDescription) }
+        waitUntilEnabled(sharedDeny)
+        reveal(sharedDeny)
+        picture("secrets-shared-card-not-now")
+        tapOnPhone(sharedDeny, repeatDiscarded: false)
+        _ = try await home("secrets-rows-refused-ended")
+        XCTAssertTrue(cardHeading(refusingTitle).waitForAbsence(timeout: 20), app.debugDescription)
+        state = try await home("secrets-state", method: "GET")
+        let refusedEnds = try refusingRequests.map { request in
+            try XCTUnwrap((state["history"] as? [[String: Any]])?.first { $0["request"] as? String == request })
+        }
+        XCTAssertEqual(refusedEnds.map { $0["state"] as? String }, ["denied", "denied", "denied"], "\(refusedEnds)")
+        XCTAssertEqual(state["rows"] as? [String], [], "A refused row runs nothing")
+        XCTAssertEqual(state["confirmed"] as? Int, asked, "Not now on a shared card asks for no confirmation on the computer")
+        XCTAssertEqual((state["cards"] as? [Any])?.count, 0)
+
         // INF-10968's plan, part 2, for outside request #901 (a series of secret uses asked for the system password once
         // per use): three tasks' uses share one Secrets card, and this phone's one Only this time asks for Face ID once
         // and signs one list of every ticked row; each runs, approved by this phone, and the computer asks nothing.

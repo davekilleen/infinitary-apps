@@ -525,6 +525,13 @@ Press **Site** to add one, or **Remove** to take one away.
 Your first mate never adds a site itself: it asks you on a card, and only your **Allow** adds it.
 See [The crew's browser](/the-crews-browser/#private-sites).
 
+## Your own Chrome
+
+The **Your own Chrome** box lets tasks on a computer open websites in the Google Chrome you already use, signed in as you.
+Each computer has its own switch, off until you turn it on.
+You choose which projects use it, which sites ask you first and which Chrome profile tasks use.
+See [The crew's browser](/the-crews-browser/#your-own-chrome).
+
 ## Next
 
 - [Secrets](/secrets/)

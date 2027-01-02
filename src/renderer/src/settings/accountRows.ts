@@ -10,7 +10,7 @@ import {
 import { awayWord } from "@shared/devices";
 import { formatDurationShort } from "@shared/durationWords";
 import { FACT_GAP } from "@shared/factGap";
-import { gatewayMayNeedSignIn, gatewayRefusalText, gatewayWayText } from "@shared/gatewayRefusal";
+import { gatewayRefusalText, gatewayWayText } from "@shared/gatewayRefusal";
 import { formatTime } from "@shared/i18n/format";
 import * as m from "@shared/i18n/messages.generated";
 import {
@@ -27,6 +27,7 @@ import {
   type QuotaProviderView,
 } from "@shared/quota";
 import { cycleEnded, providerScopes, windowSignals } from "@shared/quotaSignals";
+import { holdNeedsSignIn, signInRefused } from "@shared/signInState";
 import type { DeviceSignIns } from "@shared/signIns";
 import type { StatusDotTone } from "../design/core/StatusDot";
 import {
@@ -168,12 +169,7 @@ export type RowView = {
  */
 function rowKind(account: AccountView, row: QuotaProviderView | undefined): RowKind {
   if (!account.enabled) return "paused";
-  if (
-    row?.status === "auth_required" ||
-    account.needsReauth ||
-    (account.providerId === BEDROCK_PROVIDER_ID && account.cutOff?.class === "signed_out")
-  )
-    return "auth";
+  if (signInRefused(account, row)) return "auth";
   if (!account.connected) return "disconnected";
   // A sensed provider with no snapshot row yet is waiting on its first
   // read - not a provider Infinitary never reads. OpenRouter and other
@@ -183,7 +179,7 @@ function rowKind(account: AccountView, row: QuotaProviderView | undefined): RowK
     return isSensedProvider(account.providerId) || account.allowanceReader ? "pending" : "no_row";
   if (row.stale) return "stale";
   if (row.status === "ok") return row.windows.length > 0 ? "ok" : "no_data";
-  return row.status;
+  return row.status === "auth_required" ? "auth" : row.status;
 }
 
 function runwayVerdict(
@@ -457,7 +453,7 @@ function withHold(view: RowView, account: AccountView, now: number): RowView {
         way: gatewayWayText(hold.gateway),
       });
       view.tryAgain = true;
-      view.signIn = gatewayMayNeedSignIn(hold.gateway);
+      view.signIn = holdNeedsSignIn(hold);
     } else if (account.access) {
       view.stateText = CLAUDE_ACCESS_REFUSED_TEXT[account.access];
       view.signInLabel = CLAUDE_ACCESS_TRY_AGAIN_LABEL;

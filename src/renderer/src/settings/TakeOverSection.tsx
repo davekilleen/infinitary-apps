@@ -1,6 +1,7 @@
 import type { SteppedDown, TakeOverOffer } from "@shared/devices";
 import { FACT_GAP } from "@shared/factGap";
 import * as m from "@shared/i18n/messages.generated";
+import { unreadNames } from "@shared/standbyUnread";
 import { useState } from "react";
 import { Button } from "../design";
 import { thisDesktop } from "../design/core/desktop";
@@ -153,6 +154,11 @@ export function TakeOverRowView({
             )}
           </span>
         ))}
+        {offer.unread && (
+          <span className="fm-devices-question" data-take-over-unread="">
+            {m.settingsTakeOverLacks({ name, files: unreadNames(offer.unread) })}
+          </span>
+        )}
         {!offer.ready && (
           <span className="fm-devices-question">{m.settingsTakeOverNeverTold({ name })}</span>
         )}
@@ -230,6 +236,11 @@ export function TakeOverCopyLines({
       <span className="fm-devices-detail" data-take-over-copy-at="">
         {m.settingsTakeOverSay({ name, when: joinedWhen(offer.copyAt, now) })}
       </span>
+      {offer.unread && (
+        <span className="fm-devices-question" data-take-over-unread="">
+          {m.settingsTakeOverLacks({ name, files: unreadNames(offer.unread) })}
+        </span>
+      )}
       {!offer.ready && (
         <span className="fm-devices-question">{m.settingsTakeOverNeverTold({ name })}</span>
       )}

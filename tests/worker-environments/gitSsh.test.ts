@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { gitSsh } from "../../worker-environments/drivers/windows/hyperv.ts";
+import { gitSsh } from "../../worker-environments/drivers/windows/gitForWindows.ts";
 
 // Bug: Windows' own ssh can wait for good after its command has ended
 // (docs/worker-environments.md, "A Linux on Windows"), so the driver takes the one Git brings.

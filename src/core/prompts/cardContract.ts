@@ -89,6 +89,7 @@ type FirstmateGuideReader =
   | "questions"
   | "figures"
   | "composition"
+  | "directions"
   | "outside-actions";
 type InstructionPart = string | { readers: readonly InstructionReader[]; text: string };
 const PROMPT_READERS: readonly InstructionReader[] = ["firstmate", "crewmate"];
@@ -171,7 +172,9 @@ const CARD_AUTHORING_PARTS: readonly InstructionPart[] = [
   composing(
     "In a card open in a desktop window or on a phone a script may call getUserMedia as a website does; the app asks the captain. Call it from a labeled button's press, handle a refusal and the tracks' ended, mute and unmute, and send what was captured only from a press.",
   ),
-  'A <button data-inf-draft="words"> starts the captain\'s message with its words on their press.',
+  composing(
+    'A <button data-inf-draft="words"> starts the captain\'s message with its words on their press.',
+  ),
   // Outside request #501 (INF-11793's plan, part block-copy): a drafted email the
   // captain selected by hand; one mark gives every window and phone one Copy.
   // A step's card escapes its instructions, so words to send there get no Copy
@@ -220,7 +223,11 @@ const CARD_AUTHORING_PARTS: readonly InstructionPart[] = [
   ),
   // INF-11387's plan, part any-card-wording (outside request #406): every author,
   // the first mate included, confirms reworded guidance in one element the app marks.
-  "A card asking to confirm a change to wording in force - a standing direction, an automation rule's prompt, a runbook, a project's instructions file - shows it in <figure data-inf-wording>, the old in <blockquote data-inf-before> and the new in <blockquote data-inf-after>, plain text, whole when short, else one figure per changed paragraph. The app builds the card for a standing direction's own change, so draw none for one. Another card may offer words as a standing direction in one such figure, with data-inf-reach naming where it applies (everywhere, first-mate or the project's name) and data-inf-accept naming the button or option that accepts it: the app draws under it what that choice does, and the captain's click there confirms those exact words.",
+  // The first mate reads it in its directions guide, before such a card.
+  readBy(
+    ["crewmate", "directions"],
+    "A card asking to confirm a change to wording in force - a standing direction, an automation rule's prompt, a runbook, a project's instructions file - shows it in <figure data-inf-wording>, the old in <blockquote data-inf-before> and the new in <blockquote data-inf-after>, plain text, whole when short, else one figure per changed paragraph. The app builds the card for a standing direction's own change, so draw none for one. Another card may offer words as a standing direction in one such figure, with data-inf-reach naming where it applies (everywhere, first-mate or the project's name) and data-inf-accept naming the button or option that accepts it: the app draws under it what that choice does, and the captain's click there confirms those exact words.",
+  ),
   // INF-17125's approved plan, part crew-name-directions: the captain wanted every card to name
   // a direction the same way, as a link, and never print its text.
   "A card names a standing direction by its whole d: id written as plain text, which the app links with its words, and never quotes them, except a change to its wording in that figure.",
@@ -288,6 +295,8 @@ export const FIRSTMATE_CARD_AUTHORING = renderInstructions(CARD_AUTHORING_PARTS,
 export const FIRSTMATE_TRADEOFFS_GUIDE = renderInstructions(CARD_AUTHORING_PARTS, "tradeoffs");
 /** The first mate's questions guide: how a card's question fields are built. */
 export const FIRSTMATE_QUESTIONS_GUIDE = renderInstructions(CARD_AUTHORING_PARTS, "questions");
+/** The first mate's directions guide, beside what a direction's own change asks: a card's wording figure. */
+export const FIRSTMATE_WORDING_GUIDE = renderInstructions(CARD_AUTHORING_PARTS, "directions");
 /** The first mate's figures guide: how a card's figure is drawn. */
 export const FIRSTMATE_FIGURES_GUIDE = renderInstructions(CARD_AUTHORING_PARTS, "figures");
 /**
@@ -377,7 +386,15 @@ const HANDOFF_PARTS: readonly InstructionPart[] = [
   ),
   readBy(
     ["firstmate", "basis"],
-    "Acceptance queues approved plan pieces (when-ready); the host starts each as its prerequisites clear. It authorizes no credential command, permission change, merge, or repair outside the approved work; fixing the approved work's own failures is part of building it. Backlog (on-request) waits for the captain's word; do not requeue a piece they moved there without fresh authorization. At a captain-only action, its crewmate asks on a card, unless it is a plan's step already its own task; design-only limits even a filed build.",
+    "Acceptance queues approved plan pieces (when-ready); the host starts each as its prerequisites clear. It authorizes no credential command, permission change, merge, or repair outside the approved work; fixing the approved work's own failures is part of building it.",
+  ),
+  readBy(
+    ["plans", "basis"],
+    "Backlog (on-request) waits for the captain's word; do not requeue a piece they moved there without fresh authorization.",
+  ),
+  readBy(
+    ["firstmate", "basis"],
+    "At a captain-only action, its crewmate asks on a card, unless it is a plan's step already its own task; design-only limits even a filed build.",
   ),
   readBy(
     ["plans", "answer"],
@@ -418,7 +435,11 @@ const HANDOFF_PARTS: readonly InstructionPart[] = [
   ),
   readBy(
     ["firstmate", "answer", "basis"],
-    "Latest submitted values supersede earlier ones. Actual submissions override proposal defaults and old unresolved report prose; do not re-ask saved answers. Every planned or recovered builder keeps the full accepted specification and actual selections, not a digest.",
+    "Latest submitted values supersede earlier ones. Actual submissions override proposal defaults and old unresolved report prose; do not re-ask saved answers.",
+  ),
+  readBy(
+    ["plans", "answer", "basis"],
+    "Every planned or recovered builder keeps the full accepted specification and actual selections, not a digest.",
   ),
   readBy(
     ["basis"],
@@ -674,7 +695,7 @@ export const CARD_PARAMS = {
   review_task_id: "Review task relayed here; must review task_id. The app labels its findings.",
   related: "Tasks it mentions, by id or key; each one's record links to it",
   firstmateValidationRequest:
-    "With task_id, binds an ordinary approval action to that task's recorded gap requests by id (the rest of one version in gaps). The app draws each gap's check; the captain's click accepts the ticked gaps on that task, as its builder's gap card does. Never beside a merge or write.",
+    "With task_id, {request, action, gaps?} binds an ordinary approval action to that task's recorded gap requests by id (the rest of one version in gaps). The app draws each gap's check; the captain's click accepts the ticked gaps on that task, as its builder's gap card does. Never beside a merge or write.",
   /**
    * A crewmate card's live reads (docs/ui-plugins.md "A card's reads"): the
    * same reads a custom panel's manifest names, through the same bridge.

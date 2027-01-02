@@ -78,7 +78,10 @@ vi.mock("./host/sessionScreen", async (importOriginal) => {
   const { sessionScreen } = await importOriginal<typeof import("./host/sessionScreen")>();
   return { sessionScreen: (env: NodeJS.ProcessEnv) => sessionScreen(env, () => null) };
 });
-vi.mock("./host/nativeSecrets", () => ({ nativeStandbyLock: vi.fn() }));
+vi.mock("./host/nativeSecrets", () => ({
+  nativeStandbyLock: vi.fn(),
+  ownChromeKeyStore: vi.fn(),
+}));
 vi.mock("./userDataDir", () => ({ packagedFlavor: vi.fn(), readPackageJsonAt: vi.fn() }));
 vi.mock("./ownDisplay", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./ownDisplay")>()),

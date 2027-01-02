@@ -1,3 +1,4 @@
+import { readdir } from "node:fs/promises";
 import { resolve } from "node:path";
 import { contributionOriginMatches } from "@shared/contributions";
 import { forgeOf } from "@shared/forge";
@@ -34,6 +35,16 @@ export type DispatchBaseOptions = {
 
 /** A fetch overtaken by another fetch of the same ref runs again, this many times in all. */
 const FETCH_ATTEMPTS = 3;
+
+/** A whole project's fetch takes as long as its clone may, whatever limit one branch's fetch has. */
+const CLONE_TIMEOUT_MS = 30 * 60_000;
+
+/** Whether the repository holds no commit to start from: no branch of its own or a remote's, and no checked-out one. */
+async function hasNoCommit(repo: string): Promise<boolean> {
+  if (await resolveCommit(repo, "HEAD")) return false;
+  const refs = ["for-each-ref", "--count=1", "refs/heads", "refs/remotes"];
+  return (await git(repo, refs).catch(() => "unread")) === "";
+}
 
 /**
  * Where work starts in a project's repository: the commit a new task's
@@ -133,6 +144,8 @@ export class StartBases {
    * is set, otherwise the host default. With an `origin`, it is fetched -
    * bounded, never prompting - and the base is whichever of the local branch
    * and `origin/<branch>` is further ahead, `origin` when they diverged. A
+   * project still empty here, as one a takeover could not clone, is fetched
+   * whole first and refuses the start while its host does not answer. A
    * failed fetch of a branch already seen uses that last commit and says so.
    * A missing working branch refuses the start. Without an `origin` and
    * without a working branch, the base is the local default branch.
@@ -159,11 +172,13 @@ export class StartBases {
       };
     }
     const origin = await git(repo, ["remote", "get-url", remoteName]).catch(() => "");
-    const name = configured ?? (await defaultBranchName(repo));
     let fetch: DispatchBase["fetch"] = fetchFirst ? "fetched" : "none";
     let fetchError: string | undefined;
+    const filled = fetchFirst && (await hasNoCommit(repo));
+    const hostBranch = filled ? await this.fillEmpty(repo, remoteName, origin) : null;
+    const name = configured ?? hostBranch ?? (await defaultBranchName(repo));
     try {
-      if (fetchFirst) await this.fetchDefaultBranch(repo, name, remoteName);
+      if (fetchFirst && !filled) await this.fetchDefaultBranch(repo, name, remoteName);
     } catch (caught) {
       const authRequired = forgeAuthRequired(origin, caught, this.options.knownHosts?.() ?? []);
       if (authRequired) throw authRequired;
@@ -207,6 +222,46 @@ export class StartBases {
       fetch,
       ...failure,
     };
+  }
+
+  /**
+   * Fetches everything a clone would into a repository with no commit, and
+   * answers the host's default branch, null when the host names none. The
+   * default is set before the fetch, so a fetch cut short leaves a repository
+   * that still reads as empty and never one that guesses its default. The
+   * project's folder gets that branch's files while it holds none.
+   */
+  private async fillEmpty(
+    repo: string,
+    remoteName: string,
+    origin: string,
+  ): Promise<string | null> {
+    const asked = {
+      timeoutMs: this.options.fetchTimeoutMs ?? REMOTE_TIMEOUT_MS,
+      env: { GIT_TERMINAL_PROMPT: "0" },
+    };
+    let branch: string | null = null;
+    try {
+      await this.oneFetchAtATime(repo, async () => {
+        const head = await git(repo, ["ls-remote", "--symref", remoteName, "HEAD"], asked);
+        branch = /^ref: refs\/heads\/(\S+)\tHEAD$/m.exec(head)?.[1] ?? null;
+        const tracking = `refs/remotes/${remoteName}`;
+        if (branch) await git(repo, ["symbolic-ref", `${tracking}/HEAD`, `${tracking}/${branch}`]);
+        await git(repo, ["fetch", "--quiet", remoteName, `+refs/heads/*:${tracking}/*`], {
+          ...asked,
+          timeoutMs: CLONE_TIMEOUT_MS,
+        });
+      });
+    } catch (caught) {
+      const authRequired = forgeAuthRequired(origin, caught, this.options.knownHosts?.() ?? []);
+      if (authRequired) throw authRequired;
+      throw new Error(m.projectsEmptyHostAway({ detail: gitFailure(caught) }));
+    }
+    if (branch && (await readdir(repo).catch(() => [])).every((name) => name === ".git"))
+      await git(repo, ["checkout", "--quiet", "-B", branch, "--track", `${remoteName}/${branch}`], {
+        timeoutMs: CLONE_TIMEOUT_MS,
+      }).catch(() => {});
+    return branch;
   }
 
   /**

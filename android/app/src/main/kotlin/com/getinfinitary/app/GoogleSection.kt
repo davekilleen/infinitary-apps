@@ -72,7 +72,7 @@ fun GoogleSection(session: PhoneSession, google: PhoneGoogle) {
 
     LaunchedEffect(state.showing) {
         val url = state.showing ?: return@LaunchedEffect
-        open(context, url)
+        openSignInPage(context, url)
         google.shown()
     }
     // Back from Google Cloud, the computer checks Google again (docs/android.md, "Google in Settings").
@@ -84,7 +84,7 @@ fun GoogleSection(session: PhoneSession, google: PhoneGoogle) {
         Text(PhoneGoogleWords.name, style = PhoneFonts.headline, color = palette.text, modifier = Modifier.semantics { heading() })
         when (val stage = state.stage) {
             is PhoneGoogle.Stage.Waiting -> Waiting(google, stage.page, stage.caught, mac.name, state.busy, state.refused)
-            else -> Standing(session, google, state, mac.name) { open(context, it) }
+            else -> Standing(session, google, state, mac.name) { openSignInPage(context, it) }
         }
         state.problem?.let {
             Text(it, style = PhoneFonts.callout, color = palette.warning, modifier = Modifier.testTag("google-problem"))
@@ -343,7 +343,7 @@ private fun GoogleSetup(google: PhoneGoogle, busy: Boolean, setupProblem: String
                 Text(PhoneMessages.`integrationsGoogleSetupStepLeave`(), style = PhoneFonts.callout, color = palette.text)
             }
             PhoneButton(PhoneMessages.`integrationsGoogleSetupOpenPage`(), tag = "google-setup-page") {
-                open(context, PhoneGoogleWords.setupPage)
+                openSignInPage(context, PhoneGoogleWords.setupPage)
             }
             Step(2, PhoneMessages.`phoneGoogleSetupStepFile`())
             PhoneField(
@@ -452,7 +452,7 @@ private fun GoogleNotice(google: PhoneGoogle, replaceable: Boolean, busy: Boolea
  * Opens a page in a Custom Tab over the app, so the app stays open to catch the return; a phone with no browser that
  * offers one opens it in whatever browser it has, and one with none opens nothing.
  */
-private fun open(context: Context, url: String) {
+internal fun openSignInPage(context: Context, url: String) {
     val uri = Uri.parse(url)
     // launchUrl sends a plain view intent, which any browser opens, Custom Tabs or not. A phone with no browser at all
     // keeps the waiting row, with Open again for once one is installed and Stop.

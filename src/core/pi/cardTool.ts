@@ -41,6 +41,7 @@ import {
   type DeclaredAction,
   labeledActions,
   OutcomeUnknownError,
+  openObject,
   stringEnum,
   type ToolOutput,
 } from "../session/tools";
@@ -304,7 +305,10 @@ export function resolveFirstmateCardId(stableId: string): string {
   return `card-fm-${stableId}`;
 }
 
-function actionParam<Effect extends TSchema>(effect: Effect) {
+function actionParam<Effect extends TSchema, Until extends TSchema = typeof untilParam>(
+  effect: Effect,
+  until: Until = untilParam as unknown as Until,
+) {
   // Open to fields it does not declare, so each reaches `emitCard` on both
   // runtimes and is refused there by name (`refuseActionFields`) rather than
   // dropped (the Claude client would strip an undeclared field).
@@ -317,7 +321,7 @@ function actionParam<Effect extends TSchema>(effect: Effect) {
       effect: Type.Optional(effect),
       danger: Type.Optional(Type.Boolean()),
       declines: Type.Optional(Type.Boolean()),
-      until: Type.Optional(untilParam),
+      until: Type.Optional(until),
     },
     { additionalProperties: true },
   );
@@ -478,6 +482,23 @@ const firstmateCardParams = {
     ),
   ),
 };
+
+/** The whole shape the first mate's card is checked against. */
+const firstmateCardSchema = Type.Object({ ...sharedCardParams, ...firstmateCardParams });
+
+/**
+ * The first mate's actions as served: each keeps its own field names, while
+ * `actions`' description alone spells the effects and put-offs a field takes
+ * (docs/orchestrator-contract.md, "The fixed-context budget").
+ */
+const firstmateServedSchema = Type.Object({
+  ...firstmateCardSchema.properties,
+  actions: Type.Optional(
+    Type.Array(actionParam(openObject<EffectParam>(), openObject<UntilParam>()), {
+      description: CARD_PARAMS.actions,
+    }),
+  ),
+});
 
 export type EmitCardRole = "crewmate" | "firstmate";
 
@@ -1160,14 +1181,14 @@ export function createEmitCardTool(
   } = {},
 ) {
   const firstmate = options.role === "firstmate";
-  const parameters = firstmate
-    ? Type.Object({ ...sharedCardParams, ...firstmateCardParams })
-    : crewmateCardParams;
+  const schema = firstmate ? firstmateCardSchema : crewmateCardParams;
   return boundTool({
     name: EMIT_CARD_TOOL_NAME,
     label: "Emit card",
     description: firstmate ? FIRSTMATE_EMIT_CARD_TOOL_DESCRIPTION : EMIT_CARD_TOOL_DESCRIPTION,
-    parameters,
+    parameters: firstmate ? firstmateServedSchema : crewmateCardParams,
+    servedOpen: firstmate ? ["asks_again", "puts_off", "validation_request"] : [],
+    ...(firstmate ? { wholeFields: { actions: firstmateCardSchema.properties.actions } } : {}),
     run: async (params) => {
       const text = await emitCard(params as EmitCardParams, {
         // No host words these buttons, so every action carries its own
@@ -1180,7 +1201,7 @@ export function createEmitCardTool(
           }
           return onCard(card);
         },
-        schema: parameters,
+        schema,
         firstmate,
         cardBodiesDir: options.cardBodiesDir,
         ...(firstmate && options.onReplyAlone ? { onReplyAlone: options.onReplyAlone } : {}),

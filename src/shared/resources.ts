@@ -175,6 +175,41 @@ const stamp = {
   epoch: z.string().uuid(),
   sequence: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
 };
+const speedSchema = bytes;
+const resourceNetworkSchema = z.object({
+  receivedBytesPerSecond: speedSchema,
+  sentBytesPerSecond: speedSchema,
+  /**
+   * What a share of the link is measured against: what this computer received
+   * while answers came late for a whole minute and one task or other program
+   * here took at least half of it and at least 256 KB a second: the link was
+   * full. It is the nearest thing to the link's own speed, which no system
+   * tells; absent until that was seen, and then the share is unknown too.
+   */
+  link: z.object({ bytesPerSecond: speedSchema.positive(), receivedShare: shareSchema }).optional(),
+  /**
+   * The one task that fills the link of a computer someone uses, over a whole
+   * minute (`src/core/placed/linkStretch.ts`).
+   */
+  filledBy: z
+    .object({
+      taskId: z.string().min(1),
+      receivedBytesPerSecond: speedSchema,
+      /** Its share of what arrived. */
+      part: shareSchema,
+      /** How much later than their quiet time answers came. */
+      lateMs: z.number().nonnegative(),
+      overMs: z.number().nonnegative(),
+      /** A name for the download, the same while it goes on. */
+      download: z.string().min(1).max(64),
+      /** It was started with `--download`, so it already gives way where the link lets it. */
+      paced: z.literal(true).optional(),
+    })
+    .optional(),
+});
+export type ResourceNetwork = z.infer<typeof resourceNetworkSchema>;
+export type LinkFilledBy = NonNullable<ResourceNetwork["filledBy"]>;
+
 const sampledResourceObservationSchema = z.object({
   ...stamp,
   status: z.literal("sampled"),
@@ -191,6 +226,12 @@ const sampledResourceObservationSchema = z.object({
    * from an older computer, never 0 (`graphics-use.md`).
    */
   graphics: z.object({ busyFraction: shareSchema }).optional(),
+  /**
+   * How fast this computer receives and sends over its own network ports, at
+   * every reading. Absent where the system does not tell, at a first reading
+   * and from an older computer, never 0 (`network-use.md`).
+   */
+  network: resourceNetworkSchema.optional(),
   /** Absent on older computers. Task process identifiers do not cross the connection. */
   processes: processResourcesSchema.optional(),
   disk: diskResourcesSchema.optional(),
@@ -376,6 +417,8 @@ export function taskResourceWords(share: {
   heldBytes?: number;
   graphicsFraction?: number;
   processCount: number;
+  /** Set while the task fills the computer's link (`filledBy`). */
+  fillsLink?: Pick<LinkFilledBy, "receivedBytesPerSecond">;
 }): string {
   return [
     share.cpuCores === undefined
@@ -385,6 +428,9 @@ export function taskResourceWords(share: {
     ...(share.graphicsFraction === undefined
       ? []
       : [m.uiTaskResourceGraphics({ percent: fixed(share.graphicsFraction * 100, 0) })]),
+    ...(share.fillsLink
+      ? [m.uiTaskResourceFillsLink({ size: megabytes(share.fillsLink.receivedBytesPerSecond) })]
+      : []),
     m.uiTaskResourceUseProcesses({ processes: share.processCount }),
   ].join(FACT_GAP);
 }
@@ -408,6 +454,11 @@ function processorsWords(cores: number): string {
   // The figure shown picks the plural form, so 0.998 reads "1.00 processor".
   const processors = Number(cores.toFixed(2));
   return m.uiTaskResourceUseProcessors({ processors, used: fixed(processors, 2) });
+}
+
+/** A transfer's megabytes are decimal, as the rest of the app counts a download. */
+function megabytes(size: number): string {
+  return fixed(size / 1e6, 1);
 }
 
 function fixed(value: number, digits: number): string {

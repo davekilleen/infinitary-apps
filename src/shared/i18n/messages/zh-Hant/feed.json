@@ -246,6 +246,7 @@
   "feedMovedOnTier": "已改用更強的模型：{tier}；由 {key} 接續",
   "feedNoChecksEnded": "專案 {name}：重新要求 pull request 檢查：{check} 在 {change} 上執行了。",
   "feedNoChecksRecorded": "專案 {name}：不執行 pull request 檢查，這是 {task} 的船員發現的。它的變更不等檢查就會合併。",
+  "feedNoSubscription": "沒有已連結的訂閱方案可以執行它，請先連結一個",
   "feedNoted": "已記下：{text}",
   "feedOpenRouterBusy": "你的 OpenRouter 金鑰上的其他請求暫時占用了剩餘的支出上限",
   "feedOpenRouterCredits": "你的 OpenRouter 帳號點數不足 - 請在 OpenRouter 加值",

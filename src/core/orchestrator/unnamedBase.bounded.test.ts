@@ -19,6 +19,7 @@ import { combine, LEFT_OUT_WORDS } from "../batches/combine";
 import type { MergeAuthorization } from "../storage/taskRecordTypes";
 import type { TaskService } from "../tasks/taskService";
 import { unnamedBase } from "./baseFollow";
+import { WorkUnder } from "./workUnder";
 
 // This file chains real git and is not about the utility-QoS clamp, so what
 // the product spawns runs at this run's own priority (tests/helpers/unclampedQos.ts).
@@ -328,10 +329,12 @@ async function outcome(
   start: Start,
   state: State,
   joined: (typeof JOINED)[number],
+  /** How the batch starts: by itself once resumed, or by a press, from the branch kept of it. */
+  press: "resume" | "start-now" = "resume",
 ): Promise<Outcome> {
   const git = (forge: BatchHostForge) => {
     // The app's own reading of what a branch sits on, in place of the stand-in's.
-    const { unnamedBase: _none, ...standIn } = standInGit(forge);
+    const { unnamedBase: _none, workUnder: _holds, ...standIn } = standInGit(forge);
     return { ...standIn, combine };
   };
   // The cases share one clone, which keeps the waiting batch's tip: each starts with none.
@@ -468,6 +471,7 @@ async function outcome(
     at.restart();
   }
   await at.pass();
+  if (press === "start-now") await batches().fitted(REPO);
   if (state === "approved while the change waited, out of the line")
     pushed(parser, branchOf(PARSER), {});
   if (endsLater) pushed(parser, branchOf(PARSER), { status: "revoked" });
@@ -476,8 +480,8 @@ async function outcome(
     at.tasks.close(PARSER.id, { status: "dropped", reason: "cancelled", actor: "captain" });
   }
   // A batch that forms by itself waits for the tries under way (docs/forge.md, "The waiting batch's tip").
-  await batches().fitted(REPO);
-  await batches().control(REPO, { control: "resume" });
+  if (press === "resume") await batches().fitted(REPO);
+  await batches().control(REPO, { control: press });
   await at.pass();
   if (endsInBatch) {
     expect(at.record().open?.members.map((member) => member.taskId)).toContain(PARSER.id);
@@ -533,6 +537,14 @@ const PROJECTS: Partial<Record<State, keyof typeof projects>> = {
   "merged, with the third task's request still stacked on its branch": "untouched",
 };
 
+/** What can become of the other task's work between the reading of the change and a start. */
+const STARTED: State[] = [
+  "approved while the change waited, out of the line",
+  "its approval ended while the change waited",
+  "closed unmerged while the change waited",
+  "never approved",
+];
+
 describe("a change whose record names no base, moved onto another task's version", () => {
   it.each(STARTS)("goes in, waits or is left out by the rule, built on %s", async (start) => {
     const wrong: { state: State; joined: string; got: Outcome; rule: Outcome }[] = [];
@@ -542,6 +554,22 @@ describe("a change whose record names no base, moved onto another task's version
         const got = await outcome(at, start, state, joined);
         const rule = expected(at, start, state);
         if (JSON.stringify(got) !== JSON.stringify(rule)) wrong.push({ state, joined, got, rule });
+      }
+    expect(wrong).toEqual([]);
+  });
+
+  /**
+   * Intent: INF-25886: a start asks git nothing for each change, while "a change built on another
+   * task's work approved later is still caught": what each was read to hold is judged again at the
+   * press, by approvals given and ended since.
+   */
+  it("is caught by a start too, whatever became of that work since the change was read", async () => {
+    const wrong: { start: Start; state: State; got: Outcome; rule: Outcome }[] = [];
+    for (const start of STARTS)
+      for (const state of STARTED) {
+        const got = await outcome(projects.unmerged, start, state, "now", "start-now");
+        const rule = expected(projects.unmerged, start, state);
+        if (JSON.stringify(got) !== JSON.stringify(rule)) wrong.push({ start, state, got, rule });
       }
     expect(wrong).toEqual([]);
   });
@@ -575,6 +603,36 @@ describe("a change whose record names no base, moved onto another task's version
       endedVersions: [{ head: batch, at: AT, tasks: [] }],
     });
     expect(await sitsOn()).toBeUndefined();
+  });
+
+  /**
+   * Intent: INF-25886 reads what a change is built on "once per version", and a batch never goes
+   * with another task's unapproved work: work that only the branch before held counts as other work
+   * once a project's work goes into a branch without it, so the answer kept then ends.
+   */
+  it("reads a version again once the project's work goes into another branch", async () => {
+    const { at: lives, approved, heads } = projects.unmerged;
+    const head = heads["the approved version"];
+    run(lives.home, "fetch", "--quiet", lives.work, head);
+    run(lives.home, "update-ref", "refs/remotes/origin/staging", approved);
+    const at = home(standInGit, { path: lives.home, startsAt: AT });
+    insertTask(at.tasks, { id: PARSER.id, repoId: REPO, branch: branchOf(PARSER) });
+    seedDelivery(at.tasks, PARSER.id, {
+      headSha: approved,
+      mergeAuthorization: approvalOf({ ...PARSER, head: approved }),
+    });
+    const panel = { taskId: LEGEND.id, branch: "fm/panel", head, title: "", body: "", at: 1 };
+    const under = new WorkUnder(at.tasks);
+    const holds = async (workingBranch: string) => {
+      at.repos.configure(REPO, { workingBranch });
+      const repo = at.repos.get(REPO);
+      if (!repo) throw new Error("the project was seeded");
+      await under.load(repo, [panel]);
+      return under.at(repo, [panel])(panel);
+    };
+    expect(await holds("staging")).toBe("");
+    expect(await holds("main")).toContain(approved);
+    expect(await holds("staging")).toBe("");
   });
 });
 
@@ -622,7 +680,7 @@ it.each([
 
     const at = home(
       (forge) => {
-        const { unnamedBase: _none, ...standIn } = standInGit(forge);
+        const { unnamedBase: _none, workUnder: _holds, ...standIn } = standInGit(forge);
         return { ...standIn, combine };
       },
       { path: lives.home, startsAt: AT },

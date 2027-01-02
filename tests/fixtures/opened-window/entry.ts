@@ -4,6 +4,7 @@ import type { AddressInfo } from "node:net";
 import { app, webContents } from "electron";
 import { TaskBrowsers } from "../../../src/core/browser/taskBrowsers";
 import { createTaskBrowserHost } from "../../../src/main/host/taskBrowser";
+import type { BrowserEntryRun } from "../../helpers/browserEntry";
 
 /**
  * The task browser's core and its built-in engine in an Electron of their own,
@@ -30,7 +31,7 @@ export type OpenedWindowStep = {
   /** Goes on with the page of the step before. */
   samePage?: boolean;
 };
-export type OpenedWindowRun = { steps: OpenedWindowStep[]; evidence: string; answers: string };
+type OpenedWindowRun = BrowserEntryRun<OpenedWindowStep>;
 
 /**
  * A document tells which of its calls are the page guard's rather than making

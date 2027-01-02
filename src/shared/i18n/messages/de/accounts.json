@@ -57,6 +57,7 @@
   "accountsClaudeLoginUnfinished": "Claude konnte sich nicht anmelden. Prüf die Internetverbindung auf {here} und versuch es dann noch einmal.",
   "accountsClaudeLoginUnreadable": "Infinitary konnte die Claude-Anmeldung auf {here} nicht lesen und hat deshalb keine neue Anmeldung darüber gestartet. Versuch es noch einmal – wenn es weiter passiert, beende Infinitary und öffne es über das Dock.",
   "accountsClaudeLoginUnreadableReopen": "Infinitary konnte die Claude-Anmeldung auf {here} nicht lesen und hat deshalb keine neue Anmeldung darüber gestartet. Versuch es noch einmal – wenn es weiter passiert, beende Infinitary und öffne es erneut.",
+  "accountsClaudeNobodyLoggedIn": "Claude kann sich auf {here} noch nicht anmelden. An diesem Mac ist niemand angemeldet, deshalb hält macOS den Schlüsselbund gesperrt. Melde dich direkt an dem Mac an oder verbinde hier ein anderes Abo.",
   "accountsClaudeNotThisAccount": "Das ist ein anderes Claude-Konto als das, das dieses Abo hatte. Melde dich beim selben Konto an, oder trenne dieses Abo und füge das andere Konto hinzu.",
   "accountsClientReady": "Der Client ist bereit.",
   "accountsCodeStepCopyAndOpen": "Code kopieren und {site} öffnen",

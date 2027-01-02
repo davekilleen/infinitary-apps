@@ -57,6 +57,7 @@
   "accountsClaudeLoginUnfinished": "Claude n’a pas pu se connecter. Vérifiez la connexion Internet de {here}, puis réessayez.",
   "accountsClaudeLoginUnreadable": "Infinitary n’a pas pu lire la connexion Claude sur {here} et n’a donc pas lancé de nouvelle connexion par-dessus. Réessayez ; si cela continue, quittez Infinitary et rouvrez-le depuis le Dock.",
   "accountsClaudeLoginUnreadableReopen": "Infinitary n’a pas pu lire la connexion Claude sur {here} et n’a donc pas lancé de nouvelle connexion par-dessus. Réessayez ; si cela continue, quittez Infinitary et rouvrez-le.",
+  "accountsClaudeNobodyLoggedIn": "Claude ne peut pas encore se connecter sur {here}. Personne n’a ouvert de session sur ce Mac, donc macOS garde son trousseau verrouillé. Ouvrez une session sur ce Mac, ou connectez un autre abonnement ici.",
   "accountsClaudeNotThisAccount": "Ce compte Claude n’est pas celui de cet abonnement. Connectez-vous au même compte, ou déconnectez cet abonnement et ajoutez l’autre compte.",
   "accountsClientReady": "Le client est prêt.",
   "accountsCodeStepCopyAndOpen": "Copier le code et ouvrir {site}",

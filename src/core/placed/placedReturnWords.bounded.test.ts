@@ -191,7 +191,7 @@ describe("a message for a task whose computer came back before its loss was noti
       }
       return ask(device, channel, args, options);
     });
-    await at.restartComputer();
+    await at.restartComputer({ lossUnheard: true });
     await until(() => home.tasks.get(TASK)?.outcome === "Read it.", "the message told");
     expect({ unnoticed: unnoticed(), written }).toEqual({ unnoticed: 1, written: true });
     expect(home.tasks.get(TASK)?.status).toBe("active");

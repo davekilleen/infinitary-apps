@@ -29,6 +29,8 @@ interface PhoneBrowserLink {
     suspend fun answerBrowser(task: String, handle: PhoneBrowserFact.Handle, ask: Int, answer: String): JsonElement
     suspend fun stopBrowser(task: String): JsonElement
     suspend fun reopenBrowser(task: String): JsonElement
+    /** Whether later tasks ask before they use [site] in the person's own Chrome on the task's computer. */
+    suspend fun askFirstInChrome(task: String, site: String, ask: Boolean): JsonElement
 }
 
 /** The room a held page is laid out for, in the phone's own points. */
@@ -115,6 +117,7 @@ class PhoneBrowserPage(
         val automatic: Boolean = true,
     ) {
         val held: Boolean get() = fact?.held == true
+        val drives: Boolean get() = fact?.drives == true
         val open: Boolean get() = fact?.open == true
     }
 
@@ -154,6 +157,7 @@ class PhoneBrowserPage(
 
     private val fact: PhoneBrowserFact? get() = _state.value.fact
     val held: Boolean get() = _state.value.held
+    private val drives: Boolean get() = _state.value.drives
     val needsUpdate: String? get() = if (link.showsBrowsers) null else PhoneMessages.phoneBrowserUpdateThere(computer = link.homeName)
     val place: String get() = fact?.value["computer"].text ?: link.homeName
 
@@ -209,13 +213,13 @@ class PhoneBrowserPage(
     /** Only the person's own hold lays the page out for the phone: watching keeps the size the crewmate works at. */
     private suspend fun layOut() {
         val next = (room ?: return) to (fact?.handle ?: return)
-        if (!watching || !held || laidOut == next) return
+        if (!watching || !drives || laidOut == next) return
         laidOut = next
         if (answered { link.sizeBrowser(taskId, next.first) } == null) laidOut = null
     }
 
     fun heard(next: PhoneBrowserPicture) {
-        if (!watching || next.taskId != taskId || !_state.value.open) return
+        if (!watching || next.taskId != taskId || !_state.value.open || fact?.letGo == true) return
         _picture.value = next
         when (val focus = next.focus) {
             PhoneBrowserPicture.Focus.Unknown -> Unit
@@ -246,14 +250,14 @@ class PhoneBrowserPage(
             if (about == null) refuse(null) else if (!PhoneBrowserFact.rests(now?.url ?: "", about)) forgetAddress()
         }
         if (!held) forgetAddress()
-        if (now?.open != true) { _picture.value = null; _field.value = null }
+        if (now?.open != true || now.letGo) { _picture.value = null; _field.value = null }
         settleQuestion()
         if (!watching || now?.open != true) return
         val another = was?.open != true || was.handle != now.handle
         if (another || !watched) {
             if (another) { _picture.value = null; _field.value = null }
             watchNow()
-        } else if (held) layOut()
+        } else if (drives) layOut()
         else if (laidOut != null) {
             // The crewmate goes on at the page's own size, not the phone's.
             laidOut = null
@@ -312,11 +316,12 @@ class PhoneBrowserPage(
     }
 
     suspend fun answer(ask: Int, answer: String) {
-        val handle = fact?.takeIf { it.held }?.handle ?: return
+        val handle = fact?.takeIf { it.drives }?.handle ?: return
         run { link.answerBrowser(taskId, handle, ask, answer) }
     }
     suspend fun stop() { run { link.stopBrowser(taskId) } }
     suspend fun openAgain() { run { link.reopenBrowser(taskId) } }
+    suspend fun askFirst(site: String, ask: Boolean) { run { link.askFirstInChrome(taskId, site, ask) } }
 
     private suspend fun run(ask: suspend () -> JsonElement): Boolean {
         if (_state.value.busy) return false
@@ -339,7 +344,7 @@ class PhoneBrowserPage(
 
     /** Every input goes through here, and only while the person holds the page this screen shows. */
     fun send(inputs: List<JsonObject>) {
-        if (!watching || !held) return
+        if (!watching || !drives) return
         onFinishWords?.invoke()
         // Each goes out in its order without waiting on the one before, so a tap is not three round trips: started
         // undispatched, an ask reaches the connection before the next one starts.
@@ -351,13 +356,13 @@ class PhoneBrowserPage(
 
     /** A finger's scroll: while one wheel is on its way the next ones add up, so a slow link never queues a trail. */
     fun scroll(point: PhoneBrowserPoint, x: Double, y: Double) {
-        if (!watching || !held) return
+        if (!watching || !drives) return
         wheel = Triple(point, (wheel?.second ?: 0.0) + x, (wheel?.third ?: 0.0) + y)
         if (wheeling) return
         wheeling = true
         scope.launch(start = CoroutineStart.UNDISPATCHED) {
             try {
-                while (watching && held) {
+                while (watching && drives) {
                     val (at, dx, dy) = wheel ?: break
                     wheel = null
                     answered { link.sendToBrowser(taskId, PhoneBrowserInput.wheel(at, dx, dy)) }
@@ -369,7 +374,7 @@ class PhoneBrowserPage(
     /** Opens a typed address, or says why it did not open and whether plain http may. */
     suspend fun open(address: String, http: Boolean = false) {
         val written = address.trim()
-        if (!watching || !held || written.isEmpty()) return
+        if (!watching || !drives || written.isEmpty()) return
         forgetAddress(); refuse(null)
         onFinishWords?.invoke()
         val answer = answered { link.sendToBrowser(taskId, if (http) PhoneBrowserInput.overHttp(written) else PhoneBrowserInput.open(written)) }
@@ -382,7 +387,7 @@ class PhoneBrowserPage(
 
     /** Back, Forward, Reload or another page: one the browser refused, such as a form sent again, says why. */
     suspend fun move(input: JsonObject) {
-        if (!watching || !held) return
+        if (!watching || !drives) return
         forgetAddress(); refuse(null)
         onFinishWords?.invoke()
         val answer = answered { link.sendToBrowser(taskId, input) } ?: return
@@ -391,7 +396,7 @@ class PhoneBrowserPage(
     }
 
     suspend fun answerDialog(id: Int, accept: Boolean, text: String?) {
-        if (!watching || !held) return
+        if (!watching || !drives) return
         val answer = answered { link.sendToBrowser(taskId, PhoneBrowserInput.dialog(id, accept, text)) }
         if (answer == null) { refuse(PhoneMessages.cardBrowserDialogFailed()); return }
         refresh()
@@ -435,4 +440,6 @@ internal class PhoneSessionBrowser(private val session: PhoneSession) : PhoneBro
         slowly(PhoneRequest.browserAsk, JsonPrimitive(task), handle.payload, JsonPrimitive(ask), JsonPrimitive(answer))
     override suspend fun stopBrowser(task: String): JsonElement = slowly(PhoneRequest.browserStop, JsonPrimitive(task))
     override suspend fun reopenBrowser(task: String): JsonElement = slowly(PhoneRequest.browserReopen, JsonPrimitive(task))
+    override suspend fun askFirstInChrome(task: String, site: String, ask: Boolean): JsonElement = slowly(PhoneRequest.browserOwnChrome,
+        PhoneJson.obj("kind" to JsonPrimitive("ask-first"), "site" to JsonPrimitive(site), "ask" to JsonPrimitive(ask)), PhoneJson.obj("taskId" to JsonPrimitive(task)))
 }

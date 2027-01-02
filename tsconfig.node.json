@@ -92,6 +92,10 @@
     // The Intelligence tab's words and the Models board's drop plans; their e2e reads them here.
     "src/renderer/src/settings/subscriptionsWords.ts",
     "src/renderer/src/accounts/customApiFailures.ts",
+    // A phone's sign-in step is pure; tests run it against a real first mate.
+    "src/renderer/src/settings/phoneSignIn.ts",
+    "src/renderer/src/settings/phoneUrl.ts",
+    "src/renderer/src/accounts/signInFlow.ts",
     "src/renderer/src/settings/modelsWords.ts",
     "src/renderer/src/settings/reasoningWords.ts",
     "src/renderer/src/settings/levelDrops.ts",

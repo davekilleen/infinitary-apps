@@ -28,6 +28,7 @@ Then it runs groups of checks side by side:
   and phone files with no owning part.
 - Synchronous waits in the main process (`main-thread-waits.ts`),
   a page's answer converted on a phone's main thread (`page-answers.ts`),
+  work the core starts that nothing can wait for (`background-starts.ts`),
   the limits ledger (`limits.ts`),
   and witnesses for phone ownership (`phone-owner-witnesses.ts`).
 - Review records (`generate-review-fingerprints.ts --write --check`), then docs site languages (`docs-site-languages.ts --check`) in the same group.

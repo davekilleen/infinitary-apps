@@ -20,15 +20,15 @@ import { PACKED_AHEAD_BYTES, PACKED_PIECE_BYTES, sizeOnWire } from "./messageCom
  * (`readsFrameParts`), each piece of a longer frame goes as a whole message
  * after a header naming the frame's length, so it hears every piece too.
  *
- * A frame waits in the order it came, except that a push, a live frame or an
- * answer of at most one piece goes ahead of longer answers that have not
- * begun (`FrameAbout`), each of which lets at most its own length by, so a
- * click's answer does not wait behind a long read that has not started. A
- * frame already begun ends whole first, except that to a device that reads a
- * call between parts (`callsBetween`) a call's frame goes next, ahead of
- * every push and answer and between the parts of one already begun, and to
- * one that reads a click's short answer there (`clicksBetween`) that answer
- * goes the same way, behind the call.
+ * A frame waits in the order it came, except that a push, a live frame, an
+ * order or an answer of at most one piece goes ahead of longer answers that
+ * have not begun (`FrameAbout`), each of which lets at most its own length
+ * by, so a click's answer or the home's order does not wait behind a long
+ * read that has not started. A frame already begun ends whole first, except
+ * that to a device that reads a call between parts (`callsBetween`) a call's
+ * frame goes next, ahead of every push and answer and between the parts of
+ * one already begun, and to one that reads a click's short answer there
+ * (`clicksBetween`) that answer goes the same way, behind the call.
  */
 export type OutboxOptions = {
   /** The smallest piece, and the least that may go ahead of an answer. */
@@ -96,9 +96,9 @@ export type PushAbout = { seq: number; channel: string; spelling: Spelling };
  * What a frame is, as its sender knows it, for the order frames wait in: a
  * numbered push, an answer to a request, a click's short answer, a live
  * frame, or a frame of a call (`callFrames.ts` names both), which a delay
- * would be seen or heard in. A frame sent without
- * one (a welcome, an order) keeps its place, and nothing sent after it goes
- * ahead of it.
+ * would be seen or heard in. Nothing sent after a frame sent without one (a
+ * welcome, an order) goes ahead of it; an order itself goes ahead of long
+ * answers not yet begun, as `place` says.
  */
 export type FrameAbout = PushAbout | "result" | "click" | "live" | "call";
 
@@ -171,8 +171,8 @@ export function encodedOnce(): (text: string) => Buffer {
 
 export class Outbox {
   private readonly queue: Frame[] = [];
-  /** What waits to join the queue until everything ahead of it has been written (`whenClear`). */
-  private readonly held: (() => void)[] = [];
+  /** Orders waiting to join the queue, in the order asked (`whenOrderRoom`). */
+  private readonly held: { go: () => void; secret: boolean }[] = [];
   /**
    * Who waits for the device to answer for every byte up to `end`
    * (`whenAnswered`), or, while `after` is still waiting here, for that frame
@@ -343,7 +343,7 @@ export class Outbox {
     this.write(text, false, done, "live");
   }
 
-  /** Sends an order that joined through `whenClear`, its bytes counted in `waitingOrder` too. */
+  /** Sends an order that joined through `whenOrderRoom`, its bytes counted in `waitingOrder` too. */
   sendOrder(text: string, done?: (error?: Error) => void): void {
     this.write(text, true, done);
   }
@@ -352,9 +352,9 @@ export class Outbox {
    * Sends an order that carries a credential from `data`, which the outbox
    * owns from here: the frame goes to the socket whole and at once, never
    * into the queue, so the credential never waits here behind the window or
-   * a slow device. Only a frame that joined through `whenClear` and is at
-   * most `SECRET_ORDER_MAX_BYTES` can: any other is refused with false, and
-   * `done` is not called.
+   * a slow device. Only a frame that joined through `whenOrderRoom` as
+   * `secret` and is at most `SECRET_ORDER_MAX_BYTES` can: any other is
+   * refused with false, and `done` is not called.
    * `data` is zeroed once the socket wrote it, or at once when it was not sent.
    * It goes uncompressed: packing copies it into buffers nothing here can zero.
    */
@@ -481,10 +481,10 @@ export class Outbox {
   }
 
   /**
-   * Puts a frame in line. A push, a live frame or an answer of at most one
-   * piece goes ahead of the long answers at the end of the line that have
-   * not begun, each while what it lets by, this frame included, comes to at
-   * most its own length; anything else goes last. So frames that go ahead
+   * Puts a frame in line. A push, a live frame, an order or an answer of at
+   * most one piece goes ahead of the long answers at the end of the line
+   * that have not begun, each while what it lets by, this frame included,
+   * comes to at most its own length; anything else goes last. So frames that go ahead
    * keep their order among themselves, pushes keep their numbered order,
    * and nothing goes ahead of a frame that is not a long answer. A call's
    * frame, to a device that reads it between parts, goes ahead of everything
@@ -503,6 +503,7 @@ export class Outbox {
       return;
     }
     const ahead =
+      frame.pieces.some((piece) => piece.order) ||
       typeof frame.about === "object" ||
       frame.about === "live" ||
       frame.about === "call" ||
@@ -570,26 +571,37 @@ export class Outbox {
     const dropped = this.queue.filter((frame) => !frame.begun).flatMap((frame) => frame.pieces);
     this.queue.splice(0, this.queue.length, ...begun);
     for (const piece of dropped) this.counted(piece, -1);
-    this.send(text);
+    // An order dropped here leaves room for the next held one, which would join behind `text`:
+    // held orders run only once `ended` holds, and hear the connection is closing. A cut from
+    // inside a held order's own turn is already releasing, and its loop goes on once this returns.
+    const releasing = this.releasing;
+    this.releasing = true;
+    try {
+      this.send(text);
+    } finally {
+      this.releasing = releasing;
+    }
     // Who waited for a dropped frame waits for `text` instead, which goes in its place.
     for (const wait of waits) this.waitForLast(wait);
     this.ended = true;
+    this.release();
     // Heard only once `ended` holds, so a sender that tries again on hearing it adds nothing behind `text`.
     for (const piece of dropped) piece.done?.(new Error("The connection is closing."));
   }
 
   /**
-   * Runs `go` once nothing waits here to be written, in the order asked:
-   * at once when nothing does. A caller with much to send - the home's
-   * orders to a computer that runs work, each carrying a piece of a file -
-   * joins the queue this way, so however many send at once, only one of
-   * them waits here while the rest wait their turn outside, and what waits
-   * for the device never grows past one frame and the window. When the
-   * connection closes, every `go` still held runs, and a send it makes
-   * then hears the connection is closed.
+   * Runs `go` once no order waits here to be written, and for a `secret`
+   * order once nothing does, since `sendSecretOrder` writes past the queue;
+   * in the order asked, at once when nothing holds it. The home's orders to
+   * a computer that runs work, each of which may carry a piece of a file,
+   * join the queue this way, so however many send at once, only one of them
+   * waits here while the rest wait their turn outside, and what waits for
+   * the device never grows past one order, the window and the answers
+   * `behind` does not count. When the connection closes, every `go` still
+   * held runs, and a send it makes then hears the connection is closed.
    */
-  whenClear(go: () => void): void {
-    this.held.push(go);
+  whenOrderRoom(go: () => void, secret = false): void {
+    this.held.push({ go, secret });
     this.release();
   }
 
@@ -639,7 +651,12 @@ export class Outbox {
     if (this.releasing) return;
     this.releasing = true;
     try {
-      while (this.held.length && !this.queue.length) (this.held.shift() as () => void)();
+      while (this.held.length && !this.orderBytes) {
+        const next = this.held[0] as { go: () => void; secret: boolean };
+        if (next.secret && this.queue.length) break;
+        this.held.shift();
+        next.go();
+      }
     } finally {
       this.releasing = false;
     }

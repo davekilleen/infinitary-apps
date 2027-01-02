@@ -961,3 +961,38 @@ describe("the phone's Runbooks page for a runbook added from Community", () => {
     }
   });
 });
+
+// INF-24981: a phone that controls the first mate connects and changes subscriptions from this page; one that may not
+// is told where instead, and one on an older home which computer to update.
+describe("connecting and changing subscriptions from the phone's Intelligence page", () => {
+  const waiting = (may: { manages?: boolean; older?: boolean }) =>
+    intelligencePage({
+      accounts: [account("acct_h1", "Personal", { connected: false })],
+      snapshot: null,
+      providers,
+      devices: [],
+      firstmateAccount: "acct_h1",
+      home: "Studio",
+      now: NOW,
+      ...may,
+    });
+
+  it("offers another subscription, and a waiting row's sign-in names no computer", () => {
+    const shown = waiting({ manages: true });
+    expect(shown.add).toBe("Connect another subscription");
+    expect(shown.groups[0]?.rows[0]?.signIn).toBe("Sign in");
+    expect(shown.foot).toBe("Sign-ins stay on Studio. This phone keeps nothing.");
+  });
+
+  it("offers nothing to a phone that may not, and names the computer to sign in on", () => {
+    const shown = waiting({});
+    expect(shown.add).toBeUndefined();
+    expect(shown.groups[0]?.rows[0]?.signIn).toBe("Sign in on Studio.");
+  });
+
+  it("names the computer to update when only its version is in the way", () => {
+    const shown = waiting({ older: true });
+    expect(shown.add).toBeUndefined();
+    expect(shown.foot).toBe("Update Infinitary on Studio to make changes.");
+  });
+});

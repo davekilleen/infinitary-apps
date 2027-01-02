@@ -23,7 +23,7 @@ import { z } from "zod";
 import { type StepRunner, unstepped } from "../freeze/passSteps";
 import type { JobStop } from "../jobs/jobManager";
 import { hostPlatform } from "../platform";
-import { DownloadPresence, type DownloadRelay } from "./downloadPresence";
+import { DownloadPresence, type DownloadRelay, downloadsFolder } from "./downloadPresence";
 import { appGroupsOf, type GroupOwners, NEVER_A_TASKS_WHY, neverATasks } from "./groupOwners";
 import { groupSize, type MemorySize } from "./heldMemory";
 import { DiskHold, type LineDisk } from "./lineDisk";
@@ -427,7 +427,7 @@ export class LoadLine {
   ) {
     const folder = dirname(options.stateFile);
     this.downloads = new DownloadPresence({
-      folder: join(folder, "downloads"),
+      folder: downloadsFolder(options.stateFile),
       ...(options.downloads ?? { relay: () => null, away: () => false }),
     });
     this.journalLog = new LoadJournal(options.journalFile ?? join(folder, JOURNAL_FILE));

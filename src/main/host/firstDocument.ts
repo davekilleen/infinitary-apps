@@ -4,6 +4,7 @@ import type {
   OnBeforeRequestListenerDetails,
   WebContents,
 } from "electron";
+import { PageMoves } from "./pageMoves";
 
 /**
  * The first document of a window a page opens in the built-in engine, held
@@ -14,13 +15,9 @@ import type {
  * session's request hook, which keeps the site's own request, its opener and
  * a form's body as they are.
  */
-type Hold = {
-  /** Whether this is the same address asked for again below, which the policy already judged. */
-  again: (url: string) => boolean;
-  /** Whether the request goes on, once the guard is in or the window is gone. */
-  goesOn: (details: OnBeforeRequestListenerDetails) => Promise<boolean>;
-};
+type Hold = (details: OnBeforeRequestListenerDetails) => Promise<boolean>;
 
+/** Each window's hold: whether its request goes on, once the guard is in or the window is gone. */
 const holds = new WeakMap<WebContents, Hold>();
 
 /**
@@ -46,7 +43,11 @@ export function startRenderer(contents: WebContents): void {
  * Called once its debugger is attached and before the guard is sent, in the
  * turn the engine makes the window in: after it, the window's own load begins.
  */
-export function holdFirstDocument(contents: WebContents, guarding: Promise<boolean>): void {
+export function holdFirstDocument(
+  contents: WebContents,
+  moves: PageMoves,
+  guarding: Promise<boolean>,
+): void {
   const protocol = contents.debugger;
   const tell = (method: string, params?: Record<string, unknown>): void => {
     void protocol.sendCommand(method, params).catch(() => undefined);
@@ -59,68 +60,50 @@ export function holdFirstDocument(contents: WebContents, guarding: Promise<boole
   // The engine hears the next command only with its network domain on. One
   // byte of a request's body, as in `prepareProtocolPage`.
   tell("Network.enable", { maxPostDataSize: 1 });
-  tell("Network.setBypassServiceWorker", { bypass: true });
+  moves.pastWorkers("unguarded", true);
 
   let guarded = false;
-  let repeating: string | undefined;
-  let load: "held" | "own" | { again: string } = "own";
+  let held = false;
   contents.on("did-start-navigation", (event) => {
-    if (!event.isMainFrame || event.isSameDocument) return;
-    load = repeating !== undefined ? { again: repeating } : guarded ? "own" : "held";
-    repeating = undefined;
+    if (event.isMainFrame && !event.isSameDocument) held = !guarded;
   });
   const ready = guarding.then((isGuarded) => {
     guarded = isGuarded;
-    if (isGuarded) tell("Network.setBypassServiceWorker", { bypass: false });
+    if (isGuarded) moves.pastWorkers("unguarded", false);
     return isGuarded;
   });
-  holds.set(contents, {
-    // The worker may answer the repeated load by sending it elsewhere, so the
-    // first request heard of it may be for an address nothing has judged.
-    again: (url) => {
-      const repeated = typeof load === "object" && load.again === url;
-      if (typeof load === "object") load = "own";
-      return repeated;
-    },
-    goesOn: async ({ url, method }) => {
-      if (!(await ready)) return false;
-      if (load !== "held") return true;
-      // Once the site has the request, nothing asks for it again: a redirect
-      // of this load goes on, and a form is never sent twice.
-      load = "own";
-      if (method !== "GET") return true;
-      if (!(await scopes).some((scope) => url.startsWith(scope))) return true;
-      // The site's worker may be what answers this address, so the same load
-      // starts over before the site has its request, now with its worker.
-      if (contents.isDestroyed()) return false;
-      repeating = url;
-      contents.reload();
-      return false;
-    },
+  holds.set(contents, async ({ url, method }) => {
+    if (!(await ready)) return false;
+    if (!held) return true;
+    // Once the site has the request, nothing asks for it again: a redirect
+    // of this load goes on, and a form is never sent twice.
+    held = false;
+    if (method !== "GET") return true;
+    if (!(await scopes).some((scope) => url.startsWith(scope))) return true;
+    // The site's worker may be what answers this address, so the same load
+    // starts over before the site has its request, now with its worker.
+    if (contents.isDestroyed()) return false;
+    moves.startOver();
+    return false;
   });
 }
 
 /**
  * Answer a request in a session's request hook: refused when the policy
  * (`allow`) refuses it, and held while it is the first document of a window
- * being opened.
+ * being opened. A page's own document has its answer from the load that asks
+ * for it (`PageMoves`).
  */
 export function answerRequest(
   details: OnBeforeRequestListenerDetails,
   allow: () => boolean,
   callback: (response: CallbackResponse) => void,
 ): void {
-  const hold =
-    details.resourceType === "mainFrame" && details.webContents
-      ? holds.get(details.webContents)
-      : undefined;
-  if (!hold) {
-    callback({ cancel: !allow() });
-    return;
-  }
-  if (hold.again(details.url)) callback({ cancel: false });
-  else if (!allow()) callback({ cancel: true });
-  else void hold.goesOn(details).then((goesOn) => callback({ cancel: !goesOn }));
+  const page = details.resourceType === "mainFrame" ? details.webContents : undefined;
+  const allowed = (page && PageMoves.of(page)?.answerFor(details.url)) ?? allow();
+  const hold = page && holds.get(page);
+  if (!allowed || !hold) callback({ cancel: !allowed });
+  else void hold(details).then((goesOn) => callback({ cancel: !goesOn }));
 }
 
 /** The addresses the session's service workers answer for. The engine tells them once asked, none included. */

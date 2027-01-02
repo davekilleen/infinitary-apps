@@ -199,11 +199,12 @@ export function syncTaskClone(
     await noteBoth(cwd, now);
     const apart = await bringHome(cwd, now, inside);
     const left = whole && inside ? (inside.unread ?? leftInside(inside.id)) : [];
-    if (left.length) throw new CopyHoldsUnreadFiles(left, inside?.forgottenBy);
-    if (whole === true && inside) {
-      const { repositories = (await uncarriedInside(inside)).repositories } = inside;
-      if (repositories.length) throw new CopyHoldsRepositories(repositories, inside.forgottenBy);
-    }
+    const repositories =
+      whole === true && inside
+        ? (inside.repositories ?? (await uncarriedInside(inside)).repositories)
+        : [];
+    if (left.length) throw new CopyHoldsUnreadFiles(left, inside?.forgottenBy, repositories);
+    if (repositories.length) throw new CopyHoldsRepositories(repositories, inside?.forgottenBy);
     return apart;
   });
 }
@@ -255,6 +256,8 @@ export class CopyHoldsUnreadFiles extends SaidError {
   constructor(
     readonly left: readonly string[],
     provider?: string,
+    /** Those it holds beside them whose work comes with no reading either. */
+    readonly repositories: readonly string[] = [],
   ) {
     const names = named(left);
     super(

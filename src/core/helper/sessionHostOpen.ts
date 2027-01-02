@@ -4,7 +4,13 @@ import { UseOnLeftOut } from "@shared/accountUseOn";
 import { crewSpeedSchema } from "@shared/crewSpeed";
 import * as m from "@shared/i18n/messages.generated";
 import { NO_POLICY } from "@shared/managedPolicy";
-import type { PlacedEvent, PlacedSpec, PlacedState, WorkOrderResponse } from "@shared/work";
+import {
+  type PlacedEvent,
+  type PlacedSpec,
+  type PlacedState,
+  type WorkOrderResponse,
+  workRequests,
+} from "@shared/work";
 import { heldCommandTool, READER_RECORD_REFUSALS } from "../axi/crewCommandTool";
 import { splitAppCommands } from "../axi/servedAppCommands";
 import { contractChange, listsChange } from "../connection/contractChanges";
@@ -368,6 +374,22 @@ export class SessionHostOpen {
           ...(spec.thinking.quick ? { quick: true } : {}),
         },
         instructions: { base: instructions },
+        ...(spec.helperRules !== undefined
+          ? {
+              helpers: {
+                rules: spec.helperRules,
+                directions: async (signal) =>
+                  workRequests["inf:work:helper-directions"].response.parse(
+                    await this.host.home.call(
+                      held,
+                      "inf:work:helper-directions",
+                      { callId: randomUUID() },
+                      signal,
+                    ),
+                  ).directions ?? undefined,
+              },
+            }
+          : {}),
         ...(spec.runbookSkills ? { runbookSkills: spec.runbookSkills } : {}),
         ...(personalResources !== undefined ? { personalResources } : {}),
         ...(personal ? { personalRoot: personal.root } : {}),

@@ -66,6 +66,7 @@ A count in a message without a plural form sits after a colon ("nuevos: 3", "eli
 | certificate (the HTTPS certificate Tailscale gives a computer's name) | certificado | "certificado HTTPS", as the Tailscale rows already say. |
 | certificate log (public, where certificates are recorded) | registro de certificados | "registros públicos de certificados". |
 | Chat (card button) | Conversar | A verb, as buttons are; pages name it as the button shows, never "Chat". |
+| Chrome profile (one of several a person keeps in Chrome) | perfil de Chrome | As Chrome itself names it. |
 | CI's queue (where a check run waits) | cola de su CI | As the app says it: «esperando en la cola de su CI». |
 | claim (a recorded relationship) | afirmación | "Afirmación registrada". |
 | clipboard | portapapeles | Where Copy value puts a secret's value. |
@@ -283,6 +284,7 @@ A count in a message without a plural form sits after a colon ("nuevos: 3", "eli
 | Settings | Configuración | The app's settings window and menu item; a project's own settings are "los ajustes de este proyecto". |
 | sign (a commit), signing key | firmar, clave de firma | "confirmaciones firmadas". |
 | sign-in / sign in | inicio de sesión / iniciar sesión | "tu inicio de sesión", "vuelve a iniciar sesión". |
+| Sites that ask first | Sitios que preguntan antes | |
 | skill (a runbook's, for crewmates) | habilidad | Feminine, as the Runbooks examples already say. |
 | spending budget (a pay-per-use account's own amount per day, week or month) | presupuesto de gasto | "Presupuesto" alone on the button, the row and the task's facts; the crew "reparte su trabajo" (paces) according to it. |
 | spending limit (one the person set at the provider itself, such as OpenRouter) | límite de gasto | Never the word for a spending budget, which Infinitary keeps. |
@@ -349,5 +351,6 @@ A count in a message without a plural form sits after a colon ("nuevos: 3", "eli
 | Wrapped (the Usage view) | Wrapped | The feature's name, never translated. |
 | yes (a person's yes at a computer before another device drives it) | permiso | Pairs with the Permitir button; "Retirar todos los permisos" for End every yes. |
 | Your asks (the task board view of your messages that started work) | Tus peticiones | |
+| Your own Chrome (the Chrome a person browses with) | Tu propio Chrome | |
 | your plan's allowance | la asignación de tu plan | "Volver a consultar la asignación"; never "cuota" or "límite" in a sentence. |
 | your project | tu proyecto | |

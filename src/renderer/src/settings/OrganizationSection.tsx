@@ -126,6 +126,10 @@ export const keyWords = (
   [K in ManagedPolicyKey]: PolicyKeyWords<(typeof POLICY_KEY_RULES)[K]>;
 } => ({
   disableBrowser: { title: m.settingsPolicyBrowser, off: m.settingsPolicyBrowserOff },
+  disableComputerUse: {
+    title: m.settingsPolicyComputerUse,
+    off: m.settingsPolicyComputerUseOff,
+  },
   disableRemoteAccess: { title: m.settingsPolicyRemote, off: m.settingsPolicyRemoteOff },
   // What every list leaves open together, the switch and an unreadable source counted.
   allowRemoteAccess: {
@@ -177,6 +181,10 @@ export const keyWords = (
   disableBrowserHttpOverride: {
     title: m.settingsPolicyBrowserHttp,
     off: m.settingsPolicyBrowserHttpOff,
+  },
+  disableOwnChrome: {
+    title: m.settingsPolicyOwnChrome,
+    off: m.settingsPolicyOwnChromeOff,
   },
   browserAllowedUrls: { title: m.settingsPolicyBrowserAllowed },
   browserBlockedUrls: { title: m.settingsPolicyBrowserBlocked },

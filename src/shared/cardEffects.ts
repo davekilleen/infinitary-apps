@@ -3,6 +3,7 @@ import { mergeEffectOf } from "./cardActionEffects.ts";
 import { deviceAbilitySchema } from "./deviceAbilities.ts";
 import { deviceMakeSchema } from "./deviceArrival.ts";
 import { HOST_OPS } from "./hostOps.ts";
+import { OWN_CHROME_ACTS } from "./ownChrome/acts.ts";
 
 /**
  * A host-run discard: the task closes unmerged and its working copy goes.
@@ -145,7 +146,9 @@ export const settingsPlaceShape = {
  * docs/task-browser.md "Asking for help"), the card's own attachment naming which browser. With
  * `savedSignIn` the browser gets the captain's saved sign-in for its site instead and goes back to
  * its crewmate ("Signed-in sites"); only the host adds that action, with `savedSite`, the kept
- * sign-in its button offered, so the click uses that one or none.
+ * sign-in its button offered, so the click uses that one or none. With `ownChrome` too, `savedSite`
+ * is the site the click opens in the captain's own Chrome ("The person's own Chrome"); a view from
+ * before it does what it does for a saved sign-in, which is the same: nothing of its own.
  */
 export const openEffectSchema = z.object({
   kind: z.literal("open"),
@@ -153,6 +156,7 @@ export const openEffectSchema = z.object({
   folder: z.literal(true).optional(), // A Choose folder button on projects (docs/fleet.md)
   savedSignIn: z.literal(true).optional(),
   savedSite: z.string().min(1).max(260).optional(),
+  ownChrome: z.enum(OWN_CHROME_ACTS).optional(),
   signIn: z.string().min(1).max(253).optional(),
   make: deviceMakeSchema.optional(),
   remove: z.string().min(1).max(64).optional(),

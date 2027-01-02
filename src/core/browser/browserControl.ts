@@ -136,9 +136,11 @@ export class BrowserControl {
         return { ok: false, text: "This browser stopped before you had control." };
       }
       if (browser.control === "captain") return { ok: true };
+      // Let go of before it is said to be theirs, so nothing they do there is heard.
+      if (browser.own) await this.core.ownChrome.letGo(browser);
       // A sign-in the crewmate asked for happens in the kept profile, where it stays. Its page is
       // the captain's only once it is there: input that reached the page it replaces is lost.
-      if (browser.request?.signIn && !browser.kept)
+      if (browser.request?.signIn && !browser.kept && !browser.own)
         await this.core.grants.openForSignIn(taskId, browser, () => this.give(taskId, browser));
       else {
         this.give(taskId, browser);
@@ -190,7 +192,8 @@ export class BrowserControl {
       }
       // A reload or a sign-in's redirect the captain started is his: the
       // crewmate's first look is of the page it ends on.
-      await browser.current.page.settle().catch(() => undefined);
+      if (browser.own) await this.core.ownChrome.takeBack(taskId, browser);
+      else await browser.current.page.settle().catch(() => undefined);
       if (this.core.browsers.get(taskId) !== browser) {
         return { ok: false, text: "This browser stopped before control went back." };
       }
@@ -263,7 +266,7 @@ export class BrowserControl {
     browser.told = undefined;
     browser.askedApp = undefined;
     // Until he returns it, a site his input reaches may write the clipboard (docs/task-browser.md, "Copy").
-    for (const entry of browser.pages) entry.page.allowCopies();
+    if (!browser.own) for (const entry of browser.pages) entry.page.allowCopies();
     this.forget(browser);
     this.core.options.onChange?.(taskId);
   }

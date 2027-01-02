@@ -124,11 +124,12 @@ export const PROMPTS = {
   ],
   "android-build": [
     "Android build with an iPhone release.",
-    "An iPhone version was sent to App Store review while no Android build was on its way: {{events}}",
-    "On Infinitary, start one crew task titled \"Android build with the iPhone release\", unless it or a task titled \"Android build\" and a number is open. It works by docs/android/release-steps.md.",
-    "First it lists the release notes added since the newest public Android build, git diff --diff-filter=A --name-only from that version's android-v tag to main under release-notes/changes, and reads whether any is for Android: its words name Android, or they describe a change both phone apps have. When none is, it starts nothing and says so in one line. It also starts nothing while an upload is running or a build is on its way.",
-    "Otherwise it requests android-release.yml with the next version and move none, which needs no yes from me, and once the upload passes it requests closed with three things to try from those notes. The rule Android soak check takes the build from there.",
-    "A crash fix never waits for this rule: its own task starts the build as soon as the fix is merged. A desktop release starts no Android build, except one that needs a new phone build first (docs/alpha.md).",
+    "The hourly check says an Android build is owed for these iPhone and iPad App Store review submissions: {{events}}",
+    "On Infinitary, keep at most one open starter titled \"Android build with the iPhone release\". Give it the newest owed record, or start it when none is open. A numbered Android build task watching a build that is already public holds nothing up.",
+    "The starter follows docs/android/release-steps.md, What starts a build. Before dispatch, use the newest owed record and recheck that no upload is active, no build is on its way to everyone, and no successful upload already covers that submission. An offer is not a receipt. If the way is busy, finish the starter without dispatching; a later look offers the submission again when the way is clear.",
+    "Request android-release.yml on main with the next Android version, move none and the record's iphone_submission value; leave source empty. Every submission needs a version even when no Android release note changed. Several submissions waiting together use one build from main as it stands at dispatch. If an upload fails, follow the release steps for a fresh request, not a rerun of the upload.",
+    "Once the upload passes, request closed with three things for testers to try, using Android release notes when there are any and basic Android checks when there are none. Finish the starter after the closed request passes; the rule Android soak check takes the build from there. Uploading and sending to testers need no yes from me. Publishing to everyone is my own choice on a card every time.",
+    "A crash fix never waits for this rule: its own task starts the build as soon as the fix is merged. A desktop release starts no Android build under this rule.",
   ],
 };
 

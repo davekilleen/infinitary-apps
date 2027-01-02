@@ -498,6 +498,10 @@ export const ACTION_EXCEPTIONS: Partial<Record<CoreInvokeChannel, ActionExceptio
     "credential",
     "The captain's own Remove all of a computer's website sign-ins; the first mate never removes them",
   ],
+  "inf:browser:own-chrome:change": [
+    "consent",
+    "The captain's own switch for the Chrome they use; the first mate never turns it on, off or wider",
+  ],
   "inf:cards:seen": ["not-a-setting", "View stamp"],
   "inf:cards:seen-update": ["not-a-setting", "View stamp"],
   "inf:settings:sharing:viewed": ["not-a-setting", "View stamp"],

@@ -18,7 +18,8 @@ If the work computer is disconnected when the home turns task browsing off, it k
 ## A task's own browser
 
 The browser runs on the computer where the task runs, and belongs to that one task.
-It starts empty and signed out of everything, kept apart from your own browser, so it never uses your own browser's sign-ins, history or saved passwords.
+It starts empty and signed out of everything, kept apart from your own browser, so it uses none of your own browser's sign-ins, history or saved passwords.
+Only when you turn on [Your own Chrome](#your-own-chrome) do tasks on that computer open websites in the Chrome you use, signed in as you.
 When Google Chrome or Microsoft Edge is installed on that computer, the task's browser runs in it, kept apart the same way; otherwise it uses Infinitary's own.
 Google refuses sign-in in a browser built into an app, so a Google sign-in in a task's browser needs Google Chrome on that computer; without it, the line under the address field says so.
 On a computer your organization manages, its administrator can require Chrome or Edge: then each browser starts with a fresh profile under the organization's browser policy, and with neither usable the browser does not open, and the crewmate and the Browser tab say why.
@@ -180,6 +181,42 @@ The list is under **Private sites** in Settings → **Integrations**, and applie
 A listed site opens over https or http, from any page, as in an ordinary browser.
 It never reaches a program that listens only inside the computer itself.
 A link to a listed site in a card or its thread opens in your default browser too, over https or http ([Links in a card](/cards-and-decisions/#links-in-a-card)).
+
+## Your own Chrome
+
+Tasks can open websites in the Google Chrome you already use, signed in as you, in place of a browser of their own.
+Each computer has its own switch, off until you turn it on, under **Your own Chrome** in Settings → **Integrations**.
+The switch opens once the Infinitary extension is in the Chrome Web Store; until then, the box says it is not available yet.
+
+1. Turn on **Use my own Chrome for tasks**, and read what it reaches and what Infinitary cannot hold.
+2. Press **Add to Chrome**, and add the extension on the page that opens in your Chrome.
+
+Tasks on that computer then open public websites in your Chrome, with no card for each site.
+A task can use every site you are signed in to there, but only in tabs it opens itself: never your other tabs or your saved passwords.
+Infinitary's own rule keeps it to those tabs; Chrome does not.
+On Windows and Linux, other programs you run there, the crew's commands included, can read the key Infinitary uses to reach your Chrome, and could reach it too; on a Mac, the Keychain asks you first.
+While a task works there, every Chrome window shows a bar saying that Infinitary started debugging the browser, and the pages join your Chrome history.
+Pages a project serves, your private sites and websites without https stay in Infinitary's own browser.
+When Chrome is closed, tasks use Infinitary's own browser too.
+Infinitary never starts your Chrome by itself; a card that asks you to sign in offers **Open Chrome**.
+
+The same box holds your choices:
+
+- **Use on** picks the projects whose tasks use your Chrome.
+- **Where its tabs open** puts them in a tab group in your window, or in a window of their own.
+- **Sites that ask first** lists the sites a task opens in your Chrome only after you allow it on that task's card.
+- **Chrome profiles** is for more than one Chrome profile: add the extension in each, and turn on the one tasks use.
+
+Each of these ends a task's use of your Chrome at once:
+
+- pressing Cancel on Chrome's bar;
+- closing the task's tab or its tab group;
+- pressing **Stop browser** on the task's **Browser** tab;
+- turning the switch off;
+- removing the extension from Chrome.
+
+The tabs still open stay yours, and the task goes on in Infinitary's own browser until you allow your Chrome again on its card.
+**Take control** lets go of the tab, so Infinitary neither sees nor records what you do there until you press **Return control**.
 
 ## Purchases and bookings are yours
 

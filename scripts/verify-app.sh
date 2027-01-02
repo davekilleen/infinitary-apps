@@ -93,6 +93,11 @@ FOLDER_WATCH="$APP_DIR/Contents/Resources/load-bin/infinitary-folder-watch"
 GRAPHICS_USE="$APP_DIR/Contents/Resources/load-bin/infinitary-graphics-use"
 [[ -x "$GRAPHICS_USE" ]] \
   || fail "the graphics use program (Contents/Resources/load-bin/infinitary-graphics-use) is missing or not executable"
+# A Mac's network use is read through this program (docs/helper/network-use.md); without it no
+# reading carries a network figure, and a download that fills the link goes unnoticed.
+NETWORK_USE="$APP_DIR/Contents/Resources/load-bin/infinitary-network-use"
+[[ -x "$NETWORK_USE" ]] \
+  || fail "the network use program (Contents/Resources/load-bin/infinitary-network-use) is missing or not executable"
 # The app's own git (docs/forge.md): scripts/check-bundled-git.sh, the one
 # check the package smoke (verify.yml) runs on the dev bundle too.
 BUNDLED_GIT_VERSION="$("$SCRIPT_DIR/check-bundled-git.sh" "$APP_DIR")" || exit 1

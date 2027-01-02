@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { type BrowserRules, NO_BROWSER_RULES } from "@shared/browserRules";
 import { type Said, said } from "@shared/i18n/said";
+import type { OwnChromeAct } from "@shared/ownChrome/acts";
 import { listsPrivateSite, privateSitesOnBoth } from "@shared/privateSites";
 import type {
   OfferedSignIn,
@@ -300,8 +301,8 @@ export class TaskBrowsers {
       isHandled: (browser, handle) => this.isHandled(browser, handle),
       start: (taskId, url, opened, startOptions) => this.start(taskId, url, opened, startOptions),
       engineRefusal: (taskId) => this.takeEngineRefusal(taskId),
-      moveProfile: (taskId, browser, place, url, replaced) =>
-        this.moveProfile(taskId, browser, place, url, replaced),
+      moveProfile: (taskId, browser, place, url, replaced, from) =>
+        this.moveProfile(taskId, browser, place, url, replaced, from),
       stop: (taskId, why, returned) => this.stop(taskId, why, returned),
       select: (taskId, browser, entry) => this.select(taskId, browser, entry),
       dropPage: (taskId, browser, entry) => this.dropPage(taskId, browser, entry),
@@ -325,6 +326,9 @@ export class TaskBrowsers {
       get ownChrome() {
         return ownChrome;
       },
+      get control() {
+        return control;
+      },
       get asks() {
         return asks;
       },
@@ -335,6 +339,7 @@ export class TaskBrowsers {
     const commands = new CrewmateCommands(core);
     const grants = new SavedSignInGrants(core);
     const ownChrome = new OwnChromeUse(core);
+    const control = new BrowserControl(core);
     const asks = new SiteAsks(core);
     const dialogs = new PageDialogs(core);
     this.commands = commands;
@@ -345,7 +350,7 @@ export class TaskBrowsers {
     this.dialogs = dialogs;
     this.outages = new PageOutages(core);
     this.captain = new CaptainInput(core);
-    this.control = new BrowserControl(core);
+    this.control = control;
     this.ended = new EndedBrowsers(core);
     this.facts = new BrowserFacts(core, this.outages, this.ended);
     this.watchers = new PageWatchers(core, this.outages);
@@ -395,6 +400,30 @@ export class TaskBrowsers {
   /** The person changed what their own Chrome may be used for (`ownChrome.ts`). */
   ownChromeChanged(): Promise<void> {
     return this.ownChrome.changed();
+  }
+
+  /** The person's Chrome came or went, or what they chose about it changed: what each card may offer with it. */
+  ownChromeHeard(): void {
+    for (const taskId of this.browsers.keys()) this.options.onChange?.(taskId);
+  }
+
+  /** The person turned their own Chrome off: every task there is stopped at once, its tabs theirs. */
+  ownChromeOff(): void {
+    this.ownChrome.off();
+  }
+
+  /** The extension went from a Chrome that still runs, with these tasks' tabs: the person's own stop. */
+  ownChromeRemoved(tasks: readonly string[]): void {
+    for (const taskId of tasks) this.ownChrome.stoppedByPerson(taskId);
+  }
+
+  /** The person's click on a request card's button for their own Chrome (`ownChrome.ts`). */
+  grantOwnChrome(
+    taskId: string,
+    handle: TaskBrowserHandle,
+    asked: { site: string; act: OwnChromeAct },
+  ): Promise<TaskBrowserCommandResult> {
+    return this.ownChrome.grant(taskId, handle, asked);
   }
 
   policyChanged(): void {
@@ -487,9 +516,11 @@ export class TaskBrowsers {
 
   /** The captain's Stop browser: its pages, history and site data go at once. */
   stopByCaptain(taskId: string): TaskBrowserCommandResult {
-    if (!this.browsers.has(taskId)) {
+    const browser = this.browsers.get(taskId);
+    if (!browser) {
       return { ok: false, text: "This task's browser is not running." };
     }
+    if (browser.own) this.ownChrome.ended(taskId);
     this.stop(taskId, "captain");
     this.stopped.set(taskId, "was stopped by the captain");
     this.options.note?.(taskId, said("recordNoteHostBrowserStopped"));
@@ -900,7 +931,7 @@ export class TaskBrowsers {
       current()
         ? this.openPageIn(taskId, browser, first, place, { ...browser.size }, cancelled)
         : undefined;
-    let place = this.ownChrome.startsIn(taskId, browser, url);
+    let place = await this.ownChrome.startsIn(taskId, browser, url);
     let page = await openIn(place);
     if (!page && place !== "fresh") {
       place = "fresh";
@@ -989,6 +1020,7 @@ export class TaskBrowsers {
     place: BrowserPlace,
     viewport: HostBrowserViewport,
     cancelled = this.policyCancellation(),
+    from?: PageEntry,
   ): Promise<HostBrowserPage | ReturnType<typeof browserPolicyRefusal> | undefined> {
     if (cancelled()) return browserPolicyRefusal();
     const kept = place === "kept";
@@ -1039,6 +1071,7 @@ export class TaskBrowsers {
                 url: request.url,
                 outcome,
                 ...(refusal ? { refusal } : {}),
+                ...(place === "chrome" ? { ownChrome: true as const } : {}),
               });
           };
           if (!decision.allowed) {
@@ -1085,7 +1118,8 @@ export class TaskBrowsers {
               notices.keep("refusals", downloadsOffWords(offer));
               // The organization's collector hears it start and end unsaved, as any download.
               const audit = auditSender(this.options);
-              if (audit) auditDownload((body) => audit(taskId, body), offer, undefined);
+              if (audit)
+                auditDownload((body) => audit(taskId, body), offer, undefined, place === "chrome");
             }
             return undefined;
           }
@@ -1103,14 +1137,14 @@ export class TaskBrowsers {
           // after the return.
           const audit = auditSender(this.options);
           return audit && browser.control !== "captain"
-            ? auditDownload((body) => audit(taskId, body), offer, saved)
+            ? auditDownload((body) => audit(taskId, body), offer, saved, place === "chrome")
             : saved;
         },
         ...this.events.pageEvents(taskId, browser, entry),
       };
       const page =
         place === "chrome"
-          ? await this.ownChrome.openTab(taskId, entry, open)
+          ? await this.ownChrome.openTab(taskId, entry, open, from)
           : await this.options.host.open(open);
       if (!page) return undefined;
       if (cancelled()) {
@@ -1147,10 +1181,11 @@ export class TaskBrowsers {
     place: BrowserPlace,
     url: string,
     replaced?: () => void,
+    from?: PageEntry,
   ): Promise<HostLoadOutcome | undefined> {
     const entry = this.newEntry(taskId);
     const viewport = { ...browser.size };
-    const page = await this.openPageIn(taskId, browser, entry, place, viewport);
+    const page = await this.openPageIn(taskId, browser, entry, place, viewport, undefined, from);
     if (!page || "refused" in page) return undefined;
     if (this.browsers.get(taskId) !== browser) {
       page.close();
@@ -1231,11 +1266,14 @@ export class TaskBrowsers {
     browser.feed?.end();
     browser.feed = undefined;
     this.ended.closeServer(taskId, browser, why);
+    // A tab the person has, or stopped the task in, stays open in their Chrome.
+    const leaves = why === "captain" || browser.control === "captain";
     // A second page first; the first page's close ends an empty context's
     // site data, while a kept page's close leaves the kept profile as it is.
     for (const entry of [...browser.pages].reverse()) {
       try {
-        entry.page.close();
+        if (leaves && entry.page.own) entry.page.own.leave();
+        else entry.page.close();
       } catch {
         // A page that is already gone has nothing left to close.
       }

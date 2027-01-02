@@ -578,7 +578,10 @@ export function createChromeEngine(options: ChromeEngineOptions): ChromeEngine {
       extensions: policy?.extensions ?? [],
       ...(proxy ? { proxy } : {}),
       awaitingFirst: [],
-      computerCalls: new ComputerCalls(pipe, (frameId) => contextOfFrame(state, frameId)?.open),
+      computerCalls: new ComputerCalls(
+        pipe,
+        (frameId) => pageOfFrame(state, frameId)?.context.open,
+      ),
       contexts: new Map(),
       targets: new Map(),
       sessions: new Map(),
@@ -1101,9 +1104,13 @@ export function createChromeEngine(options: ChromeEngineOptions): ChromeEngine {
       });
     });
 
-  const contextOfFrame = (state: Running, frameId: string): Context | undefined => {
+  const pageOfFrame = (
+    state: Running,
+    frameId: string,
+  ): { context: Context; page: ChromePage } | undefined => {
     for (const context of state.contexts.values()) {
-      for (const page of context.pages.values()) if (page.hasFrame(frameId)) return context;
+      for (const page of context.pages.values())
+        if (page.hasFrame(frameId)) return { context, page };
     }
     return undefined;
   };
@@ -1111,13 +1118,17 @@ export function createChromeEngine(options: ChromeEngineOptions): ChromeEngine {
   /** A page started a download: where the core says it goes, or nowhere. */
   const downloadBegins = (state: Running, params: Record<string, unknown>): void => {
     const guid = String(params.guid);
-    const context = contextOfFrame(state, String(params.frameId));
-    if (!context) return;
-    const target = context.open.onDownload({
-      url: String(params.url ?? ""),
-      name: String(params.suggestedFilename ?? "download"),
-      bytes: 0,
-    });
+    const from = pageOfFrame(state, String(params.frameId));
+    if (!from) return;
+    const { context, page } = from;
+    const url = String(params.url ?? "");
+    const target = page.givesFile(url)
+      ? context.open.onDownload({
+          url,
+          name: String(params.suggestedFilename ?? "download"),
+          bytes: 0,
+        })
+      : undefined;
     if (!target) {
       void state.pipe
         .send("Browser.cancelDownload", { guid, ...contextOf(context) })

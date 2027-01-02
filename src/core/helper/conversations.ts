@@ -13,6 +13,7 @@ import type { Questions } from "../../../worker-environments/drivers/container/r
 import { checkMissingLogin } from "../accounts/loginMissing";
 import { ANTIGRAVITY_CONTROL_PROFILE } from "../antigravity/session";
 import { computerSizeStandIn } from "../browser/browserLimit";
+import { ownChromeTitle } from "../browser/ownChromeHere";
 import { resolvePlacedClaudePolicyFixture } from "../claude/claudeAccess";
 import { claudeReportingDeps } from "../claude/claudeCostPolicy";
 import { claudePersonSetupDeps } from "../claude/claudePersonEnv";
@@ -423,6 +424,11 @@ export async function startConversations(options: {
           signInsDir: join(options.dataDir, "web-sign-ins"),
           // The home's last disableBuiltInBrowserEngine and browser keys answer, kept for when it is out of reach.
           homeKeyFile: join(options.dataDir, "home-browser-engine.json"),
+          ownChrome: {
+            file: join(options.dataDir, "own-chrome.json"),
+            project: (task) => host?.placeOf(task).project ?? null,
+            title: (task) => ownChromeTitle(host?.placeOf(task)),
+          },
           ...(options.load ? { load: options.load } : {}),
           ...(environments ? { environments } : {}),
           // Its crewmate stops its own background job here with its load command's cancel.

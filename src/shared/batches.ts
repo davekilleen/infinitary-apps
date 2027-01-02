@@ -56,6 +56,13 @@ export const batchChangeSchema = z.object({
    * An older app ignores it and orders it by `at`.
    */
   rebuilt: z.literal(true).optional(),
+  /**
+   * What this version sits on was read from its branch and marked here (docs/forge.md, "What a
+   * waiting change is built on"): the other tasks' work it held then, as that work counted
+   * (`WorkUnder.at`), empty for none. Absent until it is read, and again once that work counts
+   * otherwise. An older app ignores it and reads the branch on each combine.
+   */
+  baseRead: z.string().optional(),
   /** Its own pull request, where it has one; closed with a link once the batch merges. */
   number: z.number().int().positive().optional(),
   /**

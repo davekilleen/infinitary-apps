@@ -23,6 +23,7 @@ export async function gitAddressThrough(
   path: string,
   options: readonly string[] = [],
 ): Promise<string> {
+  if (face.program) return gitAddress(face.program, id, path, options);
   const launch = (await face.open(id))(gitCommand(path, options), {});
   return extAddress([launch.command, ...launch.args]);
 }

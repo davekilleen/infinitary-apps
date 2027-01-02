@@ -7,8 +7,9 @@ import { OwnTabs } from "./ownTabs";
 /**
  * The extension's one worker: it finds the app through the relay the app
  * registered, and carries the app's words to the tabs it opened
- * (docs/task-browser.md, "The person's own Chrome"). It shows nothing, reads
- * nothing on its own, and holds no rule about where a task may go.
+ * (docs/task-browser.md, "The person's own Chrome"). It shows one button on a
+ * task's tab, reads nothing on its own, and holds no rule about where a task
+ * may go.
  */
 
 declare const chrome: WorkerApi;
@@ -39,10 +40,17 @@ async function connect(): Promise<void> {
     post: (message) => port.postMessage(message),
     onOpen: ({ send }) => {
       say = send;
+      send({ version } satisfies FromExtension);
     },
     onMessage: (message) => {
       const asked = message as ToExtension;
       const answer = say;
+      if (asked.do === "remove") {
+        void tabs
+          .leaveAll()
+          .then(() => chrome.management.uninstallSelf({ showConfirmDialog: false }));
+        return;
+      }
       tabs.answer(asked).then(
         (ok) => answer?.({ id: asked.id, ok: ok ?? {} }),
         (error: unknown) =>

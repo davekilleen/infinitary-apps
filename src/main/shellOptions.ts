@@ -69,6 +69,8 @@ export type ShellOptions = {
   dataDir?: string;
   /** How often and how long a moved record is set aside again, unless a test stands in shorter waits. */
   recordTries?: { everyMs: number; limitMs: number };
+  /** Where the app's `worker-environments` scripts are (`shippedIn`). */
+  resourcesDir: string;
   chooseBrowserFiles?: import("@core/host").HostTaskBrowser["chooseFiles"];
   /** The desktop host also serves the local speech model when this computer runs no core. */
   speech?: {

@@ -63,6 +63,7 @@ The plural forms are "one", "many" and "other"; "many" repeats the "other" wordi
 | certificate (the HTTPS certificate Tailscale gives a computer's name) | certificado | "certificado HTTPS", as the Tailscale rows already say. |
 | certificate log (public, where certificates are recorded) | registro de certificados | "registros públicos de certificados". |
 | Chat (card button) | Chat | The established word in Brazilian software; pages name it as the button shows. |
+| Chrome profile (one of several a person keeps in Chrome) | perfil do Chrome | As Chrome itself names it. |
 | CI's queue (where a check run waits) | fila do seu CI | As the app says it: “aguardando na fila do seu CI”; CI is masculine. |
 | claim (a recorded relationship) | afirmação | "Afirmação registrada". |
 | clipboard | área de transferência | Where Copy value puts a secret's value. |
@@ -278,6 +279,7 @@ The plural forms are "one", "many" and "other"; "many" repeats the "other" wordi
 | Settings | Ajustes | Follows Apple's Brazilian Portuguese; macOS's own is "Ajustes do Sistema". |
 | sign (a commit), signing key | assinar, chave de assinatura | "commits assinados". |
 | sign-in / sign in | login, fazer login | "seu login do GitHub", "faça login de novo". |
+| Sites that ask first | Sites que perguntam antes | |
 | spending limit (one the person set at the provider itself, such as OpenRouter) | limite de gastos | Never the word for a spending budget, which Infinitary keeps. |
 | squash (the host's merge method) | squash | Kept as GitHub's method name. |
 | Stable, Alpha (the update channels) | Estável, Alfa | Quoted in a sentence, as in: no canal “Estável”. |
@@ -343,5 +345,6 @@ The plural forms are "one", "many" and "other"; "many" repeats the "other" wordi
 | Wrapped (the Usage view) | Wrapped | The feature's name, never translated. |
 | yes (a person's yes at a computer before another device drives it) | permissão | Pairs with the Permitir button; "Encerrar todas as permissões" for End every yes. |
 | Your asks (the task board view of your messages that started work) | Seus pedidos | |
+| Your own Chrome (the Chrome a person browses with) | Seu próprio Chrome | |
 | your plan's allowance | a franquia do seu plano | "franquia" is the everyday Brazilian word for what a plan allows; avoids "cota" and "limite de uso". |
 | your project | seu projeto | |

@@ -4,8 +4,8 @@ import XCTest
 extension PhoneJourney {
     /// INF-3563, the approved plan and the captain's choices on it: the phone's Settings shows the computer's
     /// Intelligence (the allowance only), Automation (Pause, Resume, Pause all, and a draft turned on after the
-    /// computer's review), Usage (read only), Projects and Runbooks, in the computer's own words, and signing in stays
-    /// on the computer.
+    /// computer's review), Usage (read only), Projects and Runbooks, in the computer's own words. Each account opens what
+    /// the phone may do with it, which the subscriptions-manage part drives.
     /// Community, the list's last row, is the settings-community part's to open.
     /// Data: this part's computer starts with four accounts, the allowance readings of three, two projects, a few weeks
     /// of recorded usage and four automations (tests/helpers/phoneSettings.ts), each written by the app's own writers,
@@ -82,13 +82,14 @@ extension PhoneJourney {
         XCTAssertTrue(session.label.hasPrefix("session, 74%"), session.label)
         XCTAssertTrue(settingsPart("intelligence-meter-weekly").label.hasPrefix("weekly, 62%"))
         XCTAssertTrue(settingsPart("intelligence-verdict-acct_phone_personal").exists, "The row's one verdict")
-        XCTAssertEqual(settingsPart("intelligence-sign-in-acct_phone_work").label, "Sign in on Test Mac mini.")
+        XCTAssertEqual(settingsPart("intelligence-sign-in-acct_phone_work").label, "Sign in")
         // A stale reading keeps its last figure.
         XCTAssertTrue(settingsPart("intelligence-meter-credits").label.hasPrefix("credits, 57%"))
-        // The captain's choice: the page shows the allowance only. The computer's own card asking for that sign-in
-        // waits on the home screen behind this sheet, so the rows are read, not the whole app.
-        XCTAssertEqual(app.switches.count, 0, "Nothing on Intelligence changes an account")
-        for account in accounts { XCTAssertEqual(account.buttons.count, 0, "An account's row has nothing to press") }
+        // The computer's own card asking for that sign-in waits on the home screen behind this sheet, so the rows are
+        // read, not the whole app.
+        XCTAssertEqual(app.switches.count, 0, "Nothing on Intelligence itself changes an account")
+        for account in accounts { XCTAssertEqual(account.buttons.count, 1, "An account's row opens its own steps and nothing else") }
+        XCTAssertTrue(app.buttons["intelligence-add"].exists, app.debugDescription)
         settingsShows(settingsPart("intelligence-foot"), "Sign-ins stay on Test Mac mini.")
         // INF-10022: a pay-per-use account with no allowance reader says what it spent this month, its replies with no
         // price counted.

@@ -141,6 +141,15 @@ public struct PhoneTaskFacts: Sendable {
     /// draw it, and the Tasks list, the summary and the record name only the task waited on.
     public static func status(_ task: PhoneTask, now: Double = Date().timeIntervalSince1970 * 1000, followParts: Bool = true,
                               namesWaitEnd: Bool = false) -> Status {
+        let standing = standingStatus(task, now: now, followParts: followParts, namesWaitEnd: namesWaitEnd)
+        guard let ask = task.savedAsk, standing.mark != "done", standing.mark != "dropped" else { return standing }
+        // What its home is doing to it now is the reason, whatever its status waits on.
+        return Status(mark: standing.mark, word: standing.word, reason: ask.line, outOfReach: standing.outOfReach,
+                      wait: nil, since: nil, waitsOn: nil)
+    }
+
+    /// The reading a task's own state gives it, whatever is being done to it.
+    private static func standingStatus(_ task: PhoneTask, now: Double, followParts: Bool, namesWaitEnd: Bool) -> Status {
         func reading(_ mark: String, _ reason: String, outOfReach: Bool = false, wait: String? = nil,
                      since: Double? = nil, waitsOn: [String]? = nil) -> Status {
             let word = statusWords[mark] ?? mark

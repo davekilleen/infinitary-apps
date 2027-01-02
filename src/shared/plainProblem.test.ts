@@ -51,10 +51,10 @@ describe("plainProblem", () => {
         '401: {"message":"Incorrect API key provided","code":"invalid_api_key"}',
         "the provider did not accept your sign-in - sign in again",
       ],
-      ["No API key found for openai", "the provider did not accept your sign-in - sign in again"],
+      ["No API key found for openai", "no connected subscription can run this - connect one first"],
       [
         "No signed-in model can serve this turn",
-        "the provider did not accept your sign-in - sign in again",
+        "no connected subscription can run this - connect one first",
       ],
       [
         "Response incomplete: max_time_limit",

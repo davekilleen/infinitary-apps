@@ -671,6 +671,21 @@ describe("the leftovers of a task whose commands ran in a container", () => {
     ]);
   });
 
+  // INF-25100's goal: "run crew in its sandboxes, as on a Mac or Linux". On Windows the app keeps a
+  // stop with the computer's name for a folder, which the inside does not have.
+  it("runs a stop with its folders as they are inside", async () => {
+    const { taskFolder, add, environment, ran } = contained();
+    add("C:/task/evidence", true);
+    const commandInside = (command: string) => command.replaceAll("C:/task", "/c/task");
+    const report = await sweepLeftovers({
+      taskFolder,
+      folders: [],
+      environment: { ...environment(), commandInside },
+    });
+    expect(ran()).toEqual(["/c/task/evidence inside", "destroyed"]);
+    expect(report.stops).toEqual([{ label: "C:/task/evidence", outcome: "ran" }]);
+  });
+
   it("names a container it could not destroy, and still finishes the close", async () => {
     const { taskFolder, add, environment, ran } = contained();
     add("machine", false);

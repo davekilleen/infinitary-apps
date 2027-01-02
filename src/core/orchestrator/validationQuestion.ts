@@ -2,13 +2,20 @@ import { mergeEffectOf, settleEffectOf } from "@shared/cardActionEffects";
 import { type Card, requestWriteEffectOf } from "@shared/cards";
 import * as m from "@shared/i18n/messages.generated";
 import {
+  acceptedGap,
   CHECK_ROW_FIELD,
   CHECK_ROW_VALUE,
+  changedShownCheck,
+  checkApproval,
   checkRowField,
+  type LiveValidation,
+  sameScenario,
   standingGap,
   VALIDATION_GAPS_FIELD,
+  type ValidationAllowance,
   type ValidationPermission,
   type ValidationScenario,
+  validationEffectActsAt,
 } from "@shared/liveValidation";
 import { cutText } from "@shared/textCut";
 import { resolveFirstmateCardId } from "../pi/cardTool";
@@ -61,6 +68,64 @@ export function waitingRequestsOn(
 ): ValidationPermission[] {
   return (task?.delivery?.liveValidation?.permissions ?? []).filter(
     (item) => item.state === "requested" && item.decision?.card === cardId,
+  );
+}
+
+/**
+ * Whether an unanswered request no card asks now would still act on the
+ * captain's yes: an effect at this version, a gap that still stands, a check
+ * still planned as it was asked, and none of them already covered by a yes
+ * the captain keeps (`kept`).
+ */
+export function requestStillAsks(
+  state: LiveValidation,
+  permission: ValidationPermission,
+  head: string,
+  kept: readonly ValidationAllowance[],
+): boolean {
+  const { request, allowanceSnapshot } = permission;
+  const scenario = state.scenarios.find((item) => item.id === request.scenario);
+  if (permission.state !== "requested" || !scenario) return false;
+  if (request.kind === "gap")
+    return standingGap(state, permission) && !acceptedGap(state, scenario.id);
+  if (request.kind === "check")
+    return (
+      changedShownCheck(permission.scenario, scenario).length === 0 &&
+      !checkApproval(state, scenario, kept)
+    );
+  return (
+    validationEffectActsAt(permission, head) &&
+    sameScenario(permission.scenario, scenario) &&
+    !kept.some(
+      (yes) =>
+        yes.card === request.allowance &&
+        yes.at === allowanceSnapshot?.at &&
+        yes.revision === allowanceSnapshot.revision,
+    )
+  );
+}
+
+/**
+ * Whether the captain's yes to a request could still start what it covered,
+ * as the start gate reads it (`recordValidation`, `effect-state`): an effect
+ * only at a version it acts at and while its scenario reads as it was asked.
+ * A prerequisite publication's yes carries to later versions of its branch,
+ * whatever the plan then says. A gap's and a check's yes end in their own
+ * recorded states, so neither is read here.
+ */
+export function approvalStillActs(
+  state: LiveValidation,
+  permission: ValidationPermission,
+  head: string,
+): boolean {
+  const { request } = permission;
+  if (request.kind !== "effect") return true;
+  if (request.prerequisitePublication && request.publication && request.head !== head) return true;
+  const scenario = state.scenarios.find((item) => item.id === request.scenario);
+  return (
+    scenario !== undefined &&
+    sameScenario(permission.scenario, scenario) &&
+    validationEffectActsAt(permission, head)
   );
 }
 

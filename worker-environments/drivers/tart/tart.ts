@@ -123,6 +123,11 @@ const GUESTS_FULL = /system limit/i;
 const OUTSIDE = /space|network|timed out|offline|connect/i;
 const digits = (text: string, length: number) =>
   createHash("sha256").update(text).digest("hex").slice(0, length);
+const prefixOf = (owner: string) => `workenv-${digits(owner, 16)}-`;
+
+/** What Tart's own list calls the machine behind a name of the driver's, by its owner's label. */
+export const machineOf = (name: string, owner: string) =>
+  `${prefixOf(owner)}${name.replace(/^workenv-/, "")}`;
 
 /**
  * Tart's machines behind the same driver as containers. Tart keeps no labels,
@@ -221,17 +226,9 @@ export class Tart implements Runtime {
     await rename(draft, this.#file(name, file));
   }
 
-  #machineOf(name: string, owner: string): string {
-    return `${this.#prefix(owner)}${name.replace(/^workenv-/, "")}`;
-  }
-
-  #prefix(owner: string): string {
-    return `workenv-${digits(owner, 16)}-`;
-  }
-
   async create(container: NewContainer): Promise<void> {
     const { name, image, os, network, labels, env, cpus, memoryMiB } = container;
-    const machine = this.#machineOf(name, labels[this.#ownerLabel] ?? "");
+    const machine = machineOf(name, labels[this.#ownerLabel] ?? "");
     const size = { cpus, memoryMiB };
     const kept: Kept = { os, network, labels, size, pauses: await this.#pauses() };
     // Written first: a machine made just before the driver ends is still found.
@@ -280,7 +277,7 @@ export class Tart implements Runtime {
   async list(_label: string, owner: string): Promise<Found[]> {
     const args = ["list", "--source", "local", "--format", "json"];
     const all = JSON.parse(await this.#must(args, this.#questions)) as { Name: string }[];
-    const prefix = this.#prefix(owner);
+    const prefix = prefixOf(owner);
     const found = await Promise.all(
       all
         .filter(({ Name }) => Name.startsWith(prefix))

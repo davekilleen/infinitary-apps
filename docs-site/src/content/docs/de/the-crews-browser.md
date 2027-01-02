@@ -18,7 +18,8 @@ Ist der Arbeitscomputer nicht verbunden, wenn der Heimcomputer die Aufgabenbrows
 ## Der eigene Browser einer Aufgabe {#a-tasks-own-browser}
 
 Der Browser läuft auf dem Computer, auf dem die Aufgabe läuft, und gehört genau zu dieser einen Aufgabe.
-Er startet leer und bei nichts angemeldet und ist von deinem eigenen Browser getrennt, sodass er nie die Anmeldungen, den Verlauf oder die gespeicherten Passwörter deines eigenen Browsers nutzt.
+Er startet leer und bei nichts angemeldet und ist von deinem eigenen Browser getrennt, sodass er keine Anmeldungen, keinen Verlauf und keine gespeicherten Passwörter deines eigenen Browsers nutzt.
+Nur wenn du [Dein eigenes Chrome](#your-own-chrome) einschaltest, öffnen Aufgaben auf diesem Computer Websites in dem Chrome, das du nutzt, angemeldet als du.
 Ist auf diesem Computer Google Chrome oder Microsoft Edge installiert, läuft der Browser der Aufgabe darin, auf dieselbe Weise getrennt; sonst nutzt er den von Infinitary.
 Google lehnt die Anmeldung in einem Browser ab, der in eine App eingebaut ist; für eine Google-Anmeldung im Browser einer Aufgabe braucht dieser Computer daher Google Chrome, und ohne Chrome sagt das die Zeile unter dem Adressfeld.
 Auf einem Computer, den deine Organisation verwaltet, kann ihr Administrator Chrome oder Edge vorschreiben: Dann startet jeder Browser mit einem frischen Profil unter der Browserrichtlinie der Organisation, und ist keiner nutzbar, öffnet sich der Browser nicht, und das Crewmitglied und der Browser-Tab sagen, warum.
@@ -180,6 +181,42 @@ Die Liste steht unter **Private Websites** in den Einstellungen → **Integratio
 Eine eingetragene Website öffnet sich über https oder http, von jeder Seite aus, wie in einem gewöhnlichen Browser.
 Sie erreicht nie ein Programm, das nur innerhalb des Computers selbst lauscht.
 Ein Link zu einer eingetragenen Website in einer Karte oder ihrem Verlauf öffnet sich ebenfalls in deinem Standardbrowser, über https oder http ([Links in einer Karte](/de/cards-and-decisions/#links-in-a-card)).
+
+## Dein eigenes Chrome {#your-own-chrome}
+
+Aufgaben können Websites in dem Google Chrome öffnen, das du ohnehin nutzt, angemeldet als du, statt in einem eigenen Browser.
+Jeder Computer hat seinen eigenen Schalter, der aus ist, bis du ihn einschaltest: unter **Dein eigenes Chrome** in den Einstellungen → **Integrationen**.
+Der Schalter lässt sich nutzen, sobald die Infinitary-Erweiterung im Chrome Web Store ist; bis dahin sagt das Feld, dass sie noch nicht verfügbar ist.
+
+1. Schalte **Mein eigenes Chrome für Aufgaben nutzen** ein und lies, was das erreicht und was Infinitary nicht zusichern kann.
+2. Drück **Zu Chrome hinzufügen** und füge die Erweiterung auf der Seite hinzu, die sich in deinem Chrome öffnet.
+
+Aufgaben auf diesem Computer öffnen öffentliche Websites dann in deinem Chrome, ohne Karte für jede Website.
+Eine Aufgabe kann jede Website nutzen, bei der du dort angemeldet bist, aber nur in Tabs, die sie selbst öffnet: nie deine anderen Tabs oder deine gespeicherten Passwörter.
+Infinitarys eigene Regel hält sie in diesen Tabs; Chrome tut das nicht.
+Unter Windows und Linux können andere Programme, die du dort ausführst, auch die Befehle der Crew, den Schlüssel lesen, mit dem Infinitary dein Chrome erreicht, und es damit ebenfalls erreichen; auf einem Mac fragt dich vorher der Schlüsselbund.
+Solange eine Aufgabe dort arbeitet, zeigt jedes Chrome-Fenster eine Leiste, dass Infinitary das Debugging des Browsers gestartet hat, und die Seiten kommen in deinen Chrome-Verlauf.
+Seiten, die ein Projekt bereitstellt, deine privaten Websites und Websites ohne https bleiben in Infinitarys eigenem Browser.
+Auch wenn Chrome geschlossen ist, nutzen Aufgaben Infinitarys eigenen Browser.
+Infinitary startet dein Chrome nie von selbst; eine Karte, die dich um eine Anmeldung bittet, bietet **Chrome öffnen** an.
+
+Im selben Feld triffst du deine Auswahl:
+
+- **Verwenden für** legt die Projekte fest, deren Aufgaben dein Chrome nutzen.
+- **Wo sich die Tabs öffnen** legt sie in eine Tabgruppe in deinem Fenster oder in ein eigenes Fenster.
+- **Websites, die zuerst fragen** listet die Websites auf, die eine Aufgabe erst in deinem Chrome öffnet, wenn du es auf der Karte dieser Aufgabe erlaubst.
+- **Chrome-Profile** ist für mehr als ein Chrome-Profil da: Füge die Erweiterung in jedem hinzu und schalte das ein, das Aufgaben nutzen.
+
+Jeder dieser Schritte beendet sofort, dass eine Aufgabe dein Chrome nutzt:
+
+- in Chromes Leiste auf Abbrechen drücken;
+- den Tab der Aufgabe oder ihre Tabgruppe schließen;
+- **Browser stoppen** im Tab **Browser** der Aufgabe drücken;
+- den Schalter ausschalten;
+- die Erweiterung aus Chrome entfernen.
+
+Die noch offenen Tabs bleiben deine, und die Aufgabe macht in Infinitarys eigenem Browser weiter, bis du dein Chrome auf ihrer Karte wieder erlaubst.
+**Kontrolle übernehmen** lässt den Tab los, sodass Infinitary weder sieht noch aufzeichnet, was du dort tust, bis du **Kontrolle zurückgeben** drückst.
 
 ## Käufe und Buchungen sind deine Sache {#purchases-and-bookings-are-yours}
 

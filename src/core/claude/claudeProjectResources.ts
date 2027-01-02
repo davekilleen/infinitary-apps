@@ -52,6 +52,8 @@ export type ClaudeProjectResources = {
   /** What of the working copy's own files was left out, as the crewmate is told it. */
   skippedText?: string;
   personalInstructions?: string;
+  /** Where the person's own instruction file is, when they have one. */
+  personalInstructionsPath?: string;
   personalSkillsPlugin?: string;
   /** One staged plugin per turned-on Claude Code plugin with a skill to serve. */
   pluginSkillsPlugins?: string[];
@@ -270,6 +272,7 @@ export async function claudeProjectResources(
     project.personalInstructions = personal.instructions
       ? personalInstructionsText(personal.instructions)
       : PERSONAL_RESOURCE_RULES;
+    if (personal.instructions) project.personalInstructionsPath = personal.instructions.path;
     try {
       project.personalSkillsPlugin = await stageClaudeSkills(
         personal.skills,

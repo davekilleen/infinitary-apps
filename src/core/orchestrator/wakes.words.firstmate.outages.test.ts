@@ -303,7 +303,7 @@ const CASES: WordsCases<FirstmateOutageWakeKind> = {
         },
       },
       words:
-        '[fm-op] Codex needs the captain to sign in again, so the crewmates on it are paused: task 479823ee "Restructure the wakes file". Their guidance is kept, and nothing is sent to Codex until the captain signs in again; you will hear when it answers again. Nothing moves a crewmate to another model on its own: to go on sooner, spawn a follow-up on another model.',
+        '[fm-op] Codex needs the captain to sign in again, so the crewmates on it are paused: task 479823ee "Restructure the wakes file". Their guidance is kept, and nothing is sent to Codex until the captain signs in again on the app\'s own card, so ask on none of yours; you will hear when it answers again. Nothing moves a crewmate to another model on its own: to go on sooner, spawn a follow-up on another model.',
     },
     {
       name: "no headroom with its reset",

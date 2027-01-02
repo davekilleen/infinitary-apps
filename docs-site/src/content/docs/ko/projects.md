@@ -209,8 +209,8 @@ Xcode처럼 작업에 필요한 것이 샌드박스에 없다고 선원이 말�
 상시 지침이 그곳으로 보낸 작업은 저절로 옮겨져요.
 
 API 키는 일등항해사가 있는 컴퓨터의 [비밀 정보](/ko/secrets/)에 남으므로, 그 컴퓨터가 이 작업들을 실행해요.
-지금은 Mac이나 Linux 컴퓨터여야 해요.
-Antigravity 모델은 그곳에서 작업할 수 없어요.
+Mac, Linux 컴퓨터, Windows 컴퓨터 모두 괜찮아요.
+Antigravity 모델은 그곳에서 작업할 수 없고, Windows 컴퓨터에서는 Claude 모델도 아직 작업할 수 없어요.
 
 ## 한 프로젝트에 집중하기 {#focus-on-one-project}
 

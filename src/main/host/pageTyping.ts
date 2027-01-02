@@ -3,7 +3,11 @@ import { type NamedScript, namedScript } from "./namedScripts";
 import type { ProtocolSend } from "./wheelScroll";
 
 /**
- * Typing at a field's own cursor with real keys (docs/task-browser.md,
+ * What typing in one element of a page takes, in two ways. `focusElement`
+ * readies it for text put in whole (docs/task-browser.md, "Input actions"):
+ * the focus in it, and what it holds selected for the new text to replace.
+ *
+ * `typeKeys` types at a field's own cursor with real keys (docs/task-browser.md,
  * "Typing at the cursor"). A key goes wherever the page's focus is when it
  * arrives, and a page may move the focus at any moment, so a guard inside
  * the field's own document answers for each key as it arrives: one that
@@ -123,4 +127,27 @@ export async function typeKeys(
   } finally {
     await ask(guard, namedScript("endTyping")).catch(() => undefined);
   }
+}
+
+/** One element of a page, over the session of the document that holds it. */
+export type PageElement = {
+  /** The engine's own focus, which it refuses to an element that takes none. */
+  focus(): Promise<unknown>;
+  /** Runs a function in the page with the element as its `this`, and gives what it answers. */
+  call(functionDeclaration: NamedScript): Promise<unknown>;
+};
+
+/** Focuses an element and, with `selectAll`, readies it so that typed text takes the place of what it holds. */
+export async function focusElement(
+  element: PageElement,
+  options?: { selectAll?: boolean },
+): Promise<void> {
+  try {
+    await element.focus();
+  } catch (error) {
+    // Only for text: a key pressed on a button there would be typed into the editor.
+    if (!options?.selectAll || (await element.call(namedScript("focusInEditor"))) !== true)
+      throw error;
+  }
+  if (options?.selectAll) await element.call(namedScript("selectAll"));
 }

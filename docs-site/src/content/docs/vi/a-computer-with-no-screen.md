@@ -145,6 +145,7 @@ Từ một PC Windows, máy tính đó phải cho khóa SSH của bạn vào, v�
 Sau đó cửa sổ ghi “Kết nối một tài khoản cho thuyền phó của bạn trên” kèm tên của máy tính đó, và “Việc đăng nhập thực hiện từ đây.”
 Chọn nhà cung cấp của bạn và đăng nhập theo cách nhà cung cấp yêu cầu, trên máy tính bạn đang ngồi.
 Khi một gói đăng ký có thể trả lời, ô tin nhắn mở ra và thuyền phó của bạn đã sẵn sàng.
+Bạn cũng có thể kết nối từ iPhone, iPad hoặc điện thoại Android đang điều khiển thuyền phó này; xem [Cài đặt trên điện thoại](/vi/iphone-and-ipad/#settings-on-the-phone).
 Xem [Lần mở đầu tiên](/vi/first-launch/#connect-a-subscription).
 
 ## Thiết lập chỉ với điện thoại {#set-it-up-with-only-a-phone}

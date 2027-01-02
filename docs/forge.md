@@ -230,6 +230,27 @@ A reading that does not answer leaves the facts unknown and the words as before;
 Evidence: `src/core/orchestrator/openRefusal.test.ts`.
 
 The contributor's published story is a note without merge actions, not a merge offer.
+For GitHub contributions, the existing numbered pull request reads retain GitHub's additions, deletions, changed-file total and target commit; neither rendering nor missing totals adds a request.
+The task keeps this optional `upstreamLines` reading separately from local Git figures, and each matching change record exposes it under the version's check facts.
+A note for a non-current request reads that request's own saved facts and target branch, never totals from the currently selected request.
+The contribution note shows its file total beside additions and deletions and uses it only for the matching upstream repository,
+request number,
+head and target branch,
+with its target commit retained in the reading.
+GitHub’s `base.sha` is the target tip, not necessarily the merge base used for its diff.
+Absent or mismatched totals leave the line count blank, never replaced with local totals or a guessed zero.
+A numbered fallback supplies an outcome only after its upstream identity is confirmed; an unavailable reading clears the current totals.
+GitHub's destination repository ID binds a numbered reply across a repository rename; a reply without an ID still needs matching request addresses.
+A confirmed named request retains its outcome after retargeting and binds its totals to the comparison that reply names.
+Automatic merge reconciliation shares the ordered contribution observer through its existing numbered pull read, retaining or clearing those totals before refreshing the note or closing the task.
+An open, failed or identity-rejected merge probe retains its starting freshness fence without claiming an observation or clearing cached totals, so it cannot cancel a matching check reading.
+A merge probe claims an observation only for a merged reply matching the pinned repository and request.
+Discovery binds through the ordinary change writer, so refreshing the same request retains its single opening event.
+The registered upstream host identifies GitHub Enterprise Server before any numbered read and when rendering a non-current request.
+A different selected request never replaces the pinned upstream provider, and the file-total fact is worded in the reader’s language.
+A watched read checks freshness before recording the new request identity and its checks together, so its own update cannot supersede the reading.
+A manual check overtaken by a background poll retries once if the selected request, head and base are unchanged.
+Other providers supply no such reading and keep their existing counts; local, stacked, batch and non-contribution comparisons also keep their existing Git measurements.
 Card bindings explicitly advertise support for contribution notes; the home still checks each task's saved route.
 The host refuses both direct and reviewed merges on that contribution.
 The existing change watcher keeps reading the upstream request, records its open, merged or closed state, and steers the crewmate when the host reports new activity; while a runbook asks for the comment wake and the crewmate's conversation holds that guidance, only a change of state steers it, and new comments reach it as that wake ("Comments on a pull request").
@@ -1959,6 +1980,8 @@ Each check a `required_status_checks` rule or that protection names with no chec
 as GitHub's page shows it waiting for its status,
 such as when Actions is off and its workflow never runs.
 Each tool a `code_scanning` rule waits on with no check run of its name reads `expected` too, but only while GitHub reads the pull request blocked, since a scan that passed leaves its check and its merge protection shows only in that state.
+The manual check and the contribution watch reuse the same numbered pull request response for this rule, comparison totals and review facts; the base branch's rule list remains a separate read.
+If the same request moves to another head or base between those reads, the check discards the mixed result and a standing watch reads again within its time bound.
 An `expected` check is also `manual`: it holds the change, the checks cell words it as required and not reported, and nothing runs for the check watch to wait on, so `check_change` and the merge card's checks hold tell the crewmate to read once more if it may still start, else to report it, and an absence declaration never passes it.
 A rules list GitHub refuses or cuts short reads as no rules, and a branch it refuses names no protection, so a reading can miss what holds a pull request.
 When GitHub reads the pull request blocked and nothing in the reading explains it - no failed, running or held check, no missing part, no review the host requires still holding it - `check_change` says the reading may be incomplete and asks the crewmate to say so on the merge card, and the merge card's checks hold says the same when it refuses the card.
@@ -2899,7 +2922,7 @@ A crew commit uses the executing computer’s explicit identity for the task bra
 The scratch commits the combine writes only to compute a change's own difference, which never reach the batch branch, carry the app's own identity (`APP_GIT_IDENTITY`, docs/infinitary-rename.md).
 A change built on another task's approved version that has not merged (docs/task-graph.md, "A part that starts at approval") names that task as `after` and its branch as `base` when its approval puts it in line (`ChangeMerge.mergeInBatch`).
 A crewmate may also move its branch onto another task's version by itself, and then no record names that base (INF-18663).
-So each combine that takes changes from the line first reads what every change there that names no base sits on (`UnnamedBases.mark`):
+So what each version that names no base sits on is read once, as its approval puts it in line ("What a waiting change is built on" below):
 the nearest version of another task's change that its branch holds and the branch work goes into does not,
 where that work goes in on an approval of its own, into the branch this change goes into (`unnamedBase`).
 One task's versions there may be on separate lines,
@@ -2909,11 +2932,7 @@ That change is the task's own, or another's pull request at the version its merg
 One going into another branch never reaches this one by itself, so its work stays with the change that carries it.
 A request stacked on another task's branch, the change's own included, goes where that task's own change goes, also once that one merged (`workEndsIn`).
 What a batch's version under the change's branch carried is left to the rules for a change rebuilt on one, below.
-Each pass reads it too, so a change's place names the task it waits for.
-A pass asks again about a change found to sit on nothing only once the line or the open batch changes,
-and goes on without an answer it could not read, so the open batch is still followed and merged;
-a combine reads every such change again, and one read that times out,
-or whose connection still drops when tried again, ends it before a batch forms (`UnnamedBases.mark`).
+A change's place then names the task it waits for.
 A repair's approved version is read by the same owner (`otherVersionsUnder`; docs/delivery-rigor.md, "Repairs").
 The change is then marked with that task and its branch, as one whose record names them is, and every rule below holds for it.
 A branch that holds the commit that landed that task was brought up to date with it and goes as a change of its own;
@@ -3048,6 +3067,11 @@ Where the project lives a description has a limit, 65,536 characters on GitHub, 
 Then the description keeps the list of changes, says how many stories follow below it, and holds the stories that fit, in order.
 The rest follow in order in the app's own comments on the pull request, each within the host's limit on one comment (`presentationCommentLimit`) and opening with `BATCH_STORIES_MARKER`.
 Each time the description is written, the app reads its own marked comments back and keeps them in step: a changed one is rewritten, a missing one posted and one left over deleted (`BatchStories.continueIn`, `src/core/batches/stories.ts`; `Forge.ownComments`).
+As a pull request opens,
+those comments are written beside the project's turn, which nobody's approval waits for (`BatchStories.follows`),
+and the batch merges only once they are there or one failed.
+It waits at most three seconds for its changes' stories (`STORY_WAIT_MS`);
+one that comes later, as while its pictures are still sent, is written by the next pass.
 So no comment carries a story the batch no longer holds, a restart writes nothing again, and a comment whose answer was lost is never posted twice.
 A comment the host refuses is tried again on a later pass, and the batch goes on.
 A story too long for the place left for it, a comment of its own or, where the app writes no comments, the description beside the list, is never cut (`tooLong`).
@@ -3061,7 +3085,7 @@ The host's own reading decides what happens next, on each pass of the tick and a
 A project's record has one writer at a time (`Batches.write`, `BatchTurns` in `src/core/batches/turns.ts`).
 A pass keeps the record it read through its work where the project lives, so an approval, a withdrawal and a declared fix each take a turn of their own.
 None of them is saved over.
-A write goes ahead of each pass, early run and Start now that waits, and one that runs offers it the turn whenever it only reads git or the host, however long that read takes (INF-19761).
+A write goes ahead of each pass, early run and other job that waits, and one that runs offers it the turn whenever it only reads git or the host, however long that read takes (INF-19761).
 So a write waits only for the writes asked before it and for something a pass sent, such as a push, until its answer is on the record.
 A write that runs git itself also waits for the one git command under way.
 `turnOptions` (`src/core/batches/turnOptions.ts`) says of each call whether it is a read (`turnRead`) or an effect others can see (`turnEffect`).
@@ -3070,7 +3094,7 @@ Where a write changed the record while a pass read, what the pass carried is out
 It takes each answer it already had, by what it asked, so starting over costs no second combine or read, and writes that keep coming cannot keep it from its end; an effect drops those answers.
 A read that failed meanwhile has no caller left to hear it, so the app's log says what failed and that the pass starts again.
 The log names the change, the git command with its refs and whether the time limit ended it (`failedRead`, `src/core/batches/failedRead.ts`).
-A pass reads first what each waiting change sits on, one git read for each change after every approval.
+A pass reads first what each change new in line sits on ("What a waiting change is built on").
 While the batch is held it reads that after the batch's own work instead, so approvals that keep coming cannot keep an approved fix from its combine, which takes nothing else from the line.
 A change approved while a new batch combines waits in line for the next one, since taking it in would combine them all again (`joinedSince`); one withdrawn meanwhile leaves the batch before it forms.
 Try again on a held batch, a send-back, and replacing a batch whose merge the host waited on each combine again too, and none of them keeps its turn while it does (INF-20166).
@@ -3112,7 +3136,16 @@ The story confirmed before it, if any, counts for the batch again meanwhile.
 A declaration that the held batch passed with the repair's own fix withdrawn takes one turn, so the pass it asks for never comes between the two.
 A write the app makes for the captain, such as the approval a merge click records, a withdrawal or a control from Settings, is never dropped.
 Start now, Pause and Resume are answered before their turn comes: each is saved first, outside the record a running pass keeps ("Batch controls").
+Start now then takes a write's turn, in which it opens the batch from the branch kept of it ("The waiting batch's tip").
 A pass that takes a minute or longer logs one line with the time each of its phases took, all its starts added up and the phases it left for a write named `restarted` (`passPhases`).
+A Start now that takes ten seconds or longer from its press logs one the same way,
+with the seconds of its wait for the turn,
+its approvals,
+its branch,
+the branch's name,
+the push and the pull request (`startPhases`, `SLOW_START_MS`).
+So does a try whose push was cut;
+the next one counts all before it as `earlier tries` and the push it carries on, its pull request with it, as `push`.
 The order rules are checked over every sequence of up to six events in `turns.bounded.test.ts` and `turns.reads.bounded.test.ts`.
 On `Batches` itself, `batches.offers.bounded.test.ts` and `batches.serial.test.ts` check them.
 Checks all passed or skipped,
@@ -3820,6 +3853,37 @@ earlier versions kept,
 and an approved change's instruction kept once its batch merged),
 `ownBatches.test.ts` (the wake with no pull request) and `wakes.words.batches.test.ts` (the `batch-rebuild` wake's `waiting` words).
 
+### What a waiting change is built on
+
+What each version in line sits on is read once (`UnnamedBases.read`, `src/core/batches/unnamedBases.ts`),
+by the pass its approval starts,
+and the record keeps the answer:
+`after` and `base` for another task's work,
+`onBatch` for a batch's version,
+and that it was read (`BatchChange.baseRead`).
+So a start asks git nothing for a change.
+No batch takes a change that is not read yet: it stays in line, and holds up only what waits for it (`UnnamedBases.ready`).
+A read that times out, or whose connection still drops when tried again, leaves its change unread for the next pass,
+and the open batch is followed and the rest of the line combined meanwhile.
+
+The answer can change only when other work the branch holds comes to count: that task's version is approved, merges or takes another approval.
+`baseRead` says which such work the branch held as it was read.
+Each pass,
+combine and start compares it with the record as it is now (`UnnamedBases.judge`,
+`WorkUnder`,
+`src/core/orchestrator/workUnder.ts`) and has only the changes whose answer differs read again.
+The commits under a version never change,
+so git lists them for every version not listed before in one process,
+and is asked nothing after that until the project's work goes into another branch,
+which each version is then listed against anew.
+A mark stays with its version and is not read again.
+
+Evidence:
+`src/core/orchestrator/unnamedBase.bounded.test.ts` (real git: every place a branch may start against every state of the other task,
+also where that state came after the change was read, for a pass and for Start now,
+and a version read again once the project's work goes into another branch),
+`unnamedBase.dropped.bounded.test.ts` (reads that drop) and `src/core/batches/combineResume.bounded.test.ts` (an approval that changes none of a combine's changes keeps its answer).
+
 ### The waiting batch's tip
 
 Per project the app keeps the waiting batch's tip:
@@ -3874,16 +3938,40 @@ When the version beneath moves, `movedOnto` decides:
 
 A batch forms from the tip:
 the tip's changes with approvals that stand,
-combined with nothing again (`BatchPractice.form`),
-so a due time or Start now takes a fetch,
-a push and the pull request,
-and most of what those send went up before ("Sent ahead of a start" below).
-Start now, pressed while a change is tried or the tip is built again, takes what the tip holds then, and the rest wait for the next batch.
-After the default branch moved it takes the changes up to the first that no longer goes along.
+combined with nothing again.
+A batch that forms by itself fetches the default branch first (`BatchPractice.form`);
+after that branch moved it takes the changes up to the first that no longer goes along.
+
+Start now takes what the tip holds as it is pressed (`startOnTip`, `src/core/batches/tipStart.ts`),
+in a write's turn, ahead of every pass and job (`startFromTip`, `src/core/batches/startFromTip.ts`).
+It reads each approval from the record,
+tries no change,
+fetches nothing and asks git nothing for each change,
+so it runs as many git processes behind 100 waiting changes as behind 15.
+The pull request adds what its branch holds past the place it left the default branch,
+so the tip needs no newer version of that branch beneath it.
+Each fetch of the branch work goes into keeps it for a start under a name of that branch's own (`fetchedDefault`, `src/core/batches/stackReplay.ts`),
+a merge's fetch too (`BatchMerges.finish`),
+so right after the open batch merged the changes built on what merged go along.
+Where that branch does not hold what lies beneath the tip,
+as once the project's work goes into another branch,
+the tip is written again onto it first,
+and nothing only the branch before held goes into the batch.
+Then it pushes the branch, whose commits went up before ("Sent ahead of a start" below), and opens the pull request;
+everything after that is the next pass's.
+A change still being tried, or not tried yet, waits for the next batch;
+one its try left out is left out with that reason.
+Only where a change on the tip left, moved or was reworded since,
+or an earlier batch lies beneath the tip,
+are the tip's commits written again first,
+at a program's usual priority (`gitAtUsualPriority`, `src/core/workspace/git.ts`),
+and the run that was writing them beside the start drops its own.
+Where the tip holds nothing, the branch work goes into was never fetched, a push is still kept, the line holds a declared fix or git cannot read the tip,
+Start now is carried by a job instead, which forms the batch as one that comes due does.
 A change its last try left out for a reason other than a clash,
 such as a branch that moved,
 one that adds nothing or a reviewed pull request the project no longer merges,
-is read again as the batch forms,
+is read again as a batch forms by itself,
 and the batch says why it stays out,
 as the plain combine does.
 Only while the tip holds nothing are the waiting changes tried as the batch forms, up to 30 seconds once one fits (`FIRST_TRIES_MS`).
@@ -3947,10 +4035,12 @@ Evidence:
 `src/core/batches/practice.moves.bounded.test.ts` (every move of the line alone,
 and pairs of the moves that reach the tip,
 at every step a run waits on,
-beside an open batch and before one forms:
+beside an open batch and before one forms,
+and with Start now pressed at each of those steps:
 the tip and a formed batch hold only changes whose approval stands and equal their changes combined,
 no approved change is lost,
-and only versions that stand are told;
+only versions that stand are told,
+and what a start leaves out is still being added or named with its reason;
 the same with one change that fits and one that clashes whose own checks still run,
 in every order of those checks ending,
 the approval ending,
@@ -3990,7 +4080,8 @@ and an approval, a withdrawal and Pause saved while a change is tried),
 the journey `tests/e2e/batch-start-from-fit.spec.ts` (two clashing changes told together and Start now opening a batch at the waiting batch's own commit),
 `tests/e2e/batch-fit-before-checks.spec.ts` (a clash told while the change's own checks run,
 and a change that fits left out of a batch until its own checks pass),
-`halved.test.ts` (six reads for 60 changes) and `tests/scale-check.test.ts` (one more approval starts no more git processes behind 60 waiting changes than behind 15).
+`halved.test.ts` (six reads for 60 changes) and `tests/scale-check.test.ts` (one more approval starts no more git processes behind 60 waiting changes than behind 15,
+and Start now no more behind 100 than behind 15).
 
 ### Sent ahead of a start
 
@@ -4030,11 +4121,13 @@ What a host holds is read from the commits git is told of,
 so when the tip's commits are written again,
 as when the batch ahead merged,
 their files would all go up again without those names.
-A start whose own commits were just written again sends the kept commit in the same push as the branch,
-and sends the branch alone when that push is refused (`SentAhead.beside`).
-That kept commit is the batch's version,
-which holds none of the changes waiting behind the batch,
-so the next one names again what it named (`replacedBy`).
+A start pushes its branch alone,
+and so does each later try of that push,
+so nothing but the branch can hold it up.
+Where changes still wait once a batch went up,
+its version is kept at that ref in the background,
+and since that version holds none of the changes waiting behind the batch,
+the next one names again what it named (`replacedBy`).
 
 The record keeps the ref beside the practice versions' (`BatchRecord.practiced`),
 and the pass that finds no change waiting deletes it.
@@ -4056,7 +4149,9 @@ after the open batch ahead was combined again and after a restart,
 no picture sent once the project's address moved,
 the ref deleted once nothing waits,
 also where the last change left while it was still being sent,
-and a start on a host that refuses the ref) and `src/core/orchestrator/changePresentations.batch.test.ts` (pictures sent once,
+a start on a host that refuses the ref,
+Start now opening its batch while a pass's read never ends,
+and the log line of a slow start, its push cut or not) and `src/core/orchestrator/changePresentations.batch.test.ts` (pictures sent once,
 and a crewmate's story that waits for them).
 
 ### Words to a change's crewmate
@@ -5153,7 +5248,9 @@ Evidence:
 one that never lands,
 one the app closed on),
 `batches.presses.bounded.test.ts` and `combine.test.ts` ("goes on when one read is cut and the next one answers"),
-`passPriority.git.test.ts` (which git runs below the UI) and `fetchInto.bounded.test.ts` (each batch read while every ref is locked, and each lock a write can meet).
+`passPriority.git.test.ts` (which git runs below the UI,
+and a start that writes its branch again first) and `fetchInto.bounded.test.ts` (each batch read while every ref is locked,
+and each lock a write can meet).
 
 ### Leftover batch branches
 
@@ -5226,7 +5323,8 @@ The turns at the project's record carry the asks out oldest first,
 before the pass forms anything and again before it reads whether the gap passed.
 A Pause or Resume also takes a write's turn of its own,
 so it counts while a pass reads or combines,
-and a Start now a job's,
+and so does a Start now, which opens its batch from the branch kept of it;
+only where that branch does not answer it does a job carry it,
 which offers its turn while it combines as a pass does.
 An ask leaves the row only once what it asked for is on the record;
 an app that closed in between carries it out at its next start.
@@ -5306,6 +5404,8 @@ The design follows the firstmate repo's PR poll: a watcher that is not a model, 
   A project recorded as running no checks arms nothing for a reading where no check ran, and `check_change` says no wake will come ("A project with no checks").
 - **Durable**: the watch is a delivery fact on the task, `ciWatch { head, since, nextAt, tries, failureSeen, queue }`, so it outlives a restart and ends with the task.
   A reading at the head already watched keeps its start.
+  A poll superseded by another reading is discarded and scheduled again without an unreadable wake or ending the active watch;
+  obsolete request failures follow the same fence before sign-in or error classification.
   `failureSeen` means the early wake for that head already went, or the crewmate already read a red check, so that wake is not sent again.
 - **Read** in its sign-in's rounds (`CrewWatch.pollRounds` and the minute's `pollCheckWatches`,
   through `ChangeChecks.readWatched`):

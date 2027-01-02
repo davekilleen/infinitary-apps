@@ -18,8 +18,8 @@ import {
 import { expect, it } from "vitest";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { packBytes, sha256Of } from "../homeMove/packs";
+import { FULL_PART_BYTES, fullParts } from "./copyPacks";
 import { readStandbyState, STANDBY_COPY, STANDBY_DIR, StandbyKeeper } from "./keeper";
-import { FULL_PART_BYTES, fullParts } from "./stream";
 
 // Outside issue #1061 (INF-12550): a full copy the home gave up was built
 // again from nothing, each time holding the thread that answers the home.

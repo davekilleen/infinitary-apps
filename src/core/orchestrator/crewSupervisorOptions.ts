@@ -8,6 +8,7 @@ import type { FmEvent } from "@shared/events";
 import type { IntegrationApprovalChoice, IntegrationRule } from "@shared/integrations";
 import type { LeftoversReport } from "@shared/leftoverPrograms";
 import type { LoadRun } from "@shared/load";
+import type { OwnChromeAct } from "@shared/ownChrome/acts";
 import type { RepoView } from "@shared/repos";
 import type { ServedWakeOrigin } from "@shared/servedFrame";
 import type {
@@ -326,6 +327,8 @@ export type AccountAttachment = {
 };
 
 export type CrewSupervisorOptions = {
+  /** Whether an ask of the first mate's is saved on a task (`savedAsks.ts`), which carries its close on itself. */
+  askSaved?: (taskId: string) => boolean;
   /**
    * The rules a repository's own files declare, for a merge card's line on
    * what merging changes (docs/project-files.md, "On a merge card"), which
@@ -1072,6 +1075,7 @@ export type CrewSupervisorOptions = {
         load?: import("../placed/loadLine").TaskLoad;
         files?: TaskFiles;
         stops?: import("../tasks/taskStops").TaskStopsCommand;
+        computer?: import("../computerUse/owner").TaskComputer;
         feedback?: import("../feedback/feedbackCommand").TaskFeedback;
         share?: import("../listings/shareCommand").TaskShare;
       },
@@ -1101,6 +1105,13 @@ export type CrewSupervisorOptions = {
    * on this Mac with a task channel gets `infinitary-stops-axi`. Absent, none does.
    */
   stops?: { forTask: (taskId: string) => import("../tasks/taskStops").TaskStopsCommand };
+  /**
+   * Computer use (docs/computer-use.md): a crewmate on this Mac whose task
+   * the person allowed it gets `infinitary-computer-axi`; every other has no such command.
+   */
+  computerUse?: {
+    forTask: (taskId: string) => import("../computerUse/owner").TaskComputer | undefined;
+  };
   /**
    * The files on the captain's other computers (docs/files.md): every
    * crewmate reads them through `infinitary-files-axi`, the home answering
@@ -1182,6 +1193,12 @@ export type CrewSupervisorOptions = {
           taskId: string,
           handle: TaskBrowserHandle,
           offered: string,
+        ) => Promise<TaskBrowserCommandResult>;
+        /** The captain's click on a request card's button for their own Chrome, by what it offered. */
+        grantOwnChrome?: (
+          taskId: string,
+          handle: TaskBrowserHandle,
+          asked: { site: string; act: OwnChromeAct },
         ) => Promise<TaskBrowserCommandResult>;
       }
     | undefined;

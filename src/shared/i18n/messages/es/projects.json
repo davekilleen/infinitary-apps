@@ -23,6 +23,7 @@
     "other": "{count} tareas de {project} ahora se hacen en local, sin solicitud de incorporación de cambios."
   },
   "projectsCopyTimedOut": "Se agotó el tiempo al copiar el proyecto.",
+  "projectsEmptyHostAway": "Este proyecto sigue vacío en esta computadora y no se pudo obtener de donde está alojado, así que todavía no hay desde dónde empezar. Inténtalo de nuevo cuando ese lugar responda: {detail}",
   "projectsFirstCommitNotSigned": "Se añadió {name}, pero tu git firma las confirmaciones y no pudo firmar la primera confirmación del proyecto, así que la app la escribió sin firmar con el nombre Infinitary. Desbloquea o corrige tu clave de firma antes de la próxima confirmación.",
   "projectsFirstCommitSigningUnanswered": "Se añadió {name}, pero tu git firma las confirmaciones y tu programa de firma no respondió en {seconds} segundos, así que la app escribió la primera confirmación del proyecto sin firmar con el nombre Infinitary. Desbloquéalo antes de la próxima confirmación.",
   "projectsFolderCopyStranded": "La copia de trabajo en {copy} pertenece a una carpeta de proyecto que ya no está en {folder}, así que se dejó como está. Si la carpeta se movió, escribe su nueva ubicación en Configuración → Proyectos.",

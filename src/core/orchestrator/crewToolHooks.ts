@@ -502,6 +502,7 @@ export class CrewToolHooks {
       stops,
       feedback,
       share,
+      computerUse,
     } = this.core.options;
     const browsers = this.core.options.browserDisabled?.(task.id) ? undefined : availableBrowsers;
     // A container is counted in the line once, as it starts, and no command in it waits there.
@@ -549,6 +550,8 @@ export class CrewToolHooks {
     const taskFeedback = feedback?.forTask(task.id);
     // And can share a panel or runbook of the captain's (docs/listing-share.md).
     const taskShare = share?.forTask(task.id);
+    // One the person let use an app here (docs/computer-use.md).
+    const taskComputer = computerUse?.forTask(task.id);
     if (
       !browserRoute &&
       !reach &&
@@ -557,7 +560,8 @@ export class CrewToolHooks {
       !secretRequests &&
       !taskStops &&
       !taskFeedback &&
-      !taskShare
+      !taskShare &&
+      !taskComputer
     )
       return {};
     return {
@@ -578,6 +582,7 @@ export class CrewToolHooks {
         ...(taskStops ? { stops: taskStops } : {}),
         ...(taskFeedback ? { feedback: taskFeedback } : {}),
         ...(taskShare ? { share: taskShare } : {}),
+        ...(taskComputer ? { computer: taskComputer } : {}),
       }),
     };
   }

@@ -139,6 +139,11 @@ data class PhoneTask(
      * stands, as the host leaves it out then (`taskProtocol.ts`); the start intent's fold clears it the same way.
      */
     val queueWait: QueueWait? = null,
+    /**
+     * What the first mate asked of it that its home is carrying out now, such as its close, with when it was asked.
+     * Absent otherwise, and from an older Mac.
+     */
+    val savedAsk: SavedAsk? = null,
     val startAttempt: StartAttempt? = null,
     val requiredAction: RequiredAction? = null,
     val activity: String? = null,
@@ -292,6 +297,17 @@ data class PhoneTask(
                 val f = PhoneFields.of(value)
                 val short = f.stringOr("short")
                 return Short.entries.firstOrNull { it.name == short }?.let { RoomStart(f.string("computer"), it) }
+            }
+        }
+    }
+
+    data class SavedAsk(val line: String) {
+        companion object {
+            /** Worded in the phone's language as a start wait is (`QueueWait.worded`). */
+            fun read(value: JsonElement): SavedAsk {
+                val f = PhoneFields.of(value)
+                val fact = runCatching { f.objOr("said", PhoneSaid::read) }.getOrNull()
+                return SavedAsk(QueueWait.worded(f.string("line"), fact, f.doubleOr("since")))
             }
         }
     }
@@ -748,6 +764,7 @@ data class PhoneTask(
                 updatedAt = f.doubleOr("updatedAt"),
                 startPolicy = f.stringOr("startPolicy"),
                 queueWait = f.objOr("queueWait", QueueWait::read),
+                savedAsk = f.objOr("savedAsk", SavedAsk::read),
                 startAttempt = f.objOr("startAttempt") { val s = PhoneFields.of(it); StartAttempt(s.string("phase"), s.doubleOr("since")) },
                 requiredAction = f.objOr("requiredAction") {
                     val r = PhoneFields.of(it)

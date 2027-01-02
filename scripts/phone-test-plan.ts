@@ -213,6 +213,10 @@ export const PHONE_PARTS = [
   // Outside request #1382: a person signs in to a site in a task's browser from the phone and gives it back. The test
   // home drives the Google Chrome installed on its computer (tests/helpers/phoneBrowser.ts); each take asks for Face ID.
   { name: "browser", test: "testSignInFromTheTasksBrowser", photos: false, keys: true, devices: ["ipad"], why: "the page is laid out for the iPad's own room, and a keyboard's Command-L types an address" },
+  // INF-24981: the computer's first subscription connected from the phone, then, in a part of its own, more of them
+  // added, renewed and removed, against stand-in providers (tests/helpers/phoneSignIns.ts); each asks for Face ID.
+  { name: "subscriptions", test: "testSubscriptionsFromThePhone", photos: false, devices: ["ipad"], why: "the first choices stand in Home's wide layout, and the steps open as the iPad's own sheet over it" },
+  { name: "subscriptions-manage", test: "testManageSubscriptionsFromThePhone", photos: false, keys: true, devices: ["ipad"], why: "the steps open as the iPad's own sheet over Settings, and are driven by keys" },
   // Outside request #386: the phone answers a move's reach check through the test home's real core, and while out of
   // reach takes another address, kept only where the computer's own key answered (tests/helpers/phoneMoveReach.ts).
   { name: "move-reach", test: "testMoveReachFromThePhone", photos: false, keys: true, devices: ["ipad"], why: "Your computer opens as the iPad's own sheet, where Reach it at another address opens its field in the computer's row and is driven by keys" },

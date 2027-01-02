@@ -243,7 +243,7 @@ describe.skipIf(process.platform === "win32")("a Secrets run's folder", () => {
     const dataDir = join(at.userData, "work");
     mkdirSync(dataDir);
     const left = leave(workSecretRunsDir(dataDir));
-    await cleanUp({ dataDir, background: null });
+    await cleanUp({ dataDir, resourcesDir: ".", background: null });
     expect(existsSync(left)).toBe(false);
   });
 

@@ -2,11 +2,15 @@ import { join } from "node:path";
 import type { CloudProvider } from "@shared/cloudSandboxes";
 import { CLOUD } from "@shared/runsIn";
 import { type Account, CloudDriver } from "../../../worker-environments/drivers/cloud/driver.ts";
+import { GateFace } from "../../../worker-environments/drivers/cloud/face.ts";
 import { ExecGate } from "../../../worker-environments/drivers/cloud/gate.ts";
 import type { WithKey } from "../../../worker-environments/drivers/cloud/provider.ts";
 import { PROVIDERS } from "../../../worker-environments/drivers/cloud/providers.ts";
 import { FileLedger, ledgerFolder } from "../../../worker-environments/drivers/container/ledger.ts";
+import { gitPath } from "../../../worker-environments/drivers/windows/gitForWindows.ts";
 import { hostEnv } from "../hostEnv";
+import { windowsBash } from "../pi/windowsBash";
+import { hostPlatform } from "../platform";
 import { CloudMachines, type CloudMachinesOptions } from "./cloudMachines";
 import { handled } from "./containerDriver";
 import { DriverHost, type HostSpec } from "./driverHost";
@@ -23,7 +27,7 @@ export type Hosts = {
 
 export type CloudHostsOptions = Omit<CloudMachinesOptions, "driver" | "now" | "later"> & {
   provider: CloudProvider;
-  /** One folder in it for each connection, where the driver keeps its record of each id, and boat.dev's and Agent37's SSH keys. */
+  /** One folder in it for each connection: the driver's record of each id, its gates' files, and boat.dev's and Agent37's SSH keys. */
   stateDir: string;
   execScript: string;
   owner: string;
@@ -66,14 +70,19 @@ export function cloudHosts(options: CloudHostsOptions): CloudHosts {
   const connection = handled(machines.handlers());
   const gates: ExecGate[] = [];
   const gate = (exec: CloudDriver["exec"]) => {
-    const made = new ExecGate({ exec });
+    const made = new ExecGate({ exec }, folder);
     gates.push(made);
     return made;
   };
+  const windows = hostPlatform() === "win32";
+  const faceOf = (gate: ExecGate) =>
+    windows
+      ? new GateFace(gate, execScript, windowsBash)
+      : { command: "/bin/sh", args: [execScript, gate.path] };
   const host = (gate: ExecGate) => {
     let opened: Promise<void> | undefined;
     return new DriverHost({
-      driver: { command: "/bin/sh", args: [execScript, gate.path] },
+      driver: faceOf(gate),
       owner,
       ...(log ? { log } : {}),
       connect: () => ({
@@ -92,7 +101,7 @@ export function cloudHosts(options: CloudHostsOptions): CloudHosts {
     work: host(work),
     look: host(gate((id, words) => machines.look(id, words))),
     quiet: host(gate((id, words) => machines.quiet(id, words))),
-    enter: [execScript, work.path],
+    enter: windows ? [execScript, work.path].map(gitPath) : [execScript, work.path],
     spec: () => ({
       base: { template: provider.template },
       lease: { seconds: machines.leaseSeconds() },

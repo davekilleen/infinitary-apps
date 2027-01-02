@@ -1,5 +1,5 @@
 import { mkdir, rename, rm, stat, utimes, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 
 /**
  * The files this app and a download's relay meet in, in one folder
@@ -15,6 +15,11 @@ const UNASKED_PASSES = 5;
 
 /** What `infinitary-load-run` starts a download with: the relay's program, none where this computer has none, and the folder it hears presence in. */
 export type DownloadRelay = { relay?: string; folder: string };
+
+/** The folder this computer's line and its relays meet in, beside the line's own file. */
+export function downloadsFolder(stateFile: string): string {
+  return join(dirname(stateFile), "downloads");
+}
 
 /**
  * Whether nobody is there, for a download: only this computer's own word that it

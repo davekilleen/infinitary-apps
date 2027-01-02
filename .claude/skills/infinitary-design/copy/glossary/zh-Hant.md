@@ -69,6 +69,7 @@ Words the person meets on GitHub follow what Taiwan's developers and Microsoft's
 | certificate log (public, where certificates are recorded) | 憑證紀錄 | 「公開的憑證紀錄」. |
 | Chat (card button) | 聊天 | Pages name it as the button shows. |
 | check (of a finding) | 查證 | Kept apart from 檢查, which is a pull request's checks. |
+| Chrome profile (one of several a person keeps in Chrome) | Chrome 設定檔 | As Chrome itself names it. |
 | CI's queue (where a check run waits) | CI 佇列 | As the app says it: 「在 CI 佇列中等待」. |
 | clipboard | 剪貼簿 | Where Copy value puts a secret's value. |
 | clone | 複製 | Microsoft Taiwan's word for git clone (複製存放庫); 克隆 reads as mainland. |
@@ -296,6 +297,7 @@ Words the person meets on GitHub follow what Taiwan's developers and Microsoft's
 | sign (a commit), signing key | 簽署，簽署金鑰 | 「已簽署的提交」; never 登入, which is signing in. |
 | sign in again | 重新登入 | Standard. |
 | sign-in / sign in | 登入 | Taiwan's word; 登錄 is mainland. |
+| Sites that ask first | 先詢問的網站 | |
 | skills (an agent's) | 技能 | |
 | spending limit (one the person set at the provider itself, such as OpenRouter) | 支出上限 | Never the word for a spending budget, which Infinitary keeps. |
 | squash (the host's merge method) | 壓縮合併 | |
@@ -366,5 +368,6 @@ Words the person meets on GitHub follow what Taiwan's developers and Microsoft's
 | Wrapped (the Usage view) | Wrapped | The feature's name, never translated. |
 | yes (a person's yes at a computer before another device drives it) | 許可 | Pairs with the 允許 button; 正在等待許可 for Waiting for a yes, 結束全部許可 for End every yes. |
 | Your asks (the task board view of your messages that started work) | 你的請求 | |
+| Your own Chrome (the Chrome a person browses with) | 你自己的 Chrome | |
 | your plan's allowance | 方案額度 | Avoids 配額 and 速率限制 (quota, rate limit). |
 | your project | 你的專案 / 你專案的 | Possessive kept wherever English has "your". |

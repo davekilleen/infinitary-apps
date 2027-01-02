@@ -257,6 +257,20 @@ function answeredWhileQueued(core: CrewCore, inboxIds: readonly number[]): strin
   });
 }
 
+/** The everywhere and project directions that reach a task's crewmate now, whole; undefined when none do. */
+export function standingDirectionsOf(
+  core: Pick<CrewCore, "options">,
+  taskId: string,
+): string | undefined {
+  const repoId = core.options.tasks.get(taskId)?.repoId ?? "";
+  if (!core.options.knowledge) return undefined;
+  return (
+    renderDirections(
+      core.options.knowledge.directions.standing({ kind: "crewmate", taskId, repoId }),
+    ) || undefined
+  );
+}
+
 /**
  * The everywhere and project directions a turn carries, or undefined when its
  * conversation already holds the current set. A task with no project still
@@ -269,11 +283,7 @@ export function directionsFor(
   taskId: string,
   task: TaskRuntime | undefined,
 ): string | undefined {
-  const repoId = core.options.tasks.get(taskId)?.repoId ?? "";
-  if (!core.options.knowledge) return undefined;
-  const standing = renderDirections(
-    core.options.knowledge.directions.standing({ kind: "crewmate", taskId, repoId }),
-  );
+  const standing = standingDirectionsOf(core, taskId);
   if (!standing) return undefined;
   const block = task?.builderText?.radar ? withRadarMoment(standing) : standing;
   return servesDirections(

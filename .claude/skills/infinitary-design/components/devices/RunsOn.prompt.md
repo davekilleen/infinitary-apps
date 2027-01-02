@@ -29,7 +29,6 @@ Moving a project never cuts off a running task: the task finishes where it start
 The last option in the list, on its own, where cloud sandboxes can be connected.
 The project's commands then run at a provider, on the person's own account, while the conversation stays on the first mate's computer.
 No provider is named in the list: which one runs a task follows from the accounts connected in Settings → Integrations (`../integrations/CloudSandboxes.prompt.md`).
-On a first mate's computer that runs Windows it is left out, unless the project is already set to it: it then keeps its choice, and its tasks wait.
 With no other computer on the list the select holds "This computer" and "Cloud sandbox", and no "Automatic", which would have nothing to pick between.
 Nothing on this page holds a key, a limit or a stop time: those belong to the account, on its row in Integrations.
 Choosing Cloud sandbox saves the choice, and one part under the row says what stands between it and a running task.

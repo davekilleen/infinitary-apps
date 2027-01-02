@@ -130,6 +130,8 @@ export type StartHelperOptions = {
   diskDiscovery?: DiskDiscovery | undefined;
   /** Starts the program that reads a Mac's graphics chip (`HostCapabilities.graphicsProcess`). */
   graphicsProcess?: HostChildSpawner;
+  /** This system's own way to read its network's use (`HostCapabilities.networkReader`). */
+  networkReader?: HostCapabilities["networkReader"];
   interfaces?: () => NodeJS.Dict<NetworkInterfaceInfo[]>;
   /**
    * Where it listens for the other copies while it keeps one (docs/devices.md,

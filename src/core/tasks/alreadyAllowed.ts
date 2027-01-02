@@ -6,6 +6,12 @@ import type { IntegrationAllowance } from "@shared/writeAsk";
 import type { StandingDirections } from "../knowledge/directions";
 import type { TaskRecord } from "../storage/taskRecords";
 import { overrideCard } from "./readerChoiceLines";
+import {
+  servedAllowance,
+  servedOverride,
+  type WordsForm,
+  type WordsTasks,
+} from "./servedCaptainWords";
 import { TaskService } from "./taskService";
 
 type AllowedReaderTasks = Pick<TaskService, "get" | "byKey"> & {
@@ -71,20 +77,38 @@ function lineage(tasks: AllowedReaderTasks, record: TaskRecord, planParts: boole
 
 /**
  * What a turn on this task is served as already allowed: the captain's
- * override standing on the task itself at this version, and every yes the
- * app recorded on the task, on a task whose work it does again or on the
- * approved plan that filed it (`allowedLineage`), oldest first. The app
- * reads none of the words; the crewmate judges whether an ask falls inside
- * one.
+ * override standing on the task itself at this version, and every yes that
+ * reaches it (`recordedYeses`), their words as an agent is served them
+ * (`servedCaptainWords.ts`): in the lines of a list, or with `form` answer
+ * each in a field of its own. The app reads none of the words; the crewmate
+ * judges whether an ask falls inside one.
  */
 export function alreadyAllowed(
-  tasks: AllowedReaderTasks,
+  tasks: AllowedReaderTasks & WordsTasks,
   record: TaskRecord,
   head = record.delivery?.headSha,
+  form: WordsForm = "line",
 ): AlreadyAllowed {
-  const override = standingOverride(record.delivery, head);
+  const standing = standingOverride(record.delivery, head);
+  const override = standing && servedOverride(standing, record.id, tasks, form);
+  return {
+    ...(override
+      ? { override: { words: override.words, holds: override.holds, until: override.until } }
+      : {}),
+    allowances: recordedYeses(tasks, record).map((yes) =>
+      servedAllowance(yes, record.id, tasks, form),
+    ),
+  };
+}
+
+/**
+ * Every yes the app recorded on the task, on a task whose work it does again
+ * or on the approved plan that filed it (`allowedLineage`), oldest first, in
+ * the words the record keeps.
+ */
+export function recordedYeses(tasks: AllowedReaderTasks, record: TaskRecord): ServedAllowance[] {
   const sameWork = new Set(sameWorkLineage(tasks, record).map((task) => task.id));
-  const allowances: ServedAllowance[] = allowedLineage(tasks, record)
+  return allowedLineage(tasks, record)
     .flatMap((task) =>
       (task.delivery?.captainAllowances ?? []).map((entry) =>
         task.id === record.id
@@ -100,18 +124,13 @@ export function alreadyAllowed(
       ),
     )
     .sort((a, b) => a.at - b.at);
-  return {
-    ...(override
-      ? { override: { words: override.words, holds: override.holds, until: override.until } }
-      : {}),
-    allowances,
-  };
 }
 
 /**
  * The override standing on the nearest task this one is part of (INF-1939
  * friction 5), with that task: a fact its crewmate is served labeled as
- * inherited, never as its own ask, and never one that passes a hold here.
+ * inherited, never as its own ask, and never one that passes a hold here. Its
+ * words are the record's: `servedOverride` marks them for the agent.
  */
 export function inheritedOverride(
   tasks: Pick<AllowedReaderTasks, "get">,
@@ -165,7 +184,7 @@ export function keptYeses(
       heardAt: row.confirmed?.at,
       revision: row.revision,
     })),
-    ...alreadyAllowed(tasks, record, head).allowances,
+    ...recordedYeses(tasks, record),
     ...(override
       ? [
           {

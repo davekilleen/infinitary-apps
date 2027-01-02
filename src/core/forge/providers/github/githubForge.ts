@@ -5,6 +5,7 @@ import { branchComparePage, forgePlace, GITHUB_COM, isGitHubEnterpriseCloud } fr
 import { notSignedInText } from "@shared/forges";
 import { pullAuthor, withAuthor } from "@shared/mergeReview";
 import type { PullReviewer } from "@shared/pullReview";
+import { pullDiffSchema } from "@shared/upstreamChangeLines";
 import { requestAbort } from "../../../session/requestLimit";
 import {
   type ApiProject,
@@ -456,10 +457,14 @@ export class GitHubForge implements Forge {
     });
   }
 
-  checks(change: ForgeChange, movedPast?: string): Promise<ForgeChecks> {
+  checks(
+    change: ForgeChange,
+    movedPast?: string,
+    readPull?: () => Promise<ForgePull>,
+  ): Promise<ForgeChecks> {
     const { batch, branch, headRepo, base, headSha } = change;
     const call = ["checks", batch, branch, headRepo, base, headSha, movedPast];
-    const read = () => this.checkReads(change).read(change, movedPast);
+    const read = () => this.checkReads(change).read(change, movedPast, readPull);
     return this.unlessKept(change.number, call, read, keepsChecks);
   }
 
@@ -506,7 +511,8 @@ export class GitHubForge implements Forge {
           "GET",
           `${this.repoPath()}/actions/runs?head_sha=${encodeURIComponent(sha)}&per_page=100`,
         )) as Awaited<ReturnType<ConstructorParameters<typeof GitHubWatchReads>[0]["runsAt"]>>,
-      checks: (change, facts) => this.checkReads(change).read(change, undefined, facts),
+      checks: (change, facts, readPull) =>
+        this.checkReads(change).read(change, undefined, readPull, facts),
     });
   }
 
@@ -863,6 +869,12 @@ export class GitHubForge implements Forge {
         ? await this.draftAsks(number, pull.base.ref, pull.user?.login, read.waitsOn ?? [])
         : undefined;
     const review = read && asks ? { ...read, asks } : read;
+    const diff = pullDiffSchema.safeParse({
+      target: pull.base.sha,
+      added: pull.additions,
+      deleted: pull.deletions,
+      files: pull.changed_files,
+    });
     return {
       number: pull.number,
       ...(options?.recipients ? { requestedReviewers: read?.waitsOn } : {}),
@@ -873,6 +885,8 @@ export class GitHubForge implements Forge {
       ...(pull.updated_at ? { updatedAt: pull.updated_at } : {}),
       headSha: pull.head.sha,
       base: pull.base.ref,
+      ...(pull.base.repo?.id !== undefined ? { baseRepoId: pull.base.repo.id } : {}),
+      ...(diff.success ? { diff: diff.data } : {}),
       ...(pull.head.ref ? { branch: pull.head.ref } : {}),
       ...(pull.title ? { title: pull.title } : {}),
       ...(options?.description ? { description: pull.body ?? "" } : {}),

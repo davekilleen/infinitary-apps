@@ -122,12 +122,15 @@ import {
   seedRunningPhoneSettings,
 } from "./phoneSettings";
 import { startPhoneShare } from "./phoneShareCard";
+import { standInSignIns } from "./phoneSignIns";
 import { phoneSshControls } from "./phoneSsh";
+import { clearForCharacter, emptyCards } from "./phoneStage";
 import { cardClosed } from "./phoneSwipeFixture";
 import { phoneTakeOverControls } from "./phoneTakeOver";
 import { phoneTalkControls, TALK_WRITES } from "./phoneTalk";
 import { discardChart, longActivity, seedTaskList, updateTaskList } from "./phoneTaskFixtures";
 import { tasksRestCommand } from "./phoneTasksRest";
+import { typedCardCommand } from "./phoneTypedCard";
 import { raiseConversationCard, seedReplyReading, THREAD_WORDS } from "./replyReading";
 import { startScriptedClient } from "./scriptedClient";
 import { bundleSqlProcess } from "./sqlProcessBundle";
@@ -171,8 +174,11 @@ export async function startPhoneHome(
   const paths = appPathsFor(userData);
   mkdirSync(paths.authDir, { recursive: true });
   // The held-turn script streams Anthropic tool results; Pi still owns every model session.
+  const signIns = options.subscriptions ? standInSignIns(root) : undefined;
   const models = JSON.parse(mockModelsJson(provider.port));
   models.providers[MOCK_PROVIDER_ID].api = "anthropic-messages";
+  // A computer nobody connected a subscription to yet serves no model at all.
+  if (signIns) models.providers = {};
   writeFileSync(
     paths.modelsPath,
     JSON.stringify(options.launch ? prepareLaunchHome(models) : models),
@@ -225,6 +231,7 @@ export async function startPhoneHome(
     },
   };
   let core = await startCore(host);
+  signIns?.installs(core);
   const scene = phoneSceneFixture(core, userData, () => connection.settled());
   const driftCard = phoneSceneDrift(core);
   const google = phoneGoogleControls(core, googleStandIn);
@@ -586,6 +593,7 @@ export async function startPhoneHome(
         )
           cardRequests.push({ channel, args });
         newCards.refuse(channel, args);
+        signIns?.heard(channel);
         taskBrowser.heard(channel);
         if (channel === "inf:cards:draft")
           draftChanges.push(structuredClone((args as unknown[])[1]));
@@ -1606,13 +1614,7 @@ export async function startPhoneHome(
         // INF-2565: a first mate card whose thread the captain is reading when the card is revised.
         case "POST flip-card": {
           // A note leaves through its own Got it; the corner only puts a card aside (INF-2794).
-          for (const card of await core.dispatch("inf:cards:list", []))
-            await core.dispatch(
-              card.noteDone && !card.noteDone.closesTask
-                ? "inf:cards:note-done"
-                : "inf:cards:close",
-              [card.id],
-            );
+          await clearPhoneCards(core);
           cardIDs.flip = core.services.supervisor.addFirstmateCard({
             id: "phone-flip",
             title: "Yes, crewmates on the Mac mini are waiting in its test line",
@@ -1673,6 +1675,11 @@ export async function startPhoneHome(
           };
           break;
         }
+        // The cards-revise part's decision with a text box, revised while the captain types in it.
+        case "POST typed-card":
+        case "POST typed-card-revise":
+          result = await typedCardCommand(core, command);
+          break;
         // INF-7472: the next of the scene-drift part's cards, over twenty-four crewmates on this computer.
         case "POST scene-drift-card":
           result = await driftCard();
@@ -1882,6 +1889,7 @@ export async function startPhoneHome(
         case "POST browser-older-home":
         case "POST community-older-home":
         case "POST allow-older-home":
+        case "POST subscriptions-older-home":
           await connection.close();
           connection = connect(PROTOCOL_VERSION, true, undefined, olderHome(command));
           await connection.settled();
@@ -2733,14 +2741,7 @@ export async function startPhoneHome(
           result = { ok: true };
           break;
         case "POST empty-cards":
-          // A note leaves through its own Got it; the corner only puts a card aside (INF-2794).
-          for (const card of await core.dispatch("inf:cards:list", []))
-            await core.dispatch(
-              card.noteDone && !card.noteDone.closesTask
-                ? "inf:cards:note-done"
-                : "inf:cards:close",
-              [card.id],
-            );
+          await emptyCards(core);
           result = { ok: true };
           break;
         case "POST stream-reset":
@@ -2819,23 +2820,8 @@ export async function startPhoneHome(
         case "POST character-fixture": {
           // INF-82: the actual first mate holds a turn; never emit a synthetic busy event.
           await until(() => !firstmateBusy);
-          // The previous journey's crew note is obsolete for this fixture. Its author withdraws it:
-          // reading this ordinary note would wake that crew and produce another Rivet count card.
-          for (const card of await core.dispatch("inf:cards:list", [])) {
-            const crew = card.author === "crewmate" ? card.taskId : undefined;
-            if (card.author === "firstmate" || crew)
-              core.services.supervisor.closeCard(
-                card.id,
-                crew ? { kind: "crewmate", taskId: crew } : { kind: "firstmate" },
-                "Character fixture",
-              );
-          }
-          // A card the phone saw stays ended on the stage (INF-3071); closing it tells nobody.
-          for (const card of await core.dispatch("inf:cards:list", []))
-            if (card.ended) await core.dispatch("inf:cards:close", [card.id]);
-          const remaining = (await core.dispatch("inf:cards:list", [])).map((card) => card.author);
-          if (remaining.length) throw new Error(`The stage keeps cards by ${remaining.join(", ")}`);
-          result = { text: FM_SEAT_HOLD_MARKER, cards: remaining.length, busy: firstmateBusy };
+          await clearForCharacter(core);
+          result = { text: FM_SEAT_HOLD_MARKER, cards: 0, busy: firstmateBusy };
           observations.push({ check: "character-fixture", result });
           break;
         }
@@ -3070,6 +3056,7 @@ export async function startPhoneHome(
           result ??= await call?.command(core, `${request.method} ${command}`, () =>
             controlBody(request),
           );
+          result ??= await signIns?.command(core, `${request.method} ${command}`);
           result ??= await panels.command(`${request.method} ${command}`);
           result ??= await bigHome.command(`${request.method} ${command}`, () =>
             controlBody(request),
@@ -3178,6 +3165,7 @@ export async function startPhoneHome(
       stopConversationReading();
       google.close();
       await core.dispose();
+      signIns?.close();
       await settingsSeed?.close();
       await provider.close();
       await googleStandIn.close();

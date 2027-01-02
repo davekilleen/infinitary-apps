@@ -455,10 +455,13 @@ When you put a step off until something happens, such as a release, your first m
 A step that needs an administrator, such as rebuilding a Mac's system, shows its exact command whole, with **Copy**.
 In Infinitary's window on a computer the step names, **Run in Terminal** opens the command in your own terminal there.
 Your terminal shows the command again and runs it only when you press Return; closing the window runs nothing.
+If no terminal opens within 30 seconds, the card comes back and says so, and a window that opens after that runs nothing.
 **Run here** opens a terminal in the card itself instead, in any Infinitary window on a computer that controls your first mate.
 It shows the same command and runs it on the computer the step names only when you press Return.
 Answer what the command asks, such as a password, right there; closing the window ends nothing.
 How it ended comes back to the card's thread with the end of its output, and a step that is done when its command succeeds completes on its own.
+Until the step is done, its card shows how the last run went: where and when it ran, its exit status or why nothing ran, and the last lines it printed.
+When a step goes on after its command, the card asks for the rest once the command succeeded, and **Run again** stays beside it.
 When the step names your first mate’s Mac or Linux computer, you can also choose **Run over SSH** in a window on another computer.
 Check the computer, account and command, enter the administrator password if needed, then choose **Run command**.
 Only that computer’s sign-in and sudo receive that password, not the command or your first mate.

@@ -5,8 +5,8 @@ import { writePrivate } from "../devices/identity";
 import { pathExists, readFile } from "../plainFs";
 import type { CopyingGit } from "./copyingGit";
 import type { HandOverStep } from "./handOverJournal";
+import type { WorkLeft } from "./leftToTell";
 import { HOME_ARRIVING_DIR } from "./record";
-import type { WorkLeft } from "./startedWork";
 
 /** A move's arrival in its folder, which every later ask of it answers (`arrived`). */
 export const ARRIVED_FILE = "arrived.json";

@@ -118,6 +118,7 @@ import { z } from "zod";
 import { runbookStateSchema } from "../../shared/runbooks";
 import { type LeftCommand, leftCommandSchema } from "../orchestrator/commandWakes";
 import { type InterruptedRun, interruptedRunSchema } from "../orchestrator/firstmateInterrupt";
+import { readSavedAsks, type SavedAsk } from "../orchestrator/savedAskRecord";
 import { type SeatDigestEntry, seatDigestEntrySchema } from "../orchestrator/seatDigest";
 import { noteSave } from "./changeTurns";
 import { ComputerDictation } from "./computerDictation";
@@ -1721,6 +1722,15 @@ export class SettingsStore {
 
   setFirstmateLeftCommands(commands: readonly LeftCommand[]): void {
     this.set("firstmate-left-commands", commands);
+  }
+
+  /** The first mate's asks saved to be carried out behind their answers (`savedAsks.ts`), oldest first. */
+  getFirstmateSavedAsks(): SavedAsk[] {
+    return readSavedAsks(this.get("firstmate-saved-asks"));
+  }
+
+  setFirstmateSavedAsks(asks: readonly SavedAsk[]): void {
+    this.set("firstmate-saved-asks", asks);
   }
 
   /** What the person interrupted, until the next turn is served its line (`firstmateInterrupt.ts`). */

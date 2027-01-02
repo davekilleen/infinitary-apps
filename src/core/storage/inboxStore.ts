@@ -215,6 +215,12 @@ export type InboxRow = WakeEnvelope & {
   createdAt: number;
   /** A message the first mate wrote to this task's crewmate; a row from before it was kept reads as the host's. */
   fromFirstmate?: true;
+  /**
+   * On the copy a turn serves alone: what the record says of the task's
+   * unanswered consents now, read beside these words
+   * (`CrewSessions.withStandingNow`). Never saved.
+   */
+  onRecord?: string;
   /** Set while a live session holds the row, awaiting the handling ack. */
   deliveredAt: number | null;
   attempts: number;

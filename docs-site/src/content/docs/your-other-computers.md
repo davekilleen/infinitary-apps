@@ -290,6 +290,7 @@ Turning it off while runs wait asks first and says how many start at once.
 Runs already going keep going either way.
 After the update that added it, a computer whose crew had runs waiting or running kept it on; the others start with it off.
 With it on, your crew also starts a download of a few gigabytes so that it gives way: while you use that computer, or on your first mate's computer while you are at any window or phone, everything else on its connection stays quick, and with nobody there the download runs at full speed. Uploads and some tools, such as Docker image pulls, do not give way.
+When one task's download still fills that computer's connection for a whole minute while you use it, the task record's **Use** line says so, with its speed, and its crewmate hears it once, so it can start the download again so that it gives way or wait until nobody is there. This works with the scheduler off too; on a Windows computer, only a download that was started to give way can be named.
 
 When another computer can take that work now, it does not wait for hours.
 After a run has waited 30 minutes, the app moves its task to a computer that takes work, has more than 30 minutes left in its hours, has no heavy run waiting and has room for it, unless you chose or kept the task's computer or your directions say otherwise.
@@ -373,6 +374,7 @@ If the computer where your first mate lives is then lost, or out of reach for lo
 
 It takes one full copy, then each change your first mate saves.
 Under that switch, its row says where the copy stands, such as **Copy in sync** or **Copy catching up 3 changes**, and while it is out of reach, **Copy from** a time.
+When a file of your first mate could not be read, it says **Copy incomplete** and names the file: the copy keeps the last version it had, if any, and your first mate keeps trying.
 You can keep a copy on more than one computer.
 
 The copy holds your first mate's tasks, cards, conversation, knowledge and automations.
@@ -381,6 +383,7 @@ On its own, the copy holds none of your projects, sign-ins or Secrets:
 
 - When it takes over, each project is cloned again from where it lives.
   A project kept only on the computer that was lost starts there empty.
+  A project that could not be cloned starts there empty too, and is fetched when you start a task in it once the place it lives answers.
 - **Ready to take over**, under the switch, lists what that computer would still need, such as a sign-in of its own to each subscription your first mate uses, and to where your projects live.
   A button for each, such as **Sign in to GitHub there**, starts that sign-in from this window.
 - **Keep Secrets there**, in the same list, keeps your Secrets with the copy once you confirm on that computer itself.
@@ -410,6 +413,7 @@ If a newer copy is in reach, the computer you are using brings it in first.
 Your first mate then starts on the computer you are using, which now runs your first mate.
 Your other computers and your phone find it there by themselves, with no new link.
 A card there asks for each sign-in it lacks, and you add your Secrets again unless it kept them.
+If a file or a project did not arrive, the app names it once the takeover is done.
 
 Your phone can also ask a computer to take over.
 While the computer where your first mate lives is out of reach, tap the line under the phone's top bar that says so, or open the phone's Settings and tap that computer's name.

@@ -201,6 +201,10 @@ Aucune action ne répond à une carte ni ne change votre travail.
 Les Réglages du téléphone ont deux côtés, à choisir en haut.
 **Second** contient les réglages de votre ordinateur : sa ligne, puis **Projets**, **Intelligence**, **Procédures**, **Utilisation**, **Automatisation**, **Intégrations** et **Communauté**, avec les mots de votre ordinateur.
 La page de votre ordinateur dit aussi ce que ce téléphone peut y faire, affiche Infinitary sur cet ordinateur et contient **Tailscale dans cette app**.
+Sous **Intelligence**, touchez un compte pour vous y reconnecter, le renommer, le mettre en pause ou le déconnecter, ou touchez **Connecter un autre abonnement**.
+Votre ordinateur termine chaque connexion et la garde ; votre téléphone ne garde rien.
+Votre téléphone demande Face ID, votre empreinte ou votre code avant de connecter, de renouveler ou de déconnecter un abonnement ; définissez-y donc d’abord un code.
+Quand votre second n’a pas encore d’abonnement, l’accueil du téléphone commence par **Connectez un abonnement pour commencer**.
 **Communauté** a trois volets : **Rechercher** trouve les procédures et panneaux que les gens partagent, **Ajoutés** met à jour ou retire ceux que vous avez ajoutés, et **De moi** partage ce que vous avez créé ou le retire.
 Sous **De moi**, un élément partagé dit quelle copie a changé depuis votre dernier partage : la vôtre, celle sur GitHub ou les deux.
 **Ce qui a changé** le raconte avec des mots, et **Intégrer** ou **Réunir les deux** lance un équipier qui vous demande votre accord sur une carte avant que votre copie change.

@@ -748,7 +748,11 @@ Persistence:
   `task_execution.session_file` is the backend's resume token, not always a path (`src/core/observe/transcriptSource.ts`).
 - `userData/settings.json` (a file the person writes and the app only reads,
   for the first mate's effort;
-  `docs/orchestrator-contract.md`) · `userData/auth/` (0600) · `userData/accounts/` (one 0700 store per account) · `userData/models/` (voice model manifest) · `userData/web-sign-ins/` (the sites signed in to in task browsers' kept profile and the rule for each,
+  `docs/orchestrator-contract.md`) · `userData/auth/` (0600) · `userData/accounts/` (one 0700 store per account) · `userData/models/` (voice model manifest) · `userData/own-chrome.json` (0600,
+  what the person chose about their own Chrome on this computer,
+  and each task's stops and yeses there;
+  `userData/own-chrome/` holds the relay's launcher and socket,
+  and the app's key to its extension is in the computer's secret store) · `userData/web-sign-ins/` (the sites signed in to in task browsers' kept profile and the rule for each,
   with the names of the sites it showed,
   0700 with one 0600 file per site and one for those names;
   `docs/task-browser.md`,
@@ -1170,6 +1174,7 @@ The Contribution switch (redacted `decided` records, the corpus export's shapes)
 | rev-17 | One action gate for every model (2026-12, the captain's approval of the enterprise controls plan, with their answer that the reviewer is a decision model use measured by evals and steps aside where a model's own program is forced to review): every crewmate tool call on Claude's client, Pi and Antigravity passes one gate in the home, in one order - reads, inside edits and the app's own tools run; an administrator's typed rule refuses; then the crew's approval mode decides, Full access running, Automatic review asking the reviewer, Ask first running only on the captain's yes for that exact call, once. A call the gate cannot decide does not run. Routing no longer keeps the crew on Claude outside Full access (`docs/action-gate.md`). |
 | rev-18 | Crew git reaches code hosts only through the app (2026-12, the captain's Approve and build on a plan of its own, part git-through-app, with the answer that a task fetches any repository the sign-in can read; amends rev-5's social isolation for the code-host sign-in only): each core serves a git smart-HTTP endpoint on loopback, every child's git reaches a host the app signs in to through it holding only its own key, and the endpoint adds the sign-in in the app's process, passes git's and Git LFS's own requests byte for byte, refuses every other path on the host, and lets a crewmate's push move only branches its task owns. The app's own git goes through it with a key for one operation. SSH origins and hosts without an app sign-in stay the person's (`docs/forge.md`, "Crew git through the app"). |
 | rev-19 | A task's pages in the person's own Chrome (2026-12, the captain's Approve and build on a plan of its own, with the answers extension and all pages; amends rev-10's "personal browser profiles stay out" for this one way in): where the person turns it on, every web page a task opens goes to the Google Chrome they have open, through the app's extension, a relay Chrome starts and the same browser commands and owner. A task reaches only tabs it opened, and a site on the person's ask-first list only after their yes for that task; cookies and storage never leave Chrome; a project's page and a private or local address stay in Infinitary's own browser, and so does every page while their Chrome cannot be used, saying why. The rule has one owner in the core and none in the extension (`docs/task-browser.md`, "The person's own Chrome"). |
+| rev-20 | The switch and the stops for the person's own Chrome (2027-01, the captain's Approve and build on a plan of its own, with the answers extension and all pages; amends rev-10's "personal browser profiles stay out" and "control moves only by an explicit take and return" for a task's tab there): each computer keeps its own choice, off until the person turns it on in Settings, Integrations after a dialog that says what a task reaches and what Infinitary cannot hold, and it is no integration a crewmate can list. Taking control of such a tab lets go of it, so the app hears nothing of it until it is returned. Five things end a task's use at once - Chrome's Cancel, a closed tab or group, Stop browser, the switch, a removed extension - and only the person's yes on that task's card brings it back, through a restart too. Infinitary never starts Chrome unasked. An organization turns it off with `disableOwnChrome` (`docs/task-browser.md`, "The person's own Chrome"). |
 
 ## 16. The account broker (captain-approved expansion, 2026-08-17)
 
@@ -1492,7 +1497,15 @@ Every class reaches the seat through the one admission ladder, the same for a Pi
   A seat turn's typed cut-off is recorded on its account first (S7's `noteCutOff`), so the next read already sees it; nothing reads the client's words.
 - **The ladder at an idle boundary** (`FirstmateSeat.admitTurn`): rung 1 rebinds to a sibling of the same provider that can serve (a feed line, the system working); otherwise the seat pauses.
   A seat that serves on credits takes rung 1 too when a sibling still has included allowance, since credits come after every included allowance.
-  Rung 2 is one card, `card-fm-flagship-move`, asking to move to another provider with measured headroom; rung 3 is one card saying it waits - `card-fm-refused` ("<provider> is not answering your first mate right now", with "Try <provider> again" and "Open settings") for a refusal, `card-fm-no-headroom` titled per class for the rest.
+  Rung 2 is one card,
+  `card-fm-flagship-move`,
+  asking to move to another provider with measured headroom,
+  or after a lost sign-in,
+  which spent nothing,
+  one with no reading yet;
+  rung 3 is one card saying it waits - `card-fm-refused` ("<provider> is not answering your first mate right now",
+  with "Try <provider> again" and "Open settings") for a refusal,
+  `card-fm-no-headroom` titled per class for the rest.
   A card carries its class's way back beside the move: "Sign in" (`restore-account`, a click only - the seat never runs a sign-in) for a lost sign-in, "Try again" (`try-again`) for a refusal.
   A spent allowance's card leads with "Keep going on credits" (`keep-going-on-credits`) when its provider says credits are available and the account's switch is off, and otherwise with "Recheck allowance" (`try-again` on that account, its default), with the move or "Open settings" beside it; while the recheck runs the card says so and offers no second one, and a seat still paused gets its card back saying when the allowance was read and who is signed in (INF-1079, `docs/quota.md` "A changed login").
   That card also offers one attempt, "Try <provider> again" (`try-again` with `spentAttemptArg`), beside its recheck: the reading did not change, but the client may answer on a login the store does not name.

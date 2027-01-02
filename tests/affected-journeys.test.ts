@@ -1555,6 +1555,7 @@ describe("complete journey selection", () => {
           "tests/e2e/task-browser-diagnostics.spec.ts",
           "tests/e2e/task-browser-download.spec.ts",
           "tests/e2e/task-browser-drawn-typed.spec.ts",
+          "tests/e2e/task-browser-editors.spec.ts",
           "tests/e2e/task-browser-file-request.spec.ts",
           "tests/e2e/task-browser-form-reload.spec.ts",
           "tests/e2e/task-browser-frames.spec.ts",

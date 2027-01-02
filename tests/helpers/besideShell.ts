@@ -251,6 +251,7 @@ export function besideShell(
     stopped: [] as (OwnedRun | undefined)[],
   };
   const made = new Shell({
+    resourcesDir: ".",
     joined: new JoinedHome(join(scratchDir("infinitary-shell-beside-"), "joined"), () => {}),
     openPage,
     beside: {

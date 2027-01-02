@@ -1,4 +1,4 @@
-import { alreadyAllowedWords, type ServedAllowance } from "@shared/captainAllowances";
+import type { ServedAllowance } from "@shared/captainAllowances";
 import type { HoldOverride } from "@shared/holds";
 import { type LiveValidation, validationRevision } from "@shared/liveValidation";
 import type { RoundLines } from "@shared/provenance";
@@ -7,6 +7,7 @@ import type { RequiredAction } from "@shared/requiredActions";
 import { roundLinesWords } from "@shared/vocabulary";
 import type { SinceRead } from "@shared/work";
 import { appTool } from "../axi/appToolWords";
+import { servedAllowedWords } from "../tasks/servedCaptainWords";
 import { OLDER_SEEDED_REF, SEEDED_REF } from "../workspace/workspaceRefs";
 import { constraintText, deliveryText, USER_WORDS_PRECEDENCE } from "./briefLines";
 import type { SpawnIntent } from "./intentBrief";
@@ -147,7 +148,7 @@ export type ReviewBriefFacts = {
    * by the host from the record when the assignment is built.
    */
   history?: ReviewHistoryEntry[];
-  /** The captain's override standing on the builder at this version (INF-1216). */
+  /** The captain's override standing on the builder at this version (INF-1216), its words as `alreadyAllowed` serves them. */
   override?: Pick<HoldOverride, "words" | "holds" | "until">;
   /** Each yes the captain gave on the builder's work, recorded from their click (INF-3170 piece 2). */
   allowed?: readonly ServedAllowance[];
@@ -688,13 +689,12 @@ export function reviewBriefParts(
       lines:
         facts.override || facts.allowed?.length
           ? [
-              alreadyAllowedWords(
+              servedAllowedWords(
                 {
                   ...(facts.override ? { override: facts.override } : {}),
                   allowances: facts.allowed ?? [],
                 },
                 "reviewer",
-                appTool("github_write"),
               ),
               "",
             ]

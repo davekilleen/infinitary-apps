@@ -335,6 +335,20 @@ import Testing
         #expect(thrown != .pressAction(beside))
     }
 
+    /// An account's Sign in opens this phone's own sheet and answers nothing yet, so it is neither the computer's nor a throw's.
+    @Test func aThrowNeverSignsASubscriptionIn() throws {
+        let notNow = action("later", label: "Not now", declines: true)
+        for effect: [String: PhoneJSON] in [
+            ["kind": .string("host"), "op": .string("restore-account"), "arg": .string("acct-1")],
+            ["kind": .string("open"), "target": .string("subscriptions")],
+        ] {
+            let signIn = action("sign-in", label: "Sign in", default: true, effect: .object(effect))
+            let lapsed = try makeCard(author: "host", actions: [notNow, signIn])
+            #expect(!PhoneSwipeDecision.onMac(signIn, on: lapsed))
+            #expect(PhoneSwipeDecision.resolve(lapsed, side: .towardMain, state: PhoneSwipeCardState()) == .resist(.takesATap))
+        }
+    }
+
     @Test func menuPlacesDangerFirstThenMiddleThenNo() throws {
         let no = action("not-now", label: "Not now", declines: true)
         let middle = action("review", label: "Review carefully")

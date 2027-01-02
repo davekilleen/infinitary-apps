@@ -554,12 +554,28 @@ export function leadingFirst<Row extends Pick<InboxRow, "facts">>(rows: readonly
  * so the crewmate reads a replay as one, never as new work.
  */
 export function laneTurnText(rows: readonly InboxRow[]): string {
-  return leadingFirst(rows)
-    .map((row) => {
+  const ordered = leadingFirst(rows);
+  // The record as it stands now is one text for the whole turn, so it is said once, after the last words it stands beside.
+  const last = ordered.findLastIndex((row) => row.onRecord !== undefined);
+  return ordered
+    .map((row, at) => {
       const body = renderWake(row);
-      return row.cuts > 0 ? `${RESTART_REPLAY_NOTE}\n\n${body}` : body;
+      const served = row.cuts > 0 ? `${RESTART_REPLAY_NOTE}\n\n${body}` : body;
+      return at === last ? `${served}\n\n${row.onRecord}` : served;
     })
     .join("\n\n");
+}
+
+/**
+ * Whether a row passes one agent's words to a task's crewmate: the host's
+ * hand-off of another crewmate's, or a first mate's message, which a tracked
+ * answer's wrappers carry without its origin mark.
+ */
+export function passesAgentWords(row: Pick<InboxRow, "facts" | "fromFirstmate">): boolean {
+  if (row.fromFirstmate || innerKindOf(row.facts) === "review-handoff") return true;
+  for (let facts = row.facts; facts; facts = wrappedOf(facts))
+    if (facts.kind === "response-request" || facts.kind === "responses-cancelled") return true;
+  return false;
 }
 
 /**

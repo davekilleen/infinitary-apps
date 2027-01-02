@@ -362,7 +362,9 @@ export function DeviceAbilities({
                       data-standby-ready-open={device?.id}
                       onClick={firstMate.onReady}
                     >
-                      {m.settingsDevicesStandbyReady()}
+                      {standby.unread
+                        ? m.settingsDevicesStandbyNotReady()
+                        : m.settingsDevicesStandbyReady()}
                     </Button>
                   )}
                 </span>

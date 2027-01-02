@@ -279,6 +279,7 @@ describe("the clock", () => {
               accountId: "acct_personal",
               accountLabel: "Personal",
               status: "ok",
+              measuredAt: LAST_STEP,
               windows: [
                 {
                   id: "weekly",
@@ -294,6 +295,7 @@ describe("the clock", () => {
         } as unknown as QuotaSnapshotView,
         limitRefused: [],
         readerless: [],
+        signIns: new Map([["acct_personal", "signed in"]]),
       },
     ];
 
@@ -311,7 +313,7 @@ describe("the clock", () => {
     expect(text).toContain('held_until: "2026-12-26T22:01:00.000Z"');
     expect(text).toContain("Turn command mode on in release builds");
     expect(text).toContain(
-      'codex/Personal,0%,"2026-12-26T22:01:00.000Z",available (3402.86),false',
+      'codex/Personal,0%,signed in,"2026-12-24T18:22:00.000Z","2026-12-26T22:01:00.000Z",available (3402.86),false',
     );
   });
 });

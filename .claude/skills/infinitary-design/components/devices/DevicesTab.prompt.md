@@ -438,11 +438,13 @@ A computer that runs work, not being removed, keeps a copy while its "Can run yo
 Like Runs, the switch is in every supported controlling window; an older pairing shows only where each copy stands.
 Turning it on names it at once: it takes one full copy of the first mate's record, then each change right after the first mate saves it, and never opens the copy itself.
 A computer that keeps a copy shows where its copy stands on a line of its own under Can run, `--text-sm --fg-2`: "Taking a full copy of your first mate" with a mono percentage, "Copy in sync", "Copy catching up 12 changes", or, out of reach, "Copy from 9:05" with the copy's time ("No copy yet" before its first).
+One that lacks a file your first mate could not read says so in place of any of these but "Taking a full copy", in `--warn`: "Copy incomplete: could not read crewmates/t1/big.log and 2 more", the first file by its place in the record and how many more.
 One whose Infinitary is too old to keep a copy reads "Update Infinitary there to keep a copy" in `--warn`.
-Beside that line a small ghost "Ready to take over" opens an aside under the row like the Ready list for a move: the question "Could Mac mini take over your first mate?" over one `--fg-2` sentence ("Mac mini can run your first mate: it keeps a live copy of its record and never opens it itself.
+Beside that line a small ghost "Ready to take over", or "Not ready to take over" while the copy lacks a file, opens an aside under the row like the Ready list for a move: the question "Could Mac mini take over your first mate?" over one `--fg-2` sentence ("Mac mini can run your first mate: it keeps a live copy of its record and never opens it itself.
 This list says what it would still need to take over.").
 While that computer is checked the aside says "Checking Mac mini…".
-Then one line per gap, the copy's own line first ("Mac mini's copy is in sync with your first mate.", or why it is not, in `--warn`), then a line for each other computer that keeps a copy, then each line a move there would show.
+Then one line per gap, the copy's own line first ("Mac mini's copy is in sync with your first mate.", or why it is not, in `--warn`, naming up to three files it lacks: "Mac mini's copy is not complete: your first mate could not read crewmates/t1/big.log.
+The copy keeps the last version it had, if any, and your first mate keeps trying."), then a line for each other computer that keeps a copy, then each line a move there would show.
 A copy it reaches reads "Mac mini reaches the copy on Mac Studio." in `--fg-2`; one it does not reads, in `--warn`, "Mac mini cannot reach the copy on Mac Studio.", adding "macOS lets Infinitary on each of them use your local network only once someone there allows it." where both are Macs, or "Mac mini has not heard where the copy on Mac Studio listens.
 It hears once Mac Studio is next in reach of your first mate."
 A computer whose Infinitary is too old to reach the other copies reads "Mac mini runs an older Infinitary that cannot reach the other copies.
@@ -461,6 +463,8 @@ One `--fg-2` sentence says "This computer can run your first mate and keeps a co
 It can take over while MacBook Pro is out of reach."
 A box holds one row with a `warn` dot: "MacBook Pro is out of reach.", or "MacBook Pro said it was going to sleep and is out of reach.", or "Infinitary quit on MacBook Pro.".
 Under it, one `--text-sm --fg-2` line per other copy as that computer last said it, "Mac Studio's copy is from 9:05, as MacBook Pro last said.", with a small `--warn` "may be newer" after one that held more changes.
+A copy that lacks files says so next, as a line of the row: "This copy is not complete: MacBook Pro could not read crewmates/t1/big.log.
+Each is missing here or an older version."; Take over stays enabled.
 A secondary "Take over" ends the row; while that computer never said what taking over needs, it is disabled under a line saying to update Infinitary there first.
 The click asks in place, like Leave: "Run your first mate on this computer instead?
 It starts here from this copy, after Touch ID or your password." and "If MacBook Pro comes back, it stops running your first mate and keeps a copy instead.", with a ghost "Stay", focused so Enter never takes over, and a danger "Take over".

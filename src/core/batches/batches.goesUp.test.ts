@@ -1,6 +1,8 @@
 import { type BatchChange, mergeWait } from "@shared/batches";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { failed, passed, REPO, setup } from "../../../tests/helpers/batchesHarness";
+import { freshDatabase } from "../../../tests/helpers/database";
+import { hearingEffects } from "../askEffect";
 
 // Intent: INF-20166's ask, "while Try again on a held batch, a send-back, or Try again on a merge
 // the host held back combines its batch, a crewmate's batch write (publishing a story, showing a
@@ -54,8 +56,8 @@ function heard<T>(promise: Promise<T>) {
 }
 
 /** PARSER and EXPORT in batch #31, held for a failed build. */
-async function held() {
-  const home = setup();
+async function held(db = freshDatabase()) {
+  const home = setup(undefined, { db });
   void home.approve(PARSER);
   void home.approve(EXPORT);
   await home.pass();
@@ -66,8 +68,8 @@ async function held() {
 }
 
 /** PARSER's batch, whose merge the host still reads as running, on a project paused since. */
-async function waitedOnPaused() {
-  const home = setup();
+async function waitedOnPaused(db = freshDatabase()) {
+  const home = setup(undefined, { db });
   home.host.noVersion = true;
   void home.approve(PARSER);
   await home.pass();
@@ -395,5 +397,41 @@ describe("what goes up after the app closed", () => {
     expect(home.record().open).toBeUndefined();
     expect(home.record().goesUp).toBeUndefined();
     expect(home.heard.combinedOn).toHaveLength(combines);
+  });
+});
+
+// The captain's ask, "we should try to make all operations for first mate non-blocking": an
+// answer saved first takes effect at most once across a restart, so each way the app answers a
+// held batch marks the saved ask in the write that records the answer, never after it
+// (docs/firstmate-runaway-hardening.md, "A command that saves first").
+describe("the mark of an answer saved first", () => {
+  it.each([
+    ["Try again on a failed batch", held, () => ({ action: "try-again" as const })],
+    [
+      "a send-back",
+      held,
+      () => ({
+        action: "send-back" as const,
+        changes: [{ taskId: EXPORT.taskId, reason: "its test fails" }],
+      }),
+    ],
+    [
+      "Try again on a merge still running",
+      waitedOnPaused,
+      () => ({ action: "try-again" as const }),
+    ],
+  ])("is made in the write that records %s", async (_name, start, answer) => {
+    const db = freshDatabase();
+    const home = await start(db);
+    const { head } = home.open();
+    const marks: { inWrite: boolean; recorded: boolean }[] = [];
+    await hearingEffects(
+      (effect, ref) => {
+        expect([effect, ref]).toEqual(["batch", REPO]);
+        marks.push({ inWrite: db.inTransaction, recorded: !!home.record().goesUp });
+      },
+      () => home.batches.answerOrThrow(REPO, { ...answer(), head }),
+    );
+    expect(marks[0]).toEqual({ inWrite: true, recorded: true });
   });
 });

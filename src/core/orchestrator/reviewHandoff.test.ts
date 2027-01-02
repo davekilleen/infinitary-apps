@@ -1,5 +1,6 @@
 import { type LiveValidation, liveValidationSchema } from "@shared/liveValidation";
 import { describe, expect, it } from "vitest";
+import { readerDataAnswer, readerDataLine } from "./readerData";
 import { type ReviewBriefFacts, reviewBriefParts } from "./reviewBrief";
 import { type ReviewRead, renderReviewHandoff, reviewRead } from "./reviewHandoff";
 
@@ -224,6 +225,45 @@ function namedEntries(text: string | undefined): Map<string, unknown | null> {
 describe("renderReviewHandoff", () => {
   it("serves nothing when nothing the assignment holds changed since the read", () => {
     expect(handoff(readOf(facts()), facts())).toBeUndefined();
+  });
+
+  // INF-25033: each start of the app draws a reader's marks anew, so the same
+  // words come back between other marks.
+  it("serves nothing when only the marks around a reader's words were drawn again", () => {
+    // Each call draws its own fences.
+    const served = () =>
+      facts({
+        allowed: [
+          {
+            words: readerDataLine("Merge it", 1),
+            covers: readerDataLine("The harbor build", 1),
+            card: "card-harbor",
+            at: 1,
+          },
+        ],
+        validation: record({
+          permissions: [
+            {
+              ...permission("journey-a", "approved"),
+              answer: { at: 1, action: "go", label: readerDataAnswer("Merge it", 1) },
+            },
+          ],
+        }),
+        history: [
+          {
+            kind: "permission",
+            at: 1,
+            request: "journey-a",
+            requestKind: "effect",
+            scenario: "local-only-start",
+            head: HEAD,
+            state: "approved",
+            answer: readerDataLine("Merge it", 1),
+          },
+        ],
+      });
+    expect(whole(served())).not.toBe(whole(served()));
+    expect(handoff(readOf(served()), served())).toBeUndefined();
   });
 
   it("carries only the validation entry that changed since the read, by id", () => {

@@ -6,15 +6,46 @@
  * a change here reaches that browser only once its extension updates.
  */
 
-/** Select what a field holds, so the text typed next replaces it. */
+/**
+ * Select what a field holds, so the text typed next replaces it. With all of
+ * a frame's text selected, the engine selects the frame itself in an editor
+ * around it and gives that editor the focus, where typing would replace the
+ * frame: the text is deleted in place instead and the frame takes the focus
+ * back, which it does only through its window, since its document still counts
+ * the field as focused.
+ */
 // i18n-exempt: a script the page runs
 export const SELECT_ALL = `function () {
   if (typeof this.select === "function") { this.select(); return; }
+  const focused = document.hasFocus();
   const range = document.createRange();
   range.selectNodeContents(this);
   const selection = getSelection();
   selection.removeAllRanges();
   selection.addRange(range);
+  if (!focused || document.hasFocus()) return;
+  document.execCommand("delete");
+  window.focus();
+  this.focus();
+}`;
+
+/**
+ * Focus the editor an editable part sits in, with the caret at the part's
+ * end: the engine focuses an editor whole, never a part of it. Answers
+ * whether the part's editor has the focus now.
+ */
+// i18n-exempt: a script the page runs
+export const FOCUS_IN_EDITOR = `function () {
+  if (!this.isContentEditable) return false;
+  let editor = this;
+  while (editor.parentElement && editor.parentElement.isContentEditable) editor = editor.parentElement;
+  if (editor === this) return false;
+  editor.focus();
+  if (editor.getRootNode().activeElement !== editor) return false;
+  const selection = getSelection();
+  selection.selectAllChildren(this);
+  selection.collapseToEnd();
+  return true;
 }`;
 
 /**

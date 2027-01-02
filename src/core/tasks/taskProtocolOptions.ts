@@ -26,6 +26,7 @@ import type { TaskEvent } from "../storage/taskEventStore";
 import type { TaskRecord } from "../storage/taskRecords";
 import type { ClosedTaskSearch, ClosedTaskSearchInput } from "../storage/taskSelection";
 import type { Parts, TurnOptions } from "../turnParts";
+import type { SavedAskFact } from "./savedAskLine";
 import type { TaskService } from "./taskService";
 import type { TaskTimeline } from "./taskTimeline";
 import type { TaskWaitFacts } from "./taskWaits";
@@ -179,6 +180,8 @@ export type TaskProtocolOptions = {
     TaskView,
     "movable" | "computerMove" | "modelSwitch" | "modelSwitchable" | "effortSwitch"
   >;
+  /** What the first mate asked of each task that the app is still carrying out (`TaskView.savedAsk`), read once per read. */
+  savedAsks?: () => ReadonlyMap<string, SavedAskFact>;
   /** An accepted start the board should show before the row is claimed. */
   startAttempt?: (taskId: string) => { phase: "preparing" | "checking"; since: number } | undefined;
   /** The event seam every FmEvent crosses (feed persistence, Observe, clients). */

@@ -827,7 +827,7 @@ The published startup entry also carries `startup: true` and a name in the home�
 Viewers use the marker to translate that name locally, leaving other disk names unchanged.
 The existing mount walk identifies the startup root (including the Mac’s data volume and Windows system drive) and recognizes disk names under `/Volumes` on a Mac and per-user media folders on Linux.
 It never adds a probe: an unwatched startup disk, any other Windows drive letter or an arbitrary mount folder supplies no entry.
-A panel is handed installed memory, that figure, memory pressure, known disks and graphics use, not the raw memory counts (`docs/personal-panels.md`).
+A panel is handed installed memory, that figure, memory pressure, known disks, graphics and network use, not the raw memory counts (`docs/personal-panels.md`).
 A failed refresh retains its refusal in memory, so a cached reader sees the same unknown reason as the reader that requested it, once no last good reading stands in for it.
 An expired refusal or observation reads stale; no raw history is kept.
 
@@ -882,7 +882,7 @@ on a Mac each also carries `heldBytes`,
 what its programs hold with graphics and compressed memory included,
 which every reader takes over resident bytes ([Heavy runs](heavy-runs.md),
 "What a program holds").
-An absent field is an older computer, except [graphics use](helper/graphics-use.md); `unknown` is a failed process-table read, never zero use.
+An absent field is an older computer, except [graphics use](helper/graphics-use.md) and [network use](helper/network-use.md); `unknown` is a failed process-table read, never zero use.
 Process identifiers, arguments, paths, usernames and environments never cross the connection.
 `ProcessRoots` owns explicit process roots registered by every shell job, including a synchronous one, every coding Claude client and every Antigravity crewmate's program.
 `ProcessAttribution` walks parent links and registered groups, retaining observed ownership across reparenting only while the process birth stamp is unchanged.
@@ -2631,7 +2631,35 @@ The client's side of the paste-a-code path works with no terminal; a real code's
 
 ## Removed
 
-Once its home removed it - at once, when it is next in reach of a home that removed it while it was out of reach (`docs/devices.md`, "Remove"), or when a new command from that home says so (above, "Finding the home again") - or once it leaves a home that is gone (above, "Leaving a home that is gone"), it lets every conversation and sign-in go, then removes what Infinitary set up here (`cleanUp`, `src/core/helper/cleanUp.ts`): its sign-ins (`accounts/`, `forges/`), the conversations (`tasks/`, `pi-agent/`, `pi-base/`) and their tasks' command keys (`task-channel/`), closed tasks' kept working files (`kept-files/`), the home's personal instructions and skills (`personal/`), its clones and working copies, the pieces in flight (`bundles/`, `artifacts/`, the pool and the trash), a moving first mate's files (`home-arriving/`), a kept copy of the record (`standby/`), the copy of Infinitary in `app/`, and last the background agent, which ends this process when it is the agent's.
+Once its home removed it - at once,
+when it is next in reach of a home that removed it while it was out of reach (`docs/devices.md`,
+"Remove"),
+or when a new command from that home says so (above,
+"Finding the home again") - or once it leaves a home that is gone (above,
+"Leaving a home that is gone"),
+it lets every conversation and sign-in go,
+ends its tasks' containers,
+then removes what Infinitary set up here (`cleanUp`,
+`src/core/helper/cleanUp.ts`):
+its sign-ins (`accounts/`,
+`forges/`),
+the conversations (`tasks/`,
+`pi-agent/`,
+`pi-base/`) and their tasks' command keys (`task-channel/`),
+closed tasks' kept working files (`kept-files/`),
+the home's personal instructions and skills (`personal/`),
+its clones and working copies,
+the pieces in flight (`bundles/`,
+`artifacts/`,
+the pool and the trash),
+a moving first mate's files (`home-arriving/`),
+a kept copy of the record (`standby/`),
+the copy of Infinitary in `app/`,
+and last the background agent,
+which ends this process when it is the agent's;
+a container whose work cannot come out stays,
+with the record that names it in `tasks/`,
+its working copy and its clone (`docs/helper/container-work-at-a-removal.md`).
 It touches nothing the person put on this Mac:
 only `installed.json`'s agent and copy,
 the data folder's own folders,
@@ -2647,7 +2675,16 @@ A removal begun outside it - `remove --from-home` over Remote Login, or a join t
 A join clears the note, so the run after it signs the logins out before it loads a sign-in or a conversation.
 Terminal says which: "Infinitary signed this user out of the Claude login it made.", "This user's own Claude login stays, since Infinitary did not make it.", or "Infinitary could not sign this user out of the Claude login it made." and "To end it, sign out in Claude Code."
 A removal that leaves it to the run says "Infinitary signs this user out of the Claude login it made the next time it runs as this user.", and so does `status` while it waits.
-A home brings a computer's unmerged work home before it removes one in reach, so nothing is left to lose; one removed while out of reach could not, so a working copy that still holds edits or commits that never merged stays, with its clone, and Terminal says where: "Unmerged work it could not bring home stays here, in …".
+A home brings a computer's unmerged work home before it removes one in reach,
+so nothing is left to lose;
+one removed while out of reach could not,
+so a working copy that still holds edits or commits that never merged,
+those its container held included,
+stays,
+with its clone,
+and Terminal says where:
+"Unmerged work it could not bring home stays here,
+in …".
 Otherwise it says "Infinitary removed what it set up here, with its sign-ins."
 A task's working copy whose history cannot be read stays with its clone,
 even when Infinitary cannot tell whether it holds unmerged work;
@@ -2659,10 +2696,13 @@ A failed connected removal leaves the computer on the list and its task's workin
 Once nothing is kept and the removal has finished, the route, the logs, Electron's own files, the display's key with any part file a start left beside it, the `launch-fact.json` protocol 9.0 kept and `left.json` go too, and `status` says this user has joined nothing.
 The route goes under its write lock (`HomeRoute.remove`), since the home's SSH connection may still be renewing or withdrawing it from its own process.
 A file or folder the person put there stays, in `worktrees/` and `tasks/` too, and Terminal names what stays in those two (`docs/helper/what-a-removal-leaves.md`).
-While unmerged work is kept, or the removal has not finished, `left.json` stays so `status` can say which home and what is left.
+While unmerged work is kept, or the removal has not finished, `left.json` stays so `status` can say which home, what is left and each container that stays.
 
 **A removal that cannot finish at once.**
-Nothing it cannot remove stops the rest: each piece goes on its own, so its sign-ins and conversations go even when a folder beside them cannot.
+Nothing it cannot remove stops the rest:
+each piece goes on its own,
+so its sign-ins and conversations go even when a folder beside them cannot;
+only a conversations' folder that cannot be listed waits for the next try.
 A folder a build left read-only, inside what Infinitary made, is made writable to its owner and removed, and one another account owns stays alone.
 A route whose lock another writer holds past the two-second wait stays for the next try.
 What still stays is noted in `left.json` (`unfinished`, `JoinedHome.setUnfinished`), which the note holds from the moment the removal begins, so a removal cut off part-way is noted too.

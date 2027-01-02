@@ -36,7 +36,7 @@ function afterLineEnd(socket: Socket, output: Writable, end: () => void): void {
 /**
  * The relay Chrome starts for Infinitary's extension (`<app> chrome-relay
  * <socket>`, docs/task-browser.md, "The person's own Chrome"): it joins
- * Chrome's pipe to the running app's socket and reads none of what passes,
+ * Chrome's pipe to the running app's socket and reads none of what passes but, on Windows, the first message's length,
  * since the two ends prove themselves to each other. With no app listening
  * it ends at once, and it ends when either side does.
  */

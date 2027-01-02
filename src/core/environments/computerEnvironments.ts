@@ -2,44 +2,57 @@ import { join } from "node:path";
 import type { Questions } from "../../../worker-environments/drivers/container/runtimes.ts";
 import type { LoadLine } from "../placed/loadLine";
 import { configureInsideCopies } from "../workspace/insideCopy";
-import { pathExists } from "../workspace/worktreeLink";
-import { containerOwner, ENVIRONMENTS_DIR } from "./environmentFolders";
-import { TaskEnvironments, type TaskEnvironmentsOptions } from "./taskEnvironments";
+import { containerOwner, ENVIRONMENTS_DIR, foldersIn } from "./environmentFolders";
+import {
+  type StayingContainer,
+  TaskEnvironments,
+  type TaskEnvironmentsOptions,
+} from "./taskEnvironments";
 
 /**
  * Destroys every container the app profile at `dataDir` made here, once
- * nothing of it runs: no task of its own closes them any more. Answers
- * whether none can be left; a runtime that did not answer, or failed at one,
- * may still hold some. Its questions are among `questions`, or end before it
- * answers.
+ * nothing of it runs: no task of its own closes them any more. One that holds
+ * work nothing here can read stays, and is answered (`TaskEnvironments.endAll`),
+ * as long as its task's folder in `tasks/` keeps the record that names it. While
+ * those records cannot be listed, or nothing may be asked any more, none ends
+ * and `staying` is null: nobody can say which stay. `ended` is false while a
+ * runtime that did not answer, or failed at one, may still hold others. Its
+ * questions are among `questions`, or end before it answers.
  */
 export async function endEveryContainer(options: {
   dataDir: string;
+  /** Where the scripts that bring a container's work out are (`shippedIn`). */
+  resourcesDir: string;
   log: (line: string) => void;
   questions?: Questions;
-  hostOf?: TaskEnvironmentsOptions["hostOf"];
-}): Promise<boolean> {
-  const { dataDir, log, questions } = options;
-  if (!(await pathExists(join(dataDir, ENVIRONMENTS_DIR)))) return true;
-  if (questions?.ended) return false;
+  /** `TaskEnvironments.endAll`'s, for an end a person asked for, and not one each start tries. */
+  anew?: boolean;
+  hostOf?: TaskEnvironmentsOptions["hostOf"] | undefined;
+}): Promise<{ ended: boolean; staying: StayingContainer[] | null }> {
+  const { dataDir, resourcesDir, questions, anew, hostOf, log } = options;
+  let tasks: string[];
+  try {
+    if ((await foldersIn(join(dataDir, ENVIRONMENTS_DIR))).length === 0)
+      return { ended: true, staying: [] };
+    tasks = await foldersIn(join(dataDir, "tasks"));
+  } catch (error) {
+    // i18n-exempt: a log line
+    log(`its containers stay, as what names them was not listed: ${String(error)}`);
+    return { ended: false, staying: null };
+  }
+  if (questions?.ended) return { ended: false, staying: null };
   const environments = profileEnvironments({
-    ...options,
-    // Nothing is run in a container here, so none of the scripts this names is read.
-    resourcesDir: dataDir,
+    dataDir,
+    resourcesDir,
+    log,
+    ...(questions ? { questions } : {}),
+    ...(hostOf ? { hostOf } : {}),
     folderOf: (taskId) => join(dataDir, "tasks", taskId),
     runsInside: () => true,
   });
-  const unanswered = await environments
-    .sweep(() => false)
-    .catch((error: unknown) => {
-      // i18n-exempt: a log line
-      log(`its containers were not all removed: ${String(error)}`);
-      return undefined;
-    })
+  return environments
+    .endAll(tasks, anew)
     .finally(() => (questions ? undefined : environments.dispose()));
-  // i18n-exempt: a log line
-  if (unanswered?.length) log(`its containers stay, as ${unanswered.join(", ")} did not answer`);
-  return unanswered?.length === 0;
 }
 
 /**
@@ -56,7 +69,7 @@ export function computerEnvironments(options: ProfileEnvironments): TaskEnvironm
 
 type ProfileEnvironments = {
   dataDir: string;
-  /** The folder the app's `worker-environments` scripts ship in (electron-builder.yml). */
+  /** The folder the app's `worker-environments` scripts ship in (`shippedIn`, electron-builder.yml). */
   resourcesDir: string;
   folderOf: TaskEnvironmentsOptions["folderOf"];
   runsInside: TaskEnvironmentsOptions["runsInside"];

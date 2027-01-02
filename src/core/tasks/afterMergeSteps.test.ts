@@ -8,6 +8,7 @@ import { presentationContentHash } from "../forge/presentation";
 import { AskEnding } from "../orchestrator/askEnding";
 import { afterMergeWords } from "../orchestrator/deliveryWakes";
 import { renderAfterMergeFacts } from "../orchestrator/intentBrief";
+import { CardStore } from "../storage/cardStore";
 import type { ProjectRecord } from "../storage/projectStore";
 import type { MergeAuthorization } from "../storage/taskRecords";
 import { seedProject } from "../workspace/seedProject";
@@ -115,6 +116,21 @@ const DOP299_STEP = [
     why: "INF-2779 split the Mac check into three jobs; the queue variable still names only the old journeys size, so the split jobs wait for a runner that never takes them.",
   },
 ];
+
+/** The merge card the captain clicked, as the record keeps it. */
+const clickedCard = (db: ReturnType<typeof freshDatabase>, id: string, taskId: string) =>
+  new CardStore(db).upsert({
+    id,
+    author: "crewmate",
+    taskId,
+    priority: 30,
+    title: "Place the split Mac jobs",
+    meta: "crewmate 1",
+    body: "<p>The split jobs run side by side.</p>",
+    actions: [],
+    status: "ready",
+    createdAt: 1,
+  });
 
 const continueTasks = (tasks: TaskService) =>
   tasks.list().filter((record) => record.title.startsWith("Continue: "));
@@ -981,7 +997,8 @@ describe("a step the app files at a merge", () => {
   };
 
   it("records the captain's own merge click as a yes for what the step said it would use", () => {
-    const { tasks, origin } = setup([PULL_STEP, CLEANUP_STEP]);
+    const { db, tasks, origin } = setup([PULL_STEP, CLEANUP_STEP]);
+    clickedCard(db, shownOffer.cardId, origin.id);
     seedDelivery(tasks, origin.id, {
       completionOffers: [shownOffer],
       mergeAuthorization: mergedBy("captain"),
@@ -1026,7 +1043,8 @@ describe("a step the app files at a merge", () => {
   it("records the captain's own click on a merge with no kept approval, and only theirs", () => {
     const click = { cardId: shownOffer.cardId, offerId: shownOffer.offerId, at: 1 };
     const merge = (actor: "captain" | "host" | "firstmate", offer = shownOffer) => {
-      const { tasks, origin } = setup([PULL_STEP]);
+      const { db, tasks, origin } = setup([PULL_STEP]);
+      clickedCard(db, shownOffer.cardId, origin.id);
       seedDelivery(tasks, origin.id, { completionOffers: [offer], mergeClick: click });
       tasks.close(origin.id, { status: "done", reason: "landed", actor });
       const [filed] = continueTasks(tasks);

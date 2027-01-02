@@ -21,14 +21,12 @@ import { AttachmentUnavailableError, keepImages, loadImages } from "../attachmen
 import type { CaptainInputPlace } from "../devices/captainPlaces";
 import type { CoreDispatch } from "../dispatcher";
 import type { MessageFile } from "../overflow";
-import { onceOnDisk } from "../session/onceOnDisk";
 import type { ModelSession, SessionEvent } from "../session/session";
 import { FIRSTMATE_RECIPIENT, INBOX_ATTEMPT_MAX } from "../storage/inboxStore";
 import type { DeliveryNote } from "./answerDelivery";
 import { AnswerDeliveryCheck, cardLookups } from "./answerDeliveryCheck";
 import { callSource } from "./askAttribution";
 import { AskCapture } from "./askCapture";
-import { CommandWaits, commandStore } from "./commandWaits";
 import { DecisionCapture, type ServedInput } from "./decisionCapture";
 import { feedbackStuck, startFeedbackTask } from "./feedbackStart";
 import { FirstmateContext } from "./firstmateContext";
@@ -37,6 +35,7 @@ import { premiumCanServe } from "./firstmateModelPick";
 import { FirstmateOwnTurns } from "./firstmateOwnTurns";
 import { FirstmatePictures } from "./firstmatePictures";
 import { FirstmateQuiet } from "./firstmateQuiet";
+import { FirstmateSaves } from "./firstmateSaves";
 import { FirstmateSeat } from "./firstmateSeat";
 import { FirstmateSessionEvents } from "./firstmateSessionEvents";
 import { FirstmateSteers } from "./firstmateSteers";
@@ -49,7 +48,7 @@ import {
   type FirstmateTurn,
   failureFacts,
   keptTurn,
-  type LateTurn,
+  restoredTurn,
   spentConversationWords,
   type TurnEnd,
   turnFailureReason,
@@ -293,15 +292,18 @@ export class FirstmateAgent {
     this.appDispatch = dispatch;
   }
 
-  /** The commands that outlive the turn that ran them, and the turn each one keeps. */
-  private readonly commandWaits = new CommandWaits<LateTurn>({
+  /** The commands that outlive the turn that ran them, those saved first, and the turn each keeps. */
+  private readonly saves = new FirstmateSaves({
     now: () => this.now(),
     disposed: () => this.disposed,
+    options: () => this.options,
     heldTurn: () => keptTurn(this.turn, this.heldMessages()),
     asksOf: (params) => this.asks.credited(this.turn.read, callSource(params)),
-    store: () => commandStore(this.options.settings, this.options.inbox),
+    buildTools: (over, model) => buildFirstmateTools(this.toolHost(over), model),
+    asksMoved: () => this.checkAnswersSoon(),
     drain: () => void this.drainInbox(),
   });
+  private readonly commandWaits = this.saves.waits;
 
   /** The capture guarantee: asks open per turn, attached by tools or the host. */
   private readonly asks: AskCapture;
@@ -487,7 +489,7 @@ export class FirstmateAgent {
       drain: () => void this.drainInbox(),
     });
     options.supervisor.setFirstmateHooks({
-      commandOpen: (askId) => this.commandWaits.openFor(askId),
+      commandOpen: (askId) => this.saves.openFor(askId),
       notifyOp: (wake, origin, ref) => this.notifyOp(wake, origin, ref),
       asksMoved: () => this.checkAnswersSoon(),
       cardPlaced: () => this.delivery.withdrawNotices(),
@@ -904,7 +906,7 @@ export class FirstmateAgent {
   }
 
   startDeliveryAtBoot(): void {
-    this.commandWaits.recover();
+    this.saves.resume();
     this.pokeInbox();
     // Warm the source facts so the captain's first message does not wait for the walk.
     void this.sourceRead.fresh();
@@ -928,7 +930,7 @@ export class FirstmateAgent {
     return this.seat.forget(() => {
       this.options.inbox.deleteFor(FIRSTMATE_RECIPIENT);
       this.options.tasks.archive.purgeOpenAsks();
-      this.commandWaits.forgetAll();
+      this.saves.forgetAll();
       this.events.limitCut = undefined;
       this.options.settings.setFirstmateInterrupted(null);
       this.delivery.lanePurged();
@@ -1274,7 +1276,9 @@ export class FirstmateAgent {
       authority: () => this.authority(),
       replyEmote: (emote) => this.replyEmote(emote),
       sessionFile: () => this.sessionFile(),
-      bounded: (tool) => this.commandWaits.bound(onceOnDisk(tool, this.options.onDisk), over),
+      bounded: (tool, steps) => this.saves.bounded(tool, steps, over),
+      savedByTask: () => this.saves.byTask(),
+      inTurn: (turn, work) => this.commandWaits.inTurn(restoredTurn(turn), work),
     };
   }
 

@@ -43,6 +43,8 @@ data class PhoneIntelligencePage(
     val groups: List<Group>,
     val marks: List<Mark>,
     val foot: String,
+    /** The button that connects another subscription, on a phone that may. */
+    val add: String? = null,
 ) {
     @Serializable
     data class Meter(

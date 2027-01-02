@@ -6,10 +6,11 @@ import {
   readdirSync,
   readFileSync,
   symlinkSync,
+  utimesSync,
   writeFileSync,
 } from "node:fs";
 import { delimiter, dirname, join } from "node:path";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { POWERSHELL_7_MODULE_PATH } from "../../../tests/fixtures/powershell7ModulePath";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { hostEnv } from "../hostEnv";
@@ -20,6 +21,14 @@ import { onPath, runInTerminal } from "./opener";
 // path, the result comes back from the folder, and the folder is removed
 // once the result is read. A stand-in opener plays the person's terminal: it
 // runs the wrapper under /bin/sh with what the person typed.
+
+// A run that was given up leaves its private folder, so each test's go into a folder of its own.
+let temp = "";
+beforeEach(() => {
+  temp = scratchDir("infinitary-terminal-temp-");
+  for (const name of ["TMPDIR", "TEMP", "TMP"]) vi.stubEnv(name, temp);
+  return () => vi.unstubAllEnvs();
+});
 
 function opener(answer: string | undefined): { program: string; record: string } {
   const root = scratchDir("infinitary-terminal-opener-");
@@ -103,28 +112,85 @@ const RUN = {
   command: "printf 'switched\\n'; exit 3",
 };
 
-// cmd.exe answers 0 once `start` has launched PowerShell, which can exit before the wrapper
-// writes its pid (a stricter execution policy, say). Wait a bounded time for the wrapper's
-// pid or status, then say no terminal opened so the card comes back.
-describe("a Windows terminal that never opens", () => {
-  it("says no terminal opened when the opener exits 0 and writes nothing", async () => {
-    const root = scratchDir("infinitary-terminal-opener-");
-    let program: string;
-    if (process.platform === "win32") {
-      // sort.exe exits 0 after reading the argument file and writes nothing into its folder.
-      program = join(process.env.SystemRoot ?? "C:\\Windows", "System32", "sort.exe");
-    } else {
-      program = join(root, "open");
-      writeFileSync(program, "#!/bin/sh\nexit 0\n", { mode: 0o700 });
-    }
+// An opener's success says only that it was asked: cmd.exe answers 0 once `start` has launched
+// PowerShell, which can exit before the wrapper writes its pid (a stricter execution policy, say),
+// and a Mac's `open` or a Linux terminal handing its window to a running one answers as early.
+// Wait a bounded time for the wrapper's pid or status, then say no terminal opened so the card
+// comes back.
+describe("a terminal that never opens", () => {
+  it.each(["darwin", "linux", "win32"] as const)(
+    "says no terminal opened on %s when the opener exits 0 and writes nothing",
+    async (platform) => {
+      const root = scratchDir("infinitary-terminal-opener-");
+      let program: string;
+      if (process.platform === "win32") {
+        // sort.exe exits 0 after reading the argument file and writes nothing into its folder.
+        program = join(process.env.SystemRoot ?? "C:\\Windows", "System32", "sort.exe");
+      } else {
+        program = join(root, "open");
+        writeFileSync(program, "#!/bin/sh\nexit 0\n", { mode: 0o700 });
+      }
+      let opened = false;
+      expect(
+        await runInTerminal(RUN, {
+          platform,
+          standIn: program,
+          pollMs: 50,
+          openWaitMs: 200,
+          opened: () => {
+            opened = true;
+          },
+        }),
+      ).toEqual({ status: "no-terminal" });
+      expect(opened).toBe(false);
+    },
+  );
+
+  it("leaves the folder for a late window, and removes ones left days ago", async () => {
+    const days = (count: number) => new Date(Date.now() - count * 86_400_000);
+    const folder = (name: string, age: number) => {
+      mkdirSync(join(temp, name));
+      writeFileSync(join(temp, name, "step.command"), "");
+      utimesSync(join(temp, name), days(age), days(age));
+    };
+    folder("infinitary-step-aaaaaa", 3);
+    folder("infinitary-step-bbbbbb", 1);
+    folder("infinitary-step-notes-1", 3);
     expect(
       await runInTerminal(RUN, {
-        platform: "win32",
-        standIn: program,
-        pollMs: 50,
+        platform: process.platform,
+        standIn: join(temp, "missing"),
+        pollMs: 20,
         openWaitMs: 200,
       }),
     ).toEqual({ status: "no-terminal" });
+    const left = readdirSync(temp);
+    expect(left).not.toContain("infinitary-step-aaaaaa");
+    expect(left).toEqual(
+      expect.arrayContaining(["infinitary-step-bbbbbb", "infinitary-step-notes-1"]),
+    );
+    const given = left.filter((name) => /^infinitary-step-\w{6}$/.test(name) && !/b{6}/.test(name));
+    expect(given).toHaveLength(1);
+    expect(readdirSync(join(temp, given[0] ?? ""))).toContain("pid");
+  });
+
+  // A Linux computer's temporary folder is one every account shares.
+  it.skipIf(process.platform === "win32")("leaves another user's folder", async () => {
+    const folder = join(temp, "infinitary-step-aaaaaa");
+    mkdirSync(folder);
+    utimesSync(folder, new Date(0), new Date(0));
+    const asked = vi.spyOn(process, "getuid").mockReturnValue((process.getuid?.() ?? 0) + 1);
+    try {
+      await runInTerminal(RUN, {
+        platform: process.platform,
+        standIn: join(temp, "missing"),
+        pollMs: 20,
+        openWaitMs: 200,
+      });
+    } finally {
+      asked.mockRestore();
+    }
+    expect(existsSync(folder)).toBe(true);
   });
 });
 

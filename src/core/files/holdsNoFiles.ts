@@ -24,6 +24,8 @@ export function folderEntries(dir: string): Dirent[] | null {
   }
 }
 
+export const FINDERS_NOTE = ".DS_Store";
+
 export function isFindersNote(name: string): boolean {
-  return name === ".DS_Store";
+  return name === FINDERS_NOTE;
 }

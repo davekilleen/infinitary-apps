@@ -1114,7 +1114,7 @@ it("carries a Settings row on a crewmate's and the first mate's open effect, and
         card({ kind: "open", target: "settings", section: "integrations", item: "inbox-switch" }),
       ),
     ).rejects.toThrow(
-      'item "inbox-switch" names no row in integrations: give one of inbox, delete-inbox-notes.',
+      'item "inbox-switch" names no row in integrations: give one of inbox, own-chrome, delete-inbox-notes.',
     );
     await expect(
       tool.execute("t3", card({ kind: "open", target: "settings", section: "inbox" })),

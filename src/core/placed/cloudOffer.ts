@@ -10,6 +10,7 @@ import { servedProviderOf } from "@shared/quota";
 import type { RepoView } from "@shared/repos";
 import type { WorkShape } from "@shared/routingPolicy";
 import { CLOUD } from "@shared/runsIn";
+import { hostPlatform } from "../platform";
 import {
   keptByUseOn,
   type PlacementCandidate,
@@ -93,7 +94,7 @@ export function cloudModel(
     model.result.levelsWait ||
     keptByUseOn(model) ||
     model.named?.served === false ||
-    !providerEnters(servedProviderOf(choice.provider), CLOUD)
+    !providerEnters(servedProviderOf(choice.provider), CLOUD, hostPlatform())
   )
     return undefined;
   const better = rows.some(

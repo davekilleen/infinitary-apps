@@ -57,6 +57,7 @@
   "accountsClaudeLoginUnfinished": "تعذّر على Claude تسجيل الدخول. تحقّق من اتصال {here} بالإنترنت، ثم حاول مرة أخرى.",
   "accountsClaudeLoginUnreadable": "تعذّر على Infinitary قراءة تسجيل دخول Claude على {here}، لذا لم يبدأ تسجيل دخول جديدًا فوقه. حاول مرة أخرى، وإذا تكرر ذلك، فأغلق Infinitary وافتحه من شريط Dock.",
   "accountsClaudeLoginUnreadableReopen": "تعذّر على Infinitary قراءة تسجيل دخول Claude على {here}، لذا لم يبدأ تسجيل دخول جديدًا فوقه. حاول مرة أخرى، وإذا تكرر ذلك، فأغلق Infinitary وافتحه من جديد.",
+  "accountsClaudeNobodyLoggedIn": "لا يستطيع Claude تسجيل الدخول على {here} بعد. لم يسجّل أحد الدخول إلى جهاز Mac ذاك، لذلك يُبقي macOS سلسلة المفاتيح مقفلة. سجّل الدخول على جهاز Mac ذاك، أو اربط اشتراكًا آخر هنا.",
   "accountsClaudeNotThisAccount": "هذا حساب Claude مختلف عن الحساب الذي كان لهذا الاشتراك. سجّل الدخول إلى الحساب نفسه، أو افصل هذا الاشتراك وأضف الحساب الآخر.",
   "accountsClientReady": "العميل جاهز.",
   "accountsCodeStepCopyAndOpen": "نسخ الرمز وفتح {site}",

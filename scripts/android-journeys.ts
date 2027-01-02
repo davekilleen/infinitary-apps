@@ -632,7 +632,7 @@ async function main() {
   for (const testClass of classes) {
     const started = Date.now();
     const row = rowOf(testClass);
-    const starts = [...(row?.settings ? ["--settings"] : []), ...(row?.call ? ["--call"] : []), ...(row?.browser ? ["--browser"] : []), ...(row?.keyring ? ["--keyring"] : [])];
+    const starts = [...(row?.settings ? ["--settings"] : []), ...(row?.call ? ["--call"] : []), ...(row?.browser ? ["--browser"] : []), ...(row?.keyring ? ["--keyring"] : []), ...(row?.subscriptions ? ["--subscriptions"] : [])];
     const { child, control } = await startHome(scratch, row?.live === true, starts);
     let watch: LinkWatch | undefined;
     try {

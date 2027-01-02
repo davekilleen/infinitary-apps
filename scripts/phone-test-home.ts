@@ -17,6 +17,8 @@ const browser = process.argv.slice(3).includes("--browser");
 const launch = process.argv.slice(3).includes("--launch");
 // --keyring starts it as a server with no secret store yet (tests/helpers/phoneKeyring.ts).
 const keyring = process.argv.slice(3).includes("--keyring");
+// --subscriptions starts it with no subscription connected and stand-in providers (tests/helpers/phoneSignIns.ts).
+const subscriptions = process.argv.slice(3).includes("--subscriptions");
 const output = resolve(argument);
 if (output === REPO_ROOT || output.startsWith(REPO_ROOT + "/"))
   throw new Error("The test home's private control file must stay outside the working copy");
@@ -40,7 +42,7 @@ const runner = await openModuleRunner();
 const { startPhoneHome } = await runner.import<typeof import("../tests/helpers/phoneHome")>(
   join(REPO_ROOT, "tests/helpers/phoneHome.ts"),
 );
-const fixture = await startPhoneHome(root, undefined, { settings, call, browser, launch, keyring });
+const fixture = await startPhoneHome(root, undefined, { settings, call, browser, launch, keyring, subscriptions });
 writeFileSync(output, JSON.stringify({ url: fixture.url, root }) + "\n", { mode: 0o600 });
 console.log("The disposable phone test home is ready.");
 let closing = false;

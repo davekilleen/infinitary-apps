@@ -1,6 +1,9 @@
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { delimiter, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { containerOwner, KEPT_FILE } from "../../src/core/environments/environmentFolders";
+import { newEnvironmentId } from "../../src/core/environments/environmentId";
+import { containersKept } from "../../src/core/helper/cleanUp";
 import { ContainerDriver, OWNER } from "../../worker-environments/drivers/container/driver.ts";
 import { FileLedger } from "../../worker-environments/drivers/container/ledger.ts";
 import { Questions } from "../../worker-environments/drivers/container/runtimes.ts";
@@ -111,7 +114,7 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
-  for (const owner of ["mine", "theirs"])
+  for (const owner of ["mine", "theirs", containerOwner(join(root, "data"))])
     for (const { id } of await driver.list(owner)) await driver.destroy(id, owner);
   vi.restoreAllMocks();
   vi.unstubAllEnvs();
@@ -135,6 +138,17 @@ describe.skipIf(process.platform === "win32")("the Tart driver", () => {
     ]);
     expect(machines()).toHaveLength(2);
     expect(machines()).toContain("a-persons-own");
+  });
+
+  it("is named to the person as Tart's own list names it, once a removal left it", async () => {
+    const dataDir = join(root, "data");
+    const id = newEnvironmentId("t1");
+    await driver.create(id, spec(containerOwner(dataDir)));
+    const record = join(dataDir, "tasks", "t1");
+    mkdirSync(record, { recursive: true });
+    const kept = { runtime: "tart-linux", id, spec: {}, entered: { kept: [], lent: [] } };
+    writeFileSync(join(record, KEPT_FILE), JSON.stringify(kept));
+    expect((await containersKept(dataDir)).map(({ at }) => at?.name)).toEqual(machines());
   });
 
   it("refuses no network and offers no pause under a Tart from before 2.42", async () => {

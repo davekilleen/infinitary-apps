@@ -4,7 +4,6 @@ import { join } from "node:path";
 import { cardPictureFiles } from "@shared/cardPictures";
 import { isRepairAssessment, REPAIR_ASSESSMENT_SOURCE } from "@shared/checkRepair";
 import { COMPUTER } from "@shared/deviceNames";
-import { standingOverride } from "@shared/holds";
 import { type Said, type SaidPart, said, saidLine, saidPart } from "@shared/i18n/said";
 import {
   acceptedValidation,
@@ -41,6 +40,7 @@ import type {
   TaskRecord,
 } from "../storage/taskRecords";
 import { alreadyAllowed } from "../tasks/alreadyAllowed";
+import { servedAnswers } from "../tasks/servedCaptainWords";
 import { TaskService } from "../tasks/taskService";
 import {
   approvedBaseCandidates,
@@ -376,7 +376,6 @@ export class Reviews {
         : offer?.head === headSha
           ? offer.actions
           : undefined;
-    const standing = standingOverride(builder.delivery, headSha);
     const proof = builder.delivery?.liveValidation?.runs.at(-1);
     const proofRuns = runWithCarried(builder.delivery?.liveValidation, proof);
     verifyKeptValidationRunsSync(
@@ -401,6 +400,7 @@ export class Reviews {
         })),
       ),
     );
+    const { override, allowances: allowed } = alreadyAllowed(this.options.tasks, builder, headSha);
     const validation = builder.delivery?.liveValidation;
     const repair = await this.repairForReview(builder, headSha);
     const changeSections = await this.host.reviewSections(builder.id, changedFiles ?? []);
@@ -428,12 +428,12 @@ export class Reviews {
       ...(captainCard ? { captainCard } : {}),
       ...(requiredActions?.length ? { requiredActions } : {}),
       history: reviewHistory(this.options.tasks, builder),
-      ...(standing ? { override: standing } : {}),
-      allowed: alreadyAllowed(this.options.tasks, builder, headSha).allowances,
+      ...(override ? { override } : {}),
+      allowed,
       proofFiles,
       validation: validation
         ? {
-            ...validation,
+            ...servedAnswers(validation, builder.id, this.options.tasks, "answer"),
             runs: proofRuns.map((run) => ({
               ...run,
               evidence: run.evidence.map(({ text: _text, ...item }) => item),

@@ -7,7 +7,6 @@ import {
   repairTrialOf,
 } from "@shared/batches";
 import type { RepoView } from "@shared/repos";
-import { resolvedWorkBranch } from "@shared/workingBranch";
 import { gitAtUsualPriority } from "../workspace/git";
 import type { BatchesOptions } from "./batches";
 import { recordedVersions } from "./branchVersions";
@@ -68,13 +67,10 @@ import {
   type Verdict,
   type WaitingTip,
 } from "./tip";
+import { branchInto, type Ground, PRACTICE_BASE_REF, PRACTICE_REFS, startOnTip } from "./tipStart";
 import { combineKey } from "./turnOptions";
 import { turnGitRead } from "./turns";
 import { BATCH_WORDS } from "./words";
-
-/** Where a try beside the batch's own combine keeps what it fetches (`CombineInput.scratch`). */
-const PRACTICE_REFS = "refs/infinitary/practice/";
-const PRACTICE_BASE_REF = `${PRACTICE_REFS}base`;
 
 /**
  * How long a batch that forms before anything fits its tip tries the waiting changes itself, in
@@ -179,6 +175,8 @@ export type PracticeOwner = {
     | "unmergedBase"
   >;
   approved?: BatchesOptions["approved"];
+  /** Whether what a change is built on is known, so a batch may take it (`UnnamedBases.ready`). */
+  ready?: (repoId: string, record: BatchRecord, change: BatchChange) => boolean;
   record: (repoId: string) => BatchRecord;
   save: (repoId: string, record: BatchRecord) => BatchRecord;
   stillAt: (repo: RepoView) => boolean;
@@ -231,18 +229,6 @@ type Plan = {
   early: ReadonlyMap<string, { change: BatchChange; key: string }>;
   heldBack: BatchPracticeSnapshot["entries"];
   closed: (taskId: string) => boolean;
-};
-
-/** What git said of the plan's target, read again only once the target or the run is new. */
-type Ground = {
-  target: string;
-  defaultBranch: string;
-  main: string;
-  onto: string;
-  /** Whether each branch a stacked change stands on is still where the record has it. */
-  refsCurrent: boolean;
-  /** The forms from the tip when it was read (`State.formed`): each reads the branch anew. */
-  formed: number;
 };
 
 /** What one step of a run reads. */
@@ -594,9 +580,12 @@ export class BatchPractice {
         this.approved(repo, change.taskId, change.head) === true;
       const onApproved = open?.members.every(approved) ?? true;
       if (open?.hold && !onApproved) return undefined;
-      // A change whose approval does not stand now, such as one being read again, is tried by
-      // nobody and holds up only what waits for it.
-      const line = without(coming, (change) => !approved(change), closed);
+      // A change whose approval does not stand now, such as one being read again, or whose branch
+      // is still to be read for what it is built on, is tried by nobody and holds up only what
+      // waits for it.
+      const ready = (change: BatchChange) =>
+        approved(change) && this.host.ready?.(repo.id, record, change) !== false;
+      const line = without(coming, (change) => !ready(change), closed);
       return {
         repo,
         record,
@@ -784,8 +773,7 @@ export class BatchPractice {
 
   /** Undefined when this clone misses the open batch's version: nothing to stand on. */
   private async ground(repo: RepoView, plan: Plan, formed: number): Promise<Ground | undefined> {
-    const forge = this.host.options.forgeFor(repo);
-    const defaultBranch = await resolvedWorkBranch(repo.workingBranch, () => forge.defaultBranch());
+    const defaultBranch = await branchInto(this.host.options, repo);
     const state = this.state(repo);
     const first = plan.line.some(
       (change) => neverTried(state, change) && !this.needsNoTry(state, plan, change),
@@ -1708,6 +1696,17 @@ export class BatchPractice {
     }
     this.notDue(repo.id);
     return { ...result, leftOut: [...known, ...result.leftOut] };
+  }
+
+  /** The next batch for a start, from what the tip holds now (`./tipStart`). */
+  async start(repo: RepoView): Promise<Combined | undefined> {
+    return startOnTip<Plan, State>(repo, await branchInto(this.host.options, repo), {
+      plan: () => this.plan(repo),
+      state: () => this.state(repo),
+      stand: async (plan, ground) => (await this.stand(repo, plan, ground))?.tip,
+      left: (...of) => this.verdictOf(...of)?.left,
+      started: () => this.notDue(repo.id),
+    });
   }
 
   /** The tip on the default branch as it is now, for a batch to form from. */

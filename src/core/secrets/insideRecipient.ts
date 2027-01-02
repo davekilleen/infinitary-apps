@@ -25,6 +25,8 @@ import { FAILURE_TAIL_BYTES, failureOf } from "./useFailure";
 /** A task's open environment, as a protected run reaches it: through its driver's exec face alone. */
 export type RunEnvironment = RunsInside & {
   exec(command: readonly string[], values?: ExecValues): Promise<Exec>;
+  /** A command's words as they are inside, where that is not as the app holds them. */
+  commandInside?(words: string): string;
 };
 
 /**
@@ -244,9 +246,10 @@ export async function prepareInside(
   inPlace = false,
 ): Promise<PreparedRecipient | RecipientRefusal> {
   // The request came through the app's commands, which name files as this computer does.
+  const inside = (word: string) => insideWord(environment.commandInside?.(word) ?? word);
   const input = {
     ...asked,
-    argv: asked.argv.map((word) => insideWord(word)),
+    argv: asked.argv.map(inside),
     cwd: insideWord(asked.cwd),
   };
   if (!posix.isAbsolute(input.cwd)) return { refused: "folder" };

@@ -57,6 +57,7 @@
   "accountsClaudeLoginUnfinished": "Claude nie zdołał się zalogować. Sprawdź, czy {here} ma połączenie z internetem, a potem spróbuj ponownie.",
   "accountsClaudeLoginUnreadable": "Infinitary nie mogło odczytać logowania Claude, które zapisał {here}, więc nie rozpoczęło nowego logowania w jego miejsce. Spróbuj ponownie – jeśli to się powtarza, zakończ Infinitary i otwórz je z Docka.",
   "accountsClaudeLoginUnreadableReopen": "Infinitary nie mogło odczytać logowania Claude, które zapisał {here}, więc nie rozpoczęło nowego logowania w jego miejsce. Spróbuj ponownie – jeśli to się powtarza, zakończ Infinitary i otwórz je ponownie.",
+  "accountsClaudeNobodyLoggedIn": "Claude nie może się jeszcze zalogować: {here}. Nikt nie jest zalogowany na tym Macu, więc macOS trzyma pęk kluczy zablokowany. Zaloguj się bezpośrednio na tym Macu albo połącz tu inną subskrypcję.",
   "accountsClaudeNotThisAccount": "To inne konto Claude niż to, które miała ta subskrypcja. Zaloguj się na to samo konto albo odłącz tę subskrypcję i dodaj drugie konto.",
   "accountsClientReady": "Klient jest gotowy.",
   "accountsCodeStepCopyAndOpen": "Skopiuj kod i otwórz {site}",

@@ -6,6 +6,7 @@ import { heldTools } from "../../../tests/helpers/fakeSession";
 import {
   admissionClock,
   bindDirections,
+  carriedOut,
   crewCard,
   decodeContext,
   directionsIn,
@@ -1281,7 +1282,7 @@ describe("FirstmateAgent", () => {
   });
 
   it("a premium click authorizes the fresh attempt with the original goal and failed report", async () => {
-    const { session, supervisor, specs, tasks } = setup({
+    const { session, supervisor, specs, tasks, settings, db } = setup({
       seedTasks: [
         {
           id: "attempt",
@@ -1324,8 +1325,8 @@ describe("FirstmateAgent", () => {
         user_words: "Try an on demand model",
         shape: { escalate_from: "attempt", premium_ask: true, kind: "fix" },
       });
-    // Recorded at once, started behind the answer (INF-3060).
-    expect(result?.content[0]?.text).toContain("it is starting now");
+    expect(result?.content[0]?.text).toContain("SCR-1 is starting another attempt since");
+    expect(await carriedOut({ settings, db })).toBeUndefined();
     const fresh = tasks.list().find((task) => task.id !== "attempt");
     expect(fresh?.shape).toMatchObject({
       premium_ask: true,
@@ -1341,7 +1342,7 @@ describe("FirstmateAgent", () => {
   });
 
   it("a stronger-model fallback click authorizes the next rung without a premium ask", async () => {
-    const { session, supervisor, specs, tasks } = setup({
+    const { session, supervisor, specs, tasks, settings, db } = setup({
       seedTasks: [
         {
           id: "attempt",
@@ -1379,8 +1380,8 @@ describe("FirstmateAgent", () => {
         user_words: "Try a stronger model",
         shape: { escalate_from: "attempt", kind: "fix" },
       });
-    // Recorded at once, started behind the answer (INF-3060).
-    expect(result?.content[0]?.text).toContain("it is starting now");
+    expect(result?.content[0]?.text).toContain("SCR-1 is starting another attempt since");
+    expect(await carriedOut({ settings, db })).toBeUndefined();
     const fresh = tasks.list().find((task) => task.id !== "attempt");
     expect(fresh?.shape?.premium_ask).toBeUndefined();
     expect(fresh?.shape?.escalation).toMatchObject({ attempt: 1, floor: "high" });

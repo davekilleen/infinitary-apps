@@ -13,7 +13,6 @@
   "placeCloudNotServedWait": "Oczekiwanie na piaskownicę w chmurze. {provider} nie obsługuje tego projektu. Zmień „Używaj w” w Ustawienia → Integracje, a zadanie ruszy samo.",
   "placeCloudPausedWait": "Oczekiwanie na konto {provider}, które ma pauzę. Wznów je w Ustawienia → Integracje, a zadanie ruszy samo.",
   "placeCloudSandbox": "piaskownica w chmurze",
-  "placeCloudWindowsWait": "Ten komputer działa w systemie Windows, gdzie Infinitary nie umie jeszcze uruchomić zadania w piaskownicy w chmurze. Wybierz dla niego komputer w wierszu „Działa na”.",
   "placeDirectedAwayWait": "Oczekiwanie na powrót komputera {computer}, zgodnie z twoją stałą wytyczną: „{direction}”. Rozpoczęta praca zostaje tam, gdzie się zaczęła.",
   "placeDirectedChose": "Automatycznie wybrano {computer} zgodnie z twoją stałą wytyczną „{direction}”.",
   "placeDirectedHoldWait": "Oczekiwanie, aż twoja stała wytyczna pozwoli komputerowi {computer} je przejąć: „{direction}”. Rozpoczęta praca zostaje tam, gdzie się zaczęła.",

@@ -71,7 +71,7 @@ which is a best effort.
 
 ## A step in its card
 
-Run here stands beside Run in Terminal on a step that names a command (`docs/required-actions.md`, "The card").
+Run here leads a step that names a command, with Run in Terminal beside it where that shows (`docs/required-actions.md`, "The card").
 It opens the terminal in the card, and the card stays up.
 
 1. **Before Return.**
@@ -90,7 +90,7 @@ It opens the terminal in the card, and the card stays up.
    The card's Run buttons are off until it ends, and say where it runs.
 4. **Ended.**
    The exit status and last lines reach the step as from Run in Terminal: 0 completes a step that completes by its command, and anything else offers the step again.
-   After a failure the output stays in the card until Close terminal.
+   After a failure the output stays in the terminal until Close terminal, and the card keeps its last lines (`docs/required-actions.md`, "The last run").
 
 A computer whose link drops mid-run is asked again until it answers, also after the home restarts; a terminal its service no longer holds reads as an unknown outcome.
 
@@ -116,3 +116,4 @@ A link a program prints opens nothing, and a program cannot write to the clipboa
 With personal details hidden (`docs/private-details.md`), a terminal this window did not open is covered until Show terminal is pressed; Run here is itself that press in the window it is pressed in.
 
 Run here needs a window that can draw a terminal: the phones, the card overlay and an older Infinitary do not offer it or point to the window, and every other way to run the step stays.
+The card overlay leaves Run here out where the step also offers Run in Terminal, which leads there in its place, and keeps that one as Run again after a success (`drawnRuns`).

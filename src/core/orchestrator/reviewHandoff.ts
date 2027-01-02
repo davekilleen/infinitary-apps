@@ -3,6 +3,7 @@ import { validationRevision, validationStateRevision } from "@shared/liveValidat
 import { roundLinesWords } from "@shared/vocabulary";
 import type { SinceRead } from "@shared/work";
 import { appTool } from "../axi/appToolWords";
+import { withoutReaderMarksIn } from "./readerData";
 import {
   goneWithEarlier,
   type ReviewBriefFacts,
@@ -32,10 +33,13 @@ export type ReviewRead = {
 
 type BuiltBrief = ReturnType<typeof reviewBriefParts>;
 
-const digest = (value: unknown) =>
-  createHash("sha256")
-    .update(typeof value === "string" ? value : JSON.stringify(value))
+/** What was read, without a reader's marks, which each start of the app draws anew. */
+const digest = (value: unknown) => {
+  const words = withoutReaderMarksIn(value);
+  return createHash("sha256")
+    .update(typeof words === "string" ? words : JSON.stringify(words))
     .digest("hex");
+};
 
 /**
  * The read a conversation holds once it read this assignment, after `held`.

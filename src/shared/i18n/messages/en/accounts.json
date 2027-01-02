@@ -57,6 +57,7 @@
   "accountsClaudeLoginUnfinished": "Claude failed to sign in. Check the internet connection on {here}, then try again.",
   "accountsClaudeLoginUnreadable": "Infinitary couldn't read the Claude login on {here}, so it didn't start a new sign-in over it. Try again - if it keeps happening, quit Infinitary and open it from the Dock.",
   "accountsClaudeLoginUnreadableReopen": "Infinitary couldn't read the Claude login on {here}, so it didn't start a new sign-in over it. Try again - if it keeps happening, quit Infinitary and open it again.",
+  "accountsClaudeNobodyLoggedIn": "Claude cannot sign in on {here} yet. Nobody is logged in to that Mac, so macOS keeps its keychain locked. Log in at that Mac, or connect another subscription here.",
   "accountsClaudeNotThisAccount": "That is a different Claude account from the one this subscription had. Sign in to the same account, or disconnect this subscription and add the other account.",
   "accountsClientReady": "The client is ready.",
   "accountsCodeStepCopyAndOpen": "Copy code and open {site}",

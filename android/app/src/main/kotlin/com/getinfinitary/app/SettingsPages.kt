@@ -82,6 +82,7 @@ import com.getinfinitary.kit.PhoneChoice
 import com.getinfinitary.kit.PhoneDotTone
 import com.getinfinitary.kit.PhoneFact
 import com.getinfinitary.kit.PhoneIntelligencePage
+import com.getinfinitary.kit.PhoneSubscriptions
 import com.getinfinitary.kit.PhoneJson
 import com.getinfinitary.kit.PhoneMessages
 import com.getinfinitary.kit.PhoneProjectsPage
@@ -112,7 +113,7 @@ import kotlinx.serialization.json.JsonPrimitive
  * on a computer whose accounts wait for a sign-in or that is out of reach. It only shows.
  */
 @Composable
-internal fun IntelligencePage(page: PhoneIntelligencePage) {
+internal fun IntelligencePage(page: PhoneIntelligencePage, subscriptions: PhoneSubscriptions?) {
     val palette = LocalPalette.current
     // The computer shown while the page offers a pick: the first mate's computer until one is chosen.
     var chosen by rememberSaveable { mutableStateOf<String?>(null) }
@@ -148,9 +149,19 @@ internal fun IntelligencePage(page: PhoneIntelligencePage) {
                 val empty = group.empty
                 if (empty != null) NoteLine(empty, palette.muted)
                 else Rows(group.rows) { row ->
-                    // A row is a stop of its own so the arrows read each account in turn; it presses nothing.
-                    AccountRow(row, Modifier.focusable().testTag("intelligence-account-${row.id}"))
+                    // A row is a stop of its own so the arrows read each account in turn; it opens what this phone may do with it.
+                    val opens = page.add != null
+                    val stop = if (!opens) Modifier.focusable() else Modifier.clickable(role = Role.Button) {
+                        subscriptions?.manage(row.id, group.device, PhoneSubscriptions.Place.Settings)
+                    }
+                    AccountRow(row, opens, stop.testTag("intelligence-account-${row.id}"))
                 }
+            }
+        }
+        page.add?.let { words ->
+            // The computer the page shows alone is where the next subscription is connected.
+            PhoneButton(words, tag = "intelligence-add") {
+                subscriptions?.connect(device = if (picking) shown.firstOrNull()?.device else null, from = PhoneSubscriptions.Place.Settings)
             }
         }
         Column(verticalArrangement = Arrangement.spacedBy(PhoneTheme.space2)) {
@@ -165,6 +176,9 @@ internal fun IntelligencePage(page: PhoneIntelligencePage) {
     }
 }
 
+/** The computer a group's accounts are on; null is the first mate's. */
+private val PhoneIntelligencePage.Group.device: String? get() = id.takeIf { it != "home" }
+
 /** A mark beside an account's name: the crew's preferred account in the accent, the first mate's as a small tag. */
 @Composable
 private fun AccountMark(mark: String) {
@@ -177,7 +191,7 @@ private fun AccountMark(mark: String) {
 }
 
 @Composable
-private fun AccountRow(row: PhoneIntelligencePage.Row, modifier: Modifier) {
+private fun AccountRow(row: PhoneIntelligencePage.Row, opens: Boolean, modifier: Modifier) {
     val palette = LocalPalette.current
     Row(modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(horizontal = PhoneTheme.space4)) {
         row.group?.let { seat ->
@@ -208,6 +222,7 @@ private fun AccountRow(row: PhoneIntelligencePage.Row, modifier: Modifier) {
             }
             row.signIn?.let { Text(it, style = PhoneFonts.callout, color = palette.text, modifier = Modifier.testTag("intelligence-sign-in-${row.id}")) }
         }
+        if (opens) Box(Modifier.padding(start = PhoneTheme.space2, top = PhoneTheme.space3 + 3.dp)) { RowChevron() }
     }
 }
 

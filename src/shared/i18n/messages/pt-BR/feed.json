@@ -268,6 +268,7 @@
   "feedMovedOnTier": "Passou para um modelo mais forte: {tier}; continua como {key}",
   "feedNoChecksEnded": "Projeto {name}: volta a exigir verificações: {check} rodou em {change}.",
   "feedNoChecksRecorded": "Projeto {name}: não roda verificações nas solicitações de pull, como o tripulante de {task} constatou. Suas alterações são mescladas sem esperar verificações.",
+  "feedNoSubscription": "nenhuma assinatura conectada pode executar isto – conecte uma primeiro",
   "feedNoted": "Anotado: {text}",
   "feedOpenRouterBusy": "outras solicitações na sua chave do OpenRouter ocupam por enquanto o resto do limite de gastos dela",
   "feedOpenRouterCredits": "sua conta do OpenRouter tem poucos créditos - adicione créditos no OpenRouter",

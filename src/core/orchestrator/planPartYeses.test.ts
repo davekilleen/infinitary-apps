@@ -27,8 +27,20 @@ const TWO_PARTS = { parts: [PRIVACY, GUARD], required_actions: [] };
 
 type Harness = Awaited<ReturnType<typeof plannerWithPlanCard>>;
 
-/** The yes as the captain's click records it on the plan task. */
+/** The yes as the captain's click on the plan's consent card records it on the plan task. */
 function allowOnPlan(h: Harness) {
+  h.cardStore.upsert({
+    id: CARD,
+    author: "crewmate",
+    taskId: h.taskId,
+    priority: 30,
+    title: "Copy your record for a lab run",
+    meta: "crewmate 1",
+    body: "<p>The plan reads a copy of your record.</p>",
+    actions: [],
+    status: "ready",
+    createdAt: 1,
+  });
   h.tasks.delivery.recordAllowance(h.taskId, { words: WORDS, covers: COVERS, card: CARD, at: 1 });
 }
 

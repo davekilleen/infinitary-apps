@@ -375,6 +375,7 @@ export const REQUEST_COPY = {
   "inf:browser:sign-ins:automatic": SETTING_SAVE,
   "inf:browser:sign-ins:remove": SETTING_SAVE,
   "inf:browser:sign-ins:remove-all": SETTING_SAVE,
+  "inf:browser:own-chrome:change": SETTING_SAVE,
   "inf:devices:set-ability": SETTING_SAVE,
   "inf:devices:set-scheduler": SETTING_SAVE,
   "inf:standby:name": SETTING_SAVE,

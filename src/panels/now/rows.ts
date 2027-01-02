@@ -141,7 +141,8 @@ export function startFailed(task: PanelTaskRow): boolean {
 }
 
 /**
- * The dated wait line under a row: under a Queued row, a pinned one that would
+ * The dated line under a row: what the app is doing to an open task on the
+ * first mate's ask, wherever it lists; else its wait, under a Queued row, a pinned one that would
  * list there, and any row whose start failed, so a Backlog row says why too.
  * The phones' fixture reads it, so both phone apps draw the same rows.
  */
@@ -150,6 +151,8 @@ export function rowWaitLine(
   group: PanelGroup,
   home: NowGroup | null | undefined,
 ): string | undefined {
+  if (task.savedAsk && (task.status === "open" || task.status === "active"))
+    return task.savedAsk.line;
   if (task.status !== "open" || !task.queueWait) return undefined;
   return group === "queued" || home === "queued" || startFailed(task)
     ? task.queueWait.line

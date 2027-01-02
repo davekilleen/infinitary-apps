@@ -18,6 +18,7 @@ import { isCustomApiProvider } from "@shared/customApi";
 import { isMessageTooBig, isProviderRefusal } from "@shared/plainProblem";
 import type { Reasoning } from "@shared/reasoning";
 import { SEAT_COMMAND_TOOL_NAME } from "../axi/seatCommands";
+import { background } from "../background";
 import type { ServedInstructions, ServedMessage, ServedState } from "../orchestrator/seat";
 import { modelTurnsErrorMessage } from "../session/bounds";
 import { compactionNow } from "../session/compaction";
@@ -941,13 +942,16 @@ export class PiRollingSession implements ModelSession {
     this.asking?.abort();
     // abort() waits for Pi's run (including noncancellable callbacks), unlike
     // dispose(), which immediately disconnects the transcript writer.
-    void this.session
-      .abort()
-      .then(async () => {
-        await Promise.all(this.promptFinishes);
-        if (!this.letGo) this.release();
-      })
-      .catch(this.failClosed);
+    background.start(
+      "save-ended-session",
+      this.session
+        .abort()
+        .then(async () => {
+          await Promise.all(this.promptFinishes);
+          if (!this.letGo) this.release();
+        })
+        .catch(this.failClosed),
+    );
   }
 
   /**

@@ -245,6 +245,7 @@ Uma tarefa em outro dos computadores da pessoa segue também para essas chaves a
 | `browserRequestHeaders` | Cabeçalhos que o navegador adiciona a cada requisição aos endereços que cada regra cita. |
 | `disableBrowserDownloads` | `true` impede o navegador de salvar qualquer arquivo que um site ofereça. |
 | `disableBrowserHttpOverride` | `true` remove **Abrir por http**, então o navegador nunca abre um site público por http simples. |
+| `disableOwnChrome` | `true` desativa o Chrome da própria pessoa: toda página que uma tarefa abre fica no navegador do Infinitary, seja qual for a configuração dela. |
 
 Escreva cada endereço como a política `URLBlocklist` do Chrome faz, assim uma lista que você mantém para o Chrome pode ser colada como está:
 

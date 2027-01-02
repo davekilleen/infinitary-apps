@@ -26,12 +26,14 @@ import { wordsCardFact } from "../storage/choiceLine";
 import type { TaskRecord } from "../storage/taskRecords";
 import { allowedLineage, alreadyAllowed, inheritedOverride } from "../tasks/alreadyAllowed";
 import { overrideCard } from "../tasks/readerChoiceLines";
+import { servedAllowance, servedOverride } from "../tasks/servedCaptainWords";
 import { TaskService } from "../tasks/taskService";
 import { type CardWords, quotedFrom } from "./captainQuote";
 import type { CardService } from "./cardService";
 import type { TaskRuntime } from "./crewRuntime";
 import type { CrewSupervisorOptions } from "./crewSupervisorOptions";
 import { clickAccepts, reachName } from "./directionClicks";
+import { withReaderDataReminder } from "./readerData";
 import type { SettleOwners } from "./settleOwners";
 
 /** How an override refused on its words begins, so a caller that cites words for its own record can say it in its own. */
@@ -368,13 +370,18 @@ export class CaptainOverrides {
     const holds = [...new Set(input.holds)];
     if (holds.length === 0)
       return { ok: false, text: "Name at least one soft hold the captain's words pass." };
-    if (input.mergeClick) return { ok: false, text: mergeClickRefusal(input.words) };
+    const quoted = (override: Pick<HoldOverride, "words" | "card" | "direction">) =>
+      servedOverride(override, taskId, this.options.tasks, "line").words;
+    if (input.mergeClick)
+      return { ok: false, text: withReaderDataReminder(mergeClickRefusal(quoted(input))) };
     const head = record.delivery?.headSha;
     const standing = standingOverride(record.delivery, head);
     if (input.direction && standing && !standing.direction)
       return {
         ok: false,
-        text: `${OVERRIDE_REFUSED} ${CITED_DIRECTION_WHY.captainStands(handle, standing.words)}`,
+        text: withReaderDataReminder(
+          `${OVERRIDE_REFUSED} ${CITED_DIRECTION_WHY.captainStands(handle, quoted(standing))}`,
+        ),
       };
     // Words carried through `standing` may rest on a revision that changed
     // since, such as a closed parent's, which the change hook never reached.
@@ -649,7 +656,7 @@ export class CaptainOverrides {
         kind: "task-override-changed",
         task: { id: taskId, key: record.key, title: record.title },
         override: {
-          words: override.words,
+          words: servedOverride(override, taskId, this.options.tasks, "line").words,
           holds: override.holds,
           until: override.until,
           ...(override.direction ? { direction: override.direction } : {}),
@@ -677,6 +684,7 @@ export class CaptainOverrides {
    */
   allowedNoticed(taskId: string, takenBack?: CaptainAllowance): void {
     const tasks = this.options.tasks;
+    const taken = takenBack && servedAllowance(takenBack, taskId, tasks, "line");
     for (const record of tasks.listActive()) {
       if (!allowedLineage(tasks, record).some((task) => task.id === taskId)) continue;
       const allowed = alreadyAllowed(tasks, record);
@@ -687,7 +695,7 @@ export class CaptainOverrides {
           kind: "task-allowed-changed",
           task: { id: record.id, key: record.key, title: record.title },
           allowed,
-          ...(takenBack ? { takenBack: { words: takenBack.words, covers: takenBack.covers } } : {}),
+          ...(taken ? { takenBack: { words: taken.words, covers: taken.covers } } : {}),
         },
         once: takenBack
           ? `task-allowed:taken:${takenBack.card}:${takenBack.at}`
@@ -723,7 +731,9 @@ export class CaptainOverrides {
     this.allowedNoticed(holder.id, taken);
     return {
       ok: true,
-      text: `Took back the captain's yes on ${handle}: "${taken.words}". Its crewmate asks again before anything it covered.`,
+      text: withReaderDataReminder(
+        `Took back the captain's yes on ${handle}: "${servedAllowance(taken, holder.id, this.options.tasks, "line").words}". Its crewmate asks again before anything it covered.`,
+      ),
     };
   }
 

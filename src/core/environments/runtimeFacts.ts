@@ -13,7 +13,8 @@ import {
   type WindowsRuntime,
 } from "@shared/runsIn";
 import type { Questions } from "../../../worker-environments/drivers/container/runtimes.ts";
-import { NEEDS_ACCESS, NEEDS_GIT } from "../../../worker-environments/drivers/windows/hyperv.ts";
+import { NEEDS_GIT } from "../../../worker-environments/drivers/windows/gitForWindows.ts";
+import { NEEDS_ACCESS } from "../../../worker-environments/drivers/windows/hyperv.ts";
 import { failureOf } from "../../../worker-environments/lib/protocol.ts";
 import { type SaidPart, saidPart } from "../../shared/i18n/said";
 import { SaidError } from "../../shared/i18n/saidError";
@@ -115,7 +116,7 @@ export async function refuseUncontained(
   taskId: string,
 ): Promise<void> {
   const backend = provider && backendForProvider(servedProviderOf(provider));
-  if (backend && !backendEnters(backend, runtime))
+  if (backend && !backendEnters(backend, runtime, hostPlatform()))
     throw new SaidError(notEntered(runtime, backend));
   const refused = await environments?.refusal(runtime, taskId);
   if (refused) throw new SaidError(refused);
@@ -123,7 +124,8 @@ export async function refuseUncontained(
 
 /** What a person reads when a backend does not work in the task's environment (`backendEnters`). */
 export function notEntered(runtime: EnvironmentKind, backend: BackendId): SaidPart {
-  if (runtime === CLOUD) return saidPart("crewmateCloudNoAntigravity");
+  if (runtime === CLOUD)
+    return saidPart(backend === "claude" ? "crewmateCloudNoClaude" : "crewmateCloudNoAntigravity");
   if (backend === "claude")
     return saidPart("crewmateContainerNoClaude", { runtime: RUNTIME_APPS[runtime] });
   return saidPart(

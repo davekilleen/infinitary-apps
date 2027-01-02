@@ -191,11 +191,40 @@ export type RequiredActionRevisionInput = z.infer<typeof requiredActionRevisionI
 const stepReceipt = z.object({
   runId: z.string(),
   computer: z.string(),
+  /** When it was started; absent on a receipt saved before its time was kept. */
+  at: z.number().optional(),
   ssh: z.literal(true).optional(),
   /** It runs in a terminal inside the card, which stays up with it (docs/terminals.md). */
   here: z.literal(true).optional(),
+  /** Another computer's service holds the run and can say how it ended after this app starts again. */
+  held: z.literal(true).optional(),
+  /** The step's command changed while this run was out, so its end says nothing of the step's own. */
+  changed: z.literal(true).optional(),
 });
 export type StepReceipt = z.infer<typeof stepReceipt>;
+
+/**
+ * How the last run of a step's command ended, as its card shows it
+ * (docs/required-actions.md, "The last run"). With neither `exit` nor
+ * `notRun`, the result never came back.
+ */
+const stepLastRun = z.object({
+  runId: z.string(),
+  computer: z.string(),
+  ssh: z.literal(true).optional(),
+  here: z.literal(true).optional(),
+  /** When it was started, or when its end was heard for a run whose receipt kept no time. */
+  at: z.number(),
+  exit: z.number().int().optional(),
+  notRun: z
+    .enum(["declined", "closed", "folder-missing", "folder-version", "folder-edits", "no-terminal"])
+    .optional(),
+  /** The end of what it printed (`lastLines`). */
+  output: z.string().optional(),
+  /** This run, or an earlier one of the same command, exited with status 0. */
+  succeeded: z.literal(true).optional(),
+});
+export type StepLastRun = z.infer<typeof stepLastRun>;
 
 export const captainActionSchema = z.object({
   requirements: z.array(
@@ -233,6 +262,8 @@ export const captainActionSchema = z.object({
    * start can no longer arrive, so that start offers the step again.
    */
   opened: stepReceipt.optional(),
+  /** The last run of the command the step has now; a changed command starts with none. */
+  lastRun: stepLastRun.optional(),
 });
 export type CaptainAction = z.infer<typeof captainActionSchema>;
 export type RequiredActionOffer = {

@@ -199,6 +199,9 @@ try {
   if (!existsSync(join(REPO_ROOT, `src/shared/contract-changes/${crewGroupingNoneChange}.md`))) throw new Error(`No contract change ${crewGroupingNoneChange}`);
   const automationSeveralTimesChange = "automation-several-times";
   if (!existsSync(join(REPO_ROOT, `src/shared/contract-changes/${automationSeveralTimesChange}.md`))) throw new Error(`No contract change ${automationSeveralTimesChange}`);
+  // The phone names each sign-in it starts, and hears and answers only that one, once its home lists this change.
+  const namedSignInsChange = "named-sign-ins";
+  if (!existsSync(join(REPO_ROOT, `src/shared/contract-changes/${namedSignInsChange}.md`))) throw new Error(`No contract change ${namedSignInsChange}`);
   // The phone names a rule's id beside its schedule in a preview only to a home that lists it.
   const automationPreviewRuleChange = "automation-preview-rule";
   if (!existsSync(join(REPO_ROOT, `src/shared/contract-changes/${automationPreviewRuleChange}.md`))) throw new Error(`No contract change ${automationPreviewRuleChange}`);
@@ -444,6 +447,8 @@ ${Object.entries(browserFacts).map(([name, value]) => `    public static let ${n
     public static let cloudProviders: [(id: String, name: String)] = [${CLOUD_PROVIDERS.map((id) => `(id: ${JSON.stringify(id)}, name: ${JSON.stringify(CLOUD_NAMES[id])})`).join(", ")}]
     public static let automationSeveralTimes = ${JSON.stringify(automationSeveralTimesChange)}
     public static let automationPreviewRule = ${JSON.stringify(automationPreviewRuleChange)}
+    /// The home runs a sign-in under the name its phone gave it, for that phone alone.
+    public static let namedSignIns = ${JSON.stringify(namedSignInsChange)}
     public static let communityFind = ${JSON.stringify(communityFindChange)}
     public static let communityTabs = ${JSON.stringify(communityTabsChange)}
     public static let communityItemPages = ${JSON.stringify(communityItemPagesChange)}
@@ -735,7 +740,7 @@ ${Object.entries(browserFacts).map(([name, value]) => `    public static let ${n
       callsOffered: callsOfferedChange, liveVoiceSources: liveVoiceSourcesChange, callVoiceMoves: callVoiceMovesChange,
       callVoiceHeldPresses: callVoiceHeldPressesChange, callOutput: callOutputChange, callVoiceCardIds: callVoiceCardIdsChange, callVoiceSections: callVoiceSectionsChange, callBetweenParts: callBetweenPartsChange, cardsDelta: cardsDeltaChange, changedCards: CARDS_DELTA_CHANNEL, callTurns: callTurnsChange, callElsewhere: callElsewhereChange, callTurnsKept: CALL_TURNS_KEPT, callEndLimited: callEndLimitedChange, callLive, firstmateTurn, callAudioInRate: CALL_AUDIO_IN_RATE, callAudioOutRate: CALL_AUDIO_OUT_RATE,
       takeBackMessage: takeBackChange, ownThemesWorked: ownThemesChange, themeLooks: themeLooksChange, crewGrouping: crewGroupingChange, crewGroupingNone: crewGroupingNoneChange,
-      automationSeveralTimes: automationSeveralTimesChange, automationPreviewRule: automationPreviewRuleChange,
+      automationSeveralTimes: automationSeveralTimesChange, automationPreviewRule: automationPreviewRuleChange, namedSignIns: namedSignInsChange,
       communityFind: communityFindChange, communityTabs: communityTabsChange,
       communityItemPages: communityItemPagesChange, listedPictures: listedPicturesChange,
       linkedCopies: linkedCopiesChange, bringShared: bringSharedChange, versionKeepsGitHub: versionKeepsGitHubChange,

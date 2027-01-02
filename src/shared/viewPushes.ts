@@ -16,6 +16,7 @@ export const VIEW_PUSHES: ReadonlySet<PushChannel> = new Set<PushChannel>([
   "inf:tasks:delta",
   "inf:auth:prompt",
   "inf:auth:notice",
+  "inf:auth:flow",
   "inf:forges",
   "inf:integrations",
   "inf:sharing",

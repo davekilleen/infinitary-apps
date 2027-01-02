@@ -11,10 +11,10 @@ import {
   startMockProvider,
 } from "../../tests/e2e/mockProvider";
 import { calledTool } from "../../tests/e2e/providerRequest";
-import { fakeHost } from "../../tests/helpers/bootedCore";
+import { fakeHost, startCore } from "../../tests/helpers/bootedCore";
 import { scratchDir } from "../../tests/helpers/scratchDirs";
 import { APP_COMMAND_TOOL_NAME } from "./axi/names";
-import { type Core, startCore } from "./index";
+import type { Core } from "./index";
 import { catalogRefreshesSettled } from "./pi/modelRuntime";
 import { seedTask } from "./tasks/seedTask";
 

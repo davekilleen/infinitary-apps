@@ -144,7 +144,7 @@ it("runs its own text of a script the app names", () => {
  */
 it("says another number once the commands between the two ends change", () => {
   const mark = createHash("sha256").update(JSON.stringify(SPOKEN)).digest("hex").slice(0, 16);
-  expect({ version: WIRE_VERSION, mark }).toEqual({ version: 1, mark: "94240d46a1fe28b7" });
+  expect({ version: WIRE_VERSION, mark }).toEqual({ version: 2, mark: "9b1d59b08ecbcdf9" });
 });
 
 it("tells the app of no cookie, sign-in or sent form, at any depth of a request or an answer", () => {

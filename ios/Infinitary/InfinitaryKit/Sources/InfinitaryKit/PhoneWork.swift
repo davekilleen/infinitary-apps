@@ -98,6 +98,10 @@ public struct PhoneTask: Decodable, Identifiable, Sendable {
         /// a computer whose app does not offer it.
         public let startNow: RoomStart?
     }
+    /// What the first mate asked of it that its home is carrying out now, such as its close, with when it was asked.
+    /// Absent otherwise, and from an older Mac.
+    public let savedAsk: SavedAsk?
+    public struct SavedAsk: Decodable, Sendable { public let line: String }
     /// The computer Start now starts on, and what it is short of (the Mac's `roomStartSchema`).
     public struct RoomStart: Decodable, Equatable, Sendable {
         public enum Short: String, Decodable, Sendable { case critical, warning, memory, processor }
@@ -850,6 +854,18 @@ extension PhoneTask.QueueWait {
         guard let said, let wait = PhoneWords.word(said) else { return line }
         guard let since else { return PhoneMessages.taskQueueWaitSinceUnrecorded(wait: wait) }
         return PhoneMessages.taskQueueWaitSince(since: PhoneFormats.monthDayTime(Date(timeIntervalSince1970: since / 1000)), wait: wait)
+    }
+}
+
+extension PhoneTask.SavedAsk {
+    private enum Keys: String, CodingKey { case line, since, said }
+
+    /// Worded in the phone's language as a start wait is (`QueueWait.worded`).
+    public init(from decoder: Decoder) throws {
+        let ask = try decoder.container(keyedBy: Keys.self)
+        let fact = try? ask.decodeIfPresent(PhoneSaid.self, forKey: .said)
+        self.init(line: PhoneTask.QueueWait.worded(try ask.decode(String.self, forKey: .line), said: fact ?? nil,
+                                                   since: try ask.decodeIfPresent(Double.self, forKey: .since)))
     }
 }
 

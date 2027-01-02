@@ -18,7 +18,8 @@ Nếu máy tính làm việc mất kết nối khi máy tính chính tắt trìn
 ## Trình duyệt riêng của một tác vụ {#a-tasks-own-browser}
 
 Trình duyệt chạy trên máy tính nơi tác vụ chạy, và thuộc về riêng tác vụ đó.
-Nó bắt đầu trống và chưa đăng nhập vào đâu cả, tách biệt với trình duyệt của bạn, nên không bao giờ dùng các đăng nhập, lịch sử hay mật khẩu đã lưu của trình duyệt của bạn.
+Nó bắt đầu trống và chưa đăng nhập vào đâu cả, tách biệt với trình duyệt của bạn, nên không dùng các đăng nhập, lịch sử hay mật khẩu đã lưu của trình duyệt của bạn.
+Chỉ khi bạn bật [Chrome của riêng bạn](#your-own-chrome), các tác vụ trên máy tính đó mới mở trang web trong Chrome bạn đang dùng, với đăng nhập của bạn.
 Khi Google Chrome hoặc Microsoft Edge được cài trên máy tính đó, trình duyệt của tác vụ chạy trong đó, cũng tách biệt như vậy; nếu không, nó dùng trình duyệt riêng của Infinitary.
 Google từ chối đăng nhập trong trình duyệt tích hợp vào ứng dụng, nên muốn đăng nhập Google trong trình duyệt của tác vụ thì máy tính đó cần có Google Chrome; nếu không có, dòng bên dưới ô địa chỉ sẽ cho biết.
 Trên máy tính do tổ chức của bạn quản lý, quản trị viên có thể yêu cầu dùng Chrome hoặc Edge: khi đó mỗi trình duyệt khởi động với một hồ sơ mới theo chính sách trình duyệt của tổ chức, và nếu không dùng được cái nào, trình duyệt không mở, đồng thời thủy thủ và thẻ Trình duyệt cho biết lý do.
@@ -180,6 +181,42 @@ Danh sách nằm dưới **Trang riêng tư** trong Cài đặt → **Tích hợ
 Một trang đã liệt kê mở qua https hoặc http, từ bất kỳ trang nào, như trong một trình duyệt thông thường.
 Nó không bao giờ đến được một chương trình chỉ lắng nghe bên trong chính máy tính đó.
 Một liên kết đến trang đã liệt kê trong thẻ hoặc trong chuỗi trao đổi của thẻ cũng mở trong trình duyệt mặc định của bạn, qua https hoặc http ([Liên kết trong thẻ](/vi/cards-and-decisions/#links-in-a-card)).
+
+## Chrome của riêng bạn {#your-own-chrome}
+
+Các tác vụ có thể mở trang web trong Google Chrome bạn vẫn dùng, với đăng nhập của bạn, thay cho một trình duyệt của riêng chúng.
+Mỗi máy tính có công tắc riêng, tắt cho đến khi bạn bật, nằm dưới **Chrome của riêng bạn** trong Cài đặt → **Tích hợp**.
+Công tắc dùng được khi tiện ích Infinitary có trên Cửa hàng Chrome trực tuyến; cho đến lúc đó, ô này báo là chưa dùng được.
+
+1. Bật **Dùng Chrome của riêng tôi cho tác vụ**, và đọc xem nó truy cập được gì và Infinitary không thể bảo đảm điều gì.
+2. Nhấn **Thêm vào Chrome**, rồi thêm tiện ích trên trang mở ra trong Chrome của bạn.
+
+Từ đó các tác vụ trên máy tính ấy mở trang web công khai trong Chrome của bạn, không cần thẻ cho từng trang.
+Một tác vụ có thể dùng mọi trang bạn đã đăng nhập ở đó, nhưng chỉ trong các tab do chính nó mở: không bao giờ là các tab khác hay mật khẩu đã lưu của bạn.
+Quy tắc riêng của Infinitary giữ nó trong các tab đó; Chrome thì không.
+Trên Windows và Linux, các chương trình khác bạn chạy ở đó, kể cả lệnh của thủy thủ đoàn, có thể đọc khóa mà Infinitary dùng để tới Chrome của bạn, và cũng có thể tới được; trên máy Mac, Chuỗi khóa hỏi bạn trước.
+Khi một tác vụ làm việc ở đó, mọi cửa sổ Chrome hiện một thanh báo rằng Infinitary đã bắt đầu gỡ lỗi trình duyệt, và các trang sẽ vào lịch sử Chrome của bạn.
+Các trang do dự án phục vụ, trang riêng tư của bạn và trang web không có https vẫn ở trong trình duyệt riêng của Infinitary.
+Khi Chrome đang đóng, các tác vụ cũng dùng trình duyệt riêng của Infinitary.
+Infinitary không bao giờ tự khởi động Chrome của bạn; thẻ nhờ bạn đăng nhập sẽ đưa ra **Mở Chrome**.
+
+Cũng trong ô đó, bạn chọn:
+
+- **Dùng cho** chọn các dự án có tác vụ dùng Chrome của bạn.
+- **Nơi mở các tab** đặt chúng trong một nhóm tab ở cửa sổ của bạn, hoặc trong một cửa sổ riêng.
+- **Trang web hỏi trước** liệt kê các trang mà tác vụ chỉ mở trong Chrome của bạn sau khi bạn cho phép trên thẻ của tác vụ đó.
+- **Hồ sơ Chrome** dành cho khi bạn có nhiều hồ sơ Chrome: thêm tiện ích vào từng hồ sơ, rồi bật hồ sơ mà tác vụ dùng.
+
+Mỗi việc sau đây chấm dứt ngay việc một tác vụ dùng Chrome của bạn:
+
+- nhấn Hủy trên thanh của Chrome;
+- đóng tab của tác vụ hoặc nhóm tab của nó;
+- nhấn **Dừng trình duyệt** trên tab **Trình duyệt** của tác vụ;
+- tắt công tắc;
+- gỡ tiện ích khỏi Chrome.
+
+Các tab còn mở vẫn là của bạn, và tác vụ tiếp tục trong trình duyệt riêng của Infinitary cho đến khi bạn cho phép lại Chrome của mình trên thẻ của nó.
+**Tiếp quản** buông tab ra, nên Infinitary không thấy cũng không ghi lại những gì bạn làm ở đó cho đến khi bạn nhấn **Trả lại quyền điều khiển**.
 
 ## Mua hàng và đặt chỗ là việc của bạn {#purchases-and-bookings-are-yours}
 

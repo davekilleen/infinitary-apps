@@ -245,7 +245,14 @@ export function standInGit(
 ): Required<
   Pick<
     BatchesOptions,
-    "combine" | "push" | "landed" | "branchCode" | "builtOnVersion" | "leftovers" | "unnamedBase"
+    | "combine"
+    | "push"
+    | "landed"
+    | "branchCode"
+    | "builtOnVersion"
+    | "leftovers"
+    | "unnamedBase"
+    | "workUnder"
   >
 > {
   return {
@@ -254,6 +261,7 @@ export function standInGit(
     // Nor moved onto another task's version its record does not name; its real git is
     // unnamedBase.bounded.test.ts.
     unnamedBase: async () => undefined,
+    workUnder: { load: () => undefined, at: () => () => "" },
     combine: async (input: CombineInput): Promise<Combined> => {
       let head = BATCH_BASE;
       const members: BatchMember[] = [];

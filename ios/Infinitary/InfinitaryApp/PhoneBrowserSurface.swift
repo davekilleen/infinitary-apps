@@ -20,7 +20,7 @@ struct PhoneBrowserSurface: UIViewRepresentable {
         return view
     }
     func updateUIView(_ view: PhoneBrowserGlassView, context: Context) {
-        view.show(page.picture, field: page.field, held: takesInput && page.held && !keysAway, keyboard: keyboard)
+        view.show(page.picture, field: page.field, held: takesInput && page.drives && !keysAway, keyboard: keyboard)
         if !zoomed { view.fitIfZoomed() }
         view.accessibilityLabel = page.held ? PhoneMessages.cardBrowserPageYours(site: page.fact?.site ?? "")
             : PhoneMessages.cardBrowserPageWatching(site: page.fact?.site ?? "")

@@ -28,6 +28,7 @@ import type {
 } from "@shared/usageReadArgs";
 import type { UsageWrapped, UsageWrappedRefusal } from "@shared/usageWrapped";
 import type { AxiChannel } from "./axi/channel";
+import type { BackgroundWork } from "./background";
 import type { Batches } from "./batches/batches";
 import type { BatchNames } from "./batches/batchNames";
 import type { HomeBrowserDoor } from "./browsers/homeBrowserDoor";
@@ -37,6 +38,7 @@ import type { VoiceSamples } from "./call/voiceSamples";
 import type { CardLinkInput } from "./cardLinks/cardLinkInput";
 import type { CardLinks } from "./cardLinks/cardLinks";
 import type { ComputerPort } from "./computers/computers";
+import type { ComputerUse } from "./computerUse/owner";
 import type { HomeSource } from "./connection/connection";
 import type { DecisionModels } from "./decisions/decisionModel";
 import type { EventScreenOffer } from "./decisions/eventScreenOffer";
@@ -220,6 +222,8 @@ export type CoreServices = {
    * sweep, runs none.
    */
   stopWorkPresentation: () => void;
+  /** What the start begins without waiting; the quit waits for it, at most `QUIT_SEND_MS`. */
+  startWork: BackgroundWork;
   /** Ends the start's reads ahead (`startReadsAhead`), settling once their copy of the record is closed. */
   stopStartReads: () => Promise<void>;
   /** Ends every question to a container app as the quit begins, so none starts while the rest lets go; `stopGitRoute` waits for those still finishing. */
@@ -316,6 +320,8 @@ export type CoreServices = {
   browsers?: HomeBrowsers | undefined;
   browserData?: HomeBrowsers;
   browserDisabled?: (taskId: string) => boolean;
+  /** This computer's one owner of computer use, and how it ends with the app (docs/computer-use.md). */
+  computerUse?: { owner: ComputerUse; close: () => Promise<void> };
   /** The task channel its crewmate's commands reach it by (docs/axi-commands.md); absent with no browser. */
   taskCommands?: AxiChannel;
   /** The launch marker safe mode reads (Step 5); a clean quit settles it. */

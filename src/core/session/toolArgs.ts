@@ -133,20 +133,26 @@ function zodObjectOf(schema: JsonSchema, at: string): z.ZodObject {
 
 const schemaCache = new WeakMap<object, z.ZodObject>();
 
-type ValidationTool = Pick<BoundTool, "parameters" | "validationFields">;
+type ValidationTool = Pick<BoundTool, "parameters" | "validationFields" | "wholeFields">;
+type WholeSchema = JsonSchema & { properties: Record<string, JsonSchema> };
 
-export function toolValidationSchema({
-  parameters,
-  validationFields,
-}: ValidationTool): JsonSchema & { properties: Record<string, JsonSchema> } {
-  const schema = validationFields
-    ? { ...parameters, properties: { ...parameters.properties, ...validationFields } }
+/** A tool's schema as its command's template and help draw it: a field served open keeps its whole shape. */
+export function commandSchema(tool: { parameters: unknown; wholeFields?: unknown }): WholeSchema {
+  const parameters = tool.parameters as WholeSchema;
+  return tool.wholeFields
+    ? { ...parameters, properties: { ...parameters.properties, ...tool.wholeFields } }
     : parameters;
-  return schema as unknown as JsonSchema & { properties: Record<string, JsonSchema> };
+}
+
+export function toolValidationSchema(tool: ValidationTool): WholeSchema {
+  const schema = commandSchema(tool);
+  return tool.validationFields
+    ? { ...schema, properties: { ...schema.properties, ...(tool.validationFields as object) } }
+    : schema;
 }
 
 function compiledSchemaOf(tool: ValidationTool): z.ZodObject {
-  const key = tool.validationFields ? tool : tool.parameters;
+  const key = tool.validationFields || tool.wholeFields ? tool : tool.parameters;
   const cached = schemaCache.get(key);
   if (cached) return cached;
   const compiled = z.object(zodShapeOf(toolValidationSchema(tool)));

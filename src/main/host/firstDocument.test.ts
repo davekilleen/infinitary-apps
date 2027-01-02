@@ -3,6 +3,7 @@ import type { BrowserWindow, OnBeforeRequestListenerDetails, WebContents } from 
 import { describe, expect, it } from "vitest";
 import { answerRequest, holdFirstDocument } from "./firstDocument";
 import { OpeningWindows } from "./openingWindows";
+import { PageMoves } from "./pageMoves";
 
 /**
  * Intent, INF-25288: in the built-in engine "a page opened in a new window
@@ -30,14 +31,18 @@ const NEXT = "https://bank.example/";
 const SENDERS = ["the site", "its worker"] as const;
 type Step = "load starts" | "request" | "workers told" | "wait ends";
 
-function openedWindow() {
+function openedWindow(judge: (url: string) => boolean) {
   const sent: string[] = [];
+  const loads: string[] = [];
   let destroyed = false;
   let reloads = 0;
   const contents = Object.assign(new EventEmitter(), {
     isDestroyed: () => destroyed,
     reload: () => {
       reloads += 1;
+    },
+    loadURL: async (url: string) => {
+      loads.push(url);
     },
     debugger: Object.assign(new EventEmitter(), {
       sendCommand: async (method: string, params?: { bypass?: boolean }) => {
@@ -53,12 +58,24 @@ function openedWindow() {
       win.emit("closed");
     },
   });
+  const moves = new PageMoves(contents as unknown as WebContents, judge);
   return {
     win: win as unknown as BrowserWindow,
     contents: contents as unknown as WebContents,
+    moves,
     sent,
+    loads,
     reloads: () => reloads,
-    starts: () => contents.emit("did-start-navigation", { isMainFrame: true }),
+    starts: (url: string) => contents.emit("did-start-navigation", { isMainFrame: true, url }),
+    /** Whether the load goes on to where the site or its worker sends it. */
+    sentOn: (url: string) => {
+      let goesOn = true;
+      const preventDefault = () => {
+        goesOn = false;
+      };
+      contents.emit("will-redirect", { isMainFrame: true, url, preventDefault });
+      return goesOn;
+    },
     tellsWorkers: () => {
       const registrations = [
         { scopeURL: "https://pay.example/app/", isDeleted: false },
@@ -100,16 +117,18 @@ async function wrongIn({
   sender,
   nextAllowed,
 }: Case): Promise<string | undefined> {
-  const { win, contents, sent, reloads, starts, tellsWorkers } = openedWindow();
-  const windows = new OpeningWindows();
   const judged: string[] = [];
+  const judge = (url: string) => {
+    judged.push(url);
+    return url !== NEXT || nextAllowed;
+  };
+  const opened = openedWindow(judge);
+  const { win, contents, moves, sent, loads, reloads, starts, sentOn, tellsWorkers } = opened;
+  const windows = new OpeningWindows();
   const request = (url: string) => {
     let answer = "waits";
     const details = { url, method, resourceType: "mainFrame", webContents: contents };
-    const allow = () => {
-      judged.push(url);
-      return url !== NEXT || nextAllowed;
-    };
+    const allow = () => judge(url);
     answerRequest(details as OnBeforeRequestListenerDetails, allow, ({ cancel }) => {
       answer = cancel ? "stopped" : "goes on";
     });
@@ -119,7 +138,7 @@ async function wrongIn({
   windows.opened(win);
   const guarding = windows.guardOf(win);
   if (!guarding) return "the window is not being opened";
-  holdFirstDocument(contents, guarding);
+  holdFirstDocument(contents, moves, guarding);
   let answer = () => "not asked";
   const done = new Set<Step>();
   let startedHeld = false;
@@ -127,7 +146,7 @@ async function wrongIn({
     done.add(step);
     if (step === "load starts") {
       startedHeld = !done.has("wait ends");
-      starts();
+      starts(address.url);
     } else if (step === "request") answer = request(address.url);
     else if (step === "workers told") tellsWorkers();
     else if (ending === "guarded") windows.guarded(win);
@@ -159,11 +178,18 @@ async function wrongIn({
   if (bypasses.join() !== [...set, ...unset].join()) return `sent ${bypasses.join(", ")}`;
   if (ending !== "guarded") return undefined;
   if (reloads() > 0) {
-    starts();
+    starts(address.url);
     if (sender === "the site") {
       const again = request(address.url);
+      await settled();
       if (again() !== "goes on") return `the repeated load ${again()}`;
     }
+  }
+  if (sentOn(NEXT) !== nextAllowed) return "where the load is sent on to was not judged first";
+  if (!nextAllowed) {
+    await new Promise(setImmediate);
+    if (loads.join() !== NEXT) return `a refused address was loaded as ${loads.join(", ")}`;
+    starts(NEXT);
   }
   const next = request(NEXT);
   await settled();
@@ -193,19 +219,23 @@ describe("the first document of a window a page opened", () => {
   });
 
   it("is stopped at once when the policy refuses its address, and a browser's first page is never held", () => {
-    const { win, contents } = openedWindow();
+    const { win, contents, moves } = openedWindow(() => true);
     const windows = new OpeningWindows();
     const answers: boolean[] = [];
     const ask = (allow: boolean) =>
       answerRequest(
-        { resourceType: "mainFrame", webContents: contents } as OnBeforeRequestListenerDetails,
+        {
+          url: NEXT,
+          resourceType: "mainFrame",
+          webContents: contents,
+        } as OnBeforeRequestListenerDetails,
         () => allow,
         ({ cancel }) => answers.push(!cancel),
       );
     ask(true);
     windows.opened(win);
     const guarding = windows.guardOf(win);
-    if (guarding) holdFirstDocument(contents, guarding);
+    if (guarding) holdFirstDocument(contents, moves, guarding);
     ask(false);
     expect(answers).toEqual([true, false]);
   });

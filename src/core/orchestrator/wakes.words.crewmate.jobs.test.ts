@@ -282,6 +282,44 @@ const CASES: WordsCases<CrewmateJobWakeKind> = {
         "Your heavy run 32bfca7f-d888-459c-89b7-fe6e0e183810 on Mac mini has used 8.0 processors on average over the last 5m. You declared 2. That is at least 4 times your ask, so other work there slows. If the run was not meant to spread this far, such as more workers than you planned, stop it with `infinitary-load-axi cancel 32bfca7f-d888-459c-89b7-fe6e0e183810` and start it again with a limit of its own. If the work needs this many, leave it running and declare that next time. Say which in your next report. The app stopped nothing.",
     },
   ],
+  // INF-24956's approved plan, part 2: "once per download, with what it can do: start again with
+  // `--download`, or pause and check back once nobody is there".
+  "download-fills-link": [
+    {
+      name: "a download whose crewmate waited on it",
+      wake: {
+        facts: {
+          kind: "download-fills-link",
+          label: "MacBook Pro",
+          someoneUsing: true,
+          receivedBytesPerSecond: 9_860_000,
+          part: 0.85,
+          lateMs: 430.4,
+          overMs: 61_000,
+          moved: true,
+        },
+      },
+      words:
+        "Your download on MacBook Pro has filled its link for 1m while someone uses that computer: it took 85% of what arrived there, 9.9 MB/s, and answers to everything else came 430 ms late. If it can wait, stop it and start it again with `infinitary-load-axi run --download -- <program> [arguments]`, which gives way while they are there. Where its program takes no proxy, such as Tart or Docker, or starting over loses too much, pause it and set a check-back for a time nobody is likely there. If the person asked for it now, keep going. Say which in your next report. The app stopped nothing. To reach you now, the app moved the command you were waiting on to the background: it keeps running, and your client tells you when it ends.",
+    },
+    {
+      name: "one that already gives way, where nobody can tell who is there",
+      wake: {
+        facts: {
+          kind: "download-fills-link",
+          label: "devbox",
+          someoneUsing: false,
+          receivedBytesPerSecond: 1_000_000,
+          part: 1,
+          lateMs: 100,
+          overMs: 60_000,
+          paced: true,
+        },
+      },
+      words:
+        "Your download on devbox has filled its link for 1m while someone may be using that computer: it took 100% of what arrived there, 1.0 MB/s, and answers to everything else came 100 ms late. It already runs with `--download`, which does not give way enough on this link, so if it can wait, pause or stop it and set a check-back for a time nobody is likely there. If the person asked for it now, keep going. Say which in your next report. The app stopped nothing.",
+    },
+  ],
   // INF-17878's approved plan, "What the crewmate reads": the voice run that kept its Mac's
   // chip 97% busy (SCR-3109).
   "heavy-run-graphics": [

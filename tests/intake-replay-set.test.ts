@@ -587,18 +587,20 @@ describe("outside intake replay seats' tools", () => {
         reason: "Covered.",
         ...(reported ? { origin: by } : {}),
       });
-    const close = (host: Host, task?: string) =>
-      call(host, "settle_task", {
+    const close = async (host: Host, task = "") => {
+      await call(host, "settle_task", {
         task_id: task,
         mode: "done",
         why: "answered",
         evidence: "Followed its lines.",
         origin: task,
       });
+      return host.tasks.resolve(task);
+    };
     expect(
       await failures("lines-wake-send-drop", async (host, key) => {
         await drop(host, key.W301, key.SEND);
-        expect(await close(host, key.SEND)).toMatch(/^Closed /);
+        expect(await close(host, key.SEND)).toMatchObject({ closedReason: "answered" });
       }),
     ).toEqual([]);
 
@@ -628,7 +630,7 @@ describe("outside intake replay seats' tools", () => {
           });
         }
         // Its steps are still open; as follow-ups it filed, they do not hold its close.
-        expect(await close(host, key.ROUND)).toMatch(/^Closed /);
+        expect(await close(host, key.ROUND)).toMatchObject({ closedReason: "answered" });
       }),
     ).toEqual([]);
 
@@ -738,7 +740,7 @@ describe("outside intake replay seats' tools", () => {
           moment: "tag",
           moment_tag: "^v[0-9]",
         });
-        expect(await close(host, key.ROUND)).toMatch(/^Closed /);
+        expect(await close(host, key.ROUND)).toMatchObject({ closedReason: "answered" });
       }),
     ).toEqual([]);
   });

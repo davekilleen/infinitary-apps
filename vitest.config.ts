@@ -245,6 +245,8 @@ const isolatedUnit = [
   "src/core/helper/sessionHostPolicy.test.ts",
   "src/core/helper/sessionHostMissingFolder.test.ts",
   "src/core/helper/sessionHostRestarts.test.ts",
+  // It loads the Claude SDK too, through its scripted client.
+  "src/core/helper/sessionHostHelperRules.test.ts",
   "src/core/helper/sessionHostSkippedFiles.test.ts",
   "src/core/helper/sessionHostUnexpectedEnd.test.ts",
   "src/core/helper/sessionHostUpdateSave.test.ts",
@@ -565,6 +567,7 @@ export default defineConfig({
             "./tests/helpers/pureProject.ts",
             "./tests/helpers/statementCheck.ts",
             "./tests/helpers/scratchDirCleanup.ts",
+            "./tests/helpers/backgroundOfThisFile.ts",
             "./tests/helpers/waitWindow.ts",
             "./tests/helpers/readRecorder.ts",
           ],

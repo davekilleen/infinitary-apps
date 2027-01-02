@@ -157,6 +157,7 @@ export class ViewTakeOver {
     const answer = readTakeOverAnswer(workDir);
     return {
       copyAt,
+      ...(copy.unread ? { unread: copy.unread } : {}),
       goodbye: contact === "closed" ? "quit" : this.goodbye,
       // Every other copy, as the first mate's computer last said it; one that held
       // more changes than this one may be newer.

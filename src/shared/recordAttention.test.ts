@@ -498,6 +498,11 @@ describe("the record's attention sentence", () => {
     );
   });
 
+  it("says what the app is doing to an open task over what the task waits on", () => {
+    const savedAsk = { line: "Closing\u2003since 5:33 PM", since: now - 60_000 };
+    expect(say(task({ blockedBy: ["DEMO-38"], savedAsk }))?.title).toBe(savedAsk.line);
+  });
+
   // INF-18136: the sentence read Task failed and Waiting for Start in English in every window.
   it("words its titles, guidance and wait times in the window's language", () => {
     const read = () => [

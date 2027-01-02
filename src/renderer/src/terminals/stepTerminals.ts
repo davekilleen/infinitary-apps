@@ -5,6 +5,7 @@ import {
   TERMINAL_STEP_OP,
   type TerminalHerePress,
   terminalHerePressSchema,
+  terminalStepPressSchema,
 } from "@shared/terminalStep";
 import type { TerminalRun } from "@shared/terminals";
 import { create } from "zustand";
@@ -53,6 +54,39 @@ export function runsStep({ effect }: Pick<CardAction, "effect">): boolean {
   return (
     effect?.kind === "host" && (effect.op === TERMINAL_STEP_OP || effect.op === TERMINAL_HERE_OP)
   );
+}
+
+/** Whether a button is the Run again that opens the person's own terminal. */
+function opensAgain({ effect }: CardAction): boolean {
+  try {
+    return (
+      terminalStepPressSchema.parse(JSON.parse(effect?.kind === "host" ? (effect.arg ?? "") : ""))
+        .again === true
+    );
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * A card's buttons as this page draws them where its step offers both ways to
+ * run. The card overlay draws no terminal, so there Run in Terminal takes Run
+ * here's place; a window keeps both, or only its own once one is Run again.
+ */
+export function drawnRuns(actions: readonly CardAction[], overlay: boolean): readonly CardAction[] {
+  const by = (op: string) =>
+    actions.find(({ effect }) => effect?.kind === "host" && effect.op === op);
+  const [terminal, here] = [by(TERMINAL_STEP_OP), by(TERMINAL_HERE_OP)];
+  if (!terminal || !here) return actions;
+  if (!overlay) return opensAgain(terminal) ? actions.filter((one) => one !== terminal) : actions;
+  const { variant, default: leads } = here;
+  return actions
+    .filter((one) => one !== here)
+    .map((one) =>
+      one === terminal
+        ? { ...one, ...(variant ? { variant } : {}), ...(leads ? { default: leads } : {}) }
+        : one,
+    );
 }
 
 /** Why a card's buttons that run its step are off: the command already runs in the card, here or in another window. */

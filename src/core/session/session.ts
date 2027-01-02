@@ -316,6 +316,17 @@ export type SessionSpec = {
   thinking: { level: ThinkingLevel | "off"; perTurn?: boolean; quick?: boolean };
   /** The base prompt the role built, and the captain-owned text served after it. */
   instructions: { base: string; served?: ServedInstructions };
+  /**
+   * What each helper a Claude crewmate starts is given beside the working
+   * copy's and the person's own instructions (`claudeHelperRules.ts`): the
+   * app's consent rules, and a reader of the standing directions that reach
+   * the crewmate, asked at each helper's start and undefined when none do;
+   * `signal` ends the request once the helper no longer waits for it.
+   */
+  helpers?: {
+    rules: string;
+    directions?: (signal: AbortSignal) => string | undefined | Promise<string | undefined>;
+  };
   /** Beyond the app's tools: nothing, or the backend's own coding set. */
   builtins: "none" | "coding";
   /**

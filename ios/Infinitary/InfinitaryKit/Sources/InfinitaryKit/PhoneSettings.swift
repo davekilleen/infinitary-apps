@@ -5,7 +5,7 @@ import Observation
 /// words"): Intelligence, Automation, Usage, Projects and Runbooks. Each page reads what the computer's page reads,
 /// hands it to the computer's own row rules (`PhoneSettingsWords`) and keeps the rows they answer. A page the
 /// computer does not answer stays nil and its row stays off Settings; out of reach, the last reading stays. What a
-/// page changes goes through the computer's existing actions, and signing in stays on the computer.
+/// page changes goes through the computer's existing actions; signing in is `PhoneSubscriptions`.
 @MainActor @Observable public final class PhoneSettings {
     public enum Section: String, CaseIterable, Sendable { case intelligence, automation, usage, projects, runbooks }
 
@@ -104,6 +104,7 @@ import Observation
             "accounts": accounts, "snapshot": quota, "providers": providers,
             "devices": .array(answers[.devices]?.list ?? []), "firstmateAccount": answers[.flagship] ?? .null,
             "home": .string(session.mac.name), "now": .number(Date().timeIntervalSince1970 * 1000),
+            "manages": .bool(session.homeNamesSignIns && session.canChange), "older": .bool(!session.homeNamesSignIns && session.canChange),
         ], keeping: intelligence)
     }
 

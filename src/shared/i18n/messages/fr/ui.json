@@ -232,6 +232,7 @@
   "uiTaskPriorityLow": "Basse",
   "uiTaskPriorityNormal": "Normale",
   "uiTaskPriorityUrgent": "Urgente",
+  "uiTaskResourceFillsLink": "sature la connexion, {size} Mo/s",
   "uiTaskResourceGraphics": "{percent} % de la puce graphique",
   "uiTaskResourceMemoryGb": "{size} Go de mémoire",
   "uiTaskResourceMemoryMb": "{size} Mo de mémoire",

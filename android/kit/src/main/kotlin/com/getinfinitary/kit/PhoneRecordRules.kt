@@ -355,6 +355,8 @@ object PhoneRecord {
             danger = true
         } else if (parent != null) {
             title = parent.first; guidance = parent.second
+        } else if (live && task.savedAsk != null) {
+            title = task.savedAsk.line
         } else if (task.queueWait != null && task.startNotice == null) {
             // A failed start's wait line repeats the bar's Could not start notice, which says it once.
             title = task.queueWait.line

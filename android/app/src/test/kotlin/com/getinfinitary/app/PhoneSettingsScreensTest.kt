@@ -510,6 +510,7 @@ class PhoneSettingsScreensTest : PhoneScreenFixture() {
             override val connection = 1
             override val name = mac.name
             override val previewsRule = false
+            override val manages = false
         }
         val settings = PhoneSettings(home, script = null)
         compose.setContent {
@@ -542,7 +543,7 @@ class PhoneSettingsScreensTest : PhoneScreenFixture() {
         val page = PhoneJson.format.decodeFromString(PhoneIntelligencePage.serializer(), TWO_COMPUTERS)
         compose.setContent {
             PhoneLook(dark = dark) {
-                Column(Modifier.fillMaxSize().background(LocalPalette.current.panel).padding(PhoneTheme.space4)) { IntelligencePage(page) }
+                Column(Modifier.fillMaxSize().background(LocalPalette.current.panel).padding(PhoneTheme.space4)) { IntelligencePage(page, subscriptions = null) }
             }
         }
         picture("settings-intelligence-computers-home-$look")
@@ -569,7 +570,7 @@ class PhoneSettingsScreensTest : PhoneScreenFixture() {
         compose.setContent {
             PhoneLook(dark = true) {
                 Column(Modifier.fillMaxSize().background(LocalPalette.current.panel).verticalScroll(rememberScrollState()).padding(PhoneTheme.space4)) {
-                    IntelligencePage(page)
+                    IntelligencePage(page, subscriptions = null)
                 }
             }
         }
@@ -604,6 +605,7 @@ class PhoneSettingsScreensTest : PhoneScreenFixture() {
             override val connection = 1
             override val name = mac.name
             override val previewsRule = false
+            override val manages = false
         }
         val settings = PhoneSettings(home, script = null)
         compose.setContent {

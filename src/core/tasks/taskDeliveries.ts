@@ -28,6 +28,7 @@ import {
   type RequiredActionOffer,
   type RequiredActionText,
   requiredActionSchema,
+  type StepLastRun,
   type StepReceipt,
 } from "@shared/requiredActions";
 import { stepWayBackSaid } from "@shared/stepWaits";
@@ -152,6 +153,25 @@ function sameReceipt(left: PresentationReceipt, right: PresentationReceipt): boo
     left.mediaType === right.mediaType &&
     samePresentationDestination(left.destination, right.destination)
   );
+}
+
+/**
+ * What a re-filed step keeps of its command's runs: one still out stays, and
+ * the last run stays while the command, its computers, folder and version
+ * read as they did, since a run of another command says nothing of this one.
+ */
+function keptRuns(
+  prior: CaptainAction | undefined,
+  filed: RequiredAction,
+): Pick<CaptainAction, "opened" | "lastRun"> {
+  const was = prior?.requirements.find((entry) => entry.action.terminal)?.action.terminal;
+  const same = isDeepStrictEqual(was, filed.terminal);
+  return {
+    ...(prior?.opened
+      ? { opened: same ? prior.opened : { ...prior.opened, changed: true as const } }
+      : {}),
+    ...(prior?.lastRun && same ? { lastRun: prior.lastRun } : {}),
+  };
 }
 
 /**
@@ -1184,7 +1204,7 @@ export class TaskDeliveries {
         presentedGeneration: prior?.presentedGeneration ?? 0,
         activatedAt: prior?.activatedAt ?? this.writer.now(),
         // A re-filing leaves an outstanding local or SSH run on the step (`dropTerminalRun`).
-        ...(prior?.opened ? { opened: prior.opened } : {}),
+        ...keptRuns(prior, action),
       };
       this.writer.writeDeliveryRecords(id, { captainAction: state });
       const first = state.requirements[0]?.action;
@@ -1558,12 +1578,19 @@ export class TaskDeliveries {
    * deferred; an open step a wait holds now waits as blocked instead, so the sweep shows it
    * once its waits clear, whichever wait came during the run: work linked meanwhile marks
    * nothing blocked while the card is away (`holdRequiredAction`), unlike a tag or event wait.
+   * `last`, how it ended, stays on the step in the same write, so the card that comes back
+   * tells it, unless the step's command changed while the run was out.
    */
-  dropTerminalRun(id: string): void {
+  dropTerminalRun(id: string, last?: StepLastRun): void {
     const record = this.tasks.get(id);
     const action = record?.delivery?.captainAction;
     if (!action?.opened) return;
-    const { opened: _heard, ...kept } = action;
+    const { opened: heard, ...kept } = action;
+    if (last && !heard.changed)
+      kept.lastRun = {
+        ...last,
+        ...(last.exit === 0 || kept.lastRun?.succeeded ? { succeeded: true } : {}),
+      };
     if (record?.status === "open" && !this.captainActionReady(id)) kept.state = "blocked";
     this.writer.writeDeliveryRecords(id, { captainAction: kept });
   }

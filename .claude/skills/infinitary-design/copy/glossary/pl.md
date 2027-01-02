@@ -78,6 +78,7 @@ The plural forms are "one", "few", "many" and "other": "one" for 1 alone ("1 zad
 | certificate | certyfikat | "Certyfikat urzędu certyfikacji" for an organization certificate. |
 | certificate log (public, where certificates are recorded) | dziennik certyfikatów | "publiczne dzienniki certyfikatów". |
 | Chat (card button) | Czat | Pages name it as the button shows. |
+| Chrome profile (one of several a person keeps in Chrome) | profil Chrome | As Chrome itself names it. |
 | CI's queue (where a check run waits) | kolejka swojego CI | As the app says it: „czeka w kolejce swojego CI”; CI stays as written. |
 | claim (recorded claim) | twierdzenie | "Zapisane twierdzenie" |
 | clipboard | schowek | Where Copy value puts a secret's value. |
@@ -305,6 +306,7 @@ The plural forms are "one", "few", "many" and "other": "one" for 1 alone ("1 zad
 | Sharing (Settings section) | Udostępnianie | As macOS Polish names Sharing. |
 | sign (a commit), signing key | podpisać, klucz do podpisywania | "podpisane commity". |
 | sign-in / sign in | logowanie / zalogować się | "zaloguj się ponownie". |
+| Sites that ask first | Strony, które najpierw pytają | |
 | skills (an agent's) | umiejętności | |
 | spending budget (a pay-per-use account's own amount per day, week or month) | budżet wydatków | „Budżet” alone on the button, the row and the task's facts; the menu item says „Budżet wydatków” and the command „Ustaw budżet wydatków”; the crew "rozkłada pracę" (paces) within it. Kept apart from "limit" (a plan's allowance). |
 | spending limit (one the person set at the provider itself, such as OpenRouter) | limit wydatków | Never the word for a spending budget, which Infinitary keeps. |
@@ -374,5 +376,6 @@ The plural forms are "one", "few", "many" and "other": "one" for 1 alone ("1 zad
 | Wrapped (Usage's shareable picture) | Wrapped | A feature name kept as is: „Otwórz Wrapped”. |
 | yes (a person's yes at a computer before another device drives it) | zgoda | „Wyraź zgodę” for the verb; pairs with the Zezwól button; „Wycofaj wszystkie zgody” for End every yes. |
 | Your asks (the task board view of your messages that started work) | Twoje prośby | |
+| Your own Chrome (the Chrome a person browses with) | Twój własny Chrome | |
 | your plan's allowance | limit twojego planu | "Limit" replaces quota, rate limit and usage window. |
 | your project | twój projekt | |

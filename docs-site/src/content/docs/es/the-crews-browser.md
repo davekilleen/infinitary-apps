@@ -18,7 +18,8 @@ Si el ordenador de trabajo está desconectado cuando el ordenador de casa desact
 ## El navegador propio de una tarea {#a-tasks-own-browser}
 
 El navegador se ejecuta en la computadora donde se ejecuta la tarea, y pertenece solo a esa tarea.
-Empieza vacío y sin sesión iniciada en nada, separado de tu propio navegador, así que nunca usa los inicios de sesión, el historial ni las contraseñas guardadas de tu propio navegador.
+Empieza vacío y sin sesión iniciada en nada, separado de tu propio navegador, así que no usa los inicios de sesión, el historial ni las contraseñas guardadas de tu propio navegador.
+Solo si activas [Tu propio Chrome](#your-own-chrome), las tareas de esa computadora abren sitios web en el Chrome que usas, con tu sesión iniciada.
 Cuando Google Chrome o Microsoft Edge está instalado en esa computadora, el navegador de la tarea se ejecuta en él, separado de la misma forma; si no, usa el de Infinitary.
 Google rechaza el inicio de sesión en un navegador integrado en una app, así que iniciar sesión en Google en el navegador de una tarea necesita Google Chrome en esa computadora; sin él, la línea bajo el campo de dirección lo dice.
 En una computadora que administra tu organización, su administrador puede exigir Chrome o Edge: entonces cada navegador empieza con un perfil nuevo bajo la política de navegador de la organización y, si ninguno se puede usar, el navegador no se abre, y el tripulante y la pestaña Navegador dicen por qué.
@@ -180,6 +181,42 @@ La lista está en **Sitios privados**, en Configuración → **Integraciones**, 
 Un sitio de la lista se abre por https o http, desde cualquier página, como en un navegador normal.
 Nunca alcanza un programa que solo escucha dentro de la propia computadora.
 Un enlace a un sitio de la lista en una tarjeta o en su hilo también se abre en tu navegador predeterminado, por https o http ([Enlaces en una tarjeta](/es/cards-and-decisions/#links-in-a-card)).
+
+## Tu propio Chrome {#your-own-chrome}
+
+Las tareas pueden abrir sitios web en el Google Chrome que ya usas, con tu sesión iniciada, en lugar de un navegador propio.
+Cada computadora tiene su propio interruptor, desactivado hasta que lo actives, en **Tu propio Chrome**, en Configuración → **Integraciones**.
+El interruptor se podrá usar cuando la extensión de Infinitary esté en la Chrome Web Store; hasta entonces, el recuadro dice que aún no está disponible.
+
+1. Activa **Usar mi propio Chrome para las tareas** y lee a qué llega y qué no puede garantizar Infinitary.
+2. Presiona **Añadir a Chrome** y añade la extensión en la página que se abre en tu Chrome.
+
+Desde entonces, las tareas de esa computadora abren los sitios web públicos en tu Chrome, sin una tarjeta por sitio.
+Una tarea puede usar todos los sitios donde tienes la sesión iniciada ahí, pero solo en pestañas que abre ella misma: nunca tus otras pestañas ni tus contraseñas guardadas.
+Es la regla de Infinitary la que la limita a esas pestañas; Chrome no lo hace.
+En Windows y Linux, otros programas que ejecutas allí, incluidos los comandos de la tripulación, pueden leer la clave con la que Infinitary llega a tu Chrome y podrían llegar también; en un Mac, el Llavero te pregunta antes.
+Mientras una tarea trabaja ahí, todas las ventanas de Chrome muestran una barra que dice que Infinitary empezó a depurar el navegador, y las páginas se suman a tu historial de Chrome.
+Las páginas que sirve un proyecto, tus sitios privados y los sitios web sin https se quedan en el navegador de Infinitary.
+Cuando Chrome está cerrado, las tareas también usan el navegador de Infinitary.
+Infinitary nunca inicia tu Chrome por su cuenta; una tarjeta que te pide iniciar sesión ofrece **Abrir Chrome**.
+
+En el mismo recuadro están tus opciones:
+
+- **Usar en** elige los proyectos cuyas tareas usan tu Chrome.
+- **Dónde se abren sus pestañas** las pone en un grupo de pestañas en tu ventana o en una ventana propia.
+- **Sitios que preguntan antes** enumera los sitios que una tarea abre en tu Chrome solo después de que lo permitas en la tarjeta de esa tarea.
+- **Perfiles de Chrome** sirve si tienes más de un perfil de Chrome: añade la extensión en cada uno y activa el que usan las tareas.
+
+Cualquiera de estas acciones termina de inmediato el uso de tu Chrome por una tarea:
+
+- presionar Cancelar en la barra de Chrome;
+- cerrar la pestaña de la tarea o su grupo de pestañas;
+- presionar **Detener el navegador** en la pestaña **Navegador** de la tarea;
+- desactivar el interruptor;
+- quitar la extensión de Chrome.
+
+Las pestañas que siguen abiertas quedan como tuyas, y la tarea continúa en el navegador de Infinitary hasta que vuelvas a permitir tu Chrome en su tarjeta.
+**Tomar el control** suelta la pestaña, así que Infinitary no ve ni registra lo que haces ahí hasta que presiones **Devolver el control**.
 
 ## Las compras y las reservas son tuyas {#purchases-and-bookings-are-yours}
 

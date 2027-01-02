@@ -13,7 +13,6 @@
   "placeCloudNotServedWait": "等待云沙盒。{provider} 不用于这个项目。在设置 → 集成中更改它的“用于”，任务就会自动开始。",
   "placeCloudPausedWait": "等待已暂停的 {provider}。在设置 → 集成中恢复它，任务就会自动开始。",
   "placeCloudSandbox": "云沙盒",
-  "placeCloudWindowsWait": "这台电脑运行 Windows，Infinitary 还不能在上面让任务在云沙盒中运行。请在“运行于”中为它选择一台电脑。",
   "placeDirectedAwayWait": "按你的长期指引等待 {computer} 回来：“{direction}”。已有的工作留在开始的地方。",
   "placeDirectedChose": "自动按照你的长期指引“{direction}”选择了 {computer}。",
   "placeDirectedHoldWait": "等待你的长期指引允许 {computer} 接手：“{direction}”。已有的工作留在开始的地方。",

@@ -160,6 +160,8 @@ export async function answerCall(
           models: {},
         }
       );
+    case "inf:work:helper-directions":
+      return { directions: callbacks?.helperDirections?.() ?? null };
     // The home sends it, since only the home keeps the service's key.
     case "inf:work:web-search-service": {
       const { service, query } = request as InvokeRequest<"inf:work:web-search-service">[0];

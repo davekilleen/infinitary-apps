@@ -11,7 +11,13 @@
 import { overridePasses } from "@shared/holds";
 import { CREWMATE_TAB_VIA } from "@shared/provenance";
 import { describe, expect, it } from "vitest";
-import { fakeClockEachTest, setup, tick, toolsOf } from "../../../tests/helpers/firstmateHarness";
+import {
+  carriedOut,
+  fakeClockEachTest,
+  setup,
+  tick,
+  toolsOf,
+} from "../../../tests/helpers/firstmateHarness";
 import { seedTask } from "../tasks/seedTask";
 import { quoted } from "./captainQuote";
 
@@ -264,6 +270,7 @@ describe("the other records that rest on the captain's words", () => {
       expect(h.tasks.get("t-release")?.status).toBe("active");
     }
     await close(YES);
+    await carriedOut(h);
     expect(h.tasks.get("t-release")?.status).toBe("done");
     expect(lines(h)).toContain(`This task was closed on your words: “${YES}”`);
     expect(lines(h).join("\n")).not.toContain("Monday");

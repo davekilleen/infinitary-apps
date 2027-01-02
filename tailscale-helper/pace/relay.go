@@ -53,6 +53,7 @@ type relay struct {
 	listener net.Listener
 	server   *http.Server
 	meter    *meter
+	carried  *carried
 	stop     chan struct{}
 	stopOnce sync.Once
 
@@ -84,6 +85,7 @@ func newRelay(o options) (*relay, error) {
 		password: hex.EncodeToString(secret),
 		listener: listener,
 		meter:    newMeter(time.Now()),
+		carried:  newCarried(o.folder),
 		stop:     make(chan struct{}),
 		conns:    map[*paced]struct{}{},
 	}
@@ -146,6 +148,7 @@ func (r *relay) start() {
 func (r *relay) close() {
 	r.stopOnce.Do(func() {
 		close(r.stop)
+		r.carried.end()
 		_ = r.server.Close()
 		r.mu.Lock()
 		conns := make([]*paced, 0, len(r.conns))
@@ -347,21 +350,28 @@ func (r *relay) watch() {
 		at, got = now, total
 		was := away
 		away = r.away()
+		late := time.Duration(-1)
 		if was && !away {
 			speed.returned(now, flow)
 			r.meter.set(now, speed.speed, false)
 		} else if !away && server != "" {
 			limit := timingLimit
-			if quiet, known := speed.quiet(server); known {
+			quiet, known := speed.quiet(server)
+			if known {
 				limit = min(limit, quiet+time.Second)
 			}
-			if took, back := r.time(server, limit); back {
+			took, back := r.time(server, limit)
+			if known {
+				late = max(0, took-quiet)
+			}
+			if back {
 				speed.heard(time.Now(), server, took, flow)
 			} else {
 				speed.lost(time.Now(), flow)
 			}
 		}
 		r.meter.set(time.Now(), speed.speed, away)
+		r.carried.say(time.Now(), r.meter.total(), late)
 		select {
 		case <-tick.C:
 		case <-r.stop:

@@ -81,6 +81,8 @@ import {
   saysNotActive,
 } from "./oneActiveGroup";
 import { communityPage } from "./phoneCommunityPage";
+import { signInHomePage, signInPage } from "./phoneSignIn";
+import "./phoneUrl";
 import { projectAccountNames } from "./projectAccountsWords";
 import { PROJECT_COST_WORDS } from "./projectCostWords";
 import { projectEntries } from "./projectGroups";
@@ -123,15 +125,22 @@ import {
  * `home` is the name of the computer the first mate lives on, which every
  * sentence that says "this computer" names instead, as a computer that
  * controls it does (docs/view.md, "Settings on a view"). What a page
- * changes goes through the computer's existing actions; signing in, and
- * making, editing or deleting, stay on the computer, and each page says so.
+ * changes goes through the computer's existing actions; a subscription's
+ * sign-in runs on the computer from the phone's own steps (`phoneSignIn.ts`),
+ * and making, editing or deleting anything else stays on the computer, and
+ * each page says so.
  */
 
 /** Sentences only the phone says: where the things it leaves to the computer are done. */
 export const PHONE_SETTINGS_WORDS = {
   /** Where a waiting account signs in: "Sign in on Mac mini.", with the row's own action where it has one. */
   signIn: (where: string, action: string) => m.settingsPhoneSignIn({ action, where }),
-  accountsThere: (home: string) => m.settingsPhoneAccountsThere({ home }),
+  accountsThere: (home: string, { manages, older }: { manages?: boolean; older?: boolean }) =>
+    manages
+      ? m.settingsPhoneConnectStay({ computer: home })
+      : older
+        ? m.settingsPhoneConnectUpdate({ computer: home })
+        : m.settingsPhoneAccountsThere({ home }),
   get noAccounts() {
     return m.settingsPhoneNoAccounts();
   },
@@ -233,6 +242,8 @@ export type PhoneIntelligence = {
   groups: PhoneAccountGroup[];
   /** What a mark beside an account's name means, for each mark some row shows. */
   marks: { mark: string; words: string }[];
+  /** Connect another subscription, on a phone that may. */
+  add?: string;
   foot: string;
 };
 
@@ -245,6 +256,10 @@ export type IntelligenceInput = {
   firstmateAccount: string | null;
   home: string;
   now: number;
+  /** This phone connects and changes subscriptions here (`phoneSignIn.ts`). */
+  manages?: boolean;
+  /** This phone could, once the first mate's computer runs a version that takes it. */
+  older?: boolean;
 };
 
 function accountRow(
@@ -257,6 +272,8 @@ function accountRow(
   /** The home's month for every account (`QuotaSnapshotView.spend`): it books a computer's turns too. */
   spend: readonly AccountSpend[] | undefined,
   seat?: OneActiveSeat,
+  /** Pressing the row signs in here, so its line names no computer. */
+  manages?: boolean,
 ): PhoneAccountRow {
   const view = rowView(account, quotaRowOf(quota, account.id), now);
   const dimmed = saysNotActive(seat, view);
@@ -323,7 +340,7 @@ function accountRow(
         }
       : {}),
     ...(way !== undefined && !saysWhere
-      ? { signIn: PHONE_SETTINGS_WORDS.signIn(place.where, way) }
+      ? { signIn: manages ? way : PHONE_SETTINGS_WORDS.signIn(place.where, way) }
       : {}),
     ...(seat
       ? {
@@ -369,6 +386,7 @@ export function intelligencePage(input: IntelligenceInput): PhoneIntelligence {
       now,
       snapshot?.spend,
       homeSeats.get(account.id),
+      input.manages,
     ),
   );
   // The desktop's tab marks (`ComputerAccountGroups`), from the same rules and words.
@@ -412,6 +430,7 @@ export function intelligencePage(input: IntelligenceInput): PhoneIntelligence {
           now,
           snapshot?.spend,
           seats.get(account.id),
+          input.manages,
         ),
       );
       const why = computerTabWhy(
@@ -458,7 +477,8 @@ export function intelligencePage(input: IntelligenceInput): PhoneIntelligence {
           ]
         : []),
     ],
-    foot: PHONE_SETTINGS_WORDS.accountsThere(home),
+    foot: PHONE_SETTINGS_WORDS.accountsThere(home, input),
+    ...(input.manages ? { add: m.settingsPhoneConnectAnother() } : {}),
   };
 }
 
@@ -1357,6 +1377,8 @@ export const PHONE_PAGES = {
   projects: projectsPage,
   runbooks: runbooksPage,
   community: communityPage,
+  signIn: signInPage,
+  signInHome: signInHomePage,
 } as const;
 
 export type PhonePageName = keyof typeof PHONE_PAGES;

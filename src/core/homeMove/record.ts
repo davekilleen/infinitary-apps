@@ -16,6 +16,7 @@ import {
 import { basename, dirname, join, relative, sep } from "node:path";
 import { CREW_SIGN_IN } from "../antigravity/antigravityHomes";
 import { encodeClaudeProjectDir } from "../claude/claudeTranscript";
+import { saysGone } from "../files/gone";
 import { DATABASE_SIDECARS, SQLITE_HEADER } from "../files/heldTogether";
 import { TASK_SEARCH_FILE } from "../paths";
 import { removeTreeSync } from "../removeWhole";
@@ -51,7 +52,7 @@ export const KEPT_JOBS_RECORD = "kept/jobs.json";
  * with no new link.
  *
  * What belongs to the computer stays: sign-ins (`auth/`, `accounts/`,
- * `forges/`, `web-sign-ins/`), working copies and project folders, caches,
+ * `forges/`, `web-sign-ins/`), the choice about the person's own Chrome, working copies and project folders, caches,
  * doors, locks, logs, the computer's own SSH key and the hosts it checked,
  * where devices last reached it, Secrets (sealed by this computer's own
  * keychain), and the browser's own files. Only the copy of the Secrets sealed
@@ -248,6 +249,8 @@ export const WALK_SLICE_MS = 8;
 export type WalkOptions = {
   kinds?: boolean;
   sliceMs?: number;
+  /** Hears each place of the record the walk could not read, so what lies there is not taken for gone. */
+  closed?: (path: string) => void;
 };
 
 /**
@@ -288,13 +291,17 @@ export async function listRecordInTurns(
 function* recordEntries(
   userData: string,
   claudeDir: string | null,
-  { kinds = true }: { kinds?: boolean },
+  { kinds = true, closed }: Omit<WalkOptions, "sliceMs">,
 ): Generator<RecordEntry> {
+  const unread = (path: string, error: unknown) => {
+    if (!saysGone(error) && !signInStays(path)) closed?.(path);
+  };
   function* add(abs: string, path: string): Generator<RecordEntry> {
     let facts: ReturnType<typeof lstatSync>;
     try {
       facts = lstatSync(abs);
-    } catch {
+    } catch (error) {
+      unread(path, error);
       return;
     }
     if (facts.isDirectory()) {
@@ -318,7 +325,8 @@ function* recordEntries(
     let entries: Dirent[];
     try {
       entries = readdirSync(dir, { withFileTypes: true });
-    } catch {
+    } catch (error) {
+      unread(path, error);
       return;
     }
     for (const entry of entries) {
@@ -333,7 +341,7 @@ function* recordEntries(
   if (claudeDir)
     for (const [index, folder] of CLAUDE_FOLDERS.entries()) {
       const dir = join(claudeDir, "projects", encodeClaudeProjectDir(join(userData, folder)));
-      if (existsSync(dir)) yield* walk(dir, `${CLAUDE_PREFIX}/${index}`);
+      yield* walk(dir, `${CLAUDE_PREFIX}/${index}`);
     }
 }
 

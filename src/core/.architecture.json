@@ -123,7 +123,7 @@
     {
       "name": "accounts",
       "path": "src/core/accounts",
-      "about": "Whether each sign-in is healthy",
+      "about": "Whether each sign-in is healthy, and the sign-ins a phone started",
       "group": "Models and accounts"
     },
     {
@@ -172,6 +172,12 @@
       "name": "browser",
       "path": "src/core/browser",
       "about": "A task's browser and the sites it may reach",
+      "group": "A crewmate's reach"
+    },
+    {
+      "name": "computerUse",
+      "path": "src/core/computerUse",
+      "about": "The one owner of computer use on this computer: which app a task uses, what is refused, and the tool behind it",
       "group": "A crewmate's reach"
     },
     {
@@ -237,7 +243,7 @@
     {
       "name": "placed",
       "path": "src/core/placed",
-      "about": "Work placed on other computers, their resource readings, warnings and local disk pauses",
+      "about": "Work placed on other computers, their resource readings, warnings, the download that fills a link and local disk pauses",
       "group": "Other computers"
     },
     {
@@ -494,6 +500,10 @@
     {
       "name": "cloud sandbox providers",
       "about": "E2B, boat.dev and Agent37, whose machines run a task's commands on the person's own account"
+    },
+    {
+      "name": "computer use tool",
+      "about": "Cua Driver, which reads and works one Mac app's windows for a task"
     }
   ],
   "links": [
@@ -1330,7 +1340,7 @@
     {
       "from": "placed",
       "to": "the system",
-      "why": "reads file change service footprint and, on a Mac, how the graphics chip is used, asks macOS to authorize a sampled restart, and installs and reads the opt-in root job that restarts it, on Linux reads what the kernel and systemd-oomd did in each task's memory group, and on Windows holds crew shells in one named job under a memory limit, reopened after a restart, and reads its refusals"
+      "why": "reads file change service footprint and, on a Mac, how the graphics chip is used, reads what passes its network ports and, on macOS and Linux, what each program receives, asks macOS to authorize a sampled restart, and installs and reads the opt-in root job that restarts it, on Linux reads what the kernel and systemd-oomd did in each task's memory group, and on Windows holds crew shells in one named job under a memory limit, reopened after a restart, and reads its refusals"
     },
     {
       "from": "placed",
@@ -1651,6 +1661,11 @@
       "from": "personal",
       "to": "personal workspace files",
       "why": "copies its skills in and reads retired ones"
+    },
+    {
+      "from": "devices",
+      "to": "accounts",
+      "why": "keeps each sign-in a phone named, the home's own included"
     },
     {
       "from": "accounts",
@@ -2715,7 +2730,7 @@
     {
       "from": "accounts",
       "to": "claude",
-      "why": "reads a Claude login’s store, clears its Keychain lock, checks Claude Code for setup and gives its installer the person’s proxy and privacy choices"
+      "why": "reads a Claude login’s store, clears its Keychain lock, checks Claude Code for setup, gives its installer the person’s proxy and privacy choices, and tells a Mac nobody is logged in to"
     },
     {
       "from": "accounts",
@@ -2905,7 +2920,7 @@
     {
       "from": "computers",
       "to": "accounts",
-      "why": "reads cut-off reasons and provider rows and starts client setup on the selected computer"
+      "why": "reads cut-off reasons and provider rows, starts client setup on the selected computer, and starts, answers and stops the sign-ins a phone named"
     },
     {
       "from": "computers",
@@ -3681,6 +3696,41 @@
       "from": "placed",
       "to": "environments",
       "why": "asks a computer which container runtimes are ready, and whether a cloud sandbox could take a task that is about to start"
+    },
+    {
+      "from": "axi",
+      "to": "computerUse",
+      "why": "runs the computer command"
+    },
+    {
+      "from": "orchestrator",
+      "to": "computerUse",
+      "why": "gives the command to a task the person allowed it"
+    },
+    {
+      "from": "computerUse",
+      "to": "tasks",
+      "why": "makes a task's evidence folder for its pictures"
+    },
+    {
+      "from": "computerUse",
+      "to": "update",
+      "why": "downloads the tool and checks its bytes"
+    },
+    {
+      "from": "computerUse",
+      "to": "shared",
+      "why": "reads the command's operations, the policy refusal and the app's own ids"
+    },
+    {
+      "from": "computerUse",
+      "to": "computer use tool",
+      "why": "places, starts, asks and stops it"
+    },
+    {
+      "from": "computerUse",
+      "to": "the system",
+      "why": "reads which programs run which app and checks a signature"
     }
   ],
   "machines": [
@@ -4148,6 +4198,38 @@
           "from": "unresolved",
           "to": "covered",
           "why": "Ask again was answered",
+          "by": "orchestrator"
+        }
+      ]
+    },
+    {
+      "name": "a saved ask",
+      "in": "orchestrator",
+      "about": "What the first mate asked of a task or a held batch that the app carries out behind its answer",
+      "states": ["saved", "in effect", "done", "told"],
+      "moves": [
+        {
+          "from": "saved",
+          "to": "in effect",
+          "why": "the write that makes the effect marks it, so a restart never repeats it",
+          "by": "orchestrator"
+        },
+        {
+          "from": "saved",
+          "to": "told",
+          "why": "it was refused or failed, and the first mate hears why once",
+          "by": "orchestrator"
+        },
+        {
+          "from": "in effect",
+          "to": "done",
+          "why": "a plain success, which tells nobody",
+          "by": "orchestrator"
+        },
+        {
+          "from": "in effect",
+          "to": "told",
+          "why": "it came to more than was asked, which the first mate hears once",
           "by": "orchestrator"
         }
       ]
@@ -4740,13 +4822,13 @@
         {
           "from": "in-sync",
           "to": "catching-up",
-          "why": "the home saved changes not yet sent",
+          "why": "the home saved changes not yet sent, or could not read a file the copy needs",
           "by": "standby"
         },
         {
           "from": "catching-up",
           "to": "in-sync",
-          "why": "every change is applied",
+          "why": "every change is applied and every file of the record was read",
           "by": "standby"
         },
         {
@@ -5052,6 +5134,76 @@
           "to": "serving",
           "why": "a read of the public list no longer calls it harmful",
           "by": "plugins"
+        }
+      ]
+    },
+    {
+      "name": "an action in an app",
+      "in": "computerUse",
+      "about": "One click, key or text a task sends to its app",
+      "states": ["written down", "sent", "done", "refused", "unknown"],
+      "moves": [
+        {
+          "from": "written down",
+          "to": "sent",
+          "why": "the rules still hold right before the call",
+          "by": "computerUse"
+        },
+        {
+          "from": "written down",
+          "to": "refused",
+          "why": "the policy, the person's yes or a stop changed meanwhile",
+          "by": "computerUse"
+        },
+        {
+          "from": "sent",
+          "to": "done",
+          "why": "the tool answers",
+          "by": "computer use tool"
+        },
+        {
+          "from": "sent",
+          "to": "refused",
+          "why": "the tool says no and does nothing",
+          "by": "computer use tool"
+        },
+        {
+          "from": "sent",
+          "to": "unknown",
+          "why": "the tool ends, never answers or the app restarts; it is never sent again",
+          "by": "computerUse"
+        }
+      ]
+    },
+    {
+      "name": "a sign-in a phone started",
+      "in": "accounts",
+      "about": "One subscription's sign-in on the home, named by the phone that asked for it",
+      "states": ["running", "waiting for an answer", "ended"],
+      "moves": [
+        {
+          "from": "running",
+          "to": "waiting for an answer",
+          "why": "the provider's sign-in asks for a code, a key or a choice",
+          "by": "accounts"
+        },
+        {
+          "from": "waiting for an answer",
+          "to": "running",
+          "why": "the answer named this sign-in and the prompt it waits on",
+          "by": "computers"
+        },
+        {
+          "from": "waiting for an answer",
+          "to": "ended",
+          "why": "it is cancelled, or its time runs out",
+          "by": "accounts"
+        },
+        {
+          "from": "running",
+          "to": "ended",
+          "why": "the account is signed in, refused or cancelled",
+          "by": "accounts"
         }
       ]
     }

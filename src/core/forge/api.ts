@@ -6,6 +6,7 @@ import {
   serverFactsAt,
 } from "@shared/forgeKinds";
 import { sentForgePath } from "@shared/liveValidation";
+import { waitingOn } from "../waitedOn";
 import { ForgeError } from "./forge";
 import type { HostCallShare } from "./hostCalls";
 
@@ -308,7 +309,7 @@ export function fetchWithin(
   };
   deadline.addEventListener("abort", onLate, { once: true });
   const release = () => deadline.removeEventListener("abort", onLate);
-  const sent = fetcher(input, { ...init, signal });
+  const sent = waitingOn(place, () => fetcher(input, { ...init, signal }));
   // A request answered after its limit settles with nobody waiting.
   sent.catch(() => {});
   const headers = new Promise<never>((_, reject) => {

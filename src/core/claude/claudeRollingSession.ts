@@ -3,6 +3,7 @@ import { type Query, query as sdkQuery } from "@anthropic-ai/claude-agent-sdk";
 import { FULL_ACCESS } from "@shared/approvalMode";
 import { isProviderRefusal } from "@shared/plainProblem";
 import type { Reasoning } from "@shared/reasoning";
+import { background } from "../background";
 import type { ServedInstructions, ServedState } from "../orchestrator/seat";
 import { TICK_PERIOD_MS } from "../orchestrator/ticker";
 import { fseventsdGeneration } from "../placed/fseventsdReading";
@@ -728,9 +729,10 @@ export class ClaudeRollingSession extends ClaudeQueryCore<SessionEvent> implemen
           return;
         }
         this.close(connection);
-        void connection.done
-          .then(() => this.record.refreshMirror(connection.sessionId))
-          .then(resolve);
+        background.start(
+          "save-detached-session",
+          connection.done.then(() => this.record.refreshMirror(connection.sessionId)).then(resolve),
+        );
       };
       if (this.isStreaming()) this.afterSettle.push(end);
       else end();
@@ -1100,14 +1102,17 @@ export class ClaudeRollingSession extends ClaudeQueryCore<SessionEvent> implemen
     clearTimeout(this.disposeLimit);
     this.unregister();
     this.opening.release();
-    void this.record
-      .settled()
-      .then(() => this.record.refreshMirror(this.id))
-      .then(() => {
-        // The session's record is final: its parsed entries are no longer read.
-        this.record.release(this.id);
-        this.retirement.resolve();
-      });
+    background.start(
+      "save-ended-session",
+      this.record
+        .settled()
+        .then(() => this.record.refreshMirror(this.id))
+        .then(() => {
+          // The session's record is final: its parsed entries are no longer read.
+          this.record.release(this.id);
+          this.retirement.resolve();
+        }),
+    );
   }
 
   /** What of this session's own would stop a background task now. */

@@ -109,6 +109,7 @@ export const PLACED_SPEC_FIELDS = {
   persistent: { carries: ["persistent"] },
   thinking: { carries: ["thinking"] },
   instructions: { carries: ["instructions"] },
+  helpers: { carries: ["helperRules"] },
   builtins: { home: "the home refuses any but the coding set before it sends (`refuseUnheld`)" },
   fenced: { carries: ["fenced"] },
   runsIn: { carries: ["runsIn"] },

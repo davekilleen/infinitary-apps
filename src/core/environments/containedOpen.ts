@@ -4,6 +4,7 @@ import { CLOUD } from "@shared/runsIn";
 import { SaidError } from "../../shared/i18n/saidError";
 import { containedCrewSpec } from "../axi/crewCommandTool";
 import { APP_COMMAND_TOOL_NAME } from "../axi/names";
+import { hostPlatform } from "../platform";
 import type { SessionSpec } from "../session/session";
 import type { BoundTool, ToolOutput } from "../session/tools";
 import { type BranchApart, syncTaskClone } from "../workspace/taskClone";
@@ -32,7 +33,8 @@ export async function containedOpen(
   if (!runtime) return spec;
   if (!environments) throw new Error(NOT_HERE);
   const { backend } = spec.binding;
-  if (!backendEnters(backend, runtime)) throw new SaidError(notEntered(runtime, backend));
+  if (!backendEnters(backend, runtime, hostPlatform()))
+    throw new SaidError(notEntered(runtime, backend));
   // A runtime makes a missing shared folder itself, as root on some computers.
   for (const folder of folders) await mkdir(folder, { recursive: true, mode: 0o700 });
   const { name, enter, inside } = await environments

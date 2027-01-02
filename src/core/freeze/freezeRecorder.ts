@@ -4,6 +4,7 @@ import { forgeOf } from "@shared/forge";
 import { type SourceIdentity, sourceIdentitySchema } from "@shared/selfSource";
 import { z } from "zod";
 import releaseConfig from "../../../packaging/release-source.json" with { type: "json" };
+import { background } from "../background";
 import { koffiEntry } from "../koffiEntry";
 import type { TypedWake } from "../orchestrator/wakes";
 import type { VersionSummary } from "./freezeTally";
@@ -453,9 +454,12 @@ export class FreezeRecorder {
     if (this.worker) return;
     const tally = this.options.tally;
     const versionsEnded = () => {
-      void tally?.takeEarlier().then((ended) => {
-        if (ended.length) this.options.onVersionsEnded?.(ended);
-      });
+      background.start(
+        "read-earlier-freezes",
+        tally?.takeEarlier().then((ended) => {
+          if (ended.length) this.options.onVersionsEnded?.(ended);
+        }),
+      );
     };
     if (tally && !this.write) {
       tally.startRun();
@@ -500,7 +504,7 @@ export class FreezeRecorder {
       tally?.add(line.data);
       this.options.onFreeze(line.data);
     });
-    worker.on("error", () => void this.stop());
+    worker.on("error", () => background.start("stop-freeze-recorder", this.stop()));
     // The recorder holds no process open, as its heartbeat holds none. After the listeners:
     // adding a worker's first "message" listener refs it again in Node, undoing the
     // watchdog's own unref.

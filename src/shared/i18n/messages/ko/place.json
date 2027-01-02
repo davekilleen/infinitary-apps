@@ -13,7 +13,6 @@
   "placeCloudNotServedWait": "클라우드 샌드박스를 기다리는 중이에요. {provider}는 이 프로젝트에 쓰이지 않아요. 설정 → 연동에서 ‘사용 범위’를 바꾸면 저절로 시작돼요.",
   "placeCloudPausedWait": "일시 정지된 {provider}를 기다리는 중이에요. 설정 → 연동에서 다시 켜면 저절로 시작돼요.",
   "placeCloudSandbox": "클라우드 샌드박스",
-  "placeCloudWindowsWait": "이 컴퓨터는 Windows를 쓰는데, Infinitary는 아직 거기서 클라우드 샌드박스의 작업을 실행할 수 없어요. ‘실행 위치’에서 컴퓨터를 선택하세요.",
   "placeDirectedAwayWait": "지침에 따라 {computer}이(가) 돌아오기를 기다리는 중이에요: “{direction}”. 기존 작업은 시작한 곳에 그대로 있어요.",
   "placeDirectedChose": "자동이 지침 “{direction}”에 따라 {computer}을(를) 골랐어요.",
   "placeDirectedHoldWait": "지침이 {computer}에서 작업을 맡도록 허락할 때까지 기다리는 중이에요: “{direction}”. 기존 작업은 시작한 곳에 그대로 있어요.",

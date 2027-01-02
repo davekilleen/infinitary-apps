@@ -1121,7 +1121,7 @@ export class FirstmateSeat {
     });
     flagship.record(other ? "move-offered" : "paused", accountId, [
       `${flagship.labelOf(accountId) ?? accountId}: ${pause.class}`,
-      ...(other ? [`offered ${other.providerName}: it has headroom`] : ["nothing else can serve"]),
+      ...(other ? [`offered ${other.providerName}: it can serve`] : ["nothing else can serve"]),
     ]);
     this.options.supervisor.cards.hostCards.addFirstmatePauseCard(card);
   }
@@ -1159,7 +1159,7 @@ export class FirstmateSeat {
   /**
    * Where a paused seat could move, asked on its card: for a credits-only
    * model held alone, another model of the same account (a model change,
-   * so it asks); otherwise another provider with headroom (rung 2).
+   * so it asks); otherwise another provider that can serve (rung 2).
    * `providerId` names one model as `provider/model` for the move.
    */
   private moveOption(
@@ -1181,7 +1181,7 @@ export class FirstmateSeat {
           }
         : undefined;
     }
-    return providerId ? flagship.otherProviderOption(providerId) : undefined;
+    return flagship.otherWayOn(providerId, pause.class);
   }
 
   /** What a pause card says: what stopped the seat, what is kept, and what it asks. */
@@ -1656,11 +1656,12 @@ export class FirstmateSeat {
     if (turnFailureReason(message, true, summaryRefused, cutOff) === "sign_in") {
       const account = this.seatAccount();
       const access = account ? this.options.flagship?.accessOf(account) : undefined;
+      const move = this.options.flagship?.otherWayOn(this.currentProviderId(), "signed_out");
       this.options.supervisor.cards.hostCards.addAuthDecisionCard(
         FIRSTMATE_SIGN_IN_CARD_ID,
         "firstmate",
         this.signInCardBody(),
-        { ...(account ? { account } : {}), ...(access ? { access } : {}) },
+        { account, access, flagshipMove: move },
       );
       return;
     }

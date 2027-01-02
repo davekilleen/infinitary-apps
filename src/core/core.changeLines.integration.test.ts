@@ -1,14 +1,14 @@
 import { rmSync } from "node:fs";
 import type { OwnWindowAsked } from "@shared/ownWindow";
 import { afterAll, afterEach, beforeAll, expect, it, vi } from "vitest";
-import { fakeHost, quotaFixture, serveConnection } from "../../tests/helpers/bootedCore";
+import { fakeHost, quotaFixture, serveConnection, startCore } from "../../tests/helpers/bootedCore";
 import { connectClient } from "../../tests/helpers/connectionClient";
 import { ANOTHER_USER } from "../../tests/helpers/connectionHome";
 import { scratchDir } from "../../tests/helpers/scratchDirs";
 import { CONTRACT_CHANGES } from "./connection/contractChanges";
 import { claimLink } from "./devices/dial";
 import { CHANGE_LINE_LIMIT_MS, ChangeLines } from "./dispatcher/changeLines";
-import { type Core, startCore } from "./index";
+import type { Core } from "./index";
 import { START_AT_LOGIN_ANSWER_MS } from "./ownWindow";
 import { createAppTools } from "./pi/appTools";
 import { catalogRefreshesSettled } from "./pi/modelRuntime";

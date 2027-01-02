@@ -96,6 +96,7 @@ export class BrowserFacts {
         ? { googleRefused: true as const }
         : {}),
       ...(this.core.rules().httpLocked ? { httpLocked: true as const } : {}),
+      ...this.core.ownChrome.factOf(taskId, browser),
       session: this.core.session,
       generation: browser.generation,
     };

@@ -3,13 +3,17 @@ import type {
   PanelComputerResourceReading,
   PanelComputerResources,
 } from "./personal/computerContracts.ts";
-import type { ComputerResourceReading, ComputerResourcesView } from "./resources.ts";
+import type {
+  ComputerResourceReading,
+  ComputerResourcesView,
+  ResourceNetwork,
+} from "./resources.ts";
 
 export const RESOURCE_DEMAND_RENEW_MS = 5_000;
 
 /**
  * What a panel is given for `computers.resources`: installed memory, the one
- * figure, memory pressure, known disks and graphics use. The raw counts stay on the published reading and
+ * figure, memory pressure, known disks, graphics and network use. The raw counts stay on the published reading and
  * never reach a panel, so a panel cannot compute its own RAM used.
  */
 export function panelComputerResources(view: ComputerResourcesView): PanelComputerResources {
@@ -24,7 +28,7 @@ export function panelComputerResources(view: ComputerResourcesView): PanelComput
 
 function panelReading(reading: ComputerResourceReading): PanelComputerResourceReading {
   if (reading.status !== "fresh") return reading;
-  const { graphics, memory } = reading.observation;
+  const { graphics, memory, network } = reading.observation;
   const { memoryPressure } = memory;
   return {
     status: "fresh",
@@ -53,6 +57,14 @@ function panelReading(reading: ComputerResourceReading): PanelComputerResourceRe
         ...(memoryPressure === undefined ? {} : { memoryPressure }),
       },
       ...(graphics ? { graphics: { busyFraction: graphics.busyFraction } } : {}),
+      ...(network ? { network: panelNetwork(network) } : {}),
     },
   };
+}
+
+/** A panel needs no name for the download, which only the message to its crewmate is counted by. */
+function panelNetwork({ filledBy, ...use }: ResourceNetwork) {
+  if (!filledBy) return use;
+  const { download: _download, paced: _paced, ...named } = filledBy;
+  return { ...use, filledBy: named };
 }

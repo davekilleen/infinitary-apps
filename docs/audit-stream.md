@@ -29,6 +29,7 @@ Each event is a log record in Claude Code's event shape: a body naming it (`infi
   or `kept-profile` for a site its task may not use in the kept profile,
   `own-chrome` for an address kept out of the person's own Chrome,
   or the open check's own).
+  A page in the person's own Chrome says so with `browser.own_chrome`, and so does a download from one.
 - `infinitary.browser.download`: each download, once at its start and once at its end (`download.phase`), with its size (`file.size`) and, at the end of one that completed, the saved file's SHA-256 (`file.hash.sha256`), read from the evidence folder after the file is whole, so the end may arrive after later pages.
   `download.outcome` is `completed`, `cancelled`, `interrupted`, or `not-saved` where the evidence folder could not take it.
 - `infinitary.integration.call`: each call that reached a rule's decision, with the integration's kind, the connection's name, the action and its effect (`reads`, `changes` or `sends`), the caller (`task`, `firstmate` or `panel`), the yes that let it run (`integration.approval`) and how it ended (`integration.outcome`: `ran`, `refused`, `unknown` or `asked`).

@@ -142,6 +142,8 @@ struct PhoneCardPane: View {
     @State var pick: PhoneNotePick?
     /// The note editor's comment holds the focus, which counts as the card's own text box (INF-3468).
     @FocusState var noteFocus: Bool
+    /// Lets a waiting revision come up a moment after the typing stops (`followTyping`).
+    @State var typingEnds: Task<Void, Never>?
     /// The note editor's height, and where it sits in the pane while it takes the pinned foot of a card on an iPhone on
     /// its side.
     @State var noteEditorHeight: CGFloat = 0
@@ -156,6 +158,7 @@ struct PhoneCardPane: View {
     @Environment(\.scenePhase) var phase
     @Environment(PhoneMessageContext.self) var messageContext
     @Environment(PhoneSecrets.self) var secrets: PhoneSecrets?
+    @Environment(PhoneSubscriptions.self) var subscriptions: PhoneSubscriptions?
     @Environment(\.openURL) var openURL
     @Environment(\.accessibilityReduceMotion) var reduceMotion
     @Environment(\.verticalSizeClass) var verticalSize
@@ -243,7 +246,14 @@ struct PhoneCardPane: View {
     /// What the face draws; a revision that changes it gives the card another one.
     var offer: String { card.faceID }
     /// INF-2565, the captain: "at most we should show an indicator near the "< card" button to show there's an update".
-    var updatedBehind: Bool { showsBack && side.faceOffer != nil && side.faceOffer != offer }
+    var updatedBehind: Bool { showsBack && (updateWaits || side.faceOffer != nil && side.faceOffer != offer) }
+    /// A newer version waits for the typing on this card to stop (`PhoneTypedCard`).
+    var updateWaits: Bool { shown && session.cardDrafts.typed.waiting && session.cardDrafts.typed.standing?.id == card.id }
+    /// A text box of the card is typed in: its reply on either side, also while a turn carries the caret across, the note
+    /// being written, or a box in its body. Never an ask's masked fields: raised again, its card carries new passes.
+    var typesHere: Bool {
+        shown && !card.isPast && (replyFocus != nil || pendingFocus != nil || noteFocus || pick?.comment.isEmpty == false || host.typesInBox)
+    }
     var reachable: Bool { session.contact == "in-reach" }
     var replyWords: String { reply.trimmingCharacters(in: .whitespacesAndNewlines) }
     /// INF-5448's plan, the captain's Approve and build ("Dim in place and take no press until you stop typing"): the reply
@@ -276,6 +286,8 @@ struct PhoneCardPane: View {
     /// How many picks the open card holds that were brought over from an ended card that asked the same.
     var broughtOver: Int { card.isPast ? 0 : session.cardDrafts.broughtOver[card.id]?.count ?? 0 }
     var takesReply: Bool { card.takesReplies && !card.isPast }
+    /// The face draws the reply field: an ask to keep a secret has it only on the thread's back, and an open note takes its place.
+    var faceTakesReply: Bool { takesReply && pick == nil && !asksSecret }
     /// INF-5608 piece 2: whether the card's buttons carry the field's photos and notes, or wait; a past card sends none.
     var carry: PhoneChoiceCarry {
         card.isPast ? .nothing : .reading(photos: photos.count, notes: notes.count, homeTakes: session.homeTakesChoiceAttachments)
@@ -405,6 +417,7 @@ struct PhoneCardPane: View {
         .onChange(of: shown && host.typing, initial: shown) { was, typing in
             if shown || was { messageContext.bodyTyping = typing }
         }
+        .onChange(of: typesHere, initial: true) { was, types in if types || was { followTyping(types) } }
         // Another screen's words wait while this card's field is typed in, so they never move the caret.
         .onChange(of: replyFocus != nil) { _, typing in if !card.isPast { session.cardDrafts.typing(card.id, typing) } }
         .onChange(of: shown) { _, shown in connectHost(); if !shown { replyFocus = nil; pointAt = false; pick = nil } }
@@ -413,6 +426,7 @@ struct PhoneCardPane: View {
             if shown && (replyFocus != nil || noteFocus || host.typing) { messageContext.replyFocused = false }
             if shown && host.typing { messageContext.bodyTyping = false }
             if replyFocus != nil && !card.isPast { session.cardDrafts.typing(card.id, false) }
+            if typesHere || typingEnds != nil { typingEnds?.cancel(); session.cardDrafts.typed.stops(card.id) }
         }
         // INF-3460: a body the row kept loaded beside the shown card has drawn already, so a card opened from the count's
         // menu shows drawn and its first drawing never comes to mark it read.
@@ -637,9 +651,10 @@ struct PhoneCardPane: View {
     }
 
     /// The latest line and Card turn the card over, carrying a typing captain's focus to the other side's field; a send
-    /// turns it too, but drops the keyboard, as it did before, so the whole card shows above where the keyboard was.
+    /// turns it too, but drops the keyboard, as it did before, so the whole card shows above where the keyboard was. A
+    /// face with no reply field lets the keyboard go.
     func turnOver(back: Bool) {
-        if replyFocus != nil { pendingFocus = back ? .back : .face; replyFocus = pendingFocus }
+        if replyFocus != nil { pendingFocus = back ? .back : faceTakesReply ? .face : nil; replyFocus = pendingFocus }
         turned = back
     }
 
@@ -698,15 +713,16 @@ struct PhoneCardPane: View {
         turned = true
     }
 
-    /// The back is drawn at the face's angle first, then turns in; turned away, it leaves once the turn ends.
+    /// The back is drawn at the face's angle first, then turns in; turned away, it leaves once the turn ends. A turn taken
+    /// back halfway finds the field already there, which takes no focus as it appears, so the turn's end spends what waits.
     func turn(to back: Bool) {
         if reduceMotion {
             flipped = back; backMounted = back
         } else if back {
             backMounted = true
-            DispatchQueue.main.async { withAnimation(PhoneTheme.surfaceMove) { flipped = showsBack } }
+            DispatchQueue.main.async { withAnimation(PhoneTheme.surfaceMove) { flipped = showsBack } completion: { if showsBack { pendingFocus = nil } } }
         } else {
-            withAnimation(PhoneTheme.surfaceMove) { flipped = false } completion: { if !showsBack { backMounted = false } }
+            withAnimation(PhoneTheme.surfaceMove) { flipped = false } completion: { if !showsBack { backMounted = false; pendingFocus = nil } }
         }
     }
 

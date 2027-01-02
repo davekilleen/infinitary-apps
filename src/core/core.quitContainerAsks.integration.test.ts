@@ -2,7 +2,8 @@ import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "n
 import { dirname, join } from "node:path";
 import { AUTOMATIC_COMPUTER } from "@shared/placement";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { fakeHost } from "../../tests/helpers/bootedCore";
+import { overlapsBackgroundWork } from "../../tests/helpers/backgroundEnds";
+import { fakeHost, startCore } from "../../tests/helpers/bootedCore";
 import { fakeSessionFactory } from "../../tests/helpers/fakeSession";
 import { helperHomeFixture, join_, person } from "../../tests/helpers/helperHome";
 import { scratchDir } from "../../tests/helpers/scratchDirs";
@@ -10,7 +11,6 @@ import { startConversations } from "./helper/conversations";
 import { startHelper } from "./helper/run";
 import { JOINING_FILE } from "./homeMove/joinHere";
 import { configureSettingsPath } from "./hostEnv";
-import { startCore } from "./index";
 import { seedTask } from "./tasks/seedTask";
 
 // The rule: once the quit begins, the app asks no container app anything new and ends what it was
@@ -67,6 +67,7 @@ afterEach(() => {
 
 describe.skipIf(process.platform === "win32")("a container app's question as a stop begins", () => {
   it("is over at the home while the quit still waits for its other work", async () => {
+    overlapsBackgroundWork("its question is the start's own sweep, which the quit ends half-way");
     const { host } = fakeHost(scratchDir("quit-container-asks-home-"));
     const asks = silentDocker(host.app.userDataDir);
     docker = asks;

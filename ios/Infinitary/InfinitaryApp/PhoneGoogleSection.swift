@@ -373,7 +373,7 @@ private struct PhoneGoogleNotice: View {
 
 /// Google's page in a browser inside the app, so the app stays open to catch the return. Google refuses its sign-in in
 /// an app's own web view, so this is the system's browser view.
-private struct PhoneSignInPageView: UIViewControllerRepresentable {
+struct PhoneSignInPageView: UIViewControllerRepresentable {
     let url: URL
     func makeUIViewController(context: Context) -> SFSafariViewController { SFSafariViewController(url: url) }
     func updateUIViewController(_ controller: SFSafariViewController, context: Context) {}

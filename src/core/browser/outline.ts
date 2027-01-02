@@ -1,9 +1,10 @@
 /**
  * The page as a crewmate reads it (docs/task-browser.md, "What a crewmate
  * reads"): the browser's own accessibility tree, folded into one short line
- * per heading, piece of text, control and element the page makes clickable
- * without calling it a control. Each control and each clickable element
- * carries a ref (`g3:e5`) that its commands take: it names its page's book
+ * per heading, piece of text, control, part of the page one writes in and
+ * element the page makes clickable without calling it a control. Each control,
+ * each part one can write in and each clickable element carries a
+ * ref (`g3:e5`) that its commands take: it names its page's book
  * (`g3`) as well as the control (`e5`), so it is refused anywhere but on the
  * page that gave it, never used on another page's element. A line whose own
  * words hide a key carries one too, so a bring can point at the key it
@@ -94,6 +95,12 @@ export type BrowserNode = {
   added?: true;
   /** The browser draws this list of options itself (`select`), so none of them is on the page to be clicked. */
   nativeList?: true;
+  /**
+   * What typing goes into in a part of the page one writes in, whatever its
+   * role: the part's outermost element (`applyEditors` in `reading.ts`).
+   * `value` is then all the text it holds.
+   */
+  editor?: true;
 };
 
 /** The words a picture shows, in the page's reading order, and whether the tree leaves any out. */
@@ -201,7 +208,8 @@ export class RefBook {
   /** Whether the element holds just what the crewmate typed into it: then it is the crewmate's to read. */
   holdsTyped(target: number, value: string): boolean {
     const typed = this.typed.get(target);
-    return typed !== undefined && squash(typed) === squash(value);
+    // An editor spaces its paragraphs its own way, and the browser another.
+    return typed !== undefined && unspaced(typed) === unspaced(value);
   }
 }
 
@@ -292,6 +300,44 @@ export function typedInto(node: BrowserNode): boolean {
   return TYPED.has(node.role) || Boolean(node.properties.editable);
 }
 
+/** Whether a node is a part of the page one writes in, and no field by its role. */
+function isEditor(node: BrowserNode): boolean {
+  return node.editor === true && !FIELDS.has(node.role);
+}
+
+/** Whether a person can type into a node, so the crewmate needs its ref. */
+function takesTyping(node: BrowserNode): boolean {
+  if (node.ignored) return false;
+  return (
+    isEditor(node) ||
+    TYPED.has(node.role) ||
+    (FIELDS.has(node.role) && Boolean(node.properties.editable))
+  );
+}
+
+/**
+ * What a field or an editor holds before text is added at its cursor: an
+ * editor with nothing but an image in it, such as an emoji, holds the image,
+ * which the engine leaves out of its text.
+ */
+export function heldIn(node: BrowserNode, nodes: readonly BrowserNode[]): string {
+  const value = node.value === undefined ? "" : String(node.value);
+  if (!isEditor(node) || flat(value)) return value;
+  const byId = new Map(nodes.map((each) => [each.id, each]));
+  const images = (around: BrowserNode): string[] =>
+    around.childIds.flatMap((id) => {
+      const child = byId.get(id);
+      if (!child || takesTyping(child)) return [];
+      return child.role === "image" || child.role === "img" ? child.name : images(child);
+    });
+  return images(node).join(" ");
+}
+
+/** Whether text is what a style sheet draws, such as an empty editor's hint: no element of the page holds it. */
+export function isHint(node: BrowserNode): boolean {
+  return node.role === "StaticText" && node.target === undefined;
+}
+
 /** Whether a node is a frame, whose content is another document's. */
 export function isFrame(node: BrowserNode): boolean {
   return node.role === "Iframe" || node.role === "IframePresentational";
@@ -307,6 +353,8 @@ export type TypedHidden = {
   nodes: BrowserNode[];
   /** Nodes with such text somewhere in their content, that the tree reads and a picture would show. */
   around: ReadonlySet<string>;
+  /** The nodes that hold it, and all in them but an editor or a field that does not. */
+  kept: ReadonlySet<string>;
 };
 
 /**
@@ -331,24 +379,44 @@ export function typedHidden(nodes: readonly BrowserNode[], refs?: RefBook): Type
   const parents = new Map(nodes.flatMap((node) => node.childIds.map((id) => [id, node.id])));
   const childrenOf = (node: BrowserNode): BrowserNode[] =>
     node.childIds.flatMap((id) => byId.get(id) ?? []);
-  const showsText = (node: BrowserNode): boolean =>
-    flat(String(node.value ?? "")) !== "" ||
-    (node.role === "StaticText" ? flat(node.name) !== "" : childrenOf(node).some(showsText));
+  /** What the editors and fields in a node hold, the outermost of each. */
+  const heldInside = (node: BrowserNode): string[] =>
+    childrenOf(node).flatMap((child) =>
+      takesTyping(child) ? unspaced(String(child.value ?? "")) : heldInside(child),
+    );
+  /** Whether something is written in a node, less what is in an editor or a field of its own there. */
+  const showsText = (node: BrowserNode, within = false): boolean => {
+    const editor = within || isEditor(node);
+    // The engine's value of an editor takes in what the editors in it hold.
+    const value = heldInside(node).reduce(
+      (rest, held) => rest.replace(held, () => ""),
+      unspaced(String(node.value ?? "")),
+    );
+    if (value !== "") return true;
+    if (node.role === "StaticText") return flat(node.name) !== "" && !(editor && isHint(node));
+    // An emoji written there may be an image, which the engine leaves out of an editor's text.
+    if (node.role === "image" || node.role === "img") return flat(node.name) !== "";
+    return childrenOf(node).some((child) => !takesTyping(child) && showsText(child, editor));
+  };
 
   const kept = new Set<string>();
   const around = new Set<string>();
   const keep = (node: BrowserNode): void => {
     kept.add(node.id);
-    for (const child of childrenOf(node)) keep(child);
+    for (const child of childrenOf(node)) takesTyping(child) ? find(child) : keep(child);
   };
-  const find = (node: BrowserNode): void => {
+  // `own` is on in a part that holds just what the crewmate typed there: only
+  // what takes typing by itself in it may hold any other.
+  const find = (node: BrowserNode, own = false): void => {
     const value = String(node.value ?? "");
-    const holds = typedInto(node) && (FIELDS.has(node.role) ? flat(value) !== "" : showsText(node));
-    if (!holds) {
-      for (const child of childrenOf(node)) find(child);
+    // A document one writes in holds nothing itself: its body does.
+    const into = node.role !== "RootWebArea" && typedInto(node) && (!own || takesTyping(node));
+    const holds = into && (FIELDS.has(node.role) ? flat(value) !== "" : showsText(node));
+    const typed = value && node.target !== undefined && refs?.holdsTyped(node.target, value);
+    if (!holds || typed) {
+      for (const child of childrenOf(node)) find(child, own || (holds && Boolean(typed)));
       return;
     }
-    if (value && node.target !== undefined && refs?.holdsTyped(node.target, value)) return;
     keep(node);
     for (let up = parents.get(node.id); up && !around.has(up); up = parents.get(up)) around.add(up);
   };
@@ -365,7 +433,7 @@ export function typedHidden(nodes: readonly BrowserNode[], refs?: RefBook): Type
     node.namedBy?.some((target) => !byTarget.has(target)) ?? false;
   const holding = new Set(kept);
   for (const node of nodes) if (node.typedInside || namedByMissing(node)) holding.add(node.id);
-  if (holding.size === 0) return { nodes: [...nodes], around };
+  if (holding.size === 0) return { nodes: [...nodes], around, kept };
 
   // Every node whose words may take kept text in: what it sits in, and what either one names.
   const takers = new Map<string, string[]>();
@@ -409,6 +477,7 @@ export function typedHidden(nodes: readonly BrowserNode[], refs?: RefBook): Type
     parts.some((part) => holding.has(part.id));
   return {
     around,
+    kept,
     nodes: nodes.map((node) => {
       if (!holding.has(node.id)) return node;
       const value = String(node.value ?? "");
@@ -538,7 +607,10 @@ const HIDDEN_VALUE = /^•+$/;
 
 export const HIDDEN_VALUE_WORDS = "(value hidden)";
 
-const HIDDEN_TEXT_LINE = `editable text ${HIDDEN_VALUE_WORDS}`;
+/** What an outline line and its ref call a part of the page one writes in. */
+export const EDITOR = "editable text";
+
+const HIDDEN_TEXT_LINE = `${EDITOR} ${HIDDEN_VALUE_WORDS}`;
 
 function flat(text: string): string {
   return text.replace(/\s+/g, " ").trim();
@@ -629,23 +701,26 @@ function annotation(
  * The same protection as the outline: a password, and once the captain has
  * held the page any text the crewmate did not type itself, is never read out.
  * `rule` is the whole page's rule for a key, since a label or a list of
- * codes elsewhere on the page decides too.
+ * codes elsewhere on the page decides too, and `kept` the whole page's
+ * (`typedHidden`), since text in an editor is known as the crewmate's by the
+ * editor around it.
  */
 export function passageOf(
   page: BrowserNode,
   refs: RefBook,
   options: OutlineOptions = {},
   rule: PageKeyRule = pageKeyRule([page]),
+  kept: ReadonlySet<string> = typedHidden([page], refs).kept,
 ): { hidden: true } | { hidden: false; text: string; omitted: number } {
   // What the crewmate typed is matched before a key in it is hidden: hidden, it never matches.
   const typed = page.value === undefined ? "" : String(page.value);
-  const own = page.target !== undefined && refs.holdsTyped(page.target, typed || page.name);
+  const own = page.target !== undefined && refs.holdsTyped(page.target, typed);
+  // An editor that holds nothing kept itself may still take in what one inside it does.
+  const theirs = kept.has(page.id) || (takesTyping(page) && flat(typed) !== "" && !own);
   const node = options.hideKeys ? nodeKeysHidden(page, rule).node : page;
   const value = node.value === undefined ? "" : String(node.value);
-  if (HIDDEN_VALUE.test(value) || (options.typedOnly && typedInto(node) && !own)) {
-    return { hidden: true };
-  }
-  const raw = FIELDS.has(node.role) && value ? value : node.name;
+  if (HIDDEN_VALUE.test(value) || (options.typedOnly && theirs)) return { hidden: true };
+  const raw = (FIELDS.has(node.role) || isEditor(node)) && value ? value : node.name;
   const text = raw
     .replace(/\r\n/g, "\n")
     .replace(/[ \t]+\n/g, "\n")
@@ -952,7 +1027,7 @@ export function outlinePage(
    */
   const checkReached = (node: BrowserNode): string | undefined => {
     let taker: BrowserNode | undefined = node;
-    while (taker && !taker.clickable && !isControl(taker) && !isFrame(taker))
+    while (taker && !taker.clickable && !isControl(taker) && !takesTyping(taker) && !isFrame(taker))
       taker = parents.get(taker.id);
     return checkInside.get((taker && !isFrame(taker) ? taker : node).id);
   };
@@ -983,8 +1058,7 @@ export function outlinePage(
     const names: string[] = [];
     const walk = (id: string): void => {
       const child = byId.get(id);
-      if (!child || seen.has(child.id)) return;
-      seen.add(child.id);
+      if (!child || takesTyping(child)) return;
       if (child.role === "option" || child.role === "MenuListOption") {
         if (child.name) names.push(squash(child.name));
         return;
@@ -995,12 +1069,32 @@ export function outlinePage(
     return names;
   };
 
+  /** The label a node is named by, read just before it, folds into the node's own line. */
+  const foldLabel = (node: BrowserNode, depth: number): void => {
+    const label = `${"  ".repeat(depth)}text ${quoted(node.name)}`;
+    if (node.name && lastLine()?.startsWith(label)) lines.pop();
+  };
+
+  /** A part of the page one writes in: its ref, whether text in it was kept back, and what its role says. */
+  const editorLine = (node: BrowserNode, check: string | undefined, hidden: boolean): string => {
+    const name = squash(node.name);
+    // Pressed at its middle as a field is: it is typed in, whatever stands there.
+    const ref = refOf(node, EDITOR, name, check, false);
+    const parts = [`${EDITOR}${name ? ` ${quoted(name)}` : ""}${ref}`];
+    if (hidden) {
+      withheld.push(parts.join(" "));
+      parts.push(HIDDEN_VALUE_WORDS);
+    }
+    const said = LEAVES.has(node.role) || FRAMES.has(node.role) || NAMED_FRAMES.has(node.role);
+    const states = [...(said ? [node.role] : []), ...stateWords(node)];
+    if (states.length > 0) parts.push(`(${states.join(", ")})`);
+    const cut = node.name && cutShort(node.name) ? ` (${CUT_SHORT})` : "";
+    return `${parts.join(" ")}${annotation([node], marks)}${cut}`;
+  };
+
   const leafLine = (node: BrowserNode, head: string, listed: boolean): string => {
     const value = node.value === undefined ? "" : String(node.value);
     let line = head;
-    // A field inside this one reads as part of its line, so this line answers for it.
-    const holds = typing?.around.has(node.id) === true;
-    if (holds) withheld.push(line);
     if (FIELDS.has(node.role) && value) {
       // What the crewmate typed is matched before a key in it is hidden: hidden, it never matches.
       const typed = onPage.get(node.id)?.value;
@@ -1008,7 +1102,7 @@ export function outlinePage(
         node.target !== undefined &&
         refs.holdsTyped(node.target, typed === undefined ? "" : String(typed));
       if (options.typedOnly && typedInto(node) && !own) {
-        if (!holds) withheld.push(line);
+        withheld.push(head);
         line += ` ${HIDDEN_VALUE_WORDS}`;
       } else {
         line += HIDDEN_VALUE.test(value) ? ` ${HIDDEN_VALUE_WORDS}` : `: ${quoted(value)}`;
@@ -1064,6 +1158,31 @@ export function outlinePage(
       return wanted(inner) ? [id] : outermost(inner, wanted);
     });
 
+  /** A part of what a node holds that keeps a line of its own, and the human check it sits in. */
+  type Inside = { id: string; check: string | undefined };
+
+  /** The outermost things in a node that take typing, each with the human check it sits in. */
+  const typedIn = (node: BrowserNode, check: string | undefined): Inside[] => {
+    const within = isFrame(node) ? (humanCheckOf(node.frameUrl) ?? check) : check;
+    return node.childIds.flatMap((id) => {
+      const inner = byId.get(id);
+      if (!inner || seen.has(id)) return [];
+      return takesTyping(inner) ? [{ id, check: within }] : typedIn(inner, within);
+    });
+  };
+
+  /** Mark what a node holds read, and read the parts given on lines of their own. */
+  const walkInside = (
+    node: BrowserNode,
+    inside: readonly Inside[],
+    depth: number,
+    onScreen: boolean | undefined,
+  ): void => {
+    const parts = inside.map((each) => each.id);
+    for (const child of node.childIds) fold(child, parts);
+    for (const each of inside) walk(each.id, depth, onScreen, each.check);
+  };
+
   /** Whether a node reads as a clickable line: its role says no more than that it holds something. */
   const isRow = (node: BrowserNode): boolean =>
     node.clickable !== undefined &&
@@ -1072,7 +1191,8 @@ export function outlinePage(
 
   /** Whether what a row holds keeps a line of its own beneath the row's, so its words are not the row's. */
   const isRowPart = (node: BrowserNode): boolean => {
-    if (node.clickable || isFrame(node) || node.properties.editable) return true;
+    if (node.clickable || isFrame(node) || node.properties.editable || takesTyping(node))
+      return true;
     if (node.ignored) return false;
     if (LEAVES.has(node.role) && !WORDED.has(node.role)) return true;
     if (isGroup(node)) return !ITEMS.has(node.role) || (node.name !== "" && !!node.namedBy);
@@ -1163,14 +1283,27 @@ export function outlinePage(
       seen.add(node.id);
       return;
     }
-    // Text in an editable part of the page is what someone typed there. No
-    // ref reaches it, so the crewmate never typed it: read that it holds
-    // text, never the text.
-    if (options.typedOnly && !FIELDS.has(node.role) && node.properties.editable) {
-      if (fold(node.id) && lastLine() !== `${"  ".repeat(depth)}${HIDDEN_TEXT_LINE}`) {
-        withheld.push("editable text");
+    const hidden = typing?.kept.has(node.id) === true;
+    if (isEditor(node)) {
+      seen.add(node.id);
+      if (node.name) words.push(flat(node.name));
+      foldLabel(node, depth);
+      const line = editorLine(node, check, hidden);
+      emit(depth, line, "editable", onScreen, node.name ? flat(node.name) : undefined);
+      if (hidden) walkInside(node, typedIn(node, check), depth + 1, onScreen);
+      else for (const child of node.childIds) walk(child, depth + 1, onScreen, check);
+      return;
+    }
+    // Typed text whose editor the tree does not read, as one laid out as
+    // nothing itself: read that it is there, never the text.
+    if (hidden && !takesTyping(node)) {
+      const inside = typedIn(node, check);
+      const parts = inside.map((each) => each.id);
+      if (fold(node.id, parts) && lastLine() !== `${"  ".repeat(depth)}${HIDDEN_TEXT_LINE}`) {
+        withheld.push(EDITOR);
         emit(depth, HIDDEN_TEXT_LINE, "editable", onScreen);
       }
+      for (const each of inside) walk(each.id, depth, onScreen, each.check);
       return;
     }
     if (isRow(node) && emitRow(node, depth, onScreen, check)) return;
@@ -1180,8 +1313,10 @@ export function outlinePage(
       if (text) {
         // A wait for words reads the passage, not only the cut line.
         words.push(flat(node.name));
-        // A label read right after its control says nothing new.
-        if (!namesLine(lastLine(), text)) {
+        // A label read right after its control says nothing new; what an editor holds does.
+        const last = lines.at(-1);
+        const held = last?.role === "editable" && last.depth < depth;
+        if (held || !namesLine(lastLine(), text)) {
           const cut = cutShort(node.name);
           const ref = cut || refers(node) ? refOf(node, "text", text, check) : "";
           // i18n-exempt: served to a crewmate model, not shown to a person
@@ -1204,39 +1339,41 @@ export function outlinePage(
     }
     if (LEAVES.has(node.role)) {
       if (node.name) words.push(flat(node.name));
-      // The label a control is named by, read just before it, folds into the control's line.
-      const label = `${"  ".repeat(depth)}text ${quoted(node.name)}`;
-      if (node.name && lastLine()?.startsWith(label)) {
-        lines.pop();
-      }
+      foldLabel(node, depth);
       const name = squash(node.name);
-      const head = `${node.role === "img" ? "image" : node.role}${name ? ` ${quoted(name)}` : ""}`;
+      const said = `${node.role === "img" ? "image" : node.role}${name ? ` ${quoted(name)}` : ""}`;
       const control = CONTROLS.has(node.role);
       // A heading's link, or a tab's cross, is as much there to be used as
-      // what holds it, and a frame's own line says whose check it is. A field
-      // in a control reads as part of its line.
+      // what holds it, and so is what one types in; a frame's own line says
+      // whose check it is. Any other field in a control reads as part of its line.
       const kept = (inner: BrowserNode): boolean =>
         isFrame(inner) ||
         inner.clickable !== undefined ||
+        takesTyping(inner) ||
         (isControl(inner) && !(control && FIELDS.has(inner.role)));
       const list = node.role === "combobox" || node.role === "listbox";
       const whole = node.nativeList || (FIELDS.has(node.role) && !list);
-      const parts = whole ? [] : outermost(node, kept);
+      const inside =
+        whole || hidden
+          ? typedIn(node, check)
+          : outermost(node, kept).map((part): Inside => ({ id: part, check }));
       // A field that opens a list is pressed where it is typed in, which is a part of it.
-      const clear = !control || (parts.length > 0 && !FIELDS.has(node.role));
+      const clear = !control || (inside.length > 0 && !FIELDS.has(node.role));
       const ref = control || refers(node) ? refOf(node, node.role, name, check, clear) : "";
+      const head = `${said}${ref}`;
+      const answered = withheld.length;
       const line = emit(
         depth,
-        leafLine(node, `${head}${ref}`, parts.length > 0),
+        leafLine(node, head, !whole && inside.length > 0),
         node.role,
         onScreen,
         node.name ? flat(node.name) : undefined,
       );
       if (!ref) plain.set(line, [node]);
-      if (list && parts.length === 0) return;
       // A control's own text is its name; mark the rest read so it is not repeated.
-      for (const child of node.childIds) fold(child, parts);
-      for (const part of parts) walk(part, depth + 1, onScreen, check);
+      walkInside(node, inside, depth + 1, onScreen);
+      // Typed text in here that no line of its own answers for.
+      if (typing?.around.has(node.id) && withheld.length === answered) withheld.push(head);
       return;
     }
     if (isFrame(node)) {

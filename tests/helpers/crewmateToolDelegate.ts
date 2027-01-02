@@ -30,6 +30,7 @@ export function crewmateToolDelegate(): Required<
     contributionNotes: false,
     requestedSpeed: () => "standard",
     persistent: () => undefined,
+    helperDirections: answer("helperDirections", "standing directions"),
     providerSearch: () => true,
     webSearchChoice: async () => ({ choice: {}, models: {} }),
     onWebSearchUsage: (input) => {

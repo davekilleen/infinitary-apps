@@ -202,6 +202,29 @@ class SecretsApprovalsJourney : SecretsJourney() {
         assertEquals("A refusal sends nothing", listOf(true), sent(state))
         assertEquals(0, state.getJSONArray("cards").length())
 
+        // A Secrets card that lists several waiting uses: its Not now goes as the card's own choice, needs no screen lock
+        // and refuses every row, so none runs and the phone never says to do it on the computer (docs/secrets.md,
+        // "Remote decisions").
+        val refusing = home("secrets-request-rows-refused")
+        val refusingTitle = refusing.getString("title")
+        val refusingRequests = refusing.getJSONArray("requests").strings()
+        assertEquals(3, refusingRequests.size)
+        showDrawnCard(refusingTitle)
+        // Three rows push the card's foot below the fold.
+        reveal("approval-deny", "Not now")
+        waitUntilEnabled(By.res("approval-deny"), "Not now")
+        picture("secrets-shared-card-not-now")
+        press("approval-deny", "Not now")
+        // Revealing Not now can scroll the card's title off the screen, so the computer's own end of each row is what
+        // the refusal is read from.
+        home("secrets-rows-refused-ended")
+        cardGone(refusingTitle)
+        state = secretsState()
+        assertEquals(listOf("denied", "denied", "denied"), refusingRequests.map { ended(state, it).getString("state") })
+        assertEquals("A refused row runs nothing", emptyList<String>(), state.getJSONArray("rows").strings())
+        assertEquals("Not now on a shared card asks for no confirmation on the computer", asked, state.getInt("confirmed"))
+        assertEquals(0, state.getJSONArray("cards").length())
+
         // Three tasks' uses share one Secrets card, and this phone's one Only this time asks for the screen lock once and
         // signs one list of every ticked row; each runs, approved by this phone, and the computer asks nothing. The card
         // starts on the yes for each task, and Only this time is picked in its menu (INF-18856's approved plan).

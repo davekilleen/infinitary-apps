@@ -42,6 +42,7 @@ const SET: { [K in keyof SessionSpec]?: Partial<HeldSpec> } = {
   },
   thinking: { thinking: { level: "high", quick: true } },
   instructions: { instructions: { base: "Fix the footer and its test." } },
+  helpers: { helpers: { rules: "You are a helper." } },
   fenced: { fenced: true },
   runsIn: { runsIn: "podman" },
   providerSearch: { providerSearch: false },
@@ -144,6 +145,16 @@ it("tells the computer a builder runs on that its instructions are the short one
     askedSpec("claude", { ...BASE, callbacks: { guides } } as HeldSpec, THERE).builderText;
   expect(guides("builder")).toBe(true);
   expect(guides(true)).toBeUndefined();
+});
+
+it("sends the rules for a crewmate's helpers only to a computer that lists helper-rules", () => {
+  const spec = { ...BASE, helpers: { rules: "You are a helper." } } as HeldSpec;
+  expect(askedSpec("claude", spec, THERE).helperRules).toBe("You are a helper.");
+  const older = {
+    ...THERE,
+    takes: { ...TAKES_ALL, listsChange: (_: string, change: string) => change !== "helper-rules" },
+  };
+  expect(askedSpec("claude", spec, older)).not.toHaveProperty("helperRules");
 });
 
 it("sends a reader's fence to a computer that lists fenced-reader, and refuses any other", () => {

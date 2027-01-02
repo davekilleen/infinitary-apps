@@ -1042,7 +1042,7 @@ export class CrewmateCards {
     const shown = handoff
       ? {
           ...finished,
-          actions: this.browser.withSavedSignIn(task.id, handoff.site, finished.actions),
+          actions: this.browser.withOffers(task.id, handoff, finished.actions),
         }
       : finished;
     // What the click sends, drawn by the host from its own record after the
@@ -1299,7 +1299,8 @@ export class CrewmateCards {
         input.actions.length > 0 && planButtonsFor(this.options.tasks, task.id, input)
           ? " This is a plan card, so the app drew its buttons in place of yours; emit it with no actions next time."
           : "";
-      const shownNow = input.allows ? this.host.cards.get(id) : undefined;
+      const shownNow =
+        input.allows || input.validationDecision ? this.host.cards.get(id) : undefined;
       const consent = shownNow && this.host.cards.threads.consents.of(shownNow);
       return `${id}${revisionNotice(this.host.cards.revisionChanges(id))}${dropped}${since}${leftOut}${stepsWords}${replaced}${consent ? ` ${consent.words}` : ""}`;
     };

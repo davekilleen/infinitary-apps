@@ -84,6 +84,9 @@ Merging,
 Nothing recorded - each with its stretches as bars on one shared track and its total in mono.
 Lanes may overlap, so the totals can add up to more than the whole, and the tab says so under the lanes.
 Hovering or focusing a lane lists its stretches with their times under the clock.
+That place always keeps the height of the longest lane's list, up to seven and a half lines, so showing a list never moves the lanes.
+A longer list scrolls there and is a Tab stop after the lanes.
+The lane whose list shows is lit; pressing a lane keeps its list while the pointer crosses the others on its way down to it.
 A task whose record holds no Activity line, or whose home sends no `time`, draws no Timeline tab.
 The record's sandboxed body stays mounted but drawn at no height while Timeline shows, as it does for Files.
 The iPhone and iPad record and the Android record have the same tab in the same place, read from the same detail read, where a press on a lane lists its stretches (`docs/ios.md`, "Talk and tasks"; `docs/android.md`).

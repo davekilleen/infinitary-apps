@@ -290,6 +290,7 @@ Desactivarlo mientras hay ejecuciones en espera pregunta primero y dice cuántas
 Las ejecuciones que ya están en marcha siguen en marcha en ambos casos.
 Tras la actualización que lo añadió, una computadora cuya tripulación tenía ejecuciones en espera o en marcha lo mantuvo activado; las demás empiezan con él desactivado.
 Con él activado, tu tripulación también inicia una descarga de unos cuantos gigabytes de modo que ceda el paso: mientras usas esa computadora, o en la de tu primer oficial mientras estás en cualquier ventana o teléfono, todo lo demás en su conexión sigue rápido, y cuando no hay nadie la descarga va a toda velocidad. Las subidas y algunas herramientas, como la descarga de imágenes de Docker, no ceden el paso.
+Si aun así la descarga de una tarea ocupa toda la conexión de esa computadora durante un minuto entero mientras la usas, la línea **Uso** del registro de la tarea lo dice, con su velocidad, y su tripulante lo oye una vez, para que pueda iniciar la descarga de nuevo de modo que ceda el paso o esperar a que no haya nadie. Esto funciona también con el programador desactivado; en una computadora con Windows solo se puede nombrar una descarga que se inició para ceder el paso.
 
 Cuando otra computadora puede tomar ese trabajo ahora, no espera durante horas.
 Cuando una ejecución lleva 30 minutos esperando, la app pasa su tarea a una computadora que acepta trabajo, le quedan más de 30 minutos de su horario, no tiene ninguna ejecución pesada en espera y tiene espacio para ella, salvo que hayas elegido o mantenido la computadora de la tarea o que tus directrices digan otra cosa.
@@ -373,6 +374,7 @@ Si luego se pierde la computadora donde vive tu primer oficial, o queda fuera de
 
 Hace una copia completa, y luego cada cambio que guarda tu primer oficial.
 Bajo ese interruptor, su fila dice en qué punto está la copia, como **Copia al día** o **Copia poniéndose al día 3 cambios**, y mientras está fuera de alcance, **Copia de** una hora.
+Cuando no se pudo leer un archivo de tu primer oficial, dice **Copia incompleta** y nombra el archivo: la copia conserva la última versión que tenía, si la había, y tu primer oficial sigue intentándolo.
 Puedes guardar una copia en más de una computadora.
 
 La copia contiene las tareas, tarjetas, conversación, conocimiento y automatizaciones de tu primer oficial.
@@ -381,6 +383,7 @@ Por sí sola, la copia no contiene ninguno de tus proyectos, inicios de sesión 
 
 - Cuando toma el relevo, cada proyecto se vuelve a clonar desde donde se aloja.
   Un proyecto que solo se guardaba en la computadora perdida empieza vacío ahí.
+  Un proyecto que no se pudo clonar también empieza vacío ahí, y se obtiene cuando inicias una tarea en él una vez que responde el lugar donde se aloja.
 - **Listo para tomar el relevo**, bajo el interruptor, enumera lo que esa computadora todavía necesitaría, como un inicio de sesión propio en cada suscripción que usa tu primer oficial, y en el sitio donde se alojan tus proyectos.
   Un botón para cada uno, como **Iniciar sesión en GitHub allí**, empieza ese inicio de sesión desde esta ventana.
 - **Guardar los Secretos allí**, en la misma lista, guarda tus Secretos con la copia cuando confirmas en esa misma computadora.
@@ -410,6 +413,7 @@ Si hay una copia más reciente al alcance, la computadora que estás usando la t
 Tu primer oficial empieza entonces en la computadora que estás usando, que ahora ejecuta a tu primer oficial.
 Tus otras computadoras y tu teléfono la encuentran ahí por sí solos, sin un enlace nuevo.
 Una tarjeta ahí pide cada inicio de sesión que le falta, y vuelves a agregar tus Secretos a menos que los guardara.
+Si un archivo o un proyecto no llegó, la app lo nombra cuando termina el relevo.
 
 Tu teléfono también puede pedirle a una computadora que tome el relevo.
 Mientras la computadora donde vive tu primer oficial está fuera de alcance, toca la línea debajo de la barra superior del teléfono que lo dice, o abre Configuración en el teléfono y toca el nombre de esa computadora.

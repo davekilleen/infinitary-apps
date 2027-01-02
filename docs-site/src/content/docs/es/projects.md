@@ -209,8 +209,8 @@ Cuando un tripulante dice que a su sandbox le falta algo que el trabajo necesita
 Una tarea que una directriz permanente envió allí se mueve sola.
 
 La clave de API se queda en [Secretos](/es/secrets/), en la computadora donde vive tu primer oficial, así que esa computadora ejecuta estas tareas.
-Por ahora tiene que ser una Mac o una computadora con Linux.
-Los modelos de Antigravity no pueden trabajar allí.
+Puede ser una Mac, una computadora con Linux o una con Windows.
+Los modelos de Antigravity no pueden trabajar allí y, desde una computadora con Windows, los de Claude tampoco pueden todavía.
 
 ## Centrarse en un proyecto {#focus-on-one-project}
 

@@ -3,6 +3,7 @@ import {
   checkTimes,
   type ForgeChange,
   type ForgeChecks,
+  type ForgePull,
   type WatchedChecks,
   type WatchedRun,
 } from "../../forge";
@@ -167,7 +168,11 @@ type WatchReads = {
   run: (id: number) => Promise<WorkflowRun>;
   /** The REST list of the workflow runs at a version. */
   runsAt: (sha: string) => Promise<{ total_count?: number; workflow_runs?: SuiteRunJson[] } | null>;
-  checks: (change: ForgeChange, facts: VersionFacts) => Promise<ForgeChecks>;
+  checks: (
+    change: ForgeChange,
+    facts: VersionFacts,
+    readPull?: () => Promise<ForgePull>,
+  ) => Promise<ForgeChecks>;
 };
 
 // i18n-exempt: part of a GraphQL query, never shown
@@ -283,10 +288,10 @@ export class GitHubWatchReads {
         const suites = suitesOf(sha, answer?.repository?.[`i${at}`] ?? null);
         if (!suites) return;
         let known: Promise<VersionFacts | undefined> | undefined;
-        read.set(sha, async (change) => {
+        read.set(sha, async (change, readPull) => {
           known ??= this.factsOf(sha, suites);
           const facts = await known;
-          return facts && this.options.checks(change, facts);
+          return facts && this.options.checks(change, facts, readPull);
         });
       });
     }

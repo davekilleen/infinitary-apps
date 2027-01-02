@@ -14,6 +14,7 @@ import {
   type ForgeCheck,
   type ForgeCheckState,
   ForgeError,
+  type ForgePull,
   isSignInForgeFailure,
   isTransientForgeFailure,
 } from "../../forge";
@@ -163,7 +164,12 @@ export class GitHubChecks {
   constructor(private readonly options: CheckReads) {}
 
   /** `known` stands in for the version's three REST lists; every other read is still made. */
-  async read(change: ForgeChange, movedPast?: string, known?: VersionFacts) {
+  async read(
+    change: ForgeChange,
+    movedPast?: string,
+    readPull?: () => Promise<ForgePull>,
+    known?: VersionFacts,
+  ) {
     const head = movedPast ?? change.headSha;
     const sha = encodeURIComponent(head);
     // A batch's own pull request waits by its batch's record instead (`Batches.follow`).
@@ -272,11 +278,12 @@ export class GitHubChecks {
     if (change.number !== undefined && change.base)
       read.push(
         ...(await this.unreported(
-          change.number,
-          change.base,
+          change,
+          head,
           await requiredNames(),
           await rulesOf(change.base),
           [...runs.items.map((run) => run.name), ...statuses.items.map((status) => status.context)],
+          readPull,
         )),
       );
     for (const run of scoped) {
@@ -507,12 +514,15 @@ export class GitHubChecks {
    * its workflow never runs.
    */
   private async unreported(
-    number: number,
-    base: string,
+    change: ForgeChange,
+    head: string,
     required: string[] | undefined,
     rules: BranchCheckRules,
     reported: string[],
+    readPull?: () => Promise<ForgePull>,
   ) {
+    const { number, base } = change;
+    if (number === undefined || !base) return [];
     const seen = new Set(reported);
     const held: ForgeCheck[] = [];
     for (const context of required ?? rules.required)
@@ -529,10 +539,29 @@ export class GitHubChecks {
       }
     const scans = rules.codeScanning.filter((tool) => !seen.has(tool));
     if (scans.length === 0) return held;
-    const pull = (await this.options.read(`${this.options.repoPath}/pulls/${number}`)) as {
-      mergeable_state?: string;
-    } | null;
-    if (pull?.mergeable_state !== "blocked") return held;
+    if (readPull) {
+      const pull = await readPull();
+      if (
+        pull.number !== number ||
+        pull.branch !== change.branch ||
+        (change.headRepo && pull.headRepo?.toLowerCase() !== change.headRepo.toLowerCase())
+      )
+        throw new ForgeError(
+          "refused",
+          "The numbered pull request does not match the check target.",
+        );
+      if (pull.headSha !== head || pull.base !== base)
+        throw new ForgeError(
+          "transient",
+          "The pull request's head or base moved during the check reading.",
+        );
+      if (pull.mergeableState !== "blocked") return held;
+    } else {
+      const pull = (await this.options.read(`${this.options.repoPath}/pulls/${number}`)) as {
+        mergeable_state?: string;
+      } | null;
+      if (pull?.mergeable_state !== "blocked") return held;
+    }
     for (const tool of scans)
       held.push({
         name: tool,

@@ -334,7 +334,7 @@ The strip is at most two parts: the status line, and under it what needs the cap
   the lines the offered change adds and deletes (`+128 −42`,
   with `+128 added · −42 deleted` on rest,
   INF-820;
-  omitted for a card whose target is not the task's current change so it never shows another change's counts),
+  local counts are omitted for a card whose target is not the task's current change so it never shows another change's counts),
   and the task's effective care only when it is not Default (`Quick care`,
   `Careful care`,
   including a per-task ask).
@@ -351,7 +351,14 @@ The strip is at most two parts: the status line, and under it what needs the cap
   "Someone else's own story").
   The reference wraps under the states as a whole when they do not fit one line together, so no state is cut while the reference could move under it; only a state or a reference wider than the card is cut by an ellipsis, never widening the card.
   The strip names no model and no computer, because the card's top line shows both; the branch is deliberately not shown.
-  The host reads the lines from git at the offered version: the head the last check reading saw, else the task's branch.
+  A GitHub contribution note instead shows the numbered upstream pull request's additions,
+  deletions and file total from its existing read,
+  matched to repository,
+  request,
+  head and target branch;
+  an unavailable reading shows no count and triggers no extra request.
+  A note targeting a non-current contribution reads only that request's own saved version facts, never the current request's totals.
+  For other changes the host reads the lines from git at the offered version: the head the last check reading saw, else the task's branch.
   It counts a pushed version once as it first records that version's checks (`SettleFacts.countAhead`),
   so the lines are there when the card goes up,
   and asks for them again each time the card is drawn,
@@ -420,7 +427,11 @@ The strip is at most two parts: the status line, and under it what needs the cap
   A failed check whose newest run on the default branch failed too (`TaskDelivery.mainChecks`, INF-1915 fix 1) reads Fails on main too when the crewmate has not diagnosed it, and under its line the host writes, in the open, that main's newest run of this check failed as well, at which version and when it was read, so the captain sees what failed and why it is outside the change without opening anything; a diagnosed check keeps the crewmate's verdict as its row and gets the same host line under it.
 - A Review finding card, one naming a review with no merge or settle of its own, carries the reference alone: no state and nothing under the line (`taskFactsPartOf`, "Review finding attribution" below).
   A card already up with the whole strip takes the reference alone at its next refresh.
-- The strip is rendered from the task record every time the card is emitted or revised, scoped to the change the card's completion offer or merge review names (or the task's current change when neither is set); a card whose target is not the task's current change reads its link, checks and review from that pull request's own `ChangeRecord` and omits line counts.
+- The strip is rendered from the task record every time the card is emitted or revised,
+  scoped to the change the card's completion offer or merge review names (or the task's current change when neither is set);
+  a card whose target is not the task's current change reads its link,
+  checks and review from that pull request's own `ChangeRecord` and omits local line counts.
+  A non-current GitHub contribution note shows only that request's own matching saved upstream totals, or no count when they are unavailable or mismatched.
   The host refreshes open strips on task changes and their running times on the shared tick.
   Host fact refreshes update both the shown and staged card without an author revision or thread message, so the card, record and paired view read the same delivery facts.
   Each refresh shares a fact strip across those revisions inside the task-read projection, keyed by strip part and target so two open merge cards targeting different pull requests on one task do not share a cached strip; a task write invalidates it, and the next refresh reads again so time wording stays current.
@@ -890,6 +901,7 @@ The frame does, and only the frame (`docs/live-prototype-security.md` is the sec
   The window plays only a clip the card's body names, starts it only on the captain's own press, and plays one sound at a time, so a new press replaces the one before.
   The clip keeps playing while the window is hidden, and stops on Pause, at its end, or when its card leaves the front; `cards.sound` presses the strip's Play or Pause from the keyboard (`docs/keyboard.md`).
   A computer that runs work sends the clip home before the card, and only to a home that keeps clips (`card-sound-clips`, `src/shared/contract-changes/`).
+  A clip in a merge card story's own markup goes the same way, before the story, and a story with one is refused for a home that keeps none.
 - **Fonts by reference.**
   A preview draws a project's screens in that project's own typeface: an `@font-face` rule in its `<style>` sheet names a font file in its `src` `url()` - a path relative to the working copy, or an absolute path inside the task's evidence folder, where a crewmate saves a font its project links from an address.
   `font-src` admits only the host's own frame scheme, so a font named any other way loads nothing.

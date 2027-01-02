@@ -1202,6 +1202,12 @@ export class CardActions {
           // Only a crewmate still there can hear that the card's browser was
           // gone; what else went with the choice went to the first mate.
           const told = closedAnswer ? undefined : withoutCarried(choice);
+          if (effect.ownChrome && effect.savedSite)
+            return this.browsers.grantOwnChromeFromCard(
+              card,
+              { site: effect.savedSite, act: effect.ownChrome },
+              told,
+            );
           return effect.savedSignIn
             ? this.browsers.grantSavedSignInFromCard(card, effect.savedSite, told)
             : this.browsers.openBrowserFromCard(card, told);

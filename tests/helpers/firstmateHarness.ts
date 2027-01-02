@@ -17,6 +17,7 @@ import { heardFromActor } from "../../src/core/dispatcher/catalogDispatch";
 import { knowledgeHandlers } from "../../src/core/dispatcher/knowledgeHandlers";
 import type { IntegrationBinding, IntegrationsService } from "../../src/core/integrations";
 import { KnowledgeService } from "../../src/core/knowledge/knowledgeService";
+import { COMMAND_ANSWERED_REF } from "../../src/core/orchestrator/commandWakes";
 import { CrewSupervisor } from "../../src/core/orchestrator/crewSupervisor";
 import { emoteMark } from "../../src/core/orchestrator/emoteMarks";
 import {
@@ -49,6 +50,7 @@ import { TaskService } from "../../src/core/tasks/taskService";
 import { RepoRegistry } from "../../src/core/workspace/repoRegistry";
 import type { WorkspaceService } from "../../src/core/workspace/workspaceService";
 import { AdmissionClock } from "./admissionClock";
+import { BACKGROUND_HOOK_MS, backgroundEnded } from "./backgroundEnds";
 import { readContexts } from "./contextReader";
 import { freshDatabase as openInMemoryDatabase } from "./database";
 import { FAKE_CONTROL_PROFILE, fakeBinding, fakeSessionFactory, heldTools } from "./fakeSession";
@@ -729,7 +731,8 @@ function disposeAtTestEnd(agent: FirstmateAgent): void {
   const first = [new WeakRef(agent)];
   onTestFinished(async () => {
     await Promise.all(first.map((held) => held.deref()?.dispose()));
-  });
+    await backgroundEnded();
+  }, BACKGROUND_HOOK_MS);
   if (test) madeIn.set(test, first);
 }
 
@@ -898,13 +901,30 @@ export function toolsOf(specs: SessionSpec[]): Map<string, ToolHandle> {
  * this once at its top level.
  */
 export function fakeClockEachTest(): void {
-  beforeEach(() => {
+  beforeEach(async () => {
+    await backgroundEnded();
     admissionClock.clear();
     vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
-  });
+  }, BACKGROUND_HOOK_MS);
   afterEach(() => {
     admissionClock.clear();
     if (vi.isFakeTimers()) vi.clearAllTimers();
     vi.useRealTimers();
   });
+}
+
+/**
+ * What the app's saved asks came to once each is carried out
+ * (docs/firstmate-runaway-hardening.md, "A command that saves first"): the
+ * answer of the newest that told the first mate, or nothing after a plain success.
+ */
+export async function carriedOut(f: {
+  settings: SettingsStore;
+  db: AppDatabase;
+}): Promise<string | undefined> {
+  await vi.waitFor(() => expect(f.settings.getFirstmateSavedAsks()).toEqual([]));
+  const told = f.db
+    .prepare("SELECT payload FROM inbox WHERE ref = ? ORDER BY id DESC LIMIT 1")
+    .get(COMMAND_ANSWERED_REF) as { payload: string } | undefined;
+  return told && (JSON.parse(told.payload) as { facts: { answer: string } }).facts.answer;
 }

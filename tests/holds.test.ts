@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { citationsIn, holdProblems } from "../scripts/holds";
+import { inSeatCommands, refusalRead } from "../src/core/axi/appToolWords";
 import {
   fixedHoldWords,
   HOLDS,
@@ -158,6 +159,9 @@ describe("a line the captain reads", () => {
     expect(withoutHoldWords(`Nothing to merge. ${fixedHoldWords("nothing-to-merge")}`)).toBe(
       "Nothing to merge.",
     );
+    expect(
+      refusalRead(`It is not merged. ${inSeatCommands(softHoldWords("proof", "firstmate"))}`),
+    ).toBe("It is not merged.");
     expect(withoutHoldWords("Cannot merge: the task closed.")).toBe(
       "Cannot merge: the task closed.",
     );

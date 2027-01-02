@@ -18,6 +18,7 @@ import { CREW_NEAR_FLOOR_PERCENT } from "@shared/quotaSignals";
 import { isReviewAdvice } from "@shared/reviewAdvice";
 import type { RuleId, WorkShape } from "@shared/routingPolicy";
 import type { RunsIn } from "@shared/runsIn";
+import { hostPlatform } from "../platform";
 import type { QuotaService } from "../quota/quotaService";
 import type { DecisionStore, RoutingCandidateFact, SelectionFacts } from "../storage/decisionStore";
 import type { SettingsStore } from "../storage/settingsStore";
@@ -520,7 +521,9 @@ export class Router {
     const contained = options.taskId ? this.options.contained?.(options.taskId) : null;
     const enters = <T extends { provider: string }>(models: T[]): T[] =>
       contained
-        ? models.filter((model) => providerEnters(servedProviderOf(model.provider), contained))
+        ? models.filter((model) =>
+            providerEnters(servedProviderOf(model.provider), contained, hostPlatform()),
+          )
         : models;
     const kept = <T extends { provider: string; id: string }>(models: T[]): T[] =>
       models.filter(

@@ -490,7 +490,7 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
     try {
       const builder = fakeCrewmate();
       const reviewer = fakeCrewmate();
-      const { supervisor, repos, workspace, tasks } = setup(builder, {
+      const { supervisor, repos, workspace, tasks, cardStore } = setup(builder, {
         routedModel: { provider: "openai-codex", id: "gpt-5.5" },
         crewmates: [reviewer],
       });
@@ -509,6 +509,18 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
         card: "card-meter",
         at: 1,
       };
+      cardStore.upsert({
+        id: yes.card,
+        author: "crewmate",
+        taskId,
+        priority: 30,
+        title: "Run the meter check on your account",
+        meta: "crewmate 1",
+        body: "<p>The meter check signs in.</p>",
+        actions: [],
+        status: "ready",
+        createdAt: 1,
+      });
       tasks.delivery.recordAllowance(taskId, yes);
       await reportTurn(builder, taskId, BUILDER_REPORT);
       vi.mocked(workspace.branchHead).mockResolvedValue(HEAD);

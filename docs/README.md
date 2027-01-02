@@ -81,6 +81,7 @@ New migrations grow the same way (`src/core/storage/migration-steps/README.md`).
 - `tool-repetition.md`: how repeated completed operations are noticed.
 - `axi-commands.md`: task commands in a crewmate's shell, their launcher, the task channel and a shell's limit.
 - `task-browser.md`: a task's own browser, which its crewmate drives.
+- `computer-use.md`: one app on a Mac that a task sees and uses, its one owner, what is refused and the tool behind it.
 - `files.md`: files on another computer, the files command and how a copy travels.
 - `leftover-programs.md`: programs a task leaves running, registered stops and ending them at a task's close.
 - `worker-environments.md`:
@@ -91,8 +92,10 @@ New migrations grow the same way (`src/core/storage/migration-steps/README.md`).
   a task's container or cloud sandbox,
   its clone and what crosses.
 - `fseventsd.md`: Mac file change service readings, consent to restart, the opt-in automatic restart and session recovery.
+- `background-work.md`: the owner of the work the core starts without waiting for it, who waits for it, and the check that refuses a new start outside it.
 - `heavy-runs.md`: declared heavy runs and the load line on the computer that runs them.
 - `paced-downloads.md`: a crewmate's large download, which gives way while someone uses its computer.
+- `helper/network-use.md`: each computer's network use, and the task whose download fills its link.
 - `macos-privacy.md`:
   the questions macOS asks about a crewmate's program on any Mac that runs work,
   the watch that shows them and ends a command nobody is there to answer for,

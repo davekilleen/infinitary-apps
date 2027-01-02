@@ -48,9 +48,7 @@ export default function seed(userDataDir: string, { title }: { title: string }):
     const shown = tasks.delivery.presentCaptainAction(row.id);
     if (!shown) throw new Error("The step opened no card");
     const provenance = requiredActionProvenance(tasks, cards);
-    const card = requiredActionCard(row.id, shown, Date.now(), provenance);
-    // Not now has no words in other languages yet, and the story never presses it.
-    cards.upsert({ ...card, actions: card.actions.filter(({ id }) => id !== "defer") });
+    cards.upsert(requiredActionCard(row.id, shown, Date.now(), provenance));
   } finally {
     db.close();
   }

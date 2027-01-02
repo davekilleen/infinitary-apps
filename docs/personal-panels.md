@@ -134,6 +134,7 @@ It re-reads when the preferences are pushed or a catalog change leaves its `pers
 
 `computers.resources` reads current CPU,
 graphics,
+network,
 memory and disk space observations for the home and each paired work computer,
 including receiver-owned age or an explicit unavailable reason (`PanelComputerResources`,
 `docs/helper.md`,
@@ -144,6 +145,8 @@ A fresh reading gives a panel installed memory, the one memory-used figure, the 
 Show the figure as RAM used, and installed memory minus the figure as free.
 A missing figure is unknown, never zero and never a panel's own math.
 Its observation carries `graphics.busyFraction`, the share of the graphics chip in use, only from a Mac with an Apple chip; absent is unknown, never zero.
+It carries `network`, how fast the computer receives and sends, in bytes a second, and absent is unknown there too ([helper/network-use.md](helper/network-use.md)).
+`network.link` says what a share of the link is measured against, and is absent while nothing has shown the link's speed; `network.filledBy` is the one task that fills the link, with its speed.
 Render unknown as unavailable, never zero usage or spare capacity.
 The values are physical-system facts rather than process limits or scheduling capacity, and must not be written into the panel store as live history.
 

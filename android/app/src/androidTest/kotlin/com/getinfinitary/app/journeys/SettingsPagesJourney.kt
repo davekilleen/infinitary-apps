@@ -19,9 +19,10 @@ import java.util.regex.Pattern
 /**
  * The `settings-pages` part (scripts/android-test-plan.ts), what the iPhone's `testSettingsPages` checks: Settings shows
  * the computer's Projects, Intelligence, Runbooks, Usage and Automation in the computer's own words (docs/android.md,
- * "Settings pages in the computer's words"), with the changes the phone may make, and signing in, making, changing and
- * deleting stay on the computer. Community is the `settings-community` part's; here it is read only as one of the pages a
- * phone that may only read, larger text and Arabic reach.
+ * "Settings pages in the computer's words"), with the changes the phone may make. Each account opens what the phone may
+ * do with it, which the `subscriptions-manage` part drives; making, changing and deleting anything else stay on the
+ * computer. Community is the `settings-community` part's; here it is read only as one of the pages a phone that may
+ * only read, larger text and Arabic reach.
  *
  * Data: the test home starts on the Settings data (`tests/helpers/phoneSettings.ts`): four accounts, the allowance
  * readings of three, two projects, a few weeks of recorded usage and four automations, each written by the app's own
@@ -158,11 +159,11 @@ class SettingsPagesJourney : SettingsJourney() {
             requireThat(meter("credits").startsWith("credits, 57%"), "The credits meter says \"${meter("credits")}\"")
         }
         fact("The account's one verdict shows") { settingsReveal(By.res("intelligence-verdict-acct_phone_personal"), "the personal account's verdict") }
-        fact("Signing in stays on the computer") {
+        fact("An account signs in from its own row, and the sign-in stays on the computer") {
             val signIn = settingsReveal(By.res("intelligence-sign-in-acct_phone_work"), "the work account's sign-in line")
-            requireThat(signIn.text == "Sign in on Test Mac mini.", "The sign-in line reads \"${signIn.text}\"")
-            requireThat(count(By.clazz("android.widget.Switch")) == 0, "Nothing on Intelligence changes an account")
-            for (account in accounts) requireThat(settingsReveal(account, "$account").findObjects(By.clickable(true)).isEmpty(), "$account has something to press")
+            requireThat(signIn.text == "Sign in", "The sign-in line reads \"${signIn.text}\"")
+            requireThat(count(By.clazz("android.widget.Switch")) == 0, "Nothing on Intelligence itself changes an account")
+            for (account in accounts) requireThat(settingsReveal(account, "$account").isClickable, "$account opens nothing")
             requireWordsIn(By.res("intelligence-foot"), "Sign-ins stay on Test Mac mini.", whole = false)
         }
         // INF-10022: a pay-per-use account with no allowance reader says what it spent this month.

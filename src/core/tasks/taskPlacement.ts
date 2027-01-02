@@ -28,6 +28,7 @@ import {
 } from "@shared/routingPolicy";
 import { CLOUD, type RunsIn } from "@shared/runsIn";
 import type { MoveEnding, StayHold, StayTaker } from "@shared/workStay";
+import { effectTook } from "../askEffect";
 import type { TaskGate, TaskRecord } from "../storage/taskRecords";
 import { keptWorkSaid } from "../workspace/workspaceRefs";
 import { TaskGraphRefusal } from "./taskGraph";
@@ -312,6 +313,7 @@ export class TaskPlacement {
   ): void {
     const at = this.writer.now();
     this.writer.write(() => {
+      effectTook("move", id);
       const record = this.writer.mustGet(id);
       let shape = withShapeKey(record.shape, "computer_move", move ?? undefined);
       if (move || cancel) shape = withShapeKey(shape, "move_cancel", cancel);

@@ -279,6 +279,7 @@
   "feedMovedOnTier": "Przeniesiono na mocniejszy model: {tier}; dalej jako {key}",
   "feedNoChecksEnded": "Projekt {name}: znów wymaga kontroli pull requestów: kontrola {check} uruchomiła się na zmianie {change}.",
   "feedNoChecksRecorded": "Projekt {name}: nie uruchamia kontroli pull requestów, co ustalił członek załogi zadania {task}. Jego zmiany są scalane bez czekania na kontrole.",
+  "feedNoSubscription": "żadna połączona subskrypcja nie może tego uruchomić – najpierw połącz jedną",
   "feedNoted": "Odnotowano: {text}",
   "feedOpenRouterBusy": "inne żądania na twoim kluczu OpenRouter zajmują na razie resztę jego limitu wydatków",
   "feedOpenRouterCredits": "twoje konto OpenRouter ma za mało kredytów – doładuj kredyty w OpenRouter",

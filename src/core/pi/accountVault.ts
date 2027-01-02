@@ -23,11 +23,10 @@ import {
 import type { CustomFileConnection, CustomHomeDefinition } from "@shared/customApiFile";
 import type { BackendId } from "@shared/providers";
 import {
+  askedEnterpriseHost,
   BEDROCK_PROVIDER_ID,
   backendForProvider,
   CLAUDE_PROVIDER_ID,
-  CODE_STEP_WORDS,
-  githubEnterpriseHost,
   isComingSoonProvider,
   isOfferedProvider,
   isProviderOff,
@@ -345,12 +344,7 @@ export class AccountVault {
     if (!isOfferedProvider(providerId)) {
       throw new Error("This provider is not available to connect.");
     }
-    const enterpriseHost =
-      options.enterpriseHost === undefined
-        ? undefined
-        : githubEnterpriseHost(options.enterpriseHost);
-    if (options.enterpriseHost !== undefined && !enterpriseHost)
-      throw new Error(CODE_STEP_WORDS.badEnterprise);
+    const enterpriseHost = askedEnterpriseHost(options.enterpriseHost);
     this.machineLogins.refuseSecond(providerId, this.list(providerId).length);
     // Set before any await, so a second click cannot start another login
     // while this one still holds the client. The button's own busy flag
@@ -371,11 +365,14 @@ export class AccountVault {
         ...(enterpriseHost ? { enterpriseHost } : {}),
         ...claudeLoginContext(providerId, id, this.liveAccounts(), (a) => this.refFor(a)),
       });
+      const label = await this.suggestedLabel(providerId, backend, ref);
+      // A cancel can land after the provider finished: a cancelled sign-in adds no account.
+      if (bridge.signal?.aborted) throw new Error("Sign in cancelled");
       const record: AccountRecord = {
         id,
         providerId,
         kind: type === "oauth" ? "subscription_oauth" : "api_key",
-        label: await this.suggestedLabel(providerId, backend, ref),
+        label,
         enabled: true,
         createdAt: Date.now(),
         lastConnectedAt: Date.now(),

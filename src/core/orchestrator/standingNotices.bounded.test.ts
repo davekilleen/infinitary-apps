@@ -22,6 +22,7 @@
 import { afterAll, describe, expect, it } from "vitest";
 import { freshDatabase } from "../../../tests/helpers/database";
 import { INBOX_ATTEMPT_MAX, type InboxRow, InboxStore } from "../storage/inboxStore";
+import { readerDataLine } from "./readerData";
 import { foldStandingNotices } from "./standingNotices";
 import type { WakeFacts } from "./wakes";
 
@@ -188,6 +189,21 @@ describe("the standing notices, folded", () => {
         })();
         expect(wrong.slice(0, 3)).toEqual([]);
       });
+
+  // INF-25033: each start of the app draws a reader's marks anew, so a notice
+  // saved before one names the same words between other marks.
+  it("leave one notice of an override whose words came back between new marks", () => {
+    // Each call draws its own fence.
+    const words = () => readerDataLine("Merge it.", 1);
+    const older = [override(words())(), allowed(words())(1)];
+    const newer = [override(words(), true)(), allowed(words())(1)];
+    for (const facts of older) inbox.enqueue("t3", { facts });
+    const ids = newer.map((facts) => inbox.enqueue("t3", { facts }));
+    foldStandingNotices(inbox, "t3", Number.POSITIVE_INFINITY);
+    expect(inbox.allFor("t3").map((row) => [row.id, row.facts])).toEqual(
+      newer.map((facts, at) => [ids[at], facts]),
+    );
+  });
 
   it("leave a set-aside row, one that holds its lane, one whose attempts are spent, a message and one past a send's own row as they are", () => {
     const facts = policies("# Careful")(1);

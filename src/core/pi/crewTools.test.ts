@@ -249,6 +249,37 @@ describe("crew tools", () => {
     expect(reviewAssignedWords(review)).toContain("edits not yet committed");
   });
 
+  // A start carried out behind its answer tells the first mate only what did not happen: a line
+  // under its card or a repair's mark that went through is part of a plain success.
+  it("answers a review as a plain success unless something asked beside it did not happen", async () => {
+    const review = { head: "0123456789abcdef0123456789abcdef01234567", uncommitted: false };
+    const plain = async (beside: Partial<CrewDelegate>) => {
+      const { delegate } = toolset({
+        commission: vi.fn(async () => ({ taskId: "ab12cd34", crewmate: "starting", review })),
+        ...beside,
+      });
+      const spawn = createCrewTools(delegate).find(({ name }) => name === "spawn_crewmate");
+      const { plain: silent } = (await spawn?.run({
+        title: "Review",
+        goal: "Review the meter fix",
+        user_words: "fix the meter",
+        from_card: "meter-plan",
+        shape: { review_of: "INF-7", repairs_batch: true },
+      })) ?? { plain: undefined };
+      return silent === true;
+    };
+    const wrote = { startedFrom: () => ({ text: " The app wrote a line." }) };
+    const marked = { markBatchRepair: () => undefined };
+    expect(await plain({ ...wrote, ...marked })).toBe(true);
+    expect(
+      await plain({
+        ...marked,
+        startedFrom: () => ({ text: " No line was written.", missed: true }),
+      }),
+    ).toBe(false);
+    expect(await plain({ ...wrote, markBatchRepair: () => "no batch is held." })).toBe(false);
+  });
+
   // Intent: the captain's ask that the Batches panel show who repairs a held batch: the first
   // mate marks the repair it starts, the host records it, and the answer says so or why not.
   it("records a task started with repairs_batch as its project's batch repair, and answers why not", async () => {

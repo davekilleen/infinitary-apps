@@ -260,6 +260,7 @@ One table beside the rows,
 holds what the app already knows,
 so the first mate can tell that a reason no longer holds:
 each plan with its share left,
+its sign-in and, apart from it, when its allowance was last read,
 its reset and its credits;
 each computer with whether it is in reach and takes work,
 and its line of heavy runs;

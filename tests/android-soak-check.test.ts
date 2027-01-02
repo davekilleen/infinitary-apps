@@ -30,7 +30,13 @@ const ENV = {
   ANDROID_COUNTS_TOKEN: "counts-token",
 };
 
-type Sent = { task: string; description: string; payload: unknown; creator: { login: string } };
+type Sent = {
+  id: number;
+  task: string;
+  description: string;
+  payload: unknown;
+  creator: { login: string };
+};
 
 /** Google Play, its reporting service, Diagnostics and GitHub, with build 18 public and build 19 uploaded. */
 function setUp(publicName = "18 (0.2.3)") {
@@ -62,7 +68,10 @@ function setUp(publicName = "18 (0.2.3)") {
     records: [] as Sent[],
     halts: [] as unknown[],
     submissions: [] as number[],
-    runs: [] as { step: string; at: number }[],
+    uploads: [] as { submission?: number; conclusion: string | null }[],
+    refuseOffer: false,
+    journalDown: false,
+    runs: [] as { step: string; at: number; build?: string }[],
   };
   const google = (path: string, query: URLSearchParams, body: string) => {
     const day = new Date(world.now - 14 * HOUR);
@@ -126,23 +135,33 @@ function setUp(publicName = "18 (0.2.3)") {
   };
   const github = (method: string, path: string, query: URLSearchParams, body: string) => {
     if (path === "/deployments" && method === "POST") {
-      world.records.unshift({ ...JSON.parse(body), creator: BOT });
+      if (world.refuseOffer && JSON.parse(body).task === "android-build-owed")
+        throw new Error("GitHub refused the offer");
+      world.records.unshift({ ...JSON.parse(body), creator: BOT, id: world.records.length + 1 });
       return { id: world.records.length };
     }
-    if (path === "/deployments") return world.records;
+    if (path === "/deployments")
+      return world.records.filter(({ task }) => !query.has("task") || task === query.get("task"));
     if (path.endsWith("/dispatches")) {
       world.halts.push(JSON.parse(body));
       return null;
     }
     if (path === "/issues") {
+      if (world.journalDown) throw new Error("The journal was not read");
       return [{ number: 5, user: BOT, body: `<!-- ${JOURNAL}:record -->\nInfinitary 0.3.0` }];
     }
     if (path === "/issues/5/comments") {
-      const event = { schemaVersion: 1, kind: "submission_completed", version: "0.3.0" };
-      return world.submissions.map((id) => ({
+      // The cutover entry is on an older page and never belongs to this rule.
+      if (query.get("page") === "1" || !query.has("page"))
+        return Array.from({ length: 100 }, (_, id) => ({
+          id,
+          user: BOT,
+          body: "Not a journal event",
+        }));
+      return (query.get("page") === "2" ? [700, ...world.submissions] : []).map((id) => ({
         id,
         user: BOT,
-        body: `<!-- ${JOURNAL}:event -->\n\n\`\`\`json\n${JSON.stringify(event)}\n\`\`\``,
+        body: `<!-- ${JOURNAL}:event -->\n\n\`\`\`json\n${JSON.stringify({ schemaVersion: 1, kind: "submission_completed", version: id === 700 || id === 905 ? "0.41.0" : "0.42.0" })}\n\`\`\``,
       }));
     }
     const jobs = /^\/actions\/runs\/(\d+)\/jobs$/.exec(path);
@@ -153,13 +172,27 @@ function setUp(publicName = "18 (0.2.3)") {
       return { jobs: [{ name, conclusion: "success", completed_at }] };
     }
     if (path === "/actions/workflows/android-release.yml/runs") {
-      const workflow_runs = world.runs.map(({ step, at }, id) => ({
+      const workflow_runs: {
+        id: number;
+        run_number: number;
+        display_title: string;
+        conclusion: string | null;
+        created_at: string;
+      }[] = world.runs.map(({ step, at, build = "19" }, id) => ({
         id,
         run_number: 100 + id,
-        display_title: `Infinitary for Android 0.3.0 — move build 19 to ${step}`,
+        display_title: `Infinitary for Android 0.3.0 — move build ${build} to ${step}`,
         conclusion: "success",
         created_at: new Date(at).toISOString(),
       }));
+      for (const { submission, conclusion } of world.uploads)
+        workflow_runs.push({
+          id: workflow_runs.length,
+          run_number: 20 + workflow_runs.length,
+          display_title: `Infinitary for Android 0.3.1 — internal track${submission ? ` — iPhone submission ${submission}` : ""}`,
+          conclusion,
+          created_at: new Date(world.now).toISOString(),
+        });
       return { total_count: workflow_runs.length, workflow_runs };
     }
     throw new Error(`GitHub was asked ${method} ${path}?${query}`);
@@ -206,7 +239,7 @@ function setUp(publicName = "18 (0.2.3)") {
     await look({ ...ENV, ...env }, { request, now: world.now, log: (line) => said.push(line) });
     return world.records
       .slice(0, world.records.length - before)
-      .filter(({ task }) => task === "android-soak-wake" || task === "android-build-start")
+      .filter(({ task }) => task === "android-soak-wake" || task === "android-build-owed")
       .map(({ description }) => description);
   };
   const testersGetIt = () => {
@@ -353,19 +386,97 @@ describe("the hourly look", () => {
     expect(printed).toContain("after a crash: not known; after a freeze: not known");
   });
 
-  it("starts an Android build when an iPhone version goes to review, unless one is on its way", async () => {
-    const { world, lookIn, testersGetIt } = setUp();
-    world.submissions.push(700);
+  it("keeps a submission owed across a busy track, a failed look and an unaccepted or failed start", async () => {
+    const { world, give, lookIn, testersGetIt } = setUp();
+    const offers = () =>
+      world.records
+        .filter(({ task }) => task === "android-build-owed")
+        .map(({ payload }) => payload);
     expect(await lookIn(0)).toEqual([]);
-    world.submissions.push(810);
-    expect(await lookIn(1)).toEqual([
-      "An iPhone version went to App Store review and no Android build is on its way",
-    ]);
-    expect(await lookIn(1)).toEqual([]);
     testersGetIt();
+    world.submissions.push(810);
+    await lookIn(1);
+    expect(offers()).toEqual([]);
     world.submissions.push(905);
-    expect(await lookIn(1)).toEqual([]);
-    expect(world.records.map(({ task }) => task)).toContain("android-build-skip");
+    give("production");
+    world.refuseOffer = true;
+    await expect(lookIn(120)).rejects.toThrow("GitHub refused the offer");
+    world.refuseOffer = false;
+    await lookIn(1);
+    expect(offers()).toEqual([{ submission: 905 }]);
+    await lookIn(1);
+    expect(offers()).toEqual([{ submission: 905 }, { submission: 905 }]);
+    world.uploads.push({ conclusion: null }); // A crash fix or desktop prerequisite, not a receipt.
+    await lookIn(1);
+    expect(offers()).toHaveLength(2);
+    world.uploads[0]!.conclusion = "success";
+    await lookIn(1);
+    expect(offers()).toHaveLength(3);
+    world.uploads.push({ submission: 905, conclusion: "failure" });
+    await lookIn(1);
+    expect(offers()).toHaveLength(4);
+    world.uploads[1]!.conclusion = "success";
+    await lookIn(1);
+    world.uploads.length = 0;
+    await lookIn(1);
+    expect(offers()).toHaveLength(4);
+  });
+
+  it("offers or retains the submission in every order of a busy lane, public watch, stop and failed look", async () => {
+    function* orders<T>(events: readonly T[]): Generator<T[]> {
+      if (events.length === 0) yield [];
+      for (const [i, event] of events.entries()) {
+        for (const rest of orders(events.filter((_, j) => i !== j))) yield [event, ...rest];
+      }
+    }
+    for (const order of orders(["submission", "busy", "watch", "stop", "failure"] as const)) {
+      const { world, give, lookIn, testersGetIt } = setUp();
+      await lookIn(0);
+      let busy = false;
+      let submitted = false;
+      const offers = () => world.records.filter(({ task }) => task === "android-build-owed").length;
+      for (const event of order) {
+        const before = offers();
+        if (event === "submission") {
+          world.submissions.push(900);
+          submitted = true;
+        } else if (event === "busy") {
+          testersGetIt();
+          busy = true;
+        } else if (event === "watch") {
+          // Start a public watch without changing which build, if any, is between testers and everyone.
+          const publicRecord = world.records.find(
+            ({ task, payload }) =>
+              task === "android-soak-look" && (payload as { build: string }).build === "18",
+          )!;
+          world.records.unshift({
+            ...publicRecord,
+            id: world.records.length + 1,
+            payload: {
+              ...(publicRecord.payload as object),
+              build: "18",
+              phase: "everyone",
+              publicSince: world.now,
+            },
+          });
+        } else if (event === "stop") {
+          // The already-public build is stopped; this does not serve or erase the App Store submission.
+          world.runs.push({ step: "halted", build: "18", at: world.now });
+        } else {
+          world.journalDown = true;
+          await expect(lookIn(1)).rejects.toThrow("The journal was not read");
+          world.journalDown = false;
+          expect(offers(), order.join(", ")).toBe(before);
+          continue;
+        }
+        await lookIn(1);
+        expect(offers() - before, order.join(", ")).toBe(submitted && !busy ? 1 : 0);
+      }
+      const before = offers();
+      give("production");
+      await lookIn(96);
+      expect(offers(), order.join(", ")).toBe(before + 1);
+    }
   });
 });
 

@@ -12,7 +12,6 @@ import { BATCH_CHECK, type BatchHold } from "@shared/batches";
 import {
   type AlreadyAllowed,
   allowanceTakenBackWords,
-  alreadyAllowedWords,
   type CaptainAllowance,
   NOTHING_ALREADY_ALLOWED,
 } from "@shared/captainAllowances";
@@ -58,10 +57,11 @@ import type {
   PressureMachine,
   PressureTaskShare,
 } from "../placed/resourcePressure";
+import { servedAllowedWords } from "../tasks/servedCaptainWords";
 import { type SentBackFacts, sentBackLine } from "./deliveryWakes";
 import { crossingTold } from "./moveCrossing";
 import { critiqueFindingsWords } from "./planCritiqueWords";
-import { readerSavedAnswer } from "./readerData";
+import { readerSavedAnswer, withReaderDataReminder } from "./readerData";
 import { reviewAdviceWords } from "./reviewAdviceWords";
 import type { SeatPauseClass } from "./seat";
 import type { SeatDigestTurn } from "./seatDigest";
@@ -1281,14 +1281,16 @@ export const NOTICE_WORDS: KindWords<NoticeFacts> = {
         ? directionOverrideEndedWords({ holds: override.holds, direction })
         : overrideTakenBackWords(override);
     const words = standingOverrideWords(override, appTool("github_write"));
-    return direction ? `${words} ${directionOverrideWords(direction)}` : words;
+    return withReaderDataReminder(
+      direction ? `${words} ${directionOverrideWords(direction)}` : words,
+    );
   },
   "task-allowed-changed": (facts) =>
     [
-      ...(facts.takenBackBefore ?? []).map(allowanceTakenBackWords),
-      ...(facts.takenBack ? [allowanceTakenBackWords(facts.takenBack)] : []),
-      alreadyAllowedWords(facts.allowed, "crewmate", appTool("github_write")) ||
-        NOTHING_ALREADY_ALLOWED,
+      ...[...(facts.takenBackBefore ?? []), ...(facts.takenBack ? [facts.takenBack] : [])].map(
+        (taken) => withReaderDataReminder(allowanceTakenBackWords(taken)),
+      ),
+      servedAllowedWords(facts.allowed, "crewmate") || NOTHING_ALREADY_ALLOWED,
     ].join("\n\n"),
   scheduled: (facts) => {
     if (facts.events)

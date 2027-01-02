@@ -525,6 +525,13 @@ Drück **Seite**, um eine hinzuzufügen, oder **Entfernen**, um eine zu entferne
 Dein erster Offizier fügt nie selbst eine Seite hinzu: Er fragt dich auf einer Karte, und nur dein **Erlauben** fügt sie hinzu.
 Siehe [Der Browser der Crew](/de/the-crews-browser/#private-sites).
 
+## Dein eigenes Chrome {#your-own-chrome}
+
+Das Feld **Dein eigenes Chrome** lässt Aufgaben auf einem Computer Websites in dem Google Chrome öffnen, das du ohnehin nutzt, angemeldet als du.
+Jeder Computer hat seinen eigenen Schalter, der aus ist, bis du ihn einschaltest.
+Du bestimmst, welche Projekte es nutzen, welche Websites dich zuerst fragen und welches Chrome-Profil Aufgaben nutzen.
+Siehe [Der Browser der Crew](/de/the-crews-browser/#your-own-chrome).
+
 ## Weiter {#next}
 
 - [Geheimnisse](/de/secrets/)

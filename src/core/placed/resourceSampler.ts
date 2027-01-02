@@ -30,6 +30,7 @@ import { type LineDisk, lineDiskOf } from "./lineDisk";
 import { readMachinePrograms } from "./machinePrograms";
 import { tiedMachines } from "./machineTies";
 import { machineHoldings } from "./machineTrees";
+import type { NetworkWatch } from "./networkWatch";
 import {
   ProcessAttribution,
   type ProcessPass,
@@ -56,6 +57,8 @@ export type ResourceSamplerOptions = {
   someoneUsing?: () => boolean | undefined;
   /** Reads the graphics chip apart from this process; absent, no reading carries graphics figures. */
   graphics?: Pick<GraphicsReader, "read" | "dispose">;
+  /** Reads the network's use; absent, no reading carries it. */
+  network?: Pick<NetworkWatch, "begin" | "passed" | "observe" | "dispose">;
   /** A pass carries when it began and ended, which the process window is measured from. */
   processes?: () => Promise<ProcessPass>;
   fseventsd?: () => Promise<FseventsdReading | undefined>;
@@ -134,6 +137,7 @@ export class ResourceSampler {
   dispose(): void {
     this.brake?.dispose();
     this.options.graphics?.dispose();
+    this.options.network?.dispose();
   }
 
   /**
@@ -388,7 +392,12 @@ export class ResourceSampler {
       const reuse = previous && elapsed >= 0 && elapsed <= RESOURCE_MAX_SAMPLE_MS;
       const firstPass = reuse ? previous.processes : readProcess ? await readProcess() : undefined;
       const firstProcesses = firstPass?.rows ?? null;
-      if (!reuse) await this.addGraphics(firstProcesses);
+      const { network } = this.options;
+      if (!reuse)
+        await Promise.all([
+          this.addGraphics(firstProcesses),
+          network?.begin().catch(() => undefined),
+        ]);
       if (firstProcesses)
         this.attribution.owners(firstProcesses, processRoots.read(), processRoots.readGroups());
       const first = reuse ? previous.cpus : readCpus();
@@ -408,7 +417,10 @@ export class ResourceSampler {
         return unknown("interrupted");
       const lastPass = readProcess ? await readProcess() : undefined;
       const lastProcesses = lastPass?.rows ?? null;
-      const busyFraction = await this.addGraphics(lastProcesses);
+      const [busyFraction, passed] = await Promise.all([
+        this.addGraphics(lastProcesses),
+        network?.passed().catch(() => undefined),
+      ]);
       this.lastProcesses = lastProcesses;
       this.baseline = { cpus: last, at, processes: lastPass };
       // Each pass's own times, never when this sample asked: a shared pass may begin later.
@@ -429,6 +441,9 @@ export class ResourceSampler {
           ? await this.withMachines(lastProcesses, diskAndProcessOwners, diskTasks, lastPass?.names)
           : undefined;
       if (memoryOwners) this.owned = { owners: memoryOwners.owners, at };
+      const networkUse = this.beside(() =>
+        network?.observe(passed, lastProcesses, memoryOwners?.owners),
+      );
       const sampled =
         firstProcesses && lastProcesses && memoryOwners
           ? processResources(firstProcesses, lastProcesses, memoryOwners.owners, processMs, firstAt)
@@ -477,6 +492,7 @@ export class ResourceSampler {
         cpu: { logicalCpus: last.length, idleFraction: idle / total },
         memory,
         ...(busyFraction === undefined ? {} : { graphics: { busyFraction } }),
+        ...(networkUse ? { network: networkUse } : {}),
         ...(disk ? { disk } : {}),
         ...(readProcess ? { processes } : {}),
         ...(fseventsd ? { fseventsd } : {}),

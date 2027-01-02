@@ -87,6 +87,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.hintText
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
@@ -202,8 +203,10 @@ fun MessageBox(
     var reportingReply by rememberSaveable { mutableStateOf(false) }
     val hides = focused && WindowInsets.isImeVisible
     val onCall by session.call.shown.collectAsState()
+    // With no subscription to answer with, the box takes nothing and says what comes first, as the computer's does.
+    val connectFirst = connectHome(session)?.box
     // Call stands where Send does while there is nothing to send.
-    val callInSendsPlace = offersCall(session) && !onCall.onAnywhere && text.isBlank() && photos.isEmpty() && !loading
+    val callInSendsPlace = connectFirst == null && offersCall(session) && !onCall.onAnywhere && text.isBlank() && photos.isEmpty() && !loading
 
     val rounds by session.stripRounds.collectAsState()
 
@@ -302,7 +305,7 @@ fun MessageBox(
 
     // A read-only computer that hears messages takes plain words alone, so photos held from before hold Send until they
     // are removed rather than being dropped unsent; one that does not hear messages takes nothing from this box.
-    val canSend = canMessage && (canChange || photos.isEmpty()) && (text.isNotBlank() || photos.isNotEmpty()) && !loading
+    val canSend = canMessage && connectFirst == null && (canChange || photos.isEmpty()) && (text.isNotBlank() || photos.isNotEmpty()) && !loading
 
     fun send() {
         if (!canSend) return
@@ -401,7 +404,7 @@ fun MessageBox(
                 if (canChange && !besideRest) {
                     IconButton(
                         onClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
-                        enabled = !loading && PhonePictureBudget.hasRoom(photos.map { it.data.size }, sets),
+                        enabled = !loading && connectFirst == null && PhonePictureBudget.hasRoom(photos.map { it.data.size }, sets),
                         modifier = middle.size(44.dp).testTag("photos-button")
                             .semantics { contentDescription = PhoneMessages.`phoneComposerPhotos`() },
                     ) { Icon(PhoneIcons.image, contentDescription = null, tint = palette.secondary, modifier = Modifier.size(20.dp)) }
@@ -413,22 +416,26 @@ fun MessageBox(
                 ) {
                     if (text.isEmpty()) {
                         val hint = when {
+                            connectFirst != null -> connectFirst
                             onCall.on -> PhoneMessages.`phoneCallPlaceholder`()
                             besideRest -> PhoneMessages.`phoneComposerAskPlaceholder`()
                             else -> PhoneMessages.`phoneComposerPlaceholder`()
                         }
                         // Interrupt takes the field's end, so beside it shorter words stand where those would not fit whole.
-                        FittingHint(if (interruptible == null) listOf(hint) else listOf(hint, PhoneMessages.`shellPromptMessageShortest`()))
+                        FittingHint(if (interruptible == null || connectFirst != null) listOf(hint) else listOf(hint, PhoneMessages.`shellPromptMessageShortest`()))
                     }
                     BasicTextField(
-                        state = field,
+                        state = field, enabled = connectFirst == null,
                         textStyle = PhoneFonts.body.copy(color = palette.text).ownDirectionFromLeading(), cursorBrush = SolidColor(palette.accent),
                         lineLimits = if (besideRest) TextFieldLineLimits.SingleLine
                             else TextFieldLineLimits.MultiLine(minHeightInLines = if (onTop) 4 else 1, maxHeightInLines = if (short) 2 else 6),
                         decorator = LinesCentered,
                         // A computer that lets the phone only read takes words alone, so there a copied picture offers no Paste.
                         modifier = (if (canChange) Modifier.contentReceiver { takePictures(it, ::addPhotos) } else Modifier)
-                            .fillMaxWidth().focusRequester(input).testTag("message-input").tabLeavesField().stylusField(LocalStylus.current)
+                            .fillMaxWidth().focusRequester(input).testTag("message-input")
+                            // The field covers the words behind it, and a field that takes nothing says why.
+                            .then(if (connectFirst == null) Modifier else Modifier.semantics { hintText = connectFirst })
+                            .tabLeavesField().stylusField(LocalStylus.current)
                             .onFocusChanged { focused = it.isFocused }
                             .onPreviewKeyEvent { event ->
                                 if (event.type != KeyEventType.KeyDown) false

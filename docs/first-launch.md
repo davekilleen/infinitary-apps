@@ -386,6 +386,7 @@ The captain's calls of 2026-10-06 (FI3-1124, on a reviewed plan) and 2026-10-12:
   Its body names the provider the first mate could not reach and says to sign in again, or names a custom connection and says to press Edit and then Save in Settings → Intelligence to check it again (`FirstmateSeat.signInCardBody`).
   With no provider to name, it lists the ones that can serve the first mate: Codex, Grok, Claude, Kimi Code, Copilot or OpenCode Go, OpenRouter with an API key, or Amazon Bedrock with your AWS sign-in.
   It never quotes the failure: Pi's own text names its terminal sign-in and paths into the app's files, so the raw text stays on the turn's records.
+- When that account lapsed and another connected subscription can serve the first mate, the card also offers the move to it (`move-flagship`), so a person who cannot sign in now has a way on.
 - A failed session create (no model, a broken store) ends the ask the turn opened, as a failed question task, instead of stranding it until the next boot files it.
 - The Intelligence tab's "as of Refresh" header meta renders only once a quota snapshot has providers; an empty tab says nothing about when.
 

@@ -1,5 +1,6 @@
 import type { InboxRow, InboxStore } from "../storage/inboxStore";
 import { INBOX_ATTEMPT_MAX } from "../storage/inboxStore";
+import { withoutReaderMarks } from "./readerData";
 import type { WakeFacts } from "./wakes";
 
 /**
@@ -52,7 +53,7 @@ export function foldStandingNotices(inbox: NoticeLane, taskId: string, through: 
   const overrides = new Map<string, Notice<"task-override-changed">[]>();
   for (const row of rows.filter(ofKind("task-override-changed"))) {
     const { words, holds, until, direction } = row.facts.override;
-    const about = JSON.stringify([words, holds, until, direction?.id, direction?.revision]);
+    const about = nameOf([words, holds, until, direction?.id, direction?.revision]);
     overrides.set(about, [...(overrides.get(about) ?? []), row]);
   }
   const groups = [policies, allowed, ...overrides.values()];
@@ -116,9 +117,14 @@ function foldInto<Facts extends WakeFacts, Added>(
   inbox.withdraw(rows.filter((row) => !keep.has(row)).map((row) => row.id));
 }
 
-/** An addition's words, so the same one told twice is kept once. */
+/**
+ * An addition's words, so the same one told twice is kept once; without a
+ * reader's marks, which each start of the app draws anew.
+ */
 function nameOf(added: unknown): string {
-  return typeof added === "string"
-    ? added
-    : JSON.stringify(Object.entries(added as object).sort(([a], [b]) => (a < b ? -1 : 1)));
+  return withoutReaderMarks(
+    typeof added === "string"
+      ? added
+      : JSON.stringify(Object.entries(added as object).sort(([a], [b]) => (a < b ? -1 : 1))),
+  );
 }

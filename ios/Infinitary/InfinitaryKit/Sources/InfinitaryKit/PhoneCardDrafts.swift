@@ -42,6 +42,11 @@ import Observation
     @ObservationIgnored private var typing = Set<String>()
     /// Another screen's words that arrived while the card's field was typed in, with the words they arrived over.
     @ObservationIgnored private var waitingWords: [String: (words: String, over: String?)] = [:]
+    /// The card typed in, whose newer version waits.
+    public let typed = PhoneTypedCard()
+    /// Another screen's answers that arrived while a newer version waited: the version typed in reads its answers back
+    /// without those to a question only the newer one asks.
+    @ObservationIgnored private var waitingAnswers: [PhoneJSON] = []
     /// The opening each card's draft here belongs to, as the computer's cards last said.
     @ObservationIgnored private var openings: [String: String?] = [:]
     /// The cards that ended and are still up, as the computer's cards last said.
@@ -61,6 +66,7 @@ import Observation
             unsentPicks: { [unowned self] in self.set(\.unsentPicks, $0, $1) },
             broughtOver: { [unowned self] in self.set(\.broughtOver, $0, $1.isEmpty ? nil : $1) },
             send: send, canSend: canSend, later: later))
+        typed.comesUp = { [unowned self] in self.bringWaitingAnswers($0) }
     }
 
     /// Whether the computer keeps drafts, as a welcome's reading said.
@@ -182,6 +188,8 @@ import Observation
     @discardableResult public func cards(_ cards: [PhoneCard]) -> Bool {
         let present = Dictionary(cards.map { ($0.id, $0.lifecycleID) }, uniquingKeysWith: { $1 })
         ended = Set(cards.filter { $0.endedLine != nil }.map(\.id))
+        typed.cards(cards)
+        if !typed.waiting { waitingAnswers = [] }
         var arrived = false
         for (cardID, opening) in openings where present[cardID].map({ $0 != opening }) ?? true { drop(cardID) }
         for (cardID, opening) in present where openings[cardID].map({ $0 != opening }) ?? true {
@@ -217,6 +225,7 @@ import Observation
 
     private func apply(_ cardID: String, _ parts: PhoneDraftParts) {
         if let taken = parts.answers {
+            if typed.waiting, typed.standing?.id == cardID { waitingAnswers = PhoneDraftSync.withDraftAnswers(waitingAnswers, taken) }
             // A body on screen takes them at once, even its own kept answers, which replace another screen's answer
             // waiting on a question being typed in, and reads them back; a body born later starts with them. A body
             // skips a value it does not offer, such as a revised card's new option while the earlier body still shows,
@@ -235,6 +244,15 @@ import Observation
         if let given = parts.reviewModel { set(\.reviewModels, cardID, given == .null ? nil : given) }
         if let given = parts.allow { set(\.allows, cardID, given.text) }
         if let given = parts.buildSettings { set(\.buildSettings, cardID, given == .null ? nil : given) }
+    }
+
+    /// The version that waited draws next: it starts with the answers only it has a question for.
+    private func bringWaitingAnswers(_ cardID: String) {
+        let held = answers[cardID]?.list ?? []
+        let names = Set(held.compactMap { $0["name"].text })
+        let missing = waitingAnswers.filter { $0["name"].text.map { !names.contains($0) } ?? false }
+        waitingAnswers = []
+        if !missing.isEmpty { set(\.answers, cardID, .array(PhoneDraftSync.withDraftAnswers(held, missing))) }
     }
 
     /// Writes one card's part only when it changes: every write redraws each screen that reads the drafts.

@@ -252,6 +252,10 @@ export const LEDGER: Ledger = {
     "src/renderer/src/settings/DevicesTab.tsx": [stands("link", DEVICES, 1)],
     "src/renderer/src/settings/DeviceTopology.tsx": [stands("link", DEVICES, 1)],
     "src/renderer/src/settings/HomeMove.tsx": [stands("one record", "moving the home moves the one record to another computer", 1)],
+    "src/renderer/src/settings/OwnChromeSection.tsx": [stands("owns", "each computer keeps its own choice about the person's Chrome, so a press goes to the one whose row it is on, this computer's own among them", 4)],
+    "src/renderer/src/settings/phoneSignIn.ts": [
+      stands("owns", "each computer keeps its own accounts and providers, so a sign-in started on a phone reads the lists of the computer it is on", 4),
+    ],
     "src/renderer/src/settings/modelChecks.ts": [
       stands("owns", "each computer names its own accounts, so a row's model check line is kept under its account and the computer it is on", 1),
     ],
@@ -500,6 +504,7 @@ export const LEDGER: Ledger = {
   wordsOnly: {
     "src/core/forge/presentationTiers.ts": "`placed` is the function that places a story's sections, not a place",
     "src/core/orchestrator/changePublication.ts": "`elsewhere` is a change that targets another project's repository, not another computer",
+    "src/core/orchestrator/changeRequestPublication.ts": "`elsewhere` is a change that targets another project's repository, not another computer",
     "src/core/orchestrator/crewBrief.ts": "`elsewhere` is code that lives in another project, not another computer",
     "src/core/orchestrator/doneClose.ts": "`elsewhere` is whether a change merged or was carried in another task, not a computer",
     "src/core/orchestrator/holdRules.ts": "`placed` is whether a hold rule was put in place",
@@ -560,6 +565,7 @@ export const LEDGER: Ledger = {
         "src/core/quota/homeQuota.ts": [
           merges("accounts-readers", 5),
           stands("owns", "a paid request the home's own session was served is weighed against the home's own reading; another computer weighs its own (`ComputerAccounts.noteServedPaid`)", 1),
+          stands("owns", "the home's own accounts' sign-ins for the first mate's allowance line; another computer's come from what it said (`allowanceOfComputers`), by the same rule (`signInStates`)", 1),
         ],
         "src/core/quota/readerless.ts": [merges("accounts-readers", 1)],
         "src/core/quota/homeQuotaReadings.ts": [stands("owns", OWN_WIRING, 1)],
@@ -652,6 +658,9 @@ export const LEDGER: Ledger = {
         "src/core/connection/connection.ts": [stands("owns", OWN_POLICY, 1)],
         "src/core/dispatcher.ts": [stands("owns", SETTINGS_ROWS, 2), stands("owns", OWN_POLICY, 1)],
         "src/core/dispatcher/browserHandlers.ts": [stands("owns", OWN_POLICY, 1)],
+        "src/core/homeCrewReach.ts": [
+          stands("owns", "the app on this computer that owns its computer use tool stops it under this computer's own policy", 1),
+        ],
         "src/core/hooks/openHomeHooks.ts": [stands("owns", OWN_POLICY, 1)],
         "src/core/index.ts": [stands("owns", OWN_POLICY, 1)],
         "src/core/integrations/homeIntegrations.ts": [stands("owns", OWN_POLICY, 1)],

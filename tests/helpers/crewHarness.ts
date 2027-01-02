@@ -44,7 +44,6 @@ import { SettingsStore } from "@core/storage/settingsStore";
 import { UsageStore } from "@core/storage/usageStore";
 import { SETTLE_FOLD } from "@core/tasks/taskFeed";
 import { TaskService } from "@core/tasks/taskService";
-import { cleanupsSettled } from "@core/workspace/git";
 import { RepoRegistry } from "@core/workspace/repoRegistry";
 import {
   WorkspaceService as RealWorkspaceService,
@@ -68,7 +67,8 @@ import type { WorkShape } from "@shared/routingPolicy";
 import type { ServedWakeOrigin } from "@shared/servedFrame";
 import { signInPlace } from "@shared/signIns";
 import { branchWorkGoesInto } from "@shared/workingBranch";
-import { afterEach, beforeEach, type Mock, onTestFinished, vi } from "vitest";
+import { afterEach, beforeEach, type Mock, vi } from "vitest";
+import { BACKGROUND_HOOK_MS, backgroundEnded, backgroundEndsWithTheCase } from "./backgroundEnds";
 import { completionCardBody } from "./completionCard";
 import { freshDatabase as openInMemoryDatabase } from "./database";
 import { type FakeSession, type FakeSessionOptions, fakeBinding, fakeSession } from "./fakeSession";
@@ -344,24 +344,6 @@ export function readSteers(crewmate: FakeCrewmate): void {
 }
 
 /**
- * Holds the end of the case until every close this supervisor began has saved and parked its
- * working copy. The record reads closed before the copy is retired, and the park makes the warm
- * pool's folder under the app folder: one still running when the file's scratch folders are
- * removed makes the app folder again, and the run's temp check fails on it. Each step can start
- * the next, a retire its park and a park its deletion, so they are waited for in that order.
- * The cleanup a local merge or a fetch leaves running is waited for last (`cleanupsSettled`).
- */
-function closesEndWithTheCase(supervisor: CrewSupervisor, workspace: WorkspaceService): void {
-  if (!(workspace instanceof RealWorkspaceService)) return;
-  onTestFinished(async () => {
-    await supervisor.settling.closing.workspacesRetired();
-    await workspace.poolSettled();
-    await workspace.deletionsSettled();
-    await cleanupsSettled();
-  });
-}
-
-/**
  * The default branch a project's host names, as the app asks its host (src/core/orchestrator/homeCrew.ts).
  * Without it a merge card's branch is read by git in the project's folder, on the real clock, which
  * `tick` never waits for: whether a card named the branch then depended on the computer's load.
@@ -393,7 +375,7 @@ export function reboot(
     hostDefaultBranch,
     ...given,
   });
-  closesEndWithTheCase(supervisor, over.workspace);
+  backgroundEndsWithTheCase();
   return supervisor;
 }
 
@@ -583,6 +565,8 @@ export type SetupExtras = {
   taskCommands?: CrewSupervisorOptions["taskCommands"];
   /** Each computer's declared-run owner; absent, no crewmate's shell has the load command. */
   load?: CrewSupervisorOptions["load"];
+  /** Computer use on this computer; absent, no crewmate's shell has the computer command. */
+  computerUse?: CrewSupervisorOptions["computerUse"];
   /** This computer's task containers; absent, it opens none. */
   environments?: CrewSupervisorOptions["environments"];
   /** The accounts at cloud sandbox providers on the harness's database; absent, none is connected. */
@@ -1018,6 +1002,7 @@ export function setup(crewmate: FakeCrewmate, extras: SetupExtras = {}) {
     ...(extras.classifier ? { classifier: extras.classifier } : {}),
     ...(extras.browsers ? { browsers: extras.browsers } : {}),
     ...(extras.load ? { load: extras.load } : {}),
+    ...(extras.computerUse ? { computerUse: extras.computerUse } : {}),
     ...(extras.browsers || extras.taskCommands
       ? {
           taskCommands: extras.taskCommands ?? {
@@ -1055,7 +1040,7 @@ export function setup(crewmate: FakeCrewmate, extras: SetupExtras = {}) {
     giveBackCardDraft: (cardId, lifecycle, draft) =>
       void cardDrafts.giveBack(cardId, lifecycle, draft),
   });
-  closesEndWithTheCase(supervisor, realWorkspace ?? workspace);
+  backgroundEndsWithTheCase();
   const hooks: FirstmateHooks = {
     notifyOp: (wake, origin, ref) => {
       const line = served(wake);
@@ -1121,9 +1106,10 @@ export function served(wake: WakeBody): string {
  * with `vi.waitFor`, since `tick` refuses the real clock.
  */
 export function fakeCrewTimersEachTest(): void {
-  beforeEach(() => {
+  beforeEach(async () => {
+    await backgroundEnded();
     vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
-  });
+  }, BACKGROUND_HOOK_MS);
   afterEach(() => {
     if (vi.isFakeTimers()) vi.clearAllTimers();
     vi.useRealTimers();

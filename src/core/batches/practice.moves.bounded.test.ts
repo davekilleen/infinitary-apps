@@ -25,6 +25,8 @@ const steps = vi.hoisted(() => {
     waited: () => {},
     /** The default branch where the project lives, and what a combine's own questions answer. */
     main: "",
+    /** That branch as the run last fetched it. */
+    fetched: undefined as string | undefined,
     context: "",
     /** The tip as the run last kept it. */
     kept: undefined as WaitingTip | undefined,
@@ -66,7 +68,11 @@ vi.mock("./combine", async (importOriginal) => {
 
 vi.mock("./stackReplay", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./stackReplay")>()),
-  fetchDefault: () => steps.wait(["fetchDefault", steps.main], async () => steps.main),
+  fetchDefault: async () => {
+    steps.fetched = await steps.wait(["fetchDefault", steps.main], async () => steps.main);
+    return steps.fetched;
+  },
+  fetchedDefault: () => steps.wait(["fetchedDefault", steps.fetched], async () => steps.fetched),
 }));
 
 vi.mock("./recommitted", async (importOriginal) => {
@@ -331,6 +337,7 @@ type Move =
   | { kind: "joins" }
   | { kind: "default branch moves" }
   | { kind: "batch forms" }
+  | { kind: "batch starts" }
   | { kind: "batch falls due" }
   | { kind: "batch merges" }
   | { kind: "batch goes stale" };
@@ -400,6 +407,7 @@ const TIP_MOVES: Move[] = [
   { kind: "default branch moves" },
 ];
 const FALLS_DUE: Move = { kind: "batch falls due" };
+const STARTS: Move = { kind: "batch starts" };
 const BATCH_MOVES: Move[] = [{ kind: "batch forms" }, { kind: "batch merges" }];
 
 /** Every order of `moves`. */
@@ -476,6 +484,7 @@ async function practiced(
   };
   steps.main = world.main;
   steps.kept = undefined;
+  steps.fetched = undefined;
   const ended = new Set<string>();
   let checkingApproved = false;
   const merged = new Map<string, string>();
@@ -670,6 +679,8 @@ async function practiced(
     });
   };
   const forming: Promise<void>[] = [];
+  /** What each start that opened a batch took. */
+  const started: string[][] = [];
   /** The file each of `entries` leaves, the later over the earlier. */
   const texts = (entries: readonly { head: string }[]) =>
     new Map(
@@ -740,6 +751,37 @@ async function practiced(
         leftOut: [],
       };
     });
+  /** A Start now: what the tip holds opens, in the turn of the write it is. */
+  const startBatch = () =>
+    turn(repo.id, async () => {
+      if (record.open) return;
+      const made = await practice.start(repo);
+      if (!made) return;
+      started.push(made.members.map(({ taskId }) => taskId));
+      formed = true;
+      for (const { taskId, head } of made.members)
+        if (!stands({ taskId, head }))
+          wrong.push(`the start opened with ${taskId}, whose approval does not stand`);
+      equalsItsChanges(made.head, made.base, made.members, "the batch started");
+      // Named as out: it clashes with what the batch holds, or goes only with one that stays out.
+      for (const { change, reason } of made.leftOut)
+        if (!reason || !stands(change) || change.taskId === "task-rows")
+          wrong.push(`the start left ${change.taskId} out: ${reason}`);
+      const waited = record.line;
+      const inBatch = new Set(made.members.map(({ taskId }) => taskId));
+      const batch = combined(record, made, { branch: BRANCH, at: AT });
+      for (const { taskId, head } of waited)
+        if (
+          approved(taskId, head) &&
+          ![...batch.line, ...batch.leftOut, ...made.members].some((one) => one.taskId === taskId)
+        )
+          wrong.push(`the start lost ${taskId}`);
+      record = {
+        ...batch,
+        line: waited.filter(({ taskId }) => !inBatch.has(taskId)),
+        leftOut: [],
+      };
+    });
   const make = (move: Move) => {
     onTip = new Set();
     if (move.kind === "joins")
@@ -748,6 +790,7 @@ async function practiced(
     else if (move.kind === "default branch moves")
       steps.main = world.landed(steps.main, world.elsewhere);
     else if (move.kind === "batch forms") forming.push(formBatch());
+    else if (move.kind === "batch starts") forming.push(startBatch());
     else if (move.kind === "batch falls due") forming.push(formBatch(true));
     else if (move.kind === "batch merges") {
       if (!record.open || record.open.stale) return;
@@ -833,11 +876,13 @@ async function practiced(
 
   // `keepTip` above wrote it since this run cleared it, which the compiler cannot see.
   const tip = steps.kept as WaitingTip | undefined;
-  // One that formed by itself with every change that can go leaves none to bring the tip up for.
+  // One that started, or formed by itself, with every change that can go leaves none to bring the
+  // tip up for.
   const going = record.line.filter(({ taskId, head }) => approved(taskId, head));
   const landed = [...merged.values()].map((head) => ({ head }));
   const beneath = [...going, ...(record.open?.members ?? []), ...landed];
-  const all = inLine !== undefined && going.every((one) => lacks(one, beneath));
+  const all =
+    (inLine !== undefined || started.length > 0) && going.every((one) => lacks(one, beneath));
   if (tip && !record.open?.stale && !all) {
     const head = tip.members.at(-1)?.member.commit ?? tip.onto;
     const onTip = tip.members.map(({ member }) => member);
@@ -874,7 +919,7 @@ async function practiced(
   const stale = ((!all && record.checked?.entries) || [])
     .filter(({ taskId, head }) => !record.line.some((c) => c.taskId === taskId && c.head === head))
     .map(({ taskId }) => taskId);
-  return { ...first, wrong, stale };
+  return { ...first, started, wrong, stale };
 }
 
 /** Past what any case takes, so a run that would never end fails instead. */
@@ -976,6 +1021,29 @@ describe("the waiting batch's tip, whatever moves at any step of a run", () => {
     );
     expect(wrong.slice(0, 5)).toEqual([]);
     expect({ steps: still.steps, cases }).toEqual({ steps: 16, cases: 3_344 });
+  });
+
+  it("started by a press, opens at once with what the branch holds then, whatever moves meanwhile", async () => {
+    const world = await project();
+    const still = await practiced(world, false, [{ move: STARTS, step: 0 }]);
+    expect(still).toMatchObject({ wrong: [] });
+    let opened = 0;
+    const { cases, wrong } = await everyOrder(
+      [STARTS],
+      still.steps,
+      async (made) => {
+        const one = await practiced(world, false, made);
+        opened += one.started.length;
+        return one.wrong.length || one.stale.length ? JSON.stringify({ made, ...one }) : undefined;
+      },
+      [...BEFORE_A_BATCH, FALLS_DUE].map((move): [Move, Move] => [STARTS, move]),
+    );
+    expect(wrong.slice(0, 5)).toEqual([]);
+    expect({ steps: still.steps, cases, opened }).toEqual({
+      steps: 14,
+      cases: 2_758,
+      opened: 1_391,
+    });
   });
 
   for (const open of [true, false])

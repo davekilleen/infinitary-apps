@@ -31,6 +31,7 @@ import {
   fetchedCommit,
   fetchInto,
   holdingBase,
+  keepFetched,
   mergedTree,
   noteRef,
   readRemote,
@@ -299,7 +300,10 @@ export async function combine(input: CombineInput): Promise<Combined> {
           belowUi,
         })
       : await git(repoDir, ["rev-parse", "--verify", `${input.onto}^{commit}`]);
-  if (input.onto === undefined) noteRef(refs, `refs/heads/${input.defaultBranch}`, base);
+  if (input.onto === undefined) {
+    noteRef(refs, `refs/heads/${input.defaultBranch}`, base);
+    await keepFetched({ ...input, remote: origin }, base);
+  }
   const changeRef = `${input.scratch ?? BATCH_REFS}change`;
   let head = input.probe?.head ?? input.tip?.at(-1)?.commit ?? base;
   const members: BatchMember[] = [...(input.probe?.members ?? input.tip ?? [])];
@@ -1526,12 +1530,9 @@ export async function pushBatch(input: {
   head: string;
   expected: string | null;
   remote?: string;
-  /** What the same push leaves at the project's ref of commits sent ahead (`SentAhead.beside`). */
-  beside?: { ref: string; commit: string };
   /** Bound on the push; a test shortens it. */
   timeoutMs?: number;
 }): Promise<void> {
-  const { beside } = input;
   await git(
     input.repoDir,
     [
@@ -1540,7 +1541,6 @@ export async function pushBatch(input: {
       `--force-with-lease=refs/heads/${input.branch}:${input.expected ?? ""}`,
       input.remote ?? "origin",
       `${input.head}:refs/heads/${input.branch}`,
-      ...(beside ? [`+${beside.commit}:${beside.ref}`] : []),
     ],
     { ...network(input.timeoutMs), belowUi: false },
   );

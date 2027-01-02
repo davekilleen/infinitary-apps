@@ -3,7 +3,8 @@ import { createHash, randomUUID } from "node:crypto";
 import { lstat, mkdir, mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { PassThrough, pipeline, type Readable } from "node:stream";
-import { providerFailed } from "../../lib/protocol.ts";
+import { EnvironmentError, providerFailed } from "../../lib/protocol.ts";
+import { gitPath, gitSsh, keygenBeside, NEEDS_GIT } from "../windows/gitForWindows.ts";
 import type { Stream } from "./provider.ts";
 
 export type SshAddress = {
@@ -28,20 +29,38 @@ const IDLE_SECONDS = 60;
 /** Room for a socket's path, which holds about a hundred characters: a Mac's own temporary folder can take most of them. */
 export const SOCKETS = "/tmp";
 
+const WINDOWS = process.platform === "win32";
+
+/** A file as an option of `ssh`'s names it. */
+const named = (path: string) => `"${WINDOWS ? gitPath(path).replaceAll("%", "%%") : path}"`;
+
 /**
- * The system's own `ssh` with one key pair for each provider's folder. Its
- * commands share one connection to each machine, so only the first waits for
- * the handshake.
+ * The system's own `ssh`, or Git's on Windows, with one key pair for each
+ * provider's folder. Its commands share one connection to each machine, so
+ * only the first waits for the handshake. On Windows `ssh` can share none, so
+ * there each command makes its own.
  */
 export class Ssh {
   readonly #folder: string;
   readonly #env: ChildEnv;
-  #sockets: Promise<string> | undefined;
+  #sockets: string | undefined;
   #key: Promise<string> | undefined;
 
   constructor(folder: string, env: ChildEnv) {
     this.#folder = folder;
     this.#env = env;
+  }
+
+  #programs(): { ssh: string; keygen: string } {
+    if (!WINDOWS) return { ssh: "ssh", keygen: "ssh-keygen" };
+    const ssh = gitSsh(this.#env());
+    if (ssh) return { ssh, keygen: keygenBeside(ssh) };
+    throw new EnvironmentError({
+      kind: "provider",
+      field: NEEDS_GIT,
+      message: "Git for Windows with its own OpenSSH is not installed, and this provider needs it",
+      retry: false,
+    });
   }
 
   get #keyFile(): string {
@@ -64,9 +83,11 @@ export class Ssh {
     await mkdir(this.#folder, { recursive: true, mode: 0o700 });
     // `ssh-keygen` refuses to write over a file, so of two callers one makes the pair.
     const words = ["-q", "-t", "ed25519", "-N", "", "-C", "worker-environments", "-f"];
-    const child = spawn("ssh-keygen", [...words, this.#keyFile], {
+    const file = WINDOWS ? gitPath(this.#keyFile) : this.#keyFile;
+    const child = spawn(this.#programs().keygen, [...words, file], {
       env: this.#env(),
       stdio: "ignore",
+      windowsHide: true,
     });
     await new Promise<void>((resolve, reject) => {
       child.once("error", (error) => reject(providerFailed(`ssh-keygen: ${error.message}`, false)));
@@ -79,18 +100,19 @@ export class Ssh {
    * The same for every process that uses this folder, so that they share a
    * machine's connection. A socket's path has room for about a hundred
    * characters, and `ssh` needs sixty of them, so it is neither in the folder
-   * itself nor in a Mac's own temporary folder.
+   * itself nor in a Mac's own temporary folder. A Mac clears away one that
+   * was empty for a few days, and `ssh` makes none, so each command looks.
    */
-  #socketFolder(): Promise<string> {
-    this.#sockets ??= (async () => {
-      const name = createHash("sha256").update(this.#folder).digest("hex").slice(0, 16);
-      const path = join(SOCKETS, `we-ssh-${name}`);
-      await mkdir(path, { mode: 0o700 }).catch(() => {});
-      const found = await lstat(path);
-      // That folder is everyone's, and this name is no secret.
-      const own = found.isDirectory() && found.uid === process.getuid?.() && !(found.mode & 0o077);
-      return own ? path : mkdtemp(join(SOCKETS, "we-ssh-"));
-    })();
+  async #socketFolder(): Promise<string> {
+    const name = createHash("sha256").update(this.#folder).digest("hex").slice(0, 16);
+    this.#sockets ??= join(SOCKETS, `we-ssh-${name}`);
+    const path = this.#sockets;
+    await mkdir(path, { mode: 0o700 }).catch(() => {});
+    const found = await lstat(path);
+    // That folder is everyone's, and this name is no secret.
+    if (found.isDirectory() && found.uid === process.getuid?.() && !(found.mode & 0o077))
+      return path;
+    this.#sockets = await mkdtemp(join(SOCKETS, "we-ssh-"));
     return this.#sockets;
   }
 
@@ -102,12 +124,12 @@ export class Ssh {
     const known = join(this.#folder, `known-${machine}`);
     if (address.hostKey) await keep(known, `${machine} ${address.hostKey}\n`);
     const options = {
-      IdentityFile: `"${this.#keyFile}"`,
+      IdentityFile: named(this.#keyFile),
       IdentitiesOnly: "yes",
       IdentityAgent: "none",
       BatchMode: "yes",
       ForwardAgent: "no",
-      UserKnownHostsFile: `"${known}"`,
+      UserKnownHostsFile: named(known),
       GlobalKnownHostsFile: "/dev/null",
       HostKeyAlias: machine,
       StrictHostKeyChecking: address.hostKey ? "yes" : "accept-new",
@@ -115,13 +137,17 @@ export class Ssh {
       // A link that dies without a word would otherwise hold its commands for hours.
       ServerAliveInterval: "15",
       ServerAliveCountMax: "4",
-      ControlMaster: "auto",
-      ControlPath: join(await this.#socketFolder(), "%C"),
-      ControlPersist: String(IDLE_SECONDS),
+      ...(WINDOWS
+        ? {}
+        : {
+            ControlMaster: "auto",
+            ControlPath: join(await this.#socketFolder(), "%C"),
+            ControlPersist: String(IDLE_SECONDS),
+          }),
       LogLevel: "ERROR",
     };
     const child = spawn(
-      "ssh",
+      this.#programs().ssh,
       [
         "-F",
         "/dev/null",
@@ -134,7 +160,7 @@ export class Ssh {
         address.host,
         `${address.user === "root" ? "" : "sudo -n "}/bin/sh -c ${quoted(script)}`,
       ],
-      { env: this.#env(), stdio: ["pipe", "pipe", "pipe"] },
+      { env: this.#env(), stdio: ["pipe", "pipe", "pipe"], windowsHide: true },
     );
     child.stdin.on("error", () => {});
     const ended = endOf(child);

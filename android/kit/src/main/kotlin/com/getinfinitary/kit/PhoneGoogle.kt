@@ -325,8 +325,8 @@ class PhoneGoogle(private val session: PhoneSession, private val scope: Coroutin
     private var waitLimit: Job? = null
 
     init {
-        session.onSignInPage = { heard(it) }
-        session.onSignInEnded = { ended(it) }
+        session.signIns.onPage = { heard(it) }
+        session.signIns.onEnded = { ended(it) }
     }
 
     /** The computer takes a sign-in's return from this phone; an older one is named instead of the Sign in button. */
@@ -628,7 +628,7 @@ class PhoneGoogle(private val session: PhoneSession, private val scope: Coroutin
         waitLimit?.cancel(); waitLimit = null
         listener?.stop(); listener = null
         session.holdsWhileAway = false
-        if (session.onSignInPage != null) { session.onSignInPage = null; session.onSignInEnded = null }
+        if (session.signIns.onPage != null) { session.signIns.onPage = null; session.signIns.onEnded = null }
     }
 
     /** The computer's sign-in opened its page for its views. Only a sign-in this phone asked for shows it here. */

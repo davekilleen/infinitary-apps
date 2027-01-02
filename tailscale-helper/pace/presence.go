@@ -1,16 +1,20 @@
 package pace
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 )
 
 // The app and a relay meet in one folder (src/core/placed/downloadPresence.ts):
 // a relay touches askingFile while it runs, and the app keeps writing
-// presenceFile while that is fresh. Both sides read the same computer's clock.
+// presenceFile while that is fresh. Each relay also keeps writing what it
+// carried to a file of its own, for the app's reading of this computer's network
+// (src/core/placed/relayWords.ts). Both sides read the same computer's clock.
 const (
 	askingFile   = "asking"
 	presenceFile = "presence"
@@ -53,4 +57,49 @@ func ask(folder string, now time.Time) {
 	if os.Chtimes(path, now, now) != nil {
 		_ = os.WriteFile(path, nil, 0o600)
 	}
+}
+
+// carried is the file a relay tells the app in, named for its own process.
+type carried struct {
+	path string
+	mu   sync.Mutex
+	gone bool
+}
+
+func newCarried(folder string) *carried {
+	return &carried{
+		path: filepath.Join(folder, fmt.Sprintf("relay-%d", os.Getpid())),
+		gone: folder == "",
+	}
+}
+
+// say writes the bytes brought so far and how late answers come; a negative
+// time is one nobody knows.
+func (c *carried) say(now time.Time, bytes int64, late time.Duration) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.gone {
+		return
+	}
+	lateness := "-"
+	if late >= 0 {
+		lateness = strconv.FormatInt(late.Milliseconds(), 10)
+	}
+	// Renamed into place, so a reader never meets half a word.
+	word := fmt.Sprintf("%d %d %s\n", now.UnixMilli(), bytes, lateness)
+	if os.WriteFile(c.path+".new", []byte(word), 0o600) == nil {
+		_ = os.Rename(c.path+".new", c.path)
+	}
+}
+
+// end takes the file away: the download is over.
+func (c *carried) end() {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.gone {
+		return
+	}
+	c.gone = true
+	_ = os.Remove(c.path + ".new")
+	_ = os.Remove(c.path)
 }

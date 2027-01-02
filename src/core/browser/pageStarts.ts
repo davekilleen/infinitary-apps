@@ -87,6 +87,8 @@ export type PageStartsOptions = {
   probe?: AnswerProbe;
   /** Runs a task's commands in its container (`TaskShell.enter`); none for a task in a working copy, and a throw for a container that is not open. */
   enterOf?: (taskId: string) => string | undefined;
+  /** The command as its container reads it, where that is not as it was saved. */
+  commandInside?: (taskId: string, command: string) => string;
   /** The loopback of a task's container, where its page answers. */
   inside?: (taskId: string) => Promise<InsideLoopback | undefined>;
   /** The system it runs on (tests); absent reads this computer's. */
@@ -168,7 +170,8 @@ export class PageStarts {
       // Below the window's priority, first for the system's out-of-memory
       // killer on Linux, in a process group of its own, with the person's
       // environment and the folder the crewmate saved it in.
-      const words = ["-c", start.command];
+      const inside = enter && this.options.commandInside?.(taskId, start.command);
+      const words = ["-c", inside || start.command];
       // Windows starts no script by its name, so its Git Bash runs the one that goes inside.
       const qos = atUtilityQos(sh, windows && enter ? [enter, ...words] : words);
       const command = asTaskProgram(qos.file, qos.args, platform, {

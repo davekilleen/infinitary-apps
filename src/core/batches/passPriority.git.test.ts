@@ -2,6 +2,7 @@ import { expect, it, vi } from "vitest";
 import { METER_ORIGIN, REPO, setup } from "../../../tests/helpers/batchesHarness";
 import { AT, change, type Host, host, run, write } from "../../../tests/helpers/combineHost";
 import { practiceAt } from "../../../tests/helpers/practiceAt";
+import { cleanupsSettled } from "../workspace/git";
 import { type CombineInput, combine, pushAhead, pushBatch, pushRef } from "./combine";
 
 // Intent: the ask this file came with. On a busy Mac a fetch of a real pass ran below the UI and
@@ -95,6 +96,44 @@ it("fetches for a batch and for a first try at the usual priority, and writes th
   expect(belowUi(/ fetch .*:refs\/infinitary\/batch\//)).toEqual([false]);
   expect(belowUi(/ fetch .*task-part1:refs\/infinitary\/practice\//)).toEqual([false]);
   expect(belowUi(/ commit-tree .*read gauge 1/)).toEqual([false]);
+});
+
+// Intent: INF-25886: "a start during a rewrite of the branch waits for that rewrite only, at normal
+// priority", and asks for no branch again.
+it("starts from a branch that must be written again first, at the usual priority and fetching nothing", async () => {
+  const at = host();
+  run(at.home, "config", `url.${at.bare}.insteadOf`, METER_ORIGIN);
+  const home = setup(undefined, {
+    path: at.home,
+    rebuilding: true,
+    practice: true,
+    startsAt: AT,
+    combine,
+  });
+  home.host.branches.set("main", run(at.bare, "rev-parse", "main"));
+  await home.batches.control(REPO, { control: "pause" });
+  for (const n of [0, 1]) await home.approve(gauge(at, n));
+  await home.pass();
+  await home.batches.fitted(REPO);
+  // The cleanup those fetches asked for runs below the UI on its own, and would count here.
+  await cleanupsSettled();
+  const combines = home.heard.combinedOn.length;
+
+  let sent = 0;
+  vi.spyOn(home.heard.pushTries, "push").mockImplementationOnce(() => (sent = started.length));
+  started.length = 0;
+  // The start's turn comes right after the one that takes the first change out.
+  const left = home.batches.withdraw(REPO, "task-part0");
+  await home.batches.control(REPO, { control: "start-now" });
+  await left;
+  await vi.waitFor(() => expect(home.members()).toEqual(["task-part1"]), { timeout: 20_000 });
+  const before = started.slice(0, sent);
+  expect(before.filter((git) => git.belowUi)).toEqual([]);
+  expect(before.filter(({ args }) => / fetch /.test(args))).toEqual([]);
+  expect(before.filter(({ args }) => / (merge-tree|commit-tree) /.test(args))).not.toEqual([]);
+  expect(home.heard.combinedOn).toHaveLength(combines);
+  await home.pass();
+  await home.batches.fitted(REPO);
 });
 
 it("runs a change's first try at the usual priority, and its later tries only while a due batch waits for them", async () => {

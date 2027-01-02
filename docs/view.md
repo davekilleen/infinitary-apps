@@ -532,6 +532,11 @@ or reads the pieces from the copy this Mac's own work keeps when the file was ma
 and saves it here once it arrives whole (`docs/card-authoring.md`,
 "Files for the captain").
 A card's demo recording plays in this app's picture viewer a range at a time (a GIF demo is asked whole, in the same pieces, each time Play is pressed): each range is asked of the other Mac at most one piece of 1 MB at a time (`inf:cards:media`, a `views` read of a minted recording name, an offset and a length, answering that piece as base64 and the whole file's size), never kept, since the player asks again for what it needs.
+The answer still runs to the end of the range asked,
+each piece asked only as the player takes the bytes (`inPieces`,
+`src/main/frames/mediaResponse.ts`):
+on the app's own scheme the player takes an answer's length as the rest of the file,
+so one cut to a piece would end the recording there.
 
 ## What the first mate asks of a window
 

@@ -47,7 +47,7 @@ export type DownloadCheckedOptions = {
  */
 export async function downloadChecked(
   fetchImpl: typeof fetch,
-  download: BuildDownload,
+  download: Pick<BuildDownload, "url" | "sha256">,
   file: string,
   options: DownloadCheckedOptions = {},
 ): Promise<void> {

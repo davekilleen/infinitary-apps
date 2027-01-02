@@ -77,7 +77,7 @@ import { StayHolder } from "./stayHolder";
 import { TaskArchive } from "./taskArchive";
 import { TaskCapture } from "./taskCapture";
 import { TaskDeliveries } from "./taskDeliveries";
-import { recordReference, updateTaskFields } from "./taskFieldEdits";
+import { recordCreated, recordReference, updateTaskFields } from "./taskFieldEdits";
 import { TaskGraph, TaskGraphRefusal } from "./taskGraph";
 import { liveBlocker } from "./taskHolds";
 import { type MarkersSet, replaceTaskMarkers } from "./taskMarkers";
@@ -766,21 +766,7 @@ export class TaskService extends TaskRecordReads {
       // The insert writes the fixed columns; the computer rides the same
       // write as a patch, so one change carries the row and its placement.
       if (input.deviceId) this.writer.patch(record.id, { deviceId: input.deviceId });
-      this.writer.addEvent({
-        taskId: record.id,
-        at,
-        actor,
-        kind: "created",
-        text: `created "${record.title}"`,
-        data: {
-          key,
-          kind: record.kind,
-          status,
-          startPolicy: record.startPolicy,
-          ...(parent ? { parentId: parent.id, parentKey: parent.key } : {}),
-        },
-        feed: false,
-      });
+      recordCreated(this.writer, record, `created "${record.title}"`, parent, actor, at);
       // A closed container opens before the waits go in, so the link writer
       // reads it live and refuses a part that waits on it (INF-3846).
       if (parent && !TaskService.isClosed(record))

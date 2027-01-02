@@ -23,6 +23,8 @@ export interface PhoneHomeControls {
   stop(): Promise<void>;
   damageRecord?(): Promise<void>;
   cardFileCopies?(): Promise<{ copies: string[]; sha256: Record<string, string> }>;
+  /** The files in the app's own folder that hold any of these words. */
+  filesHolding?(words: readonly string[]): Promise<string[]>;
   appearance?(theme: "dark" | "light"): Promise<PhoneDisplayReport>;
   display?(appearance: "light" | "dark", large: boolean): Promise<PhoneDisplayReport>;
   keyboardBeforeLaunch?(): Promise<{ generation: number }>;
@@ -55,11 +57,18 @@ const FACES = {
   "POST face-away": "face-away",
 } as const;
 
-/** The simulator's Face ID, or undefined for a command that is not about it. */
+/** What the subscriptions journeys type into a sign-in's field, which the phone saves nowhere. */
+const TYPED_ON_PHONE = ["phone-claude-code#state", "invented-phone-key"];
+
+/** The simulator's Face ID and the app's saved files, or undefined for a command about neither. */
 export async function phoneFaceCommand(
   controls: PhoneHomeControls | undefined,
   command: string,
-): Promise<{ ok: true } | undefined> {
+): Promise<{ ok: true } | { files: string[] } | undefined> {
+  if (command === "POST phone-files-typed") {
+    if (!controls?.filesHolding) throw new Error("Only the owned simulator can read its files");
+    return { files: await controls.filesHolding(TYPED_ON_PHONE) };
+  }
   const step = FACES[command as keyof typeof FACES];
   if (!step) return undefined;
   if (!controls?.biometry) throw new Error("Only the owned simulator can change Face ID");

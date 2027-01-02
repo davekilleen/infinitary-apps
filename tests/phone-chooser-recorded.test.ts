@@ -111,6 +111,7 @@ describe("INF-3379's recorded phone requests", () => {
       "card-questions",
       "panels-files",
       "panels-folded",
+      "subscriptions",
       "weak-link",
       "sent-rows",
     ]);

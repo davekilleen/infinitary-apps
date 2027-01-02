@@ -11,6 +11,7 @@ import { servedProviderOf } from "@shared/quota";
 import { RUNS_ON_THIS_MAC } from "@shared/repos";
 import { CLOUD } from "@shared/runsIn";
 import { wordedPlace } from "@shared/signIns";
+import { hostPlatform } from "../platform";
 import type { TaskRecord } from "../storage/taskRecords";
 import { partPolicies, partRepoId } from "../tasks/planChain";
 import { TaskService } from "../tasks/taskService";
@@ -155,7 +156,9 @@ export class BuildMenus {
           );
         // The home runs a cloud task's crewmate, so its models are the home's that may enter one.
         const here = await this.core.placement.placedModels(null, plan.id);
-        return here?.filter(({ ref }) => providerEnters(servedProviderOf(ref.provider), CLOUD));
+        return here?.filter(({ ref }) =>
+          providerEnters(servedProviderOf(ref.provider), CLOUD, hostPlatform()),
+        );
       }),
     );
     const models = new Map<string, BuildModel>();

@@ -221,12 +221,19 @@ public enum PhoneSwipeDecision {
     /// Whether a footer action is handled only on the computer, matching `PhoneCardFoot.onMac`.
     public static func onMac(_ action: PhoneJSON, on card: PhoneCard) -> Bool {
         let effect = action["effect"]
-        return (effect["kind"].text == "open" && effect["target"].text != "browser")
-            || (effect["kind"].text == "host" && effect["op"].text == "restore-account")
+        return (effect["kind"].text == "open" && effect["target"].text != "browser" && !signsIn(action))
             || (effect["kind"].text == "host" && effect["op"].text == "secrets-decision"
                 && !(PhoneSecretAsk.of(card) != nil && action["declines"].flag)
                 && !PhoneSecretBring.isDecision(action, on: card)
                 && !PhoneSecrets.refusesUse(action, on: card))
+    }
+
+    /// Whether an action signs a subscription in, which this phone does (docs/ios.md, "Subscriptions from the phone"). It
+    /// opens a sheet and answers nothing yet, so no throw presses it.
+    public static func signsIn(_ action: PhoneJSON) -> Bool {
+        let effect = action["effect"]
+        return (effect["kind"].text == "host" && effect["op"].text == "restore-account")
+            || (effect["kind"].text == "open" && effect["target"].text == "subscriptions")
     }
 
     /// Whether an action opens the task's browser for the person, which this phone shows (docs/ios.md, "A task's browser").
@@ -353,7 +360,7 @@ public enum PhoneSwipeDecision {
             guard let main = ordered.first(where: { $0["default"].flag }) else {
                 return .resist(.takesATap)
             }
-            if isDanger(main) || opensBrowser(main) || isSecretAction(main, isSecretsApproval: state.isSecretsApproval) {
+            if isDanger(main) || opensBrowser(main) || signsIn(main) || isSecretAction(main, isSecretsApproval: state.isSecretsApproval) {
                 return .resist(.takesATap)
             }
             if onMac(main, on: card) {
@@ -372,7 +379,7 @@ public enum PhoneSwipeDecision {
             if others.count == 1 {
                 let only = others[0]
                 let blockedForDirectThrow = isDanger(only)
-                    || onMac(only, on: card) || opensBrowser(only)
+                    || onMac(only, on: card) || opensBrowser(only) || signsIn(only)
                     || isSecretAction(only, isSecretsApproval: state.isSecretsApproval)
                 if !blockedForDirectThrow {
                     return .pressAction(only)

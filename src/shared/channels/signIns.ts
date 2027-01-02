@@ -57,7 +57,7 @@ import { slotSchema } from "../modelSlots";
 import { providerViewSchema } from "../providers";
 import { savedResetResultSchema, useSavedResetOptionsSchema } from "../savedResets";
 import { SIGN_IN_ADDRESS_MAX } from "../signInAddress";
-import { signInIdSchema } from "../signIns";
+import { namedSignInFlowSchema, signInIdSchema } from "../signIns";
 import { spentStartChoiceSchema, spentStartsViewSchema } from "../spentStartAnswer";
 import { type ChannelDeclaration, okSchema } from "./common";
 
@@ -108,6 +108,15 @@ export const signInChannels = {
     reach: "views",
     request: z.tuple([signInIdSchema.optional()]),
     response: okSchema,
+  },
+  // One sign-in the asking view named (`named-sign-ins`), whole as it stands,
+  // or null once this run of the home has none by that id.
+  "inf:auth:flow": {
+    effect: "read",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([signInIdSchema]),
+    response: namedSignInFlowSchema.nullable(),
   },
   // The account broker: N accounts per provider, each an isolated store.
   // Built-in sign-in runs the provider's own flow. Custom preparation sends
@@ -224,7 +233,9 @@ export const signInChannels = {
   },
   // The third part carries the GitHub Enterprise host a Copilot sign-in goes
   // to (absent is github.com, INF-838) and/or `deviceId` for a computer that
-  // runs work (`computer-sign-in-channels`).
+  // runs work (`computer-sign-in-channels`). With `signInId` the asking view
+  // named the sign-in (`named-sign-ins`): it answers once started, and its
+  // steps come whole as `inf:auth:flow`.
   "inf:accounts:add": {
     effect: "change",
     surface: "core",
@@ -236,6 +247,7 @@ export const signInChannels = {
         .strictObject({
           enterpriseHost: z.string().min(1).max(253).optional(),
           deviceId: DEVICE,
+          signInId: signInIdSchema.optional(),
         })
         .optional(),
     ]),
@@ -254,6 +266,7 @@ export const signInChannels = {
         .strictObject({
           another: z.literal(true).optional(),
           deviceId: DEVICE,
+          signInId: signInIdSchema.optional(),
         })
         .optional(),
     ]),

@@ -95,6 +95,7 @@ import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -246,6 +247,7 @@ internal fun PhoneBrowserScreen(opening: PhoneBrowserOpening, session: PhoneSess
         onDispose { page.onCopied = null }
     }
     LaunchedEffect(state.held) { if (!state.held) { keyboard = false; typing = false; returning = false } }
+    LaunchedEffect(state.drives) { if (!state.drives) { keyboard = false; typing = false } }
 
     fun move(input: JsonObject) { session.launch { page.move(input) } }
     fun giveBack() {
@@ -262,17 +264,17 @@ internal fun PhoneBrowserScreen(opening: PhoneBrowserOpening, session: PhoneSess
     }
     fun keys(event: KeyEvent): Boolean {
         // Back is taken here, since Compose spends one the page's own view leaves on moving the focus out of it.
-        if (event.key == Key.Back || (event.key == Key.Escape && (typing || !state.held))) {
+        if (event.key == Key.Back || (event.key == Key.Escape && (typing || !state.drives))) {
             if (event.type == KeyEventType.KeyUp) { if (typing) typing = false else onClose() }
             return true
         }
         if (event.type != KeyEventType.KeyDown || event.isAltPressed || !(event.isCtrlPressed || event.isMetaPressed)) return false
         when (event.key) {
             Key.W -> onClose()
-            Key.L -> if (state.held) typing = true else return false
-            Key.R -> if (state.held) move(PhoneBrowserInput.go("reload")) else return false
-            Key.LeftBracket -> if (state.held) move(PhoneBrowserInput.go("back")) else return false
-            Key.RightBracket -> if (state.held) move(PhoneBrowserInput.go("forward")) else return false
+            Key.L -> if (state.drives) typing = true else return false
+            Key.R -> if (state.drives) move(PhoneBrowserInput.go("reload")) else return false
+            Key.LeftBracket -> if (state.drives) move(PhoneBrowserInput.go("back")) else return false
+            Key.RightBracket -> if (state.drives) move(PhoneBrowserInput.go("forward")) else return false
             else -> return false
         }
         return true
@@ -295,7 +297,7 @@ internal fun PhoneBrowserScreen(opening: PhoneBrowserOpening, session: PhoneSess
             }
         }
         val own = remember { FocusRequester() }
-        LaunchedEffect(state.held, typing) { if (!state.held) runCatching { own.requestFocus() } }
+        LaunchedEffect(state.drives, typing) { if (!state.drives) runCatching { own.requestFocus() } }
         Column(
             Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }.background(palette.background)
                 // Never the keyboard's inset: the page keeps its size under it, and its picture moves instead.
@@ -312,12 +314,12 @@ internal fun PhoneBrowserScreen(opening: PhoneBrowserOpening, session: PhoneSess
                 // A hosted view draws past its own edges unless they are cut, and the picture moves up over the keyboard.
                 Box(Modifier.weight(1f).fillMaxWidth().clipToBounds().background(palette.surface)) {
                     PhoneBrowserSurface(
-                        page, held = state.held && fact.dialog == null && !typing && !returning && !asking, keyboard = keyboard, zoomed = zoomed,
+                        page, held = state.drives && fact.dialog == null && !typing && !returning && !asking, keyboard = keyboard, zoomed = zoomed,
                         modifier = Modifier.fillMaxSize(), onKeyboard = { keyboard = it }, onZoomed = { zoomed = it }, onShortcut = ::keys,
                     )
-                    Loading(page, session, Modifier.align(Alignment.Center))
+                    if (fact.letGo) LetGo(page.place, Modifier.align(Alignment.Center)) else Loading(page, session, Modifier.align(Alignment.Center))
                     val dialog = fact.dialog
-                    if (state.held && dialog != null) key(dialog.id) { PageDialog(dialog, page, session) }
+                    if (state.drives && dialog != null) key(dialog.id) { PageDialog(dialog, page, session) }
                 }
             } else {
                 state.refusal?.let { Line(it, "browser-refusal") }
@@ -350,7 +352,7 @@ private fun TopRow(
             onTyping(false)
             session.launch { page.open(typed) }
         } else Row(
-            Modifier.weight(1f).heightIn(min = 48.dp).clickable(enabled = state.held, role = Role.Button) { onTyping(true) }.testTag("browser-site"),
+            Modifier.weight(1f).heightIn(min = 48.dp).clickable(enabled = state.drives, role = Role.Button) { onTyping(true) }.testTag("browser-site"),
             horizontalArrangement = Arrangement.spacedBy(PhoneTheme.space2, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically,
         ) {
             if (fact?.notSecure == true) {
@@ -399,7 +401,7 @@ private fun PageMenu(
     Box {
         IconPress(PhoneIcons.ellipsis, PhoneMessages.`cardBrowserMore`(), "browser-menu", palette.accent) { open = true }
         DropdownMenu(open, onDismissRequest = { open = false }, containerColor = palette.panel, modifier = Modifier.semantics { testTagsAsResourceId = true }) {
-            if (state.held) {
+            if (state.drives) {
                 row(PhoneMessages.`cardBrowserBack`()) { move(PhoneBrowserInput.go("back")) }
                 row(PhoneMessages.`cardBrowserForward`()) { move(PhoneBrowserInput.go("forward")) }
                 row(PhoneMessages.`cardBrowserReload`()) { move(PhoneBrowserInput.go("reload")) }
@@ -444,7 +446,7 @@ private fun DriverRow(
     ) {
         DriverMark(state.driver, Modifier.padding(vertical = PhoneTheme.space2).padding(end = PhoneTheme.space3))
         Row(horizontalArrangement = Arrangement.spacedBy(PhoneTheme.space2), verticalAlignment = Alignment.CenterVertically) {
-            if (state.held && keyboard != null) {
+            if (state.drives && keyboard != null) {
                 IconPress(
                     if (keyboard) PhoneIcons.keyboardDown else PhoneIcons.keyboard,
                     if (keyboard) PhoneMessages.`phoneAppHideKeyboard`() else PhoneMessages.`phoneBrowserShowKeyboard`(),
@@ -490,13 +492,13 @@ private fun Lines(page: PhoneBrowserPage, fact: PhoneBrowserFact, state: PhoneBr
     val changes = session.changesOff.collectAsState().value == null && reach == PhoneReach.InReach
     @Composable
     fun line(words: String, tag: String, http: String? = null) = Line(words, tag) {
-        if (http != null) PhoneButton(PhoneMessages.`cardBrowserOpenOverHttp`(), enabled = state.held && changes, tag = "browser-http") {
+        if (http != null) PhoneButton(PhoneMessages.`cardBrowserOpenOverHttp`(), enabled = state.drives && changes, tag = "browser-http") {
             session.launch { page.open(http, http = true) }
         }
     }
     PhoneBrowserWords.stale(fact, from)?.let { line(it, "browser-stale") }
     if (reach != PhoneReach.InReach) line(PhoneMessages.`phoneBrowserOutOfReach`(`computer` = session.mac.collectAsState().value.name), "browser-reach")
-    PhoneBrowserWords.notice(fact, state.driver)?.let { line(it, "browser-notice", http = fact.httpOffer) }
+    PhoneBrowserWords.notice(fact, state.driver, page.place)?.let { line(it, "browser-notice", http = fact.httpOffer) }
     state.refusal?.let { line(it, "browser-refusal", http = state.overHttp) }
     val question = PhoneBrowserWords.question(fact)
     if (question != null) Line(question.words, "browser-question") {
@@ -508,8 +510,24 @@ private fun Lines(page: PhoneBrowserPage, fact: PhoneBrowserFact, state: PhoneBr
         }
     } else PhoneBrowserWords.told(fact)?.let { line(it, "browser-told") }
     if (fact.heldElsewhere) line(PhoneMessages.`phoneBrowserHeldElsewhere`(), "browser-elsewhere")
-    if (fact.held && !fact.own) line(PhoneMessages.`cardBrowserCrewmateCannotSee`(), "browser-hidden")
+    if (fact.letGo) line(PhoneMessages.`cardBrowserChromeHeld`(), "browser-chrome-held")
+    else if (fact.held && !fact.own) line(PhoneMessages.`cardBrowserCrewmateCannotSee`(), "browser-hidden")
+    fact.chromeRule?.let { rule ->
+        Line(PhoneMessages.`cardBrowserChromeRule`(`computer` = page.place, `site` = rule.site), "browser-chrome-rule") {
+            val enabled = !state.busy && changes
+            fun pick(ask: Boolean) { if (ask != rule.asks) session.launch { page.askFirst(rule.site, ask) } }
+            Rule(PhoneMessages.`cardBrowserRuleAsk`(), rule.asks, "browser-chrome-rule-ask", enabled) { pick(true) }
+            Rule(PhoneMessages.`cardBrowserRuleAutomatic`(), !rule.asks, "browser-chrome-rule-automatic", enabled) { pick(false) }
+        }
+    }
 }
+
+/** What stands in the page's place while the person has its tab in their own Chrome. */
+@Composable
+private fun LetGo(computer: String, modifier: Modifier = Modifier) = Text(
+    PhoneMessages.`cardBrowserChromeHeldPage`(`computer` = computer), style = PhoneFonts.callout, color = LocalPalette.current.text, textAlign = TextAlign.Center,
+    modifier = modifier.padding(PhoneTheme.space4).testTag("browser-chrome-page"),
+)
 
 @Composable
 private fun Line(words: String, tag: String, under: @Composable ColumnScope.() -> Unit = {}) {
@@ -692,7 +710,7 @@ private fun ReturnSheet(page: PhoneBrowserPage, state: PhoneBrowserPage.State, s
                 val words = PhoneMessages.`cardBrowserHidePage`()
                 SwitchRow(words, words, state.hidePage, "browser-hide-page") { page.hidePage(it) }
             }
-            Text(PhoneMessages.`cardBrowserReturnNotice`(), style = PhoneFonts.subheadline, color = palette.secondary)
+            Text(if (fact?.letGo == true) PhoneMessages.`cardBrowserChromeHeldReturn`() else PhoneMessages.`cardBrowserReturnNotice`(), style = PhoneFonts.subheadline, color = palette.secondary)
             state.refusal?.let { Text(it, style = PhoneFonts.subheadline, color = palette.warning, modifier = Modifier.testTag("browser-return-refusal")) }
             Row(Modifier.align(Alignment.End), horizontalArrangement = Arrangement.spacedBy(PhoneTheme.space2)) {
                 PhoneButton(PhoneMessages.`phoneCommonCancel`(), tag = "browser-return-cancel", onClick = onClose)
@@ -703,10 +721,10 @@ private fun ReturnSheet(page: PhoneBrowserPage, state: PhoneBrowserPage.State, s
 }
 
 @Composable
-private fun Rule(words: String, chosen: Boolean, tag: String, pick: () -> Unit) {
+private fun Rule(words: String, chosen: Boolean, tag: String, enabled: Boolean = true, pick: () -> Unit) {
     val palette = LocalPalette.current
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.RadioButton, onClick = pick).semantics { selected = chosen }.testTag(tag),
+        Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(enabled = enabled, role = Role.RadioButton, onClick = pick).semantics { selected = chosen }.testTag(tag),
         horizontalArrangement = Arrangement.spacedBy(PhoneTheme.space3), verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(20.dp).border(2.dp, if (chosen) palette.accent else palette.secondary, CircleShape), contentAlignment = Alignment.Center) {
@@ -865,7 +883,7 @@ internal fun PhoneBrowserTab(session: PhoneSession, task: String, covered: Boole
                 // The page opens over the record as soon as it is the person's.
                 else TakeButton(state, changes) { session.launch { page.takeControl(); if (page.held) open() } }
             }
-            PhoneBrowserWords.notice(fact, state.driver)?.let { Text(it, style = quiet, color = palette.secondary) }
+            PhoneBrowserWords.notice(fact, state.driver, page.place)?.let { Text(it, style = quiet, color = palette.secondary) }
             if (fact.heldElsewhere) Text(PhoneMessages.`phoneBrowserHeldElsewhere`(), style = quiet, color = palette.secondary)
             state.refusal?.let { Text(it, style = quiet, color = palette.warning, modifier = Modifier.testTag("browser-refusal")) }
             val shape by remember(page) { page.picture.map { it?.let { shown -> (shown.width / shown.height).toFloat() } }.distinctUntilChanged() }.collectAsState(null)
@@ -879,7 +897,7 @@ internal fun PhoneBrowserTab(session: PhoneSession, task: String, covered: Boole
                     factory = { PhoneBrowserGlassView(it, page, takesInput = false).apply { importantForAccessibility = android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO } },
                     onRelease = { it.stop() }, modifier = Modifier.fillMaxSize(),
                 )
-                Loading(page, session, Modifier)
+                if (fact.letGo) LetGo(page.place) else Loading(page, session, Modifier)
             }
         } else {
             state.refusal?.let { Text(it, style = quiet, color = palette.warning) }

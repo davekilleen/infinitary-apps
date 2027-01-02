@@ -24,12 +24,14 @@ import { seatTool } from "../axi/appToolWords";
 import { notEntered } from "../environments/runtimeFacts";
 import type { MoveRefusal } from "../placed/automaticPlacement";
 import { type ComputerSaid, movePlace } from "../placed/hoursEnd";
+import { hostPlatform } from "../platform";
 import { spentWhereServed } from "../routing/spentAllowance";
 import type { TaskRecord } from "../storage/taskRecords";
 import { reviewOpen } from "../tasks/movingOffLine";
 import { readsBuilder } from "../tasks/readsBuilder";
 import { runsInOf } from "../tasks/taskRunsIn";
 import { TaskService } from "../tasks/taskService";
+import { waitingOn } from "../waitedOn";
 import {
   arrivingBranchTaken,
   diskFreeBytes,
@@ -281,34 +283,14 @@ export class ComputerMoveEligibility {
   }
 
   /**
-   * Why a started task cannot move to `to`, read from what this Mac holds of
-   * that computer: whether it is in reach and on a build that takes moves,
-   * whether an account there serves the task's model with allowance left,
-   * and the facts a start reads of it. `fresh` asks that computer again for
-   * what it serves, as a move's rehearsal at the safe pause does.
+   * The part of `destinationRefusal` this home already knows of another
+   * computer: whether it is one, takes new work, is in reach and on a build
+   * that takes moves. It waits on nothing.
    */
-  async destinationRefusal(
-    record: TaskRecord,
-    to: string,
-    fresh = false,
-  ): Promise<DestinationRefusal | undefined> {
+  reachRefusal(record: TaskRecord, to: string): DestinationRefusal | undefined {
+    if (to === RUNS_ON_THIS_MAC) return undefined;
     const name = this.computerName(to);
-    const repo = record.repoId ? this.options.repos.get(record.repoId) : undefined;
-    // What a start reads of a computer: its system, chip and programs, and
-    // its own sign-in where the project lives; a project kept here only
-    // crosses in a bundle (docs/helper.md, "Moving a started task").
-    const offCloud = this.placeOf(record) === CLOUD;
-    const eligible = async (): Promise<DestinationRefusal | undefined> => {
-      const refused = await this.options.automaticPlacement?.moveRefusal(
-        offCloud ? { ...record, runsIn: this.landsIn(record) } : record,
-        repo,
-        to === RUNS_ON_THIS_MAC ? null : to,
-        name,
-      );
-      return refused && { ...refused, kind: refused.unanswered ? "reach" : "placement" };
-    };
-    if (to === RUNS_ON_THIS_MAC) return (offCloud && this.notEnteredHere(record)) || eligible();
-    if (offCloud)
+    if (this.placeOf(record) === CLOUD)
       return { kind: "placement", ...saidLine(saidPart("crewmateMoveCloudComesHereFirst")) };
     const machines = this.options.machines;
     if (!machines?.computers().includes(to))
@@ -327,14 +309,50 @@ export class ComputerMoveEligibility {
         kind: "build",
         ...saidLine(saidPart("crewmateMoveNeedsUpdate", { computer: name })),
       };
+    return undefined;
+  }
+
+  /**
+   * Why a started task cannot move to `to`, read from what this Mac holds of
+   * that computer: whether it is in reach and on a build that takes moves,
+   * whether an account there serves the task's model with allowance left,
+   * and the facts a start reads of it. `fresh` asks that computer again for
+   * what it serves, as a move's rehearsal at the safe pause does.
+   */
+  async destinationRefusal(
+    record: TaskRecord,
+    to: string,
+    fresh = false,
+  ): Promise<DestinationRefusal | undefined> {
+    const name = this.computerName(to);
+    const repo = record.repoId ? this.options.repos.get(record.repoId) : undefined;
+    // What a start reads of a computer: its system, chip and programs, and
+    // its own sign-in where the project lives; a project kept here only
+    // crosses in a bundle (docs/helper.md, "Moving a started task").
+    const offCloud = this.placeOf(record) === CLOUD;
+    const eligible = async (computer: string | null): Promise<DestinationRefusal | undefined> => {
+      const refused = await this.options.automaticPlacement?.moveRefusal(
+        offCloud ? { ...record, runsIn: this.landsIn(record) } : record,
+        repo,
+        computer,
+        name,
+      );
+      return refused && { ...refused, kind: refused.unanswered ? "reach" : "placement" };
+    };
+    if (to === RUNS_ON_THIS_MAC) return (offCloud && this.notEnteredHere(record)) || eligible(null);
+    const away = this.reachRefusal(record, to);
+    const machines = this.options.machines;
+    if (away || !machines) return away;
     const model = this.modelOfTask(record);
     if (model) {
       // A fresh read that gets no answer is no answer, never no account:
       // the move it is for waits for one (docs/helper.md, "A move's rehearsal").
-      const pool = await machines.served(to, fresh, record.id).catch((caught: unknown) => {
-        if (fresh) throw caught;
-        return undefined;
-      });
+      const pool = await waitingOn(name, () => machines.served(to, fresh, record.id)).catch(
+        (caught: unknown) => {
+          if (fresh) throw caught;
+          return undefined;
+        },
+      );
       // An account a spent allowance holds binds no model there
       // (`AccountSelector.crewAccount`), so a model an account there lists
       // is read for a spent allowance, as routing reads it there, before
@@ -374,7 +392,7 @@ export class ComputerMoveEligibility {
           ),
         };
     }
-    return eligible();
+    return eligible(to);
   }
 
   /** The task's model cannot work in what its commands would run in here: its conversation would never open. */
@@ -383,7 +401,7 @@ export class ComputerMoveEligibility {
     const model = this.modelOfTask(record);
     if (!runsIn || !model) return undefined;
     const backend = backendForProvider(servedProviderOf(model.provider));
-    if (backendEnters(backend, runsIn)) return undefined;
+    if (backendEnters(backend, runsIn, hostPlatform())) return undefined;
     return { kind: "placement", ...saidLine(notEntered(runsIn, backend)) };
   }
 

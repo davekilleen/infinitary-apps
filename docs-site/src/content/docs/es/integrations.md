@@ -525,6 +525,13 @@ Presiona **Sitio** para agregar uno, o **Quitar** para retirar uno.
 Tu primer oficial nunca agrega un sitio por sí mismo: te pregunta en una tarjeta, y solo tu **Permitir** lo agrega.
 Consulta [El navegador de la tripulación](/es/the-crews-browser/#private-sites).
 
+## Tu propio Chrome {#your-own-chrome}
+
+El recuadro **Tu propio Chrome** permite que las tareas de una computadora abran sitios web en el Google Chrome que ya usas, con tu sesión iniciada.
+Cada computadora tiene su propio interruptor, desactivado hasta que lo actives.
+Tú eliges qué proyectos lo usan, qué sitios te preguntan antes y qué perfil de Chrome usan las tareas.
+Consulta [El navegador de la tripulación](/es/the-crews-browser/#your-own-chrome).
+
 ## Siguiente {#next}
 
 - [Secretos](/es/secrets/)

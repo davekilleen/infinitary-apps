@@ -114,7 +114,7 @@ const SINCE_FORMAT = {
 } as const;
 let sinceFormat: { place: string; format: Intl.DateTimeFormat } | undefined;
 let resolvedPlace: { locale: string; timeZone: string } | undefined;
-function sinceWords(since: number): string {
+export function sinceWords(since: number): string {
   if (!resolvedPlace) {
     // Resolving the zone builds a formatter too, about 40 microseconds, and
     // a board build reads every unstarted row in one synchronous stretch,

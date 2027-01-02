@@ -49,7 +49,13 @@ export const STOP_TIME_MS = 60_000;
 const KEY_MARGIN_MS = 10_000;
 
 /** A task's container as its close finds it: `enter` runs a command inside, while it is there to run one. */
-export type ClosingEnvironment = { name: string; enter?: string; close: () => Promise<void> };
+export type ClosingEnvironment = {
+  name: string;
+  enter?: string;
+  /** A stop's command as the inside reads it, where that is not as it was saved. */
+  commandInside?: (command: string) => string;
+  close: () => Promise<void>;
+};
 
 export type LeftoverSweep = {
   /**
@@ -315,12 +321,15 @@ async function runInside(
   timeMs: number,
 ): Promise<StopOutcome[]> {
   const outcomes: StopOutcome[] = [];
-  for (const stop of takeStops(taskFolder, { inside: true }))
+  const { enter, commandInside = (command: string) => command } = environment ?? {};
+  for (const stop of takeStops(taskFolder, { inside: true })) {
+    const there = { ...stop, command: commandInside(stop.command) };
     outcomes.push(
-      environment?.enter
-        ? await runStop(stop, taskFolder, timeMs, environment.enter)
+      enter
+        ? await runStop(there, taskFolder, timeMs, enter)
         : { label: stop.label, outcome: "failed" },
     );
+  }
   return outcomes;
 }
 

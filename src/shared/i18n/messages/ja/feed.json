@@ -246,6 +246,7 @@
   "feedMovedOnTier": "より強力なモデルに移行：{tier}。{key} として続行",
   "feedNoChecksEnded": "プロジェクト {name}：プルリクエストのチェックを再び必須にしました：{change}で{check}が実行されました。",
   "feedNoChecksRecorded": "プロジェクト {name}：{task}の乗組員が確認したとおり、プルリクエストのチェックを実行しません。変更はチェックを待たずにマージされます。",
+  "feedNoSubscription": "これを実行できるサブスクリプションが接続されていません。先に接続してください",
   "feedNoted": "メモ：{text}",
   "feedOpenRouterBusy": "今は OpenRouter キーのほかのリクエストが支出上限の残りを使っています",
   "feedOpenRouterCredits": "OpenRouter アカウントのクレジットが足りません - OpenRouter でクレジットを追加してください",

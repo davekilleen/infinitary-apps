@@ -521,9 +521,16 @@ A device that pings nothing of its own is heard only in its pongs and requests, 
 A device that stops reading and sends nothing is still cut within two heartbeats; one whose own pings still arrive cuts the link itself once nothing reaches it (`homeLink.ts`; the phone's silence watch, `docs/ios.md`).
 A beat that fell due while the home's process was held, such as by work that kept its event loop busy past a heartbeat, runs as the process wakes, before the event loop has read what the devices sent meanwhile, so the beat judges one turn later (`setImmediate`), after that read: a device whose pong waited in its socket through the hold stays, and one that sent nothing since the beat before the hold is cut.
 
-Frames wait in the order they were sent, with two exceptions: a short answer does not wait behind long reads queued before it, and a call's voice and a click's answer wait behind no list (below).
+Frames wait in the order they were sent,
+with two exceptions:
+a short answer or the home's order does not wait behind long reads queued before it,
+and a call's voice and a click's answer wait behind no list (below).
 The sender says what each frame is (`FrameAbout`): a numbered push, a `live` frame, a `result`, a `click`'s short answer, or a frame of a `call`.
-A push, a live frame or a result of at most one piece goes ahead of the results longer than one piece at the end of the queue that have not begun; a long result lets at most its own length go ahead of it, so a stream of pushes never keeps it waiting for good.
+A push,
+a live frame,
+an order or a result of at most one piece goes ahead of the results longer than one piece at the end of the queue that have not begun;
+a long result lets at most its own length go ahead of it,
+so a stream of pushes never keeps it waiting for good.
 A frame already begun ends whole before anything else, frames that go ahead keep their order among themselves, so pushes keep their numbered order, and nothing goes ahead of a frame sent with nothing said of it, such as a welcome or an order.
 A newer whole list (`WHOLE_LISTS`:
 a card list,
@@ -632,9 +639,16 @@ Cutting a device for those only has it ask them again: a window reads everything
 Pushes, live frames and orders still count, so a device that stops reading what the home sends it unasked is still cut as behind, and the heartbeat cuts one that goes silent.
 Each cut as behind or silent is one line in the home's log, `[connection] cut ...` (`onProblem`), naming the local door's client or the connection's role and device kind, and for behind what waited in the socket and in the outbox, by kind: answers, pushes, live frames and the rest.
 A computer's link logs each close of a connection the home had welcomed, `[home-link] connection N closed after S s: ...`, naming why it closed it itself or what the home's close code means, and how many requests in flight it refused.
-An order the home asks a computer that runs work waits its turn outside the outbox until nothing waits in it (`Outbox.whenClear`), in the order asked, and only then is checked against `behind` and sent.
+An order the home asks a computer that runs work waits its turn outside the outbox until no other order waits in it (`Outbox.whenOrderRoom`),
+in the order asked,
+and only then is checked against `behind` and sent.
+It does not wait for the answers to the computer's own requests:
+crewmates there that keep reading long task records keep answers waiting all the time,
+and a message or a turn's end that waited for them would wait until they stopped.
+An order that carries a credential still waits until nothing waits, since it goes to the socket whole past the queue (`sendSecretOrder`), and the orders asked after it wait behind it.
+When the home cuts the connection with a last frame (`Outbox.last`), an order still waiting is refused as the connection closing, never sent after that frame.
 Each order that carries a piece of a file - a source file, a seeded workspace, an artifact - carries up to 4 MiB of it, about 5.6 MB as text, and many tasks may each send one at once.
-Only one order waits in the outbox, so what waits never passes one order and the window, which stay under the limit together.
+Only one order waits in the outbox, so what `behind` counts never passes one order and the window, which stay under the limit together.
 An order may still be larger than half the limit, up to a whole frame: the personal set travels whole in one order (`docs/personal-resources.md`), about 42 MiB of text for a set of 31 MiB.
 So `behind` counts the order waiting in the outbox (`Outbox.waitingOrder`) for at most the half the window leaves it; the home holds that order whole either way, and a push or live frame sent behind it is counted in full.
 A computer that stops reading is cut: by the heartbeat when it sends nothing either, and otherwise by its own link once nothing reaches it.

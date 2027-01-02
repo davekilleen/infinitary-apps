@@ -9,6 +9,7 @@ import { withoutSignIn } from "@shared/forge";
 import { refusalLine } from "@shared/gitRefusals";
 import { cutText } from "@shared/textCut";
 import { RENAMED_FROM_LIMIT, UNPUSHED_LIMIT, type Unpushed } from "@shared/workCopies";
+import { BackgroundWork, background } from "../background";
 import { operationRefs } from "../forge/gitEndpoint/appOperation";
 import {
   bundledGit,
@@ -20,6 +21,7 @@ import {
 } from "../hostEnv";
 import { processRoots } from "../placed/processRoots";
 import type { TaskShell } from "../session/session";
+import { waitingOn } from "../waitedOn";
 import { atWorkPriority } from "../workPriority";
 import { dropHolds, holdingAwayCopies } from "./awayCopies";
 import { asCloneCommand, stageAll, withInnerStatus } from "./cloneCommands";
@@ -340,7 +342,7 @@ const cleanups = new GitCleanups({
 export const holdCleanups = (): (() => void) => cleanups.hold();
 
 /** The cleanups asked for that have not ended, for `cleanupsSettled`. */
-const cleaning = new Set<Promise<void>>();
+const cleaning = new BackgroundWork(background);
 
 /**
  * Resolves once every cleanup asked for has ended. Whoever removes a
@@ -348,9 +350,7 @@ const cleaning = new Set<Promise<void>>();
  * cleanup still running there fails and warns after the folder is gone, and
  * under vitest a warning after the test file ended fails the whole run.
  */
-export async function cleanupsSettled(): Promise<void> {
-  while (cleaning.size > 0) await Promise.allSettled([...cleaning]);
-}
+export const cleanupsSettled = (): Promise<void> => cleaning.settled();
 
 /**
  * Asks for the app's own cleanup of the project `repoDir` is in, which runs on
@@ -377,10 +377,7 @@ export function askRemotesCleanup(repoDir: string): void {
 
 /** Runs a cleanup on after its asker, below the UI even where the asker's own gits are not. */
 function inBackground(work: () => Promise<void>): void {
-  const cleanup = usualPriority.run(false, work);
-  cleaning.add(cleanup);
-  const settle = () => cleaning.delete(cleanup);
-  cleanup.then(settle, settle);
+  cleaning.start("clean-up-project", usualPriority.run(false, work));
 }
 
 async function cleanProjectOf(repoDir: string): Promise<void> {
@@ -784,7 +781,11 @@ function runGit(
     usualPriority.getStore() && !asked.onStart ? { belowUi: false as const, ...asked } : asked;
   // The whole start waits its turn, the environment it builds included: that is half its cost.
   const start = (hooksOff: readonly string[]) =>
-    gitStarts.start(() => startGit(repoDir, args, options, hooksOff));
+    waitingOn(
+      // i18n-exempt: a log line names the command it waits on
+      `git ${args.find((arg, at) => !arg.startsWith("-") && !/^-[cC]$/.test(args[at - 1] ?? ""))}`,
+      () => gitStarts.start(() => startGit(repoDir, args, options, hooksOff)),
+    );
   // The app's own git is newer than the one version that needs its hooks named
   // (tests/release-contract.test.ts), so only the search path's git is asked.
   if (bundledGit()) return start([]);

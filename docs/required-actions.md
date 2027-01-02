@@ -197,8 +197,10 @@ The command sits in a block marked `data-inf-copy`, so its Copy is the card fram
 A window or phone app from before that Copy shows the command with no Copy, where selecting it by hand still copies it.
 Every step with a command has one completion button, I ran it myself, in every window and on the phones, so a step someone ran by hand, or from a window where Run in Terminal does not show, finishes there (INF-14990).
 Run here opens a terminal in the card itself, in every desktop window, on any computer the step names (`docs/terminals.md`, "A step in its card").
-Run in Terminal keeps the default where it shows; in any other window Run here takes that place.
-For completion `terminal` the card says the step completes when the command exits with status 0 or when the captain chooses I ran it myself, and Run in Terminal stays its default; for manual completion I ran it myself takes the place of the step's own label and is the default, unless the step names a site, whose crew's browser button is.
+Run here is the default in every window that draws it, and Run in Terminal stands beside it where that shows; a window offering only one of the two leads with that one (`terminalStepFor`).
+For completion `terminal` the card says the step completes when the command exits with status 0 or when the captain chooses I ran it myself.
+For manual completion I ran it myself takes the place of the step's own label until the command succeeded ("The last run"), and a window or phone that offers no run button leads with it.
+A step that names a site leads with its crew's browser button throughout.
 
 Run in Terminal shows only in a window in front of a computer the step names (`terminalStepFor`, `src/core/connection/terminalStepCompatibility.ts`):
 
@@ -211,7 +213,45 @@ Run in Terminal shows only in a window in front of a computer the step names (`t
 | A window from an Infinitary before this change | The command and I ran it myself, with no Run in Terminal, and with Copy only from a version that draws a marked block's Copy | It cannot read the step's `terminal` (`src/shared/contract-changes/terminal-step.md`). |
 | A named computer with no display of the person's own, or no terminal the app can find | Run here, Copy and I ran it myself, after a host line says no terminal opened | Nothing can show the command there; the card can. |
 
-The press is checked again before the card closes (`TerminalSteps.check`): the step must be the generation the card shows, the window must stand in front of one of its computers (`askedInFrontOf`, the same check the file change service's restart uses), and a computer that runs work must list the change; otherwise the card stays up and says where to press, or to update that computer.
+The press is checked again before the card closes (`TerminalSteps.check`):
+the step must be the generation the card shows,
+the window must stand in front of one of its computers (`askedInFrontOf`,
+the same check the file change service's restart uses),
+and a computer that runs work must list the change and be in reach;
+otherwise the card stays up and says where to press,
+to update that computer,
+or that it is out of reach.
+
+### The last run
+
+The step keeps how its command's last run ended (`CaptainAction.lastRun`), whichever of Run here, Run in Terminal and Run over SSH started it.
+Its card shows that run in the open,
+above the step's own words:
+the exit status or why nothing ran,
+where and when,
+and the last 20 lines the command printed in a block with Copy (`lastRunBlock`,
+`requiredActionCard.ts`).
+Those lines are plain text:
+a terminal's color and cursor codes are left out,
+a line drawn over itself shows as it ended,
+and a hidden character shows as one that was there (`lastLines`,
+`src/shared/terminalStep.ts`).
+A run over SSH brings back only its exit status, which the card says; the thread keeps the last 200 lines of every other run.
+A step filed again with the same command,
+computers,
+folder and version keeps its last run;
+with any other it starts with none,
+and a run still out at that moment leaves none (`keptRuns`,
+`src/core/tasks/taskDeliveries.ts`).
+Each end redraws an open card's body and buttons (`refreshRequiredActionWaiters`).
+
+A step with manual completion goes on after its command, so once a run of that command exits 0 its card asks for what is left.
+The step's own completion label comes back and leads,
+one Run again is left beside it,
+in the card where the window draws a terminal there and in the person's own otherwise,
+and a later run that fails does not take that back.
+Only the captain's word completes such a step.
+A run that failed or never started leaves the buttons as they were.
 
 ### Running from another computer
 
@@ -283,7 +323,15 @@ each with its own current offer (`docs/fseventsd.md`,
 
 ### Opening it
 
-The home opens the step itself when `this-mac` was pressed, and sends a computer that runs work the `inf:computer:terminal-step` order with the step's generation and a fresh run id (`startTerminalSteps`).
+The home opens the step itself when `this-mac` was pressed, and orders a computer that runs work to, with the step's generation and a fresh run id (`startTerminalSteps`).
+That order comes in two parts (`src/shared/contract-changes/step-terminal-opened.md`):
+a start,
+which answers once the step's own script started in a terminal there or why none did,
+and a wait for the end,
+which that computer's service holds and which is asked again after a lost link or a restart of the home (`StepRuns`,
+`askUntilEnded`).
+A start is never sent twice: when its answer is lost, the thread says only that the computer was asked, and for 30 seconds the home asks that computer what became of it.
+A computer on an older Infinitary takes the one order that answers only the end, so the thread says it was asked, never that a terminal opened.
 The opener writes a fixed wrapper, the command embedded as data, into a fresh private folder only the person can read, and hands it to the system's own opener, with no Apple Events, typed keys or administrator prompt of its own (`runInTerminal`, `src/core/terminalStep/opener.ts`):
 
 - A Mac opens the `.command` file through `/usr/bin/open`, which LaunchServices hands to the person's terminal for that kind of file.
@@ -293,18 +341,30 @@ The opener writes a fixed wrapper, the command embedded as data, into a fresh pr
   A command that needs elevation carries it in its own text, such as `Start-Process -Verb RunAs`.
   The terminal gets no module path, so Windows PowerShell builds its own, the person's own module folders included, as when they open it themselves; one handed down from PowerShell 7 would name PowerShell 7's own copies of the modules both ship, and Windows PowerShell cannot load its Security module from there (`docs/windows.md`, "Windows PowerShell").
   The wrapper starts with a UTF-8 byte-order mark, sets its console to UTF-8 and appends the output as UTF-8, since Windows PowerShell 5.1 reads a script without the mark in the system's code page.
-  Both ways of opening wait up to 30 seconds for the wrapper to write its pid or its status; with neither, the app reports that no terminal opened and the step's card comes back.
-  A stricter execution policy that stops PowerShell before the wrapper runs is one such case.
-  A PowerShell window that starts after that wait cannot write its pid into the folder and ends without running the command.
+
+On every system the word of the program that opens the terminal is never taken for an open terminal: only the wrapper's own mark in the folder, its process number in `pid`, is.
+Without one within 30 seconds,
+or once the opening program failed,
+the thread says no terminal opened and the step's card comes back;
+a PowerShell execution policy that stops the wrapper,
+and a terminal program that drops the file,
+are such cases.
+The app then takes `pid` itself (`givenUp`), and the wrapper creates `pid` only where none is, so of a window that starts at that moment and the app exactly one wins.
+A window that lost runs nothing and says it opened too late and to press the button on the card again.
+It reads its script and those words from the folder, so a run given up leaves its folder, and a later run removes the ones this account left more than two days ago (`removeLeft`).
 
 The wrapper is one function called on its last line, so the shell has read all of it before anything runs (`posixWrapper`, `powershellWrapper`).
 It prints the step's title, folder and version, refuses a folder that is missing, at another commit or with uncommitted edits before asking anything, prints the command and runs exactly that text in the person's login shell only after Return.
 End of input, a closed window or anything typed before Return runs nothing.
-The thread hears that it opened, then how it ended: the exit status and the last 200 lines of output, or why nothing ran; the private folder goes once the result is read.
+What is typed while the command runs, and the command did not read, is dropped before the closing prompt, so a second Return never closes the window before its result is read.
+The thread hears that it opened, then how it ended: the exit status and the last 200 lines of output, or why nothing ran; the private folder goes once that result is read.
 Exit 0 in a local terminal completes a step with completion `terminal` as “Ran in your terminal” (`TaskDeliveries.completeCaptainAction`); a card shown again during the run, by Show the card or once a wait set and cleared during it, comes down with it, as an observed completion's does.
 Any other outcome offers the step again, as It failed does; a non-zero exit and a folder that was not ready also wake the first mate once with the outcome (the `terminal-step` wake), while the captain's own no, a closed window or typed text, wakes no one.
 A terminal that ends with no word of its own, such as a killed one or a window closed without a hang-up signal, reads as a closed window before Return and as unknown once the command started; the wrapper's process number and a mark it leaves before the command tell the two apart.
-A run whose result can no longer arrive, because the app restarted while it waited, is offered again at the next start with an unknown outcome.
+A run whose result can no longer arrive,
+because the app that opened it restarted while it waited,
+is offered again at the next start with an unknown outcome;
+one another computer's service holds is waited for again.
 I ran it myself pressed while a run is still out, on the card Show the card puts up again, finishes the step on the captain's word, as "Confirmed by you", and the step keeps no run (`TaskDeliveries.completeCaptainAction`).
 When that run ends, a command that ran, or one the captain or its folder stopped before it ran, still says so in the thread, and nothing else happens: the step stays finished on the captain's word, its card stays down and no one is woken (`TerminalSteps.heard`).
 A terminal that never opened, a result that never came back and a run a restart lost add nothing, since their lines tell the captain what to do next.

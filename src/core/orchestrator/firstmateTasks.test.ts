@@ -15,6 +15,7 @@ import { describe, expect, it } from "vitest";
 import { setup as crewSetup, fakeCrewmate, tick } from "../../../tests/helpers/crewHarness";
 import { freshDatabase } from "../../../tests/helpers/database";
 import {
+  carriedOut,
   decodeContext,
   fakeClockEachTest,
   setup as firstmateSetup,
@@ -441,7 +442,12 @@ describe("the first mate's context", () => {
         evidence: "Deleted the rule Repair held batches from Automation.",
         closing_sentence: "The old batch repair rule is gone from Automation.",
       });
-      expect(closed?.content[0]?.text).toContain("as finished");
+      expect(closed?.content[0]?.text).toContain("Saved, and carried out behind this answer");
+      expect(await carriedOut(h)).toBeUndefined();
+      expect(h.tasks.get(row?.id ?? "")).toMatchObject({
+        status: "done",
+        closedReason: "finished",
+      });
       const held = heldContext([first, h.agent.buildContextBlock()]);
       expect((held.firstmate_tasks as unknown[] | undefined) ?? []).toEqual([]);
     } finally {

@@ -48,7 +48,13 @@ import {
   tailscaleOrders,
   tailscaleTargetsOf,
 } from "@shared/tailscale";
-import { TERMINAL_STEP_ORDER, terminalStepOrders } from "@shared/terminalStep";
+import {
+  TERMINAL_STEP_ENDED_ORDER,
+  TERMINAL_STEP_ORDER,
+  TERMINAL_STEP_START_ORDER,
+  type TerminalStepRun,
+  terminalStepOrders,
+} from "@shared/terminalStep";
 import { isTerminalOrderChannel } from "@shared/terminals";
 import { worktreesDirOf } from "@shared/work";
 import { browserOrders, isBrowserOrderChannel } from "@shared/workBrowsers";
@@ -95,7 +101,7 @@ import { containerAppsHere } from "../placed/containerApps";
 import { guardsCrewPrograms } from "../placed/crewPrograms";
 import { startCrewWatch } from "../placed/crewWatch";
 import { diskPausesAt } from "../placed/diskPauses";
-import { nobodyHere } from "../placed/downloadPresence";
+import { downloadsFolder, nobodyHere } from "../placed/downloadPresence";
 import { readAutoRestart, withAutomatic } from "../placed/fseventsdAutoRestart";
 import { fseventsdFixture, fseventsdSampler, readFseventsd } from "../placed/fseventsdReading";
 import {
@@ -105,6 +111,7 @@ import {
 } from "../placed/fseventsdRestart";
 import { GraphicsReader } from "../placed/graphicsReader";
 import { workLoadLine } from "../placed/loadLine";
+import { NetworkWatch } from "../placed/networkWatch";
 import { answerPlacementFacts } from "../placed/placementFacts";
 import { readProcessPass } from "../placed/processResources";
 import { ResourceSampler } from "../placed/resourceSampler";
@@ -139,12 +146,18 @@ import { keptRoots, runKeptJobHere } from "../tasks/keptRunning";
 import { FIRST_MATE_LEFT_DIR } from "../tasks/leftBehind";
 import { leftBehindHere } from "../tasks/leftoverPrograms";
 import { runInTerminal } from "../terminalStep/opener";
+import { StepRuns } from "../terminalStep/stepRuns";
 import { answerTerminalOrder } from "../terminals/terminalRoutes";
 import { Terminals } from "../terminals/terminals";
 import { keepWorkBelowUi } from "../workPriority";
 import { deleteTree } from "../workspace/deleteTree";
 import { readAutomaticStartup, retireStrays, separateMac } from "./background";
-import { type CleanUpResult, LEFT_CLAUDE_ACCOUNTS, signOutLeftClaude } from "./cleanUp";
+import {
+  type CleanUpResult,
+  type KeptContainer,
+  LEFT_CLAUDE_ACCOUNTS,
+  signOutLeftClaude,
+} from "./cleanUp";
 import type { Conversations } from "./conversations";
 import { computerGitSource, computerKnownHosts, holdsForgeSignIn } from "./forges";
 import { HandOverEnd } from "./handOverEnd";
@@ -471,6 +484,15 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
           ),
     processes: readProcessPass,
     ...(options.graphicsProcess ? { graphics: new GraphicsReader(options.graphicsProcess) } : {}),
+    ...(options.networkReader
+      ? {
+          network: new NetworkWatch({
+            reader: options.networkReader(),
+            relayFolder: downloadsFolder(join(dataDir, "load", "holds.json")),
+            away: () => nobodyHere(options.someoneUsing?.()),
+          }),
+        }
+      : {}),
     disk: {
       pauses: diskPausesAt(dataDir),
       discovery: options.diskDiscovery,
@@ -855,6 +877,13 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
     return conversations;
   };
   const terminals = new Terminals();
+  const openStep = (run: TerminalStepRun, opened?: () => void) =>
+    runInTerminal(run, {
+      platform: hostPlatform(),
+      ...(opened ? { opened } : {}),
+      ...(terminalOpener ? { standIn: terminalOpener } : {}),
+    });
+  const stepRuns = new StepRuns(openStep);
   const maintenance = new Set<Promise<unknown>>();
   const maintain = <T>(action: () => Promise<T>): Promise<T> => {
     const running = action().finally(() => maintenance.delete(running));
@@ -949,8 +978,7 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
       .then(async () => {
         if (how !== "removed" || !options.cleanUp) return;
         try {
-          const { kept, unreadable, unremoved, claude, left, needed } = await options.cleanUp();
-          say(helperWords.cleanedUp(kept, unreadable, unremoved, { claude, left, needed }));
+          say(helperWords.cleanUpSaid(await options.cleanUp()));
         } catch (error) {
           log(`could not remove what was set up here: ${String(error)}`);
         }
@@ -1202,11 +1230,12 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
       // A step the captain pressed Run in Terminal for, in a window in front of this computer.
       if (channel === TERMINAL_STEP_ORDER) {
         const [run] = terminalStepOrders[TERMINAL_STEP_ORDER].request.parse(args);
-        return runInTerminal(run, {
-          platform: hostPlatform(),
-          ...(terminalOpener ? { standIn: terminalOpener } : {}),
-        });
+        return openStep(run);
       }
+      if (channel === TERMINAL_STEP_START_ORDER)
+        return stepRuns.start(...terminalStepOrders[TERMINAL_STEP_START_ORDER].request.parse(args));
+      if (channel === TERMINAL_STEP_ENDED_ORDER)
+        return stepRuns.ended(...terminalStepOrders[TERMINAL_STEP_ENDED_ORDER].request.parse(args));
       // A terminal of the app's own, which the home's windows draw (docs/terminals.md).
       if (isTerminalOrderChannel(channel)) return answerTerminalOrder(terminals, channel, args);
       if (channel === FSEVENTSD_AUTO_OFF_ORDER) {
@@ -1478,13 +1507,7 @@ export async function finishRemoval(options: {
     // Read again under the lock: another run may have finished it, or a join begun.
     if (joinedHome.read() || !joinedHome.unfinished()) return null;
     const result = await options.cleanUp();
-    say(
-      helperWords.cleanedUp(result.kept, result.unreadable, result.unremoved, {
-        claude: result.claude,
-        left: result.left,
-        needed: result.needed,
-      }),
-    );
+    say(helperWords.cleanUpSaid(result));
     return result;
   } finally {
     release();
@@ -1497,6 +1520,8 @@ export function helperStatus(
   options: {
     interfaces?: () => NodeJS.Dict<NetworkInterfaceInfo[]>;
     formatTime?: (ms: number) => string;
+    /** Those a removal left here (`containersKept`). */
+    containers?: readonly KeptContainer[];
   } = {},
 ): readonly string[] {
   const joinedHome = new JoinedHome(dataDir, () => {});
@@ -1505,7 +1530,7 @@ export function helperStatus(
   if (!joined) {
     const left = joinedHome.left();
     return left
-      ? leftWords(dataDir, left.name, joinedHome.unfinished(), left.reason)
+      ? leftWords(dataDir, left.name, joinedHome.unfinished(), left.reason, options.containers)
       : helperWords.notJoined;
   }
   const format = options.formatTime ?? ((ms: number) => formatDateTime(ms));
@@ -1530,17 +1555,20 @@ export function helperStatus(
 /**
  * What a removal left, in words: the Claude logins Firstmate made here, whose
  * records the note keeps beside the paths for the work's own run, said as
- * that and never as a path.
+ * that and never as a path, and each container that stays, since a removal in
+ * the background says so to nobody.
  */
 function leftWords(
   dataDir: string,
   name: string,
   unfinished: readonly string[] | null,
   reason: Parameters<typeof helperWords.left>[2],
+  containers: readonly KeptContainer[] | undefined,
 ): readonly string[] {
   const record = join(dataDir, LEFT_CLAUDE_ACCOUNTS);
   const paths = unfinished?.filter((path) => path !== record) ?? null;
-  return helperWords.left(name, paths, reason, paths?.length !== unfinished?.length);
+  const claudeLater = paths?.length !== unfinished?.length;
+  return helperWords.left(name, paths, reason, claudeLater, containers);
 }
 
 /** Notes about the work, kept in the folder's own log; Terminal never shows them. */

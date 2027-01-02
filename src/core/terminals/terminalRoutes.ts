@@ -15,13 +15,12 @@ import {
   terminalOrders,
 } from "@shared/terminals";
 import type { WorkDevices } from "../placed/workDevices";
+import { ASK_AGAIN_MS, askUntilEnded } from "./askUntilEnded";
 import { startStepTerminal } from "./stepTerminal";
 import { Terminals } from "./terminals";
 
 /** How many runs' computers are remembered; a window reads one a while after it ended. */
 const PLACES_KEPT = 200;
-/** How long to wait before asking again a computer that is out of reach or refused. */
-const ASK_AGAIN_MS = 2000;
 
 /**
  * The home's way to each terminal, on whichever computer its shell runs
@@ -93,16 +92,14 @@ export class TerminalRoutes {
   async ended(computerId: string, run: string): Promise<TerminalStepResult> {
     this.place(run, computerId);
     if (computerId === TERMINAL_HOME_ID) return this.own.ended(run);
-    while (this.paired(computerId)) {
-      try {
-        return terminalOrders[TERMINAL_ENDED_ORDER].response.parse(
+    return askUntilEnded(
+      async () =>
+        terminalOrders[TERMINAL_ENDED_ORDER].response.parse(
           await this.order(computerId, TERMINAL_ENDED_ORDER, run),
-        );
-      } catch {
-        await new Promise((again) => setTimeout(again, this.askAgainMs).unref());
-      }
-    }
-    return { status: "unknown" };
+        ),
+      () => this.paired(computerId),
+      this.askAgainMs,
+    );
   }
 
   /** Ends this computer's own terminals, as the app quits. */

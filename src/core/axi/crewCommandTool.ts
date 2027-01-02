@@ -15,6 +15,7 @@ import { hostPlatform } from "../platform";
 import { SECRET_BRING_FLAGS, SECRETS_COMMAND } from "../secrets/commandWords";
 import { serveAnswerFiles } from "../session/answerFiles";
 import type { InsideFiles, SessionSpec, TaskShell } from "../session/session";
+import { commandSchema } from "../session/toolArgs";
 import { type BoundTool, boundTool, type ToolOutput } from "../session/tools";
 import { CLAUDE_SEAT_TOOL_PREFIX } from "../storage/sessionReader";
 import { type AppToolGrant, answerAppToolOp } from "./appToolCalls";
@@ -458,7 +459,7 @@ function heldAnswer(held: HeldCommands, cwd: string): Answerer {
       .map((tool) => ({
         name: tool.name,
         description: tool.description,
-        parameters: tool.parameters as unknown as Record<string, unknown>,
+        parameters: commandSchema(tool),
         ...retiredFields(tool),
       }));
     const cli = appToolAxi(

@@ -14,6 +14,7 @@ What tells a folder as the app's, the first that applies:
 - **The folders made with it**: `sessions/`, `card-bodies/` and `source-cards/` together, as after a power loss emptied its state.
 - **An order or an event** kept before the first state.
 - **Registered stops** (`stops.json`) alone, which a first mate that moved away leaves for its task.
+- **The record of its container** (`environment.json`) alone, whose id names the task, which a removal leaves with a container that stays (`docs/helper/container-work-at-a-removal.md`).
 
 Any other folder there is a person's:
 

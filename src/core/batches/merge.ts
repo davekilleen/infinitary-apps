@@ -15,7 +15,7 @@ import { resolvedWorkBranch } from "@shared/workingBranch";
 import { type Forge, type ForgeChange, ForgeError, isTransientForgeFailure } from "../forge";
 import { sendMerge } from "../forge/sendMerge";
 import type { BatchesOptions } from "./batches";
-import { landedCommits, missingCredit } from "./combine";
+import { BASE_REF, landedCommits, missingCredit } from "./combine";
 import { batchList } from "./description";
 import { failedRead } from "./failedRead";
 import {
@@ -31,6 +31,8 @@ import {
 } from "./line";
 import { atMergedVersion } from "./mergedVersion";
 import { stackReady } from "./stackPractice";
+import { fetchDefault } from "./stackReplay";
+import { turnGitRead } from "./turns";
 import { BATCH_WORDS } from "./words";
 
 /**
@@ -44,7 +46,8 @@ import { BATCH_WORDS } from "./words";
 export type MergeOwner = {
   options: BatchesOptions;
   record: (repoId: string) => BatchRecord;
-  save: (repoId: string, record: BatchRecord) => BatchRecord;
+  /** `alongside` runs in the write that saves the record. */
+  save: (repoId: string, record: BatchRecord, alongside?: () => void) => BatchRecord;
   label: (repo: RepoView, open: OpenBatch) => string;
   atBatchAddress: (repo: RepoView, open: OpenBatch) => boolean;
   recombine: (repo: RepoView, record: BatchRecord, join: "none") => Promise<BatchRecord>;
@@ -151,16 +154,23 @@ export class BatchMerges {
    * the wait and answers so; a merge that finished meanwhile is recorded as
    * merged. Answers the refusal, or nothing once the batch is closed.
    */
-  async replaceWaited(repo: RepoView, record: BatchRecord): Promise<string | Said | undefined> {
+  async replaceWaited(
+    repo: RepoView,
+    record: BatchRecord,
+    alongside?: () => void,
+  ): Promise<string | Said | undefined> {
     const open = record.open as OpenBatch;
-    const closed = await this.closeAndReadBack(repo, record, (at) => ({
-      ...reopened(record, at),
-      goesUp: {
-        join: "line",
-        branch: open.branch,
-        members: open.members.map((member) => member.taskId),
-      },
-    }));
+    const goesUp = {
+      join: "line" as const,
+      branch: open.branch,
+      members: open.members.map((member) => member.taskId),
+    };
+    const closed = await this.closeAndReadBack(
+      repo,
+      record,
+      (at) => ({ ...reopened(record, at), goesUp }),
+      alongside,
+    );
     if (closed === "ended") return BATCH_WORDS.ended;
     if (closed === "still-open")
       return BATCH_WORDS.stillOpen(
@@ -176,12 +186,13 @@ export class BatchMerges {
    * Once it reads closed, its branch goes and `after` saves the record without it, which is
    * answered. A pull request that merged meanwhile is followed as merged (`finish`), and that and
    * one gone from this batch's address answer `ended`; a close the host refused or did not take keeps the
-   * batch and answers `still-open`.
+   * batch and answers `still-open`. `alongside` runs in the write that saves `after`.
    */
   async closeAndReadBack(
     repo: RepoView,
     record: BatchRecord,
     after: (at: number) => BatchRecord,
+    alongside?: () => void,
   ): Promise<BatchRecord | "ended" | "still-open"> {
     const forge = this.host.options.forgeFor(repo);
     const open = record.open as OpenBatch;
@@ -205,7 +216,7 @@ export class BatchMerges {
     }
     if (pull.state !== "closed") return "still-open";
     await forge.deleteBranch?.(open.branch).catch(() => {});
-    const saved = this.host.save(repo.id, after(this.host.options.now()));
+    const saved = this.host.save(repo.id, after(this.host.options.now()), alongside);
     this.host.settleTold(saved, open.branch);
     return saved;
   }
@@ -512,14 +523,15 @@ export class BatchMerges {
    * work that merge already brought in is left out by the combine as changing nothing. The batch
    * is not kept among the finished ones, since neither merged nor closed says what became of it.
    */
-  leaveMerged(repo: RepoView, record: BatchRecord): void {
+  leaveMerged(repo: RepoView, record: BatchRecord, alongside?: () => void): void {
     const open = record.open as OpenBatch;
     const members = open.members.map((member) => member.taskId);
     const { pushing: _pushing, ...back } = reopened(record);
-    const saved = this.host.save(repo.id, {
-      ...unfixed(back, []),
-      goesUp: { join: "line", branch: open.branch, members },
-    });
+    const saved = this.host.save(
+      repo.id,
+      { ...unfixed(back, []), goesUp: { join: "line", branch: open.branch, members } },
+      alongside,
+    );
     this.host.options.note(BATCH_WORDS.mergedUnknownBack(repo.name, this.host.label(repo, open)));
     this.host.settleTold(saved, open.branch);
     this.host.options.settle(members);
@@ -614,9 +626,26 @@ export class BatchMerges {
     const into = await resolvedWorkBranch(repo.workingBranch, () => forge.defaultBranch());
     let landed: Map<string, string | undefined>;
     try {
+      const alone = squashed && members.length === 1 ? (members[0] as BatchMember) : undefined;
+      // A start right after this merge stands on that branch as it is now (`startOnTip`),
+      // which `landedCommits` fetches too. The receipt needs no reading, so a failed one is passed
+      // over, and a write goes ahead of it meanwhile.
+      if (alone)
+        await turnGitRead(
+          () =>
+            fetchDefault({
+              repoDir: repo.path,
+              ...(repo.origin ? { remote: repo.origin } : {}),
+              defaultBranch: into,
+              ref: BASE_REF,
+            }),
+          () => `merged-into:${JSON.stringify([repo.origin, into, squashed])}`,
+        ).catch((caught: unknown) =>
+          console.warn(`[batches] fetching ${into} after a merge: ${failedRead(caught)}`),
+        );
       landed =
-        squashed && members.length === 1
-          ? new Map([[(members[0] as BatchMember).taskId, squashed]])
+        alone && squashed
+          ? new Map([[alone.taskId, squashed]])
           : await (this.host.options.landed ?? landedCommits)({
               repoDir: repo.path,
               ...(repo.origin ? { remote: repo.origin } : {}),

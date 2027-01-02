@@ -3,6 +3,7 @@ import { settingFrom } from "@shared/envSettings";
 import { saidLine } from "@shared/i18n/said";
 import { speakChoice } from "@shared/i18n/start";
 import { closeInterruptedSetups } from "./accounts/clientSetup";
+import { BackgroundWork, background } from "./background";
 import { sweepAtBoot } from "./bootRecovery";
 import { openTaskChannel } from "./browser/homeTaskBrowsers";
 import { startPairedBrowsers } from "./browsers/startPairedBrowsers";
@@ -129,6 +130,7 @@ async function buildServices(
   const { pluginRecords, projectRunbooks, projectPanels, fseventsdWatched, beforeAct } = record;
   const { forges, forgeSignIns, forgeFor, gitRoute, ticker, passSteps, step, tasks } = record;
   const { agentSql, cardStore, preferences } = record;
+  const startWork = new BackgroundWork(background);
   // Boot recovery and the inbox below word their turns in the captain's choice.
   await speakChoice(settings.getAppearance().language, options.computerLanguage);
   if (!options.paused) closeInterruptedSetups(tasks);
@@ -458,6 +460,7 @@ async function buildServices(
   const { onConnectionsChanged, onRowsChanged, homePersonal, personal, panelMounts } = reach;
   const { decisions, moveDecisionKeys, programQuestions, classifier } = reach;
   const { browserData, readBrowsers, browserDisabled } = reach;
+  const { computerUse, computerUseDisabled } = reach;
   const taskCommands = await openTaskChannel({
     // A journey's channel that does not open is one with no command process to open it with.
     host: standIns.taskChannelRefused ? { app: host.app } : host,
@@ -468,6 +471,7 @@ async function buildServices(
     shellGroups,
     browsers: browserData,
     browserDisabled,
+    computerUseDisabled,
     onDisk,
   });
   taskFacts.browserDisabled = browserDisabled;
@@ -654,6 +658,7 @@ async function buildServices(
     homePersonal,
     readBrowsers: () => browserData,
     browserDisabled,
+    computerUse,
     onDisk,
     crewApproval,
     taskCommands,
@@ -718,8 +723,8 @@ async function buildServices(
   // The keys an earlier version kept outside Secrets, a Google sign-in's, an
   // MCP server's or a decision model's, move into it now, and the integration
   // keys an earlier run was still ending leave it.
-  void moveIntegrationKeys();
-  void moveDecisionKeys();
+  startWork.start("move-integration-keys", moveIntegrationKeys());
+  startWork.start("move-decision-keys", moveDecisionKeys());
   // Each sign-in where projects live keeps its token in Secrets from now on,
   // and one an earlier version kept in its own file moves in at an unpaused
   // start (`startHomeSignIns` says why a paused one waits). With no native
@@ -822,7 +827,13 @@ async function buildServices(
   });
   const directionCards = startHomeDirectionCards({ knowledge, tasks, supervisor });
   sweepAtBoot({ supervisor, workspace, now: ticker.now, version: host.app.version });
-  void sweepHomeContainers({ environments, tasks, homeData: paths.userData });
+  const containers = sweepHomeContainers({
+    environments,
+    tasks,
+    homeData: paths.userData,
+    app: host.app,
+  });
+  startWork.start("sweep-left-containers", containers);
   // What a closed task left on disk goes on its owners' clocks (docs/task-retention.md).
   const keptFiles = startHomeTaskFiles(homeDevices, homeName, supervisor, jobs, {
     paths,
@@ -1027,6 +1038,7 @@ async function buildServices(
     homeDevices,
     workDevices,
     devices,
+    startWork,
     deviceSignIns,
     placed,
     homeName,
@@ -1106,6 +1118,7 @@ async function buildServices(
     stopWorkPresentation: () => workPresentation.dispose(),
     terminalSteps,
     terminals,
+    startWork,
     stopContainerAsks: () => void environments.questions.end(),
     stopGitRoute: () => {
       // Each container's relay carries to that endpoint, so it goes first.

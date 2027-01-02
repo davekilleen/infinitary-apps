@@ -57,6 +57,9 @@ export const PERSISTENT_REASONING = contractChange("persistent-reasoning");
 /** A computer that serves the routed `web_search` and takes `providerSearch` (`web-search-list.md`). */
 const WEB_SEARCH_LIST = contractChange("web-search-list");
 
+/** A computer that gives each helper of a Claude crewmate the rules it works by (`helper-rules.md`). */
+const HELPER_RULES = contractChange("helper-rules");
+
 const BROWSER_POLICY = contractChange("task-browser-policy");
 /** A computer that builds an unsafe data reader's fence (`fenced-reader.md`). */
 export const FENCED_READER = contractChange("fenced-reader");
@@ -283,6 +286,7 @@ export type OpenThere = {
   readonly project: string | null;
   /** The task's key, which that computer's audit events and errors carry; none where the task has none. */
   readonly taskKey?: string | undefined;
+  readonly taskName?: string | undefined;
   readonly takes: OpenTakes;
 };
 
@@ -303,7 +307,16 @@ export function placedProviderSearch(
  * asked for what it cannot serve.
  */
 export function askedSpec(backend: SessionBackend, spec: HeldSpec, there: OpenThere): PlacedSpec {
-  const { deviceId, resume, speed: supportsSpeed, roster, takes, project, taskKey } = there;
+  const {
+    deviceId,
+    resume,
+    speed: supportsSpeed,
+    roster,
+    takes,
+    project,
+    taskKey,
+    taskName,
+  } = there;
   const compaction = compactionNow(spec.compaction);
   // An older computer opens with no approval and is refused every message
   // until it may run one (`placedOpens`' order for inf:session:prompt): a
@@ -345,6 +358,9 @@ export function askedSpec(backend: SessionBackend, spec: HeldSpec, there: OpenTh
       ...(spec.thinking.quick ? { quick: true } : {}),
     },
     instructions: spec.instructions.base,
+    ...(spec.helpers && takes.listsChange(deviceId, HELPER_RULES)
+      ? { helperRules: spec.helpers.rules }
+      : {}),
     ...(spec.homeSource ? { homeSource: spec.homeSource } : {}),
     // Set only for a computer that lists `builder-text` (`CrewSessions.openBound`).
     ...(spec.callbacks?.guides === "builder" ? { builderText: true } : {}),
@@ -367,6 +383,7 @@ export function askedSpec(backend: SessionBackend, spec: HeldSpec, there: OpenTh
       : {}),
     ...(spec.noRepositorySkills ? { noRepositorySkills: true } : {}),
     ...(taskKey ? { taskKey } : {}),
+    ...(taskName ? { taskName } : {}),
     // Only to a computer that builds the fence, refused above for any other.
     ...(spec.fenced ? { fenced: true } : {}),
     ...(spec.runsIn ? { runsIn: spec.runsIn } : {}),

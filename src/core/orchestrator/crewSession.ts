@@ -26,12 +26,15 @@ import {
   type CrewmateComputers,
   type CrewmateLanguage,
   type CrewmateProcedureFacts,
+  crewApprovalNote,
   crewmateProcedureFor,
+  noPushToWords,
   toolFingerprints,
   toolsFingerprint,
 } from "../pi/piResources";
 import { builderCommandsNote } from "../prompts/builderText";
 import { captainCompletionHeadings, captainLanguageFact } from "../prompts/captainLanguage";
+import { crewHelperRules } from "../prompts/helperRules";
 import type { SelfSourceFacts } from "../selfSource/resolve";
 import { sourceContext, sourceIdentity } from "../selfSource/resolve";
 import { serveAnswerFiles } from "../session/answerFiles";
@@ -706,6 +709,19 @@ export function crewmateSessionSpec(
       ...(spec.quick ? { quick: true } : {}),
     },
     instructions: { base: instructions },
+    ...(binding.backend === "claude" && !spec.fenced
+      ? {
+          helpers: {
+            rules: crewHelperRules({
+              noPushTo: noPushToWords(spec.workBranch, spec.ownBranch),
+              ...(spec.approvalMode && spec.approvalMode !== "full"
+                ? { approval: crewApprovalNote(spec.approvalMode) }
+                : {}),
+            }),
+            ...(spec.helperDirections ? { directions: spec.helperDirections } : {}),
+          },
+        }
+      : {}),
     builtins: "coding",
     ...(spec.fenced ? { fenced: true as const } : {}),
     ...(spec.providerSearch !== undefined ? { providerSearch: spec.providerSearch } : {}),

@@ -1,12 +1,12 @@
-import { randomBytes } from "node:crypto";
-import { mkdtempSync, rmSync } from "node:fs";
+import { randomBytes, timingSafeEqual } from "node:crypto";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
-import { tmpdir } from "node:os";
+import type { AddressInfo } from "node:net";
 import { join } from "node:path";
 import type { Readable } from "node:stream";
 import { text } from "node:stream/consumers";
 import { pipeline } from "node:stream/promises";
-import { failureOf } from "../../lib/protocol.ts";
+import { type Failure, failureOf } from "../../lib/protocol.ts";
 import type { CloudDriver, Running } from "./driver.ts";
 import { SOCKETS } from "./ssh.ts";
 
@@ -15,7 +15,26 @@ const UNFETCHED_MS = 30_000;
 /** How long an end waits for the caller that asks for it. */
 const UNASKED_MS = 60_000;
 
-type Command = Running & { fetched: Set<string>; timer?: NodeJS.Timeout };
+type Command = Running & { fetched: Set<string>; timer?: NodeJS.Timeout; held?: Held };
+
+/** A command this process itself asks for, whose words the gate holds until `exec.sh` names its ticket. */
+export type Asked = {
+  /** What stands in for the environment's id in the request. */
+  readonly ticket: string;
+  /** Whether `exec.sh` was told the command's own code, or whose failure its end was. */
+  readonly end: "told" | Failure | undefined;
+  stop(): void;
+  forget(): void;
+};
+
+type Held = {
+  id: string;
+  words: readonly string[];
+  values: Readonly<Record<string, string>>;
+  stopped: boolean;
+  end?: "told" | Failure;
+  command?: Command;
+};
 
 const decoded = (line: string) => Buffer.from(line, "base64").toString();
 
@@ -32,23 +51,38 @@ function requestIn(body: string): { id: string; words: string[]; values: Record<
 
 /**
  * Where `exec.sh` meets the process that holds the provider's key: HTTP on a
- * socket in a folder only this user can open. Each command has a token, and
- * its input, output, errors and end are one request each.
+ * socket, or on Windows, whose Node has none that curl reaches, on a port of
+ * loopback. Either answers only who sends the gate's own key, which is in a
+ * file only this user can open. That file is in no temporary folder: a Mac
+ * clears `/tmp` of files a few days old, in use or not, and leaves only
+ * sockets. Each command has a token, and its input, output, errors and end
+ * are one request each.
  */
 export class ExecGate {
-  /** The socket's path for `exec.sh`, which answers once the gate is open. */
+  /** The file that tells `exec.sh`'s curl the way here and the key, there once the gate is open. */
   readonly path: string;
   readonly #folder: string;
+  readonly #loopback: boolean;
+  /** The socket's own folder, since the other's path can be too long for a socket's. */
+  #sockets: string | undefined;
   readonly #driver: Pick<CloudDriver, "exec">;
   readonly #unfetchedMs: number;
+  readonly #key = Buffer.from(`Bearer ${randomBytes(32).toString("hex")}`);
   readonly #commands = new Map<string, Command>();
+  readonly #asked = new Map<string, Held>();
   #server: Server | undefined;
 
-  constructor(driver: Pick<CloudDriver, "exec">, unfetchedMs = UNFETCHED_MS) {
+  constructor(
+    driver: Pick<CloudDriver, "exec">,
+    folder: string,
+    unfetchedMs = UNFETCHED_MS,
+    loopback = process.platform === "win32",
+  ) {
     this.#driver = driver;
     this.#unfetchedMs = unfetchedMs;
-    this.#folder = mkdtempSync(join(process.platform === "win32" ? tmpdir() : SOCKETS, "we-gate-"));
-    this.path = join(this.#folder, "gate");
+    this.#loopback = loopback;
+    this.#folder = folder;
+    this.path = join(folder, `gate-${randomBytes(8).toString("hex")}`);
   }
 
   async open(): Promise<void> {
@@ -57,21 +91,57 @@ export class ExecGate {
       this.#answer(request, response).catch(() => response.destroy());
     });
     this.#server = server;
+    if (!this.#loopback) this.#sockets = mkdtempSync(join(SOCKETS, "we-gate-"));
+    const socket = this.#sockets && join(this.#sockets, "socket");
     await new Promise<void>((resolve, reject) => {
       server.once("error", reject);
-      server.listen(this.path, resolve);
+      if (socket) server.listen(socket, resolve);
+      else server.listen(0, "127.0.0.1", resolve);
     });
+    const way = socket
+      ? `unix-socket = "${socket}"`
+      : `connect-to = "gate:80:127.0.0.1:${(server.address() as AddressInfo).port}"`;
+    const settings = [way, 'noproxy = "*"', `header = "Authorization: ${this.#key}"`, ""];
+    mkdirSync(this.#folder, { recursive: true, mode: 0o700 });
+    writeFileSync(this.path, settings.join("\n"), { mode: 0o600 });
+  }
+
+  /** Holds a command of this process's own for the `exec.sh` that will name its ticket. */
+  ask(id: string, words: readonly string[], values: Readonly<Record<string, string>>): Asked {
+    const ticket = `asked-${randomBytes(16).toString("hex")}`;
+    const held: Held = { id, words, values, stopped: false };
+    this.#asked.set(ticket, held);
+    const forget = () => void this.#asked.delete(ticket);
+    return {
+      ticket,
+      get end() {
+        return held.end;
+      },
+      stop: () => {
+        held.stopped = true;
+        forget();
+        void held.command?.stop();
+      },
+      forget,
+    };
   }
 
   async close(): Promise<void> {
     // First, while the app that quits still runs: nothing after an await is sure to.
-    rmSync(this.#folder, { recursive: true, force: true });
+    rmSync(this.path, { force: true });
+    if (this.#sockets) rmSync(this.#sockets, { recursive: true, force: true });
     await Promise.all([...this.#commands.values()].map((command) => command.stop()));
     this.#server?.closeAllConnections();
     this.#server?.close();
   }
 
+  #knows({ headers }: IncomingMessage): boolean {
+    const given = Buffer.from(headers.authorization ?? "");
+    return given.length === this.#key.length && timingSafeEqual(given, this.#key);
+  }
+
   async #answer(request: IncomingMessage, response: ServerResponse): Promise<void> {
+    if (!this.#knows(request)) return void response.writeHead(401, { Connection: "close" }).end();
     const [, what = "", token = ""] = (request.url ?? "").split("/");
     if (what === "exec") return void response.end(await this.#start(await text(request)));
     const command = this.#commands.get(token);
@@ -98,16 +168,25 @@ export class ExecGate {
   }
 
   async #start(body: string): Promise<string> {
-    const { id, words, values } = requestIn(body);
+    const sent = requestIn(body);
+    const held = this.#asked.get(sent.id);
+    const { id, words, values } = held ?? sent;
     let running: Running;
     try {
       running = await this.#driver.exec(id, words, values);
     } catch (error) {
-      return JSON.stringify(failureOf(error));
+      const failure = failureOf(error);
+      if (held) held.end = failure;
+      return JSON.stringify(failure);
     }
     const token = randomBytes(16).toString("hex");
     const command: Command = { ...running, fetched: new Set() };
     this.#commands.set(token, command);
+    if (held) {
+      held.command = command;
+      command.held = held;
+      if (held.stopped) void command.stop();
+    }
     command.timer = setTimeout(() => {
       const { fetched, stdout, stderr } = command;
       if (fetched.size === 2) return;
@@ -135,5 +214,14 @@ export class ExecGate {
   }
 }
 
-const endOf = (command: Command) =>
-  command.ended.then(String, (error: unknown) => JSON.stringify(failureOf(error)));
+async function endOf({ ended, held }: Command): Promise<string> {
+  try {
+    const code = await ended;
+    if (held) held.end = "told";
+    return String(code);
+  } catch (error) {
+    const failure = failureOf(error);
+    if (held) held.end = failure;
+    return JSON.stringify(failure);
+  }
+}

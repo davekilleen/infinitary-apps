@@ -916,9 +916,9 @@ export class RepoRegistry {
    * A project's line of approved changes and its open batch (docs/forge.md,
    * "Batches of your own"), written whole by `Batches` alone; an empty
    * record clears it. The batch listeners hear a change, so Settings reads
-   * the project again.
+   * the project again. `alongside` runs in the same write.
    */
-  recordBatch(id: string, record: BatchRecord): RepoView | undefined {
+  recordBatch(id: string, record: BatchRecord, alongside?: () => void): RepoView | undefined {
     const repo = this.get(id);
     if (!repo) return undefined;
     const normalized = normalizeBatchRecord(record);
@@ -927,8 +927,14 @@ export class RepoRegistry {
       : JSON.stringify(batchRecordSchema.parse(normalized));
     // The saved record, never the row's: the row reads a filed repair the record may still lack.
     const { batch: saved } = readBatch(this.db, id);
-    if (json === (saved ? JSON.stringify(saved) : null)) return repo;
-    saveBatchText(this.db, id, json);
+    if (json === (saved ? JSON.stringify(saved) : null)) {
+      alongside?.();
+      return repo;
+    }
+    this.db.transaction(() => {
+      saveBatchText(this.db, id, json);
+      alongside?.();
+    })();
     this.projection?.delete(id);
     const next = this.get(id) as RepoView;
     for (const listener of [...this.batchListeners]) listener(next);

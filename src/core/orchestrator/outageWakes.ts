@@ -657,7 +657,8 @@ function cutOffWayBack(facts: CutOffFacts, timeZone?: string): string {
       return facts.gateway
         ? // i18n-exempt: served to the first mate, never shown to a person
           "until those settings change, such as the address's own key added there, or the captain presses Try again"
-        : "until the captain signs in again";
+        : // i18n-exempt: served to the first mate, never shown to a person
+          "until the captain signs in again on the app's own card, so ask on none of yours";
     case "no_headroom":
       if (facts.model)
         // i18n-exempt: served to the first mate, never shown to a person

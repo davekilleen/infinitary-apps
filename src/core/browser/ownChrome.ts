@@ -1,4 +1,12 @@
+import { randomUUID } from "node:crypto";
+import * as m from "@shared/i18n/messages.generated";
 import { said } from "@shared/i18n/said";
+import type { OwnChromeAct } from "@shared/ownChrome/acts";
+import type {
+  TaskBrowserChrome,
+  TaskBrowserCommandResult,
+  TaskBrowserHandle,
+} from "@shared/taskBrowser";
 import {
   type HostBrowserOpen,
   type HostBrowserPage,
@@ -26,13 +34,31 @@ import { isLoopbackHost, type PageRequest } from "./destinations";
 export type OwnChromeChoice = {
   /** Whether this task's pages open in the person's own Chrome. */
   uses: (taskId: string) => boolean;
+  /** The Chrome profile tasks use, by its number. */
+  profile: () => number | undefined;
   /** The sites to ask about first, each covering every name under it. */
   asksFirst: () => readonly string[];
   /** Whether the person let this task use one of those sites. */
   allowed: (taskId: string, site: string) => boolean;
   /** What the task's tab group is called. */
   title: (taskId: string) => string;
+  /** Whether a task's tabs go in a window of its own, behind the person's. */
+  ownWindow: () => boolean;
+  /** Whether the person stopped this task there: none of its pages opens there again until their yes on its card. */
+  stopped: (taskId: string) => boolean;
+  /** The person stopped it. Kept past a restart, as the yes is. */
+  stop: (taskId: string) => void;
+  /** The person's yes on the task's card: it may open there again, these ask-first sites with the rest. */
+  allow: (taskId: string, sites: readonly string[]) => void;
+  /** Takes back a yes whose page never opened there. */
+  refuse: (taskId: string, sites: readonly string[], stopped: boolean) => void;
+  /** The task closed. */
+  forget: (taskId: string) => void;
 };
+
+/** How long a Chrome the person's click started has to be joined by its extension. */
+const JOIN_MS = 30_000;
+const JOIN_LOOK_MS = 250;
 
 /** Why an address stays in Infinitary's own browser. */
 type Kept = "asks-first" | "private" | "local" | "insecure";
@@ -64,6 +90,9 @@ const gapWords: Record<HostOwnChromeGap, string> = {
   "no-window": "the captain's own Chrome has no window to open a tab in",
   // i18n-exempt: served only to the crewmate's model
   "no-tab": "the captain's own Chrome opened no tab that answered",
+  // i18n-exempt: served only to the crewmate's model
+  "no-key":
+    "this computer's secret store is not open, and it keeps Infinitary's key to the captain's own Chrome",
 };
 
 /** The crewmate's first word of a page in the person's own Chrome. */
@@ -82,8 +111,8 @@ const OPENED_THERE =
  * crewmate hears why.
  */
 export class OwnChromeUse {
-  /** The tasks the person stopped in Chrome itself: none opens there again in this run. */
-  private readonly ended = new Set<string>();
+  /** The sites each task's timeline says it used there. */
+  private readonly sites = new Map<string, Set<string>>();
   /** Why a task's tab did not open there, until its crewmate's open hears it. */
   private readonly refusals = new Map<string, HostOwnChromeGap>();
 
@@ -121,7 +150,7 @@ export class OwnChromeUse {
     taskId: string,
     browser: Browser,
     url: string,
-  ): { chrome: boolean; why?: string; gone?: true } {
+  ): { chrome: boolean; why?: string; gone?: true; state?: TaskBrowserChrome["state"] } {
     const choice = this.choice;
     if (!choice?.uses(taskId) || browser.captains) return { chrome: false };
     const address = URL.parse(url);
@@ -130,15 +159,17 @@ export class OwnChromeUse {
     if (kept === "asks-first") {
       return {
         chrome: false,
+        state: "asks",
         // i18n-exempt: served only to the crewmate's model
         why: `the captain wants to be asked before a task uses ${address.hostname} in their own Chrome`,
       };
     }
     if (kept) return { chrome: false };
-    if (this.ended.has(taskId)) {
-      // i18n-exempt: served only to the crewmate's model
+    if (choice.stopped(taskId)) {
       return {
         chrome: false,
+        state: "stopped",
+        // i18n-exempt: served only to the crewmate's model
         why: "the captain stopped this task in their own Chrome",
       };
     }
@@ -148,9 +179,16 @@ export class OwnChromeUse {
   }
 
   /** Where a fresh browser's first page opens; what an earlier start was refused is over. */
-  startsIn(taskId: string, browser: Browser, url: string): BrowserPlace {
+  async startsIn(taskId: string, browser: Browser, url: string): Promise<BrowserPlace> {
     this.refusals.delete(taskId);
-    return this.placeOf(taskId, browser, url).chrome ? "chrome" : "fresh";
+    const place = this.placeOf(taskId, browser, url);
+    if (place.gone) browser.ownGap = await this.gapNow();
+    return place.chrome ? "chrome" : "fresh";
+  }
+
+  /** Why the person's Chrome takes no page now: the Browser tab says Chrome is closed only where it is. */
+  private async gapNow(): Promise<HostOwnChromeGap> {
+    return (await this.core.options.host.own?.gap()) ?? "no-extension";
   }
 
   /**
@@ -171,15 +209,172 @@ export class OwnChromeUse {
     const refused = this.takeRefusal(taskId);
     if (place.chrome && browser.own) return { leaves: false };
     if (!place.chrome) {
-      const why = place.gone
-        ? gapWords[(await this.core.options.host.own?.gap()) ?? "closed"]
-        : place.why;
+      const gap = place.gone ? ((await this.core.options.host.own?.gap()) ?? "closed") : undefined;
+      browser.ownGap = gap;
+      const why = gap ? gapWords[gap] : place.why;
       return { leaves: browser.own === true, ...(why ? { why } : {}) };
     }
     if (started && refused) return { leaves: false, why: gapWords[refused] };
     const outcome = await this.core.moveProfile(taskId, browser, "chrome", url);
     if (outcome) return { outcome, leaves: false };
-    return { leaves: false, why: gapWords[this.takeRefusal(taskId) ?? "no-tab"] };
+    browser.ownGap = this.takeRefusal(taskId) ?? "no-tab";
+    return { leaves: false, why: gapWords[browser.ownGap] };
+  }
+
+  /** How a task's browser stands to the person's Chrome, and what its request card may offer; nothing where none is used. */
+  factOf(taskId: string, browser: Browser): { chrome?: TaskBrowserChrome } {
+    const choice = this.choice;
+    if (!choice || browser.captains) return {};
+    if (browser.own) {
+      const site = browser.ownRule;
+      const rule = site ? { site, asks: choice.asksFirst().includes(site) } : undefined;
+      return { chrome: { state: "in", ...(rule ? { rule } : {}) } };
+    }
+    if (!choice.uses(taskId)) return {};
+    const url = addressOf(browser, browser.current);
+    const place = this.placeOf(taskId, browser, url);
+    const state =
+      place.state ??
+      (place.gone ? ((browser.ownGap ?? "closed") === "closed" ? "closed" : "away") : "out");
+    const act = this.actFor(taskId, browser, url);
+    return { chrome: { state, ...(act ? { offer: { site: siteOf(url), act } } : {}) } };
+  }
+
+  /** What one click of the person's would do to put this page in their Chrome; nothing where it may not go there. */
+  private actFor(taskId: string, browser: Browser, url: string): OwnChromeAct | undefined {
+    const address = URL.parse(url);
+    if (!this.choice?.uses(taskId) || !address || insideOnly(browser, url)) return undefined;
+    const kept = this.kept(taskId, address);
+    if (kept && kept !== "asks-first") return undefined;
+    if (this.core.options.host.own?.ready()) return "use";
+    if ((browser.ownGap ?? "closed") !== "closed") return undefined;
+    return kept || this.choice.stopped(taskId) ? "open-and-use" : "open";
+  }
+
+  /**
+   * The person's click on a request card's button for their own Chrome: the
+   * page the card is about opens there, signed in as they are, and its
+   * crewmate carries on. It is the task's yes for that site, and its way back
+   * after a stop, and no other task's. Chrome is started only where the button
+   * said so. Refused in words, with everything as it was, when the page cannot
+   * open there.
+   */
+  async grant(
+    taskId: string,
+    handle: TaskBrowserHandle,
+    asked: { site: string; act: OwnChromeAct },
+  ): Promise<TaskBrowserCommandResult> {
+    const { choice, core } = this;
+    const own = core.options.host.own;
+    const browser = core.browsers.get(taskId);
+    if (!browser || !core.isHandled(browser, handle))
+      return { ok: false, text: m.cardBrowserChromeNotRunning() };
+    return core.serial(taskId, async () => {
+      if (core.browsers.get(taskId) !== browser || browser.control !== "waiting" || browser.own)
+        return { ok: false, text: m.cardBrowserChromeNotWaiting() };
+      const url = addressOf(browser, browser.current);
+      if (siteOf(url) !== asked.site) return { ok: false, text: m.cardBrowserChromeMoved() };
+      if (!choice?.uses(taskId) || !own) return { ok: false, text: m.cardBrowserChromeOff() };
+      if (!own.ready() && asked.act !== "use") {
+        if ((await own.gap()) === "closed") await own.way?.openChrome();
+        await this.joined();
+      }
+      const gap = own.ready() ? undefined : await this.gapNow();
+      if (core.browsers.get(taskId) !== browser)
+        return { ok: false, text: m.cardBrowserChromeNotRunning() };
+      if (gap) {
+        browser.ownGap = gap;
+        core.options.onChange?.(taskId);
+        return {
+          ok: false,
+          text: gap === "closed" ? m.cardBrowserChromeClosed() : m.cardBrowserChromeAway(),
+        };
+      }
+      const address = new URL(url);
+      const wasStopped = choice.stopped(taskId);
+      const sites = this.keepsFrom(taskId).filter((site) => underSite(address.hostname, site));
+      // A button that only starts Chrome is no yes to what the person asked to be asked about since.
+      if (asked.act === "open" && (wasStopped || sites.length > 0))
+        return { ok: false, text: m.cardBrowserChromeMoved() };
+      const { request } = browser;
+      choice.allow(taskId, sites);
+      browser.control = "crewmate";
+      browser.request = undefined;
+      browser.ownRule = sites[0];
+      const outcome = this.placeOf(taskId, browser, url).chrome
+        ? await core.moveProfile(taskId, browser, "chrome", url)
+        : undefined;
+      const missed = outcome ? undefined : (this.takeRefusal(taskId) ?? (await own.gap()));
+      if (core.browsers.get(taskId) !== browser)
+        return { ok: false, text: m.cardBrowserChromeNotRunning() };
+      if (!outcome) {
+        choice.refuse(taskId, sites, wasStopped);
+        browser.control = "waiting";
+        browser.request = request;
+        browser.ownRule = undefined;
+        browser.ownGap = missed;
+        core.options.onChange?.(taskId);
+        return { ok: false, text: m.cardBrowserChromeNoTab() };
+      }
+      const site = siteOf(url);
+      core.handBack(taskId, browser, {
+        // i18n-exempt: the notice is served to the crewmate's model, never shown to a person
+        notice: `The captain let this task use ${site} in their own Chrome, and the page opened there: this is a fresh look at the page as it is now, and refs from before are gone.`,
+        note: said("recordNoteHostBrowserChromeAllowed", { site }),
+        returned: {
+          site,
+          ...(request?.after ? { after: request.after } : {}),
+          once: `browser-own-chrome:${core.session}:${browser.generation}:${randomUUID()}`,
+        },
+      });
+      return { ok: true };
+    });
+  }
+
+  /** Waits for the extension of a Chrome just started to join, no longer than it may take. */
+  private async joined(): Promise<void> {
+    for (let waited = 0; waited < JOIN_MS; waited += JOIN_LOOK_MS) {
+      if (this.core.options.host.own?.ready()) return;
+      await new Promise<void>((done) => void this.core.timer(JOIN_LOOK_MS, done));
+    }
+  }
+
+  /** The person took a browser in their own Chrome: its tabs are theirs, in front where they sit at this computer. */
+  async letGo(browser: Browser): Promise<void> {
+    await browser.current.page.own?.letGo(browser.here === true).catch(() => undefined);
+  }
+
+  /**
+   * The person gave it back: the tab they had is the task's again, at the
+   * address they left it on, which loads afresh so every request of it is
+   * judged. One at an address no task may read there stays theirs, and the
+   * page opens in Infinitary's own browser.
+   */
+  async takeBack(taskId: string, browser: Browser): Promise<void> {
+    const entry = browser.current;
+    const before = addressOf(browser, entry);
+    const at = await entry.page.own?.takeBack().catch(() => undefined);
+    if (this.core.browsers.get(taskId) !== browser) return;
+    const url = at && /^https?:/.test(at) ? at : before;
+    const { chrome: stays, gone } = this.placeOf(taskId, browser, url);
+    if (gone) browser.ownGap = await this.gapNow();
+    if (this.core.browsers.get(taskId) !== browser) return;
+    const from = stays && url === at ? entry : undefined;
+    if (!from) entry.page.own?.leave();
+    await this.core.moveProfile(taskId, browser, stays ? "chrome" : "fresh", url, undefined, from);
+    if (this.core.browsers.get(taskId) !== browser) return;
+    if (browser.current === entry) this.end(taskId);
+    else if (!stays) this.say(browser, moved(url));
+  }
+
+  /** The task's page there is at a site: its timeline names each once. */
+  used(taskId: string, browser: Browser, url: string): void {
+    if (browser.control === "captain" || !/^https?:/.test(url)) return;
+    const site = siteOf(url);
+    const known = this.sites.get(taskId) ?? new Set<string>();
+    if (known.has(site)) return;
+    this.sites.set(taskId, known.add(site));
+    this.core.options.note?.(taskId, said("recordNoteHostBrowserChromeUsed", { site }));
   }
 
   private takeRefusal(taskId: string): HostOwnChromeGap | undefined {
@@ -191,6 +386,7 @@ export class OwnChromeUse {
   /** The crewmate's open is in one of Infinitary's own browsers, signed in where its kept profile took it. */
   openedHere(browser: Browser, why: string | undefined): void {
     if (browser.own) return;
+    browser.ownRule = undefined;
     this.say(
       browser,
       why &&
@@ -211,26 +407,57 @@ export class OwnChromeUse {
     taskId: string,
     entry: PageEntry,
     open: HostBrowserOpen,
+    from?: PageEntry,
   ): Promise<HostBrowserPage | undefined> {
     const { host } = this.core.options;
+    let tab = from;
     while (host.own && this.choice) {
       const keepsFrom = this.keepsFrom(taskId);
+      const profile = this.choice.profile();
       const page = await host.own
         .open({
           ...open,
-          group: { task: taskId, title: this.choice.title(taskId) },
+          group: {
+            task: taskId,
+            title: this.choice.title(taskId),
+            ...(this.choice.ownWindow() ? { window: true as const } : {}),
+          },
+          ...(tab ? { from: tab.page } : {}),
           keepsFrom,
           onStopped: () => this.stoppedByPerson(taskId),
+          onPressed: () => this.pressed(taskId),
         })
         .catch((error: unknown) => {
           if (error instanceof HostOwnChromeRefused) this.refusals.set(taskId, error.gap);
           throw error;
         });
+      // Stopped, turned off or moved to another profile while the tab opened.
+      if (
+        !this.choice.uses(taskId) ||
+        this.choice.stopped(taskId) ||
+        this.choice.profile() !== profile
+      ) {
+        page.close();
+        return undefined;
+      }
       entry.keptFrom = keepsFrom.join(",");
       if (entry.keptFrom === this.keepsFrom(taskId).join(",")) return page;
       page.close();
+      tab = undefined;
     }
     return undefined;
+  }
+
+  /** The extension's button, on a tab of the task's: the same Take control and Return control. */
+  private pressed(taskId: string): void {
+    const { browsers, control, session } = this.core;
+    const browser = browsers.get(taskId);
+    if (!browser?.own) return;
+    void (
+      browser.control === "captain"
+        ? control.returnControl(taskId, { session, generation: browser.generation })
+        : control.takeControl(taskId)
+    ).catch(() => undefined);
   }
 
   /** Told once, until the answer is another one. */
@@ -293,6 +520,8 @@ export class OwnChromeUse {
       [...this.core.browsers].map(([taskId, browser]) =>
         this.core.serial(taskId, async () => {
           if (this.core.browsers.get(taskId) !== browser || !browser.own) return;
+          // A tab the person has is judged as they give it back.
+          if (browser.control === "captain") return;
           const url = addressOf(browser, browser.current);
           const stays = this.placeOf(taskId, browser, url).chrome;
           if (stays && browser.pages[0]?.keptFrom === this.keepsFrom(taskId).join(",")) return;
@@ -315,10 +544,21 @@ export class OwnChromeUse {
     this.core.options.note?.(taskId, said("recordNoteHostBrowserGone"));
   }
 
+  /** The person ended the task's use of their Chrome: its next page there waits for their yes on its card. */
+  ended(taskId: string): void {
+    this.choice?.stop(taskId);
+  }
+
+  /** The person turned it off, with every task there: each stops as one ended in Chrome itself does. */
+  off(): void {
+    for (const [taskId, browser] of [...this.core.browsers])
+      if (browser.own) this.stoppedByPerson(taskId);
+  }
+
   /** The person ended it in Chrome itself: the task's browser stops, and its next one is Infinitary's own. */
   stoppedByPerson(taskId: string): void {
-    this.ended.add(taskId);
-    if (!this.core.browsers.has(taskId)) return;
+    this.ended(taskId);
+    if (!this.core.browsers.get(taskId)?.own) return;
     this.core.stop(taskId, "captain");
     // i18n-exempt: served only to the crewmate's model
     this.core.stopped.set(taskId, "was stopped by the captain in their own Chrome");
@@ -326,7 +566,8 @@ export class OwnChromeUse {
   }
 
   forget(taskId: string): void {
-    this.ended.delete(taskId);
+    this.choice?.forget(taskId);
+    this.sites.delete(taskId);
     this.refusals.delete(taskId);
   }
 }

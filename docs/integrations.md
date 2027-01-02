@@ -1461,7 +1461,7 @@ boat.dev and Agent37 are connected once and serve every project:
 one row of kind `cloud-sandboxes` per account,
 over `src/core/environments/cloudSandboxes.ts` (`providers/cloud/cloudIntegration.ts`).
 A project never names one: its Runs on says only Cloud sandbox ([Worker environments](worker-environments.md#cloud-sandboxes)).
-The kind is addable where the first mate's computer runs macOS or Linux, and a view that does not list the `cloud-sandboxes` change is given neither the rows nor the kind, as with Discord's.
+The kind is addable whatever system the first mate's computer runs, and a view that does not list the `cloud-sandboxes` change is given neither the rows nor the kind, as with Discord's.
 
 - **Connecting.**
   The Connections box has a chip for each provider under "Cloud sandboxes", with a plus until that provider's rules allow its logo.
@@ -1572,7 +1572,13 @@ A home without this change sends no `groupRules`, and Settings then draws each a
 ## Settings -> Integrations
 
 The tab sits between Automation and Devices (`IntegrationsTab.tsx`; design skill `components/integrations/IntegrationRow`), and opens from command search as Open Integrations (`settings.integrations`).
-Its boxes come in this order: Where your projects live, Connections, the Infinitary command, Private sites and Data, and each connection draws in exactly one of them (`integrationSplit.ts`).
+Its boxes come in this order:
+Where your projects live,
+Connections,
+the Infinitary command,
+Private sites,
+Your own Chrome and Data,
+and each connection draws in exactly one of them (`integrationSplit.ts`).
 The tab coordinates the connection state and requests.
 Its action rules and event rows draw in `IntegrationActions.tsx`, write-only key fields in `IntegrationKeys.tsx`, and sign-in notices and return paste in `IntegrationSignInAsides.tsx`.
 `IntegrationInbox.tsx` draws the Infinitary command and its separate delete control in Data.

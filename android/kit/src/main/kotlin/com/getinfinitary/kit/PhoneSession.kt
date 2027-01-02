@@ -361,12 +361,7 @@ class PhoneSession(
     var homeBringsShared = false; private set
     var homeVersionKeepsGitHub = false; private set
 
-    /**
-     * A sign-in page the computer would open for its view, heard live, and a sign-in there that stopped waiting, heard
-     * live or replayed (docs/android.md, "Google in Settings").
-     */
-    var onSignInPage: ((PhoneSignInPage) -> Unit)? = null
-    var onSignInEnded: ((String) -> Unit)? = null
+    internal val signIns = PhoneSessionSignIns()
     /** The computer takes a sign-in's return from this phone (`sign-in-return`), said in its welcome or folded into major 16. */
     var homeTakesSignInReturn = false; private set
     /** The computer removes a client file kept before its account signs in. */
@@ -1003,6 +998,7 @@ class PhoneSession(
         _homeTakesChoiceAttachments.value = PhoneContract.choiceAttachments in changes
         _homeWorksOwnThemes.value = PhoneContract.ownThemesWorked in changes
         homePreviewsRule = PhoneContract.automationPreviewRule in changes
+        signIns.welcomed(changes)
         homeFindsShared = PhoneContract.communityFind in changes
         homeKeepsOwn = PhoneContract.communityTabs in changes
         homeShowsItems = PhoneContract.communityItemPages in changes
@@ -1106,9 +1102,9 @@ class PhoneSession(
                     saw(PhoneSnapshot.Thread(id, payload), replayed, show = !holding)
                 }
                 channel == "inf:event" && payload != null -> event(payload, replayed, holding, socket, PhoneFeedStamp.changesFeed(frame, homeStampsFeed))
-                // A page opens only as it is asked; an ending still ends the wait after a reconnect.
-                channel == "inf:app:sign-in-page" && !replayed -> PhoneSignInPage.read(payload)?.let { onSignInPage?.invoke(it) }
-                channel == "inf:app:sign-in-ended" -> payload["id"].text?.let { onSignInEnded?.invoke(it) }
+                channel in PhoneSessionSignIns.CHANNELS -> signIns.pushed(channel, payload, replayed)
+                // The last usable subscription came or went, which opens or closes Home's way to a first one.
+                channel == "inf:models:changed" && !replayed -> refresh(PhoneRequest.`firstRun`.raw, socket)
                 channel == "inf:save:unconfirmed" -> say(PhoneMessages.`recordNotOnDisk`())
                 channel == "inf:secrets:changed" -> onSecretsChanged?.invoke()
                 channel == "inf:card-links" && homeSharesCards -> PhoneCardLinks.View.read(payload)?.let { _cardLinks.value = it }

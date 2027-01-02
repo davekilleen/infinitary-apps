@@ -206,6 +206,7 @@
   "uiTaskPriorityLow": "Thấp",
   "uiTaskPriorityNormal": "Bình thường",
   "uiTaskPriorityUrgent": "Khẩn cấp",
+  "uiTaskResourceFillsLink": "chiếm hết kết nối mạng, {size} MB/giây",
   "uiTaskResourceGraphics": "{percent}% chip đồ họa",
   "uiTaskResourceMemoryGb": "{size} GB bộ nhớ",
   "uiTaskResourceMemoryMb": "{size} MB bộ nhớ",

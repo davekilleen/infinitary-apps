@@ -203,6 +203,7 @@ function homeWith(
     paths: {
       webSignInsDir: join(dir, "web-sign-ins"),
       privateSitesFile: join(dir, "private-sites.json"),
+      ownChromeFile: join(dir, "own-chrome.json"),
       crewmatesDir: join(dir, "crewmates"),
     } as never,
     tasks: {

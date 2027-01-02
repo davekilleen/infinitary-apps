@@ -318,6 +318,8 @@ public enum PhoneRecord {
             danger = true
         } else if let parent = partsAttention(task) {
             (title, guidance) = parent
+        } else if live, let ask = task.savedAsk {
+            title = ask.line
         } else if let wait = task.queueWait, task.startNotice == nil {
             // A failed start's wait line repeats the bar's Could not start notice, which says it once.
             title = wait.line

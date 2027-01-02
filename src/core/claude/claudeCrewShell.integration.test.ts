@@ -1,6 +1,6 @@
 import { type ChildProcess, spawn } from "node:child_process";
 import { once } from "node:events";
-import { accessSync, constants, writeFileSync } from "node:fs";
+import { accessSync, constants, mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { delimiter, dirname, join, resolve } from "node:path";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
@@ -90,7 +90,7 @@ function runAsTheClient(
   startUp: Record<string, string>,
   dir: string,
   command: string,
-): Promise<{ stdout: string; clientPath: string }> {
+): Promise<{ stdout: string; stderr: string; clientPath: string }> {
   const shell = { env: {}, path: [BIN_DIR] };
   const env = withCrewShell(
     withTaskShell(
@@ -121,14 +121,19 @@ function runAsTheClient(
     const child = spawn(clientShell, ["-c", `${quoted(prefix)} ${quoted(line)}`], {
       cwd: dir,
       env,
-      stdio: ["ignore", "pipe", "inherit"],
+      stdio: ["ignore", "pipe", "pipe"],
     });
     let stdout = "";
+    let stderr = "";
     child.stdout.on("data", (chunk: Buffer) => {
       stdout += chunk.toString("utf8");
     });
+    child.stderr.on("data", (chunk: Buffer) => {
+      stderr += chunk.toString("utf8");
+      process.stderr.write(chunk);
+    });
     child.on("error", fail);
-    child.on("exit", () => done({ stdout, clientPath: env.PATH ?? "" }));
+    child.on("close", () => done({ stdout, stderr, clientPath: env.PATH ?? "" }));
   });
 }
 
@@ -170,6 +175,53 @@ describe("a Claude crewmate's command on a computer with a token command or a ga
       expect(stdout).not.toContain("made-up-fixed-key");
     });
   }
+});
+
+/**
+ * Outside issue #2918: zsh stopped a crewmate's whole command when a file
+ * name pattern in it matched nothing, so many searches never ran. Such a
+ * pattern now reaches the command as typed, as in bash. bash itself is handed
+ * nothing of zsh's: it would only complain on its error output and go on.
+ */
+describe("a Claude crewmate's command with a file name pattern that matches nothing", () => {
+  const SEARCH = "grep -r --include=*.txt needle logs";
+  const ends = `; printf 'status %s\\n' "$?"`;
+
+  function folder(name: string) {
+    const dir = scratchDir(`infinitary-crew-shell-pattern-${name}-`);
+    mkdirSync(join(dir, "logs"));
+    writeFileSync(join(dir, "logs", "a.txt"), "needle\n");
+    for (const file of ["one.log", "two.log", "keep.md"]) writeFileSync(join(dir, file), "");
+    return dir;
+  }
+
+  for (const { name, path } of SHELLS) {
+    it.skipIf(!path)(`runs in ${name} with the pattern as typed`, async () => {
+      const dir = folder(name);
+      const run = async (command: string) => {
+        const { stdout, stderr } = await runAsTheClient(path ?? "", {}, dir, command + ends);
+        expect(stderr).toBe("");
+        return stdout;
+      };
+      expect(await run(SEARCH)).toBe("logs/a.txt:needle\nstatus 0\n");
+      expect(await run(`for f in *.none; do echo "[$f]"; done`)).toBe("[*.none]\nstatus 0\n");
+      expect(await run("rm -f *.log *.tmp")).toBe("status 0\n");
+      expect(readdirSync(dir).filter((file) => /\.(log|md)$/.test(file))).toEqual(["keep.md"]);
+    });
+  }
+
+  it.skipIf(!shellNamed("zsh"))("keeps a person's own zsh settings", async () => {
+    const dir = folder("own");
+    const startUp = (lines: string) => {
+      writeFileSync(join(dir, ".zshenv"), lines);
+      return { ZDOTDIR: dir };
+    };
+    const run = async (lines: string, command: string) =>
+      (await runAsTheClient(shellNamed("zsh") ?? "", startUp(lines), dir, command)).stdout;
+    expect(await run("setopt null_glob\n", "echo before *.none after")).toBe("before after\n");
+    expect(await run("setopt csh_null_glob\n", "echo *.log *.none")).toBe("one.log two.log\n");
+    expect(await run("setopt() { echo mine; }\n", "echo *.none")).toBe("*.none\n");
+  });
 });
 
 /**

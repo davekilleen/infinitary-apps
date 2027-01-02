@@ -35,12 +35,23 @@ public struct PhoneBrowserFact: Equatable, Sendable {
     public var held: Bool { control == "captain" && confirmed }
     /// The person's, by a take this phone has not confirmed.
     public var heldElsewhere: Bool { control == "captain" && !confirmed }
+    /// A tab of their own Chrome the browser let go of while they hold it (the desktop's `chromeLetGo`): no picture of it
+    /// comes, and it takes nothing from here.
+    public var letGo: Bool { control == "captain" && value["chrome"]["state"].text == "in" }
+    /// The page takes this phone's touches, keys and answers.
+    public var drives: Bool { held && !letGo }
+    /// A site that asks first, which their yes opened in their Chrome, and whether later tasks still ask for it.
+    public struct ChromeRule: Equatable, Sendable { public let site: String; public let asks: Bool }
+    public var chromeRule: ChromeRule? {
+        guard open, control != "captain", let site = value["chrome"]["rule"]["site"].text else { return nil }
+        return ChromeRule(site: site, asks: value["chrome"]["rule"]["asks"].flag)
+    }
     /// Which of the person's holds of this browser it shows, from 1; nil on a computer from before the count.
     var hold: Int? { whole("hold") }
     /// The person's own click opened it on a page from the project, so there is no crewmate to hand it to.
     public var own: Bool { value["own"].flag }
     public var kept: Bool { value["kept"].flag }
-    public var canHide: Bool { value["canHide"].flag }
+    public var canHide: Bool { value["canHide"].flag && !letGo }
     public var page: Int { whole("page") ?? 1 }
     public var pages: [Page] { value["pages"].list.map { Page(site: $0["site"].text ?? "", title: $0["title"].text ?? "") } }
     public var stopped: String? { open ? nil : value["stopped"].text ?? "gone" }
@@ -84,7 +95,7 @@ public struct PhoneBrowserFact: Equatable, Sendable {
 
     /// The plain-http address its page rests on, for Open over http (the desktop's `heldHttpOffer`).
     public var httpOffer: String? {
-        held && !value["unanswered"].flag && value["blocked"].text == "insecure" && !value["httpLocked"].flag ? url : nil
+        drives && !value["unanswered"].flag && value["blocked"].text == "insecure" && !value["httpLocked"].flag ? url : nil
     }
     /// A plain-http address off the browser's own computer, which anyone on the network between can read (the desktop's
     /// `notSecureAddress`).
@@ -119,8 +130,9 @@ public enum PhoneBrowserWords {
         }
     }
 
-    /// The one line under the row: nothing answers there, an address the browser refuses, or Google's own refusal.
-    public static func notice(_ fact: PhoneBrowserFact, driver: String) -> String? {
+    /// The one line under the row: nothing answers there, an address the browser refuses, Google's own refusal, or where
+    /// the page stands to the person's own Chrome on `place`.
+    public static func notice(_ fact: PhoneBrowserFact, driver: String, place: String) -> String? {
         guard fact.open else { return nil }
         let site = fact.site, held = fact.held
         if fact.value["unanswered"].flag {
@@ -135,13 +147,28 @@ public enum PhoneBrowserWords {
         default: break
         }
         if fact.value["googleRefused"].flag { return held ? PhoneMessages.cardBrowserGoogleRefusedHeld() : PhoneMessages.cardBrowserGoogleRefused() }
-        return nil
+        return chrome(fact, place: place)
+    }
+
+    /// The desktop's `chromeWords`: nothing while the person holds its tab, where the page's place says more, or on a page
+    /// that is signed in some other way.
+    private static func chrome(_ fact: PhoneBrowserFact, place: String) -> String? {
+        let state = fact.value["chrome"]["state"].text
+        if state == "in" { return fact.letGo ? nil : PhoneMessages.cardBrowserChromeIn(computer: place) }
+        if fact.kept || !fact.value["saved"].list.isEmpty || fact.value["returned"].flag { return nil }
+        switch state {
+        case "asks": return PhoneMessages.cardBrowserChromeOutAsks(site: fact.site)
+        case "stopped": return PhoneMessages.cardBrowserChromeOutStopped()
+        case "closed": return PhoneMessages.cardBrowserChromeOutClosed(computer: place)
+        case "away": return PhoneMessages.cardBrowserChromeOutAway(computer: place)
+        default: return nil
+        }
     }
 
     /// What a passkey request, a move to another app or an allowed program came to: only while its site is on the page
     /// the person holds, and never beside an ask that still waits.
     public static func told(_ fact: PhoneBrowserFact) -> String? {
-        guard fact.held, fact.ask == nil else { return nil }
+        guard fact.drives, fact.ask == nil else { return nil }
         let told = fact.value["told"], reach = fact.reach.flatMap { $0.site == fact.site ? $0 : nil }
         if let site = told["site"].text, site == fact.site {
             return told["where"].text == "engine" ? PhoneMessages.cardBrowserToldEngine(site: site) : PhoneMessages.cardBrowserToldElsewhere(site: site)
@@ -154,7 +181,7 @@ public enum PhoneBrowserWords {
     /// window on the browser's computer, so from here it takes only Not now, and none once that window shows it.
     public struct Question: Equatable, Sendable { public let id: Int, words: String, allows: Bool, declines: Bool }
     public static func question(_ fact: PhoneBrowserFact) -> Question? {
-        guard fact.held else { return nil }
+        guard fact.drives else { return nil }
         if let ask = fact.ask {
             let passkey = ask.kind == "passkey"
             return Question(id: ask.id, words: PhoneBrowserWords.ask(ask), allows: !passkey, declines: !(passkey && ask.allowed))
@@ -192,6 +219,7 @@ public enum PhoneBrowserWords {
     public static func stopped(_ fact: PhoneBrowserFact) -> (lead: String, detail: String) {
         let kept = PhoneMessages.cardBrowserStoppedKept()
         if fact.value["quit"].flag { return (PhoneMessages.cardBrowserQuitLead(), kept) }
+        if fact.value["chrome"].flag { return (PhoneMessages.cardBrowserStoppedCaptain(), PhoneMessages.cardBrowserChromeStopped()) }
         switch fact.stopped {
         case "captain": return (PhoneMessages.cardBrowserStoppedCaptain(), kept)
         case "crewmate": return (PhoneMessages.cardBrowserStoppedCrewmate(), kept)

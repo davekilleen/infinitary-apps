@@ -3,6 +3,8 @@ import type { DeviceAbility } from "@shared/deviceAbilities";
 import { anotherUserHere, COMPUTER, HERE } from "@shared/deviceNames";
 import { type LeftReason, PAIRING_LINK_TTL_MS, userDisplayName } from "@shared/devices";
 import * as m from "@shared/i18n/messages.generated";
+import { RUNTIME_APPS } from "@shared/runsIn";
+import type { CleanUpResult, KeptContainer } from "./cleanUp";
 import type { InBackgroundNow } from "./serviceLifecycle";
 
 /**
@@ -367,8 +369,9 @@ export const helperWords = {
    * set up, but a working copy holding work that never came home, and what
    * it could not remove yet, which it tries again unless a join that clears
    * the note follows (`triesAgain: false`); with `claude`, what became of
-   * this user's Claude login; and what stays because Firstmate cannot tell
-   * that it made it (`left`), with the clones that needs (`needed`).
+   * this user's Claude login; what stays because Firstmate cannot tell that
+   * it made it (`left`), with the clones that needs (`needed`); and with
+   * `containers`, each that stays with work in it.
    */
   cleanedUp: (
     kept: readonly string[],
@@ -379,30 +382,41 @@ export const helperWords = {
       claude?: MachineLoginOutcome | "later" | undefined;
       left?: readonly string[] | undefined;
       needed?: readonly string[] | undefined;
+      containers?: readonly KeptContainer[];
     } = {},
-  ) => [
-    ...(unremoved.length === 0
-      ? ["Infinitary removed what it set up here, with its sign-ins."]
-      : options.triesAgain === false
-        ? [`Infinitary could not remove all it set up here, in ${unremoved.join(", ")}.`]
-        : notFinished(unremoved)),
-    ...(options.claude ? claudeLogin(options.claude) : []),
-    ...(kept.some((dir) => !unreadable.includes(dir))
-      ? [
-          `Unmerged work it could not bring home stays here, in ${kept.filter((dir) => !unreadable.includes(dir)).join(", ")}.`,
-        ]
-      : []),
-    ...unreadable.map(
-      (dir) =>
-        `Infinitary could not read the work history in ${dir}, so it kept that folder and the projects it needs here.`,
-    ),
-    ...(options.left?.length
-      ? [m.devicesTerminalLeftInPlace({ places: options.left.join(", ") })]
-      : []),
-    ...(options.needed?.length
-      ? [m.devicesTerminalLeftNeeded({ places: options.needed.join(", ") })]
-      : []),
-  ],
+  ) => {
+    const { containers = [] } = options;
+    const told = new Set([...unreadable, ...containers.map(({ folder }) => folder)]);
+    const unmerged = kept.filter((dir) => !told.has(dir));
+    return [
+      ...(unremoved.length === 0
+        ? ["Infinitary removed what it set up here, with its sign-ins."]
+        : options.triesAgain === false
+          ? [`Infinitary could not remove all it set up here, in ${unremoved.join(", ")}.`]
+          : notFinished(unremoved)),
+      ...(options.claude ? claudeLogin(options.claude) : []),
+      ...(unmerged.length > 0
+        ? [`Unmerged work it could not bring home stays here, in ${unmerged.join(", ")}.`]
+        : []),
+      ...unreadable.map(
+        (dir) =>
+          `Infinitary could not read the work history in ${dir}, so it kept that folder and the projects it needs here.`,
+      ),
+      ...containers.map(containerStays),
+      ...(options.left?.length
+        ? [m.devicesTerminalLeftInPlace({ places: options.left.join(", ") })]
+        : []),
+      ...(options.needed?.length
+        ? [m.devicesTerminalLeftNeeded({ places: options.needed.join(", ") })]
+        : []),
+    ];
+  },
+
+  /** The same of what a removal answered, whole. */
+  cleanUpSaid: (
+    { kept, unreadable, unremoved, ...more }: CleanUpResult,
+    options: { triesAgain?: boolean } = {},
+  ) => helperWords.cleanedUp(kept, unreadable, unremoved, { ...more, ...options }),
 
   /** What became of this user's Claude login as Firstmate let it go (`claudeLogin`). */
   claudeLogin: (outcome: MachineLoginOutcome | "later") => claudeLogin(outcome),
@@ -427,20 +441,35 @@ export const helperWords = {
   /**
    * A home removed it, or it left one; `unfinished` what that removal could
    * not remove yet, null once it finished; `claudeLater` when the Claude
-   * login Firstmate made here waits for the work's own run.
+   * login Firstmate made here waits for the work's own run; `containers` each
+   * that stays with work in it.
    */
   left: (
     name: string,
     unfinished: readonly string[] | null = null,
     reason: LeftReason = "removed",
     claudeLater = false,
+    containers: readonly KeptContainer[] = [],
   ) => [
     reason === "left" ? `This user left ${name}.` : `${name} removed this user.`,
     "This user has not joined Infinitary since.",
     ...(unfinished && (unfinished.length > 0 || !claudeLater) ? notFinished(unfinished) : []),
     ...(claudeLater ? claudeLogin("later") : []),
+    ...containers.map(containerStays),
   ],
 };
+
+/** Where a container is that a removal left, why, and the working copy that stays with it. */
+function containerStays({ at, holds, folder, gone }: KeptContainer): string {
+  if (!at) return m.devicesTerminalContainerUnknown({ folder });
+  const container = { name: at.name, app: RUNTIME_APPS[at.runtime] };
+  // What had come out went with that folder, so only the container has the work.
+  if (gone) return m.devicesTerminalContainerAlone(container);
+  const where = { ...container, folder };
+  return holds
+    ? m.devicesTerminalContainerHolds({ ...where, holds })
+    : m.devicesTerminalContainerUnread(where);
+}
 
 /**
  * What became of this user's Claude login as Firstmate let it go

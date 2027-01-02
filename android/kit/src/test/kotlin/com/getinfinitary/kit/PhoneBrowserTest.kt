@@ -50,6 +50,7 @@ class PhoneBrowserTest {
         override suspend fun answerBrowser(task: String, handle: PhoneBrowserFact.Handle, ask: Int, answer: String) = hear("answer $ask $answer")
         override suspend fun stopBrowser(task: String) = hear("stop")
         override suspend fun reopenBrowser(task: String) = hear("reopen")
+        override suspend fun askFirstInChrome(task: String, site: String, ask: Boolean) = hear("ask-first $task $site $ask")
     }
 
     private fun detail(control: String?, vararg more: Pair<String, Any?>): JsonElement = json(mapOf("browser" to buildMap<String, Any?> {
@@ -113,6 +114,7 @@ class PhoneBrowserTest {
         val held = detail("captain", "ask" to mapOf("id" to 4, "kind" to "camera"))
         val states = listOf(
             Triple("held", held, true),
+            Triple("held in their own Chrome", detail("captain", "ask" to mapOf("id" to 4, "kind" to "camera"), "chrome" to mapOf("state" to "in")), false),
             Triple("held elsewhere", held, false),
             Triple("crewmate", detail(null), false),
             Triple("waiting", detail("waiting"), false),
@@ -429,6 +431,33 @@ class PhoneBrowserTest {
             PhoneBrowserWords.stale(insecure, PhoneBrowserFact.Handle("s0", 1)))
         assertEquals("This card's browser has stopped, so this is the task's newer one, which kept nothing from it.",
             PhoneBrowserWords.stale(insecure, PhoneBrowserFact.Handle("s1", 0)))
+    }
+
+    /**
+     * Where the page stands to the person's own Chrome, in the desktop's words (docs/task-browser.md, "The person's own
+     * Chrome"); while they hold its tab there, the browser has let go of it.
+     */
+    @Test fun aPageInTheirOwnChromeSaysSo() = runTest {
+        fun said(fact: PhoneBrowserFact) = PhoneBrowserWords.notice(fact, "crewmate", "Studio")
+        fun inState(state: String) = "chrome" to mapOf("state" to state)
+        assertEquals(PhoneMessages.cardBrowserChromeIn(computer = "Studio"), said(fact(null, inState("in"))))
+        assertEquals(PhoneMessages.cardBrowserChromeOutAsks(site = "accounts.example.com"), said(fact(null, inState("asks"))))
+        assertEquals(PhoneMessages.cardBrowserChromeOutStopped(), said(fact(null, inState("stopped"))))
+        assertEquals(PhoneMessages.cardBrowserChromeOutClosed(computer = "Studio"), said(fact(null, inState("closed"))))
+        assertEquals(PhoneMessages.cardBrowserChromeOutAway(computer = "Studio"), said(fact(null, inState("away"))))
+        assertNull(said(fact(null, inState("out"))))
+        assertNull(said(fact(null, inState("asks"), "kept" to true)))
+        val held = fact("captain", inState("in"), "canHide" to true)
+        assertTrue(held.letGo && held.held && !held.drives && !held.canHide)
+        assertNull(said(held))
+        val stopped = PhoneBrowserFact.read(json(mapOf("state" to "stopped", "stopped" to "captain", "chrome" to true)))!!
+        assertEquals(PhoneMessages.cardBrowserChromeStopped(), PhoneBrowserWords.stopped(stopped).second)
+
+        val computer = Computer(detail(null, "chrome" to mapOf("state" to "in", "rule" to mapOf("site" to "bank.example", "asks" to true))))
+        val page = shown(computer)
+        assertEquals(PhoneBrowserFact.ChromeRule("bank.example", true), page.state.value.fact?.chromeRule)
+        page.askFirst("bank.example", false)
+        assertTrue("ask-first t1 bank.example false" in computer.asked)
     }
 
     /** An address https did not answer keeps its words and its Open over http until the page moves on. */

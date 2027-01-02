@@ -22,7 +22,7 @@ import { MOCK_CLOSING_SENTENCES, SPAWN_PROMPT_MARKER } from "./mockProvider";
 import { heroShot } from "./pictures";
 import { seedHostedOrigins, seedProject } from "./projectSeed";
 import { promptInput } from "./prompt";
-import { served } from "./providerRequest";
+import { lateAnswers, served } from "./providerRequest";
 import {
   expandDock,
   nowFrame,
@@ -272,6 +272,11 @@ for (const checks of ["success", "failure"] as const)
         ],
       );
       if (checks === "failure") {
+        await expect
+          .poll(() => lateAnswers(app.mockProvider?.requestBodies() ?? []).length, {
+            timeout: 30_000,
+          })
+          .toBeGreaterThan(0);
         expect(github.merges()).toHaveLength(0);
         expect((await detail()).status).toBe("active");
         writeFileSync(

@@ -53,6 +53,7 @@ it("finds a row by the extra words its title lacks, naming its section", () => {
     },
   ]);
   expect(items("spending")).toEqual(["cost-limit"]);
+  expect(items("own chrome")).toEqual(["own-chrome"]);
   expect(items("voice")).toEqual(["dictation"]);
   expect(items("quantum")).toEqual([]);
 });

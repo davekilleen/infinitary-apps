@@ -61,7 +61,7 @@ function creditWords(provider: QuotaProviderView): string {
 }
 
 function planRows(plans: readonly AllowanceAt[], now: number) {
-  return plans.flatMap(({ allowance, where }) =>
+  return plans.flatMap(({ allowance, where, signIns }) =>
     (allowance?.providers ?? []).map((provider) => {
       const left = effectiveFromProvider(provider, now).effectivePercentRemaining;
       const reset = limitingResetOf(provider, now);
@@ -76,6 +76,8 @@ function planRows(plans: readonly AllowanceAt[], now: number) {
               : provider.status === "ok"
                 ? "unknown"
                 : provider.status,
+        sign_in: (provider.accountId && signIns?.get(provider.accountId)) || "unknown",
+        read_at: provider.measuredAt === undefined ? "" : iso(provider.measuredAt),
         resets: reset === undefined ? "" : iso(reset),
         credits: creditWords(provider),
         keep_going_on_credits: provider.keepGoingOnCredits === true,

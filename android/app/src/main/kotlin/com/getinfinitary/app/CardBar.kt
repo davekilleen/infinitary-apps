@@ -61,6 +61,8 @@ internal fun CardBar(
     counts: PhoneCardLinks.Counts? = session.cardLinkCounts.collectPart(card.id) { it[card.id] }.value,
     /** The captain's full-screen cards: the pager's count, which the bar shows while the pager's pill has stepped aside. */
     count: String? = null,
+    /** Brings up the newer version that waits for the typing to stop; null while none does. */
+    onUpdate: (() -> Unit)? = null,
 ) {
     val palette = LocalPalette.current
     val taskId = card.aboutTaskId
@@ -83,9 +85,14 @@ internal fun CardBar(
                     modifier = Modifier.border(1.dp, palette.line, CircleShape).padding(horizontal = 6.dp, vertical = 2.dp).testTag("card-quick"),
                 )
             }
+            // The word takes the key's place, so the bar never grows past a narrow card.
+            if (onUpdate != null) Text(
+                PhoneCardWords.threadCardUpdated, style = PhoneFonts.caption, color = palette.accent, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.heightIn(min = 48.dp).clickable(role = Role.Button, onClick = onUpdate).wrapContentHeight().testTag("card-update-waits"),
+            )
             // The key of a task on the board opens its record, as the iPhone's does; a key the board does not hold reads as words.
             val openTask = LocalCardOpeners.current?.task
-            (key ?: card.value["taskKey"].text)?.let {
+            (key ?: card.value["taskKey"].text)?.takeIf { onUpdate == null }?.let {
                 val opens = key != null && taskId != null && openTask != null
                 val hint = PhoneMessages.`phoneCardsTaskKeyHint`()
                 Text(it, style = PhoneFonts.mono, color = palette.secondary, maxLines = 1, modifier = Modifier

@@ -54,6 +54,19 @@ const view = {
               },
             ],
           },
+          network: {
+            receivedBytesPerSecond: 11_600_000,
+            sentBytesPerSecond: 140_000,
+            link: { bytesPerSecond: 11_800_000, receivedShare: 11.6 / 11.8 },
+            filledBy: {
+              taskId: "cccc3333",
+              receivedBytesPerSecond: 9_860_000,
+              part: 0.85,
+              lateMs: 430,
+              overMs: 60_000,
+              download: "5f0c2a8e6b1d4c3e",
+            },
+          },
           someoneUsing: false,
         },
         disks: [
@@ -130,10 +143,10 @@ describe("the first mate's computers read", () => {
       /^Computers: 2\. .* infinitary-app-axi state --read computers\.resources --args '\{"computer": "<name or id>"\}' answers one whole/,
     );
     expect(lines).toEqual([
-      "Studio (this-mac, the first mate's own): read 1s ago; processors 75% busy of 14; memory 38.3 GB used of 64.0 GB, pressure normal, 4.7 GB swapped; disk Startup disk 89.3 GB free of 926.4 GB; nobody at it; outside tasks 3.3p 12.7 GB; heavy-run line 1 let in, 3 waiting",
+      "Studio (this-mac, the first mate's own): read 1s ago; processors 75% busy of 14; memory 38.3 GB used of 64.0 GB, pressure normal, 4.7 GB swapped; net 11.6 MB/s in, 0.1 MB/s out, in is 98% of the 11.8 MB/s it got while its link was full; disk Startup disk 89.3 GB free of 926.4 GB; nobody at it; outside tasks 3.3p 12.7 GB; heavy-run line 1 let in, 3 waiting",
       "- machine android-avd probe of aaaa1111: p unknown 3.3 GB",
       "- aaaa1111: 1.9p 20.3 GB; running 1m asks 2p 8.0 GB",
-      "- cccc3333: 0.2 GB; 2 wait, first 0 ahead longest 1h16m asks up to 4p 13.7 GB, capacity, the line has 4.3p 3.7 GB",
+      "- cccc3333: 0.2 GB; fills the link, 9.9 MB/s, 85% of what arrives, answers 430 ms late; 2 wait, first 0 ahead longest 1h16m asks up to 4p 13.7 GB, capacity, the line has 4.3p 3.7 GB",
       "- bbbb2222: waits 45 ahead 28h54m asks 2p 7.0 GB, priority 3",
       "Laptop (device-2): no reading now (out-of-reach)",
     ]);

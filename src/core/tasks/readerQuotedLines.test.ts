@@ -15,6 +15,7 @@ import { type Said, said } from "@shared/i18n/said";
 import { fencedListReminder, fencedSpans } from "@shared/outsideData";
 import { afterEach, expect, it } from "vitest";
 import {
+  carriedOut,
   crewCard,
   drained,
   fakeClockEachTest,
@@ -120,7 +121,9 @@ async function harbor() {
     const tool = toolsOf(f.specs).get(name);
     if (!tool) throw new Error(`no first mate session holds ${name}`);
     try {
-      return (await tool.execute(`quote-${name}`, params)).content[0]?.text ?? "";
+      const said = (await tool.execute(`quote-${name}`, params)).content[0]?.text ?? "";
+      // A close saves first and is carried out behind its answer.
+      return name === "settle_task" ? ((await carriedOut(f)) ?? said) : said;
     } catch (error) {
       return error instanceof Error ? error.message : String(error);
     }

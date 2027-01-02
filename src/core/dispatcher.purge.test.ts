@@ -2,10 +2,10 @@ import { chmodSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } 
 import { basename, dirname, join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { giveToAnother, takeBack } from "../../tests/helpers/anothersFolders";
-import { fakeHost } from "../../tests/helpers/bootedCore";
+import { fakeHost, startCore } from "../../tests/helpers/bootedCore";
 import { scratchDir } from "../../tests/helpers/scratchDirs";
-import { removeLeftStores } from "./homeMove/setAsideTasks";
-import { type Core, startCore } from "./index";
+import type { Core } from "./index";
+import type { SavedAsk } from "./orchestrator/savedAskRecord";
 import { appendOverflow, capWithOverflow, overflowFilePath, withPastedFiles } from "./overflow";
 import { type AppPaths, appPathsFor } from "./paths";
 import { catalogRefreshesSettled } from "./pi/modelRuntime";
@@ -20,8 +20,6 @@ import { seedTask } from "./tasks/seedTask";
 vi.mock("./utilityQos", async (importOriginal) =>
   (await import("../../tests/helpers/unclampedQos")).unclampedQos(importOriginal),
 );
-
-vi.mock("./homeMove/setAsideTasks", { spy: true });
 
 /**
  * The ask (INF-15303): the retention purge, Settings' Purge task data,
@@ -147,6 +145,21 @@ const keep = (paths: AppPaths, folder: string, name: string) =>
     { key: "HUL-1", title: "Rivet the hull", closedAt: 1, until: null, at: 1 },
   );
 
+/** An ask the app answered and was still to carry out, which a purge drops with the words it holds. */
+const SAVED_ASK = {
+  id: "saved-1",
+  key: "infinitary-task-axi settle done --task HUL-1",
+  command: "infinitary-task-axi settle done",
+  given: "--task HUL-1",
+  tool: "settle_task",
+  params: { task_id: "t-footer", mode: "done", why: "finished" },
+  on: { task: "t-footer" },
+  kind: "close",
+  asks: [],
+  askedAt: 1,
+  turn: { asks: [] },
+} as unknown as SavedAsk;
+
 describe("a purge past every set of folders that refuse removal", () => {
   let userData: string;
   let paths: AppPaths;
@@ -156,8 +169,6 @@ describe("a purge past every set of folders that refuse removal", () => {
     userData = scratchDir("dispatcher-purge-refusals-");
     paths = appPathsFor(userData);
     core = await startCore(fakeHost(userData).host);
-    // The start removes the first mate's old Antigravity folder without waiting for it, and `fill` writes there.
-    await vi.mocked(removeLeftStores).mock.results.at(-1)?.value;
   }, 60_000);
   afterAll(async () => {
     await core?.dispose();
@@ -182,6 +193,7 @@ describe("a purge past every set of folders that refuse removal", () => {
     // No model is signed in here, so the message waits on its way to the first mate.
     await core.dispatch("inf:converse", ["Count the rivets by row"]);
     core.services.settings.setFirstmateLeftCommands([LEFT_COMMAND]);
+    core.services.settings.setFirstmateSavedAsks([SAVED_ASK]);
     core.services.activity.record({ kind: "info", text: "Counted 48 rivets" });
     await core.dispatch("inf:knowledge:direction:set", [
       { op: "add", text: DIRECTION, scope: "everywhere", reason: "The captain asked" },
@@ -209,6 +221,7 @@ describe("a purge past every set of folders that refuse removal", () => {
         .prepare("SELECT 1 FROM inbox WHERE payload LIKE '%Count the rivets by row%'")
         .get() !== undefined,
     "the saved command": () => core.services.settings.getFirstmateLeftCommands().length > 0,
+    "the saved ask": () => core.services.settings.getFirstmateSavedAsks().length > 0,
     "the activity line": () =>
       core.services.activity.recent(100).some((line) => line.text === "Counted 48 rivets"),
   };

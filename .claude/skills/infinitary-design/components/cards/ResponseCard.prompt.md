@@ -274,6 +274,9 @@ A final payment is asked the same way, on a review card (`TaskBrowser.prompt.md`
 When the site never confirms, the crewmate's decision says the outcome is unknown and that it did not pay again, with `Treat as not booked` and `Open browser and check`, the default; its strip is the same request strip.
 While that request stands the strip is attention: `--warn-dim` behind it with `--radius-m`, `--space-2` inside it, and the line reads `paused for your help`; while the captain has control it is the captain's violet (`--captain-dim`) and reads `you have control`.
 The card's open-browser action does not answer it: the card docks beside the page while the captain has control (`TaskBrowser.prompt.md`, "The request beside the page"), and the captain's Return control takes it down, as it does when the captain took the browser from the task's record, so the captain never comes back to a request the captain has already answered.
+**A step's last run.**
+Above a step's own words its card shows how its command last ended (`docs/required-actions.md`, "The last run"): one weight 600 sentence with the exit status or why nothing ran, under it in `.inf-muted` where and when, then the last lines in a `pre.inf-mono` with Copy.
+Once the command of a step that goes on after it succeeded, one more sentence names the button that finishes the step, which leads, and the run button reads `Run again` as a `secondary`.
 **A terminal in a step's card.**
 Run here on a step that names a command opens a terminal (`docs/terminals.md`, "A step in its card") in the live attachment's place, a `--line-1` hairline above it.
 Its first line names the computer in `--fg-1`, or offers the step's computers as grouped pills before the command runs, then the folder in mono `--fg-3`, with Close terminal at the end as a small `ghost` Button while nothing runs.

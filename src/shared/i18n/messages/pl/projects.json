@@ -25,6 +25,7 @@
     "other": "{count} zadania w projekcie {project} jest teraz budowane lokalnie, bez pull requesta."
   },
   "projectsCopyTimedOut": "Upłynął limit czasu kopiowania projektu.",
+  "projectsEmptyHostAway": "Ten projekt jest na tym komputerze nadal pusty i nie udało się go pobrać stamtąd, gdzie się znajduje, więc nie ma jeszcze od czego zacząć. Spróbuj ponownie, gdy to miejsce odpowie: {detail}",
   "projectsFirstCommitNotSigned": "Dodano {name}, ale twój git podpisuje commity i nie mógł podpisać pierwszego commita projektu, więc aplikacja zapisała go bez podpisu pod nazwą Infinitary. Przed następnym commitem odblokuj lub napraw swój klucz do podpisywania.",
   "projectsFirstCommitSigningUnanswered": "Dodano {name}, ale twój git podpisuje commity, a twój program do podpisywania nie odpowiedział w ciągu {seconds} sekund, więc aplikacja zapisała pierwszy commit projektu bez podpisu pod nazwą Infinitary. Przed następnym commitem odblokuj go.",
   "projectsFolderCopyStranded": "Kopia robocza {copy} należy do folderu projektu, którego nie ma już pod ścieżką {folder}, więc pozostała bez zmian. Jeśli folder został przeniesiony, podaj jego nowe położenie w Ustawienia → Projekty.",

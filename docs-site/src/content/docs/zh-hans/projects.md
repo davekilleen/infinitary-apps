@@ -209,8 +209,8 @@ Claude 自己的工具处理的是电脑上的文件，所以也不会接手那�
 由长期指引送去的任务会自动移动。
 
 API 密钥保存在你的大副所在电脑的[机密](/zh-hans/secrets/)中，所以这些任务由那台电脑运行。
-目前它必须是 Mac 或 Linux 电脑。
-Antigravity 模型无法在那里工作。
+它可以是 Mac、Linux 电脑或 Windows 电脑。
+Antigravity 模型无法在那里工作；从 Windows 电脑运行时，Claude 模型目前也还不行。
 
 ## 聚焦于一个项目 {#focus-on-one-project}
 

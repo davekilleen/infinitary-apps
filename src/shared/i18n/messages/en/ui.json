@@ -219,6 +219,7 @@
   "uiTaskPriorityLow": "Low",
   "uiTaskPriorityNormal": "Normal",
   "uiTaskPriorityUrgent": "Urgent",
+  "uiTaskResourceFillsLink": "filling the connection, {size} MB/s",
   "uiTaskResourceGraphics": "{percent}% of the graphics chip",
   "uiTaskResourceMemoryGb": "{size} GB memory",
   "uiTaskResourceMemoryMb": "{size} MB memory",

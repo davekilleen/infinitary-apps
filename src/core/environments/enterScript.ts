@@ -37,19 +37,28 @@ const INSIDE = [
   'exec sh -c "$2"',
 ].join("\n");
 
-/** The file that stands in for `bash` where an engine's exec face is a script. */
+// i18n-exempt: a shell script
+const WINDOWS_FOLDER = `# Windows' own name for the folder, since Git Bash has names only it knows, such as /tmp.
+folder=$(pwd -W)
+case $folder in
+  [A-Za-z]:/*) drive=\${folder%%:*} folder=/\${drive,}\${folder#?:} ;;
+esac
+`;
+
+/** The file that stands in for `bash` where an engine's exec face is a script, on Windows one that Git Bash reads. */
 export function enterScript(of: {
   face: readonly string[];
   id: string;
   parameters: readonly string[];
+  windows?: boolean;
 }): string {
   // i18n-exempt: a shell script
-  return `${opening("/bin/sh", of.parameters)}set --
+  return `${opening(of.windows ? "/usr/bin/bash" : "/bin/sh", of.parameters)}${of.windows ? WINDOWS_FOLDER : "folder=$PWD\n"}set --
 for name in ${CROSSES.join(" ")}; do
   eval "[ -z \\"\\\${$name+set}\\" ]" || set -- "$@" --env "$name"
 done
 exec /bin/sh ${of.face.map(quoted).join(" ")} exec "$@" ${quoted(of.id)} -- \\
-  /bin/sh -c ${quoted(INSIDE)} workenv "$PWD" "$command"
+  /bin/sh -c ${quoted(INSIDE)} workenv "$folder" "$command"
 `;
 }
 
@@ -82,12 +91,7 @@ export function windowsEnterScript(launcher: Launcher, parameters: readonly stri
   );
   // i18n-exempt: a shell script
   return `${opening("/usr/bin/bash", parameters)}${COMMAND}=$command
-# Windows' own name for the folder, since Git Bash has names only it knows, such as /tmp.
-folder=$(pwd -W)
-case $folder in
-  [A-Za-z]:/*) drive=\${folder%%:*} folder=/\${drive,}\${folder#?:} ;;
-esac
-${FOLDER}=$folder
+${WINDOWS_FOLDER}${FOLDER}=$folder
 export ${variables.join(" ")}
 # Git Bash rewrites what looks like one of its own paths in a Windows program's words and variables.
 export MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*' MSYS2_ENV_CONV_EXCL='WORKENV_;WSLENV'

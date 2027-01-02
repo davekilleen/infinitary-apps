@@ -337,6 +337,31 @@ describe("the load command while a computer's System resource scheduler is off",
   });
 });
 
+describe("the computer command", () => {
+  it.each([
+    { the: "a task the person allowed", computer: { run: async () => ({}) } },
+    { the: "any other task", computer: undefined },
+  ])("is handed to $the only as its owner says", async ({ computer }) => {
+    const granted: Parameters<NonNullable<CrewSupervisorOptions["taskCommands"]>["grant"]>[1][] =
+      [];
+    const { supervisor } = setup(fakeCrewmate(), {
+      computerUse: { forTask: () => computer },
+      // What every task here is granted for, whatever its computer use.
+      load: { forTask: () => ({}) as never, available: () => true },
+      taskCommands: {
+        grant: (_taskId, tools) => {
+          granted.push(tools);
+          return { env: {}, path: [] };
+        },
+      },
+    });
+    await supervisor.intake.commission({ title: "Build it", intent: intentOf("build it") });
+    await tick();
+    expect(granted).not.toEqual([]);
+    expect(granted.at(-1)?.computer).toBe(computer);
+  });
+});
+
 describe("operational chatter is feed lines (interaction P0, WI-5)", () => {
   const fmOps = (ops: string[]) => ops.filter((line) => line.startsWith("[fm-op]"));
 

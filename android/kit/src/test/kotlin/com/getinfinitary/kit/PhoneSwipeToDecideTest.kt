@@ -216,6 +216,17 @@ class PhoneSwipeToDecideTest {
             PhoneSwipeDecision.resolve(card(actions = listOf(beside, approve)), other, PhoneSwipeCardState()))
     }
 
+    /** An account's Sign in opens this phone's own sheet and answers nothing yet, so it is neither the computer's nor a throw's. */
+    @Test fun aThrowNeverSignsASubscriptionIn() {
+        val notNow = action("later", "Not now", declines = true)
+        for (effect in listOf(mapOf("kind" to "host", "op" to "restore-account", "arg" to "acct-1"), mapOf("kind" to "open", "target" to "subscriptions"))) {
+            val signIn = action("sign-in", "Sign in", default = true, effect = effect)
+            val lapsed = card(author = "host", actions = listOf(notNow, signIn))
+            assertFalse(PhoneSwipeDecision.onMac(signIn, lapsed))
+            assertEquals(PhoneSwipeOutcome.Resist(PhoneSwipeBlockReason.TakesATap), PhoneSwipeDecision.resolve(lapsed, main, PhoneSwipeCardState()))
+        }
+    }
+
     /** The real `appDeclineOf` shape (cardDecline.ts): the app's Decline goes on a throw; the default waits for answers. */
     @Test fun aRequiredQuestionHoldsTheDefaultButNotTheDecline() {
         val decline = action("app-decline", "Decline", declines = true, variant = "ghost")

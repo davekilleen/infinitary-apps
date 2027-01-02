@@ -13,7 +13,6 @@
   "placeCloudNotServedWait": "في انتظار بيئة سحابية معزولة. لا يخدم {provider} هذا المشروع. غيّر «الاستخدام في» الخاص به في الإعدادات ← التكاملات فتبدأ المهمة من تلقاء نفسها.",
   "placeCloudPausedWait": "في انتظار {provider} المتوقف مؤقتًا. شغّله في الإعدادات ← التكاملات فتبدأ المهمة من تلقاء نفسها.",
   "placeCloudSandbox": "بيئة سحابية معزولة",
-  "placeCloudWindowsWait": "يعمل هذا الحاسوب بنظام Windows، ولا يستطيع Infinitary تشغيل مهمة في بيئة سحابية معزولة منه بعد. اختر لها حاسوبًا ضمن «تعمل على».",
   "placeDirectedAwayWait": "في انتظار عودة {computer} كما يقول توجيهك الدائم: «{direction}». يبقى العمل الحالي حيث بدأ.",
   "placeDirectedChose": "اختار التلقائي {computer} اتباعًا لتوجيهك الدائم: «{direction}».",
   "placeDirectedHoldWait": "في الانتظار حتى يسمح توجيهك الدائم لـ {computer} بتولّيها: «{direction}». يبقى العمل الحالي حيث بدأ.",

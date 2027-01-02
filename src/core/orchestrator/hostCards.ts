@@ -670,6 +670,8 @@ export function authDecisionCard(
     account?: string;
     taskId?: string;
     move?: { arg: string; modelName: string };
+    /** Another connected subscription the first mate can run on while its own waits for the sign-in. */
+    flagshipMove?: { providerId: string; providerName: string };
     /** Claude access set up for Claude Code was refused: renewed there, not signed in here. */
     access?: ClaudeAccessSource;
     /**
@@ -684,6 +686,7 @@ export function authDecisionCard(
   // A lapsed account's own card names that account and offers no move.
   const move = restoreAccountId ? undefined : options?.move;
   const gateway = restoreAccountId ? undefined : options?.gateway;
+  const flagshipMove = restoreAccountId ? undefined : options?.flagshipMove;
   const signInOrSettings: CardAction = target
     ? {
         id: "sign-in",
@@ -738,6 +741,20 @@ export function authDecisionCard(
             ...gatewaySignIn(gateway.refusal, target),
           ]
         : [signInOrSettings]),
+      ...(flagshipMove
+        ? [
+            {
+              id: "move-flagship",
+              label: moveLabel(flagshipMove.providerName),
+              variant: "secondary" as const,
+              effect: {
+                kind: "host" as const,
+                op: "move-flagship" as const,
+                arg: flagshipMove.providerId,
+              },
+            },
+          ]
+        : []),
     ],
   });
 }

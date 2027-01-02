@@ -19,8 +19,9 @@ import {
   standingApprovals,
 } from "./mergeAuthorization";
 import { approvalOwner } from "./mergeIssuerWords";
+import { openReviewQuestions } from "./reviewCard";
 import { acceptedValidationOf } from "./reviewCarry";
-import type { OpenMergeAction, SettleServiceHost } from "./settleHost";
+import type { OpenMergeAction, SettleOutcome, SettleServiceHost } from "./settleHost";
 import { unlandedWorkText } from "./settleWords";
 import { hasMerge, mergesInOwnBatch } from "./workShape";
 
@@ -63,6 +64,35 @@ export function closeGateRefusal(
   return waits
     ? { ...waits, text: `${waits.text} ${inSeatCommands(softHoldWords("waits", "firstmate"))}` }
     : waits;
+}
+
+/**
+ * The review's questions still waiting on the captain hold every merge of
+ * the task, his click included, until he answers them or his words pass
+ * the open decisions (INF-5396's audit, finding 2). A kept approval waits
+ * on them and runs once a card about the task moves.
+ */
+export function reviewQuestionsHold(
+  host: RefusalHost,
+  record: TaskRecord,
+): SettleOutcome | undefined {
+  const asked = openReviewQuestions(host.cards.values(), record.id, host.tasks);
+  if (!asked.length || overridePasses(record.delivery, "decisions", record.delivery?.headSha))
+    return undefined;
+  const names = asked.map((card) => `"${card.title}"`).join(", ");
+  const one = asked.length === 1;
+  return {
+    ok: false,
+    // i18n-exempt: a refusal served to the first mate, not shown to a person
+    text: `Cannot merge yet: ${MERGE_HOLD_REFUSAL.reviewQuestions}${one ? "question" : "questions"} ${names} ${one ? "waits" : "wait"} for the captain's answer, and the merge waits for it. ${inSeatCommands(softHoldWords("decisions", "firstmate"))}`,
+    stop: "questions",
+  };
+}
+
+/** The version the captain's words, recorded as an override, approve going in line for the task's batch. */
+export function headHisWordsApprove(host: RefusalHost, record: TaskRecord): string | undefined {
+  const head = inOwnBatch(host, record.id) ? record.delivery?.headSha : undefined;
+  return head && overridePasses(record.delivery, "asks-first", head) ? head : undefined;
 }
 
 /**

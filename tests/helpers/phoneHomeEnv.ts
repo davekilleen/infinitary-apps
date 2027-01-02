@@ -15,6 +15,8 @@ export type PhoneHomeStarts = {
   browser?: boolean;
   /** A Linux server with no screen and no secret store yet (`tests/helpers/phoneKeyring.ts`). */
   keyring?: boolean;
+  /** No subscription connected yet, and stand-in providers to connect (tests/helpers/phoneSignIns.ts). */
+  subscriptions?: boolean;
 };
 
 /**

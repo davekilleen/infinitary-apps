@@ -173,6 +173,14 @@ extension ReadOnlySession {
 
     private func refuse(_ id: Int, _ words: String) { if step(.refused(id), words: words) { refold() } }
 
+    /// Whether what the captain pressed on the drawn card may go. One pressed while a newer version waits for their
+    /// typing to stop sends nothing: that version comes up, and the notice says why (`PhoneTypedCard`).
+    public func takesPress(on drawn: PhoneCard) -> Bool {
+        guard !cardDrafts.typed.takesPress(on: drawn) else { return true }
+        say(PhoneMessages.phoneCardsSwipeNotSentChanged(), place: drawn.id)
+        return false
+    }
+
     /// A press whose question is gone is said at the message box, where what it carried went.
     func say(_ words: String, at intent: PhoneIntent) {
         say(words, place: stands(intent.kind) ? intent.place : PhoneIntent.messagePlace)

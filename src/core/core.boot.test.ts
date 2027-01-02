@@ -29,7 +29,13 @@ import {
   seedAccountStore,
 } from "../../tests/e2e/accountFixtures";
 import { MOCK_PROVIDER_ID, mockModelsJson } from "../../tests/e2e/mockModels";
-import { fakeHost, listening, quotaFixture, waitFor } from "../../tests/helpers/bootedCore";
+import {
+  fakeHost,
+  listening,
+  quotaFixture,
+  startCore,
+  waitFor,
+} from "../../tests/helpers/bootedCore";
 import { recordNewerMigration } from "../../tests/helpers/database";
 import {
   lacks,
@@ -50,7 +56,7 @@ import { JOINING_FILE, JOINING_STEPS_FILE, JoinHeldError } from "./homeMove/join
 import { RecordLeftError } from "./homeMove/leaveRecord";
 import { RECORD_LEAVING } from "./homeMove/record";
 import { absentKeychain, type HostCapabilities, type HostTaskBrowser } from "./host";
-import { type Core, startCore } from "./index";
+import type { Core } from "./index";
 import { KnowledgeService } from "./knowledge/knowledgeService";
 import { cutOffOnce } from "./orchestrator/outageWakes";
 import { PurgedFolderHolds } from "./orchestrator/purgedFolders";
@@ -460,7 +466,7 @@ describe("the dev-only local orchestrator (roadmap 1.7)", () => {
       ).rejects.toThrow("No computer that runs work has that id");
       // A crewmate's conversation on a computer that runs work: every work
       // request is read, here refused only for its malformed request. The Web
-      // search, Image generation and Video generation lists' asks carry nothing beyond the
+      // search, Image generation and Video generation lists' asks, and a helper's directions, carry nothing beyond the
       // task and its call, so they read whole and are refused for the task
       // that is not on that computer.
       const device = { kind: "device" as const, deviceId: "mini" };
@@ -468,6 +474,7 @@ describe("the dev-only local orchestrator (roadmap 1.7)", () => {
         "inf:work:web-search-choice",
         "inf:work:image-choice",
         "inf:work:video-choice",
+        "inf:work:helper-directions",
       ]);
       for (const channel of WORK_INVOKE_CHANNELS)
         await expect(

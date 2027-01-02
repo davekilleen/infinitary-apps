@@ -240,6 +240,7 @@ export function taskWaitStatus(
   now: number,
 ): TaskStatusReading {
   if (!task.waits?.length || reading.mark === "done" || reading.mark === "dropped") return reading;
+  if (task.savedAsk) return reading;
   const owned = new Set(recordAttentionWaits(task).map((wait) => wait.id));
   const remaining = task.waits.filter(
     (wait) => !checksWait(wait) && !owned.has(wait.id) && !saidElsewhere(wait, task),

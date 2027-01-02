@@ -54,13 +54,15 @@ export function TaskResourceUse({ taskId }: { taskId: string }) {
       if (reading.status !== "fresh" || reading.observation.processes?.status !== "sampled")
         return [];
       const share = reading.observation.processes.tasks.find((task) => task.taskId === taskId);
+      const filledBy = reading.observation.network?.filledBy;
+      const fillsLink = filledBy?.taskId === taskId ? filledBy : undefined;
       return share
         ? [
             <Fragment key={computer.computerId ?? "home"}>
               {/* Isolated, or a Latin name pulls the figure after it out of place in Arabic. */}
               <bdi>{computer.label}</bdi>
               {FACT_GAP}
-              {taskResourceWords(share)}
+              {taskResourceWords(fillsLink ? { ...share, fillsLink } : share)}
             </Fragment>,
           ]
         : [];

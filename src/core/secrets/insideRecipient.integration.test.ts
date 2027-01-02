@@ -29,7 +29,9 @@ const VALUE = "invented-inside-value";
 
 type Ran = { command: readonly string[]; values: Record<string, string> };
 
-function world(named: Pick<RunEnvironment, "name" | "guest"> = { name: "Docker" }) {
+function world(
+  named: Pick<RunEnvironment, "name" | "guest" | "commandInside"> = { name: "Docker" },
+) {
   const cwd = realpathSync(scratchDir("secrets-inside-work-"));
   const runDir = join(scratchDir("secrets-inside-run-"), "run");
   const ran: Ran[] = [];
@@ -120,6 +122,17 @@ describe.skipIf(process.platform === "win32")("a protected run inside a task's e
     const w = world(place);
     w.file("send.sh", SCRIPT, 0o755);
     expect((await bound(w.prepare(["./send.sh"]))).facts.environment).toEqual(place);
+  });
+
+  // INF-25100: on Windows the app holds a command with the computer's names for the task's folders.
+  it("runs a shell's line with its folders as they are inside", BUDGET, async () => {
+    const w = world({
+      name: "WSL",
+      commandInside: (words) => words.replaceAll("C:/task", "/var/empty/task"),
+    });
+    const line = 'printf %s "C:/task/a b" > received';
+    await launch(await bound(w.prepare(["/bin/sh", "-c", line])));
+    expect(w.read("received")).toBe("/var/empty/task/a b");
   });
 
   it("runs what was approved when the script changed while its card waited", BUDGET, async () => {

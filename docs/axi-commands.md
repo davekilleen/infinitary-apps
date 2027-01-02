@@ -21,7 +21,7 @@ Its record leaves the command's calls out, as it leaves out the app's own tools,
 `resources/axi-bin/infinitary-axi` is the one launcher, a POSIX shell script, and every `infinitary-<tool>-axi` in that folder is an identical copy of it; the name it ran as says which command it is.
 They are copies, not links, because a Windows checkout writes a link as a text file and the build's copy of the source cannot make one there.
 The folder also holds `infinitary-crew-shell`, no command of a crewmate's but the program Claude's client and the Windows `.cmd` task command launchers run through ("Never the crew's" below).
-On Windows, each of these but `infinitary-axi` and `infinitary-inbox-axi` also has an identical `.cmd` launcher beside it, found by name through `PATHEXT`.
+On Windows, each of these but `infinitary-axi`, `infinitary-inbox-axi` and `infinitary-computer-axi` also has an identical `.cmd` launcher beside it, found by name through `PATHEXT`.
 The `.cmd` launcher reads `!cmdcmdline!` with delayed expansion so the batch file passes that raw line through `infinitary-crew-shell --exec` into `infinitary-win-launch` in the app's chosen Git Bash (`INFINITARY_AXI_BASH`, set from `windowsBash()`) without a second `cmd.exe` parse (`cmd.exe` itself still parses the `/c` line before the batch runs), and ends the `/c` path with `exit %ERRORLEVEL%` rather than `exit /b` so `cmd.exe` stops before any chained command.
 Starting Git Bash directly on `infinitary-crew-shell` keeps its Windows parent chain unbroken from `cmd.exe` so it claims its shell's Windows job before `infinitary-win-launch` runs;
 `infinitary-win-launch` accepts only those crew command names (never `infinitary-axi` or `infinitary-inbox-axi`),
@@ -34,7 +34,7 @@ refuses a `/c` line whose `cmd.exe` quote pairing leaves `&`,
 a redirection or pipe still acts before the batch runs),
 reconstructs arguments from the `/c` line,
 and runs the target script inside that claimed job.
-`infinitary-axi` and `infinitary-inbox-axi` get no `.cmd` launcher.
+`infinitary-axi`, `infinitary-inbox-axi` and `infinitary-computer-axi` get no `.cmd` launcher.
 The packaged app ships the folder outside its archive (`electron-builder.yml`), and an unpackaged run uses the checkout's.
 The packaged app's run-as-node fuse is off,
 so a shell has no Node to run:

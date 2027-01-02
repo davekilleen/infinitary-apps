@@ -60,6 +60,7 @@ import {
 } from "./claudeStoreLease";
 import { OWN_FOLDER_PREFIX } from "./claudeTranscript";
 import { askClaudeUsage, renewalStepEnd } from "./claudeUsageRead";
+import { hasLoginSession, NoLoginSessionError } from "./loginSession";
 
 /**
  * The Claude account backend (account-broker phase 7). Each Claude account
@@ -270,6 +271,12 @@ export type ClaudeAuthBackendOptions = {
   renewalRecord?: string;
   /** How long a started `claude auth login` may go without printing its link; production `LOGIN_IDLE_MS`. */
   loginIdleMs?: number;
+  /**
+   * Whether somebody is logged in to this computer, so Claude can keep a
+   * login (`hasLoginSession`). A test that injects `readStore` or
+   * `available` and not this reads as logged in.
+   */
+  loginSession?: () => Promise<boolean>;
 };
 
 export class ClaudeAuthBackend implements AccountBackend {
@@ -284,6 +291,7 @@ export class ClaudeAuthBackend implements AccountBackend {
   private readonly usageRead: NonNullable<ClaudeAuthBackendOptions["usageRead"]>;
   private readonly renewalRecord: ClaudeRenewalRecord | undefined;
   private readonly loginIdleMs: number;
+  private readonly loginSession: () => Promise<boolean>;
 
   constructor(options: ClaudeAuthBackendOptions = {}) {
     const keychain = options.keychain ?? absentKeychain;
@@ -307,6 +315,9 @@ export class ClaudeAuthBackend implements AccountBackend {
     this.readAccess =
       options.access ??
       (options.readStore || options.available ? async () => ({}) : () => readClaudeAccess());
+    this.loginSession =
+      options.loginSession ??
+      (options.readStore || options.available ? async () => true : hasLoginSession);
     this.usageRead =
       options.usageRead ??
       (options.available
@@ -392,6 +403,7 @@ export class ClaudeAuthBackend implements AccountBackend {
       });
       return;
     }
+    if (!(await this.loginSession())) throw new NoLoginSessionError();
     const own = readOwnFolder(request.dir);
     if (own === undefined) {
       await this.signInIntoOwnFolder(request);

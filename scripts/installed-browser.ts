@@ -29,6 +29,7 @@ export const INSTALLED_BROWSER_FILES: Readonly<Record<string, InstalledBrowserPl
   "src/main/host/chrome/chromeEngine.integration.test.ts": "mac",
   "src/main/host/chrome/chromeEngine.linuxDesktop.integration.test.ts": "linux",
   "src/main/host/chrome/chromeEngine.ownBrowser.integration.test.ts": "mac",
+  "src/main/host/chrome/chromeEngine.pageMoves.integration.test.ts": "mac",
   "src/main/host/chrome/chromeEngine.profiles.integration.test.ts": "mac",
   "src/main/host/chrome/chromePictures.windows.integration.test.ts": "windows",
   "src/main/host/chrome/chromeReach.integration.test.ts": "mac",

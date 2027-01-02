@@ -3,6 +3,8 @@ import { readdir } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { taskStopsFileSchema } from "@shared/leftoverPrograms";
 import { z } from "zod";
+import { KEPT_FILE } from "../environments/environmentFolders";
+import { taskOfEnvironment } from "../environments/environmentId";
 import { folderEntries, holdsNoFiles } from "../files/holdsNoFiles";
 import { mountRefusal } from "../folderMounts";
 import { makeWritable, removeUnlocking } from "../removePastRefusals";
@@ -31,6 +33,8 @@ const outboxLineSchema = z.union([
   z.object({ state: savedStateSchema }),
 ]);
 const orderLineSchema = z.object({ orderId: z.string(), answer: z.unknown() });
+/** The record of a task's container (`TaskEnvironments`), whose id names the task. */
+const containerRecordSchema = z.object({ id: z.string(), runtime: z.string(), spec: z.object({}) });
 
 /** Folders `PlacedTasks.ensure` makes together, whatever the build, under names no one else uses together. */
 const LAYOUT = ["sessions", "card-bodies", "source-cards"] as const;
@@ -40,8 +44,10 @@ const LAYOUT = ["sessions", "card-bodies", "source-cards"] as const;
  * unless it names another task, as in a copy a person made of the folder.
  * A folder with no state that can be read says so by what its making wrote:
  * the marker of its temporary folder, the folders made with it, the orders
- * and events a run saves before its first state, or the registered stops
- * alone, which a first mate that moved away left there (`takeStopsLeftHere`).
+ * and events a run saves before its first state, or one of two that can be
+ * there alone: the registered stops a first mate that moved away left
+ * (`takeStopsLeftHere`), and the record of this task's container, which a
+ * removal keeps with a container that stays (`cleanUp`).
  */
 export function madeTaskFolder(root: string): boolean {
   const state = savedState(root);
@@ -51,7 +57,10 @@ export function madeTaskFolder(root: string): boolean {
     LAYOUT.every((name) => folderEntries(join(root, name))) ||
     holdsLine(join(root, "orders.jsonl"), orderLineSchema) ||
     holdsLine(join(root, "outbox.jsonl"), outboxLineSchema) ||
-    taskStopsFileSchema.safeParse(json(join(root, STOPS_FILE_NAME))).success
+    taskStopsFileSchema.safeParse(json(join(root, STOPS_FILE_NAME))).success ||
+    taskOfEnvironment(
+      containerRecordSchema.safeParse(json(join(root, KEPT_FILE))).data?.id ?? "",
+    ) === basename(root)
   );
 }
 
@@ -73,21 +82,27 @@ const TELLS: ReadonlySet<string> = new Set([
   "orders.jsonl",
   "outbox.jsonl",
   STOPS_FILE_NAME,
+  KEPT_FILE,
 ]);
 
 /**
- * Deletes a task's folder whole; the answer is what refuses. What tells it
- * from a person's folder goes last, so one that something in it held back
- * is still known at the next try.
+ * Deletes a task's folder whole, or all in it but `stays`; the answer is what
+ * refuses. What tells it from a person's folder goes last, so one that
+ * something in it held back is still known at the next try.
  */
-export async function removeTaskFolder(root: string): Promise<unknown[]> {
+export async function removeTaskFolder(root: string, stays?: string): Promise<unknown[]> {
   const mounted = await mountRefusal(root);
   if (mounted) return [mounted];
   await makeWritable(root);
+  const names = (await readdir(root)).filter((name) => name !== stays);
   const refusals: unknown[] = [];
-  for (const name of await readdir(root))
+  for (const name of names)
     if (!TELLS.has(name)) refusals.push(...(await removeUnlocking(join(root, name))));
-  return refusals.length > 0 ? refusals : removeUnlocking(root);
+  if (refusals.length > 0) return refusals;
+  if (stays === undefined) return removeUnlocking(root);
+  for (const name of names)
+    if (TELLS.has(name)) refusals.push(...(await removeUnlocking(join(root, name))));
+  return refusals;
 }
 
 function savedState(root: string): SavedState | undefined {

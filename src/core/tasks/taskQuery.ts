@@ -29,6 +29,7 @@ import { type AgentTimelineReader, agentTimeline, agentTimelineParts } from "./a
 import { alreadyAllowed } from "./alreadyAllowed";
 import { askHoldsReaderWords } from "./readerAskLines";
 import type { ReportEntry } from "./reportEntry";
+import { servedAnswers } from "./servedCaptainWords";
 import { servedHoldWords } from "./servedHold";
 import { startQueueWait } from "./startQueueWait";
 import { stepWayBack } from "./stepWaits";
@@ -169,7 +170,7 @@ export type TaskQueryReach = {
   sessionFolderOf?: (record: TaskRecord) => { dir: string; computer: string };
   /** The words of a task's newest card, served as its body is (`servedNewestWords`). */
   cardWords?: (taskId: string) => string | undefined;
-  /** Where each consent card of a task stands now (`ConsentCards.forTask`). */
+  /** Where each consent of a task stands now (`ConsentCards.forTask`). */
   consents?: (taskId: string) => ConsentStanding[];
   /** Where a task's time went, as its record's Timeline tab reads it (`taskTimeFrom`). */
   time?: (record: TaskRecord, read?: TaskTimeRead) => TaskTime;
@@ -246,9 +247,10 @@ export type TaskQueryRow = {
    */
   allowed?: { card: string; words: string; covers: string; at: string; from?: string }[];
   /**
-   * On a by-key read, where each card that asked for such a yes stands now,
-   * who answered it and what that allows (`ConsentCards`), the words its
-   * `card` and the card read carry too.
+   * On a by-key read, where each card that asked for such a yes or for a
+   * live validation request stands now, who answered it and what that allows
+   * (`ConsentCards`), the words its `card` and the card read carry too; and
+   * each such request still to be asked on a card.
    */
   consents?: ConsentStanding[];
   key: string;
@@ -908,7 +910,7 @@ export function queryTasks(
             ...(one && record.delivery?.liveValidation
               ? {
                   live_validation: {
-                    ...record.delivery.liveValidation,
+                    ...servedAnswers(record.delivery.liveValidation, record.id, tasks, "answer"),
                     runs: record.delivery.liveValidation.runs.map((run) => ({
                       ...run,
                       evidence: run.evidence.map(({ text: _text, ...item }) => item),
@@ -1070,7 +1072,7 @@ function toRow(
   const policies = tasks.policiesOf(record);
   const pictures = cardBody ? picturesOf(tasks, record.id, history) : [];
   const builtOnBy = cardBody ? builtOnRows(tasks, record.id) : [];
-  const allowed = cardBody ? alreadyAllowed(tasks, record).allowances : [];
+  const allowed = cardBody ? alreadyAllowed(tasks, record, undefined, "answer").allowances : [];
   const tags = tasks.tagsOf(record.id).map((tag) => tag.name);
   const markers = cardBody ? tasks.markersOf(record.id) : [];
   return {

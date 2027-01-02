@@ -6,7 +6,7 @@ import { HERE } from "@shared/deviceNames";
 import { formatDurationShort } from "@shared/durationWords";
 import type { CrewCounts } from "@shared/events";
 import { forgePlace } from "@shared/forge";
-import { holdNames, overrideSpan, standingOverride } from "@shared/holds";
+import { holdNames, overrideSpan } from "@shared/holds";
 import { inLanguage } from "@shared/i18n/current";
 import { SOURCE_LANGUAGE } from "@shared/i18n/languages";
 import type { LocalYesRefusalShape } from "@shared/localYes";
@@ -1079,8 +1079,7 @@ export class CrewFacts {
       const ci = this.core.options.tasks.projectedFact(record, this.ciFact, () =>
         ciFactOf(record.delivery, this.core.now()),
       );
-      const override = standingOverride(record.delivery, record.delivery?.headSha);
-      const allowed = alreadyAllowed(this.core.options.tasks, record).allowances;
+      const { override, allowances: allowed } = alreadyAllowed(this.core.options.tasks, record);
       // A personal task carries no delivery: it builds in place, and
       // saying "local-only" here would be a posture the Firstmate could
       // act on. The brief omits the line for the same reason.

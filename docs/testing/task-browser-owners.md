@@ -15,3 +15,4 @@ Rule 14 of `docs/testing.md`, "Journeys on the pull request", stops one import s
 Two rows of `FALLBACKS` in `scripts/affected-journeys.ts` request every journey `taskBrowsers.ts` requests for its owners,
 and every journey that drives a task browser for those four imports.
 `tests/affected-journeys.test.ts` holds both.
+The page-moves journey's fixture names the owners itself, with `@journey-area` (rule 13).

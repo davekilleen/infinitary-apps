@@ -527,6 +527,18 @@ describe("why the work is done", () => {
     );
   });
 
+  it.each([
+    ["has more to say when the project's folder could not be brought up to date", true],
+    ["is a plain success when the folder is up to date", false],
+  ])("a close as merged %s", async (_case, behind) => {
+    const world = settleWorld();
+    world.live.pull = merged(PR);
+    world.live.folderBehind = behind;
+    const closed = await world.done.close(TASK, { why: "merged", deliveredIn: `#${PR}` });
+    expect(closed.ok).toBe(true);
+    expect(closed.besides).toBe(behind ? true : undefined);
+  });
+
   it("merged names a commit on the main branch, and holds one that is not on it", async () => {
     // Proof read finding: a commit on main, not only a pull request, is where the work went.
     const world = settleWorld();

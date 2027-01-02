@@ -16,8 +16,9 @@ import { join, resolve } from "node:path";
 import { setTimeout as pause } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
 import { ANDROID_PACKAGE, type PlayCall, playCaller, playToken } from "./android-release.ts";
-import { APPROVED, githubRecords, listedStates, onTheWay, type PlayView, publishedOn, REJECTED, readPlay, stageOn } from "./android-release-steps.ts";
+import { ANDROID_UPLOAD_TITLE, APPROVED, githubRecords, listedStates, onTheWay, type PlayView, publishedOn, REJECTED, readPlay, stageOn } from "./android-release-steps.ts";
 import { advance, affected, type Fault, HOUR, judge, type Look, type PlayStage, type Readings, readsNow, type Wake, WAKES, type Watch } from "./android-soak.ts";
+import { phoneRuns } from "./phone-order.ts";
 
 type Environment = Record<string, string | undefined>;
 type World = { request?: typeof fetch; now?: number; log?: (line: string) => void };
@@ -34,7 +35,7 @@ const COUNTED = (7 * 24 - 1) * HOUR;
 /** Where the records live: GitHub deployments of an environment that deploys nothing. */
 const RECORDS = "android-soak";
 /** The records' names. The crew's two rules each listen to one (docs/android/soak-check.md, "The rules"). */
-export const TASKS = { wake: "android-soak-wake", quiet: "android-soak-look", start: "android-build-start", skip: "android-build-skip" } as const;
+export const TASKS = { wake: "android-soak-wake", quiet: "android-soak-look", owed: "android-build-owed", covered: "android-build-covered" } as const;
 
 async function answer<T>(request: typeof fetch, what: string, url: string, init: RequestInit): Promise<T> {
   const response = await request(url, { ...init, signal: AbortSignal.timeout(30_000) });
@@ -224,7 +225,7 @@ async function readAll(env: Environment, asked: Asked & { version: string; over:
 
 // ---- The records on GitHub ----
 
-type Deployment = { task: string; payload: unknown; creator?: { login?: string } | null };
+type Deployment = { id: number; task: string; payload: unknown; creator?: { login?: string } | null };
 type Submission = { submission: number };
 
 function github(env: Environment, request: typeof fetch) {
@@ -238,13 +239,23 @@ function github(env: Environment, request: typeof fetch) {
     read,
     send,
     /** Newest first. Only this workflow's own token writes one that counts, so nobody else can talk a build past its bars. */
-    async records(): Promise<{ watches: Watch[]; submission: number | null }> {
-      const listed = (await read<Deployment[]>(`/deployments?environment=${RECORDS}&per_page=100`)).filter(({ creator }) => creator?.login === "github-actions[bot]");
-      const payloads = listed.map(({ task, payload }) => ({ task, payload: (typeof payload === "string" ? JSON.parse(payload) : payload) as Watch & Submission }));
-      const ofTask = (...tasks: string[]) => payloads.filter(({ task }) => tasks.includes(task)).map(({ payload }) => payload);
+    async records(): Promise<{ watches: Watch[] }> {
+      const listed = (await Promise.all([TASKS.wake, TASKS.quiet].map((task) =>
+        read<Deployment[]>(`/deployments?environment=${RECORDS}&task=${task}&per_page=100`),
+      ))).flat().sort((a, b) => b.id - a.id);
       const watches = new Map<string, Watch>();
-      for (const watch of ofTask(TASKS.wake, TASKS.quiet)) if (!watches.has(watch.build)) watches.set(watch.build, watch);
-      return { watches: [...watches.values()], submission: ofTask(TASKS.start, TASKS.skip)[0]?.submission ?? null };
+      for (const { task, payload, creator } of listed) {
+        if (!isBot(creator) || (task !== TASKS.wake && task !== TASKS.quiet)) continue;
+        const watch = unpack(payload) as Watch;
+        if (!watches.has(watch.build)) watches.set(watch.build, watch);
+      }
+      return { watches: [...watches.values()] };
+    },
+    async covered(): Promise<number> {
+      for await (const { creator, payload } of pages<Deployment>(read, `/deployments?environment=${RECORDS}&task=${TASKS.covered}`)) {
+        if (isBot(creator)) return (unpack(payload) as Submission).submission;
+      }
+      return 0;
     },
     record: (task: string, description: string, payload: Watch | Submission) =>
       send("/deployments", {
@@ -261,21 +272,57 @@ function github(env: Environment, request: typeof fetch) {
   };
 }
 
-/** The newest iPhone version sent to App Store review, from the journal app-store.yml keeps in its own issues. */
-export async function newestSubmission(read: <T>(path: string) => Promise<T>, now: number): Promise<number> {
-  const since = new Date(now - 3 * 24 * HOUR).toISOString();
-  const mine = (author?: { login?: string } | null) => author?.login === "github-actions[bot]";
+type Read = <T>(path: string) => Promise<T>;
+const isBot = (user?: { login?: string } | null) => user?.login === "github-actions[bot]";
+const unpack = (payload: unknown): unknown => typeof payload === "string" ? JSON.parse(payload) : payload;
+
+async function* pages<T>(read: Read, path: string): AsyncGenerator<T> {
+  for (let page = 1; ; page++) {
+    const batch = await read<T[]>(`${path}${path.includes("?") ? "&" : "?"}per_page=100&page=${page}`);
+    yield* batch;
+    if (batch.length < 100) return;
+  }
+}
+
+/** The journal, not a look or a notification, is what keeps unserved submissions. */
+async function newestSubmission(read: Read, covered: number): Promise<{ newest: number; handoff: number }> {
   let newest = 0;
-  const issues = await read<{ number: number; body?: string | null; user?: { login?: string } }[]>(`/issues?state=all&creator=${encodeURIComponent("github-actions[bot]")}&since=${since}&per_page=100`);
-  for (const { number, body, user } of issues) {
-    if (!mine(user) || !/^<!-- infinitary-app-store-submission:v1:[0-9a-f]{64}:record -->$/m.test(body ?? "")) continue;
-    const comments = await read<{ id: number; body?: string; user?: { login?: string } }[]>(`/issues/${number}/comments?since=${since}&per_page=100`);
-    for (const comment of comments) {
-      const event = /^<!-- infinitary-app-store-submission:v1:[0-9a-f]{64}:event -->\s+```json\n([\s\S]*?)\n```/.exec(comment.body ?? "")?.[1];
-      if (mine(comment.user) && event && (JSON.parse(event) as { kind?: string }).kind === "submission_completed") newest = Math.max(newest, comment.id);
+  let handoff = Infinity;
+  type Entry = { id: number; body?: string | null; user?: { login?: string } | null };
+  for await (const issue of pages<Entry & { number: number }>(read, `/issues?state=all&creator=${encodeURIComponent("github-actions[bot]")}`)) {
+    const hash = /^<!-- infinitary-app-store-submission:v1:([0-9a-f]{64}):record -->$/m.exec(issue.body ?? "")?.[1];
+    if (!hash || !isBot(issue.user)) continue;
+    const header = `<!-- infinitary-app-store-submission:v1:${hash}:event -->\n\n\`\`\`json\n`;
+    for await (const { id, body, user } of pages<Entry>(read, `/issues/${issue.number}/comments`)) {
+      if (!isBot(user) || !body?.startsWith(header)) continue;
+      const text = body.trimEnd();
+      if (!text.endsWith("\n```")) throw new Error(`Invalid App Store journal event in issue #${issue.number}.`);
+      const { kind, version } = JSON.parse(text.slice(header.length, -4)) as { kind?: string; version?: string };
+      if (kind !== "submission_completed") continue;
+      if (!Number.isSafeInteger(id) || !version || !/^\d+(?:\.\d+){1,2}$/.test(version)) throw new Error(`Invalid App Store submission in issue #${issue.number}.`);
+      newest = Math.max(newest, id);
+      // 0.41.0 had its own hand-started build; the new rule takes later submissions only.
+      if (version === "0.41.0") handoff = Math.min(handoff, id);
     }
   }
-  return newest;
+  if (!Number.isFinite(handoff) && covered === 0) throw new Error("The App Store journal does not show the 0.41.0 handoff to Android.");
+  return { newest, handoff: Number.isFinite(handoff) ? handoff : 0 };
+}
+
+async function offerBuild(hub: ReturnType<typeof github>, way: readonly string[]): Promise<void> {
+  const covered = await hub.covered();
+  const { newest, handoff } = await newestSubmission(hub.read, covered);
+  const served = Math.max(handoff, covered);
+  if (newest <= served) return;
+  const runs = await phoneRuns((page) => hub.read(`/actions/workflows/android-release.yml/runs?branch=main&event=workflow_dispatch&per_page=100&page=${page}`));
+  const uploads = runs.flatMap((run) => {
+    const title = ANDROID_UPLOAD_TITLE.exec(run.display_title);
+    return title ? [{ run, submission: Number(title[2] ?? 0) }] : [];
+  });
+  const confirmed = Math.max(served, ...uploads.filter(({ run, submission }) => run.conclusion === "success" && submission <= newest).map(({ submission }) => submission));
+  if (confirmed > served) await hub.record(TASKS.covered, `Android uploaded for iPhone submissions through ${confirmed}`, { submission: confirmed });
+  if (newest <= confirmed || way.length > 0 || uploads.some(({ run }) => run.conclusion === null)) return;
+  await hub.record(TASKS.owed, `Android build owed for iPhone submissions through ${newest}; request with iphone_submission=${newest}`, { submission: newest });
 }
 
 // ---- One look ----
@@ -311,7 +358,7 @@ const wordsFor = (watch: Watch, wakes: readonly Wake[]) =>
 export async function look(env: Environment, { request = fetch, now = Date.now(), log = console.log }: World = {}): Promise<void> {
   if (env.REPORTS && !["none", "blocking"].includes(env.REPORTS)) throw new Error("REPORTS is none or blocking.");
   const hub = github(env, request);
-  const { watches, submission } = await hub.records();
+  const { watches } = await hub.records();
   const call = playCaller(await playToken(env.ANDROID_PUBLISHER_CREDENTIALS ?? "", request), request);
   const { id } = (await call("POST", "/edits", {})) as { id: string };
   const play = await readPlay(call, id).finally(() => call("DELETE", `/edits/${id}`).catch(() => undefined));
@@ -376,12 +423,7 @@ export async function look(env: Environment, { request = fetch, now = Date.now()
   }
 
   try {
-    const newest = await newestSubmission(hub.read, now);
-    if (submission === null) await hub.record(TASKS.skip, "Listens for the next iPhone version sent to App Store review", { submission: newest });
-    else if (newest > submission) {
-      if (way[0]) await hub.record(TASKS.skip, `An iPhone version went to App Store review; build ${way[0]} is still on its way`, { submission: newest });
-      else await hub.record(TASKS.start, "An iPhone version went to App Store review and no Android build is on its way", { submission: newest });
-    }
+    await offerBuild(hub, way);
   } catch (error) {
     problems.push(error);
   }

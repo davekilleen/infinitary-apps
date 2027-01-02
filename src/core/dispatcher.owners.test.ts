@@ -3,6 +3,8 @@ import { type ModelSlotsView, offeringKey } from "@shared/modelSlots";
 import type { AuthPromptView } from "@shared/providers";
 import { describe, expect, it } from "vitest";
 import { freshDatabase } from "../../tests/helpers/database";
+import { NamedSignIns } from "./accounts/namedSignIns";
+import { SignInFlows } from "./accounts/signInFlows";
 import { type HomeComputerOptions, homeComputer } from "./computers/homeComputer";
 import type { CoreServices } from "./coreServices";
 import { createCoreDispatcher } from "./dispatcher";
@@ -50,7 +52,7 @@ describe("a sign-in's questions", () => {
   /** A sign-in on this computer that does what `flow` says with the bridge Pi's own flows get. */
   function signingIn(flow: (bridge: AuthInteractionBridge) => Promise<unknown>) {
     const opened: string[] = [];
-    const home = homeComputer({
+    const options = {
       vault: {
         add: async (_provider: string, _type: string, bridge: AuthInteractionBridge) => {
           await flow(bridge);
@@ -65,7 +67,8 @@ describe("a sign-in's questions", () => {
         emit: () => {},
       },
       firstRun: () => ({ reconcile: () => {} }),
-    } as unknown as HomeComputerOptions);
+    } as unknown as HomeComputerOptions;
+    const home = homeComputer(options, new NamedSignIns(new SignInFlows(() => {})));
     const over = dispatcher(
       {
         computerPort: {

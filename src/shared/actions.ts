@@ -67,7 +67,7 @@ import { normalizePrivateSite, type PrivateSitesView } from "./privateSites";
 import { projectSettingsRead } from "./projectSettingsRead";
 import { projectSetupProposalSchema } from "./projectSetup";
 import { catalogEntry, speedOffersLine } from "./providers";
-import { type RoutingSettings, restoredPins } from "./quota";
+import { type QuotaSnapshotView, type RoutingSettings, restoredPins } from "./quota";
 import { reasoningWordInEnglish } from "./reasoning";
 import type { ReleaseNotesView } from "./releaseTracking";
 import { remoteLoginAddressSchema, remoteLoginWords } from "./remoteLogin";
@@ -85,6 +85,7 @@ import { settingsActs } from "./settingsActs";
 import { costLimitValue, enabledValue, fontsValue, panelsSwitchValue } from "./settingValues";
 import type { SharingView } from "./sharing";
 import { showLines } from "./showActions";
+import { accountFacts, usageWithSignIns } from "./signInState";
 import { type DeviceSignIns, signInPlace } from "./signIns";
 import { spentStartLines } from "./spentStartAnswer";
 import { summaryPointLines } from "./summaryPointActions";
@@ -812,9 +813,10 @@ const actionLines = {
         reportedSignIns: device.signIns !== null,
         ...(device.unanswered ? { signInsUnanswered: true } : {}),
         providers: device.signIns?.providers.map((provider) => provider.id) ?? [],
-        signedIn:
+        accounts:
           device.signIns?.accounts.map((account) => ({
             id: account.id,
+            ...accountFacts(account, device.signIns?.quota?.providers),
             provider: account.providerId,
             label: account.label,
             paused: !account.enabled,
@@ -1374,9 +1376,14 @@ const actionLines = {
     change: "inf:quota:refresh",
     current: "inf:quota:snapshot",
     value: z.strictObject({}),
-    line: "Refresh subscription usage when asked; unknown remains unknown.",
+    line: "Refresh subscription usage when asked. A failed or old reading is not a lost sign-in: signIn says whether it is lost, and the app's own card asks for it.",
     toRequest: () => [],
-    readValue: (c) => ({ usage: c }),
+    alsoReads: "inf:accounts:list",
+    readValue: (c, accounts) => ({
+      usage: accounts
+        ? usageWithSignIns(c as QuotaSnapshotView | null, accounts as AccountView[])
+        : c,
+    }),
     done: () => "usage refreshed",
   },
   "account-rename": {

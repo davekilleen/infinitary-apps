@@ -571,6 +571,14 @@ The change says where it is - the project, the branch it merges into as the host
 For remote delivery, a version is a head pushed (the captain's plan), so the record makes one of each head the project's host saw: a check read, an owned merge review, a published story, a merge click and the repairs it was carried to, a merge card, and an override given for one version.
 A saved story's completion binding also supplies its confirmed plain-branch head or committed local head, without inventing a hosted request or upload.
 Each version, in the order the host saw them, holds the facts the host held at it: the checks it read with their states, times and lines, the newest run on the branch work goes into of each check that reading found red where the host read it (`ChangeChecks.main`, INF-1915 fix 1; evidence about the failure's cause for the crew and the card, never a merge input), the review verdict declared with its risk, its typed findings and its reading, the story revisions prepared and the one published, and the consent given.
+A GitHub contribution's optional `upstreamLines` check fact retains the numbered pull request's own additions,
+deletions,
+file total and target tip (`target`,
+not the diff’s merge base) with its upstream identity,
+head and target branch,
+separate from the local `lines` fact.
+The task’s latest contribution-read token orders the whole identity, state and optional totals observation, including responses without totals.
+Older records without it remain readable and show no upstream count until an existing pull read supplies one.
 A version a declared repair carried the approval to before the host read it follows the version the repair started from, in the lineage's own order, whatever the host read in between.
 A review, a lines reading of the working copy or an unbound prepared story makes no version; they attach once its head is observed.
 A reading of another branch's pull request (`docs/forge.md`, "A requested merge") writes its number, page, label and base and the head it read with its checks into the same slot, and an approval of it is consent to merge that pull request, not the task's own change.
@@ -1391,6 +1399,8 @@ graphics and compressed memory included ([Heavy runs](heavy-runs.md),
 and elsewhere resident memory,
 which it names;
 on a Mac with an Apple chip it also names the share of the graphics chip the task's programs use,
+and while the task's download fills that computer's link,
+that it does and how fast ([helper/network-use.md](helper/network-use.md)),
 and a share the computer did not read adds nothing;
 RSS can count shared pages more than once and is not unique physical memory.
 An unavailable, stale or older reading stays explicit as Use unavailable; no matching processes in sampled computers says No processes running for this task.
@@ -2147,6 +2157,12 @@ and board list rows and native lists keep reading the wait fact,
 except a board row that only waits for Start,
 which says nothing its lane already does.
 A wait for a set time is the one undated line: it carries that time as `starts` and says only when the task starts, on the row, the board tile and both phones.
+While the app carries out what the first mate asked of an open task,
+such as its close,
+that line stands in the wait's place on every row,
+tile and record (`savedAsk`;
+`docs/firstmate-runaway-hardening.md`,
+"A command that saves first").
 Desktop kanban tiles and records reconcile the structured wait projection with their existing fields instead of repeating that line.
 The first mate reads the same line as `waiting` in `tasks` and `gate` in crew status.
 An on-request row waits for the first mate’s go, unless its start failed: then it names the failure's reason and, for a want of room, that it starts again by itself (docs/task-graph.md, "A start that found no room"); a ready row with no placement reading says it waits for a computer to start it, without claiming that a computer is busy.

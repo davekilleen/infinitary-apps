@@ -550,6 +550,8 @@ export function setup(
     /** Real git writes each combine in place of the stand-in's, in the project's folder at `path`. */
     combine?: (input: CombineInput) => Promise<Combined>;
     path?: string;
+    /** When its clock starts (epoch ms): git refuses to date a commit in 1970's first minutes. */
+    startsAt?: number;
     /** A migrated database the test opened and closes itself, for one that sets up many homes. */
     db?: ReturnType<typeof freshDatabase>;
   } = {},
@@ -707,7 +709,7 @@ export function setup(
     named += 1;
     return codes[named - 1] ?? id(`batch ${named}`).slice(0, 8);
   };
-  let clock = 10_000;
+  let clock = opts.startsAt ?? 10_000;
   /** Something that happens while the app combines a batch at home. */
   let duringCombine: (() => void) | undefined;
   /** A change's story as the app reads it for the batch's description. */

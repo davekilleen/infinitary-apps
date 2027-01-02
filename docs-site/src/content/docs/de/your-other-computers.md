@@ -290,6 +290,7 @@ Wenn du ihn ausschaltest, während Läufe warten, wirst du zuerst gefragt und er
 Läufe, die schon laufen, laufen in beiden Fällen weiter.
 Nach dem Update, das ihn eingeführt hat, blieb er auf jedem Computer an, dessen Crew Läufe wartend oder laufend hatte; die anderen beginnen mit ausgeschaltetem Planer.
 Ist er eingeschaltet, startet deine Crew außerdem einen Download von einigen Gigabyte so, dass er allem anderen den Vortritt lässt: Solange du diesen Computer benutzt, oder auf dem Computer deines ersten Offiziers, solange du an irgendeinem Fenster oder Telefon bist, bleibt alles andere auf seiner Verbindung schnell, und wenn niemand da ist, läuft der Download mit voller Geschwindigkeit. Uploads und manche Werkzeuge, etwa das Laden von Docker-Images, tun das nicht.
+Lastet der Download einer Aufgabe die Verbindung dieses Computers trotzdem eine ganze Minute lang aus, während du ihn benutzt, steht das mit der Geschwindigkeit in der Zeile **Auslastung** des Aufgabeneintrags, und das Crewmitglied der Aufgabe erfährt es einmal, damit es den Download so neu starten kann, dass er den Vortritt lässt, oder wartet, bis niemand da ist. Das gilt auch bei ausgeschaltetem Planer; auf einem Windows-Computer kann nur ein Download genannt werden, der schon so gestartet wurde, dass er den Vortritt lässt.
 
 Kann ein anderer Computer diese Arbeit jetzt übernehmen, wartet sie nicht stundenlang.
 Wenn ein Lauf 30 Minuten gewartet hat, verschiebt die App seine Aufgabe auf einen Computer, der Arbeit übernimmt, noch mehr als 30 Minuten innerhalb seiner Zeiten hat, keinen wartenden aufwendigen Lauf hat und Platz dafür hat, außer du hast den Computer der Aufgabe gewählt oder behalten oder deine Vorgaben sagen etwas anderes.
@@ -373,6 +374,7 @@ Wenn der Computer, auf dem dein erster Offizier lebt, dann verloren geht oder la
 
 Er legt eine vollständige Kopie an, dann jede Änderung, die dein erster Offizier speichert.
 Unter diesem Schalter sagt seine Zeile, wo die Kopie steht, etwa **Kopie aktuell** oder **Kopie holt auf 3 Änderungen**, und solange er außer Reichweite ist, **Kopie von** einer Uhrzeit.
+Wenn sich eine Datei deines ersten Offiziers nicht lesen ließ, steht dort **Kopie unvollständig** mit dem Namen der Datei: Die Kopie behält die letzte Version, die sie hatte, falls vorhanden, und dein erster Offizier versucht es weiter.
 Du kannst auf mehr als einem Computer eine Kopie behalten.
 
 Die Kopie enthält die Aufgaben, Karten, Unterhaltung, das Wissen und die Automatisierungen deines ersten Offiziers.
@@ -381,6 +383,7 @@ Für sich genommen enthält die Kopie keine deiner Projekte, Anmeldungen oder Ge
 
 - Wenn er übernimmt, wird jedes Projekt von dort, wo es liegt, erneut geklont.
   Ein Projekt, das nur auf dem verlorenen Computer lag, beginnt dort leer.
+  Ein Projekt, das sich nicht klonen ließ, beginnt dort ebenfalls leer und wird abgerufen, wenn du darin eine Aufgabe startest, sobald der Ort antwortet, an dem es liegt.
 - **Bereit zur Übernahme** unter dem Schalter listet auf, was dieser Computer noch bräuchte, etwa eine eigene Anmeldung bei jedem Abo, das dein erster Offizier nutzt, und dort, wo deine Projekte liegen.
   Eine Schaltfläche für jeden Punkt, etwa **Dort bei GitHub anmelden**, startet diese Anmeldung aus diesem Fenster.
 - **Geheimnisse dort behalten** in derselben Liste behält deine Geheimnisse bei der Kopie, sobald du auf diesem Computer selbst bestätigst.
@@ -410,6 +413,7 @@ Wenn eine neuere Kopie in Reichweite ist, holt der Computer, den du gerade nutzt
 Dein erster Offizier startet dann auf dem Computer, den du gerade nutzt, der deinen ersten Offizier nun ausführt.
 Deine anderen Computer und dein Telefon finden ihn dort von selbst, ohne neuen Link.
 Eine Karte dort fragt nach jeder Anmeldung, die fehlt, und du fügst deine Geheimnisse erneut hinzu, außer er hat sie behalten.
+Wenn eine Datei oder ein Projekt nicht angekommen ist, nennt die App den Namen, sobald die Übernahme fertig ist.
 
 Dein Telefon kann einen Computer ebenfalls bitten zu übernehmen.
 Solange der Computer, auf dem dein erster Offizier lebt, außer Reichweite ist, tipp auf die Zeile unter der oberen Leiste des Telefons, die das sagt, oder öffne die Einstellungen des Telefons und tipp auf den Namen dieses Computers.

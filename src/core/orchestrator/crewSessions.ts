@@ -57,6 +57,7 @@ import { INBOX_ATTEMPT_MAX, type InboxRow } from "../storage/inboxStore";
 import type { TaskRecord } from "../storage/taskRecords";
 import { TaskService } from "../tasks/taskService";
 import { provisionTaskTemp } from "../tasks/taskTemp";
+import { openConsentWords } from "./consentStanding";
 import { withAppCommands } from "./crewAppCommands";
 import type { CrewCore } from "./crewCore";
 import { waitsForItsOpen } from "./crewFacts";
@@ -83,6 +84,8 @@ import { dueLaneRows } from "./laneSelection";
 import { folderGone, folderGoneError } from "./missingFolder";
 import { notePersonalRead } from "./personalRead";
 import { premiumWaitAt } from "./premiumHold";
+import { standingDirectionsOf } from "./promptContext";
+import { withReaderDataReminder } from "./readerData";
 import { keptOn, reopenedOn } from "./reopenedOn";
 import { noteOpenedAt, openOnLane } from "./repairConversations";
 import { foldStandingWords, restartStanding, rowsWithStanding } from "./restartStanding";
@@ -93,6 +96,7 @@ import { ModelWaitError, NotAcceptedError, notAccepted, OpenedNothingError } fro
 import { conversationRestartWake } from "./turnWakes";
 import { noteUnstagedRunbookSkills } from "./unstagedRunbookSkills";
 import { accountLeftOut, boundLeftOutWait, openUnderApproval, sayLeftOutOnce } from "./useOnHold";
+import { passesAgentWords } from "./wakes";
 
 /** A story's card sections (`story-sections.md`). */
 const STORY_SECTIONS = contractChange("story-sections");
@@ -275,6 +279,10 @@ export class CrewSessions {
         : {}),
       ...(lists(CODEX_WEB_SEARCH) ? {} : { noAppSearch: true as const }),
       ...crewHostedTools(this.core.options, task.id, crewmate, binding),
+      // Only Claude's client starts helpers that read none of this (`claudeHelperRules.ts`).
+      ...(binding.backend === "claude" && !crewmate.fenced
+        ? { helperDirections: () => standingDirectionsOf(this.core, task.id) }
+        : {}),
     };
     const ownPolicy = () => this.core.options.policyOf?.(task.id) ?? NO_POLICY;
     const policy = ownPolicy();
@@ -752,13 +760,18 @@ export class CrewSessions {
    * `rows` as the turn composed now serves them: each restart's row with the
    * task's list and policies (`restartStanding`), its goal and what it was
    * told since its brief (`restartTold`) read at this moment, so the
-   * conversation that replaced the earlier one reads them after its brief.
-   * The copies are never written back.
+   * conversation that replaced the earlier one reads them after its brief;
+   * and each hand-off and first mate message with the record of the task's
+   * unanswered consents (`onRecord`). The copies are never written back.
    */
-  withStandingNow<Row extends Pick<InboxRow, "facts">>(
+  withStandingNow<Row extends Pick<InboxRow, "facts" | "fromFirstmate" | "onRecord">>(
     taskId: string,
-    rows: readonly Row[],
+    given: readonly Row[],
   ): Row[] {
+    const onRecord = given.some(passesAgentWords) ? this.onRecord(taskId) : undefined;
+    const rows = onRecord
+      ? given.map((row) => (passesAgentWords(row) ? { ...row, onRecord } : row))
+      : given;
     if (!rows.some((row) => row.facts?.kind === "conversation-restart")) return [...rows];
     const { tasks, inbox } = this.core.options;
     const record = tasks.get(taskId);
@@ -770,6 +783,31 @@ export class CrewSessions {
       this.standingNow(taskId),
       restartTold(tasks, record, new Set(unread.map((row) => row.id))),
     );
+  }
+
+  /**
+   * What the record says of the consents the captain has not answered on a
+   * task, or for a reviewer on its builder's too, for the words another agent
+   * sent it (outside request #4042); undefined when none waits.
+   */
+  onRecord(taskId: string): string | undefined {
+    const { consents } = this.core.cards.threads;
+    const builder = this.core.reviewBuilderOf(this.core.options.tasks.get(taskId));
+    const words = openConsentWords([
+      ...(builder ? consents.openFor(builder.id) : []),
+      ...consents.openFor(taskId),
+    ]);
+    return words && withReaderDataReminder(words);
+  }
+
+  /**
+   * That record as it follows a lane row's words steered into a running turn,
+   * empty when they are no agent's; the timeline keeps the words as sent.
+   */
+  recordBeside(taskId: string, inboxId: number): string {
+    const row = this.core.options.inbox.get(inboxId);
+    const onRecord = row && passesAgentWords(row) ? this.onRecord(taskId) : undefined;
+    return onRecord ? `\n\n${onRecord}` : "";
   }
 
   /**

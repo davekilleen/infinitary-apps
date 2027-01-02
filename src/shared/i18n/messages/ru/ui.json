@@ -245,6 +245,7 @@
   "uiTaskPriorityLow": "Низкий",
   "uiTaskPriorityNormal": "Обычный",
   "uiTaskPriorityUrgent": "Срочно",
+  "uiTaskResourceFillsLink": "занимает весь канал, {size} МБ/с",
   "uiTaskResourceGraphics": "{percent} % графического процессора",
   "uiTaskResourceMemoryGb": "{size} ГБ памяти",
   "uiTaskResourceMemoryMb": "{size} МБ памяти",

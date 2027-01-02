@@ -301,6 +301,7 @@
   "feedMovedOnTier": "نُقلت إلى نموذج أقوى: {tier}؛ تستمر باسم {key}",
   "feedNoChecksEnded": "المشروع {name}: يطلب فحوصات طلبات السحب من جديد: عمل {check} على {change}.",
   "feedNoChecksRecorded": "المشروع {name}: لا يشغّل فحوصات طلبات السحب، كما وجد فرد طاقم {task}. تُدمج تغييراته دون انتظار الفحوصات.",
+  "feedNoSubscription": "لا يوجد اشتراك مربوط يمكنه تشغيل هذا - اربط اشتراكًا أولًا",
   "feedNoted": "ملاحظة: {text}",
   "feedOpenRouterBusy": "تشغل طلبات أخرى على مفتاح OpenRouter لديك ما تبقّى من حد إنفاقه حاليًا",
   "feedOpenRouterCredits": "اعتمادات حسابك في OpenRouter غير كافية - أضف اعتمادات في OpenRouter",

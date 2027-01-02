@@ -67,6 +67,7 @@ A number placeholder sits directly against its counter with no space (「{count}
 | certificate log (public, where certificates are recorded) | 証明書ログ | 「公開の証明書ログ」. |
 | Chat (card button) | チャット | Plain loanword; pages name it as the button shows. |
 | check (of a finding) | 検証 | 「検証済み」「再検証が必要」; チェック stays for a pull request's checks. |
+| Chrome profile (one of several a person keeps in Chrome) | Chrome プロファイル | As Chrome itself names it. |
 | CI's queue (where a check run waits) | CI のキュー | As the app says it: 「CI のキューで待機中」. |
 | clipboard | クリップボード | Where Copy value puts a secret's value. |
 | clone | クローン | 「クローン済み」, never コピー. |
@@ -285,6 +286,7 @@ A number placeholder sits directly against its counter with no space (「{count}
 | Settings | 設定 | macOS Japanese. |
 | sign (a commit), signing key | 署名、署名キー | 「署名済みのコミット」; never サインイン, which is signing in. |
 | sign-in / sign in | サインイン / サインインする | Apple and GitHub Japanese use サインイン; never トークン or 認証情報. |
+| Sites that ask first | 先に尋ねるサイト | |
 | spending budget (a pay-per-use account's own amount per day, week or month) | 支出予算 | 「予算」 alone on the button, the row and the task's facts; the crew paces its work to it (作業ペースを配分). |
 | spending limit (one the person set at the provider itself, such as OpenRouter) | 支出上限 | Never the word for a spending budget, which Infinitary keeps. |
 | squash (the host's merge method) | スカッシュ | GitHub Japanese docs' スカッシュマージ. |
@@ -354,5 +356,6 @@ A number placeholder sits directly against its counter with no space (「{count}
 | Wrapped (the Usage view) | Wrapped | The feature's name, never translated. |
 | yes (a person's yes at a computer before another device drives it) | 許可 | Same word as the 許可 button; 許可待ち for Waiting for a yes, すべての許可を終了 for End every yes. |
 | Your asks (the task board view of your messages that started work) | あなたの依頼 | |
+| Your own Chrome (the Chrome a person browses with) | 自分の Chrome | |
 | your plan's allowance | プランの利用枠 | Replaces quota and rate limit; 「残り{percent}%」 for allowance left. |
 | your project | プロジェクト | The possessive is dropped as Japanese does; あなたのプロジェクト reads as translationese. |

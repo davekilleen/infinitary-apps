@@ -320,6 +320,17 @@ What it says reaches the first mate between `reader-data` marks (`src/core/orche
   An override's or a check's line from before lines kept the card is marked where it reads as a click and its task, or one it is part of, is a reader's;
   a yes's line where the task is a reader's, since a yes is kept on its card's own task.
   What the captain typed reads as written, and their screens show the words alone.
+- Outside the timeline, every read that serves an agent an override, a yes or a check's saved answer marks the same words by the same rule (`src/core/tasks/servedCaptainWords.ts`):
+  a key lookup's `allowed` and `live_validation`,
+  a crew's status,
+  a brief with the override its parent stands under,
+  the Already allowed list a restarted or folded conversation reads,
+  a notice that either changed,
+  a reviewer's assignment with its history,
+  and a refusal or an answer that quotes them.
+  The record keeps the words unmarked, so a rule that compares them reads `recordedYeses`, never what an agent is served.
+  Each start of the app draws the marks anew,
+  so a reviewer's handoff and the fold of unread notices compare the words without them.
 - Its report refuses `recovery_ways`, `work_wait`, `result` and `check_back`, and a reader takes no `result_schema`: each is free text the host would pass on unmarked, so what it would say goes in the report's own words.
 - Its `file_followup` refuses `priority` high,
   and the host keeps each of its follow-ups at normal,

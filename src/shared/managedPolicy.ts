@@ -91,6 +91,7 @@ const urlFilterItem: z.ZodType<string> = z
  */
 export const POLICY_KEY_RULES = {
   disableBrowser: { kind: "switch" },
+  disableComputerUse: { kind: "switch" },
   disableRemoteAccess: { kind: "switch" },
   requireLocalApproval: { kind: "switch" },
   restrictLoopbackMcp: { kind: "switch" },
@@ -104,6 +105,7 @@ export const POLICY_KEY_RULES = {
   disableBuiltInBrowserEngine: { kind: "switch" },
   disableBrowserDownloads: { kind: "switch" },
   disableBrowserHttpOverride: { kind: "switch" },
+  disableOwnChrome: { kind: "switch" },
   allowedApprovalModes: { kind: "allow", item: z.enum(["full", "auto", "ask"]) },
   allowRemoteAccess: { kind: "allow", item: remoteKindSchema },
   browserAllowedUrls: { kind: "allow", item: urlFilterItem },
@@ -867,6 +869,8 @@ export function policyKeyTitle(key: ManagedPolicyKey): string {
   switch (key) {
     case "disableBrowser":
       return m.settingsPolicyBrowser();
+    case "disableComputerUse":
+      return m.settingsPolicyComputerUse();
     case "disableRemoteAccess":
       return m.settingsPolicyRemote();
     case "requireLocalApproval":
@@ -893,6 +897,8 @@ export function policyKeyTitle(key: ManagedPolicyKey): string {
       return m.settingsPolicyBrowserDownloads();
     case "disableBrowserHttpOverride":
       return m.settingsPolicyBrowserHttp();
+    case "disableOwnChrome":
+      return m.settingsPolicyOwnChrome();
     case "browserBlockedUrls":
       return m.settingsPolicyBrowserBlocked();
     case "browserAllowedUrls":

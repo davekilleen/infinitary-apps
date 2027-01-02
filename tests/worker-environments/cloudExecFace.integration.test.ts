@@ -3,6 +3,7 @@ import {
   existsSync,
   linkSync,
   mkdirSync,
+  readdirSync,
   readFileSync,
   rmSync,
   statSync,
@@ -19,6 +20,7 @@ import { Agent37 } from "../../worker-environments/drivers/cloud/agent37.ts";
 import { Boat } from "../../worker-environments/drivers/cloud/boat.ts";
 import { CloudDriver, type Running } from "../../worker-environments/drivers/cloud/driver.ts";
 import { E2b } from "../../worker-environments/drivers/cloud/e2b.ts";
+import { GateFace } from "../../worker-environments/drivers/cloud/face.ts";
 import { ExecGate } from "../../worker-environments/drivers/cloud/gate.ts";
 import {
   keepLeaseInside,
@@ -27,6 +29,7 @@ import {
 } from "../../worker-environments/drivers/cloud/inside.ts";
 import type { Provider } from "../../worker-environments/drivers/cloud/provider.ts";
 import { LostOrOwn, Ssh, type SshAddress } from "../../worker-environments/drivers/cloud/ssh.ts";
+import { startThrough } from "../../worker-environments/lib/client.ts";
 import { providerFailed } from "../../worker-environments/lib/protocol.ts";
 import { scratchDir } from "../helpers/scratchDirs";
 import { CloudStandIn, KEY } from "./cloudStandIn";
@@ -56,7 +59,7 @@ type Inside = {
 };
 
 /** The exec face, and the command as the machine would see it once it runs there. */
-async function face(refusal?: Error) {
+async function execFace(refusal?: Error, loopback?: boolean) {
   let arrived = (_: Inside) => {};
   const inside = new Promise<Inside>((resolve) => {
     arrived = resolve;
@@ -82,27 +85,51 @@ async function face(refusal?: Error) {
     };
     return { stdin, stdout, stderr, ended, drop: () => {}, stop } satisfies Running;
   };
-  const gate = new ExecGate({ exec } as CloudDriver);
+  // As the app's own, whose path has a space on a Mac.
+  const folder = join(scratchDir("gate-"), "a connection");
+  const gate = new ExecGate({ exec } as CloudDriver, folder, undefined, loopback);
   over.push(() => gate.close());
   await gate.open();
-  const socket = gate.path;
   const run = (args: string[], env: Record<string, string> = {}): ChildProcess => {
     const script = resolve("worker-environments/drivers/cloud/exec.sh");
-    const child = spawn("/bin/sh", [script, socket, "exec", ...args], {
+    const child = spawn("/bin/sh", [script, gate.path, "exec", ...args], {
       env: { PATH: "/usr/bin:/bin", ...env },
     });
     over.push(() => child.kill("SIGKILL"));
     return child;
   };
-  return { run, inside };
+  return { run, inside, gate, folder };
 }
+
+/** The way to a gate and its key, as curl reads them. */
+const gateFile = (path: string): string[] =>
+  [
+    ...readFileSync(path, "utf8").matchAll(
+      /^(?:unix-socket|connect-to|header) = "(?:Authorization: )?([^"]+)"/gm,
+    ),
+  ].map(([, one]) => one as string);
 
 const codeOf = (child: ChildProcess) =>
   new Promise<number | null>((resolve) => child.once("close", resolve));
 const chunk = (from: NodeJS.ReadableStream) =>
   new Promise<string>((resolve) => from.once("data", (data) => resolve(String(data))));
 
-describe.skipIf(process.platform === "win32")("the cloud driver's exec", () => {
+// Windows meets the same script on loopback, which every system can (docs/worker-environments.md, "How each is reached").
+describe.skipIf(process.platform === "win32").each([
+  ["a socket", false],
+  ["loopback", true],
+])("the cloud driver's exec over %s", (_way, loopback) => {
+  const face = (refusal?: Error) => execFace(refusal, loopback);
+  // Found in review: a Mac deletes a file left in /tmp for three days, and no command reached a sandbox after that.
+  it("keeps the file of its way and key in the connection's own folder until it closes", async () => {
+    const { gate, folder } = await face();
+    expect(dirname(gate.path)).toBe(folder);
+    expect(statSync(gate.path).mode & 0o777).toBe(0o600);
+    expect(readdirSync(folder)).toHaveLength(1);
+    await gate.close();
+    expect(readdirSync(folder)).toEqual([]);
+  });
+
   it("hands on every word and value as given, both outputs apart, and the command's own code", async () => {
     const { run, inside } = await face();
     const words = ["printf", "", "two words", "line\nline", "$HOME `x` '\"", "é"];
@@ -171,6 +198,51 @@ describe.skipIf(process.platform === "win32")("the cloud driver's exec", () => {
     (await cut.inside).end(lost);
     expect(await code).toBe(125);
     expect(JSON.parse(readFileSync(`${file}-2`, "utf8"))).toEqual(failure);
+  });
+});
+
+describe.skipIf(process.platform === "win32")("the cloud driver's exec that is called", () => {
+  const through = (gate: ExecGate, words: string[], values = {}) => {
+    const script = resolve("worker-environments/drivers/cloud/exec.sh");
+    const face = new GateFace(gate, script, () => "/bin/sh");
+    return startThrough(face, { PATH: "/usr/bin:/bin" }, "an-environment", words, values);
+  };
+
+  it("hands on words and values that no command line or variable here shows, and the command's own 125", async () => {
+    const { gate, inside } = await execFace(undefined, true);
+    const [words, values] = [
+      ["it's", "*", "{a,b}", "C:\\\\x", ""],
+      { PATH: "/theirs", tag: "a\n" },
+    ];
+    const { child, ended } = await through(gate, words, values);
+    expect(child.spawnargs.join(" ")).not.toContain("it's");
+    const command = await inside;
+    expect(command).toMatchObject({ id: "an-environment", words, values });
+    command.end(125);
+    expect(await ended).toEqual({ code: 125, signal: null });
+  });
+
+  // Windows ends a program without a word to it, as KILL does here.
+  it("ends the command at the provider when its program is ended with no warning", async () => {
+    const { gate, inside } = await execFace(undefined, true);
+    const { child, ended } = await through(gate, ["sleep", "60"]);
+    const command = await inside;
+    child.kill("SIGKILL");
+    expect((await ended).failure).toBeUndefined();
+    expect(command.stopped).toBe(true);
+  });
+
+  it("tells a command that never started, one whose machine went away and a gate that is gone as the provider's failure", async () => {
+    const lost = providerFailed("the environment has stopped", false);
+    const never = await execFace(lost, true);
+    expect((await (await through(never.gate, ["true"])).ended).failure).toEqual(lost.failure);
+    const cut = await execFace(undefined, true);
+    const { ended } = await through(cut.gate, ["true"]);
+    (await cut.inside).end(lost);
+    expect((await ended).failure).toEqual(lost.failure);
+    await cut.gate.close();
+    const late = await through(cut.gate, ["true"]);
+    expect((await late.ended).failure).toMatchObject({ kind: "provider", retry: true });
   });
 });
 
@@ -669,11 +741,14 @@ it.skipIf(process.platform === "win32")(
         () => "ended",
       );
       const exec = async () => ({ ...stream, stop: async () => stream.drop() });
-      const gate = new ExecGate({ exec }, 100);
+      const gate = new ExecGate({ exec }, scratchDir("gate-"), 100);
       over.push(() => gate.close());
       await gate.open();
       const body = `${Buffer.from("an-environment").toString("base64")}\n0\n`;
-      request({ socketPath: gate.path, path: "/exec", method: "POST" }).end(body);
+      // The gate's file gives curl the socket's path and the key.
+      const [socketPath, key] = gateFile(gate.path);
+      const headers = { authorization: key };
+      request({ socketPath, path: "/exec", method: "POST", headers }).end(body);
       const waiting = new Promise((resolve) => setTimeout(resolve, 3000, "still running"));
       expect(await Promise.race([ended, waiting])).toBe("ended");
     }
@@ -698,6 +773,10 @@ it.skipIf(process.platform === "win32")(
     // Found at boat.dev from a Mac: its temporary folder's path left a connection's socket no room, and every command failed.
     const socket = /^controlpath (.+)$/m.exec(said)?.[1] as string;
     over.push(() => rmSync(dirname(socket), { recursive: true, force: true }));
+    // A Mac's nightly cleanup removes that folder once it was empty for a few days.
+    rmSync(dirname(socket), { recursive: true });
+    await open("ssh-ed25519 AAAAone");
+    expect(statSync(dirname(socket)).mode & 0o777).toBe(0o700);
     // macOS holds 104 with the end's zero, and `ssh` adds seventeen while it makes one.
     expect(socket.length).toBeLessThanOrEqual(104 - 1 - 17);
     const setting = (name: string) => Number(new RegExp(`^${name} (\\d+)$`, "m").exec(said)?.[1]);

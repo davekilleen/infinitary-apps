@@ -1,3 +1,4 @@
+import type { ComputerAnswer, ComputerOp } from "@shared/computerUse";
 import type { FilesAnswer } from "@shared/files";
 import type {
   BrowserActInput,
@@ -162,6 +163,7 @@ export type AxiCallMessage = {
     | LoadOp
     | FilesOp
     | StopsOp
+    | ComputerOp
     | FeedbackOp
     | ShareOp
     | AppToolOp;
@@ -175,6 +177,7 @@ export type OpAnswer =
   | SecretsAnswer
   | FilesAnswer
   | TaskStopsAnswer
+  | ComputerAnswer
   | FeedbackAnswer
   | ShareAnswer
   | AppToolAnswer;

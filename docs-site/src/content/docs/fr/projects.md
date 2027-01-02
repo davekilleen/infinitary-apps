@@ -209,8 +209,8 @@ Quand un équipier dit qu’il manque à sa sandbox quelque chose dont le travai
 Une tâche qu’une consigne permanente y a envoyée est déplacée d’elle-même.
 
 La clé API reste dans [Secrets](/fr/secrets/), sur l’ordinateur où vit votre second, c’est donc cet ordinateur qui exécute ces tâches.
-Pour l’instant, ce doit être un Mac ou un ordinateur Linux.
-Les modèles Antigravity ne peuvent pas y travailler.
+Ce peut être un Mac, un ordinateur Linux ou un ordinateur Windows.
+Les modèles Antigravity ne peuvent pas y travailler et, depuis un ordinateur Windows, les modèles Claude ne le peuvent pas encore non plus.
 
 ## Se concentrer sur un projet {#focus-on-one-project}
 

@@ -745,6 +745,15 @@ const taskViewShape = {
     })
     .optional(),
   /**
+   * What the first mate asked of it that the app is carrying out now, worded
+   * with when it was asked, such as its close
+   * (docs/firstmate-runaway-hardening.md, "A command that saves first").
+   * Absent otherwise, and on an older home.
+   */
+  savedAsk: z
+    .object({ line: z.string(), since: z.number(), said: saidPartSchema.optional() })
+    .optional(),
+  /**
    * Started work that went back to the backlog (INF-2062): when it went.
    * It waits there for Start with its work kept. Absent otherwise, and on an older home.
    */

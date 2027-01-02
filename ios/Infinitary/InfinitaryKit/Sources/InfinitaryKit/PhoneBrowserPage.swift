@@ -16,6 +16,8 @@ import Foundation
     func answerBrowser(_ task: String, _ handle: PhoneBrowserFact.Handle, ask: Int, _ answer: String) async throws -> PhoneJSON
     func stopBrowser(_ task: String) async throws -> PhoneJSON
     func reopenBrowser(_ task: String) async throws -> PhoneJSON
+    /// Whether later tasks ask before they use `site` in the person's own Chrome on the task's computer.
+    func askFirstInChrome(_ task: String, site: String, _ ask: Bool) async throws -> PhoneJSON
 }
 
 /// The person's own check on this phone before any press that takes a page: Face ID, a fingerprint or the passcode,
@@ -120,6 +122,7 @@ import Foundation
     }
 
     public var held: Bool { fact?.held == true }
+    public var drives: Bool { fact?.drives == true }
     public var needsUpdate: String? {
         guard let link, !link.showsBrowsers else { return nil }
         return PhoneMessages.phoneBrowserUpdateThere(computer: link.homeName)
@@ -166,14 +169,14 @@ import Foundation
 
     /// Only the person's own hold lays the page out for the phone: watching keeps the size the crewmate works at.
     private func layOut() async {
-        guard let link, watching, held, let room, let handle = fact?.handle else { return }
+        guard let link, watching, drives, let room, let handle = fact?.handle else { return }
         if let laidOut, laidOut.width == room.width, laidOut.height == room.height, laidOut.handle == handle { return }
         laidOut = (room.width, room.height, handle)
         do { try await link.sizeBrowser(taskID, room) } catch { laidOut = nil }
     }
 
     public func heard(_ next: PhoneBrowserPicture) {
-        guard watching, next.taskID == taskID, fact?.open == true else { return }
+        guard watching, next.taskID == taskID, let fact, fact.open, !fact.letGo else { return }
         picture = next
         switch next.focus {
         case .unknown: break
@@ -206,7 +209,7 @@ import Foundation
         if was?.url != fact?.url, let typed, !PhoneBrowserFact.rests(on: fact?.url ?? "", typed: typed) { forgetAddress() }
         else if was?.url != fact?.url, typed == nil { refusal = nil }
         if !held { forgetAddress() }
-        if fact?.open != true { picture = nil; field = nil }
+        if fact?.open != true || fact?.letGo == true { picture = nil; field = nil }
         settleQuestion()
         guard watching, fact?.open == true else { return }
         let another = was?.open != true || was?.handle != fact?.handle
@@ -214,7 +217,7 @@ import Foundation
             if another { picture = nil; field = nil }
             await watchNow()
         }
-        else if held { await layOut() }
+        else if drives { await layOut() }
         else if laidOut != nil {
             // The crewmate goes on at the page's own size, not the phone's.
             laidOut = nil
@@ -268,11 +271,15 @@ import Foundation
     }
 
     public func answer(_ ask: Int, _ answer: String) async {
-        guard let link, let handle = fact?.handle, held else { return }
+        guard let link, let handle = fact?.handle, drives else { return }
         await run { [taskID] in try await link.answerBrowser(taskID, handle, ask: ask, answer) }
     }
     public func stop() async { guard let link else { return }; await run { [taskID] in try await link.stopBrowser(taskID) } }
     public func openAgain() async { guard let link else { return }; await run { [taskID] in try await link.reopenBrowser(taskID) } }
+    public func askFirst(_ site: String, _ ask: Bool) async {
+        guard let link else { return }
+        await run { [taskID] in try await link.askFirstInChrome(taskID, site: site, ask) }
+    }
 
     @discardableResult private func run(_ ask: @MainActor () async throws -> PhoneJSON) async -> Bool {
         guard !busy else { return false }
@@ -292,7 +299,7 @@ import Foundation
 
     /// Every input goes through here, and only while the person holds the page this screen shows.
     public func send(_ inputs: [[String: Any]]) {
-        guard let link, watching, held else { return }
+        guard let link, watching, drives else { return }
         onFinishWords?()
         // Each goes out in its order without waiting on the one before, so a tap is not three round trips.
         for input in inputs {
@@ -313,12 +320,12 @@ import Foundation
 
     /// A finger's scroll: while one wheel is on its way the next ones add up, so a slow link never queues a trail.
     public func scroll(_ point: (x: Double, y: Double), x: Double, y: Double) {
-        guard held, watching else { return }
+        guard drives, watching else { return }
         wheel = (point, (wheel?.x ?? 0) + x, (wheel?.y ?? 0) + y)
         guard !wheeling else { return }
         wheeling = true
         Task { [weak self] in
-            while let self, let next = self.wheel, let link = self.link, self.held, self.watching {
+            while let self, let next = self.wheel, let link = self.link, self.drives, self.watching {
                 self.wheel = nil
                 _ = try? await link.sendToBrowser(self.taskID, PhoneBrowserInput.wheel(next.point, x: next.x, y: next.y))
             }
@@ -329,7 +336,7 @@ import Foundation
     /// Opens a typed address, or says why it did not open and whether plain http may.
     public func open(_ address: String, http: Bool = false) async {
         let typed = address.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard let link, watching, held, !typed.isEmpty else { return }
+        guard let link, watching, drives, !typed.isEmpty else { return }
         forgetAddress(); refusal = nil
         await finishWords()
         do {
@@ -343,7 +350,7 @@ import Foundation
 
     /// Back, Forward, Reload or another page: one the browser refused, such as a form sent again, says why.
     public func move(_ input: [String: Any]) async {
-        guard let link, watching, held else { return }
+        guard let link, watching, drives else { return }
         forgetAddress(); refusal = nil
         await finishWords()
         guard let answer = try? await link.sendToBrowser(taskID, input) else { return }
@@ -352,7 +359,7 @@ import Foundation
     }
 
     public func answerDialog(_ id: Int, accept: Bool, text: String?) async {
-        guard let link, watching, held else { return }
+        guard let link, watching, drives else { return }
         do {
             let answer = try await link.sendToBrowser(taskID, PhoneBrowserInput.dialog(id, accept: accept, text: text))
             await refresh()

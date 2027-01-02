@@ -455,10 +455,13 @@ Khi bạn hoãn một bước cho đến khi có điều gì xảy ra, như mộ
 Một bước cần quyền quản trị, chẳng hạn dựng lại hệ thống của một máy Mac, hiện nguyên vẹn lệnh chính xác của nó, kèm **Sao chép**.
 Trong cửa sổ Infinitary trên một máy tính mà bước đó nêu, **Chạy trong Terminal** mở lệnh trong terminal của chính bạn ở đó.
 Terminal hiện lại lệnh và chỉ chạy khi bạn nhấn Return; đóng cửa sổ thì không có gì chạy.
+Nếu không có terminal nào mở trong vòng 30 giây, thẻ sẽ quay lại và cho biết điều đó, còn cửa sổ mở sau đó không chạy gì cả.
 **Chạy tại đây** thì mở terminal ngay trong thẻ, trong bất kỳ cửa sổ Infinitary nào trên máy tính đang điều khiển thuyền phó của bạn.
 Terminal hiện cùng lệnh đó và chỉ chạy trên máy tính mà bước đó nêu khi bạn nhấn Return.
 Hãy trả lời ngay tại đó những gì lệnh hỏi, chẳng hạn mật khẩu; đóng cửa sổ không làm dừng gì cả.
 Kết quả quay về luồng của thẻ cùng phần cuối đầu ra, và một bước hoàn tất khi lệnh thành công sẽ tự hoàn tất.
+Cho đến khi bước hoàn tất, thẻ của bước cho thấy lần chạy gần nhất ra sao: chạy ở đâu và khi nào, mã trạng thái thoát hoặc vì sao không có gì chạy, cùng những dòng cuối đã in ra.
+Khi một bước còn việc sau lệnh, thẻ sẽ yêu cầu phần còn lại sau khi lệnh thành công, và **Chạy lại** vẫn ở bên cạnh.
 Nếu bước này chỉ định máy Mac hoặc máy tính Linux của thuyền phó, bạn cũng có thể chọn **Chạy qua SSH** trong cửa sổ trên máy tính khác.
 Kiểm tra máy tính, tài khoản và lệnh, nhập mật khẩu quản trị viên nếu cần rồi chọn **Chạy lệnh**.
 Chỉ bước đăng nhập vào máy tính đó và sudo nhận mật khẩu này, lệnh và thuyền phó đều không nhận được.

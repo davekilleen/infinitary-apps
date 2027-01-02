@@ -79,6 +79,7 @@ The plural forms are "one", "few", "many" and "other": "one" for 1, 21, 31, "few
 | certificate | сертификат | "Сертификат ЦС" for an organization certificate. |
 | certificate log (public, where certificates are recorded) | журнал сертификатов | "публичные журналы сертификатов". |
 | Chat (card button) | Чат | Pages name it as the button shows. |
+| Chrome profile (one of several a person keeps in Chrome) | профиль Chrome | As Chrome itself names it. |
 | CI's queue (where a check run waits) | очередь своей CI | As the app says it: «ждёт в очереди своей CI»; CI is feminine. |
 | claim (recorded claim) | утверждение | "Записанное утверждение" |
 | clipboard | буфер обмена | Where Copy value puts a secret's value. |
@@ -312,6 +313,7 @@ The plural forms are "one", "few", "many" and "other": "one" for 1, 21, 31, "few
 | Sharing (Settings section) | Общий доступ | As macOS Russian names Sharing. |
 | sign (a commit), signing key | подписать, ключ для подписи | "подписанные коммиты". |
 | sign-in / sign in | вход / войти | "войти снова". |
+| Sites that ask first | Сайты, которые сначала спрашивают | |
 | skills (an agent's) | навыки | |
 | spending budget (a pay-per-use account's own amount per day, week or month) | бюджет расходов | «Бюджет» alone on the button, the row and the task's facts; the menu item says «Бюджет расходов» and the command «Задать бюджет расходов»; the crew «распределяет работу» (paces) within it. Kept apart from «лимит» (a plan's allowance). |
 | spending limit (one the person set at the provider itself, such as OpenRouter) | лимит расходов | Never the word for a spending budget, which Infinitary keeps. |
@@ -381,5 +383,6 @@ The plural forms are "one", "few", "many" and "other": "one" for 1, 21, 31, "few
 | Wrapped (Usage's shareable picture) | Wrapped | A feature name kept in Latin letters: «Открыть Wrapped». |
 | yes (a person's yes at a computer before another device drives it) | согласие | «Дать согласие» for the verb; pairs with the Разрешить button; «Отозвать все согласия» for End every yes. |
 | Your asks (the task board view of your messages that started work) | Ваши просьбы | |
+| Your own Chrome (the Chrome a person browses with) | Ваш собственный Chrome | |
 | your plan's allowance | лимит вашего тарифа | "Лимит" replaces quota, rate limit and usage window. |
 | your project | ваш проект | |

@@ -6,6 +6,7 @@ import {
 } from "@shared/attachments";
 import type { CardResolutionHow } from "@shared/cardLeave";
 import {
+  type Card,
   type CardAnswer,
   type CardDecisionContext,
   type ChoiceCarriedRecord,
@@ -35,6 +36,7 @@ import {
   type AskTypedUnder,
   askReceipt,
 } from "../storage/askStore";
+import { CardStore } from "../storage/cardStore";
 import { ORIGIN_CARD_KEY } from "../storage/choiceLine";
 import { readConversation } from "../storage/conversationRead";
 import { readConversationWindow } from "../storage/conversationWindow";
@@ -145,12 +147,19 @@ export type FileDecisionInput = {
  */
 export class TaskCapture {
   private readonly threads: AskThreads;
+  private readonly cards: CardStore;
 
   constructor(
     private readonly writer: TaskWriter,
     private readonly tasks: TaskService,
   ) {
     this.threads = new AskThreads(writer, tasks);
+    this.cards = new CardStore(writer.db);
+  }
+
+  /** A card as the record holds it, for whose words an agent is served from it (`servedCaptainWords.ts`). */
+  card(id: string): Card | undefined {
+    return this.cards.get(id);
   }
 
   getAsk(id: string): AskRecord | undefined {

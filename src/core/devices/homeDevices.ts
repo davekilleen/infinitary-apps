@@ -57,7 +57,7 @@ import { guardsCrewPrograms } from "../placed/crewPrograms";
 import { startCrewWatch } from "../placed/crewWatch";
 import { diskPausesAt } from "../placed/diskPauses";
 import type { DiskComputerSample } from "../placed/diskWarning";
-import { nobodyHere } from "../placed/downloadPresence";
+import { downloadsFolder, nobodyHere } from "../placed/downloadPresence";
 import {
   fseventsdHelperPath,
   readAutoRestart,
@@ -68,6 +68,7 @@ import { GraphicsReader } from "../placed/graphicsReader";
 import { type ProgramMemory, readLargestPrograms } from "../placed/largestPrograms";
 import { LoadLine } from "../placed/loadLine";
 import { placesDueOn, placesHeld, takesPlaces } from "../placed/movedPlaces";
+import { NetworkWatch } from "../placed/networkWatch";
 import type { PlacedSessions } from "../placed/placedSessions";
 import { physicalComputerId } from "../placed/placementFacts";
 import { readProcessPass } from "../placed/processResources";
@@ -264,7 +265,12 @@ export async function startHomeDevices(options: {
   ownName: string;
   host: Pick<
     HostCapabilities,
-    "app" | "resourceMemory" | "someoneUsing" | "diskDiscovery" | "graphicsProcess"
+    | "app"
+    | "resourceMemory"
+    | "someoneUsing"
+    | "diskDiscovery"
+    | "graphicsProcess"
+    | "networkReader"
   >;
   paths: Pick<
     AppPaths,
@@ -398,6 +404,15 @@ export async function startHomeDevices(options: {
           ),
     processes: readProcessPass,
     ...(host.graphicsProcess ? { graphics: new GraphicsReader(host.graphicsProcess) } : {}),
+    ...(host.networkReader
+      ? {
+          network: new NetworkWatch({
+            reader: host.networkReader(),
+            relayFolder: downloadsFolder(join(paths.userData, "load", "holds.json")),
+            away: () => nobodyHere(host.someoneUsing?.(), options.someoneAnywhere()),
+          }),
+        }
+      : {}),
     disk: {
       pauses: diskPausesAt(paths.userData),
       discovery: host.diskDiscovery,

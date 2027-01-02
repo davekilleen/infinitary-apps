@@ -18,7 +18,10 @@ export type PullStateJson = PullJson & {
   merged?: boolean;
   merge_commit_sha?: string | null;
   draft?: boolean;
-  base: { ref: string };
+  base: { ref: string; sha?: string; repo?: { id?: number } };
+  additions?: number;
+  deletions?: number;
+  changed_files?: number;
   mergeable?: boolean | null;
   mergeable_state?: string;
   maintainer_can_modify?: boolean;

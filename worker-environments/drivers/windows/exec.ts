@@ -28,7 +28,8 @@ export const NO_CONNECTION = 255;
  */
 const UNSURE = new Set<number | null>([null, 125, NO_CONNECTION, ...NO_START]);
 
-function refuseName(name: string): void {
+/** Refuses a name no variable has, and one that steers the driver. */
+export function refuseName(name: string): void {
   if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name)) {
     throw refused("env", "this is not a variable's name");
   }

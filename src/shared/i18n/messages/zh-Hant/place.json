@@ -13,7 +13,6 @@
   "placeCloudNotServedWait": "等待雲端沙盒。{provider} 不用於這個專案。在設定 → 整合中變更它的「用於」，任務就會自動開始。",
   "placeCloudPausedWait": "等待已暫停的 {provider}。在設定 → 整合中恢復它，任務就會自動開始。",
   "placeCloudSandbox": "雲端沙盒",
-  "placeCloudWindowsWait": "這台電腦執行 Windows，Infinitary 還不能在上面讓任務在雲端沙盒中執行。請在「執行於」中為它選擇一台電腦。",
   "placeDirectedAwayWait": "依照你的長期指引等待 {computer} 回來：「{direction}」。現有的工作留在開始的地方。",
   "placeDirectedChose": "自動依照你的長期指引「{direction}」選擇了 {computer}。",
   "placeDirectedHoldWait": "等待你的長期指引允許 {computer} 接手：「{direction}」。現有的工作留在開始的地方。",

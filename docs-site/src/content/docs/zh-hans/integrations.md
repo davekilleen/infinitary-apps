@@ -525,6 +525,13 @@ Gmail 自动化会在邮件到达后约六分钟内得知哪个会话收到了�
 大副绝不会自己添加站点：它会在卡片上询问你，只有你点击“**允许**”才会添加。
 请参阅[船员的浏览器](/zh-hans/the-crews-browser/#private-sites)。
 
+## 你自己的 Chrome {#your-own-chrome}
+
+“**你自己的 Chrome**”框让一台电脑上的任务在你平时使用的 Google Chrome 中以你的登录身份打开网站。
+每台电脑都有自己的开关，在你开启之前都是关闭的。
+你可以选择哪些项目使用它、哪些网站先询问你，以及任务使用哪个 Chrome 个人资料。
+请参阅[船员的浏览器](/zh-hans/the-crews-browser/#your-own-chrome)。
+
 ## 接下来 {#next}
 
 - [机密](/zh-hans/secrets/)

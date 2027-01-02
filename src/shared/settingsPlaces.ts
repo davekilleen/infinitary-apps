@@ -325,6 +325,12 @@ export const SETTINGS_PLACES: readonly SettingsPlace[] = [
     title: () => INBOX_WORDS.title,
     words: m.settingsPlaceWordsInbox,
   },
+  {
+    section: "integrations",
+    item: "own-chrome",
+    title: m.settingsOwnChromeTitle,
+    words: m.settingsPlaceWordsOwnChrome,
+  },
   // Drawn only once the Infinitary command has been turned on.
   {
     section: "integrations",

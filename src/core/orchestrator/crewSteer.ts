@@ -227,8 +227,9 @@ export class CrewSteer {
   }
 
   /**
-   * A task's running heavy run is far over its ask or fills the graphics chip
-   * (docs/heavy-runs.md, "A run past its ask"): its crewmate hears each name once.
+   * A task's running heavy run is far over its ask or fills the graphics chip, or
+   * its download fills the link (docs/heavy-runs.md, "A run past its ask";
+   * docs/helper/network-use.md): its crewmate hears each name once.
    */
   async heavyRunOverAsk(taskId: string, wake: TypedWake & { facts: LiveRunFacts }): Promise<void> {
     if (wake.once && this.core.options.inbox.woken(taskId, wake.once)) return;
@@ -1182,8 +1183,9 @@ export class CrewSteer {
         }
         this.core.options.inbox.markDelivered([id]);
         this.announceReach(taskId);
+        const text = message + notice + this.core.sessions.recordBeside(taskId, id);
         // Handled when the turn it landed in ends: ack rides turnComplete.
-        const steered = this.steerIntoTurn(task, task.session, message + notice, [id], liveImages)
+        const steered = this.steerIntoTurn(task, task.session, text, [id], liveImages)
           .then((): SteerDelivery => {
             this.recordSteer(taskId, message, source, "mid-turn", id);
             this.noteRead(task, [id]);
@@ -1449,8 +1451,7 @@ export class CrewSteer {
     task.handedInputs = [...(task.handedInputs ?? []), input];
     for (const id of ids) this.steeringRows.add(id);
     try {
-      if (images) await session.steer(text, images, order);
-      else if (order) await session.steer(text, undefined, order);
+      if (images || order) await session.steer(text, images, order);
       else await session.steer(text);
     } catch (caught) {
       // A kept steer still reaches this turn once its computer is back: its rows stay the turn's.

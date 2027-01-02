@@ -71,6 +71,7 @@ Numbers reach the messages as digits from the runtime, a unit follows the number
 | certificate | شهادة | "شهادة CA" for an organization certificate. |
 | certificate log (public, where certificates are recorded) | سجل الشهادات | "سجلات الشهادات العامة". |
 | Chat (card button) | محادثة | The button that sends a card's field as a reply without a choice; pages name it as the button shows. |
+| Chrome profile (one of several a person keeps in Chrome) | ملف Chrome الشخصي | As Chrome itself names it. |
 | CI's queue (where a check run waits) | طابور CI | As the app says it: "بانتظار دوره في طابور CI"; "منذ 40 د" for how long. |
 | claim (recorded claim) | ادعاء | "ادعاء مسجّل". |
 | clipboard | الحافظة | Where Copy value puts a secret's value. |
@@ -297,6 +298,7 @@ Numbers reach the messages as digits from the runtime, a unit follows the number
 | Settings | الإعدادات | |
 | sign (a commit), signing key | توقيع، مفتاح التوقيع | "إيداعات موقّعة"; never "تسجيل الدخول", which is signing in. |
 | sign-in / sign in | تسجيل الدخول / سجّل الدخول | The usual Arabic interface words. |
+| Sites that ask first | المواقع التي تسأل أولًا | |
 | skill (a runbook's, for crewmates) | مهارة | Plural "المهارات", as the Runbooks examples already say. |
 | spending budget (a pay-per-use account's own amount per day, week or month) | ميزانية الإنفاق | "الميزانية" alone on the button, the row and the task's facts; the crew "يوزّع عمله" (paces) on it. |
 | spending limit (one the person set at the provider itself, such as OpenRouter) | حد الإنفاق | Never the word for a spending budget, which Infinitary keeps. |
@@ -363,5 +365,6 @@ Numbers reach the messages as digits from the runtime, a unit follows the number
 | Wrapped (the Usage view) | Wrapped | The feature's name, never translated. |
 | yes (a person's yes at a computer before another device drives it) | موافقة | Pairs with the سماح button; «بانتظار موافقة على» for Waiting for a yes on, «إنهاء كل موافقة» for End every yes. |
 | Your asks (the task board view of your messages that started work) | طلباتك | |
+| Your own Chrome (the Chrome a person browses with) | متصفح Chrome الخاص بك | |
 | your plan's allowance | رصيد باقتك | "الرصيد" alone on short labels such as "إعادة التحقق من الرصيد". |
 | your project | مشروعك | |

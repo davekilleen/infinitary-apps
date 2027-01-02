@@ -247,6 +247,7 @@ export class ShellHome {
     if (userData && handOver.steppedDown)
       await endEveryContainer({
         dataDir: userData,
+        resourcesDir: this.options.resourcesDir,
         log: (line) => console.warn(`[shell] ${line}`),
       });
     // It stays a computer that runs work: its work keeps the same grant and

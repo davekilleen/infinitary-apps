@@ -206,6 +206,7 @@
   "uiTaskPriorityLow": "낮음",
   "uiTaskPriorityNormal": "보통",
   "uiTaskPriorityUrgent": "긴급",
+  "uiTaskResourceFillsLink": "네트워크 연결을 가득 사용 중 {size}MB/s",
   "uiTaskResourceGraphics": "그래픽 칩 {percent}%",
   "uiTaskResourceMemoryGb": "메모리 {size}GB",
   "uiTaskResourceMemoryMb": "메모리 {size}MB",

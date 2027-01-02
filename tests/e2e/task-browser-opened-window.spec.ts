@@ -1,17 +1,6 @@
-import { execFile } from "node:child_process";
-import { readFileSync, writeFileSync } from "node:fs";
-import { createRequire } from "node:module";
-import { join } from "node:path";
-import { promisify } from "node:util";
 import { expect, test } from "@playwright/test";
-import electronPath from "electron";
-import type { OpenedWindowRun, OpenedWindowStep } from "../fixtures/opened-window/entry";
-import { importMetaOf } from "../helpers/cjsBundle";
-import { claimedPort } from "../helpers/claimedPort";
-import { CHROMIUM_HOST_RULES } from "../helpers/closedRun";
-import { scratchDir } from "../helpers/scratchDirs";
-import { hermeticEnv } from "./launch";
-import { stopWithWorker } from "./workerApps";
+import type { OpenedWindowStep } from "../fixtures/opened-window/entry";
+import { answersTo as answersIn } from "../helpers/browserEntry";
 
 /**
  * A window a page opens in the built-in engine (docs/task-browser.md, "A
@@ -21,52 +10,7 @@ import { stopWithWorker } from "./workerApps";
  * a page that did not wait gets no window.
  */
 
-/** Runs the steps on the real core and host (`tests/fixtures/opened-window/entry.ts`), and gives each one's answer by name. */
-async function answersTo(steps: OpenedWindowStep[]): Promise<Record<string, unknown>> {
-  const dir = scratchDir("infinitary-opened-window-");
-  const userDataDir = scratchDir("infinitary-opened-window-data-");
-  const require = createRequire(import.meta.url);
-  const { build } = createRequire(require.resolve("vite"))("esbuild") as {
-    build: (options: unknown) => Promise<unknown>;
-  };
-  const entry = join(dir, "entry.cjs");
-  await build({
-    entryPoints: ["tests/fixtures/opened-window/entry.ts"],
-    bundle: true,
-    platform: "node",
-    format: "cjs",
-    define: importMetaOf(entry),
-    external: ["electron"],
-    tsconfig: "tsconfig.node.json",
-    outfile: entry,
-    logLevel: "error",
-  });
-  const run: OpenedWindowRun = { steps, evidence: dir, answers: join(dir, "answers.json") };
-  const runFile = join(dir, "run.json");
-  writeFileSync(runFile, JSON.stringify(run));
-  stopWithWorker(userDataDir);
-  await promisify(execFile)(
-    electronPath as unknown as string,
-    [
-      `--user-data-dir=${userDataDir}`,
-      "--use-mock-keychain",
-      `--host-resolver-rules=${CHROMIUM_HOST_RULES}`,
-      ...(process.platform === "linux" ? ["--disable-gpu"] : []),
-      entry,
-      runFile,
-    ],
-    {
-      timeout: 100_000,
-      env: hermeticEnv({
-        userDataDir,
-        homeDir: scratchDir("infinitary-opened-window-home-"),
-        loopbackPort: String(await claimedPort()),
-      }),
-    },
-  );
-  await test.info().attach("answers", { path: run.answers, contentType: "application/json" });
-  return JSON.parse(readFileSync(run.answers, "utf8"));
-}
+const answersTo = (steps: OpenedWindowStep[]) => answersIn("opened-window", steps);
 
 const GUARDED_CALLS = {
   "passkey sign-in": "guard",

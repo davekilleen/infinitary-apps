@@ -74,6 +74,7 @@ export type TaskStatusInput = Pick<
       | "waitChain"
       | "waitingCardMerges"
       | "queueWait"
+      | "savedAsk"
       | "backlogSince"
       | "backlogStop"
       | "savedPlan"
@@ -136,6 +137,15 @@ const words: Record<TaskStatus, () => string> = {
  * decision keep their own reading.
  */
 export function taskStatusOf(task: TaskStatusInput, now = Date.now()): TaskStatusReading {
+  const reading = standingStatusOf(task, now);
+  if (!task.savedAsk || reading.mark === "done" || reading.mark === "dropped") return reading;
+  // What the app is doing to it now is the reason, whatever its status waits on.
+  const { wait: _wait, since: _since, waitsOn: _waitsOn, ...kept } = reading;
+  return { ...kept, reason: task.savedAsk.line };
+}
+
+/** The reading a task's own state gives it, whatever is being done to it. */
+function standingStatusOf(task: TaskStatusInput, now: number): TaskStatusReading {
   const reading = (mark: TaskStatus, reason: string): TaskStatusReading => {
     const word = words[mark]();
     return { mark, word, reason: reason === word ? "" : reason };

@@ -63,6 +63,8 @@ export type SettleWorld = SettleOwners & {
   cards: CardService;
   /** The facts the supervisor reads live; a test changes them mid-settle. */
   live: {
+    /** Whether the project's folder stays behind after a merge; absent, nothing refreshes it. */
+    folderBehind?: boolean;
     runtime: "starting" | "streaming" | "idle" | undefined;
     delivery: "direct-pr" | "queue-pr" | "local-only";
     autonomy: boolean;
@@ -98,6 +100,8 @@ export function settleWorld(
   options: {
     reviews?: boolean;
     mergeDecision?: SettleServiceHost["mergeDecision"];
+    /** A missing local folder must not prevent a hosted merge reading. */
+    repoDir?: string | null;
     removeQueuedApproval?: SettleServiceHost["removeQueuedApproval"];
     /** The computer port's copies, as the app wires them (`homeCrew`); absent, the close reads `workspace`. */
     copiesOf?: SettleServiceHost["copiesOf"];
@@ -139,7 +143,7 @@ export function settleWorld(
     title: "Correct the meter",
     status: "idle",
     repoId: "project",
-    repoDir: "/not-mounted/project",
+    repoDir: options.repoDir === null ? undefined : (options.repoDir ?? "/not-mounted/project"),
     worktreeDir: options.worktreeDir ?? "/not-mounted/worktree",
     branch: options.branch ?? "fm/task-meter",
     outcome: "The meter reads on time.",
@@ -191,6 +195,11 @@ export function settleWorld(
     },
     commitOnMain: async () => world.live.onMain,
     fullCommit: async () => world.live.fullCommit,
+    get refreshManagedCheckout() {
+      const behind = world.live.folderBehind;
+      if (behind === undefined) return undefined;
+      return async () => (behind ? { refreshed: false, cause: "unreadable" } : { refreshed: true });
+    },
     retireTaskWorktree: async (copy: TaskWorkspace) => {
       log.push(`retire worktree: ${state()}`);
       return world.retireCopy(copy);

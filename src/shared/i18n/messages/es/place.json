@@ -13,7 +13,6 @@
   "placeCloudNotServedWait": "Esperando un sandbox en la nube. {provider} no atiende este proyecto. Cambia su «Usar en» en Configuración → Integraciones y empieza sola.",
   "placeCloudPausedWait": "Esperando a {provider}, que está en pausa. Reanúdalo en Configuración → Integraciones y empieza sola.",
   "placeCloudSandbox": "un sandbox en la nube",
-  "placeCloudWindowsWait": "Esta computadora usa Windows, donde Infinitary todavía no puede ejecutar una tarea en un sandbox en la nube. Elige una computadora para ella en «Se ejecuta en».",
   "placeDirectedAwayWait": "Esperando a que {computer} vuelva, como dice tu directriz permanente: «{direction}». El trabajo existente se queda donde empezó.",
   "placeDirectedChose": "Automático eligió {computer}, siguiendo tu directriz permanente «{direction}».",
   "placeDirectedHoldWait": "Esperando a que tu directriz permanente deje que {computer} la tome: «{direction}». El trabajo existente se queda donde empezó.",

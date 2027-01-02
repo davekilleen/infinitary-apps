@@ -23,6 +23,8 @@ import SwiftUI
     var direction: PhoneCardDirection?
     /// A field in the body holds the keyboard.
     var typing = false
+    /// A text box in the body has the caret, with a hardware keyboard too; words only selected there do not count.
+    var typesInBox = false
     private(set) var card: PhoneCard
     private let session: ReadOnlySession
     private var view: WKWebView?
@@ -201,6 +203,7 @@ import SwiftUI
         view.revealsTyping = true
         view.onLayout = { [weak self] in self?.revealIfShown() }
         view.onTyping = { [weak self] typing in self?.typing = typing }
+        view.onBoxTyping = { [weak self] typing in self?.typesInBox = typing }
         view.onQuestionKey = { [weak self] key, shift in self?.questionKey(key, shift: shift) }
         view.annotates = annotates
         view.onAnnotateSelection = { [weak self] in self?.annotateSelection() }
@@ -682,6 +685,10 @@ import SwiftUI
                   card.actions.contains(where: { $0["id"].text == id }),
                   !card.actions.contains(where: { $0["id"].text == id && $0["effect"] != .null }) else {
                 replyHandler(nil, PhoneMessages.phoneCardWebFooterOnly()); return
+            }
+            // The version typed in stands while a newer one waits, and its body's own choices answer it too.
+            guard session.takesPress(on: card) else {
+                replyHandler(nil, PhoneMessages.phoneCardsSwipeNotSentChanged()); return
             }
             guard beginChange() else {
                 let words = session.changeRefusal ?? PhoneMessages.phoneCardWebChoiceInProgress()

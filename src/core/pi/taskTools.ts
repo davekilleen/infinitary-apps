@@ -460,6 +460,8 @@ export function createTaskTools(delegate: TaskToolsDelegate) {
       tags: Type.Optional(TAGS_PARAM),
       markers: Type.Optional(MARKERS_PARAM),
     }),
+    // spawn_crewmate's constraints, which the field names, spell their shape.
+    servedOpen: ["constraints"],
     run: async (params) => {
       // Automatic creation must not turn an undeclared graph into independent work (INF-143).
       if (params.start_policy === "when-ready" && params.blocked_by === undefined)
@@ -556,8 +558,8 @@ export function createTaskTools(delegate: TaskToolsDelegate) {
       "Only captain-requested start_again replaces dropped work, keeping saved work/waits and returning a new key.",
       "Drop with drop true and reason; confirm true also supersedes open children. Use replaced_by for replacement, including a required action another task already does; settle_task for started work.",
       "start_now applies edits first, stops on refusals, and starts queued work on an available model despite allowance waits, never a wait for a computer with room; only override holds room-wait, on the captain's words to start it anyway, passes that.",
-      "Explicit captain requests alone authorize delivery/autonomy/rigor/decision_cards edits; don't re-ask. Project resets overrides, omission keeps them. Policy edits never start/restart work.",
-      "Local Careful = Default; keep request. No silent PR close or fallback without access. Ask only unclear task/scope/consent; refusals name blockers.",
+      "Explicit captain requests alone authorize delivery/autonomy/rigor/decision_cards edits; don't re-ask.",
+      "Ask only unclear task/scope/consent; refusals name blockers.",
     ].join(" "),
     parameters: Type.Object({
       task: Type.String({ description: "The task id or key" }),
@@ -576,7 +578,7 @@ export function createTaskTools(delegate: TaskToolsDelegate) {
       start_policy: Type.Optional(
         stringEnum(START_POLICY_VALUES, {
           description:
-            "As create_task's start_policy. on-request parks started work: stops the turn, keeps work; only start_now wakes it. Give a reason for a captain-requested pause or a stall blocker no steer can change; never steer it to stay idle.",
+            "As create_task's start_policy. on-request parks started work (delivery guide).",
         }),
       ),
       captain_part: Type.Optional(
@@ -851,6 +853,8 @@ export function createTaskTools(delegate: TaskToolsDelegate) {
         }),
       ),
     }),
+    // The delivery and start-plan guides spell these two.
+    servedOpen: ["override", "start_plan"],
     run: async (params) => {
       // INF-188: an update must not bypass automatic creation's declaration gate.
       if (params.start_policy === "when-ready" && params.blocked_by === undefined)

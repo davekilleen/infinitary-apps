@@ -15,6 +15,7 @@ import { cancelWhyRefusal } from "../../src/core/orchestrator/cancelledOnCard";
 import { CONTEXT_CONTINUE_TEXT } from "../../src/core/orchestrator/crewRenewals";
 import { crewmateRestartText } from "../../src/core/orchestrator/crewSession";
 import { NOTICE_WORDS } from "../../src/core/orchestrator/noticeWakes";
+import { SAVED_ANSWER } from "../../src/core/orchestrator/savedAsks";
 import { captainTurn, renderWake } from "../../src/core/orchestrator/wakes";
 import { catalogRefreshesSettled } from "../../src/core/pi/modelRuntime";
 import { MOVING_KEEPS_PLACE } from "../../src/core/placed/loadLine";
@@ -872,7 +873,7 @@ test("a move that fails after its work reached the computer removes what it made
   const [moving] = await ask(app, `Move ${key} to the Mac mini.`, [
     { name: "move_task", args: { task_id: key, computer: deviceId } },
   ]);
-  expect(moving).toContain(MINI);
+  expect(moving).toContain(SAVED_ANSWER);
   await expect
     .poll(
       async () => {

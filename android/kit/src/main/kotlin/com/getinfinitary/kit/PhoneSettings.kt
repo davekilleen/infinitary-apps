@@ -50,10 +50,14 @@ interface SettingsHome {
     val changeRefusal: String?
     /** Which connection this is, counted: a change that waited across a drop is refused, never sent later. */
     val connection: Int
-    /** The computer's name, which the pages name where signing in and making things stay. */
+    /** The computer's name, which the pages name where making things stays. */
     val name: String
     /** The computer previews a rule's dates from its own next run when its id comes beside the schedule. */
     val previewsRule: Boolean
+    /** Whether this phone may connect and manage subscriptions there (`PhoneSubscriptions.manages`). */
+    val manages: Boolean
+    /** Whether it could, once the computer runs a version that takes it. */
+    val older: Boolean get() = false
 }
 
 val PhoneSession.settingsHome: SettingsHome
@@ -64,6 +68,8 @@ val PhoneSession.settingsHome: SettingsHome
         override val connection get() = this@settingsHome.welcomes
         override val name get() = mac.value.name
         override val previewsRule get() = homePreviewsRule
+        override val manages get() = signIns.named && this@settingsHome.canChange
+        override val older get() = !signIns.named && this@settingsHome.canChange
     }
 
 /**
@@ -71,8 +77,8 @@ val PhoneSession.settingsHome: SettingsHome
  * words"), the iPhone kit's `PhoneSettings`: Intelligence, Automation, Usage, Projects and Runbooks. Each page reads what
  * the computer's page reads, hands it to the computer's own script and keeps the page it answers. A page the computer
  * does not answer stays null and its row stays off Settings; out of reach, the last reading stays. What a page changes
- * goes through the computer's existing actions, only while the computer lets this phone change things; signing in and
- * making things stay on the computer. Every member is used on one thread, as the session's are.
+ * goes through the computer's existing actions, only while the computer lets this phone change things; signing in
+ * is `PhoneSubscriptions`, and making things stays on the computer. Every member is used on one thread, as the session's are.
  */
 class PhoneSettings(
     private val home: SettingsHome,
@@ -181,7 +187,7 @@ class PhoneSettings(
         _intelligence.value = page("intelligence", PhoneJson.obj(
             "accounts" to accounts, "snapshot" to quota, "providers" to providers,
             "devices" to JsonArray(answers[Reading.Devices].list), "firstmateAccount" to (answers[Reading.Flagship] ?: JsonNull),
-            "home" to JsonPrimitive(home.name), "now" to JsonPrimitive(now()),
+            "home" to JsonPrimitive(home.name), "now" to JsonPrimitive(now()), "manages" to JsonPrimitive(home.manages), "older" to JsonPrimitive(home.older),
         ), PhoneIntelligencePage.serializer(), _intelligence.value)
     }
 

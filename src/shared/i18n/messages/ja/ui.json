@@ -206,6 +206,7 @@
   "uiTaskPriorityLow": "低",
   "uiTaskPriorityNormal": "通常",
   "uiTaskPriorityUrgent": "緊急",
+  "uiTaskResourceFillsLink": "回線を占有中 {size} MB/秒",
   "uiTaskResourceGraphics": "グラフィックチップ {percent}%",
   "uiTaskResourceMemoryGb": "メモリ {size} GB",
   "uiTaskResourceMemoryMb": "メモリ {size} MB",

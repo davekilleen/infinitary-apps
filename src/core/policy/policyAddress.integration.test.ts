@@ -110,6 +110,7 @@ const ALL_ON = {
   disableClaudePluginSkills: true,
   disableRepositorySkills: true,
   disableBuiltInBrowserEngine: true,
+  disableComputerUse: true,
   disableSecretsWithoutAsking: true,
   // An unreadable address allows no kind of remote connection (docs/managed-policy.md).
   allowRemoteAccess: [],
@@ -133,6 +134,7 @@ const ALL_ON = {
   browserRequestHeaders: [],
   disableBrowserDownloads: true,
   disableBrowserHttpOverride: true,
+  disableOwnChrome: true,
 };
 
 /** The one address source of a policy. */

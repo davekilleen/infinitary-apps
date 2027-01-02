@@ -641,6 +641,7 @@ describe("the work mode started by its home over Remote Login", () => {
       mkdirSync(join(at.dataDir, folder, "inside"), { recursive: true });
     const outcome = await removeFromHome({
       dataDir: at.dataDir,
+      resourcesDir: ".",
       background: at.background,
       backgroundEnv: {},
       expected: EXPECTED,
@@ -670,6 +671,7 @@ describe("the work mode started by its home over Remote Login", () => {
     await git(clone, ["worktree", "add", "--quiet", "--detach", theirs]);
     const outcome = await removeFromHome({
       dataDir: at.dataDir,
+      resourcesDir: ".",
       background: at.background,
       backgroundEnv: {},
       expected: EXPECTED,
@@ -686,6 +688,7 @@ describe("the work mode started by its home over Remote Login", () => {
 
     const outcome = await removeFromHome({
       dataDir: at.dataDir,
+      resourcesDir: ".",
       background: at.background,
       backgroundEnv: {},
       expected: EXPECTED,
@@ -715,6 +718,7 @@ describe("the work mode started by its home over Remote Login", () => {
         cleanUp: () =>
           cleanUp({
             dataDir: at.dataDir,
+            resourcesDir: ".",
             background: at.background,
             signOutClaude: claude.signOutClaude,
           }),
@@ -740,6 +744,7 @@ describe("the work mode started by its home over Remote Login", () => {
     readOnly.push(agents);
     const context = {
       dataDir: at.dataDir,
+      resourcesDir: ".",
       background: at.background,
       backgroundEnv: {},
       expected: EXPECTED,
@@ -786,6 +791,7 @@ describe("the work mode started by its home over Remote Login", () => {
     ]) {
       const context = {
         dataDir: at.dataDir,
+        resourcesDir: ".",
         background: at.background,
         backgroundEnv: {},
         expected,
@@ -809,7 +815,13 @@ describe("the work mode started by its home over Remote Login", () => {
 
   it("refuses a folder that joined nothing, and one someone runs work from by hand, starting its run again", async () => {
     const empty = scratchDir("infinitary-from-home-");
-    const context = { dataDir: empty, background: null, backgroundEnv: {}, expected: EXPECTED };
+    const context = {
+      dataDir: empty,
+      resourcesDir: ".",
+      background: null,
+      backgroundEnv: {},
+      expected: EXPECTED,
+    };
     expect(await removeFromHome(context)).toEqual({ firstmate: "refused", reason: "not-joined" });
     expect(await updateFromHome(context, bundleAt(empty, "sent"))).toEqual({
       firstmate: "refused",

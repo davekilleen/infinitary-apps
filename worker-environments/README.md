@@ -469,6 +469,8 @@ It refuses to pass a variable whose name the runtime's own program reads, such a
 
 [`drivers/cloud`](drivers/cloud/main.ts) drives [E2B](https://e2b.dev), [boat.dev](https://boat.dev) and [Agent37](https://agent37.com), and says that every environment there is paid.
 `--provider` names one, and its key is read from a variable.
+Its standalone `exec` does not run on Windows.
+The app runs [`exec.sh`](drivers/cloud/exec.sh) itself there, with the shell, curl and `ssh` of Git for Windows.
 
 | | E2B | boat.dev | Agent37 |
 | --- | --- | --- | --- |

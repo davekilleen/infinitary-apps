@@ -81,6 +81,57 @@ as a `command-answered` wake on the first mate's lane.
 
 A picture in a late answer is not carried: the wake says how many were left out.
 
+## A command that saves first
+
+A command that changes something and can wait on Git,
+a project's host,
+another computer,
+a lock,
+a batch or a running turn has two steps,
+both where the command is defined (`first` and `run` on `BoundTool`,
+`src/core/session/tools.ts`).
+`settle_task` has them in every mode,
+and so do `spawn_crewmate` for a review (`review_of`) or another attempt at a task,
+`move_task` to another computer and its cancel,
+and `app_change`'s `project-batch-answer`.
+`FIRSTMATE_TOOLS` and `CHANGE_ANSWERS` (`src/core/pi/changeAnswers.ts`) make every command say whether it answers in place or saves first; one that says neither does not compile.
+
+- **The first step waits on nothing.**
+  It reads only the app's own record and returns no promise, so its type keeps a wait out.
+  It refuses what the record can refuse, or it saves the ask, and the turn goes on.
+  The record can refuse a task already closed, a missing reason, an open question, a part still open or a computer that is out of reach.
+- **One owner carries saved asks out.**
+  `SavedAsks` (`src/core/orchestrator/savedAsks.ts`) runs the second step behind the answer, beside `CommandWaits`, which still bounds the first.
+  Asks on one task run one at a time in the order given; asks on different tasks do not wait for each other.
+  The second step is the whole command: it reads the same permissions, merge approvals and refusals again, right before the effect, as the turn and the message that asked.
+- **A plain success tells nobody.**
+  The task's row and record show it.
+  A refusal,
+  a failure,
+  or a result other than the one asked for,
+  such as a review that did not start because a passed one already covers the version,
+  or a close that kept edits nobody committed or could not read where the work went,
+  arrives once as the `command-answered` wake,
+  and the task's Activity says what did not happen and why.
+- **It takes effect at most once.**
+  The write that makes the effect marks the ask in the same write (`effectTook`, `src/core/askEffect.ts`), and a marked ask never runs again.
+  The ask is forgotten in the same write that queues its wake, or after its plain success.
+- **A restart goes on with it.**
+  The asks are saved (`docs/saved-data/saved-asks.md`),
+  and the next start carries on each in its order:
+  one not marked runs from the start,
+  one marked finishes what its effect left open,
+  such as closing the attempt a new one replaces,
+  and says what is left to say.
+  `savedAsks.test.ts` tries every order of events around an ask, with a restart at each point.
+- **The task says what is being done to it.**
+  Its row reads the oldest saved ask with its time, such as "Merging since Nov 4, 5:33 PM" (`TaskView.savedAsk`), in every window and on both phone apps.
+  A later command on the task reads it in its answer, `crew_status` names it under `saved`, and the same ask given again saves nothing unless another was given on the task after it.
+  A move, or its cancel, that the record refuses while the other one is saved ahead of it is saved too, and read when its turn comes.
+- **A purge forgets them**, as it does a command outside its turn.
+
+A command, or a saved ask as it is carried out, that takes more than five seconds (`SLOW_COMMAND_MS`) leaves one log line: its name, its seconds and what it waited on longest (`src/core/waitedOn.ts`).
+
 ## The seat's bounds on both backends (one clock)
 
 The seat keeps the same bounds whichever backend serves it (decision D5, one-session step 7).

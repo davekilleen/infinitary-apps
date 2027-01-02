@@ -970,6 +970,20 @@ describe("a yes for a call the action gate stopped", () => {
 });
 
 describe("the work a yes carries to", () => {
+  /** The card the yes below was given on, as the record keeps it. */
+  const consentCard = (taskId: string): Card => ({
+    id: "card-1",
+    author: "crewmate",
+    taskId,
+    priority: 30,
+    title: TITLE,
+    meta: "crewmate 1",
+    body: "<p>The check needs your own account.</p>",
+    actions: [],
+    status: "ready",
+    createdAt: 1,
+  });
+
   it("reaches a takeover and a stronger-model retry through earlier tasks, never a follow-up a merge filed", () => {
     const h = setup(fakeCrewmate());
     const given = seedTask(h.tasks, {
@@ -977,6 +991,7 @@ describe("the work a yes carries to", () => {
       title: "Fix the sign-in check",
       status: "running",
     });
+    h.cardStore.upsert(consentCard(given.id));
     h.tasks.delivery.recordAllowance(given.id, {
       words: "Use my account",
       covers: COVERS,
@@ -1025,6 +1040,7 @@ describe("the work a yes carries to", () => {
       title: "Fix the sign-in check",
       status: "running",
     });
+    h.cardStore.upsert(consentCard(given.id));
     h.tasks.delivery.recordAllowance(given.id, {
       words: "Use my account",
       covers: COVERS,

@@ -1716,6 +1716,9 @@ so its guide and that refusal say that a question,
 a greeting or a remark about something else is no yes,
 and is asked on a card instead (`QUOTE_RULE`,
 `src/core/prompts/captainQuote.ts`).
+The host therefore still accepts a question the first mate quotes:
+it reads closed facts,
+and refusing a question by its shape would guess at its meaning and could turn away a real yes put as one.
 The same check reads every other record that rests on the captain's words about one task:
 `settle_task` done's `captain_words`;
 `autonomy` by `update_task`,
@@ -1871,6 +1874,7 @@ A new plan card that asks a yes is refused ("A plan card's buttons" above).
 ### Where a consent card stands
 
 A by-key `tasks` read, its `card` and `card_words` fields and a card read (`tasks card`) say where a card that asks a yes stands now and who answered it,
+whether that yes is a marked one (`allows`) or the answer to a recorded live validation request (`validation_request`),
 from one owner (`ConsentCards` and `consentStanding`,
 `src/core/orchestrator/consentStanding.ts`;
 outside #2906).
@@ -1878,6 +1882,7 @@ It is worked out at each of these reads from typed facts:
 the yes the card offers (`delivery.allowanceOffers`),
 the yes the app keeps (`delivery.captainAllowances`),
 the row a yes taken back leaves,
+the state of each recorded request and the card it was asked on (`requestState`),
 and how the card ended;
 never from the card's words or the pressed button alone,
 so there a card saved before the owner existed reads the same as one shown today.
@@ -1891,8 +1896,11 @@ so there a card saved before the owner existed reads the same as one shown today
 | `put-off` | They chose an action with `until`, or put it off in words | captain |
 | `withdrawn` | It closed with no choice of the captain's: its author withdrew it, its own script pressed a button, or the app closed it | crewmate or app, else whom the record names |
 | `taken-back` | They gave the yes and took it back since | captain |
+| `unasked` | A recorded request that no card has asked yet | nobody yet |
+| `lapsed` | They gave the yes to a request, and what it covered changed or ended since, such as an effect whose version moved or whose scenario was reworded (`approvalStillActs`) | captain |
+| `mixed` | One card's asks ended differently; its words say how each stands | whoever gave them all, else unknown |
 
-The by-key read lists each in `consents`, the card read carries its own in `consent`,
+The by-key read lists each in `consents`, a request on no card by its own id, the card read carries its own in `consent`,
 and the same words stand in `card`, `card_words` and the card read's body where the strip the captain sees is drawn (`bodyWithStanding`);
 a stopped call's strip, which shows the exact call, stays beside them.
 The words name the state, what the card asked for, and any earlier yes on the same card, which stands for what it covered then.
@@ -1903,6 +1911,38 @@ such as the task read's `timeline` field, the words a text search matched and th
 A card saved before the owner existed can still say there that its yes "is kept", so only the reads named above say whether it was given.
 The captain's own card keeps the strip, since it says what their click would do.
 A crewmate that closes its own unanswered consent card wakes the first mate as that turn ends, whatever still runs (`docs/report-sort.md`, "A consent card closed unanswered").
+
+### Unanswered consents beside another agent's words
+
+A reviewer's report or a first mate's message can say that the captain approved something nobody has answered (outside #4042).
+The app passes such words on as they were written and judges nothing in them,
+so beside them it states the record in its own words:
+each consent of the task that still waits, what it asks for, the request and the card that ask it, and that nobody has answered.
+`ConsentCards.openFor` names them and `openConsentWords` writes them (`src/core/orchestrator/consentStanding.ts`).
+
+- **Which words.**
+  Every hand-off from another crewmate and every first mate message,
+  one that asks for a saved answer included (`passesAgentWords`,
+  `src/core/orchestrator/wakes.ts`),
+  whether it starts a turn or is steered into a running one.
+  The captain's own words carry none.
+- **Which consents.**
+  One a card asks, a card that came back after a put-off included,
+  a marked yes the captain put off,
+  and a recorded request they put off, whose card closed,
+  or that no card has asked yet,
+  while a yes would still let it act (`requestStillAsks`,
+  `src/core/orchestrator/validationQuestion.ts`).
+  A request an earlier kept yes already covers is not named.
+  With none left, nothing is added.
+- **Whose.**
+  The task's own; a reviewer reads its builder's too.
+- **When.**
+  The record is read as the turn is served and said once after the last such words in it.
+  It is never saved on the message, so a message served again reads the record as it stands then, and the timeline keeps the words as they were sent.
+
+The record line informs the crewmate and holds nothing: the gates that read a kept yes are the ones named for each effect.
+It lists the consents this page describes, never the app's own permission cards, such as a write to where the project lives or a secret's use.
 
 ### Who reads a kept yes
 

@@ -248,6 +248,7 @@ Antigravity는 프로젝트 자체의 스킬을 스스로 불러오므로, `disa
 | `browserRequestHeaders` | 각 규칙이 지정한 주소로 가는 모든 요청에 브라우저가 추가하는 헤더. |
 | `disableBrowserDownloads` | `true`는 웹사이트가 제공하는 어떤 파일도 브라우저가 저장하지 못하게 해요. |
 | `disableBrowserHttpOverride` | `true`는 **http로 열기**를 없애서, 브라우저가 공개 웹사이트를 일반 http로 절대 열지 않아요. |
+| `disableOwnChrome` | `true`는 사용자 본인의 Chrome을 꺼요. 본인 설정과 상관없이 작업이 여는 모든 페이지가 Infinitary 자체 브라우저에 머물러요. |
 
 Chrome용으로 관리하는 목록을 그대로 붙여 넣을 수 있도록, 각 주소는 Chrome의 `URLBlocklist` 정책과 같은 방식으로 적어요.
 

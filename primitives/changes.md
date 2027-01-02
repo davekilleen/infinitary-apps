@@ -8,7 +8,11 @@ Record every change a task carries as one record with a stable id, so the pull r
 A task carries one change on its own branch and one for every other pull request it names, whoever opened it (INF-2490): one change per pull request.
 A fork may use the same branch name as the task; its source and request number keep the review, checks and story separate.
 On a project that merges a person's approved changes in batches of their own, the task's own change is its pushed branch, with no pull request of its own: its checks are read on the branch's commit, its story is confirmed there, and it merges as one commit of its batch's pull request ([the forge seam](../docs/forge.md), "Batches of your own").
-Task-wide surfaces show the current pull request; each merge card's fact strip reads the change its own completion offer or merge review names (reading link, checks and review from that pull request's own `ChangeRecord` with no line counts when it is not current), and the task record's Info tab and its `pullRequests` list name every one with its own checks and which merge closes the task.
+Task-wide surfaces show the current pull request;
+each merge card's fact strip reads the change its own completion offer or merge review names (reading link,
+checks and review from that pull request's own `ChangeRecord` with no local line counts when it is not current),
+and the task record's Info tab and its `pullRequests` list name every one with its own checks and which merge closes the task.
+A non-current GitHub contribution note shows only that request's own matching saved upstream totals, or no count when they are unavailable or mismatched.
 Each change keeps its own saved story, so a story on one pull request never blocks another's.
 Give each version pushed its own row in the order the host saw it, holding the checks read, the review verdict declared with its findings and its reading, the story prepared and published, and the consent given there.
 Let the tools, the merge card and a review name the change by its id, and let every surface read what the host knows about it from the record ([the task record](../docs/task-record.md), "A task's change").

@@ -196,7 +196,7 @@ export class CardService {
       scheduleBroadcast: () => this.scheduleBroadcast(),
     });
     this.requiredActions = new CardRequiredActions(host, this.cards, this.evidence, {
-      reviseBody: (id, body) => this.reviseBody(id, body),
+      revise: (id, next) => this.revise(id, next),
       takeDown: (id, reason) => this.takeDown(id, reason),
       placed: (card) => this.placed(card),
       scheduleBroadcast: () => this.scheduleBroadcast(),
@@ -1339,8 +1339,23 @@ export class CardService {
    */
   reviseBody(id: string, body: string): void {
     const existing = this.cards.get(id);
-    if (!existing || existing.body === body) return;
-    const stamped = this.evidence.stamp({ ...existing, body });
+    if (existing) this.revise(id, { body, actions: existing.actions });
+  }
+
+  /** `reviseBody` for a card whose choices move with its body, such as a step's after its command ran. */
+  private revise(id: string, next: Pick<Card, "body" | "actions">): void {
+    const existing = this.cards.get(id);
+    if (!existing) return;
+    const stamped = this.evidence.stamp({
+      ...existing,
+      body: next.body,
+      actions: next.actions,
+    });
+    if (
+      existing.body === stamped.card.body &&
+      JSON.stringify(existing.actions) === JSON.stringify(stamped.card.actions)
+    )
+      return;
     this.host.cardStore.transaction(() => {
       this.evidence.write(stamped, { revise: true, basis: "put", source: "host", cause: "put" });
     });

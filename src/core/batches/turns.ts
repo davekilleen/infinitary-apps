@@ -257,6 +257,14 @@ export const SLOW_PASS_MS = 60_000;
 
 const seconds = (ms: number) => `${(ms / 1000).toFixed(1)}s`;
 
+/** A Start now at least this long, from its press, writes each of its steps' times to the log. */
+export const SLOW_START_MS = 10_000;
+
+/** Times the steps of a Start now from its press at `askedAt`, as `passPhases` does a pass's. */
+export function startPhases(repoId: string, now: () => number, askedAt: number) {
+  return phases(repoId, now, "start", SLOW_START_MS, askedAt);
+}
+
 /**
  * Times the phases of one pass: `lap` closes the phase running since the last lap, and `end`
  * writes one line naming every phase's time once the whole pass took `SLOW_PASS_MS` or more.
@@ -264,8 +272,19 @@ const seconds = (ms: number) => `${(ms / 1000).toFixed(1)}s`;
  * phase's are added up, and the phase it left counts as `restarted`.
  */
 export function passPhases(repoId: string, now: () => number) {
-  let started: number | undefined;
-  let at = 0;
+  return phases(repoId, now, "pass", SLOW_PASS_MS);
+}
+
+export type Phases = ReturnType<typeof phases>;
+
+function phases(
+  repoId: string,
+  now: () => number,
+  what: "pass" | "start",
+  slowMs: number,
+  started?: number,
+) {
+  let at = started ?? 0;
   const times = new Map<string, number>();
   const lap = (phase: string): void => {
     const time = now();
@@ -281,9 +300,9 @@ export function passPhases(repoId: string, now: () => number) {
     end(): void {
       if (started === undefined) return;
       const took = now() - started;
-      if (took < SLOW_PASS_MS) return;
+      if (took < slowMs) return;
       const each = [...times].map(([phase, ms]) => `${phase} ${seconds(ms)}`);
-      console.warn(`[batches] ${repoId}: a pass took ${seconds(took)}: ${each.join(", ")}`);
+      console.warn(`[batches] ${repoId}: a ${what} took ${seconds(took)}: ${each.join(", ")}`);
     },
   };
 }

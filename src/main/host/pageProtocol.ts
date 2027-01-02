@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { applyClickable } from "@core/browser/clickable";
 import {
   applyDrawn,
+  applyEditors,
   applyMarks,
   applyScreen,
   applyTextLayout,
@@ -37,7 +38,7 @@ import { focusedField } from "./pageField";
 import { type Holding, holdPage, newHolding } from "./pageHold";
 import { leaveAsked } from "./pageLeaving";
 import { inputsBesideStill, takeStill, WATCH_QUALITY } from "./pageStill";
-import { KEYS, keyInputs, typeKeys } from "./pageTyping";
+import { focusElement, KEYS, keyInputs, type PageElement, typeKeys } from "./pageTyping";
 import { cropPng } from "./pngCrop";
 import { POINTER_BUTTONS } from "./pointerArrival";
 import { PageFrames, type SessionSend } from "./taskBrowserFrames";
@@ -1107,6 +1108,23 @@ export function protocolCommands(page: ProtocolPage, state: ProtocolState): Prot
 
   const { boxOf, clearPoint } = pageElements(sendTo, state);
 
+  const elementOf = (target: number): PageElement => {
+    const { sessionId, node } = placed(target);
+    return {
+      focus: () => sendTo("DOM.focus", { backendNodeId: node }, sessionId),
+      call: async (functionDeclaration) => {
+        const objectId = await objectOf(target);
+        if (!objectId) return undefined;
+        const { result } = await sendTo<{ result?: { value?: unknown } }>(
+          "Runtime.callFunctionOn",
+          { objectId, functionDeclaration, returnByValue: true },
+          sessionId,
+        );
+        return result?.value;
+      },
+    };
+  };
+
   /** The captain's mouse buttons held now. */
   const buttonsHeld = new Set<string>();
 
@@ -1207,7 +1225,7 @@ export function protocolCommands(page: ProtocolPage, state: ProtocolState): Prot
       return frames.nodes(async (nodes, sessionId, placed) => {
         try {
           const snapshot = await snapshotOf(sendTo, sessionId);
-          const drawn = applyDrawn(applyTyped(nodes, snapshot), {
+          const drawn = applyDrawn(applyTyped(applyEditors(nodes, snapshot), snapshot), {
             drawnTyped: unreadTyped(snapshot, placed ? nodes : []),
             drawnText: drawnText(snapshot, placed ? nodes : []),
           });
@@ -1215,7 +1233,9 @@ export function protocolCommands(page: ProtocolPage, state: ProtocolState): Prot
           const marked = applyMarks(rows, marksFromSnapshot(snapshot));
           return sessionId ? marked : applyScreen(marked, screenFromSnapshot(snapshot, state.size));
         } catch {
-          return applyDrawn(applyTyped(nodes, undefined), { drawnTyped: ["unknown"] });
+          return applyDrawn(applyTyped(applyEditors(nodes, undefined), undefined), {
+            drawnTyped: ["unknown"],
+          });
         }
       });
     },
@@ -1283,20 +1303,8 @@ export function protocolCommands(page: ProtocolPage, state: ProtocolState): Prot
       }
       return true;
     },
-    focus: async (target, options) => {
-      // Typing then goes to the page's own session, which sends it to the focused frame.
-      const { sessionId, node } = placed(target);
-      await sendTo("DOM.focus", { backendNodeId: node }, sessionId);
-      if (!options?.selectAll) return;
-      const objectId = await objectOf(target);
-      if (objectId) {
-        await sendTo(
-          "Runtime.callFunctionOn",
-          { objectId, functionDeclaration: namedScript("selectAll") },
-          sessionId,
-        );
-      }
-    },
+    // Typing then goes to the page's own session, which sends it to the focused frame.
+    focus: async (target, options) => focusElement(elementOf(target), options),
     insertText: async (text) => {
       await act("Input.insertText", [{ text }]);
     },

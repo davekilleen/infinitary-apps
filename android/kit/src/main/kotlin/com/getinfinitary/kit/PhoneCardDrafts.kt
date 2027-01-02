@@ -507,6 +507,13 @@ class PhoneCardDrafts(
     private val bodies = mutableMapOf<String, MutableMap<Any, (JsonElement) -> Boolean>>()
     private val typing = mutableSetOf<String>()
     private val waitingWords = mutableMapOf<String, Pair<String, String?>>()
+    /** The card typed in, whose newer version waits. */
+    val typed = PhoneTypedCard(comesUp = ::bringWaitingAnswers)
+    /**
+     * Another screen's answers that arrived while a newer version waited: the version typed in reads its answers back
+     * without those to a question only the newer one asks.
+     */
+    private var waitingAnswers = emptyList<JsonElement>()
     private val openings = mutableMapOf<String, String?>()
     /** The cards that ended and are still up, as the computer's cards last said. */
     private var ended = emptySet<String>()
@@ -652,6 +659,8 @@ class PhoneCardDrafts(
     fun cards(cards: List<PhoneCard>): Boolean {
         val present = cards.associate { it.id to it.lifecycleId }
         ended = cards.filter { it.endedLine != null }.map { it.id }.toSet()
+        typed.cards(cards)
+        if (typed.held.value?.waiting != true) waitingAnswers = emptyList()
         var arrived = false
         for ((cardId, opening) in openings.toMap()) if (cardId !in present || present[cardId] != opening) drop(cardId)
         for ((cardId, opening) in present) if (cardId !in openings || openings[cardId] != opening) {
@@ -685,6 +694,9 @@ class PhoneCardDrafts(
 
     private fun apply(cardId: String, parts: PhoneDraftParts) {
         parts.answers?.let { taken ->
+            if (typed.held.value?.takeIf { it.standing.id == cardId }?.waiting == true) {
+                waitingAnswers = PhoneDraftSync.withDraftAnswers(waitingAnswers, taken)
+            }
             // A body on screen takes them at once; a preview's setting stays out, since a preview that refuses it keeps
             // and reads back its own.
             var filled = false
@@ -703,6 +715,15 @@ class PhoneCardDrafts(
         parts.reviewModel?.let { given -> _reviewModels.value = _reviewModels.value.with(cardId, given.takeIf { it !is JsonNull }) }
         parts.buildSettings?.let { given -> _buildSettings.value = _buildSettings.value.with(cardId, given.takeIf { it !is JsonNull }) }
         parts.allow?.let { given -> _allows.value = _allows.value.with(cardId, given.text) }
+    }
+
+    /** The version that waited draws next: it starts with the answers only it has a question for. */
+    private fun bringWaitingAnswers(cardId: String) {
+        val held = _answers.value[cardId]?.list.orEmpty()
+        val names = held.mapNotNull { it["name"].text }.toSet()
+        val missing = waitingAnswers.filter { answer -> answer["name"].text.let { it != null && it !in names } }
+        waitingAnswers = emptyList()
+        if (missing.isNotEmpty()) _answers.value += cardId to JsonArray(PhoneDraftSync.withDraftAnswers(held, missing))
     }
 
     private fun <V> Map<String, V>.with(key: String, value: V?): Map<String, V> =

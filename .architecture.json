@@ -59,7 +59,7 @@
     {
       "name": "tailscale helper",
       "path": "tailscale-helper",
-      "about": "Small Go tsnet program that joins Tailscale as this computer's own device and forwards raw streams, and on its own runs a crewmate's download through a relay that gives way",
+      "about": "Small Go tsnet program that joins Tailscale as this computer's own device and forwards raw streams, and on its own runs a crewmate's download through a relay that gives way and tells what it carried",
       "group": "Desktop app"
     },
     {
@@ -154,6 +154,10 @@
     {
       "name": "Installed browsers",
       "about": "Google Chrome first, then Microsoft Edge, before the built-in engine"
+    },
+    {
+      "name": "computer use tool",
+      "about": "Cua Driver, which reads and works one Mac app's windows for a task"
     },
     {
       "name": "cloud sandbox providers",
@@ -370,12 +374,17 @@
     {
       "from": "ios",
       "to": "core",
-      "why": "reads a paired Mac over the connection, calls its first mate, and asks a computer that keeps a copy to take over"
+      "why": "reads a paired Mac over the connection, calls its first mate, starts and answers its subscription sign-ins, and asks a computer that keeps a copy to take over"
     },
     {
       "from": "ios",
       "to": "connected services",
       "why": "shows Google's sign-in page"
+    },
+    {
+      "from": "ios",
+      "to": "model providers",
+      "why": "opens the sign-in page of a subscription the person connects on that computer"
     },
     {
       "from": "ios",
@@ -516,6 +525,11 @@
       "from": "core",
       "to": "worker environments",
       "why": "starts a driver, speaks its protocol and checks its answers"
+    },
+    {
+      "from": "core",
+      "to": "computer use tool",
+      "why": "places a pinned copy, tells it what one task may do in one app and stops it"
     },
     {
       "from": "worker environments",

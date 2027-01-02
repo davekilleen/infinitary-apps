@@ -15,6 +15,7 @@ import { providerEnters } from "@shared/providers";
 import { servedProviderOf } from "@shared/quota";
 import { RUNS_ON_THIS_MAC } from "@shared/repos";
 import { CLOUD } from "@shared/runsIn";
+import { hostPlatform } from "../platform";
 import type { RouteResult } from "../routing/router";
 import type { TaskRecord } from "../storage/taskRecords";
 import { TaskService } from "../tasks/taskService";
@@ -99,7 +100,7 @@ export class CloudHolds {
     const { choice } = routed;
     // A spent allowance keeps its own card and reset.
     const stopped = choice
-      ? !providerEnters(servedProviderOf(choice.provider), CLOUD)
+      ? !providerEnters(servedProviderOf(choice.provider), CLOUD, hostPlatform())
       : !routed.spent &&
         !routed.levelsWait &&
         (routed.ownLevels || this.core.options.accountlessServes?.() === false);

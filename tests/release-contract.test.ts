@@ -21,6 +21,7 @@ import {
   buildFolderWatchHelper,
   buildFseventsdRestartHelper,
   buildGraphicsUseHelper,
+  buildNetworkUseHelper,
 } from "../scripts/build-load-supervisor.ts";
 import { ARCHES, manifestEntry } from "../scripts/ensure-bundled-git.ts";
 import { SIGNING_TEAMS } from "../scripts/release-signing-team.ts";
@@ -557,6 +558,8 @@ describe("electron-builder configuration", () => {
       "infinitary-integrations-axi",
       // INF-2468's files command, which reads a file on another of the captain's computers.
       "infinitary-files-axi",
+      // The computer command, which uses one app on a Mac; it has no Windows launcher yet.
+      "infinitary-computer-axi",
       // INF-6172's feedback command, which drafts a /feedback report for the captain's click.
       "infinitary-feedback-axi",
       // The share command, which keeps a panel or runbook drafted for others for the captain's click.
@@ -894,11 +897,13 @@ describe("verify-app single-arch allowance is mac.x64ArchFiles", () => {
     buildFseventsdRestartHelper();
     buildFolderWatchHelper();
     buildGraphicsUseHelper();
+    buildNetworkUseHelper();
     mkdirSync(join(contents, "Resources", "load-bin"));
     for (const name of [
       "infinitary-fseventsd-restart",
       "infinitary-folder-watch",
       "infinitary-graphics-use",
+      "infinitary-network-use",
     ]) {
       const helper = join(contents, "Resources", "load-bin", name);
       writeFileSync(helper, readFileSync(join(root, "vendor", "load-bin", name)));
@@ -933,7 +938,7 @@ describe("verify-app single-arch allowance is mac.x64ArchFiles", () => {
       const result = verifyApp(fixtureApp());
       expect(result.stderr).toBe("");
       expect(result.status).toBe(0);
-      expect(result.stdout).toContain("12 Mach-O files, 6 single-arch under mac.x64ArchFiles");
+      expect(result.stdout).toContain("13 Mach-O files, 6 single-arch under mac.x64ArchFiles");
       expect(result.stdout).toMatch(/, git version \d+\.\d+\.\d+\)$/m);
     },
   );
@@ -987,6 +992,17 @@ describe("verify-app single-arch allowance is mac.x64ArchFiles", () => {
     expect(result.status).toBe(1);
     expect(result.stderr).toContain(
       "the folder watch program (Contents/Resources/load-bin/infinitary-folder-watch) is missing or not executable",
+    );
+  });
+
+  it.skipIf(!darwin)("fails a bundle without the network use program, naming it", () => {
+    // docs/helper/network-use.md: without it a download that fills the link goes unnoticed (INF-24999).
+    const app = fixtureApp();
+    rmSync(join(app, "Contents/Resources/load-bin/infinitary-network-use"));
+    const result = verifyApp(app);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain(
+      "the network use program (Contents/Resources/load-bin/infinitary-network-use) is missing or not executable",
     );
   });
 

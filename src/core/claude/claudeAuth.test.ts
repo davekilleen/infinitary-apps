@@ -119,6 +119,22 @@ describe("ClaudeAuthBackend", () => {
     expect(reads.filter((read) => read.interactive === true)).toEqual([]);
   });
 
+  it("starts no sign-in on a Mac nobody is logged in to, and says so", async () => {
+    const client = fakeClient();
+    const store = accountDir("nobody");
+    const backend = new ClaudeAuthBackend({
+      run: client.run,
+      available: () => true,
+      readStore: fakeStore,
+      configDir: () => store,
+      loginSession: async () => false,
+    });
+    await expect(
+      backend.login({ ...accountRef(store), type: "oauth", bridge: bridge() }),
+    ).rejects.toThrow("Nobody is logged in to");
+    expect(client.calls.filter((call) => call.args[1] === "login")).toEqual([]);
+  });
+
   // The captain's answer: a computer that runs work holds its Claude
   // accounts the same way as this computer, each in a folder of its own.
   it("connects a second Claude account on a computer that runs work, each in a folder of its own", async () => {

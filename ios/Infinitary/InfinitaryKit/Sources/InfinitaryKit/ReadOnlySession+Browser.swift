@@ -49,6 +49,9 @@ extension ReadOnlySession: PhoneBrowserLink {
     }
     public func stopBrowser(_ task: String) async throws -> PhoneJSON { try await request(.browserStop, args: [task], as: PhoneJSON.self, waits: false) }
     public func reopenBrowser(_ task: String) async throws -> PhoneJSON { try await request(.browserReopen, args: [task], as: PhoneJSON.self, waits: false) }
+    public func askFirstInChrome(_ task: String, site: String, _ ask: Bool) async throws -> PhoneJSON {
+        try await request(.browserOwnChrome, args: [["kind": "ask-first", "site": site, "ask": ask], ["taskId": task]], as: PhoneJSON.self, waits: false)
+    }
 
     /// A request card's open-browser press: it takes control on the computer and leaves the card up until Return
     /// control, so it shows no choice made.

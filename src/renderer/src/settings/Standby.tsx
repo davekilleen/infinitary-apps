@@ -2,6 +2,7 @@ import type { DeviceView } from "@shared/devices";
 import { wordedDeviceLabel } from "@shared/devices";
 import * as m from "@shared/i18n/messages.generated";
 import type { StandbyReady, StandbyView, StandbyViews } from "@shared/standby";
+import { unreadNames } from "@shared/standbyUnread";
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "../design";
 import { useHereAs } from "../devices/useFirstMatePlace";
@@ -65,8 +66,9 @@ export function StandbyLine({ view, now }: { view: StandbyView; now: number }) {
     view.state === "copying" && view.total && view.done !== undefined
       ? `${Math.min(100, Math.floor((view.done / view.total) * 100))}%`
       : null;
-  const text =
-    view.state === "copying"
+  const text = view.unread
+    ? m.settingsDevicesStandbyUnread({ files: unreadNames(view.unread, 1) })
+    : view.state === "copying"
       ? m.settingsDevicesStandbyCopying()
       : view.state === "in-sync"
         ? m.settingsDevicesStandbyInSync()
@@ -81,7 +83,8 @@ export function StandbyLine({ view, now }: { view: StandbyView; now: number }) {
     <span
       className="fm-devices-version"
       data-standby={view.state}
-      data-tone={view.state === "needs-update" ? "warn" : undefined}
+      data-unread={view.unread ? "" : undefined}
+      data-tone={view.state === "needs-update" || view.unread ? "warn" : undefined}
     >
       {text}
       {count && <span className="fm-devices-move-count">{count}</span>}
@@ -114,9 +117,9 @@ export function StandbyQuestion({
   const [said, setSaid] = useState<string | null>(null);
   const [asking, setAsking] = useState<"secrets" | "stop" | null>(null);
   const secrets = view?.secrets;
-  // The list is read again when the copy's own state or its secrets move, so
-  // a line read while a change was on its way does not stay.
-  const copyState = view?.state;
+  // The list is read again when the copy's own state, the files it lacks or
+  // its secrets move, so a line read while a change was on its way does not stay.
+  const copyState = `${view?.state} ${view?.unread ? unreadNames(view.unread) : ""}`;
   useEffect(() => {
     let current = true;
     // Once the computer answered, its own line says where its secrets stand.

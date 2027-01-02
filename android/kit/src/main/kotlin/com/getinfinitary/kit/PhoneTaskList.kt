@@ -124,11 +124,12 @@ class PhoneTaskList(
         }
 
         /**
-         * The home's dated wait line, under a Queued row, a pinned one that would list there, and any row whose start
+         * The home's dated line: what it is doing to an open task, wherever it lists; else its wait, under a Queued row, a pinned one that would list there, and any row whose start
          * failed, which says why in Backlog too, as on the Mac.
          */
         fun waitLine(of: PhoneTask): String? =
-            if ((home(of) == PhoneTaskGroup.queued || of.startNotice != null) && of.status == "open") of.queueWait?.line else null
+            if (of.savedAsk != null && (of.status == "open" || of.status == "active")) of.savedAsk.line
+            else if ((home(of) == PhoneTaskGroup.queued || of.startNotice != null) && of.status == "open") of.queueWait?.line else null
     }
 
     /**

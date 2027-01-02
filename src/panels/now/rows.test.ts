@@ -1047,6 +1047,22 @@ describe("where a task that could not start lists (INF-8181)", () => {
   });
 });
 
+describe("the line of a task the app is doing something to", () => {
+  it("shows under its row in every group until the task closes, over its wait", () => {
+    const line = "Closing\u2003since 5:33 PM";
+    const asked = (overrides: Partial<PanelTaskRow>) =>
+      task({
+        savedAsk: { line, since: 1 },
+        queueWait: { line: "Waiting", since: 0 },
+        ...overrides,
+      });
+    for (const group of ["working", "backlog", "queued", "pinned"] as const)
+      for (const status of ["open", "active"] as const)
+        expect(rowWaitLine(asked({ status }), group, "working")).toBe(line);
+    expect(rowWaitLine(asked({ status: "done" }), "earlier", "working")).toBeUndefined();
+  });
+});
+
 describe("a backlog row's Start (INF-1663)", () => {
   // Backlog work as the board lists it, with the moves the host derives from
   // the record's own rule, as `tasks.board` carries them.

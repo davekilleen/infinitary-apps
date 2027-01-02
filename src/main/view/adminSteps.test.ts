@@ -125,6 +125,7 @@ function pair(saved?: CaptainAction) {
     },
     startHere: () => Promise.reject(new Error("No terminal opens here.")),
     endedHere: async () => ({ status: "unknown" }),
+    endedThere: async () => ({ status: "unknown" }),
   });
   if (saved?.opened) terminalSteps.lost(source.task);
   const needsLinger = vi.fn(async () => state.linger);

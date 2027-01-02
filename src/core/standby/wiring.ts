@@ -2,6 +2,7 @@ import { join } from "node:path";
 import { deviceLabel, deviceRunsWork, wordedDeviceLabel } from "@shared/devices";
 import { lastSwitch } from "@shared/firstMateRoles";
 import type { HomeMoveGap } from "@shared/homeMove";
+import * as m from "@shared/i18n/messages.generated";
 import { catalogEntry } from "@shared/providers";
 import {
   type OtherHome,
@@ -22,6 +23,7 @@ import {
   STANDBY_PEERS_ORDER,
   standbyPeersOrders,
 } from "@shared/standbyPeers";
+import { unreadNames } from "@shared/standbyUnread";
 import { defaultClaudeConfigDir } from "../claude/claudeQuota";
 import type { CoreServices } from "../coreServices";
 import { dialHome } from "../devices/dial";
@@ -390,19 +392,25 @@ export function standbyCopies(
       const name = move.name;
       const copy: HomeMoveGap = !view
         ? { id: "copy", level: "blocks", text: STANDBY_WORDS.notKept(name) }
-        : view.state === "in-sync"
-          ? { id: "copy", level: "notes", text: STANDBY_WORDS.inSync(name) }
-          : view.state === "catching-up"
-            ? {
-                id: "copy",
-                level: "blocks",
-                text: STANDBY_WORDS.catchingUp(name, view.behind ?? 0),
-              }
-            : view.state === "away"
-              ? { id: "copy", level: "blocks", text: STANDBY_WORDS.away(name) }
-              : view.state === "needs-update"
-                ? { id: "copy", level: "blocks", text: STANDBY_WORDS.needsUpdate(name) }
-                : { id: "copy", level: "blocks", text: STANDBY_WORDS.copying(name) };
+        : view.unread
+          ? {
+              id: "copy",
+              level: "blocks",
+              text: m.settingsStandbyUnread({ device: name, files: unreadNames(view.unread) }),
+            }
+          : view.state === "in-sync"
+            ? { id: "copy", level: "notes", text: STANDBY_WORDS.inSync(name) }
+            : view.state === "catching-up"
+              ? {
+                  id: "copy",
+                  level: "blocks",
+                  text: STANDBY_WORDS.catchingUp(name, view.behind ?? 0),
+                }
+              : view.state === "away"
+                ? { id: "copy", level: "blocks", text: STANDBY_WORDS.away(name) }
+                : view.state === "needs-update"
+                  ? { id: "copy", level: "blocks", text: STANDBY_WORDS.needsUpdate(name) }
+                  : { id: "copy", level: "blocks", text: STANDBY_WORDS.copying(name) };
       // Its secrets and its own sign-ins take the place of the move's notes
       // on them: a takeover carries the secrets kept there and no sign-in.
       const kept = secrets.state(deviceId);

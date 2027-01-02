@@ -271,6 +271,7 @@
   "uiTaskPriorityLow": "منخفضة",
   "uiTaskPriorityNormal": "عادية",
   "uiTaskPriorityUrgent": "عاجلة",
+  "uiTaskResourceFillsLink": "يملأ سعة الاتصال: {size} ميغابايت/ث",
   "uiTaskResourceGraphics": "شريحة الرسومات: {percent}%",
   "uiTaskResourceMemoryGb": "الذاكرة: {size} غيغابايت",
   "uiTaskResourceMemoryMb": "الذاكرة: {size} ميغابايت",

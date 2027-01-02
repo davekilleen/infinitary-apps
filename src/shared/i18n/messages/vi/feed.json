@@ -246,6 +246,7 @@
   "feedMovedOnTier": "Đã chuyển sang mô hình mạnh hơn: {tier}; tiếp tục dưới tên {key}",
   "feedNoChecksEnded": "Dự án {name}: lại yêu cầu các kiểm tra cho pull request: {check} đã chạy trên {change}.",
   "feedNoChecksRecorded": "Dự án {name}: không chạy các kiểm tra cho pull request, như thủy thủ của {task} đã ghi nhận. Các thay đổi của dự án sẽ được gộp mà không chờ kiểm tra.",
+  "feedNoSubscription": "không có gói đăng ký nào đã kết nối chạy được việc này - hãy kết nối một gói trước",
   "feedNoted": "Đã ghi nhận: {text}",
   "feedOpenRouterBusy": "các yêu cầu khác trên khóa OpenRouter của bạn hiện đang giữ phần còn lại của giới hạn chi tiêu",
   "feedOpenRouterCredits": "tài khoản OpenRouter của bạn còn quá ít tín dụng – hãy nạp thêm tại OpenRouter",

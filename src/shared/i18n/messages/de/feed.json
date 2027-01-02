@@ -257,6 +257,7 @@
   "feedMovedOnTier": "Zu einem stärkeren Modell gewechselt: {tier}; geht weiter als {key}",
   "feedNoChecksEnded": "Projekt {name}: verlangt wieder Überprüfungen für Pull Requests: {check} lief auf {change}.",
   "feedNoChecksRecorded": "Projekt {name}: führt keine Überprüfungen für Pull Requests aus, wie das Crewmitglied von {task} feststellte. Seine Änderungen werden ohne Warten auf Überprüfungen zusammengeführt.",
+  "feedNoSubscription": "kein verbundenes Abo kann das ausführen – verbinde zuerst eines",
   "feedNoted": "Notiert: {text}",
   "feedOpenRouterBusy": "andere Anfragen mit deinem OpenRouter-Schlüssel belegen gerade den Rest seines Ausgabenlimits",
   "feedOpenRouterCredits": "dein OpenRouter-Konto hat zu wenig Guthaben - lade bei OpenRouter Guthaben auf",

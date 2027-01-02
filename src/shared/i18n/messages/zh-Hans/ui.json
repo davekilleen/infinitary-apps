@@ -206,6 +206,7 @@
   "uiTaskPriorityLow": "低",
   "uiTaskPriorityNormal": "普通",
   "uiTaskPriorityUrgent": "紧急",
+  "uiTaskResourceFillsLink": "占满网络连接，{size} MB/秒",
   "uiTaskResourceGraphics": "图形芯片 {percent}%",
   "uiTaskResourceMemoryGb": "{size} GB 内存",
   "uiTaskResourceMemoryMb": "{size} MB 内存",

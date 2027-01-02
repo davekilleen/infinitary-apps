@@ -26,7 +26,7 @@ import {
 import { sinceLastUser } from "../../tests/e2e/providerRequest";
 import { starterFor } from "../../tests/e2e/starters";
 import { bundleAxiProcess } from "../../tests/helpers/axiProcessBundle";
-import { fakeHost, quotaFixture, waitFor } from "../../tests/helpers/bootedCore";
+import { fakeHost, quotaFixture, startCore, waitFor } from "../../tests/helpers/bootedCore";
 import { shootEventAt } from "../../tests/helpers/calendarStandIn";
 import { disposableCustody } from "../../tests/helpers/disposableCustody";
 import {
@@ -41,7 +41,7 @@ import { scratchDir } from "../../tests/helpers/scratchDirs";
 import type { ScriptedCall } from "../../tests/helpers/scriptedCalls";
 import { serveX, type XStandIn } from "../../tests/helpers/xStandIn";
 import { antigravityAvailableModels } from "./antigravity/antigravityModels";
-import { type Core, startCore } from "./index";
+import type { Core } from "./index";
 import { LIVE_PLACES, type LivePlaceId } from "./integrations/livePlaces";
 import { appPathsFor, crewmateTempDir } from "./paths";
 import { catalogRefreshesSettled } from "./pi/modelRuntime";

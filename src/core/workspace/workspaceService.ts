@@ -11,6 +11,7 @@ import type { ProjectFileChange, ProjectSettingChange } from "@shared/projectFil
 import { cutText } from "@shared/textCut";
 import { COMMITS_UNDER_READ, type SinceRead } from "@shared/work";
 import type { ChangeOnBatch, CopyHooks, OwnEarlierAt } from "@shared/workCopies";
+import { BackgroundWork, background } from "../background";
 import { type CopyRetirement, retireCopy } from "../computers/copies";
 import { homeCopies } from "../computers/homeCopies";
 import { holdsNoFiles } from "../files/holdsNoFiles";
@@ -290,7 +291,7 @@ export type { DispatchBase } from "./startBases";
 
 export class WorkspaceService {
   /** Retired trees still being deleted in the background. */
-  private readonly deletions = new Set<Promise<unknown[]>>();
+  private readonly deletions = new BackgroundWork(background);
   /** Warm trees between tasks; null when pooling is off. */
   private readonly pool: WorktreePool | null;
   private readonly seeds: WorktreeSeeds | null;
@@ -1602,8 +1603,14 @@ export class WorkspaceService {
    * never throws.
    */
   sweepPool(): void {
-    if (this.pool) void this.pool.sweep().catch(() => {});
-    if (this.seeds) void this.seeds.sweep().catch(() => {});
+    background.start(
+      "sweep-parked-copies",
+      this.pool?.sweep().catch(() => {}),
+    );
+    background.start(
+      "sweep-kept-checkouts",
+      this.seeds?.sweep().catch(() => {}),
+    );
   }
 
   /** The clean checkout kept for a working copy's repository, if there is one (`WorktreeSeeds.seedFor`). */
@@ -1626,7 +1633,7 @@ export class WorkspaceService {
    * cannot be deleted now is tried again at the next boot.
    */
   sweepTrash(): void {
-    void this.deleteTrash();
+    background.start("empty-trash", this.deleteTrash());
   }
 
   /**
@@ -1654,8 +1661,8 @@ export class WorkspaceService {
     return refusals.flat();
   }
 
-  async deletionsSettled(): Promise<void> {
-    await Promise.all([...this.deletions]);
+  deletionsSettled(): Promise<void> {
+    return this.deletions.begunSettled();
   }
 
   /**
@@ -1676,7 +1683,7 @@ export class WorkspaceService {
     if (trash) {
       try {
         await renameUnlocking(cwd, trashed);
-        void this.deleteInBackground(trashed);
+        background.start("delete-trashed-folder", this.deleteInBackground(trashed));
         return;
       } catch (refused) {
         if (!(await pathExists(cwd))) return;
@@ -1708,7 +1715,7 @@ export class WorkspaceService {
       await removeInPlace(dir);
       return;
     }
-    void this.deleteInBackground(target);
+    background.start("delete-trashed-folder", this.deleteInBackground(target));
   }
 
   /**
@@ -1720,27 +1727,22 @@ export class WorkspaceService {
    */
   deleteInBackground(dir: string): Promise<unknown[]> {
     const standIn = this.options.deleteTree;
-    const deletion: Promise<unknown[]> = (
+    const deletion = (
       standIn
         ? standIn(dir).then(
             () => [],
             (refused: unknown) => [refused],
           )
         : deleteTree(dir)
-    )
-      .then((refusals) => {
-        if (refusals.length > 0)
-          console.warn(
-            `[workspace] ${dir} could not be deleted whole; the next start tries again:`,
-            refusals[0],
-          );
-        return refusals;
-      })
-      .finally(() => {
-        this.deletions.delete(deletion);
-      });
-    this.deletions.add(deletion);
-    return deletion;
+    ).then((refusals) => {
+      if (refusals.length > 0)
+        console.warn(
+          `[workspace] ${dir} could not be deleted whole; the next start tries again:`,
+          refusals[0],
+        );
+      return refusals;
+    });
+    return this.deletions.keep("delete-trashed-folder", deletion);
   }
 }
 

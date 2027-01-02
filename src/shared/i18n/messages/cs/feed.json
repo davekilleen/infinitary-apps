@@ -279,6 +279,7 @@
   "feedMovedOnTier": "Přesunuto na silnější model: {tier}; pokračuje jako {key}",
   "feedNoChecksEnded": "Projekt {name}: znovu vyžaduje kontroly pull requestů: kontrola {check} proběhla na změně {change}.",
   "feedNoChecksRecorded": "Projekt {name}: nespouští žádné kontroly pull requestů, jak zjistil člen posádky úkolu {task}. Jeho změny se slučují bez čekání na kontroly.",
+  "feedNoSubscription": "žádné připojené předplatné to nemůže spustit – nejdřív nějaké připojte",
   "feedNoted": "Poznamenáno: {text}",
   "feedOpenRouterBusy": "zbytek limitu útraty vašeho klíče OpenRouter teď drží jiné požadavky",
   "feedOpenRouterCredits": "váš účet OpenRouter má málo kreditů – dobijte kredity u OpenRouteru",

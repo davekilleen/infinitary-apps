@@ -258,15 +258,11 @@ export function startHomeIntegrations(options: {
       ...(googleBinding ? [googleBinding] : []),
       mcpBinding,
       discordBinding,
-      ...(options.cloud.supported
-        ? [
-            cloudIntegration({
-              sandboxes: options.cloud,
-              projectName: (id) => tasks.projects.get(id)?.name,
-              changed: () => integrationsChanged(),
-            }),
-          ]
-        : []),
+      cloudIntegration({
+        sandboxes: options.cloud,
+        projectName: (id) => tasks.projects.get(id)?.name,
+        changed: () => integrationsChanged(),
+      }),
       panelOffersIntegration({
         panels: () => offering,
         // What a panel read may come back in its answers, so they go when the shortest-kept of it does.

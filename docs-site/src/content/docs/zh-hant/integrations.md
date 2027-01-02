@@ -525,6 +525,13 @@ Gmail 自動化會在郵件抵達後約六分鐘內得知哪個對話收到了�
 大副絕不會自己新增網站：它會用卡片問你，只有你按下 **允許** 才會新增。
 請看 [船員的瀏覽器](/zh-hant/the-crews-browser/#private-sites)。
 
+## 你自己的 Chrome {#your-own-chrome}
+
+**你自己的 Chrome** 方塊讓一台電腦上的任務在你平常使用的 Google Chrome 中以你的登入身分打開網站。
+每台電腦都有自己的開關，在你開啟之前都是關閉的。
+你可以選擇哪些專案使用它、哪些網站先詢問你，以及任務使用哪個 Chrome 設定檔。
+請看 [船員的瀏覽器](/zh-hant/the-crews-browser/#your-own-chrome)。
+
 ## 下一步 {#next}
 
 - [機密](/zh-hant/secrets/)

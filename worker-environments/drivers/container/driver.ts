@@ -106,7 +106,7 @@ function sharesOf(spec: EnvironmentSpec): Share[] {
 type Facts = Omit<Environment, "state" | "leaseEndsAt" | "failure"> & { leaseSeconds?: number };
 
 // Apple's runtime takes few characters in a label, and base64url is within them.
-const encoded = (text: string) => Buffer.from(text).toString("base64url");
+export const encoded = (text: string) => Buffer.from(text).toString("base64url");
 
 function factsOf(found: Found): Facts | undefined {
   try {

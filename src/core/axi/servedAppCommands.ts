@@ -1,7 +1,7 @@
 import { estimateTokens } from "../routing/capability";
+import { commandSchema } from "../session/toolArgs";
 import {
   firstSentence,
-  type JsonSchema,
   type TemplateDrop,
   type TemplateQuote,
   verbCallTemplate,
@@ -39,6 +39,7 @@ export type HeldAppTool = {
   readonly name: string;
   readonly description: string;
   readonly parameters: unknown;
+  readonly wholeFields?: unknown;
 };
 
 /**
@@ -100,7 +101,7 @@ export function appCommandLines(
       verbs.map(({ entry }) => entry.verb),
     );
     const templates = verbs.map(({ entry, tool }) => {
-      const template = `  - \`${verbCallTemplate(def.command, entry.verb, tool.parameters as JsonSchema, entry.shows, entry.showsWhenNeeded, files, dropped, quote)}\``;
+      const template = `  - \`${verbCallTemplate(def.command, entry.verb, commandSchema(tool), entry.shows, entry.showsWhenNeeded, files, dropped, quote)}\``;
       const under = [
         ...(entry.describedWhole ? [tool.description] : []),
         ...(entry.rulesUnder ?? []).flatMap((rule) => ruleSentence(tool, rule) ?? []),

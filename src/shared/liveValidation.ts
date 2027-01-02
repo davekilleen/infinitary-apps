@@ -429,6 +429,17 @@ export function validationConsentCard(permission: ValidationPermission): string 
   return yes === STANDING_WORDS_FROM ? answer?.wordsCard : yes;
 }
 
+/**
+ * The card the captain's answer to a request is from: the one they clicked, or
+ * the one a kept yes was given on. Null where a direction's words answer it,
+ * and undefined where the standing override's do and it keeps no card.
+ */
+export function validationAnswerCard(permission: ValidationPermission): string | null | undefined {
+  const { yes, decision } = permission;
+  if (yes?.startsWith("d:")) return null;
+  return yes ? validationConsentCard(permission) : decision?.card;
+}
+
 /** Private audit words; the allowance id remains in the typed record. */
 export function validationConsentWords(permission: ValidationPermission): string | undefined {
   const { yes, answer } = permission;

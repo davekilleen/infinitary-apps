@@ -10,6 +10,7 @@ import { isPlanCritique } from "@shared/planCritique";
 import { opensPullRequest } from "@shared/repos";
 import { isReviewAdvice } from "@shared/reviewAdvice";
 import type { TaskDeliveryMode } from "@shared/tasks";
+import { background } from "../background";
 import { retireClosedCopy, type StayingCopy } from "../computers/copyClose";
 import { recordsCopy } from "../computers/recordsCopy";
 import { currentReceipt, mergingClose } from "../storage/changeProjection";
@@ -1024,6 +1025,7 @@ export class TaskClosing {
         if (this.retirements.get(taskId) === settled) this.retirements.delete(taskId);
       });
     this.retirements.set(taskId, settled);
+    background.start("put-closed-task-copy-away", settled);
     return retiring;
   }
 

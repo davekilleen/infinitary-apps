@@ -23,9 +23,11 @@ The shape and the merge are `src/shared/managedPolicy.ts`; the reader is `src/co
 | `disableBuiltInBrowserEngine` | switch | `true` turns off the crew's browser's built-in engine: it opens only in an installed Chrome or Edge, each browser in a fresh profile, under that browser's own managed policy (`docs/task-browser.md`, "Installed browser engines"). `disableBrowser` wins when both are set. |
 | `disableBrowserDownloads` | switch | `true` keeps the crew's browser from saving any file a page offers ("The crew's browser", below). |
 | `disableBrowserHttpOverride` | switch | `true` removes Open over http, so the crew's browser never opens a public website over plain http ("The crew's browser", below). |
+| `disableOwnChrome` | switch | `true` turns off the person's own Chrome for tasks: each task leaves it at once, every page opens in Infinitary's own browser, and Settings > Integrations shows the switch as Set by your organization ("The crew's browser", below). |
 | `browserBlockedUrls` | block list of address filters | Addresses no page or frame of the crew's browser opens at ("The crew's browser", below). |
 | `browserAllowedUrls` | allow list of address filters | The only addresses a page or frame of the crew's browser opens at; a blocked one is still refused ("The crew's browser", below). |
 | `browserRequestHeaders` | records of `{urls, name, value}` | Headers the crew's browser adds to every request to the addresses each record names, such as a sign-in provider's tenant restriction ("The crew's browser", below). |
+| `disableComputerUse` | switch | `true` turns off computer use: every `infinitary-computer-axi` command is refused, what runs is stopped and Infinitary's copy of the tool is deleted (`docs/computer-use.md`, "Who allows what"). |
 | `allowedApprovalModes` | allow list of `full`, `auto` and `ask` | The crew's approval modes a person may pick in Settings > General, Crew actions ("Approval modes", below). |
 | `autoReview` | named lists `environment`, `allow`, `soft_deny` and `hard_deny` | The rules the reviewer decides each crew action by under Automatic review, in Claude Code's `autoMode` shape: each list holds rules in prose ("Approval modes", below; `docs/action-gate.md`, "The reviewer"). |
 | `updateChannel` | choice of `stable` or `alpha` | Locks the update channel of the computer that updates ("The update channel" below, `docs/alpha.md`). |
@@ -330,6 +332,14 @@ A host matches itself and every name under it, a leading `.` only itself, an IP 
   A Mac profile writes a record as a dictionary, a JSON file as an object, and a Windows policy value as the record's JSON text, as Chrome's own list-of-objects policies are written.
 - `disableBrowserDownloads` refuses each file a page offers before it is saved, and the crewmate's next answer says the organization turned downloads off.
 - `disableBrowserHttpOverride` removes Open over http from the view and refuses the captain's typed http address for a public website; a page on this computer and a private site the captain allowed still open over http, as they do without the key.
+
+`disableOwnChrome` is no address rule:
+it is read by the owner of each computer's choice (`OwnChromeHere`,
+`docs/task-browser.md`,
+"The person's own Chrome"),
+and beats the switch and every task's yes.
+A computer that runs work also takes its home's, in the same policy order as `disableBrowser`, and keeps it while the home is out of reach.
+The extension stays in the person's Chrome, where it reaches no tab, and the person's own choice comes back when the key goes.
 
 Certificate errors are refused whatever the policy says: no key opens a website whose certificate does not verify.
 

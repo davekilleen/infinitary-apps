@@ -1,5 +1,5 @@
 name: Infinitary to Google Play
-run-name: Infinitary for Android ${{ inputs.listing_run && format('— store listing from capture run {0}', inputs.listing_run) || inputs.version }}${{ !inputs.listing_run && (inputs.move != 'none' && format(' — move build {0} to {1}', inputs.build, inputs.move) || (inputs.hand_upload && ' — build for a hand upload' || inputs.source && format(' — internal track from {0}', inputs.source) || ' — internal track')) || '' }}
+run-name: Infinitary for Android ${{ inputs.listing_run && format('— store listing from capture run {0}', inputs.listing_run) || inputs.version }}${{ !inputs.listing_run && (inputs.move != 'none' && format(' — move build {0} to {1}', inputs.build, inputs.move) || (inputs.hand_upload && ' — build for a hand upload' || inputs.source && format(' — internal track from {0}', inputs.source) || ' — internal track')) || '' }}${{ inputs.iphone_submission && format(' — iPhone submission {0}', inputs.iphone_submission) || '' }}
 
 # Part android-release of INF-10335's approved plan (docs/android.md, "Releases on Google Play").
 # Only a deliberate dispatch on main releases. Every job runs on GitHub's free hosted Ubuntu; none takes a Mac.
@@ -46,6 +46,10 @@ on:
         description: Build, sign and keep the bundle without sending it to Play, for the app's first upload by hand
         type: boolean
         default: false
+      iphone_submission:
+        description: For a regular upload owed by an iPhone submission, the journal comment ID named by the Android build rule
+        type: string
+        default: ''
       listing_run:
         description: Send only the store listing this capture run kept, by the run's id; leave every other field as it is
         type: string
@@ -136,6 +140,7 @@ jobs:
           REPLACES: ${{ inputs.replaces }}
           CAPTAIN_CHOICE: ${{ inputs.captain_choice }}
           LISTING_RUN: ${{ inputs.listing_run }}
+          IPHONE_SUBMISSION: ${{ inputs.iphone_submission }}
         run: node scripts/android-release.ts resolve
       # Every job after this one builds or signs the source, so a change that is neither in the starting build nor on
       # main ends the run here. The commits it names and the starting build's tag need main's whole history.

@@ -245,6 +245,7 @@ A task on another of the person's computers follows the strictest of that comput
 | `browserRequestHeaders` | Headers the browser adds to every request to the addresses each rule names. |
 | `disableBrowserDownloads` | `true` keeps the browser from saving any file a website offers. |
 | `disableBrowserHttpOverride` | `true` removes **Open over http**, so the browser never opens a public website over plain http. |
+| `disableOwnChrome` | `true` turns off a person’s own Chrome: every page a task opens stays in Infinitary’s own browser, whatever their setting says. |
 
 Write each address as Chrome's `URLBlocklist` policy does, so a list you keep for Chrome can be pasted as it is:
 

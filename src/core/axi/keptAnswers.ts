@@ -56,6 +56,9 @@ export type Kept<Answer> = {
   reader?: CommandEnd;
 };
 
+/** Whether a stop ends an operation, so that its answer need not be told; `answer` once it finished. */
+export type Ends<Answer> = (op: AxiCallMessage["op"], answer?: Answer) => boolean;
+
 /**
  * One task's operations that ran past their shell's limit, in the order they began, each kept
  * for one later command of its tool (docs/axi-commands/kept-until-printed.md): a browser's
@@ -76,20 +79,34 @@ export class KeptAnswers<Answer> {
     this.kept = this.kept.filter((each) => each !== one);
   }
 
-  forget(tool: string): void {
-    this.kept = this.kept.filter((each) => each.tool !== tool);
+  /** Lets go what is kept for a tool, or only what `ends` says: it gets an answer once there is one. */
+  async forget(tool: string, ends: Ends<Answer> = () => true): Promise<void> {
+    const mine = this.kept.filter((one) => one.tool === tool);
+    const answers = await this.answered(mine);
+    const over = new Set(mine.filter(({ op }, at) => ends(op, answers[at])));
+    this.kept = this.kept.filter((one) => !over.has(one));
+  }
+
+  /** What each has answered by now; nothing for one that still runs. */
+  private async answered(kept: Kept<Answer>[]): Promise<(Answer | undefined)[]> {
+    return Promise.all(
+      kept.map(async ({ work }) => {
+        const first = await Promise.race<Answer | typeof TIMEOUT>([work, TIMEOUT]);
+        return first === TIMEOUT ? undefined : (first as Answer);
+      }),
+    );
   }
 
   /**
    * What `reader`'s command of `tool` reads back before it may run, waiting until `until` at
    * most: a kept operation with its answer, one without when it still runs, or nothing when
-   * none is kept. A browser's stop gives the operations it `ends`.
+   * none is kept. A stop gives the operations it `ends`.
    */
   async readBack(
     tool: string,
     reader: CommandEnd,
     until: number,
-    ends?: (op: Kept<Answer>["op"]) => boolean,
+    ends?: Ends<Answer>,
   ): Promise<{ one: Kept<Answer>; answer?: Answer } | undefined> {
     for (;;) {
       // Never one this command read already.
@@ -115,24 +132,23 @@ export class KeptAnswers<Answer> {
   }
 
   /**
-   * The kept command a browser's stop reads back first: an action or a picture
-   * that finished, or one still running. A stop never waits for an open or a
-   * read, nor for what is queued behind one, which it ends too: past those it
-   * runs, and their answers mean nothing once the browser is gone.
+   * The kept command a stop reads back first: one that finished and that the
+   * stop does not end, such as a browser's action or picture, or one still
+   * running. A browser's stop never waits for an open or a read, nor for what
+   * is queued behind one, and computer use's for nothing that runs, which it
+   * ends too: past those it runs, and their answers mean nothing once it did.
    */
   private async beforeStop(
     tool: string,
     kept: Kept<Answer>[],
-    ends: (op: Kept<Answer>["op"]) => boolean,
+    ends: Ends<Answer>,
   ): Promise<Kept<Answer> | undefined> {
-    const settled = await Promise.all(
-      kept.map(({ work }) => Promise.race([work, TIMEOUT]).then((first) => first !== TIMEOUT)),
-    );
-    const finished = kept.find(({ op }, at) => settled[at] && !ends(op));
+    const answers = await this.answered(kept);
+    const finished = kept.find(({ op }, at) => answers[at] && !ends(op, answers[at]));
     if (finished) return finished;
-    const running = kept.find((_, at) => !settled[at]);
+    const running = kept.find((_, at) => !answers[at]);
     if (running && !ends(running.op)) return running;
-    this.forget(tool);
+    await this.forget(tool);
     return undefined;
   }
 }

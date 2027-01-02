@@ -172,6 +172,7 @@ export const CONTRACT_DEPENDENCIES: ReadonlyArray<ContractDependency> = [
       "src/main/host/chrome/chromeEngine.integration.test.ts",
       "src/main/host/chrome/chromeEngine.linuxDesktop.integration.test.ts",
       "src/main/host/chrome/chromeEngine.ownBrowser.integration.test.ts",
+      "src/main/host/chrome/chromeEngine.pageMoves.integration.test.ts",
       "src/main/host/chrome/chromeEngine.profiles.integration.test.ts",
     ],
   },
@@ -524,7 +525,11 @@ export const CONTRACT_DEPENDENCIES: ReadonlyArray<ContractDependency> = [
   // tests/helpers/prCiHarness.ts, a hub over TWO_HOP_IMPORTER_CAP (docs/testing/reviewed-publication-reach.md).
   {
     owns: (path, root) =>
-      ["src/core/orchestrator/changePublication.ts", "src/core/orchestrator/changeContext.ts"].some(
+      [
+        "src/core/orchestrator/changePublication.ts",
+        "src/core/orchestrator/changeRequestPublication.ts",
+        "src/core/orchestrator/changeContext.ts",
+      ].some(
         (owner) => path === owner || moduleImports(root, owner).has(path),
       ),
     readers: ["src/core/orchestrator/changePublication.reviewed.test.ts"],
@@ -1411,6 +1416,7 @@ export const CONTRACT_DEPENDENCIES: ReadonlyArray<ContractDependency> = [
       "src/core/core.settings.test.ts",
       "src/core/core.settings.trail.test.ts",
       "src/core/core.settingsParity.test.ts",
+      "src/core/core.startWork.integration.test.ts",
       "src/core/core.taskDetailEvidence.test.ts",
       "src/core/core.wiring.test.ts",
       "src/core/dispatcher.media.test.ts",

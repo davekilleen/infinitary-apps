@@ -5,7 +5,7 @@ import SwiftUI
 /// INF-2820 piece 1: Your computer leads the list, the computer's own page with Leave and Forget (`PhoneComputerPage`);
 /// Theme and approvals keep their existing owners.
 /// INF-3563: Projects, Intelligence, Runbooks, Usage and Automation are the computer's own pages in the computer's
-/// words (docs/ios.md, "Settings pages in the computer's words"); signing in stays on the computer.
+/// words (docs/ios.md, "Settings pages in the computer's words").
 /// INF-14041, the captain's picks: a switch at the top shows one side at a time, First mate (the computer's rows) and
 /// This phone or This iPad (this device's own), so each setting has one place and General and Devices are gone.
 struct PhoneSettingsSheet: View {
@@ -24,6 +24,7 @@ struct PhoneSettingsSheet: View {
     @Environment(PhoneSecrets.self) private var secrets: PhoneSecrets?
     @Environment(PhoneAppearance.self) private var appearance: PhoneAppearance?
     @Environment(PhoneGoogle.self) private var google: PhoneGoogle?
+    @Environment(PhoneSubscriptions.self) private var subscriptions: PhoneSubscriptions?
     @Environment(PhoneSettings.self) private var settings: PhoneSettings?
     @Environment(PhonePushes.self) private var pushes: PhonePushes?
     @FocusState private var themeFocused: Bool
@@ -152,6 +153,7 @@ struct PhoneSettingsSheet: View {
         // INF-3454: Integrations shows once the computer answered its connections; one that cannot hides it.
         .task { await session.follow { await google?.refresh() } }
         .task(id: watch) { await follow() }
+        .modifier(PhoneSubscriptionSteps(session: session, place: .settings))
         // Community draws with no answer, so it is drawn again on what this phone knows of the computer.
         .onChange(of: settings.map { settings in PhoneCommunity.Side.allCases.map(settings.community.reach) + [settings.community.itemsReach] }, initial: true) { settings?.community.build() }
         // A page the computer stopped answering leaves the list, and the sheet with it.
@@ -259,7 +261,7 @@ struct PhoneSettingsSheet: View {
     @ViewBuilder private func live(_ section: Section, _ settings: PhoneSettings) -> some View {
         switch section {
         case .intelligence:
-            if let page = settings.intelligence { PhoneIntelligenceView(page: page, back: back) }
+            if let page = settings.intelligence { PhoneIntelligenceView(page: page, subscriptions: subscriptions, back: back) }
         case .usage:
             if let page = settings.usage { PhoneUsageView(page: page, settings: settings, back: back) }
         case .runbooks:

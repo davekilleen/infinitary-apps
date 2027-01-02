@@ -40,7 +40,7 @@ import {
  * protocol's current read holds them.
  */
 export type BoardReads = {
-  options: Pick<TaskProtocolOptions, "tasks" | "cards" | "tiers">;
+  options: Pick<TaskProtocolOptions, "tasks" | "cards" | "tiers" | "savedAsks">;
   /**
    * The rows written or removed since the cache was last brought up to
    * date, each as its last write left it (a removed row has none).

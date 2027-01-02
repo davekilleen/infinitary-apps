@@ -209,8 +209,8 @@ Khi một thủy thủ nói sandbox của mình thiếu thứ mà công việc c
 Tác vụ mà một chỉ dẫn cố định đã gửi đến đó sẽ tự chuyển.
 
 Khóa API ở lại trong [Bí mật](/vi/secrets/) trên máy tính nơi thuyền phó của bạn sống, nên máy tính đó chạy các tác vụ này.
-Hiện tại, máy đó phải là máy Mac hoặc máy tính Linux.
-Các mô hình Antigravity không thể làm việc ở đó.
+Máy đó có thể là máy Mac, máy tính Linux hoặc máy tính Windows.
+Các mô hình Antigravity không thể làm việc ở đó, và từ máy tính Windows thì các mô hình Claude cũng chưa thể.
 
 ## Tập trung vào một dự án {#focus-on-one-project}
 

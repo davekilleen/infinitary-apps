@@ -5,6 +5,7 @@ import { changeRequestHost } from "@shared/forgeKinds";
 import type { ForgeProject } from "@shared/forges";
 import type { PresentationDestination } from "@shared/presentationDestination";
 import type { ProjectBlock } from "@shared/projectBlocks";
+import type { PullDiff } from "@shared/upstreamChangeLines";
 import type { ForgeApi } from "./api";
 import type { ForgeAttachments } from "./attachments";
 import type { ForgeContributions } from "./contributions";
@@ -204,7 +205,10 @@ export type KeptAnswers = {
 };
 
 /** One version of a batched watch read: a change's checks there, or nothing when `checks` must read them. */
-export type WatchedChecks = (change: ForgeChange) => Promise<ForgeChecks | undefined>;
+export type WatchedChecks = (
+  change: ForgeChange,
+  readPull?: () => Promise<ForgePull>,
+) => Promise<ForgeChecks | undefined>;
 
 export type ForgeOverall = "green" | "red" | "pending";
 
@@ -296,6 +300,10 @@ export type ForgePull = {
   updatedAt?: string;
   headSha: string;
   base: string;
+  /** The immutable destination repository ID, scoped to this forge host. */
+  baseRepoId?: number;
+  /** Optional authoritative totals supplied by the existing numbered pull read. */
+  diff?: PullDiff;
   branch?: string;
   title?: string;
   /** Only requested by the fork story reader; ordinary status reads carry no description. */
@@ -760,9 +768,14 @@ export interface Forge {
    * declared at (INF-685). The change's own checks never start on a version it
    * has moved past, so that reading carries no marker of them not having
    * started (INF-988); a run on a branch still at that version may start there
-   * yet (`branchesAt`, INF-1185).
+   * yet (`branchesAt`, INF-1185). A caller that also needs the numbered pull
+   * can supply its lazy, memoized read so a provider's rule check shares it.
    */
-  checks(change: ForgeChange, movedPast?: string): Promise<ForgeChecks>;
+  checks(
+    change: ForgeChange,
+    movedPast?: string,
+    readPull?: () => Promise<ForgePull>,
+  ): Promise<ForgeChecks>;
   /**
    * The branches whose head is `sha` (INF-1185): the host starts a run - on a
    * push, or one dispatched on a branch - only at a branch's head, so a

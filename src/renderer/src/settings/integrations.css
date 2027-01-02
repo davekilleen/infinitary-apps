@@ -634,3 +634,90 @@
   font-size: var(--text-sm);
   color: var(--fg-3);
 }
+
+/* Your own Chrome: one group per computer, its rows spaced as a listed site's. */
+.fm-own-chrome-computer {
+  padding: 12px var(--space-4) 2px;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--fg-3);
+}
+
+.fm-own-chrome-row {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 46px;
+  padding: 9px var(--space-4);
+  min-width: 0;
+}
+
+.fm-own-chrome-words {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.fm-own-chrome-name {
+  font-size: var(--text-base);
+  color: var(--fg-1);
+}
+
+.fm-own-chrome-hint {
+  font-size: var(--text-sm);
+  color: var(--fg-3);
+}
+
+.fm-own-chrome-site {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 4px var(--space-4);
+  min-width: 0;
+}
+
+.fm-own-chrome-site-name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  color: var(--fg-1);
+}
+
+.fm-own-chrome-profile-name {
+  flex: 1;
+  min-width: 0;
+}
+
+.fm-own-chrome-foot {
+  padding: 4px var(--space-4) 10px;
+}
+
+.fm-own-chrome-picker {
+  padding: 4px var(--space-4) 14px;
+}
+
+.fm-own-chrome-select {
+  font: inherit;
+  font-size: var(--text-sm);
+  color: var(--fg-1);
+  background: var(--bg-2);
+  border: 1px solid var(--field-line, var(--line-2));
+  border-radius: var(--radius-s);
+  padding: var(--space-1) var(--space-2);
+}
+
+.fm-own-chrome-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 8px var(--space-4) 14px;
+  font-size: var(--text-sm);
+  color: var(--fg-2);
+}

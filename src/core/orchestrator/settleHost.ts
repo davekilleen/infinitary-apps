@@ -56,6 +56,8 @@ export type SettleOutcome = Omit<PrOutcome, "signIn"> & {
    * which its crewmate judges what to do about.
    */
   stillOpen?: string;
+  /** Its text says more than that it took effect, which the first mate hears (`savedAsks.ts`). */
+  besides?: true;
 };
 
 /**
@@ -316,6 +318,8 @@ export type SettleServiceHost = {
    * when it stopped or ran past its bound without answering.
    */
   assessRepair?: (taskId: string) => void;
+  /** Whether an ask of the first mate's on this task is saved and still to be carried out (`savedAsks.ts`). */
+  askSaved?: (taskId: string) => boolean;
   /**
    * A merge's project folder could not be brought up to date: the in-place
    * work (`InPlaceWork`) files the task that does it, or updates the one

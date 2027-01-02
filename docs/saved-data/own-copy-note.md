@@ -20,5 +20,6 @@ The same words are in `copy-notes/<task>.clone.json` (`src/core/workspace/taskCl
 The app reads the second only once the first is gone,
 so that the work its container still holds is brought out or the container stays (`docs/worker-environments.md`, "The clone's folder is gone").
 Both are written together, and both go as the app lets the clone go, its work saved or discarded.
+A computer's removal keeps both for each clone it keeps, and for one whose container stays.
 A clone made before the second note gets it at the next reading of its work.
 An older build never reads the second note, and leaves it behind as it removes a clone; with no container of that task left, it says nothing.

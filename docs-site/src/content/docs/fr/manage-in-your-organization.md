@@ -245,6 +245,7 @@ Une tâche sur un autre ordinateur de la personne suit aussi pour ces clés la p
 | `browserRequestHeaders` | Des en-têtes que le navigateur ajoute à chaque requête vers les adresses que nomme chaque règle. |
 | `disableBrowserDownloads` | `true` empêche le navigateur d’enregistrer tout fichier qu’un site web propose. |
 | `disableBrowserHttpOverride` | `true` retire **Ouvrir en http**, si bien que le navigateur n’ouvre jamais un site web public en http simple. |
+| `disableOwnChrome` | `true` désactive le Chrome personnel : chaque page qu’ouvre une tâche reste dans le navigateur d’Infinitary, quel que soit le réglage de la personne. |
 
 Écrivez chaque adresse comme le fait la stratégie `URLBlocklist` de Chrome, pour qu’une liste que vous tenez pour Chrome puisse être collée telle quelle :
 

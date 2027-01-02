@@ -6,7 +6,13 @@
  * signed-out page logs on its own.
  */
 
-import type { BrowserNode, DrawnPiece, DrawnText, DrawnTyped } from "./outline";
+import {
+  type BrowserNode,
+  type DrawnPiece,
+  type DrawnText,
+  type DrawnTyped,
+  isHint,
+} from "./outline";
 
 /** One element's machine-readable time and title tooltip, keyed by the host's node id. */
 export type PageMark = { datetime?: string; title?: string };
@@ -270,6 +276,84 @@ export function editableParts(
     else if (inherits) parts[at] = around;
   });
   return parts;
+}
+
+/**
+ * The outermost element of each part of the page one writes in, by the
+ * host's node id. A document made editable whole (`designMode`) starts at its
+ * `html` element, which the tree seldom reads and the engine never focuses:
+ * its `body` is what typing goes into then.
+ */
+function writtenIn(snapshot: PageSnapshot | undefined, read: ReadonlySet<number>): Set<number> {
+  const found = new Set<number>();
+  const strings = snapshot?.strings ?? [];
+  for (const document of snapshot?.documents ?? []) {
+    const { nodeName, parentIndex, backendNodeId = [] } = document.nodes ?? {};
+    const named = (at: number): string => textAt(strings, nodeName?.[at]).toLowerCase();
+    const parts = editableParts(document, strings);
+    // An input or a textarea draws its text in an editable part of its own.
+    const inField: boolean[] = [];
+    backendNodeId.forEach((id, at) => {
+      const parent = parentIndex?.[at] ?? -1;
+      inField[at] = inField[parent] === true || /^(input|textarea)$/.test(named(parent));
+      if (inField[at] || parts[at] === undefined) return;
+      const whole = named(parent) === "html" && parts[at] === parent;
+      const outer = whole && named(at) === "body" && !read.has(backendNodeId[parent] ?? -1);
+      if (outer || parts[at] === at) found.add(id);
+    });
+  }
+  return found;
+}
+
+/** Nodes that are text and never an element that holds any. */
+const TEXT_ROLES = new Set(["StaticText", "InlineTextBox", "LineBreak", "ListMarker"]);
+
+/**
+ * Mark what typing goes into in each part of the page one writes in
+ * (`BrowserNode.editor`). The snapshot tells one inside another, where what
+ * is between them cannot be written in and the tree may leave it out. The
+ * tree tells what no attribute or style does, an element with an EditContext,
+ * and stands in when there is no snapshot.
+ */
+export function applyEditors(
+  nodes: readonly BrowserNode[],
+  snapshot: PageSnapshot | undefined,
+): BrowserNode[] {
+  const byId = new Map(nodes.map((node) => [node.id, node]));
+  const inner = new Set(nodes.flatMap((node) => node.childIds));
+  const written = writtenIn(
+    snapshot,
+    new Set(nodes.flatMap((node) => (node.ignored ? [] : (node.target ?? [])))),
+  );
+  const editors = new Set<string>();
+  const find = (id: string, around: boolean): void => {
+    const node = byId.get(id);
+    if (!node) return;
+    // A document is editable whole when its body is, and one in a frame is its own.
+    const document = node.role === "RootWebArea";
+    const editable = !document && Boolean(node.properties.editable);
+    const outermost = editable && !around && !TEXT_ROLES.has(node.role);
+    const named = node.target !== undefined && written.has(node.target);
+    if (!node.ignored && (outermost || named)) editors.add(id);
+    // The tree says of each element it reads whether one can write in it, and of one it leaves out nothing.
+    const inside = !document && (node.ignored ? around : editable);
+    for (const child of node.childIds) find(child, inside);
+  };
+  for (const node of nodes) if (!inner.has(node.id)) find(node.id, false);
+
+  const textIn = (node: BrowserNode): string[] =>
+    node.childIds.flatMap((id) => {
+      const child = byId.get(id);
+      if (!child) return [];
+      if (child.role !== "StaticText") return textIn(child);
+      return isHint(child) ? [] : [child.name];
+    });
+  return nodes.map((node) => {
+    if (!editors.has(node.id)) return node;
+    // The engine gives the body of a document made editable whole no value, whatever it holds.
+    const value = node.value ?? textIn(node).join(" ");
+    return { ...node, editor: true, ...(value ? { value } : {}) };
+  });
 }
 
 export function attributeAt(

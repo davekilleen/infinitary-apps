@@ -18,7 +18,9 @@ import type {
   HostEngineRefused,
   HostFileChooser,
   HostLoadOutcome,
+  HostOwnChromeGap,
 } from "../host";
+import type { BrowserControl } from "./browserControl";
 import type { CertificateAsker } from "./certificateAsk";
 import type { ConnectionGuardHandle, GuardRefusal } from "./connectionGuard";
 import type { CrewmateCommands } from "./crewmateCommands";
@@ -246,6 +248,10 @@ export type Browser = {
   own?: true;
   /** What its crewmate was last told of why a page is, or is not, in the person's Chrome. */
   ownSaid?: string;
+  /** Why the person's Chrome did not take its page as it last opened one. */
+  ownGap?: HostOwnChromeGap;
+  /** The ask-first site the person's yes brought its page there for. */
+  ownRule?: string;
   /**
    * The sites its pages may open in the kept profile beside `saved`: the
    * sign-in pages its entries name, and while the captain holds it every
@@ -329,6 +335,7 @@ export type BrowsersCore = {
   /**
    * The browser's pages reopen at `url` in another place, or in new tabs of the same; nothing
    * when they could not. `replaced` runs once the new page has taken the old ones' place, before it loads.
+   * `from` is the page whose tab in the person's Chrome the new one drives on.
    */
   moveProfile(
     taskId: string,
@@ -336,6 +343,7 @@ export type BrowsersCore = {
     place: BrowserPlace,
     url: string,
     replaced?: () => void,
+    from?: PageEntry,
   ): Promise<HostLoadOutcome | undefined>;
   /**
    * The browser goes; with a reason the captain keeps reading why. `returned`: Return
@@ -372,6 +380,7 @@ export type BrowsersCore = {
   readonly commands: CrewmateCommands;
   readonly grants: SavedSignInGrants;
   readonly ownChrome: OwnChromeUse;
+  readonly control: BrowserControl;
   readonly asks: SiteAsks;
   readonly dialogs: PageDialogs;
 };

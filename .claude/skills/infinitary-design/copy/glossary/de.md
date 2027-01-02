@@ -71,6 +71,7 @@ The plural forms are "one" and "other"; menu items that open a dialog end in a s
 | certificate | Zertifikat | "CA-Zertifikat" for an organization certificate. |
 | certificate log (public, where certificates are recorded) | Zertifikatsprotokoll | "öffentliche Zertifikatsprotokolle". |
 | Chat (card button) | Chat | The established German word (der Chat); pages name it as the button shows. |
+| Chrome profile (one of several a person keeps in Chrome) | Chrome-Profil | As Chrome itself names it. |
 | CI's queue (where a check run waits) | Warteschlange seiner CI | As the app says it: „wartet in der Warteschlange seiner CI“; CI is feminine. |
 | claim (recorded claim) | Aussage | "Festgehaltene Aussage" |
 | clipboard | Zwischenablage | Where Copy value puts a secret's value. |
@@ -284,6 +285,7 @@ The plural forms are "one" and "other"; menu items that open a dialog end in a s
 | Settings | Einstellungen | Plural, so "Die Einstellungen sind offen". |
 | sign (a commit), signing key | signieren, Signaturschlüssel | "signierte Commits"; never "anmelden", which is signing in. |
 | sign-in / sign in | Anmeldung / anmelden | "sich erneut anmelden". |
+| Sites that ask first | Websites, die zuerst fragen | |
 | skill (a runbook's, for crewmates) | Skill | Masculine, plural "Skills", as the Runbooks examples already say. |
 | spending budget (a pay-per-use account's own amount per day, week or month) | Ausgabenbudget | "Budget" alone on the button, the row and the task's facts; the crew "teilt ihre Arbeit ein" (paces) to it. |
 | spending limit (one the person set at the provider itself, such as OpenRouter) | Ausgabenlimit | Never the word for a spending budget, which Infinitary keeps. |
@@ -352,5 +354,6 @@ The plural forms are "one" and "other"; menu items that open a dialog end in a s
 | Wrapped (the Usage view) | Wrapped | The feature's name, never translated. |
 | yes (a person's yes at a computer before another device drives it) | Zustimmung | „Ja“ alone reads as a button; „zustimmen“ for the verb, „Jede Zustimmung beenden“ for End every yes. |
 | Your asks (the task board view of your messages that started work) | Deine Anfragen | |
+| Your own Chrome (the Chrome a person browses with) | Dein eigenes Chrome | |
 | your plan's allowance | das Kontingent deines Tarifs | "Kontingent" replaces quota, rate limit and usage window. |
 | your project | dein Projekt | |

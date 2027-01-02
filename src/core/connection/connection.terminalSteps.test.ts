@@ -76,17 +76,9 @@ describe("a terminal step pushed to windows that read it differently", () => {
     expect(inFrontRead).toEqual([card]);
     const withoutRun = card.actions.filter((action) => action.id !== REQUIRED_ACTION_TERMINAL);
     expect(withoutRun.length).toBe(card.actions.length - 1);
-    // Elsewhere, Run here takes its place as the usual choice; a window from before gets neither.
-    expect(elsewhereRead).toEqual([
-      {
-        ...card,
-        actions: withoutRun.map((action) =>
-          action.id === REQUIRED_ACTION_HERE
-            ? { ...action, variant: "primary", default: true }
-            : action,
-        ),
-      },
-    ]);
+    // Elsewhere, Run here stays as the usual choice; a window from before gets neither.
+    expect(elsewhereRead).toEqual([{ ...card, actions: withoutRun }]);
+    expect(withoutRun.find((action) => action.default)?.id).toBe(REQUIRED_ACTION_HERE);
     expect(beforeRead[0]?.actions).toEqual(
       withoutRun.filter((action) => action.id !== REQUIRED_ACTION_HERE),
     );

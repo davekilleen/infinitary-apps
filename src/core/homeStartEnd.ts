@@ -1,6 +1,7 @@
 import { startHomeAccountCards } from "./accounts/homeAccountCards";
 import { startHomeAccountUpkeep } from "./accounts/homeAccountUpkeep";
 import type { OwnAccounts } from "./accounts/ownAccounts";
+import type { BackgroundWork } from "./background";
 import { afterDueTimers, recoverAtBoot } from "./bootRecovery";
 import type { ComputerPort } from "./computers/computers";
 import { startHomeComputerPort } from "./computers/homeComputerPort";
@@ -113,6 +114,7 @@ export async function endHomeStart({
   firstmate,
   notifyFirstmate,
   calls,
+  startWork,
 }: {
   host: HostCapabilities;
   emit: CoreEventSink;
@@ -184,6 +186,7 @@ export async function endHomeStart({
   | "projectFiles"
   | "firstmate"
   | "calls"
+  | "startWork"
 > &
   Pick<
     Watches,
@@ -240,7 +243,7 @@ export async function endHomeStart({
     ticker,
     broadcast: broadcastEvent,
   });
-  void removeLeftStores(paths.userData, (line) => console.warn(`[infinitary] ${line}`));
+  startWork.start("remove-left-stores", removeLeftStores(paths.userData));
   const savedOutsideData = startHomeSavedOutsideData({
     paths,
     outsideReads,

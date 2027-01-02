@@ -2,6 +2,7 @@ import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { heldTools } from "../../../tests/helpers/fakeSession";
 import {
+  carriedOut,
   fakeClockEachTest,
   notifyProse,
   setup,
@@ -265,7 +266,8 @@ describe("work handed over with no words of its own", () => {
       .spyOn(h.supervisor.intake, "commission")
       .mockRejectedValue(new Error("not started here"));
     const review = { title: "Review", goal: "Review it", ask_id, shape: { review_of: "built" } };
-    await expect(h.run("spawn_crewmate", review)).rejects.toThrow("not started here");
+    await h.run("spawn_crewmate", review);
+    expect(await carriedOut(h)).toContain("not started here");
     expect(commission.mock.lastCall?.[0]).toMatchObject({
       intent: { userWords: "" },
       shape: { review_of: "built" },

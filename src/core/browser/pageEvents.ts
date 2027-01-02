@@ -101,6 +101,7 @@ export class PageEvents {
         if (!entry.loading && browser.control !== "captain") entry.moved = url;
         if (browser.own && this.core.ownChrome.arrived(taskId, browser, url))
           entry.hidden = "leaving";
+        else if (browser.own && live()) this.core.ownChrome.used(taskId, browser, url);
         // A page its site's own service worker answers starts no request for `allow` to hear.
         if (browser.kept) this.core.grants.shownKept({ url, topLevel: true });
         // A sign-in page the captain passes through in the kept profile is the task's to open too.

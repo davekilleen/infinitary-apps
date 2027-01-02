@@ -17,6 +17,7 @@ type Ask = ToExtension extends infer Each
 export type TabListener = {
   event: (method: string, params: Record<string, unknown>, session: string | undefined) => void;
   ended: (end: TabEnd) => void;
+  pressed: () => void;
 };
 
 type Waiting = {
@@ -33,8 +34,13 @@ export class OwnChromeLink {
   /** Each frame's or worker's session, and the one it is under, by tab. */
   private readonly parents = new Map<string, { tab: number; under: string | undefined }>();
   private closed = false;
+  /** The version of the Chrome at the far end, once it said so. */
+  version: string | undefined;
 
-  constructor(private readonly channel: Pick<Channel, "send">) {}
+  constructor(
+    private readonly channel: Pick<Channel, "send">,
+    private readonly onVersion: () => void = () => undefined,
+  ) {}
 
   ask<T>(asked: Ask): Promise<T> {
     if (this.closed) return Promise.reject(new Error("Chrome is gone"));
@@ -57,6 +63,11 @@ export class OwnChromeLink {
   /** A tab the app closed: nothing more of it is heard. */
   forget(tab: number): void {
     this.tabs.delete(tab);
+    this.hold(tab);
+  }
+
+  /** A tab the person has for now: what was asked of it is over, and only its end or its button is heard. */
+  hold(tab: number): void {
     this.drop((each) => each.tab === tab);
     for (const [session, at] of this.parents) if (at.tab === tab) this.parents.delete(session);
   }
@@ -69,8 +80,17 @@ export class OwnChromeLink {
       else wait?.resolve(message.ok);
       return;
     }
+    if ("version" in message) {
+      this.version = message.version;
+      this.onVersion();
+      return;
+    }
     const listener = this.tabs.get(message.tab);
     if (!listener) return;
+    if ("pressed" in message) {
+      listener.pressed();
+      return;
+    }
     if ("ended" in message) {
       this.forget(message.tab);
       listener.ended(message.ended);

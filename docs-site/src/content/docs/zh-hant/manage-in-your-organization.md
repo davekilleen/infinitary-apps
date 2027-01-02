@@ -245,6 +245,7 @@ Antigravity 會自行載入專案自己的技能，所以在 `disableRepositoryS
 | `browserRequestHeaders` | 瀏覽器對每條規則列出的網址發出的每個要求都會加上的標頭。 |
 | `disableBrowserDownloads` | `true` 會讓瀏覽器不儲存網站提供的任何檔案。 |
 | `disableBrowserHttpOverride` | `true` 會移除 **透過 http 開啟**，所以瀏覽器絕不會透過一般 http 開啟公開網站。 |
+| `disableOwnChrome` | `true` 會關閉使用者自己的 Chrome：任務開啟的每個頁面都留在 Infinitary 自己的瀏覽器中，不論對方的設定為何。 |
 
 依照 Chrome 的 `URLBlocklist` 原則的寫法寫每個網址，這樣你為 Chrome 維護的清單就能原樣貼上：
 

@@ -468,6 +468,7 @@ describe("removing a computer that runs work", () => {
       reached.push(device.remoteLogin ?? "");
       const outcome = await removeFromHome({
         dataDir: at.dataDir,
+        resourcesDir: ".",
         background: null,
         backgroundEnv: {},
         expected: { homeKey: at.pairing().identity().pin, deviceId: device.id },

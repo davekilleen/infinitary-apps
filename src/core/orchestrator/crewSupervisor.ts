@@ -26,6 +26,7 @@ import type { DuplicateResult } from "../storage/cardStore";
 import { currentChange } from "../storage/changeProjection";
 import { FIRSTMATE_RECIPIENT } from "../storage/inboxStore";
 import type { CompletionOffer, TaskRecord } from "../storage/taskRecords";
+import { keptYeses } from "../tasks/alreadyAllowed";
 import { checksFollowed } from "../tasks/checksFollowed";
 import { TaskService } from "../tasks/taskService";
 import { type AskEnding, askEndingOf } from "./askEnding";
@@ -452,6 +453,13 @@ export class CrewSupervisor {
       now: this.now,
       ...(options.step ? { step: options.step } : {}),
       tasks: options.tasks,
+      keptYeses: (record) =>
+        keptYeses(
+          options.tasks,
+          record,
+          record.delivery?.validationHead,
+          options.knowledge?.directions,
+        ),
       cardStore: options.cardStore,
       cardSlices: options.cardSlices,
       syncCaptainGate: (taskId, at) => {
@@ -706,6 +714,7 @@ export class CrewSupervisor {
       ...(options.openPulls ? { openPulls: options.openPulls } : {}),
       ...(options.mergedStory ? { mergedStory: options.mergedStory } : {}),
       assessRepair: (taskId) => this.reviews.assessRepair(taskId),
+      ...(options.askSaved ? { askSaved: options.askSaved } : {}),
       fileFolderRepair: (merged, refusal) => this.inPlaceWork.fileFolderRepair(merged, refusal),
       folderMissing: (repoId, noticed, by) => this.inPlaceWork.folderMissing(repoId, noticed, by),
       filePullRepair: (abandoned, problem) => this.inPlaceWork.filePullRepair(abandoned, problem),

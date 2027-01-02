@@ -97,6 +97,7 @@ struct PhoneBrowserScreen: View {
         .modifier(PhoneBrowserWatch(page: page, session: session, viewer: "screen", active: true))
         .onAppear { page.onCopied = { UIPasteboard.general.string = $0 } }
         .onChange(of: page.held) { _, held in if !held { keyboard = false; typing = false; returning = false } }
+        .onChange(of: page.drives) { _, drives in if !drives { keyboard = false; typing = false } }
         .sheet(isPresented: $returning) { PhoneBrowserReturnSheet(page: page, giveBack: giveBack) }
         .sheet(isPresented: $asking) { if let card { PhoneBrowserCardSheet(card: card, session: session) } }
         // Contained, or this name would replace the name of everything inside it.
@@ -120,7 +121,7 @@ struct PhoneBrowserScreen: View {
 
     private var siteName: some View {
         Button {
-            guard page.held else { return }
+            guard page.drives else { return }
             address = fact?.url ?? ""; typing = true; addressFocused = true
         } label: {
             HStack(spacing: PhoneTheme.space2) {
@@ -133,7 +134,7 @@ struct PhoneBrowserScreen: View {
             }.frame(maxWidth: .infinity, minHeight: 44).contentShape(Rectangle())
         }
         // Disabled, the system would dim the site's name, which the person reads while they watch.
-        .buttonStyle(.plain).allowsHitTesting(page.held).accessibilityRemoveTraits(page.held ? [] : .isButton)
+        .buttonStyle(.plain).allowsHitTesting(page.drives).accessibilityRemoveTraits(page.drives ? [] : .isButton)
         .keyboardShortcut("l", modifiers: .command)
         .accessibilityIdentifier("browser-site")
     }
@@ -159,7 +160,7 @@ struct PhoneBrowserScreen: View {
 
     private func menu(_ fact: PhoneBrowserFact) -> some View {
         Menu {
-            if page.held {
+            if page.drives {
                 Button(PhoneMessages.cardBrowserBack()) { move(PhoneBrowserInput.go("back")) }.keyboardShortcut("[", modifiers: .command)
                 Button(PhoneMessages.cardBrowserForward()) { move(PhoneBrowserInput.go("forward")) }.keyboardShortcut("]", modifiers: .command)
                 Button(PhoneMessages.cardBrowserReload()) { move(PhoneBrowserInput.go("reload")) }.keyboardShortcut("r", modifiers: .command)
@@ -201,7 +202,7 @@ struct PhoneBrowserScreen: View {
 
     private func controls(_ fact: PhoneBrowserFact) -> some View {
         HStack(spacing: PhoneTheme.space2) {
-            if page.held && !typing {
+            if page.drives && !typing {
                 Button { keyboard.toggle() } label: {
                     Image(systemName: keyboard ? "keyboard.chevron.compact.down" : "keyboard").font(PhoneFont.callout)
                         .foregroundStyle(PhoneTheme.secondary).frame(width: 44, height: 44).contentShape(Rectangle())
@@ -217,7 +218,7 @@ struct PhoneBrowserScreen: View {
     @ViewBuilder private func lines(_ fact: PhoneBrowserFact) -> some View {
         if let words = PhoneBrowserWords.stale(fact, from: opening.from) { line(words, id: "browser-stale") }
         if session.contact != "in-reach" { line(PhoneMessages.phoneBrowserOutOfReach(computer: session.mac.name), id: "browser-reach") }
-        if let words = PhoneBrowserWords.notice(fact, driver: page.driver) {
+        if let words = PhoneBrowserWords.notice(fact, driver: page.driver, place: page.place) {
             line(words, id: "browser-notice", http: fact.httpOffer)
         }
         if let refusal = page.refusal { line(refusal, id: "browser-refusal", http: page.overHttp) }
@@ -239,7 +240,11 @@ struct PhoneBrowserScreen: View {
             }.padding(.horizontal, PhoneTheme.space4)
         } else if let told = PhoneBrowserWords.told(fact) { line(told, id: "browser-told") }
         if fact.heldElsewhere { line(PhoneMessages.phoneBrowserHeldElsewhere(), id: "browser-elsewhere") }
-        if fact.held && !fact.own { line(PhoneMessages.cardBrowserCrewmateCannotSee(), id: "browser-hidden") }
+        if fact.letGo { line(PhoneMessages.cardBrowserChromeHeld(), id: "browser-chrome-held") }
+        else if fact.held && !fact.own { line(PhoneMessages.cardBrowserCrewmateCannotSee(), id: "browser-hidden") }
+        if let rule = fact.chromeRule {
+            PhoneBrowserChromeRule(rule: rule, page: page).disabled(page.busy || !session.canChange).padding(.horizontal, PhoneTheme.space4)
+        }
     }
 
     private func words(_ text: String) -> some View {
@@ -251,7 +256,7 @@ struct PhoneBrowserScreen: View {
             words(text).accessibilityIdentifier(id)
             if let http {
                 Button(PhoneMessages.cardBrowserOpenOverHttp()) { Task { await page.open(http, http: true) } }
-                    .buttonStyle(PhoneChoiceStyle(.secondary)).disabled(!page.held || !session.canChange).accessibilityIdentifier("browser-http")
+                    .buttonStyle(PhoneChoiceStyle(.secondary)).disabled(!page.drives || !session.canChange).accessibilityIdentifier("browser-http")
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -264,9 +269,12 @@ struct PhoneBrowserScreen: View {
         if let fact, fact.open {
             PhoneBrowserSurface(page: page, takesInput: true, keysAway: fact.dialog != nil || typing || returning || asking || phase != .active,
                                 keyboard: $keyboard, zoomed: $zoomed)
-                .overlay { if page.picture == nil && session.contact == "in-reach" { ProgressView().tint(PhoneTheme.secondary) } }
+                .overlay {
+                    if fact.letGo { PhoneBrowserLetGo(computer: page.place) }
+                    else if page.picture == nil && session.contact == "in-reach" { ProgressView().tint(PhoneTheme.secondary) }
+                }
                 .overlay(alignment: .top) {
-                    if page.held, let dialog = fact.dialog { PhoneBrowserDialogView(dialog: dialog, page: page).id(dialog.id) }
+                    if page.drives, let dialog = fact.dialog { PhoneBrowserDialogView(dialog: dialog, page: page).id(dialog.id) }
                 }
                 .background(PhoneTheme.surface)
                 .ignoresSafeArea(.keyboard)
@@ -396,15 +404,15 @@ private struct PhoneBrowserReturnSheet: View {
                             Text(PhoneMessages.cardBrowserRuleLegend(place: page.place, site: fact.ruleSite))
                                 .font(PhoneFont.callout).foregroundStyle(PhoneTheme.text).padding(.bottom, 4)
                                 .accessibilityIdentifier("browser-rule")
-                            rule(PhoneMessages.cardBrowserRuleAutomatic(), true, id: "browser-rule-automatic")
-                            rule(PhoneMessages.cardBrowserRuleAsk(), false, id: "browser-rule-ask")
+                            PhoneBrowserRulePick(words: PhoneMessages.cardBrowserRuleAutomatic(), chosen: page.automatic, id: "browser-rule-automatic") { page.automatic = true }
+                            PhoneBrowserRulePick(words: PhoneMessages.cardBrowserRuleAsk(), chosen: !page.automatic, id: "browser-rule-ask") { page.automatic = false }
                         }
                     }
                     if page.fact?.canHide == true {
                         Toggle(isOn: $page.hidePage) { Text(PhoneMessages.cardBrowserHidePage()).font(PhoneFont.callout).foregroundStyle(PhoneTheme.text) }
                             .tint(PhoneTheme.accent).accessibilityIdentifier("browser-hide-page")
                     }
-                    Text(PhoneMessages.cardBrowserReturnNotice()).font(PhoneFont.summary).foregroundStyle(PhoneTheme.secondary)
+                    Text(page.fact?.letGo == true ? PhoneMessages.cardBrowserChromeHeldReturn() : PhoneMessages.cardBrowserReturnNotice()).font(PhoneFont.summary).foregroundStyle(PhoneTheme.secondary)
                     if let refusal = page.refusal {
                         Text(refusal).font(PhoneFont.summary).foregroundStyle(PhoneTheme.warning).accessibilityIdentifier("browser-return-refusal")
                     }
@@ -428,16 +436,50 @@ private struct PhoneBrowserReturnSheet: View {
         // Never the system's glass: the page behind may be white under the dark look, and its color would show through the words.
         .presentationBackground(PhoneTheme.panel)
     }
+}
 
-    private func rule(_ words: String, _ value: Bool, id: String) -> some View {
-        Button { page.automatic = value } label: {
+/// One of the two rule answers.
+private struct PhoneBrowserRulePick: View {
+    let words: String
+    let chosen: Bool
+    let id: String
+    let pick: () -> Void
+
+    var body: some View {
+        Button(action: pick) {
             HStack(spacing: PhoneTheme.space3) {
-                Image(systemName: page.automatic == value ? "largecircle.fill.circle" : "circle")
-                    .foregroundStyle(page.automatic == value ? PhoneTheme.accent : PhoneTheme.secondary)
+                Image(systemName: chosen ? "largecircle.fill.circle" : "circle")
+                    .foregroundStyle(chosen ? PhoneTheme.accent : PhoneTheme.secondary)
                 Text(words).foregroundStyle(PhoneTheme.text)
             }.font(PhoneFont.callout).frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).contentShape(Rectangle())
         }
-        .buttonStyle(.plain).accessibilityAddTraits(page.automatic == value ? .isSelected : []).accessibilityIdentifier(id)
+        .buttonStyle(.plain).accessibilityAddTraits(chosen ? .isSelected : []).accessibilityIdentifier(id)
+    }
+}
+
+/// Whether later tasks ask before they use a site that asks first, in the person's own Chrome.
+private struct PhoneBrowserChromeRule: View {
+    let rule: PhoneBrowserFact.ChromeRule
+    let page: PhoneBrowserPage
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(PhoneMessages.cardBrowserChromeRule(computer: page.place, site: rule.site)).font(PhoneFont.summary)
+                .foregroundStyle(PhoneTheme.secondary).fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("browser-chrome-rule")
+            PhoneBrowserRulePick(words: PhoneMessages.cardBrowserRuleAsk(), chosen: rule.asks, id: "browser-chrome-rule-ask") { pick(true) }
+            PhoneBrowserRulePick(words: PhoneMessages.cardBrowserRuleAutomatic(), chosen: !rule.asks, id: "browser-chrome-rule-automatic") { pick(false) }
+        }
+    }
+    private func pick(_ ask: Bool) { if ask != rule.asks { Task { await page.askFirst(rule.site, ask) } } }
+}
+
+/// What stands in the page's place while the person has its tab in their own Chrome.
+private struct PhoneBrowserLetGo: View {
+    let computer: String
+
+    var body: some View {
+        Text(PhoneMessages.cardBrowserChromeHeldPage(computer: computer)).font(PhoneFont.callout).foregroundStyle(PhoneTheme.text)
+            .multilineTextAlignment(.center).padding(PhoneTheme.space4).accessibilityIdentifier("browser-chrome-page")
     }
 }
 
@@ -603,7 +645,7 @@ struct PhoneBrowserTab: View {
                     HStack(spacing: PhoneTheme.space3) { PhoneBrowserDriverMark(driver: page.driver); Spacer(minLength: 0); control.fixedSize() }
                     VStack(alignment: .leading, spacing: PhoneTheme.space2) { PhoneBrowserDriverMark(driver: page.driver); control }
                 }
-                if let notice = PhoneBrowserWords.notice(fact, driver: page.driver) {
+                if let notice = PhoneBrowserWords.notice(fact, driver: page.driver, place: page.place) {
                     Text(notice).font(PhoneFont.summary).foregroundStyle(PhoneTheme.secondary).fixedSize(horizontal: false, vertical: true)
                 }
                 if fact.heldElsewhere {
@@ -619,7 +661,10 @@ struct PhoneBrowserTab: View {
                         .allowsHitTesting(false)
                         .aspectRatio(page.picture.map { $0.width / $0.height } ?? 1.6, contentMode: .fit)
                         .background(PhoneTheme.surface)
-                        .overlay { if page.picture == nil { ProgressView().tint(PhoneTheme.secondary) } }
+                        .overlay {
+                            if fact.letGo { PhoneBrowserLetGo(computer: page.place) }
+                            else if page.picture == nil { ProgressView().tint(PhoneTheme.secondary) }
+                        }
                         .clipShape(RoundedRectangle(cornerRadius: PhoneTheme.controlRadius, style: .continuous))
                         .contentShape(Rectangle())
                 }.buttonStyle(.plain).accessibilityIdentifier("browser-tab-page")

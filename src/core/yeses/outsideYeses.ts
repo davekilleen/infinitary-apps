@@ -5,7 +5,7 @@ import type { IntegrationActionSpec } from "../integrations/binding";
 import type { IntegrationCallAudit } from "../integrations/serviceTypes";
 import type { StandingDirections } from "../knowledge/directions";
 import { reviewWhy } from "../policy/actionOrder";
-import { alreadyAllowed, keptYeses } from "../tasks/alreadyAllowed";
+import { keptYeses, recordedYeses } from "../tasks/alreadyAllowed";
 import type { TaskService } from "../tasks/taskService";
 
 /**
@@ -538,9 +538,7 @@ export function standingYes(
   if (!yes) return undefined;
   // keptYeses serves every Already allowed entry; one the action gate kept
   // names the one call it stopped, whatever its words say.
-  const clicked = alreadyAllowed(tasks, record).allowances.filter(
-    (entry) => entry.card === allowance,
-  );
+  const clicked = recordedYeses(tasks, record).filter((entry) => entry.card === allowance);
   const gate = clicked.some((entry) => entry.gate !== undefined);
   // Each of those is the captain's click on its card; the override's words keep their own.
   const wordsCard = clicked.length > 0 ? yes.card : yes.wordsCard;

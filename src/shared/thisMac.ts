@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { commandNoticeSchema } from "./commandNotice";
+import { recordUnreadSchema } from "./recordUnread";
 import { RETURN_REFUSALS } from "./signInAddress";
 import { deviceWorkSetupSchema } from "./workSetup";
 
@@ -39,6 +40,8 @@ export type ViewContact = z.infer<typeof viewContactSchema>;
  */
 export const takeOverOfferSchema = z.strictObject({
   copyAt: z.number().int().nonnegative(),
+  /** The files this copy lacks, since the first mate's computer could not read them. */
+  unread: recordUnreadSchema.optional(),
   goodbye: z.enum(["sleep", "quit"]).nullable(),
   copies: z
     .array(

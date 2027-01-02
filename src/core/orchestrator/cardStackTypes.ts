@@ -12,6 +12,8 @@ import type { KeptCardDraft } from "@shared/putOff";
 import type { StepRunner } from "../freeze/passSteps";
 import type { CardSliceRead } from "../storage/cardSearch";
 import type { CardStore } from "../storage/cardStore";
+import type { TaskRecord } from "../storage/taskRecords";
+import type { keptYeses } from "../tasks/alreadyAllowed";
 import type { TaskService } from "../tasks/taskService";
 import type { AskEnding } from "./askEnding";
 import type { EndedDrafts } from "./cardDrafts";
@@ -51,6 +53,8 @@ export type CardServiceHost = {
    */
   step?: StepRunner;
   tasks: TaskService;
+  /** Every yes a task's validation requests may rest on now (`keptYeses`); absent, none. */
+  keptYeses?(record: TaskRecord): ReturnType<typeof keptYeses>;
   cardStore: CardStore;
   /** Reads the card search off this thread; absent, `cardStore` reads it here. */
   cardSlices?: CardSliceRead | undefined;

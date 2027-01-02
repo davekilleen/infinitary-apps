@@ -6,6 +6,7 @@ import { placementRequirementsSchema } from "@shared/placement";
 import { tagExpressionRefusal } from "@shared/tagExpression";
 import { savedShortTitle, shortTitleRefusal, taskTitleRefusal } from "@shared/taskTitle";
 import { cutText } from "@shared/textCut";
+import { effectTook } from "../askEffect";
 import { amendBriefGoal } from "../orchestrator/intentBrief";
 import { KIND_SOURCE } from "../routing/kindClassifier";
 import { tierFor } from "../routing/policy";
@@ -807,6 +808,33 @@ export function updateTaskFields(
     return changes;
   });
   return run();
+}
+
+/** Inside the write that files `record`: its timeline opens, and a saved ask that filed it took effect. */
+export function recordCreated(
+  writer: TaskWriter,
+  record: TaskRecord,
+  text: string,
+  parent: TaskRecord | undefined,
+  actor: TaskEventActor,
+  at: number,
+): void {
+  effectTook("file", record.id);
+  writer.addEvent({
+    taskId: record.id,
+    at,
+    actor,
+    kind: "created",
+    text,
+    data: {
+      key: record.key,
+      kind: record.kind,
+      status: record.status,
+      startPolicy: record.startPolicy,
+      ...(parent ? { parentId: parent.id, parentKey: parent.key } : {}),
+    },
+    feed: false,
+  });
 }
 
 /**

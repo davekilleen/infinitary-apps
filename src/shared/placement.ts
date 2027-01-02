@@ -433,7 +433,6 @@ export function placementSourceHomeWait(task: string, computer: string): Placeme
 /** Each refusal of a cloud sandbox as a task whose Runs on names one waits it out. */
 const CLOUD_WAITS = {
   crewmateCloudNone: "placeCloudNoneWait",
-  crewmateCloudWindowsHere: "placeCloudWindowsWait",
   crewmateCloudNotServed: "placeCloudNotServedWait",
   crewmateCloudNotAllowed: "placeCloudNotAllowedWait",
   crewmateCloudPaused: "placeCloudPausedWait",

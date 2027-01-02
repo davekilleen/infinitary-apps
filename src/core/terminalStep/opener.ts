@@ -8,6 +8,7 @@ import { outputTail, type TerminalStepResult, type TerminalStepRun } from "@shar
 import { getWorkDisplay, type WorkDisplay } from "../helper/workDisplay";
 import { personEnv } from "../hostEnv";
 import { hostPlatform } from "../platform";
+import { removeLeftFolders } from "../storage/leftFolders";
 import { withoutModulePath } from "../storage/ownerOnly";
 import { posixWrapper, powershellWrapper, readStatus, type WrapperWords } from "./wrapper";
 
@@ -29,6 +30,7 @@ export function wrapperWords(
     notRun: m.terminalStepNotRun(),
     exited: m.terminalStepExited(),
     close: m.terminalStepClose(),
+    late: m.terminalStepLate(),
   };
 }
 
@@ -156,21 +158,34 @@ export type OpenerOptions = {
   env?: NodeJS.ProcessEnv;
   /** How often the private folder is read for the result. */
   pollMs?: number;
-  /** How long on Windows to wait for the wrapper's pid or status before saying no terminal opened. */
+  /** Hears once that the step's own script started in the terminal; never for a run that answers `no-terminal`. */
+  opened?: () => void;
+  /** How long to wait for the step's script to start before saying no terminal opened. */
   openWaitMs?: number;
   /** How long a run may wait for the person before its outcome is unknown. */
   waitMs?: number;
   signal?: AbortSignal;
 };
 
+/** Each run's own folder in the temporary folder: this and a random name. */
+const FOLDER = "infinitary-step-";
 const DAY_MS = 86_400_000;
-const OPEN_WAIT_MS = 30_000;
+/** Short of 30 seconds, so the step's card is back within them (docs/required-actions.md, "Opening it"). */
+const OPEN_WAIT_MS = 29_000;
+/** A folder older than this is no run's any more: none waits longer than a day. */
+const LEFT_MS = 2 * DAY_MS;
+/** How often the private folder is read while the terminal opens, which the person is watching. */
+const OPEN_POLL_MS = 250;
 
 /**
  * Opens one step in the person's own terminal and waits for how it ended:
  * a fresh private folder holds the wrapper and, once the person acts, its
- * result; the folder goes once the result is read. Nothing here runs the
- * command: only the wrapper does, after the person's Return.
+ * result; the folder goes once the result is read, or days later for a run
+ * that was given up (`removeLeft`). Nothing here runs the
+ * command: only the wrapper does, after the person's Return. An opener's word
+ * that it opened something is never taken: on every system only the wrapper's
+ * own mark in the folder says a terminal opened, and without one in time the
+ * run is given up so that a window which starts later runs nothing.
  */
 export async function runInTerminal(
   run: TerminalStepRun,
@@ -183,7 +198,10 @@ export async function runInTerminal(
   const base = options.env ?? personEnv();
   const own = options.platform === "win32" ? withoutModulePath(base) : base;
   const env = terminalEnv(own, getWorkDisplay());
-  const dir = await mkdtemp(join(tmpdir(), "infinitary-step-"));
+  await removeLeft();
+  const deadline = Date.now() + (options.openWaitMs ?? OPEN_WAIT_MS);
+  const dir = await mkdtemp(join(tmpdir(), FOLDER));
+  let over = false;
   try {
     await chmod(dir, 0o700);
     const windows = options.platform === "win32";
@@ -202,23 +220,21 @@ export async function runInTerminal(
       ? { program: options.standIn, args: [file] }
       : openCommand(file, options.platform, env, onPath(env));
     if (!open) return { status: "no-terminal" };
-    if (!(await started(open, env))) return { status: "no-terminal" };
-    if (windows) {
-      const ready = await waitForWrapper(dir, options);
-      if (ready === "timeout") return { status: "no-terminal" };
-      if (ready === "aborted") return { status: "unknown" };
-    }
+    const ready = await waitForWrapper(dir, started(open, env), deadline, options);
+    if (ready === "aborted") return { status: "unknown" };
+    over = ready === "none" && (await givenUp(dir));
+    if (over) return { status: "no-terminal" };
+    options.opened?.();
     return await waitForResult(dir, options);
   } finally {
-    await rm(dir, { recursive: true, force: true }).catch(() => undefined);
+    if (!over) await rm(dir, { recursive: true, force: true }).catch(() => undefined);
   }
 }
 
 /**
  * Whether the opener process started: a Mac's `open` and Windows' `start` end once
  * the terminal has the file, and say so by their exit; a Linux terminal keeps
- * running, so starting is all it can say. On Windows the wrapper's pid or status
- * still confirms that PowerShell ran it.
+ * running, so starting is all it can say.
  */
 function started(open: OpenCommand, env: NodeJS.ProcessEnv): Promise<boolean> {
   return new Promise((resolve) => {
@@ -255,24 +271,54 @@ async function hasFile(dir: string, name: string): Promise<boolean> {
 }
 
 /**
- * Windows' opener returns success once PowerShell has launched, not once it has run the
- * wrapper, and PowerShell may exit before running it, as under a stricter execution policy.
- * Wait a limited time for the wrapper's pid or status; with neither, no terminal opened.
+ * Waits for the wrapper's pid or status until `deadline`. An opener that
+ * failed ends the wait at once; one that answered success says nothing, since
+ * the terminal it launched may still exit before it runs the wrapper.
  */
 async function waitForWrapper(
   dir: string,
+  launched: Promise<boolean>,
+  deadline: number,
   options: OpenerOptions,
-): Promise<"opened" | "timeout" | "aborted"> {
-  const deadline = Date.now() + (options.openWaitMs ?? OPEN_WAIT_MS);
-  const poll = options.pollMs ?? 1_000;
+): Promise<"opened" | "none" | "aborted"> {
+  const poll = Math.max(options.pollMs ?? OPEN_POLL_MS, 1);
+  let failed = false;
+  void launched.then((value) => {
+    failed = !value;
+  });
   while (!options.signal?.aborted) {
+    const over = failed || Date.now() >= deadline;
     const [pid, status] = await Promise.all([hasFile(dir, "pid"), hasFile(dir, "status")]);
     if (pid || status) return "opened";
-    const left = deadline - Date.now();
-    if (left <= 0) return "timeout";
-    await new Promise((resolve) => setTimeout(resolve, Math.min(Math.max(poll, 1), left)));
+    if (over) return "none";
+    await new Promise((resolve) => setTimeout(resolve, Math.min(poll, deadline - Date.now())));
   }
   return "aborted";
+}
+
+/**
+ * Takes the run's claim, its `pid`, for the app, so a window that starts
+ * later finds it taken and runs nothing. False when the wrapper claimed it
+ * first: the terminal opened after all. The folder stays, since a late window
+ * still reads the script from it and has to say it opened too late.
+ */
+async function givenUp(dir: string): Promise<boolean> {
+  try {
+    await writeFile(join(dir, "pid"), "", { flag: "wx" });
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "EEXIST") return false;
+    throw error;
+  }
+  return true;
+}
+
+/** Removes the private folders that runs given up days ago left for a late window. */
+function removeLeft(): Promise<void> {
+  return removeLeftFolders(
+    FOLDER,
+    (name, { mtimeMs }) =>
+      /^\w{6}$/.test(name.slice(FOLDER.length)) && Date.now() - mtimeMs > LEFT_MS,
+  );
 }
 
 async function waitForResult(dir: string, options: OpenerOptions): Promise<TerminalStepResult> {

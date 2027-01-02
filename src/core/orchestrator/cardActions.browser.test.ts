@@ -12,6 +12,7 @@ import {
   SIGN_IN_MYSELF_LABEL,
   savedSignInLabel,
   type TaskBrowserFact,
+  USE_OWN_CHROME_ACTION,
   USE_SAVED_SIGN_IN_ACTION,
 } from "@shared/taskBrowser";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -122,6 +123,10 @@ describe('the captain takes a task\'s browser over (docs/task-browser.md, "Takin
         return answers.marks ?? false;
       }),
       grantSavedSignIn: vi.fn(
+        async (): Promise<{ ok: true } | { ok: false; text: string }> =>
+          answers.grant ? answers.grant() : { ok: true },
+      ),
+      grantOwnChrome: vi.fn(
         async (): Promise<{ ok: true } | { ok: false; text: string }> =>
           answers.grant ? answers.grant() : { ok: true },
       ),
@@ -752,6 +757,78 @@ describe('the captain takes a task\'s browser over (docs/task-browser.md, "Takin
     });
     expect(h.crewmate.steer).not.toHaveBeenCalled();
   });
+
+  // The captain's own Chrome (docs/task-browser.md, "The person's own Chrome"): a site that asks first.
+  it("offers a site in the captain's own Chrome as the request card's default, which only their click uses", async () => {
+    const h = await crewmateWithBrowser({
+      grant: async () => ({ ok: false, text: "Your Chrome did not open the page." }),
+    });
+    h.shown.fact = {
+      ...OPEN,
+      chrome: { state: "asks", offer: { site: "aurora.example", act: "use" } },
+    } as TaskBrowserFact;
+    await h.emitCard.run({ ...REQUEST, browser_sign_in: true });
+    const card = h.saved();
+    expect(
+      card?.actions.map(({ id, label, default: chosen }) => [id, label, chosen === true]),
+    ).toEqual([
+      ["leave", "Leave waiting", false],
+      ["sign-in", SIGN_IN_MYSELF_LABEL, false],
+      [USE_OWN_CHROME_ACTION, "Use aurora.example in my Chrome", true],
+    ]);
+    await h.endTurn();
+    expect(() =>
+      h.supervisor.cardActions.act(card?.id ?? "", USE_OWN_CHROME_ACTION, "frame"),
+    ).toThrow("available only from the card controls");
+    h.supervisor.cardActions.act(card?.id ?? "", USE_OWN_CHROME_ACTION);
+    expect(h.browsers.grantOwnChrome).toHaveBeenCalledWith(
+      h.taskId,
+      { session: "run-1", generation: 2 },
+      { site: "aurora.example", act: "use" },
+    );
+    expect(h.browsers.grantSavedSignIn).not.toHaveBeenCalled();
+    expect(h.browsers.takeControl).not.toHaveBeenCalled();
+    await tick();
+    expect(JSON.stringify(h.events)).toContain("Your Chrome did not open the page.");
+  });
+
+  it("keeps no claim of the captain's Chrome a crewmate's own button makes", async () => {
+    const h = await crewmateWithBrowser();
+    await h.emitCard.run({
+      ...REQUEST,
+      actions: REQUEST.actions.map((action) =>
+        "effect" in action
+          ? { ...action, effect: { ...action.effect, savedSite: "a.example", ownChrome: "use" } }
+          : action,
+      ),
+    } as typeof REQUEST);
+    expect(h.saved()?.actions.flatMap(({ effect }) => effect ?? [])).toEqual([
+      { kind: "open", target: "browser" },
+    ]);
+  });
+
+  it.each([
+    ["Chrome is closed", "closed", "open", false],
+    ["its site asks first", "asks", "use", true],
+    ["the captain stopped the task there", "stopped", "use", true],
+  ] as const)(
+    "keeps a request that is no sign-in leading with its own choice where %s",
+    async (_why, state, act, offered) => {
+      const h = await crewmateWithBrowser();
+      h.shown.fact = {
+        ...OPEN,
+        chrome: { state, offer: { site: "aurora.example", act } },
+      } as TaskBrowserFact;
+      await h.emitCard.run(REQUEST);
+      expect(
+        h.saved()?.actions.map(({ id, label, default: chosen }) => [id, label, chosen === true]),
+      ).toEqual([
+        ["leave", "Leave waiting", false],
+        ...(offered ? [[USE_OWN_CHROME_ACTION, "Use aurora.example in my Chrome", false]] : []),
+        ["sign-in", BROWSER_SIGN_IN_STEP, true],
+      ]);
+    },
+  );
 
   it("wakes the crewmate once when the captain lets it use a saved sign-in, in words of their own", async () => {
     const h = await crewmateWithBrowser();

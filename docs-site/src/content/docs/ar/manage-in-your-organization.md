@@ -245,6 +245,7 @@ description: للمسؤولين. أوقف متصفح الطاقم والوصول
 | `browserRequestHeaders` | ترويسات يضيفها المتصفح إلى كل طلب إلى العناوين التي تذكرها كل قاعدة. |
 | `disableBrowserDownloads` | `true` يمنع المتصفح من حفظ أي ملف يعرضه موقع ويب. |
 | `disableBrowserHttpOverride` | `true` يزيل **افتح عبر http**، فلا يفتح المتصفح أبدًا موقع ويب عامًا عبر http العادي. |
+| `disableOwnChrome` | `true` يوقف متصفح Chrome الخاص بالشخص: تبقى كل صفحة تفتحها مهمة في متصفح Infinitary نفسه، أيًا كان إعداد الشخص. |
 
 اكتب كل عنوان كما تكتبه سياسة `URLBlocklist` في Chrome، حتى يمكن لصق قائمة تحتفظ بها لـ Chrome كما هي:
 

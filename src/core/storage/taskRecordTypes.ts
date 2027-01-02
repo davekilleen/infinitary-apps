@@ -18,6 +18,7 @@ import type { WorkShape } from "@shared/routingPolicy";
 import type { LevelWaitCause } from "@shared/taskHold";
 import type { EffectiveTaskPolicies } from "@shared/taskPolicies";
 import type { ReviewFrom, RunChecks, TaskDeliveryMode } from "@shared/tasks";
+import type { UpstreamChangeLines } from "@shared/upstreamChangeLines";
 import type { IntegrationAllowance, IntegrationDecline, WriteAsk } from "@shared/writeAsk";
 import type { SpawnIntent } from "../orchestrator/intentBrief";
 
@@ -740,6 +741,10 @@ export type TaskDelivery = {
    * click while this stands, since the merge would leave these out.
    */
   unpushed?: { pushed: string; head: string; commits: string[] };
+  /** The upstream GitHub request's own comparison, never a local measurement. */
+  upstreamLines?: UpstreamChangeLines;
+  /** A later-started contribution read supersedes earlier responses, even without totals. */
+  contributionRead?: { id: string; kind: import("@shared/forge").ForgeKind; watched?: true };
   /**
    * The commit a local-only task's working copy has checked out, read by
    * the host after the crewmate's turn (#483): a local change has no
@@ -754,8 +759,8 @@ export type TaskDelivery = {
   localConflict?: { into: string; target: string; head: string; files: string[] };
   /**
    * The lines the whole offered change adds and deletes (INF-820), read by
-   * the host from git at `head` against its starting commit `base`; the fact
-   * strip shows them only while `head` is the offered version. Absent
+   * the host from git at `head` against its starting commit `base`; outside
+   * GitHub contribution notes, the strip uses them only at the offered head. Absent
    * until a reading succeeded: an unread change is never zero.
    */
   changeLines?: {
