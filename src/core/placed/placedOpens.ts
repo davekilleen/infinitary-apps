@@ -75,7 +75,7 @@ import { type Device, heldSession, type Placed, trackPlacedReopen, turnThere } f
 const BROWSER_POLICY = contractChange("task-browser-policy");
 const JOINED_CREW_PROMPT = contractChange("joined-crew-prompt");
 /** The idle form of the detach order (`idle-let-go.md`). */
-export const IDLE_LET_GO = contractChange("idle-let-go");
+const IDLE_LET_GO = contractChange("idle-let-go");
 /** The steer order's `first` (`steer-first.md`). */
 const STEER_FIRST = contractChange("steer-first");
 const BACKGROUND_COMMANDS = contractChange("background-commands");

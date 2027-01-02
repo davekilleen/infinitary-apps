@@ -92,7 +92,6 @@ function world() {
     served: async () => pool,
     servingAccount: () => undefined,
     accountOf: () => undefined,
-    letGoIdle: async () => true,
     signInsOf: async () => null,
     cutOffOf: () => undefined,
     signInWait: () => undefined,

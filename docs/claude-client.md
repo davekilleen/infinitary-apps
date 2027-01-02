@@ -300,8 +300,7 @@ A hold on the task's one model (`docs/quota.md`,
 off a paused account too,
 and never onto one that holds the model;
 its line says the account has no usage left for that model.
-This move leaves a client with work still running in the background alone, and a later sync makes it once that work is done;
-the computer that holds the conversation answers for its own client (`CrewSessions.clientMayEnd`).
+It waits for what the task's client runs by the same rule (`CrewSessions.moveWaits`, `CrewSessions.moveWaitsThere`).
 A move the host or its card makes is saved, and said, only once the conversation opens on the other account, so a hold that begins meanwhile leaves the task where it was, on the model it had.
 One that opens on another account than the move named, that computer's own terminal login included, or whose task closes meanwhile, is let go and records no move.
 When the reopen fails for anything but a hold,

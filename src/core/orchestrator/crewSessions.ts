@@ -81,13 +81,7 @@ import { CrewTurn } from "./crewTurn";
 import { customConnectionGone } from "./customConnection";
 import { dueLaneRows } from "./laneSelection";
 import { folderGone, folderGoneError } from "./missingFolder";
-import {
-  clientMayEndOf,
-  firstToReset,
-  heldModelPart,
-  restartWaitsOf,
-  waitingRestartRow,
-} from "./modelHeld";
+import { firstToReset, heldModelPart, restartWaitsOf, waitingRestartRow } from "./modelHeld";
 import { notePersonalRead } from "./personalRead";
 import { premiumWaitAt } from "./premiumHold";
 import { reopenedOn, resumesOn } from "./reopenedOn";
@@ -1705,11 +1699,6 @@ export class CrewSessions {
       },
       true,
     );
-  }
-
-  /** Whether a move nobody asked for may end this crewmate's client (`clientMayEndOf`). */
-  clientMayEnd(taskId: string, computer?: string): Promise<boolean> {
-    return clientMayEndOf(this.core, (runtime) => this.facts(runtime), taskId, computer);
   }
 
   /** A live crewmate holds its conversation's files. */

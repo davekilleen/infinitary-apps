@@ -101,7 +101,8 @@ async function endedThere(computer: {
   /** The account that computer says an open ran on; absent, as on an older one, it names none. */
   opensOn?: string;
   /** Whether that computer let go of the conversation when asked to while it is idle. */
-  letGoIdle?: () => boolean;
+  /** Whether its list shows the conversation open while the home holds none. */
+  openUnheld?: () => boolean;
   /** Runs while the home reads that computer's accounts. */
   whileReading?: () => Promise<void>;
 }) {
@@ -148,7 +149,7 @@ async function endedThere(computer: {
     },
     servingAccount: () => computer.opensOn,
     accountOf: () => "max@mac-mini",
-    letGoIdle: async () => computer.letGoIdle?.() ?? true,
+    openUnheld: () => computer.openUnheld?.() ?? false,
     cutOffOf: () => undefined,
     modelHeldOf: (account: string, id: string) =>
       computer.held() && account === (computer.holder ?? "max@mac-mini") && id === model.id
@@ -291,34 +292,35 @@ it("says no move when the computer refuses to open on an account it knows holds 
 
 const awayFromTheHold = { fromLabel: "max@example.com", holdsModel: true as const };
 
-// Issue #1552: a move nobody asked for cuts no background work, from the moment the app starts
-// and knows the conversation only by that computer's list, through taking it up, to its end.
+// Issue #1552: a move nobody asked for cuts no background work while nothing waits for the task,
+// from the moment the app starts and knows the conversation only by that computer's list,
+// through taking it up, to its end.
 it("leaves background work there alone before and after the app takes the conversation up", async () => {
-  let worksThere = true;
+  let unheld = true;
   const { supervisor, taskId, opened, there, moveLines } = await endedThere({
     held: () => false,
     reattachOnly: true,
     conversationOpen: true,
-    letGoIdle: () => !worksThere,
+    openUnheld: () => unheld,
   });
   const background = (crewmate: FakeCrewmate, count: number) =>
     crewmate.emit({ type: "background_work_changed", count, tasks: [] });
   try {
     expect(
       await supervisor.moves.switchAccount(taskId, "pro@mac-mini", awayFromTheHold),
-    ).toMatchObject({ ok: false, said: { m: "crewmateSwitchBusy" } });
+    ).toMatchObject({ ok: false, said: { m: "crewmateSwitchRunsCommands" } });
     expect(opened).toEqual([]);
 
     await supervisor.adoptPlaced(taskId);
+    unheld = false;
     background(there, 1);
     expect(
       await supervisor.moves.switchAccount(taskId, "pro@mac-mini", awayFromTheHold),
-    ).toMatchObject({ ok: false, said: { m: "crewmateSwitchBusy" } });
+    ).toMatchObject({ ok: false, said: { m: "crewmateSwitchRunsCommands" } });
     expect(there.disposed).toBe(false);
     expect(moveLines()).toEqual([]);
 
     background(there, 0);
-    worksThere = false;
     expect(
       await supervisor.moves.switchAccount(taskId, "pro@mac-mini", awayFromTheHold),
     ).toMatchObject({ ok: true });

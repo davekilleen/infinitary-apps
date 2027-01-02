@@ -1,10 +1,8 @@
 import type { SaidPart } from "@shared/i18n/said";
-import { type ConversationFacts, conversationWorking } from "../session/conversationRules";
 import { INBOX_ATTEMPT_MAX, type InboxStore } from "../storage/inboxStore";
 import type { TaskRecord } from "../storage/taskRecords";
 import type { CrewCore } from "./crewCore";
 import { waitsForItsOpen } from "./crewFacts";
-import type { TaskRuntime } from "./crewRuntime";
 import type { CrewmateRestart } from "./crewSession";
 import type { AccountServeability } from "./idleAccountHolds";
 import { spentHoldPart } from "./switchLines";
@@ -68,28 +66,4 @@ export function restartWaitsOf(
     options.inbox
       .pending(taskId, now(), { maxAttempts: INBOX_ATTEMPT_MAX })
       .some((row) => row.id === id);
-}
-
-/**
- * Whether a move nobody asked for may end this crewmate's client: not while
- * it works, its client's own background work included. A computer that runs
- * work answers from its live session, even for a conversation this home has
- * not taken up, and one out of reach, or too old to be asked, keeps its client.
- */
-export async function clientMayEndOf(
-  core: Pick<CrewCore, "options" | "tasks">,
-  factsOf: (runtime: TaskRuntime) => ConversationFacts,
-  taskId: string,
-  computer?: string,
-): Promise<boolean> {
-  const runtime = core.tasks.get(taskId);
-  if (!runtime) {
-    if (computer && !(await core.options.machines?.letGoIdle(computer, taskId))) return false;
-    return !core.tasks.has(taskId);
-  }
-  const works = () => conversationWorking(factsOf(runtime)) || (runtime.clientJobs ?? 0) > 0;
-  if (works()) return false;
-  if (runtime.session?.letGoIdle && !(await runtime.session.letGoIdle())) return false;
-  // A turn may have begun while that computer answered.
-  return core.tasks.get(runtime.id) === runtime && !works();
 }

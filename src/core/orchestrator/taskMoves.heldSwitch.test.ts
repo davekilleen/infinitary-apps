@@ -132,19 +132,19 @@ it("leaves a client running background work alone, and moves the task once that 
   expect(sessionSpecs.at(-1)?.binding).toMatchObject({ accountId: "acct_pro" });
 });
 
-// The computer holding the conversation sees its client's work before the home hears of it.
-it("asks the computer holding the client, which answers for work the home has not heard of", async () => {
-  const { supervisor, tasks, taskId, crewmate } = await betweenTurns();
-  let worksThere = true;
-  Object.assign(crewmate, { letGoIdle: async () => !worksThere });
+// A message needs a sign-in that serves, so a command that never ends holds no work.
+it("moves past a background command once a message waits for the task", async () => {
+  const { supervisor, tasks, taskId, crewmate, inbox } = await betweenTurns();
+  background(crewmate, 1, suite);
   expect(await supervisor.moves.switchAccount(taskId, "acct_pro", byItself)).toMatchObject({
     ok: false,
+    said: { m: "crewmateSwitchRunsCommands" },
   });
-  expect(crewmate.disposed).toBe(false);
-  expect(tasks.get(taskId)?.accountId).toBe("acct_max");
 
-  worksThere = false;
-  await supervisor.moves.switchAccount(taskId, "acct_pro", byItself);
+  inbox.enqueue(taskId, "Now check the refunds.");
+  expect(await supervisor.moves.switchAccount(taskId, "acct_pro", byItself)).toMatchObject({
+    ok: true,
+  });
   expect(tasks.get(taskId)?.accountId).toBe("acct_pro");
 });
 

@@ -36,7 +36,6 @@ export type AccountSwitchDeps = {
     | "clearSignInCard"
     | "resumeTask"
     | "restartWaits"
-    | "clientMayEnd"
     | "carryOn"
     | "deliverPendingToTask"
     | "broadcastCrewCounts"
@@ -141,7 +140,7 @@ export async function switchTaskAccount(
   // Read before the task counts as moving, since a waiting move is tried at each sync.
   const byItself = ranOut?.fromLabel !== undefined && !ranOut.disconnect && !ranOut.asked;
   const waits = { ok: false, said: said("crewmateSwitchRunsCommands", { task }) };
-  if (byItself && !ranOut?.holdsModel && host.moveWaits(taskId)) return waits;
+  if (byItself && host.moveWaits(taskId)) return waits;
   moving.add(taskId);
   let crossProviderMove: MoveAsk | undefined;
   let label = accountId;
@@ -159,12 +158,7 @@ export async function switchTaskAccount(
     label = there
       ? (thereSignIns?.accounts.find((row) => row.id === there.accountId)?.label ?? there.accountId)
       : (options.accounts?.labelOf?.(accountId) ?? accountId);
-    if (
-      byItself &&
-      !ranOut?.holdsModel &&
-      ((await host.moveWaitsThere(taskId)) || host.moveWaits(taskId))
-    )
-      return waits;
+    if (byItself && ((await host.moveWaitsThere(taskId)) || host.moveWaits(taskId))) return waits;
     // The account's hold can change between showing the card and saving the move.
     // A computer that runs work names a task's account only once a conversation
     // opened on it, so a move there cannot be saved to wait out the hold.
@@ -235,12 +229,13 @@ export async function switchTaskAccount(
       targetModel = rerouted.model;
       targetSlot = rerouted.slot;
     }
-    if (ranOut?.holdsModel && !(await host.clientMayEnd(taskId, there?.deviceId)))
-      return { ok: false, said: said("crewmateSwitchBusy", { task }) };
     // Its computer may have let the conversation go and taken it up again while the switch read
-    // the accounts there: what was checked above says nothing of that one.
+    // the accounts there, or a turn or a command may have begun: what was checked above says
+    // nothing of that.
     const live = host.runtime(taskId);
-    if (live && live !== runtime) return { ok: false, said: said("crewmateSwitchBusy", { task }) };
+    if ((live && live !== runtime) || live?.turn.busy)
+      return { ok: false, said: said("crewmateSwitchBusy", { task }) };
+    if (byItself && host.moveWaits(taskId)) return waits;
     const told = live ? host.releaseForMove(live) : undefined;
     if (live) host.forgetRuntime(taskId);
     const oneActive = isOneActiveProvider(targetModel.provider);
