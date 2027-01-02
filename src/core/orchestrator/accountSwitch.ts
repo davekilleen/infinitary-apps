@@ -260,7 +260,7 @@ export async function switchTaskAccount(
         },
       );
     };
-    // A computer that runs work can refuse the open over a hold this app does not know of yet,
+    // A computer that runs work names a task's account only from the conversation open on it,
     // so a move there is saved and said only once its conversation is accepted.
     if (!there) save();
     const resumed = await host.resumeTask(taskId, "switch-reopen", {
