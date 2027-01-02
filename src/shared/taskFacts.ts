@@ -253,7 +253,9 @@ function modelWhyOf(
   const choice = task.modelChoice;
   // A model the captain named or pinned is said by the line alone.
   const compared = choice && choice.decidedBy !== "named" && choice.decidedBy !== "pinned";
-  if (!line && !compared) return null;
+  // A pinned model passed over as used up is still shown beside the one that took its place.
+  const shown = choice && (compared || Boolean(choice.dropped?.length));
+  if (!line && !shown) return null;
   const own = reason?.named || reason?.pinned;
   // A named model skips the kind and the level; a pin outranks them, so
   // both still say what the work asked for.
@@ -264,7 +266,7 @@ function modelWhyOf(
   const weighed = (candidate: ModelChoiceCandidate): TaskWhyModel => ({
     ...candidate,
     name: modelName(candidate.model),
-    note: compared ? otherModelNote(candidate, choice, resetWhen) : null,
+    note: shown ? otherModelNote(candidate, choice, resetWhen) : null,
     dimmed: couldNotTake(candidate),
   });
   return {
@@ -279,7 +281,7 @@ function modelWhyOf(
         ? { used: true, asked: reason.asked, served: reason.served, note: levelNote(reason) }
         : null,
     model: { note: modelNote(reason, choice, modelName) },
-    comparison: compared
+    comparison: shown
       ? {
           floorPercent: choice.floorPercent,
           candidates: choice.candidates.map(weighed),

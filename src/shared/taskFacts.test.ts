@@ -468,6 +468,56 @@ describe("the shared task facts", () => {
     });
   });
 
+  // Intent: a person who pinned a model can see it was passed over. A second
+  // pin and a review's preferred model both save their choice as pinned, with
+  // the spent pin beside it; the pin's own line still says why the model, and
+  // the passed-over pin keeps its row and its reason.
+  it("lists a passed-over pin under Why this model when another pin or a preferred model took the work", () => {
+    const resetsAtMs = Date.UTC(2027, 0, 8, 9);
+    const pinned = (dropped?: ModelChoice["dropped"]) =>
+      taskFactsOf(
+        detail({
+          modelReason: { rule: "R8", asked: "medium", served: "medium", pinned: true },
+          modelChoice: {
+            decidedBy: "pinned",
+            floorPercent: 10,
+            candidates: [],
+            ...(dropped ? { dropped } : {}),
+          },
+        }),
+        names,
+      ).why;
+    const why = pinned([
+      {
+        model: "fm-mock/mock-1",
+        picked: false,
+        outcome: "used-up",
+        percentRemaining: 0,
+        resetsAtMs,
+      },
+    ]);
+    expect(why?.choice).toBeNull();
+    expect(why?.comparison).toEqual({
+      floorPercent: 10,
+      candidates: [],
+      dropped: [
+        {
+          model: "fm-mock/mock-1",
+          picked: false,
+          outcome: "used-up",
+          percentRemaining: 0,
+          resetsAtMs,
+          name: "mock-1",
+          note: expect.stringContaining("Used up"),
+          dimmed: true,
+        },
+      ],
+      unplaced: null,
+    });
+    // A pin that passed over nothing is still said by its line alone.
+    expect(pinned()?.comparison).toBeNull();
+  });
+
   it("names a branch on a plain Git host, and the checks before any change", () => {
     expect(
       taskFactsOf(
