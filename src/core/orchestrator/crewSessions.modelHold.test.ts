@@ -100,7 +100,6 @@ async function endedThere(computer: {
   refuses?: () => Error;
   /** The account that computer says an open ran on; absent, as on an older one, it names none. */
   opensOn?: string;
-  /** Whether that computer let go of the conversation when asked to while it is idle. */
   /** Whether its list shows the conversation open while the home holds none. */
   openUnheld?: () => boolean;
   /** Runs while the home reads that computer's accounts. */
@@ -265,14 +264,14 @@ it("refuses a move to another account there that holds the model, saying why", a
   }
 });
 
-// Issue #1552: that computer can know of a hold the home has not heard of yet, so its refusal to
-// open leaves the task on the account it ran on, with no line saying it moved.
-it("says no move when the computer refuses to open on an account it knows holds the model", async () => {
+// Issue #1552: an open can fail there for reasons the home cannot see first, such as a missing
+// folder or client, and that leaves the task on the account it ran on, with no line saying it moved.
+it("says no move when the computer opens nothing on the account the move named", async () => {
   const { h, supervisor, taskId, opened } = await endedThere({
     held: () => false,
     reattachOnly: true,
     conversationOpen: false,
-    refuses: () => new NothingOpenedThere("its account holds the model"),
+    refuses: () => new NothingOpenedThere("the client did not start"),
   });
   try {
     await expect(
@@ -390,18 +389,18 @@ it("leaves alone a conversation taken up again while the move read that computer
   }
 });
 
-// Only the computer that runs work may know of the hold, and then it refuses the open.
-it("records no move when a computer that runs work refuses to open after a move card click", async () => {
+// The same for a card's move: its click is answered with the failure, and nothing is recorded.
+it("records no move when a computer that runs work opens nothing after a move card click", async () => {
   const { h, supervisor, taskId } = await endedThere({
     held: () => false,
     reattachOnly: true,
     conversationOpen: false,
-    refuses: () => new NothingOpenedThere("its account holds the model"),
+    refuses: () => new NothingOpenedThere("the client did not start"),
   });
   try {
     await expect(
       supervisor.moves.switchAccount(taskId, "pro@mac-mini", { fromOffer: true }),
-    ).rejects.toThrow("its account holds the model");
+    ).rejects.toThrow("the client did not start");
     expect(h.tasks.timeline(taskId).filter((event) => event.data?.moved)).toEqual([]);
   } finally {
     await supervisor.disposeAll();
