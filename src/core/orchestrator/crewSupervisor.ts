@@ -1708,7 +1708,9 @@ export class CrewSupervisor {
       if (task.turn.closing) this.jobEnds.clientClosed(task.id);
       else this.jobEnds.clientStopping(task.id);
       if (task.turn.closing || task.turn.pause?.row !== undefined)
-        this.unsaved.attempt(task.id, "retire-own-turn", () => ownTurnOver(task, this.options.inbox));
+        this.unsaved.attempt(task.id, "retire-own-turn", () =>
+          ownTurnOver(task, this.options.inbox),
+        );
       // A refused start write can leave a local turn without its recovery row.
       else if (
         task.ownTurnRow === undefined &&

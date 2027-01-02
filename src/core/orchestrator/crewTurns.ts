@@ -535,7 +535,11 @@ export class CrewTurns {
         task.id,
         "own-turn",
         task.turn.duringThisTurn(() => {
-          if (this.core.tasks.get(task.id) === task && !task.turn.closing && task.turn.end !== "stop")
+          if (
+            this.core.tasks.get(task.id) === task &&
+            !task.turn.closing &&
+            task.turn.end !== "stop"
+          )
             task.ownTurnRow = this.core.options.inbox.keepOwnTurn(task.id);
         }),
       );

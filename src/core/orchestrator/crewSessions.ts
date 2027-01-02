@@ -63,7 +63,12 @@ import { waitsForItsOpen } from "./crewFacts";
 import { type FoldToTell, foldRecoveryText, foldTold, heardFold, returnedFold } from "./crewFolds";
 import { CrewHandover } from "./crewHandover";
 import { crewHostedTools } from "./crewHostedTools";
-import { type InterruptSource, type MoveTarget, ownTurnOver, type TaskRuntime } from "./crewRuntime";
+import {
+  type InterruptSource,
+  type MoveTarget,
+  ownTurnOver,
+  type TaskRuntime,
+} from "./crewRuntime";
 import {
   type CrewmateRestart,
   type CrewmateSpec,
