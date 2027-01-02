@@ -531,7 +531,14 @@ export class CrewTurns {
   private beginTurn(task: TaskRuntime, inboxIds: number[] = [], continuation = false): void {
     task.turn.begin(inboxIds, continuation);
     if (inboxIds.length === 0 && this.core.facts.machineOf(task.id) === LOCAL_MACHINE_ID)
-      task.ownTurnRow = this.core.options.inbox.keepOwnTurn(task.id);
+      this.core.unsaved.attempt(
+        task.id,
+        "own-turn",
+        task.turn.duringThisTurn(() => {
+          if (this.core.tasks.get(task.id) === task && !task.turn.closing && task.turn.end !== "stop")
+            task.ownTurnRow = this.core.options.inbox.keepOwnTurn(task.id);
+        }),
+      );
     task.currentTurnText = "";
     task.turnReport = undefined;
     task.explicitReport = undefined;

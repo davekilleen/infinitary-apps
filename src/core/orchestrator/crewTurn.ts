@@ -109,6 +109,14 @@ export class CrewTurn {
     };
   }
 
+  /** A delayed write for this turn must not land after a later turn takes its place. */
+  duringThisTurn(write: () => void): () => void {
+    const phase = this.phase;
+    return () => {
+      if (this.phase === phase && this.running) write();
+    };
+  }
+
   /** Lets rows go from the prompt this turn starts with, before it is sent; they stay on the lane. */
   leave(ids: readonly number[]): void {
     if (isRest(this.phase)) return;

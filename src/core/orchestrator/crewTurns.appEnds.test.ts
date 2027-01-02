@@ -11,6 +11,7 @@ import { INBOX_GRACE_MS, InboxStore } from "../storage/inboxStore";
 import { SUPERVISOR_STEER } from "./crewRuntime";
 import { recoverHomeInbox } from "./homeInbox";
 import { startHomeJobs } from "./homeJobs";
+import { Ticker } from "./ticker";
 import { RESTART_REPLAY_NOTE, renderWake } from "./wakes";
 
 // The captain's ask of 25 December 2026: after a restart, work it cut carries on by itself, and
@@ -73,6 +74,27 @@ it("carries on a turn the crewmate began by itself after a crash, and holds it a
   expect(second.crewmate.promptCalls).toEqual([]);
   expect(second.inbox.holds.stuck(taskId)?.crashes).toBe(2);
   await second.supervisor.disposeAll();
+});
+
+it("carries on after a crash once a temporary refusal to save the turn clears", async () => {
+  const { worker, supervisor, inbox, start } = await rested();
+  const ticker = new Ticker({ now: hostClock, timers: { repeat: () => 0, cancel: () => {} } });
+  supervisor.watch.startWatchdog(ticker);
+  vi.spyOn(inbox, "keepOwnTurn").mockImplementationOnce(() => {
+    throw Object.assign(new Error("database is locked"), { code: "SQLITE_BUSY" });
+  });
+  try {
+    worker.emit({ type: "continuation_started" });
+    await settle();
+    clock.now += 60_000;
+    await ticker.tick();
+  } finally {
+    supervisor.watch.stopWatchdog();
+  }
+
+  const next = await start({ crashed: true });
+  expect(next.crewmate.promptCalls).toEqual([carryOn]);
+  await next.supervisor.disposeAll();
 });
 
 it("carries it on after a quit when only a standing notice reached it", async () => {
